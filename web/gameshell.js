@@ -104,7 +104,8 @@
   }
 
   // ---------- small pieces of markup ----------
-  const kbd = k => `<kbd>${esc(k)}</kbd>`;
+  // a key on its control; `hidden` keeps it out of the control's name where the name is said another way
+  const kbd = (k, hidden) => `<kbd${hidden ? ' aria-hidden="true"' : ""}>${esc(k)}</kbd>`;
   const tip = text => `<button type="button" class="tip" aria-label="${esc(W.infoLabel)}" aria-expanded="false" data-tip="${esc(text)}">i</button>`;
   const STORAGE_NOTE = W.storage;
   const KEYS_NOTE = W.keys;
