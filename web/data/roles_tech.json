@@ -62,7 +62,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 1039
+   "n": 1213
   },
   {
    "id": "ux_researcher",
@@ -78,7 +78,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 54
+   "n": 69
   },
   {
    "id": "product_designer",
@@ -96,7 +96,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 853
+   "n": 961
   },
   {
    "id": "security_engineer",
@@ -112,7 +112,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 1711
+   "n": 1993
   },
   {
    "id": "ml_engineer",
@@ -128,7 +128,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 2396
+   "n": 2645
   },
   {
    "id": "data_engineer",
@@ -144,7 +144,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 906
+   "n": 1041
   },
   {
    "id": "software_engineer",
@@ -162,7 +162,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 7206
+   "n": 7899
   }
  ],
  "bare_titles": {
@@ -484,7 +484,7 @@
   "UX researcher",
   "counsel"
  ],
- "generated": "2026-11-07",
+ "generated": "2026-11-28",
  "employers": {
   "Bank of America": {
    "industry": "Commercial Banks"
@@ -502,6 +502,9 @@
    "industry": "Securities"
   },
   "Citigroup": {
+   "industry": "Commercial Banks"
+  },
+  "Citizens Financial Group": {
    "industry": "Commercial Banks"
   },
   "Fifth Third Bancorp": {
@@ -565,9 +568,6 @@
    "industry": "Commercial Banks"
   },
   "Wells Fargo": {
-   "industry": "Commercial Banks"
-  },
-  "Citizens Financial Group": {
    "industry": "Commercial Banks"
   },
   "Jones Financial (Edward Jones)": {
