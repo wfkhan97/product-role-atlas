@@ -193,8 +193,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 `pipeline/apprentice/` (its own README), `.claude/skills/apprentice-map/SKILL.md`, `data/apprentice/` (gitignored).
 Node scripts run from the root: `new.mjs <slug> [--import]`, `ground.mjs`, `assemble.mjs`, `check.mjs`, `render.mjs`.
 The pure part is `web/apprentice.js` (`Apprentice.ground`, `storyCards`, `assembleMap`, `selfServeMap`, `byHand`),
-which the site's `/api/tree` runs for a signed-in person. The tracked example is `pipeline/apprentice/examples/pmm-nyc`,
-a fictional person against a real posting.
+which the site's `/api/tree` runs for a signed-in person. The tests read a frozen map, `tests/fixtures/apprentice/pmm-nyc/`,
+a fictional person against a real posting; no script resolves it.
 
 ## Site
 

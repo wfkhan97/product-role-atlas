@@ -1,6 +1,6 @@
 # Extraction baseline: regex vs model judgment on 200 random PM postings (seed 7)
 
-Produced by `pipeline/experiments/decisions_audit.py` (lenient prompt, plus `--strict`) and `decisions_compare.py`. Model answers were recorded once on 2026-10-10; after a taxonomy change, rerun with `--reuse data/experiments/decisions_results.jsonl --tag after` to recompute only the regex side (no API calls) and regenerate this file. Raw answers live in `data/experiments/` (local, gitignored).
+Assembled by hand from the reports of `pipeline/experiments/decisions_audit.py` (lenient prompt, plus `--strict`) and `decisions_compare.py`, which write under `data/experiments/` (gitignored); no script writes this file. Model answers were recorded once on 2026-10-10 and the regex side was last recomputed on 2026-10-19 (8,765 product postings), so the numbers below predate every later taxonomy change. To bring it up to date: `decisions_audit.py --reuse data/experiments/decisions_results.jsonl --tag after` recomputes the regex side without an API call (the answers file is in the `caches` store), then the tables here are replaced from its report.
 
 ## Change from the tagging-bugs pass (2026-10-19)
 

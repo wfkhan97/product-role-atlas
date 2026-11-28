@@ -626,7 +626,7 @@ Still to build, in this order:
    would show, and the two must never disagree on a core ask.
 9. **The apprentice map's layout against a hand-placed example.** `MapModel.treeLayout` and `questLayout` are
    deterministic; the eval holds them to a hand-placed layout of the example map
-   (`pipeline/apprentice/examples/pmm-nyc/map.json`): every trunk node on the trunk, every own node beside its role's
+   (`tests/fixtures/apprentice/pmm-nyc/map.json`): every trunk node on the trunk, every own node beside its role's
    stem, no two labels overlapping at 1280 px, every stop on its world's path in mission order.
 10. **A judged sample of generated projects.** `evals/quests.mjs` checks the rules in code and has a baseline
     (`quests_baseline.md`). Two things are judged by a reader, not by code: whether a project fits the person and the
