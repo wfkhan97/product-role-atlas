@@ -82,6 +82,8 @@ test("Find jobs: Enter on a card moves focus to the panel's heading; Esc closes 
   await expect(page.locator("#aside")).toBeVisible();
   expect(await activeIn(page, "#aside"), "focus is inside the panel").toBe(true);
   expect(await active(page)).toMatchObject({ tag: "H2" });
+  // a native <dialog> in the aside, non-modal beside the list: the page behind stays live
+  expect(await page.locator("#aside #jdetail").evaluate(d => ({ tag: d.tagName, open: d.open, modal: d.matches(":modal") }))).toEqual({ tag: "DIALOG", open: true, modal: false });
   await page.keyboard.press("Escape");
   await expect(page.locator("#aside")).toBeHidden();
   expect(await active(page)).toMatchObject({ key: { open: id } });
@@ -229,15 +231,23 @@ test("Find jobs on a phone: Tab and Shift+Tab stay inside an open posting; Esc c
   await page.keyboard.press("Enter");
   await expect(page.locator("#aside")).toBeVisible();
   expect(await activeIs(page, "#jdetail-h"), "the panel's heading has focus").toBe(true);
-  await expect(page.locator("#aside")).toHaveAttribute("role", "dialog");
-  await expect(page.locator("#aside")).toHaveAttribute("aria-modal", "true");
-  await expect(page.locator("#aside")).toHaveAttribute("aria-labelledby", "jdetail-h");
-  for (let i = 0; i < 12; i++) { await page.keyboard.press("Tab"); expect(await activeIn(page, "#aside"), `Tab ${i + 1} stays in the panel`).toBe(true); }
-  for (let i = 0; i < 12; i++) { await page.keyboard.press("Shift+Tab"); expect(await activeIn(page, "#aside"), `Shift+Tab ${i + 1} stays in the panel`).toBe(true); }
+  // a native <dialog> shown modal, named by its heading (until 2026-11-28 the aside carried role="dialog" and
+  // aria-modal by hand); the browser makes the page behind it inert
+  const dlg = page.locator("#aside #jdetail");
+  expect(await dlg.evaluate(d => ({ tag: d.tagName, open: d.open, modal: d.matches(":modal") }))).toEqual({ tag: "DIALOG", open: true, modal: true });
+  await expect(dlg).toHaveAttribute("aria-labelledby", "jdetail-h");
+  await expect(page.locator("#aside")).not.toHaveAttribute("role", "dialog");
+  for (let i = 0; i < 12; i++) { await page.keyboard.press("Tab"); expect(await activeIn(page, "#jdetail"), `Tab ${i + 1} stays in the panel`).toBe(true); }
+  for (let i = 0; i < 12; i++) { await page.keyboard.press("Shift+Tab"); expect(await activeIn(page, "#jdetail"), `Shift+Tab ${i + 1} stays in the panel`).toBe(true); }
   await page.keyboard.press("Escape");
   await expect(page.locator("#aside")).toBeHidden();
-  await expect(page.locator("#aside")).not.toHaveAttribute("role", "dialog");
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
   expect(await active(page)).toMatchObject({ key: { open: id } });
+  // a press on the page behind does nothing while the panel is up: the card under the panel cannot be pressed
+  await open.focus();
+  await page.keyboard.press("Enter");
+  await expect(dlg).toBeVisible();
+  expect(await page.evaluate(() => { const b = document.querySelector("#main .jcard [data-open]"); b.focus(); return document.activeElement === b; }), "the page behind is inert").toBe(false);
 });
 
 // ---------- names: the Explore view buttons, the heart, the rail tab ----------
