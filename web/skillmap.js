@@ -13,6 +13,7 @@
   "use strict";
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pct = v => Math.round(v * 100) + "%";
+  const LABEL = 13, AREA = 13, NARROW = 480, NARROW_LABEL = 11;   // the names' and the area words' size in px, as style.css draws them (.sm-name, .sm-area): the 13 px floor
   const LAYOUT_KEY = "skillmap-layout-v5", MODE_KEY = "explore-view", A = 2.1, TOP_N = 25, R_FIELD = 0.125, NAMED = 35, LENS = 60;
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
   // the view (fields or map) lasts a session: the map is never remembered as the default (owner's choice E1)
@@ -111,13 +112,22 @@
     const placed = blocked.slice();
     const free = b => (!bounds || (b[0] >= bounds[0] && b[2] <= bounds[2])) && !placed.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
     return (x, y, name, size) => {
-      const w = name.length * (size || 11) * 0.56 + 4, h = (size || 11) + 4;
+      const w = name.length * (size || LABEL) * 0.56 + 4, h = (size || LABEL) + 4;
       const at = (dx, dy, anchor) => ({ x: anchor === "start" ? x + dx : x - dx, dy, anchor, box: anchor === "start" ? [x + dx, y + dy - h / 2, x + dx + w, y + dy + h / 2] : [x - dx - w, y + dy - h / 2, x - dx, y + dy + h / 2] });
       const tries = [at(7, 0, "start"), at(7, 0, "end"), ...(force ? [at(4, -h, "start"), at(4, h, "start"), at(4, -h, "end"), at(4, h, "end")] : [])];
       for (const t of tries) if (free(t.box)) { placed.push(t.box); return { x: t.x, dy: t.dy, anchor: t.anchor }; }
       if (!force) return null;
-      const t = bounds && x + 7 + w > bounds[2] ? tries[1] : tries[0];
-      placed.push(t.box); return { x: t.x, dy: 0, anchor: t.anchor };
+      // the last resort: the side with room for the whole name; with room on neither (a long name near the middle of a
+      // phone's chart), a line under the dot, moved inside the bounds so no name is cut at the chart's edge
+      const fits = t => !bounds || (t.box[0] >= bounds[0] && t.box[2] <= bounds[2]);
+      let t = fits(tries[0]) ? tries[0] : fits(tries[1]) ? tries[1] : null;
+      if (!t) {
+        const left = Math.max(bounds[0], Math.min(x - w / 2, bounds[2] - w));
+        const line = dy => ({ x: left, dy, anchor: "start", box: [left, y + dy - h / 2, left + w, y + dy + h / 2] });
+        const lines = [h, -h, 2 * h, -2 * h].map(line).filter(c => !bounds || (c.box[1] >= bounds[1] && c.box[3] <= bounds[3]));
+        t = lines.find(c => free(c.box)) || lines[0] || line(h);
+      }
+      placed.push(t.box); return { x: t.x, dy: t.dy, anchor: t.anchor };
     };
   }
   // which labels to keep: boxes [left, top, right, bottom] in order of importance; a label stays when its box lies
@@ -195,11 +205,11 @@
     if (ov) { ov.have.forEach(id => want(id, "have")); ov.todo.forEach(id => want(id, "todo")); }
     else data.named.forEach(id => want(id, "quiet"));
     ui.labelled = new Set();
-    svg += named.map(([id, cls]) => { const [a, b] = at(id), nd = data.byId[id], pos = place(a, b, nd.name, 11); if (!pos) return ""; ui.labelled.add(id); return `<text class="sm-name${cls ? " " + cls : ""}" data-id="${esc(id)}" x="${pos.x.toFixed(1)}" y="${(b + 4).toFixed(1)}" text-anchor="${pos.anchor}">${cls === "route" && rt.ticks && rt.ticks.has(id) ? "✓ " : ""}${esc(nd.name)}</text>`; }).join("");
+    svg += named.map(([id, cls]) => { const [a, b] = at(id), nd = data.byId[id], pos = place(a, b, nd.name, LABEL); if (!pos) return ""; ui.labelled.add(id); return `<text class="sm-name${cls ? " " + cls : ""}" data-id="${esc(id)}" x="${pos.x.toFixed(1)}" y="${(b + 4).toFixed(1)}" text-anchor="${pos.anchor}">${cls === "route" && rt.ticks && rt.ticks.has(id) ? "✓ " : ""}${esc(nd.name)}</text>`; }).join("");
     // the skill areas as faint words at the centre of their dots, instead of colours (owner's choice, v9)
     if (ui.all) {
       const byArea = {}; for (const nd of data.nodes) (byArea[nd.cluster] ||= []).push(at(nd.id));
-      svg += Object.entries(byArea).filter(([, pts]) => pts.length >= AREA_MIN).map(([c, pts]) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length, label = ((data.M.clusters[c] || {}).label || c).toUpperCase(); const pos = place(cx - label.length * 3.4, cy, label, 10); return pos ? `<text class="sm-area" x="${pos.x.toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="${pos.anchor}">${esc(label)}</text>` : ""; }).join("");
+      svg += Object.entries(byArea).filter(([, pts]) => pts.length >= AREA_MIN).map(([c, pts]) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length, label = ((data.M.clusters[c] || {}).label || c).toUpperCase(); const pos = place(cx - label.length * AREA * 0.34, cy, label, AREA); return pos ? `<text class="sm-area" x="${pos.x.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="${pos.anchor}">${esc(label)}</text>` : ""; }).join("");
     }
     svg += `<g class="sm-lens"></g></svg>`;
     const bubbles = ui.groups.map(g => {
@@ -219,7 +229,7 @@
     const shown = ui.all || ui.selected ? data.nodes : [];
     const hits = shown.filter(nd => !ui.labelled.has(nd.id)).map(nd => { const [x, y] = at(nd); const d = Math.hypot(x - mx, y - my); return d <= LENS ? [nd, x, y, d] : null; }).filter(Boolean).sort((a, b) => a[3] - b[3]).slice(0, 8);
     const place = labeller([]);
-    g.innerHTML = hits.map(([nd, x, y]) => { const pos = place(x, y, nd.name, 11); return pos ? `<text class="sm-name lens" x="${pos.x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${pos.anchor}">${esc(nd.name)}</text>` : ""; }).join("");
+    g.innerHTML = hits.map(([nd, x, y]) => { const pos = place(x, y, nd.name, LABEL); return pos ? `<text class="sm-name lens" x="${pos.x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${pos.anchor}">${esc(nd.name)}</text>` : ""; }).join("");
   }
 
   // ---------- the short card for a skill: who asks for it, as links ----------
@@ -246,12 +256,15 @@
     rows.sort((a, b) => b.share - a.share);
     const topFields = Object.keys(data.FS).filter(g => g in data.field).map(g => [g, data.FS[g][id] || 0]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
     const together = (data.adj[id] || []).slice(0, 6), area = (data.M.clusters[nd.cluster] || {}).label || nd.cluster;
-    return `<button type="button" class="close" data-sk-clear aria-label="Close">×</button><div class="sm-card"><p class="eyebrow">${esc(area)}</p><h3 class="sm-title">${esc(nd.name)}</h3>
-      ${s.what ? `<p class="small">${esc(s.what)}</p>` : ""}
+    // the role screen's skill card (app.js skillCard) in its first fold: the eyebrow, the name, the definition, the
+    // share; the sections under it carry the shared eyebrow
+    const CC = Copy.explore.card;
+    return `<button type="button" class="close" data-sk-clear aria-label="${esc(Copy.common.close)}">×</button><div class="card sm-card"><p class="eyebrow">${esc(area)}</p><h2>${esc(nd.name)}</h2>
+      ${s.what ? `<p class="what">${esc(s.what)}</p>` : ""}
       <p class="facts">${esc(cardShare(ix, P, id))}</p>
-      ${rows.length ? `<p class="sm-h">Asked for most by</p><div class="list">${rows.slice(0, 5).map(r => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${pct(r.share)}</span><span class="m">${esc(groupLabel(r.group))}</span></a>`).join("")}</div>` : ""}
-      ${topFields.length ? `<p class="sm-h">Fields that ask for it most</p><div class="tags">${topFields.map(([g]) => `<a class="tag" href="#/field/${esc(g)}">${esc(groupLabel(g))}</a>`).join("")}</div>` : ""}
-      ${together.length ? `<p class="sm-h">Often asked for together</p><div class="tags">${together.map(([t]) => `<button type="button" class="tag" data-sk="${esc(t)}">${esc(data.byId[t].name)}</button>`).join("")}</div>` : ""}</div>`;
+      ${rows.length ? `<p class="eyebrow sm-h">${esc(CC.askedMost)}</p><div class="list">${rows.slice(0, 5).map(r => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${pct(r.share)}</span><span class="m">${esc(groupLabel(r.group))}</span></a>`).join("")}</div>` : ""}
+      ${topFields.length ? `<p class="eyebrow sm-h">${esc(CC.fieldsMost)}</p><div class="tags">${topFields.map(([g]) => `<a class="tag" href="#/field/${esc(g)}">${esc(groupLabel(g))}</a>`).join("")}</div>` : ""}
+      ${together.length ? `<p class="eyebrow sm-h">${esc(CC.together)}</p><div class="tags">${together.map(([t]) => `<button type="button" class="tag" data-sk="${esc(t)}">${esc(data.byId[t].name)}</button>`).join("")}</div>` : ""}</div>`;
   }
   function select(id) { ui.selected = id && data.byId[id] ? id : null; tip(null); draw(); if (ui.showAside) ui.showAside(ui.selected ? card(ui.selected) : null); }
 
@@ -371,10 +384,13 @@
     const count = {}, idx = {}; for (const it of items) count[it.lane] = (count[it.lane] || 0) + 1;
     const MIN = 64, total = Math.max(1, items.length), raw = lanes.map(([, k]) => Math.max(MIN, ch * (count[k] || 0) / total)), sum = raw.reduce((a, b) => a + b, 0);
     const heights = raw.map(v => v * ch / sum), tops = heights.map((_, i) => T + heights.slice(0, i).reduce((a, b) => a + b, 0));
-    let svg = `<svg class="sm-svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
+    // the names at the 13 px floor; a phone's chart (under NARROW px) has no room for twenty names at that size (the
+    // Explore audit, 2026-11-28: at 13 px they ran over each other), so there they stay at the size they had
+    const size = w < NARROW ? NARROW_LABEL : LABEL;
+    let svg = `<svg class="sm-svg${w < NARROW ? " ch-narrow" : ""}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
     lanes.forEach(([name], i) => { svg += `<rect class="ch-lane${i % 2 ? " alt" : ""}" x="${L}" y="${tops[i].toFixed(1)}" width="${cw}" height="${heights[i].toFixed(1)}"/><text class="sm-area ch-lane-name" x="${L + 8}" y="${(tops[i] + 15).toFixed(1)}">${esc(name.toUpperCase())}</text>`; });
     [0, .25, .5, .75, 1].forEach(v => { svg += `<line class="ch-grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T + ch + 4}"/><text class="ch-tick" x="${X(v)}" y="${T + ch + 18}" text-anchor="${v === 1 ? "end" : v === 0 ? "start" : "middle"}">${Math.round(v * 100)}%</text>`; });
-    const blocked = lanes.map((_, i) => [L, tops[i], L + 170, tops[i] + 22]);
+    const blocked = lanes.map(([name], i) => [L, tops[i], L + 12 + name.length * AREA * 0.66, tops[i] + 22]);   // the lane's name, upper case and spaced
     const place = labeller(blocked, [L, T, L + cw, T + ch], true);   // forced: every dot on the chart carries its name
     // inside a lane the height says nothing: dots are spread down it in name order so the lane reads as a scatter,
     // not a staircase, and the names collide less
@@ -385,7 +401,7 @@
       const x = X(it.share), y = tops[li] + 26 + ((k - 1) / Math.max(1, n - 1)) * (heights[li] - 40);
       const state = C.shown ? it.lane : "top", litCls = C.lit ? (C.lit.has(it.id) ? " lit" : " dim") : "", sel = it.id === ui.selected ? " sel" : "";
       dots.push(`<circle class="sm-n ${state}${litCls}${sel}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + 5 * Math.sqrt(it.share)).toFixed(1)}" data-sk="${esc(it.id)}"/>`);
-      const pos = place(x, y, it.name, 11); if (pos) names.push(`<text class="sm-name${C.shown ? " " + it.lane : ""}${litCls}${sel}" x="${pos.x.toFixed(1)}" y="${(y + 4 + (pos.dy || 0)).toFixed(1)}" text-anchor="${pos.anchor}">${esc(it.name)}</text>`);
+      const pos = place(x, y, it.name, size); if (pos) names.push(`<text class="sm-name${C.shown ? " " + it.lane : ""}${litCls}${sel}" x="${pos.x.toFixed(1)}" y="${(y + 4 + (pos.dy || 0)).toFixed(1)}" text-anchor="${pos.anchor}">${esc(it.name)}</text>`);
     }
     svg += dots.join("") + names.join("") + "</svg>";
     C.el.innerHTML = svg;
@@ -397,6 +413,7 @@
   async function planner(host, opts = {}) {
     await load();
     const SP = window.SkillPath; if (!host || !SP) return;
+    const PC = Copy.explore.plan, fill = Copy.fill;
     const L = SP.logic, ix = data.ix, M = data.M;
     const fields = M.groups.map(g => g.id).filter(id => ix.groups.some(g => g.id === id));
     const roleLabel = id => (ix.roles[id] || {}).label || id, groupOf = id => (ix.roles[id] || {}).group;
@@ -407,11 +424,11 @@
     const render = () => {
       const fieldOpts = fields.map(g => `<option value="${esc(g)}"${g === plan.from ? " selected" : ""}>${esc(groupLabel(g))}</option>`).join("");
       const roleOpts = fields.map(g => { const rs = (ix.groups.find(x => x.id === g) || { roles: [] }).roles.filter(r => ix.roles[r]); return rs.length ? `<optgroup label="${esc(groupLabel(g))}">${rs.map(r => `<option value="${esc(r)}"${r === plan.to ? " selected" : ""}>${esc(roleLabel(r))}</option>`).join("")}</optgroup>` : ""; }).join("");
-      host.innerHTML = `<div class="sm-plan" role="group" aria-label="Route planner"><span>Plan a route</span>
-        <label>from <select id="sm-from" aria-label="From field">${fieldOpts}</select></label>
-        <label>to <select id="sm-to" aria-label="To role">${roleOpts}</select></label>
-        <button type="button" class="btn primary sm" id="sm-show">Show route</button>
-        ${ui.route ? `<button type="button" class="linkish link" id="sm-clear">Clear</button>` : ""}
+      host.innerHTML = `<div class="sm-plan" role="group" aria-label="${esc(PC.aria)}"><span>${esc(PC.label)}</span>
+        <label>${esc(PC.from)} <select id="sm-from" aria-label="${esc(PC.fromAria)}">${fieldOpts}</select></label>
+        <label>${esc(PC.to)} <select id="sm-to" aria-label="${esc(PC.toAria)}">${roleOpts}</select></label>
+        <button type="button" class="btn primary sm" id="sm-show">${esc(PC.show)}</button>
+        ${ui.route ? `<button type="button" class="linkish link" id="sm-clear">${esc(PC.clear)}</button>` : ""}
         <span class="sm-plan-out" id="sm-plan-out" aria-live="polite"></span></div>`;
       host.querySelector("#sm-from").onchange = e => { plan.from = e.target.value; };
       host.querySelector("#sm-to").onchange = e => { plan.to = e.target.value; };
@@ -420,28 +437,30 @@
     };
     const out = html => { const o = host.querySelector("#sm-plan-out"); if (o) o.innerHTML = html; };
     const line = () => {
-      const su = plan.su, name = id => (data.byId[id] || {}).name || id, pct = v => v == null ? "not read" : Math.round(v * 100) + "%";
+      const su = plan.su, name = id => (data.byId[id] || {}).name || id, pct = v => v == null ? PC.notRead : Math.round(v * 100) + "%";
       const ticks = plan.ticks || new Set(), path = su.short;
       const route = path.map((id, i) => `${ticks.has(id) ? "<span class=\"you\">✓ </span>" : ""}${esc(name(id))}${i ? ` <span class="num">${pct(su.share(id))}</span>` : ""}`).join(" → ");
       const next = path.filter(id => !ticks.has(id) && su.share(id) != null && su.share(id) > 0 && !L.isDomain(data.M.skills.find(s => s.id === id))).sort((a, b) => su.share(b) - su.share(a))[0];
-      const shown = ticks.size ? ` <span class="you">✓</span> ${ticks.size === 1 ? "a skill" : `${ticks.size} skills`} your resume shows.` : plan.ticks ? " Your resume shows none of them yet." : "";
-      return `Shortest route from ${esc(groupLabel(plan.from))} to ${esc(roleLabel(plan.to))}: <b>${su.par} ${su.par === 1 ? "hop" : "hops"}</b>. ${route}. The blue number is the share of ${esc(roleLabel(plan.to))} postings that ask for it.${shown}${next ? ` Build next: <b>${esc(name(next))}</b> (<span class="num">${pct(su.share(next))}</span> of ${esc(roleLabel(plan.to))} postings).` : ""}`;
+      // these two stay here: copy.js spells it "résumé" (tests/web/resume_return.test.mjs), and moving them is not a rewording
+      const shown = ticks.size ? ` <span class="you">✓</span> ${esc(ticks.size === 1 ? PC.oneSkill : fill(PC.skills, { n: ticks.size }))} your resume shows.` : plan.ticks ? " Your resume shows none of them yet." : "";
+      const to = roleLabel(plan.to);
+      return `${esc(fill(PC.route, { from: groupLabel(plan.from), role: to }))} <b>${su.par} ${esc(su.par === 1 ? PC.hop : PC.hops)}</b>. ${route}. ${esc(fill(PC.blue, { role: to }))}${shown}${next ? ` ${esc(PC.buildNext)} <b>${esc(name(next))}</b> (<span class="num">${pct(su.share(next))}</span> ${esc(fill(PC.ofPostings, { role: to }))}).` : ""}`;
     };
     async function show() {
-      out("Finding the route…");
+      out(esc(PC.finding));
       try {
         const [Pr, generic] = await Promise.all([Atlas.product(), Atlas.genericSkills()]);
         const B = L.buildBoard(M, generic), fs = Object.keys(data.FS).filter(g => g in data.field);
         const su = L.setup({ ix, P: Pr, B, FS: data.FS, fields: fs }, "field", plan.from, plan.to);
         const refuse = L.refusal(ix, "field", plan.from, plan.to, su);
-        if (refuse) { ui.route = null; plan.su = null; draw(); render(); out(`<span class="warn">${refuse === "same-field" ? `${esc(roleLabel(plan.to))} is a ${esc(groupLabel(plan.from))} role: pick a role in another field.` : refuse === "par0" ? `${esc(groupLabel(plan.from))} already starts on one of the skills that set ${esc(roleLabel(plan.to))} apart: ${esc((data.byId[su.start] || {}).name || "")}.` : "No route on the board for this pairing."}</span>`); return; }
+        if (refuse) { ui.route = null; plan.su = null; draw(); render(); out(`<span class="warn">${esc(refuse === "same-field" ? fill(PC.sameField, { role: roleLabel(plan.to), field: groupLabel(plan.from) }) : refuse === "par0" ? fill(PC.par0, { field: groupLabel(plan.from), role: roleLabel(plan.to), skill: (data.byId[su.start] || {}).name || "" }) : PC.noRoute)}</span>`); return; }
         plan.su = su; plan.ticks = null;
         ui.route = { path: su.short, arrivals: su.arrivals, ticks: new Set() };
         ui.focus = null;
         render(); draw(); out(line());
         const ev = await SP.tools.evidence(Atlas, plan.to).catch(() => null);
         if (ev && plan.su === su) { plan.ticks = new Set(su.short.filter(id => ev.has(id))); ui.route.ticks = plan.ticks; draw(); out(line()); }
-      } catch (e) { console.error(e); out(`<span class="warn">Could not plan the route: ${esc(e && e.message || e)}.</span>`); }
+      } catch (e) { console.error(e); out(`<span class="warn">${esc(fill(PC.failed, { message: e && e.message || e }))}</span>`); }
     }
     render();
     if (plan.su && ui.route) out(line());

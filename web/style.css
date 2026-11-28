@@ -24,7 +24,7 @@ a { text-decoration: none; }
 .facts, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--muted-foreground); }
 .small { font-size: var(--text-sm); } .muted { color: var(--muted-foreground); } .subtle { color: var(--subtle-foreground); }
 /* the small label over a group (UI.eyebrow): one look wherever a screen names a section in small capitals */
-.eyebrow, .aside .rh, #about h3, .sp-besth, .sp-endside h3, .pcard h3, .q-ship b, .q-sect h3, .q-next h3, .sp-recipe dt { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--subtle-foreground); }
+.eyebrow, .aside .rh, .tierlab, #about h3, .sp-besth, .sp-endside h3, .pcard h3, .q-ship b, .q-sect h3, .q-next h3, .sp-recipe dt { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--subtle-foreground); }
 .eyebrow { margin-bottom: 4px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
@@ -229,9 +229,10 @@ button.close.back:hover { background: transparent; }
 .acts { margin: 14px 0 4px; }
 
 /* ---------- tooltips: an ⓘ opens on click, a bar or a mark explains itself on hover (owner's choices X1, X2) ---------- */
-.tip { display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--subtle-foreground); background: transparent; color: var(--subtle-foreground); font-family: var(--font-mono); font-size: 10px; line-height: 1; vertical-align: 2px; }
+.tip { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--subtle-foreground); background: transparent; color: var(--subtle-foreground); font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1; vertical-align: 2px; }
 .tip:hover, .tip[aria-expanded="true"] { color: var(--foreground); border-color: var(--foreground); }
-.tipbox { position: fixed; z-index: 20; max-width: 320px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--popover); color: var(--popover-foreground); font-size: var(--text-sm); line-height: 1.45; box-shadow: var(--shadow-pop); }
+/* the one tooltip look: the ⓘ's and a mark's box (app.js showTip), and a dot's name on the skill map (.sm-tip) */
+.tipbox, .sm-tip { position: fixed; z-index: 20; max-width: 320px; padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--popover); color: var(--popover-foreground); font-size: var(--text-sm); line-height: 1.45; box-shadow: var(--shadow-pop); }
 .mark { color: var(--heading-foreground); margin-left: 5px; cursor: help; }
 
 /* ---------- the role's filters: the level as a segmented control, everything else in a drawer (owner's choice R2) ---------- */
@@ -243,6 +244,10 @@ button.close.back:hover { background: transparent; }
 .seg button:where(:not(.on)):hover { color: var(--foreground); background: var(--muted); }
 .seg button.on, .seg button[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: var(--weight-medium); }
 .seg.lg button, .sp-seg button { min-height: var(--control-md); padding: var(--space-1-5) var(--space-3-5); font-size: var(--text-base); }
+/* one height in a row of controls (the role's level, the sponsor chip, Filters; Explore's view toggle beside the find
+   box): the small control height, the segmented control's tray and edge included */
+.filters .seg button { min-height: calc(var(--control-sm) - 6px); padding-block: 0; }
+.filters > .chip { min-height: var(--control-sm); }
 .filters-btn.on { border-color: var(--primary); color: var(--primary); }
 .filters-btn .n { font-family: var(--font-mono); margin-left: 6px; }
 .drawer-back { position: fixed; inset: 0; z-index: 9; background: var(--scrim); }
@@ -296,7 +301,7 @@ button.close.back:hover { background: transparent; }
 h1.eyebrow { font-weight: var(--weight-regular); line-height: inherit; }
 
 .lead .tip { vertical-align: 1px; }
-.tierlab { font-size: var(--text-sm); color: var(--subtle-foreground); margin: 12px 0 2px; }
+.tierlab { display: block; margin: var(--space-3) 0 2px; }
 .more { margin: 10px 0 2px; font-size: var(--text-sm); color: var(--muted-foreground); align-self: flex-start; }
 
 /* ---------- Explore: fields as circles sized by open postings ---------- */
@@ -309,7 +314,9 @@ h1.eyebrow { font-weight: var(--weight-regular); line-height: inherit; }
 
 /* the fields as cards (owner's choice E2): one size, sorted by open postings, example roles, one number, a bar */
 .fcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-.fcard { display: grid; gap: 4px; align-content: start; padding: 14px 16px 12px; color: inherit; }
+.fcard { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3-5) var(--space-4) var(--space-3); color: inherit; }
+button.fcard { font: inherit; text-align: left; cursor: pointer; }
+.fcard .t { transition: color var(--duration-fast) var(--ease-standard); } a.fcard:hover .t, .lf .fcard:hover .t { color: var(--primary); }
 .fcard.you { border-color: var(--primary); }
 .fcard .t { font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--heading-foreground); }
 .fcard .m { font-size: var(--text-sm); color: var(--muted-foreground); min-height: 2.6em; }
@@ -422,7 +429,6 @@ button.tag:hover { border-color: var(--input); }
 .strip a { margin-left: auto; color: var(--primary); }
 .explore-row { margin: 10px 0 0; }
 .explore-row .views { margin-left: auto; }
-.explore-row .sm-find { margin-left: 6px; }
 .opts { display: grid; gap: 8px; margin: 16px 0; }
 .opts.two { grid-template-columns: 1fr 1fr; }
 .opts.two { gap: 6px; } .opts.two .opt { padding: 8px 12px; font-size: var(--text-base); }
@@ -482,12 +488,12 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sm-n.near { fill: var(--foreground); opacity: 0.9; }
 .sm-n.sel { fill: var(--heading-foreground); opacity: 1; stroke: var(--background); stroke-width: 2px; }
 .sm-n.dim { opacity: 0.12; } .sm-n.lit { fill: var(--secondary); opacity: 1; }
-.sm-name { font-size: 11px; fill: var(--foreground); paint-order: stroke; stroke: var(--background); stroke-width: 3px; pointer-events: none; }
+.sm-name { font-size: var(--text-sm); fill: var(--foreground); paint-order: stroke; stroke: var(--background); stroke-width: 3px; pointer-events: none; }
 .sm-name.sel { fill: var(--heading-foreground); font-weight: var(--weight-medium); }
 .sm-name.quiet { fill: var(--muted-foreground); opacity: 0.7; }
 .sm-name.have { fill: var(--primary); } .sm-name.todo { fill: var(--secondary); }
 .sm-name.dim { opacity: 0.2; } .sm-name.lens { fill: var(--heading-foreground); }
-.sm-area { font-size: 10px; fill: var(--subtle-foreground); letter-spacing: 0.08em; opacity: 0.55; pointer-events: none; }
+.sm-area { font-size: var(--text-sm); fill: var(--subtle-foreground); letter-spacing: 0.08em; opacity: 0.55; pointer-events: none; }
 .swkey { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .swkey span, .chart-x { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: var(--subtle-foreground); }
@@ -498,16 +504,17 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .chart-stage .sm-n { opacity: 0.75; fill: var(--muted-foreground); } .chart-stage .sm-n.have { fill: var(--primary); opacity: 1; } .chart-stage .sm-n.todo { fill: var(--secondary); opacity: 1; } .chart-stage .sm-n.dim { opacity: 0.12; } .chart-stage .sm-n.lit { fill: var(--secondary); opacity: 1; } .chart-stage .sm-n.sel { fill: var(--heading-foreground); }
 .ch-lane { fill: none; } .ch-lane.alt { fill: var(--card); }
 .ch-grid { stroke: var(--border); stroke-dasharray: 3 3; }
-.ch-tick { font-family: var(--font-mono); font-size: 11px; fill: var(--subtle-foreground); }
+.ch-tick { font-family: var(--font-mono); font-size: var(--text-sm); fill: var(--subtle-foreground); }
+.chart-stage .ch-narrow .sm-name { font-size: 11px; }   /* a phone's field chart: twenty names do not fit at 13 px (web/skillmap.js drawChart, NARROW) */
 .chart-x { margin-top: 8px; flex-wrap: wrap; } .chart-x .mark { cursor: help; }
 @media (max-width: 1180px) { .field-split { grid-template-columns: 1fr; } .chart-stage { height: 520px; } }
 .sm-field { position: absolute; z-index: 1; padding: 8px; }
-.sm-stage .sm-field.unnamed { font-size: 0; }   /* a name that would cross another (thinNames, web/skillmap.js): the circle stays, its aria-label keeps the name */
+.sm-stage .sm-field.unnamed { font-size: 0; } .sm-stage .sm-field.unnamed .n { display: none; }   /* a name that would cross another (thinNames, web/skillmap.js): the circle stays, its aria-label keeps the name */
 .sm-field.lit { border-color: var(--secondary); }
 .sm-field.you.lit { border-color: var(--primary); }
 .sm-field.dim { opacity: 0.45; }
-.sm-find { width: 240px; }
-.sm-tip { position: fixed; z-index: 4; pointer-events: none; padding: 3px 8px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--border); color: var(--heading-foreground); font-size: var(--text-sm); white-space: nowrap; }
+.explore-row .sm-find { width: 240px; max-width: 100%; margin: 0; }
+.sm-tip { pointer-events: none; white-space: nowrap; max-width: none; }
 /* the route planner (PLAN.md v12, SP2-C): from a field to a role, the shortest route drawn on the map, your skills ticked */
 .sm-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; font-size: var(--text-sm); color: var(--muted-foreground); }
 .sm-plan label { display: inline-flex; align-items: center; gap: 6px; }
@@ -523,8 +530,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sm-name.route { fill: var(--primary); font-weight: var(--weight-medium); }
 .sm-name.arrive { fill: var(--secondary); }
 .sm-card { margin-top: 2px; }
-.sm-title { margin: 0 0 4px; font-size: var(--text-lg); color: var(--heading-foreground); }
-.sm-h { font-size: var(--text-sm); color: var(--subtle-foreground); margin: 14px 0 4px; }
+.sm-card .sm-h { margin: var(--space-3-5) 0 var(--space-1); }
 
 /* ---------- first visit: the games on top as one carousel row, what jobs ask for below ---------- */
 .page.start { display: grid; gap: 28px; }
@@ -1076,8 +1082,7 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .lf input[type="search"].lf-q { width: 100%; max-width: none; margin: 0; }
 .lf-lab { margin: 16px 0 4px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .lf .fcards.lf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
-.lf .fcard { font: inherit; text-align: left; cursor: pointer; padding: 18px 18px 16px; gap: 6px; }
-.lf .fcard .t { line-height: 1.3; } .lf .fcard:hover .t { color: var(--primary); }
+.lf .fcard .t { line-height: 1.3; }
 .lf .fcard.on { border-color: var(--primary); background: var(--primary-tint); } .lf .fcard.on .t { color: var(--primary); }
 .lf-field { margin-top: 10px; } .lf-field h2 { margin: 0 0 2px; }   /* under "← Back to fields", where the tiles were */
 .lf .list { margin-top: 6px; }
@@ -1687,4 +1692,9 @@ h2.sp-ask:focus { outline: none; }
   .gm-foot { flex-wrap: wrap; } .gm-foot .btn { white-space: nowrap; }
   /* the top bar's and the footer's links: a finger's height */
   .top-actions .toplink, .foot .footlink { display: inline-flex; align-items: center; min-height: var(--control-sm); }
+  /* the field cards: one column on Explore and on the launcher alike */
+  .lf .fcards.lf-tiles { grid-template-columns: minmax(0, 1fr); }
+  /* the skill map: the stage as tall as the map is at a phone's width, not the window less a fixed allowance; the map
+     keeps the scale it had (web/skillmap.js draw: the width decides), only the empty bands above and below go */
+  .sm-stage { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
 }
