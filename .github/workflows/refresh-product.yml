@@ -1,18 +1,18 @@
-# The monthly product refresh, the same shape as refresh-mba.yml: one scrape job per ATS family of the product
+# The weekly product refresh, the same shape as refresh-mba.yml: one scrape job per ATS family of the product
 # registry, then one job that merges the registry, pulls the backlog back, re-extracts, rebuilds the graph, runs the
 # checks, opens a pull request from data/product-<date> and merges it when every check passes (as refresh-mba does). This is ./run_all.sh --refresh split into its stages
 # (merge_registry, scrape, extract, build_graph; build_artifact writes the gitignored web/artifact.html and is left
 # out), with the scrape run per family so no job nears the six-hour limit.
 #
-# First Sunday of the month, 05:17 New York (09:17 UTC): Actions cron cannot say "first Sunday" (day-of-month and
-# day-of-week are OR'd), so the cron fires every Sunday and the gate lets the run go only when the day is 1 to 7.
-# The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
+# Every Monday, 05:17 New York (09:17 UTC), the day after refresh-mba and the day before refresh-tech: one role set a
+# day, so each run starts from a main that holds the last one's data and no two data pull requests race for the
+# shared files (web/data/jobs_open.json). The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
 # refresh-mba.yml.
 name: refresh-product
 
 on:
   schedule:
-    - cron: "17 9 * * 0"
+    - cron: "17 9 * * 1"
   workflow_dispatch:
     inputs:
       ats:
@@ -59,14 +59,14 @@ jobs:
             exit 1
           fi
           echo "the three secrets are set"
-      - name: First Sunday of the month with the schedule on, or a dispatch
+      - name: The schedule on, or a dispatch
         id: go
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ vars.REFRESH_PRODUCT_SCHEDULE }}
         run: |
-          if [ "$EVENT" = "schedule" ] && { [ "$SCHEDULE" != "on" ] || [ "$(date -u +%-d)" -gt 7 ]; }; then
-            echo "scheduled run skipped: not the first Sunday, or REFRESH_PRODUCT_SCHEDULE is not 'on'"
+          if [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" != "on" ]; then
+            echo "scheduled run skipped: REFRESH_PRODUCT_SCHEDULE is not 'on'"
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
