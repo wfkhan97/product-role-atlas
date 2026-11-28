@@ -4249,6 +4249,17 @@ A one-night refresh from the owner's laptop (a runner installed there, then stop
   Now a host that answers the challenge is left alone from that request on (`common.is_challenge`, `challenged`),
   the answer is not counted toward the site's share, and the other boards are read. A challenged board's file is as
   it was, nothing closed.
+- **A refused board is read from the employer's own careers site.** One Phenom search page was asked of each front
+  end the discovery records and registry notes name for a Workday employer: 54 of 64 answered, and on 48 the apply
+  links point at the employer's Workday board and the front end's `jobId` is the board's requisition id, which is
+  the posting's key. `data/raw/workday_fronts.json` holds the 45 with nine in ten links on the board (41 product and
+  tech employers, 45 MBA); `scrape.with_fronts` hangs each on its registry entry as `fallback`, by board, and
+  `scrape.read_front` reads it only when the board raises `Refused`. The posting lands on its stored row, keeps the
+  board's job URL (the apply link without `/apply`) and its stored `extra`. A front end is never taken for the whole
+  board: the fetch is partial, nothing is closed, and the refused board is not asked about a missing posting. A
+  narrowed board (`keep_queries`, `facets`) takes no front end; `--no-fallback` turns it off. Phenom's own Workday
+  detail request (`workday_detail`: CVS Health, Freddie Mac, Labcorp, Franklin Resources) no longer ends the fetch
+  when the board refuses it: the front end's detail is read.
 - **Nothing hides a posting that was not confirmed**: a board that is never reached keeps its postings open.
   19,736 of the 62,759 open US rows of 2026-11-23 are Workday employers' (product 24%, MBA 35%, tech 25%).
 
@@ -4295,9 +4306,10 @@ One line per item; the section that explains it is named where it helps.
 
 **The owner's items**
 - Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
-  home address, more from a hosted runner. A second source for them, in the order to try: the employer's own careers
-  front end where the registry's notes or discovery candidates name one (Phenom 53, Paradox 34, Radancy 13, Eightfold
-  5 of 316, unverified); the board's published `siteMap.xml` with the JobPosting JSON-LD on each job page (two in
+  home address, more from a hosted runner. 45 have a front end (`data/raw/workday_fronts.json`). For the others, in
+  the order to try: more front ends (Radancy 20 and Eightfold 7 candidates, whose ids are not the requisition id, so
+  a posting needs matching by its `/job/` path; Phenom fronts that failed the check: Chewy, Cullen/Frost, KBR and TJX
+  link to another Workday host, Danaher and Merck in part); the board's published `siteMap.xml` with the JobPosting JSON-LD on each job page (two in
   three answer; 118 of 202 list exactly 100 pages, so it adds postings and closes none); a licensed feed whose terms
   allow display (TheirStack: section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.

@@ -156,7 +156,10 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   each site's answers: a site that answers 429 to 40% of 50 requests or more refuses this address (`refused`,
   `Refused`), is not asked again in that process, and `pipeline.scrape` skips its remaining employers without writing
   or closing anything. A board host that answers with its front's challenge (`is_challenge`: Cloudflare's
-  `Cf-Mitigated: challenge`) is refused alone, at once and without a retry (`challenged`); the site's other boards go on. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
+  `Cf-Mitigated: challenge`) is refused alone, at once and without a retry (`challenged`); the site's other boards go on.
+  A Workday employer with a row in `data/raw/workday_fronts.json` (its own Phenom careers site, checked to link to
+  the board and to carry its requisition ids) is then read from there (`scrape.with_fronts`, `read_front`): the same
+  file, the same rows, a partial fetch that closes nothing. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
   (`WALK_UNDER`), and searches only the larger boards, the sampling set and a board narrowed by its own search text. `talnet.py` reads tal.net (Oleeo) boards from
   the public Atom feed (`…/candidate/jobboard/vacancy/<n>/feed/structured`); a firm names its boards in the config
   (`{"host": "lek.tal.net", "boards": [{"name", "path", "vacancy"}]}`); a board behind a captcha returns nothing and

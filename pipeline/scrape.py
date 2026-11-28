@@ -93,7 +93,55 @@ def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+FRONTS = os.path.join("data", "raw", "workday_fronts.json")
+
+
+def with_fronts(reg):
+    """Give a Workday employer its second source: `fallback` = {ats, config} of the employer's own careers front end,
+    from data/raw/workday_fronts.json (rows {board: {host, tenant, site}, ats, config, verified, ...}), matched by
+    board. run() reads it only when the board refuses this address (common.Refused). A board narrowed to part of a
+    shared board (keep_queries, facets) takes none: its front end lists the whole parent company."""
+    path = os.path.join(ROOT, FRONTS)
+    if not os.path.exists(path):
+        return reg
+    board = lambda c: (c.get("host"), c.get("tenant"), c.get("site"))
+    with open(path) as f:
+        fronts = {board(r["board"]): {"ats": r["ats"], "config": r["config"]} for r in json.load(f) if r.get("ats") in ADAPTERS}
+    out = []
+    for e in reg:
+        c = e.get("config") or {}
+        if e.get("ats") == "workday" and board(c) in fronts and not c.get("keep_queries") and not c.get("facets"):
+            e = dict(e, fallback=fronts[board(c)])
+        out.append(e)
+    return out
+
+
+def read_front(name, fb, cfg, ok, old):
+    """The postings of an employer whose board refused this address, from its own front end (entry["fallback"]).
+    The front end's adapter gets the searches and limits the board's fetch had. A front end links each job to the
+    board (the apply link) and names it by the board's requisition id, so a posting lands on its stored row: it
+    keeps the board's job URL (without /apply) and the stored `extra` under the front end's. Nothing came back:
+    Refused, and the file stays as it was."""
+    common.start_fetch()
+    carried = {k: cfg[k] for k in ("queries", "max_pages", "per_role", "keep_location") if k in cfg}
+    jobs = ADAPTERS[fb["ats"]](name, dict(fb["config"], **carried), ok)
+    if not jobs:
+        raise common.Refused(f"{name}: the board refused this address and its {fb['ats']} front end returned nothing")
+    stored = {posting_key(j): j for j in (old or {}).get("jobs", [])}
+    for j in jobs:
+        if "myworkday" in (j.get("url") or ""):
+            j["url"] = re.sub(r"/apply/?$", "", j["url"])
+        o = stored.get(posting_key(j))
+        if o:
+            j["extra"] = {**(o.get("extra") or {}), **(j.get("extra") or {})}
+    return jobs
+
+
 def load_registry(roles_name="product"):
+    return with_fronts(_load_registry(roles_name))
+
+
+def _load_registry(roles_name="product"):
     with open(os.path.join(ROOT, "data", "registry.json")) as f:
         reg = json.load(f)
     if roles_name == "product":
@@ -319,6 +367,8 @@ def main():
                     "or after DATE and reopen the ones the board still shows (repairs closures made before 2026-10-29)")
     ap.add_argument("--reread-days", type=int, default=REREAD_DAYS, help="read a held posting's text from the board again when it "
                     "is about this many days old (Workday, Oracle, SuccessFactors, Apple); 0 reads every text on every refresh")
+    ap.add_argument("--no-fallback", action="store_true", help="a board that refuses this address is left as it was; its "
+                    "employer's own front end (data/raw/workday_fronts.json) is not read instead")
     ap.add_argument("--no-snapshot", action="store_true", help="push the files but skip the dated storage snapshot (a job that runs one ATS family at a time snapshots once at the end)")
     args = ap.parse_args()
     count = {} if args.count_only else None
@@ -370,6 +420,7 @@ def main():
     totals = collections.Counter()
     failed = []
     refused = []   # employers not read because their site refuses this address (common.Refused)
+    fronted = []   # employers whose board refused and whose own front end was read instead (read_front)
     lock = threading.Lock()
 
     def run(item):
@@ -378,7 +429,8 @@ def main():
         today = time.strftime("%Y-%m-%d")
         name = entry["company"]
         t = log.Timer()
-        if common.refused(entry.get("config", {}).get("host", "")):  # the site refuses this address: see common.Refused
+        fb = entry.get("fallback") if count is None and not args.no_fallback else None
+        if common.refused(entry.get("config", {}).get("host", "")) and not fb:  # the site refuses this address: see common.Refused
             with lock:
                 refused.append(name)
             return (name, entry["ats"], "not fetched: the site refuses this address")
@@ -397,7 +449,15 @@ def main():
             if old and count is None:  # what the backlog holds with a recent text is not asked for again
                 cfg = dict(cfg, held=common.Held(fresh_texts(old, today, args.reread_days)))
             common.start_fetch()
-            jobs = ADAPTERS[entry["ats"]](name, cfg, ok)
+            front = None
+            try:
+                jobs = ADAPTERS[entry["ats"]](name, cfg, ok)
+            except common.Refused:  # the board refuses this address: the employer's own front end, when it has one
+                if not fb:
+                    raise
+                jobs, front = read_front(name, fb, cfg, ok, old), fb["ats"]
+                with lock:
+                    fronted.append(name)
             reused = common.texts_reused()
             for j in jobs:
                 if j.get("description"):
@@ -419,17 +479,21 @@ def main():
             # a listing page that could not be read makes the fetch incomplete: what did not come back may be open, so
             # it is closed only when the board says so for that posting
             checked, how = None, "nothing was closed"
-            if not unread and old and batch is None and entry["ats"] in CHECKS and few_came_back(old, jobs):
+            if front:  # a front end is never the whole board: nothing is closed, and the refused board is not asked
+                unread = [f"the board refused this address; read from the employer's {front} front end"] + unread
+            if not front and not unread and old and batch is None and entry["ats"] in CHECKS and few_came_back(old, jobs):
                 # a complete-looking fetch that returned under 30% of the open postings: merge would close nothing
                 # and leave them open with no end, so they are asked one by one as for a capped search
                 unread = [f"{len(jobs)} postings came back of {sum(1 for j in old['jobs'] if not j.get('closed'))} open"]
-            if unread and old and batch is None and entry["ats"] in CHECKS:
+            if not front and unread and old and batch is None and entry["ats"] in CHECKS:
                 checked, how = check_missing(CHECKS[entry["ats"]], name, cfg, old, jobs, args.recheck_closed)
                 with lock:
                     totals["checked"] += len(checked)
             uniq, partial = merge(old, jobs, entry, today, full=batch is None and not unread, checked=checked)
             if unread and old:
                 partial = f"{len(unread)} listing page(s) not read ({unread[0]}); {how}"
+            if front and old:
+                partial = f"{unread[0]}; nothing was closed"
             if unread:
                 with lock:
                     totals["incomplete"] += 1
@@ -480,6 +544,9 @@ def main():
                 totals["folded"], totals["incomplete"], totals["checked"], totals["reused"], common.STATS["requests"], common.STATS["429"], common.STATS["5xx"], common.STATS["retries"])
     if failed:
         logger.error("failed employers: %s", ", ".join(sorted(failed)))
+    if fronted:
+        logger.info("read from the employer's own front end, the board refused this address: %d employers: %s",
+                    len(fronted), ", ".join(sorted(fronted)))
     if refused:
         why = [f"{s} answered 429 to {n429} of {n} requests" for s, (n, n429) in common.refusals().items()]
         if common.challenged():

@@ -157,7 +157,8 @@ By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"]
 that blocks GitHub's runners runs on a self-hosted runner: install it (`docs/SELF_HOSTED_RUNNER.md`), then set
 `REFRESH_SELF_HOSTED=workday` (comma-separated families). Without it a scrape job stops asking a site that refuses
 its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
-its front's challenge page is left as it was after that one request and the other boards are read. Every stage run writes
+its front's challenge page is left alone after that one request and the other boards are read; an employer listed in
+`data/raw/workday_fronts.json` is then read from its own careers site, which adds and refreshes postings and closes none. Every stage run writes
 one row to the `runs` table (`pipeline/log.py`, `PIPELINE_RUNS=off` turns it off).
 
 `verify-standards.yml` is not a refresh: it runs `pipeline.standards verify` and the standards eval, and opens an

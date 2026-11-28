@@ -1,0 +1,632 @@
+[
+ {
+  "company": "Abbott Laboratories",
+  "board": {
+   "host": "abbott.wd5.myworkdayjobs.com",
+   "tenant": "abbott",
+   "site": "abbottcareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "www.jobs.abbott"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (31167262)"
+ },
+ {
+  "company": "Adobe",
+  "board": {
+   "host": "adobe.wd5.myworkdayjobs.com",
+   "tenant": "adobe",
+   "site": "external_experienced"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.adobe.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R172087)"
+ },
+ {
+  "company": "Advance Auto Parts",
+  "board": {
+   "host": "advanceauto.wd5.myworkdayjobs.com",
+   "tenant": "advanceauto",
+   "site": "AdvanceExternalCareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.advanceautoparts.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-0615688)"
+ },
+ {
+  "company": "Arrow Electronics",
+  "board": {
+   "host": "arrow.wd1.myworkdayjobs.com",
+   "tenant": "arrow",
+   "site": "AC"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.arrow.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R247487)"
+ },
+ {
+  "company": "AutoNation",
+  "board": {
+   "host": "autonation.wd5.myworkdayjobs.com",
+   "tenant": "autonation",
+   "site": "Careers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.autonation.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (JR2026148296)"
+ },
+ {
+  "company": "BMO",
+  "board": {
+   "host": "bmo.wd3.myworkdayjobs.com",
+   "tenant": "bmo",
+   "site": "External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.bmo.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R260031098)"
+ },
+ {
+  "company": "Cencora",
+  "board": {
+   "host": "myhrabc.wd5.myworkdayjobs.com",
+   "tenant": "myhrabc",
+   "site": "Global"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.cencora.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R2616378)"
+ },
+ {
+  "company": "Cigna Group",
+  "board": {
+   "host": "cigna.wd5.myworkdayjobs.com",
+   "tenant": "cigna",
+   "site": "cignacareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.thecignagroup.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (26008203)"
+ },
+ {
+  "company": "Cisco Systems",
+  "board": {
+   "host": "cisco.wd5.myworkdayjobs.com",
+   "tenant": "cisco",
+   "site": "Cisco_Careers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.cisco.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (2030413)"
+ },
+ {
+  "company": "Conagra Brands",
+  "board": {
+   "host": "conagrabrands.wd1.myworkdayjobs.com",
+   "tenant": "conagrabrands",
+   "site": "Careers_US"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.conagrabrands.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (Req-041291)"
+ },
+ {
+  "company": "Crowe",
+  "board": {
+   "host": "crowe.wd12.myworkdayjobs.com",
+   "tenant": "crowe",
+   "site": "External_Careers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.crowe.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-52471)"
+ },
+ {
+  "company": "DaVita",
+  "board": {
+   "host": "davita.wd1.myworkdayjobs.com",
+   "tenant": "davita",
+   "site": "DKC_External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.davita.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R0479075)"
+ },
+ {
+  "company": "Dollar Tree",
+  "board": {
+   "host": "dollartree.wd5.myworkdayjobs.com",
+   "tenant": "dollartree",
+   "site": "dollartreeus"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.dollartree.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-363143)"
+ },
+ {
+  "company": "DuPont",
+  "board": {
+   "host": "dupont.wd5.myworkdayjobs.com",
+   "tenant": "dupont",
+   "site": "Jobs"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.dupont.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (250769W)"
+ },
+ {
+  "company": "Ebay",
+  "board": {
+   "host": "ebay.wd5.myworkdayjobs.com",
+   "tenant": "ebay",
+   "site": "apply"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.ebayinc.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R0077546)"
+ },
+ {
+  "company": "Ecolab",
+  "board": {
+   "host": "ecolab.wd1.myworkdayjobs.com",
+   "tenant": "ecolab",
+   "site": "Ecolab_External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.ecolab.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R00308788)"
+ },
+ {
+  "company": "Fidelity National Information (FIS)",
+  "board": {
+   "host": "fis.wd5.myworkdayjobs.com",
+   "tenant": "fis",
+   "site": "SearchJobs"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.fisglobal.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (JR0310707)"
+ },
+ {
+  "company": "Fiserv",
+  "board": {
+   "host": "fiserv.wd5.myworkdayjobs.com",
+   "tenant": "fiserv",
+   "site": "EXT"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.fiserv.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-10406500)"
+ },
+ {
+  "company": "GE Aerospace",
+  "board": {
+   "host": "geaerospace.wd5.myworkdayjobs.com",
+   "tenant": "geaerospace",
+   "site": "GE_ExternalSite"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.geaerospace.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R5042178)"
+ },
+ {
+  "company": "GE HealthCare Technologies",
+  "board": {
+   "host": "gehc.wd5.myworkdayjobs.com",
+   "tenant": "gehc",
+   "site": "GEHC_ExternalSite"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.gehealthcare.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R4049342)"
+ },
+ {
+  "company": "Hewlett Packard Enterprise",
+  "board": {
+   "host": "hpe.wd5.myworkdayjobs.com",
+   "tenant": "hpe",
+   "site": "Jobsathpe"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.hpe.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (1197600)"
+ },
+ {
+  "company": "Kohl’s",
+  "board": {
+   "host": "kohls.wd504.myworkdayjobs.com",
+   "tenant": "kohls",
+   "site": "kohlscareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.kohls.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R478037)"
+ },
+ {
+  "company": "Land O’Lakes",
+  "board": {
+   "host": "landolakes.wd1.myworkdayjobs.com",
+   "tenant": "landolakes",
+   "site": "LandOLakes"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.landolakesinc.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-40384)"
+ },
+ {
+  "company": "Lowe’s",
+  "board": {
+   "host": "lowes.wd5.myworkdayjobs.com",
+   "tenant": "lowes",
+   "site": "LWS_External_CS"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "talent.lowes.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (JR-02702663)"
+ },
+ {
+  "company": "LPL Financial Holdings",
+  "board": {
+   "host": "lplfinancial.wd1.myworkdayjobs.com",
+   "tenant": "lplfinancial",
+   "site": "External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "career.lpl.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-052425)"
+ },
+ {
+  "company": "Mars",
+  "board": {
+   "host": "mars.wd3.myworkdayjobs.com",
+   "tenant": "mars",
+   "site": "External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.mars.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R171111)"
+ },
+ {
+  "company": "Marsh & McLennan",
+  "board": {
+   "host": "mmc.wd1.myworkdayjobs.com",
+   "tenant": "mmc",
+   "site": "MMC"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.marsh.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R_372061)"
+ },
+ {
+  "company": "Mastercard",
+  "board": {
+   "host": "mastercard.wd1.myworkdayjobs.com",
+   "tenant": "mastercard",
+   "site": "CorporateCareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.mastercard.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-281337)"
+ },
+ {
+  "company": "Oshkosh",
+  "board": {
+   "host": "oshkoshcorporation.wd5.myworkdayjobs.com",
+   "tenant": "oshkoshcorporation",
+   "site": "Oshkosh"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.oshkoshcorp.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R49414)"
+ },
+ {
+  "company": "O’Reilly Automotive",
+  "board": {
+   "host": "oreillyauto.wd1.myworkdayjobs.com",
+   "tenant": "oreillyauto",
+   "site": "oreilly"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.oreillyauto.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R211328)"
+ },
+ {
+  "company": "PNC Financial Services Group",
+  "board": {
+   "host": "pnc.wd5.myworkdayjobs.com",
+   "tenant": "pnc",
+   "site": "External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.pnc.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R223526)"
+ },
+ {
+  "company": "PPG Industries",
+  "board": {
+   "host": "ppg.wd5.myworkdayjobs.com",
+   "tenant": "ppg",
+   "site": "PPG_CAREERS"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.ppg.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (JR2518160)"
+ },
+ {
+  "company": "Procter & Gamble",
+  "board": {
+   "host": "pg.wd5.myworkdayjobs.com",
+   "tenant": "pg",
+   "site": "1000"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "www.pgcareers.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R000157839)"
+ },
+ {
+  "company": "PVH",
+  "board": {
+   "host": "pvh.wd1.myworkdayjobs.com",
+   "tenant": "pvh",
+   "site": "PVH_Careers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.pvh.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R62639)"
+ },
+ {
+  "company": "RBC",
+  "board": {
+   "host": "rbc.wd3.myworkdayjobs.com",
+   "tenant": "rbc",
+   "site": "RBCGLOBAL1"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.rbc.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 19 of 20 apply links on this board, jobId is the requisition id (R-0000192196)"
+ },
+ {
+  "company": "Reinsurance Group of America",
+  "board": {
+   "host": "rgare.wd1.myworkdayjobs.com",
+   "tenant": "rgare",
+   "site": "Careers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "www.rgarecareers.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (J29369)"
+ },
+ {
+  "company": "Republic Services",
+  "board": {
+   "host": "republic.wd5.myworkdayjobs.com",
+   "tenant": "republic",
+   "site": "Republic"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.republicservices.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-185985)"
+ },
+ {
+  "company": "RTX",
+  "board": {
+   "host": "globalhr.wd5.myworkdayjobs.com",
+   "tenant": "globalhr",
+   "site": "REC_RTX_Ext_Gateway"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.rtx.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (01876897)"
+ },
+ {
+  "company": "Southwest Airlines",
+  "board": {
+   "host": "swa.wd1.myworkdayjobs.com",
+   "tenant": "swa",
+   "site": "external"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.southwestair.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 2 of 2 apply links on this board, jobId is the requisition id (R-2026-74526)"
+ },
+ {
+  "company": "State Street",
+  "board": {
+   "host": "statestreet.wd1.myworkdayjobs.com",
+   "tenant": "statestreet",
+   "site": "Global"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.statestreet.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-799884)"
+ },
+ {
+  "company": "TD Synnex",
+  "board": {
+   "host": "synnex.wd5.myworkdayjobs.com",
+   "tenant": "synnex",
+   "site": "tdsynnexcareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.tdsynnex.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R44841)"
+ },
+ {
+  "company": "Thermo Fisher Scientific",
+  "board": {
+   "host": "thermofisher.wd5.myworkdayjobs.com",
+   "tenant": "thermofisher",
+   "site": "ThermoFisherCareers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.thermofisher.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-01371461)"
+ },
+ {
+  "company": "Truist Financial",
+  "board": {
+   "host": "truist.wd1.myworkdayjobs.com",
+   "tenant": "truist",
+   "site": "Careers"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.truist.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R0118971)"
+ },
+ {
+  "company": "UPS",
+  "board": {
+   "host": "hcmportal.wd5.myworkdayjobs.com",
+   "tenant": "hcmportal",
+   "site": "Search"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "www.jobs-ups.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R26043129)"
+ },
+ {
+  "company": "Warner Bros. Discovery",
+  "board": {
+   "host": "warnerbros.wd5.myworkdayjobs.com",
+   "tenant": "warnerbros",
+   "site": "global"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.wbd.com"
+  },
+  "verified": "2026-11-28",
+  "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R000107473)"
+ }
+]
