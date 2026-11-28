@@ -129,7 +129,7 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/funnel.py` — the funnel from the catalog project's tables for a date range: sessions and the share
   reaching each event, applications by source, the door funnel, drop-off by day and screen, calls to action
   (shown, clicked, done), the guide's tips by screen (`guide(rows)`: sessions shown, completed, skipped), returns,
-  visible time by screen, feedback counts (never the sentences; `--notes` prints an applicant's note). Reads `CAPTURE_DB_URL`, else `SUPABASE_DB_URL`. Pure parts in `tests/python/test_funnel.py`.
+  visible time by screen, feedback counts (never the sentences). Reads `CAPTURE_DB_URL`, else `SUPABASE_DB_URL`. Pure parts in `tests/python/test_funnel.py`.
 - `pipeline/map_publish.py`, `map_feedback.py` — upload a student's checked map to `maps/<uid>/map.json`; list the
   feedback files. Read `CATALOG_URL` and `CATALOG_SERVICE_ROLE_KEY` from `.env`; exit 0 without the key.
 - `pipeline/build_artifact.py` — the single-file build of the site (`web/artifact.html`, gitignored).
@@ -193,8 +193,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 `pipeline/apprentice/` (its own README), `.claude/skills/apprentice-map/SKILL.md`, `data/apprentice/` (gitignored).
 Node scripts run from the root: `new.mjs <slug> [--import]`, `ground.mjs`, `assemble.mjs`, `check.mjs`, `render.mjs`.
 The pure part is `web/apprentice.js` (`Apprentice.ground`, `storyCards`, `assembleMap`, `selfServeMap`, `byHand`),
-which the site's `/api/tree` runs for a signed-in person. The tracked example is `pipeline/apprentice/examples/pmm-nyc`,
-a fictional person against a real posting.
+which the site's `/api/tree` runs for a signed-in person. The tests read a frozen map, `tests/fixtures/apprentice/pmm-nyc/`,
+a fictional person against a real posting; no script resolves it.
 
 ## Site
 
@@ -384,7 +384,7 @@ and evals run the code the site runs.
 | File | Creates |
 |---|---|
 | `002_runs.sql` | `runs` (GradBuddy project): one row per stage run, service role only. |
-| `2026-10-25_capture.sql`, `2026-10-26_cohort.sql`, `2026-10-31_doors.sql`, `2026-11-01_positioning.sql` | `events` and `waitlist`: anonymous insert only, a unique index on email and source, the `note` and `surface` columns, the door and intake sources. |
+| `2026-10-25_capture.sql`, `2026-10-31_doors.sql`, `2026-11-01_positioning.sql` | `events` and `waitlist`: anonymous insert only, a unique index on email and source, the `note` and `surface` columns, the door and intake sources. |
 | `2026-11-03_maps.sql` | The private `maps` bucket and the policies on a person's own folder. |
 | `2026-11-05_journey.sql` | `visitor`, `user_id`, `screen`, `cta`, `ms` on `events`; the event name's shape only. |
 | `2026-11-05_state.sql` | `profiles`, `hearts`, `reads`: own rows for every verb, nothing for anon. |

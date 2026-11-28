@@ -1,8 +1,6 @@
 """The funnel from the capture tables (pipeline/sql/2026-10-25_capture.sql): sessions, the share of them that reached
 each event, by stage and by program group, and the cohort applications (the waitlist rows) by source. Plain text on
-stdout; nothing is written to the tree. The applications' sentences ("the role you want, in your words", the one
-piece of content the capture holds; pipeline/sql/2026-10-26_cohort.sql) are printed only under --notes, with the
-email to reply to, never in the default output. Under those, the door funnel (v19 B7, pipeline/sql/2026-10-31_doors.sql:
+stdout; nothing is written to the tree. Under those, the door funnel (v19 B7, pipeline/sql/2026-10-31_doors.sql:
 the sessions that saw the door, passed it, clicked each verb on home, took an intake) and the intakes by surface (the
 waitlist rows whose source is `door` or `intake_<surface>`). The `surface` column is read only when it exists
 (information_schema), so the script runs before the owner applies that migration.
@@ -13,7 +11,7 @@ seen on two or more days, with the days between; the guide's tips per screen (we
 shown a screen's tips, those that pressed Done and those that skipped them. The pure parts (dropoff, ctas, returns,
 guide) take plain rows and are tested in tests/python/test_funnel.py without a database.
 
-usage: python -m pipeline.funnel [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--by stage|program|both|none] [--notes]
+usage: python -m pipeline.funnel [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--by stage|program|both|none]
        (default: the last 30 days, by both)
 
 .env: CAPTURE_DB_URL, the session-pooler connection string of the gradbuddy-catalog project (the project web/config.js
@@ -121,13 +119,6 @@ def door_funnel(all_sessions):
     """[(event, sessions, share of the sessions that saw the door)] in the funnel's order, from the session dicts."""
     saw = [s for s in all_sessions if "door" in s["events"]]
     return [(name, sum(1 for s in all_sessions if name in s["events"]), saw) for name in DOOR]
-
-
-def notes(cur, start, end):
-    """The applications that carry a sentence: (created_at, source, role_id, email, note). Only under --notes."""
-    cur.execute("""select created_at, source, role_id, email, note from public.waitlist
-                   where note is not null and created_at >= %s and created_at < %s order by created_at""", (start, end))
-    return cur.fetchall()
 
 
 def journey_rows(cur, start, end):
@@ -247,7 +238,6 @@ def main():
     ap.add_argument("--from", dest="start", help="first day, YYYY-MM-DD (default: 30 days ago)")
     ap.add_argument("--to", dest="end", help="last day, inclusive, YYYY-MM-DD (default: today)")
     ap.add_argument("--by", choices=["stage", "program", "both", "none"], default="both")
-    ap.add_argument("--notes", action="store_true", help="also print each application's sentence, with the email to reply to (the one piece of content)")
     a = ap.parse_args()
     today = datetime.date.today()
     start = datetime.date.fromisoformat(a.start) if a.start else today - datetime.timedelta(days=30)
@@ -255,7 +245,6 @@ def main():
     with connect() as conn, conn.cursor() as cur:
         ss = sessions(cur, start, end)
         wl = waitlist(cur, start, end)
-        nt = notes(cur, start, end) if a.notes else []
         it = intakes(cur, start, end)
         jr = journey_rows(cur, start, end)
         fr = feedback_rows(cur, start, end) if table_exists(cur, "feedback") else None
@@ -309,12 +298,6 @@ def main():
         print("\n== feedback (rows from the box; prompted; with an email) — the sentences are in the SQL editor")
         print(f"  {fb['rows']} rows, {fb['prompted']} prompted, {fb['with_email']} with an email"
               + ("; by screen " + ", ".join(f"{sc} {n}" for sc, n in fb["by_screen"]) if fb["by_screen"] else ""))
-    if a.notes:
-        print("\n== applications with a sentence (--notes: the one piece of content; for the owner's reply only)")
-        if not nt:
-            print("  none in the range")
-        for created, source, role_id, email, note in nt:
-            print(f"  {created:%Y-%m-%d}  {source:<8}{(role_id or '-'):<24}{email}\n      {note}")
 
 
 if __name__ == "__main__":

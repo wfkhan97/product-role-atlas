@@ -4208,6 +4208,27 @@ refresh on the second; the tech one had never run on a schedule (`REFRESH_TECH_S
   the minute; Actions stopped once on billing, 2026-11-08). Workday is still refused on the hosted runners until the
   Mac runner is installed (Later).
 
+## Stale evals rerun; the worked example becomes a test fixture (`chore/stale-evals`, 2026-11-28)
+
+The owner, after the documentation audit: delete the worked example, fix what is out of date, rerun what can be.
+
+- **The worked example is gone** (`pipeline/apprentice/examples/pmm-nyc/`, grounded on the atlas of 2026-10-30 and
+  shown as current). The nine files tests read are a frozen fixture in `tests/fixtures/apprentice/pmm-nyc/`; the
+  six nothing read are deleted. The generator and `map_publish` resolve a slug to `data/apprentice/students/`
+  alone, so a fixture can never be published.
+- **Guess the role** says "Drawn from open postings" (it said 48 roles; the pool moves with every refresh).
+- **`evals/skill_path.mjs` passes again**: its `EXPECT` and example round follow today's board (243 skills, 991
+  links; Marketing to Product Manager in four steps). No rule was broken, only pinned numbers had moved.
+- **Rerun, no model call** (344 of the 559 external résumés on disk): `evals/baseline.md` (515 pass),
+  `baseline_tech.md` (300), both pipeline baselines (the MBA one now over 65,431 US postings), `rough_fit.md` (over
+  all 64 roles; top role in the rough top five 76%, floor 70%).
+- **The cohort migration is retired** (`pipeline/sql/2026-10-26_cohort.sql`, never applied). Its two constraint
+  statements are older than the live ones (the doors, positioning and journey migrations widened them) and would
+  have cut the door and intake sources off; its `note` column had no screen writing to it. The file, the `note`
+  branch of `Capture.waitlist` and `pipeline.funnel --notes` (which read a column that does not exist) are gone.
+- **Not rerun**, and why, is under "The pipeline" in Later; the calibrations were held back because they move the
+  bands the fit screen shows.
+
 ## Later
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
@@ -4253,8 +4274,6 @@ One line per item; the section that explains it is named where it helps.
 - The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
   repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
   postings are not refreshed.
-- `pipeline/sql/2026-10-26_cohort.sql` is not applied: the live `waitlist` has no `note` column, and
-  `web/capture.js` adds `note` to a row when it is given one.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
   go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
@@ -4282,7 +4301,7 @@ One line per item; the section that explains it is named where it helps.
 **The tech role set** ("A third role set")
 - Bands for data and AI, design and legal: ten or more samples each (résumé-site samples downloaded by hand, more
   school guides), and counsel's asks fixed in the taxonomy first (legal practice, not compliance), then
-  `calibrate.mjs --roles tech`; the product and MBA bands rerun with the 64 new files as "other field".
+  `calibrate.mjs --roles tech`.
 - The résumé-title gaps left by "The tech set's last pieces before the switch": an information systems security
   officer (the posting rules leave out every "officer") and a control-systems designer (the designer rule takes
   "system designer"); both are posting-rule changes, made with labelled rows in `titles_tech.json`.
@@ -4314,11 +4333,6 @@ One line per item; the section that explains it is named where it helps.
 - `node evals/rough_fit.mjs` in the checks step of `refresh-mba.yml` (after `store pull evals` and `npm ci`), and
   `role_coverage --roles mba` there as `refresh-tech.yml` has it, so `extraction_baseline_mba.md` follows a refresh.
 - `role_coverage`: a column of each role's top `role_terms` phrases that no pattern matches; `COVERS` for the new roles.
-- `evals/skill_path.mjs` fails 12 checks on today's data: its `EXPECT` (the example round from Marketing to Product
-  Manager, the board, the pool, the role count) predates the refreshes. Update `EXPECT` on a `data/` branch; the
-  README holds the rules and points there for the numbers.
-- Guess the role's info line says "the open postings of 48 roles" (`web/games/guess-the-role.js`); the pool is 62.
-  Say it without a count, or read the count from the data.
 - `evals/run_depth.py` fails on `main` since the 2026-11-05 refresh (stale citations, sub-skill shares outside 5% to
   50%): a `depth_publish` rerun on a `data/` branch with the baseline, and `run_depth` in the refresh checks.
 - `product_engineer` reads as engineering (system architecture 86%, APIs 79%): whether it moves to the tech set.
@@ -4351,8 +4365,6 @@ One line per item; the section that explains it is named where it helps.
   which the map screen does not show; `check.mjs` and the contract still hold them.
 - `pipeline.map_feedback` lists the old note column and not the link of a shipped quest; a stale answer on a rebuilt
   self-serve map's story card (same id) still reads back.
-- The worked example (`pipeline/apprentice/examples/pmm-nyc/`) was grounded on the atlas of 2026-10-30: `ground`,
-  `assemble`, `check` and `render` again on today's data, with the tests that pin its node count.
 - An "Open now / Last 12 months" switch on the field and role pages, once the product graph keeps closed postings as
   the MBA graph does.
 - An events feed for Networking (the intake promises one).
@@ -4367,15 +4379,24 @@ One line per item; the section that explains it is named where it helps.
   word score.
 
 **The pipeline**
-- Baselines older than their inputs (2026-11-28), each a run and a commit:
-  `evals/depth_baseline_mba.md` (2026-10-14; the depth files changed on 2026-11-06 and 2026-11-07);
-  `evals/extraction_baseline.md` (2026-10-19; six taxonomy changes since, and no script writes it: say so in its
-  header or give it one); `evals/extraction_audit_mba.md` (2026-11-01, `skill_audit --roles mba --reuse`);
-  `evals/baseline.md` (`web/match.js` moved in the merge
-  after it); the MBA `pipeline_baseline`, `extraction_baseline` and the three `calibration` files (before the
-  2026-11-23 refresh); `evals/rough_fit.md` (2026-11-05).
-- Both `evals/infer_baseline*.md` are drafts by the working agreements: 344 of the 559 external files, answers from
-  a preview deploy. A whole-set run against production (`store pull evals`, then `evals/infer.mjs --baseline --url`).
+- Baselines still older than their inputs, with what each needs: `evals/extraction_baseline_mba.md` (a backlog
+  pull, `role_corpus`, then `role_coverage --roles mba`; the local corpus is of 2026-11-07);
+  `evals/extraction_audit_mba.md` and `evals/extraction_baseline.md` (the cached model answers in the caches store,
+  then `skill_audit --roles mba --reuse` and `decisions_audit --reuse`); `evals/depth_baseline_mba.md` (`run_depth`
+  has 67 failures: `depth_publish` on a `data/` branch); both `evals/infer_baseline*.md` (drafts: 344 of the 559
+  external files, a preview deploy; the saved answers no longer match the request, so a whole-set run against
+  production, which is paid).
+- The three calibrations were not rerun on purpose. On the 376 résumés now on disk (the tech files as "other
+  field") the MBA "in range" band would start at 55% (49% today), the product "related background" band at 30%
+  (33%), and nine MBA group floors would fall by 1 to 4 points: a change the fit screen shows, for the owner to
+  decide, on the whole external set (`store pull evals` first).
+- The store is not reachable from the owner's machine: the main checkout's `.env` holds a
+  `SUPABASE_SERVICE_ROLE_KEY` the store's project refuses ("signature verification failed"), and `pipeline.store`
+  reports it as a missing bucket. Put the right key (or `SUPABASE_URL`) in `.env`, and make `get` tell a refused key
+  from a missing bucket. The Actions secrets are a separate copy and work: a one-employer dry run on 2026-11-28 (run 46195294267) pulled
+  the backlog and pushed its log.
+- Caches that exist only in worktree folders on the owner's machine (`infer` answers, corpora, extract caches,
+  `postings_read`, `quests`): push them to the caches store before those folders are deleted.
 - The model read of the backlog is a cache no stage reads ("A model read of the backlog"). Uses for the data thread
   to decide, each with its eval chain: the `required` or `nice` split and the quotes in `extract` (higher recall
   than the patterns); the sponsorship reader checked against the 95 open US postings it calls a yes and the model a

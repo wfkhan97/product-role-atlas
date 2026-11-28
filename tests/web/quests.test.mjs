@@ -1,6 +1,6 @@
 // The project writer (2026-11-11; the portfolio flow, 2026-11-27): the pure parts (web/quests.js), the build kit's
 // shape (web/data/build_kit.json) and the signed-in function (web/api/quests.js). No network and no model: GoTrue,
-// Storage and the model call are stand-ins; the map is the tracked example (pipeline/apprentice/examples/pmm-nyc/
+// Storage and the model call are stand-ins; the map is the fixture (tests/fixtures/apprentice/pmm-nyc/
 // map.json, a marketing class) and its profile.md is the résumé. The rules run over an inline kit, so a change to the
 // kit's products never moves a test; the real kit is checked for its structure only.
 import test from "node:test";
@@ -16,7 +16,7 @@ const Apprentice = require(path.join(web, "apprentice.js"));
 const MapModel = require(path.join(web, "map.js"));
 const { checkMap } = await import(path.join(root, "pipeline/apprentice/check.mjs"));
 const REAL_KIT = JSON.parse(fs.readFileSync(path.join(web, "data", "build_kit.json"), "utf8"));
-const EXDIR = path.join(root, "pipeline/apprentice/examples/pmm-nyc");
+const EXDIR = path.join(root, "tests/fixtures/apprentice/pmm-nyc");
 const example = () => JSON.parse(fs.readFileSync(path.join(EXDIR, "map.json"), "utf8"));
 const RESUME = fs.readFileSync(path.join(EXDIR, "profile.md"), "utf8");
 

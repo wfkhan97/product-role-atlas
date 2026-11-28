@@ -53,9 +53,9 @@ def no_key(monkeypatch):
 
 @pytest.fixture
 def apprentice(tmp_path):
-    """A repository root in miniature: the example's map, and no student folder yet."""
-    (tmp_path / "pipeline" / "apprentice" / "examples" / "pmm-nyc").mkdir(parents=True)
-    (tmp_path / "pipeline" / "apprentice" / "examples" / "pmm-nyc" / "map.json").write_text(json.dumps({"version": 2, "student": {"slug": "pmm-nyc"}}))
+    """A repository root in miniature: one student's folder with a map."""
+    (tmp_path / "data" / "apprentice" / "students" / "pmm-nyc").mkdir(parents=True)
+    (tmp_path / "data" / "apprentice" / "students" / "pmm-nyc" / "map.json").write_text(json.dumps({"version": 2, "student": {"slug": "pmm-nyc"}}))
     return [str(p) for p in map_publish.apprentice_dirs(str(tmp_path))]
 
 
@@ -71,11 +71,11 @@ def test_find_user_pages_through_and_matches_any_case():
     assert map_publish.find_user(FakeClient(many_users(3, [])), "nobody@example.com") is None
 
 
-def test_map_path_prefers_the_students_folder_then_the_examples(apprentice, tmp_path):
-    assert map_publish.map_path("pmm-nyc", apprentice).endswith("pipeline/apprentice/examples/pmm-nyc/map.json")
-    (tmp_path / "data" / "apprentice" / "students" / "pmm-nyc").mkdir(parents=True)
-    (tmp_path / "data" / "apprentice" / "students" / "pmm-nyc" / "map.json").write_text("{}")
+def test_map_path_reads_the_students_folder_alone(apprentice, tmp_path):
     assert map_publish.map_path("pmm-nyc", apprentice).endswith("data/apprentice/students/pmm-nyc/map.json")
+    (tmp_path / "tests" / "fixtures" / "apprentice" / "other").mkdir(parents=True)
+    (tmp_path / "tests" / "fixtures" / "apprentice" / "other" / "map.json").write_text("{}")
+    assert map_publish.map_path("other", apprentice) is None, "a test fixture is never published"
     assert map_publish.map_path("nobody", apprentice) is None
     with pytest.raises(ValueError):
         map_publish.map_path("../etc", apprentice)
@@ -83,8 +83,7 @@ def test_map_path_prefers_the_students_folder_then_the_examples(apprentice, tmp_
 
 def test_the_default_folders_are_in_this_repository():
     dirs = [os.path.relpath(d, map_publish.ROOT) for d in map_publish.apprentice_dirs()]
-    assert dirs == [os.path.join("data", "apprentice", "students"), os.path.join("pipeline", "apprentice", "examples")]
-    assert map_publish.map_path("pmm-nyc").endswith(os.path.join("pmm-nyc", "map.json")), "the tracked example is always there"
+    assert dirs == [os.path.join("data", "apprentice", "students")]
 
 
 def test_publish_uploads_to_the_users_folder(apprentice, capsys):

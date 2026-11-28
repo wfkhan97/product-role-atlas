@@ -147,7 +147,7 @@
     const { Atlas } = ctx, GS = window.GameShell;
     const saved = Object.assign({ best: null, seen: [], speed: false, lastScore: null, plays: 0 }, GS.record.game(SLUG));
     let alive = true, timer = null, game = null, lastGame = new Set();   // lastGame: company + title of the previous game's postings
-    const INFO = GS.info({ rules: "Skills from one real, open job posting appear one at a time, the giveaway last. Name the role it is for from four. The fewer clues you take, the more points the round keeps: 300 after one clue, 100 less per clue. A wrong answer leaves you one more guess for half the points. Five rounds, one from each of five fields, your own fields first.", keys: "Keys: 1 to 4 answer, Enter shows the next clue or goes on, Esc quits.", source: "Drawn from the open postings of 48 roles; the shares are the fraction of a role's postings that ask for a skill." });
+    const INFO = GS.info({ rules: "Skills from one real, open job posting appear one at a time, the giveaway last. Name the role it is for from four. The fewer clues you take, the more points the round keeps: 300 after one clue, 100 less per clue. A wrong answer leaves you one more guess for half the points. Five rounds, one from each of five fields, your own fields first.", keys: "Keys: 1 to 4 answer, Enter shows the next clue or goes on, Esc quits.", source: "Drawn from open postings; the shares are the fraction of a role's postings that ask for a skill." });
     const F = GS.frame(el, { game: TITLE, cls: "gtr", info: INFO });
     const screen = F.body;
     const say = text => F.live(text);

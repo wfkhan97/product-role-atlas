@@ -7,7 +7,7 @@ description: Build one student's apprentice map (/apprentice-map <slug>): three 
 
 The procedure for one student. Read `pipeline/apprentice/README.md` first if this is your first run: the frame, the
 schema and the rules live there. The folder is `data/apprentice/students/<slug>/` (gitignored; a real person's
-material never enters git) or, for the tracked example, `pipeline/apprentice/examples/<slug>/`. A new student's folder
+material never enters git). A new student's folder
 comes from `node pipeline/apprentice/new.mjs <slug>`; a student whose intake was taken in GradBuddy comes over once with
 `node pipeline/apprentice/new.mjs <slug> --import`. Every script runs from the repo root. Rules that bind
 every step: never fabricate (every fact about the company has a URL and a date read; a number you cannot source is
@@ -87,7 +87,7 @@ more), the way the atlas says it. The quotes and the `ship` text are exempt, and
 `atlas_skills` are taxonomy ids, the marked gaps first; a skill off the tree should sit in "How you work" or in "more"
 (the check prints a note otherwise). `classes` are roster codes from `grounding.json`, the student's own plan first;
 say in `ship` or `why_person` which class the card grows out of. `users` on Level 3 and the Reach. `sources` on every
-card, each `{ title, url, read }`. `student.fictional: true` only on the tracked example.
+card, each `{ title, url, read }`. `student.fictional: true` only on the tests' fixture.
 
 ## 4. Assemble, check, render, and write the two short files
 

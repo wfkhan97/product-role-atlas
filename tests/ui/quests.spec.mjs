@@ -14,12 +14,12 @@ const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), MC = Copy.map, S = MC.flow;
 const Quests = require("../../web/quests.js");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, "pipeline", "apprentice", "examples", "pmm-nyc", "map.json"), "utf8"));
+const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
 const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit.json"), "utf8"));
 const SHOTS = path.join(ROOT, "data", "experiments", "scratch", "map-redesign", "shots-flow");
 const UID = "00000000-0000-4000-8000-00000000c0de";
 const SESSION = { access_token: "ui-harness-token", refresh_token: "", expires_at: 4102444800, uid: UID, email: "ui-harness@cornell.edu" };
-const TEXT = fs.readFileSync(path.join(ROOT, "pipeline", "apprentice", "examples", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const hashOf = page => page.evaluate(() => location.hash);
 // the map /api/tree would write: the example's tree and read, its story cards alone, marked self-serve

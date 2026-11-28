@@ -1,7 +1,7 @@
 // web/map.js, the apprentice map's pure parts: the class tree, the T4 layout, "asked together with", the levels with
 // their k of n and the person's own marks (start, shipped, skip; the old shapes read too), up next and the now quest,
 // the "You ship" line, the quests of a skill, the read, the shipped look and the date in words, on a small synthetic
-// map built here; then the tracked example (pipeline/apprentice/examples/pmm-nyc/): it parses as version 2 with 19
+// map built here; then the fixture (tests/fixtures/apprentice/pmm-nyc/): it parses as version 2 with 19
 // nodes and three on the trunk, and every quest is a card.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -229,7 +229,7 @@ test("shipLine: the first sentence, cut at a clause or a word to at most 16 word
   assert.equal(M.shipLine(""), "");
   assert.equal(M.firstSentence("The posting names it twice. Most postings ask for it."), "The posting names it twice.");
   assert.equal(M.firstSentence("No full stop"), "No full stop");
-  const ex = JSON.parse(fs.readFileSync(path.join(root, "pipeline", "apprentice", "examples", "pmm-nyc", "map.json"), "utf8"));
+  const ex = JSON.parse(fs.readFileSync(path.join(root, "tests", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
   for (const c of ex.cards) { const l = M.shipLine(c.ship); assert.ok(l.split(" ").length <= M.SHIP_WORDS, `${c.id}: ${l}`); assert.ok(!/[(:;]$/.test(l.replace(/[.…]$/, "")), `${c.id} ends cleanly: ${l}`); }
 });
 
@@ -280,8 +280,8 @@ test("skillInfo: a skill from the tree, the more list, what you bring or the ind
   assert.equal(M.skillInfo(map, index, "nope").name, "nope");
 });
 
-// ---------- the tracked example ----------
-const EXAMPLE = path.join(root, "pipeline", "apprentice", "examples", "pmm-nyc", "map.json");
+// ---------- the fixture ----------
+const EXAMPLE = path.join(root, "tests", "fixtures", "apprentice", "pmm-nyc", "map.json");
 test("the example map: version 2, 19 nodes, three on the trunk, every quest a card", () => {
   const map = JSON.parse(fs.readFileSync(EXAMPLE, "utf8"));
   assert.equal(map.version, 2);

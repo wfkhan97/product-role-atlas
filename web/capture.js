@@ -4,9 +4,7 @@
    CONFIG.CAPTURE_ENABLED is false:
      Capture.event(name, ctx)             one event: { stage, program, role_id, field_id, surface, cta, ms }, the session id,
                                           the visitor id, the screen on and the signed-in person when there is one
-     Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, stage, program, fields,
-                                          note } (note: the one free-text field, "the role you want, in your words", typed
-                                          knowingly into the box, cut at 200 characters; the key is left out when empty)
+     Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, stage, program, fields }
      Capture.screen(name)                 the route on screen; every event after carries it (the drop-off report reads it)
      Capture.cta(id, step, ctx)           cta_shown · cta_click · cta_done for one call to action (the conversion report)
      Capture.action()                     one meaningful action more in this browser (localStorage); returns the count.
@@ -34,8 +32,7 @@
   // Off, every call behaves as before that date: the old names, the old keys, no heartbeat, no cta rows.
   const journey = () => !!cfg().JOURNEY_ENABLED;
   // The closed lists of sources and event names. The sources are the check constraint in pipeline/sql/2026-10-25_capture.sql,
-  // extended by 2026-10-26_cohort.sql (the sixth source, `classes`), 2026-10-31_doors.sql (the native fallback's sources
-  // `door` and `intake_<surface>`) and 2026-11-01_positioning.sql (intake_positioning). The event names were a check
+  // extended by 2026-10-31_doors.sql (`classes`, and the native fallback's sources `door` and `intake_<surface>`) and 2026-11-01_positioning.sql (intake_positioning). The event names were a check
   // constraint too until 2026-11-05_journey.sql, which keeps only their shape in the table: this list is the authority.
   const OLD_SOURCES = ["show", "build", "ways", "fit", "start", "classes"];
   const SURFACES = ["skills", "classes", "network", "positioning"];
@@ -113,15 +110,12 @@
   }
   // one application row, then the matching event (waitlist_<source>); a second click with the same email and source is
   // not a second row: the unique index on lower(email), source refuses it with a 409, which reads as "applied".
-  // The note is the one piece of content that leaves the browser, and only because the person typed it into the box.
   function waitlist(email, source, ctx) {
     const e = String(email || "").trim();
     if (!enabled() || !SOURCES.includes(source) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 320) return Promise.resolve(false);
     ctx = ctx || {};
     const fields = Array.isArray(ctx.fields) ? ctx.fields.map(str).filter(Boolean).slice(0, 12) : null;
     const row = { email: e, source, role_id: str(ctx.role_id), stage: stageOf(ctx.stage), program: str(ctx.program), fields };
-    const note = ctx.note == null ? "" : String(ctx.note).trim().slice(0, 200);
-    if (note) row.note = note;
     const surface = surfaceOf(ctx.surface);
     if (surface) row.surface = surface;
     const after = afterEvent(source);

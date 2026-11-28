@@ -13,7 +13,6 @@ export const config = JSON.parse(fs.readFileSync(path.join(here, "config.json"),
 export const atlasRoot = repoRoot;
 export const atlasWeb = path.join(atlasRoot, "web");
 export const studentsRoot = path.join(repoRoot, "data", "apprentice", "students");   // gitignored: real students
-export const examplesRoot = path.join(here, "examples");                              // tracked: the fictional example
 
 // A folder outside the repository, named relative to the repo root in config.json: beside the repository first,
 // then the same path under the home folder (a worktree sits deeper), as pipeline/catalog_export.py does.
@@ -35,13 +34,11 @@ export const readJson = f => JSON.parse(fs.readFileSync(f, "utf8"));
 export const writeJson = (f, x) => fs.writeFileSync(f, JSON.stringify(x, null, 1) + "\n");
 
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
-// A slug resolves to data/apprentice/students/<slug>/ when that exists, else pipeline/apprentice/examples/<slug>/.
+// A slug resolves to data/apprentice/students/<slug>/.
 export function studentDir(slug, { mustExist = true } = {}) {
   if (!slug || !SLUG_RE.test(slug)) die("usage: node pipeline/apprentice/<script>.mjs <slug>   (a slug is lowercase letters, digits and dashes)");
-  const s = path.join(studentsRoot, slug), e = path.join(examplesRoot, slug);
-  if (fs.existsSync(s)) return s;
-  if (fs.existsSync(e)) return e;
-  if (mustExist) die(`no folder ${rel(s)} or ${rel(e)}; run: node pipeline/apprentice/new.mjs ${slug}`);
+  const s = path.join(studentsRoot, slug);
+  if (!fs.existsSync(s) && mustExist) die(`no folder ${rel(s)}; run: node pipeline/apprentice/new.mjs ${slug}`);
   return s;
 }
 

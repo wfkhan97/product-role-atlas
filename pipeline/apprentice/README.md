@@ -48,14 +48,14 @@ pipeline/apprentice/
   check.mjs            check.mjs <slug>     -> validates map.json; one line per failure; exit 1 on any
   render.mjs           render.mjs <slug>    -> map.html, the owner's check view
   template.html        the page: inline CSS and JS, no external assets, light mode only
-  examples/pmm-nyc/    the one tracked example: a fictional person, a real posting and company (its README says which)
 data/apprentice/students/   gitignored; one folder per real student
 .claude/skills/apprentice-map/SKILL.md   the procedure Claude Code follows for /apprentice-map <slug>
-tests/web/apprentice.test.mjs            the intake reader, assemble's pure part, the check on the example and six broken copies
+tests/web/apprentice.test.mjs            the intake reader, assemble's pure part, the check on the fixture and six broken copies
+tests/fixtures/apprentice/pmm-nyc/       the tests' frozen map: a fictional person against a real posting; no script reads it
 ```
 
 Every script runs from the repo root (`node pipeline/apprentice/<script>.mjs <slug>`) and takes a slug. A slug
-resolves to `data/apprentice/students/<slug>/` if that exists, else to `pipeline/apprentice/examples/<slug>/`. Node
+resolves to `data/apprentice/students/<slug>/`. Node
 only, ES modules by extension (`.mjs`), no dependencies, no build. The order for one map: `ground`, then the skill
 writes the research and the cards, then `assemble`, `check`, `render`. The atlas root is this repository, found from
 the scripts' own path; `config.json` names only what sits outside it: the Spring 2027 roster folder (`catalogPath`,
@@ -215,7 +215,7 @@ for <role label> · product-role-atlas · <date>".
 
 `.venv/bin/python -m pipeline.map_publish <slug> <email>` uploads a checked map to the student's private folder
 (`maps/<user id>/map.json`); `pipeline.map_feedback` lists the student's feedback. Both read the map from
-`data/apprentice/students/<slug>/`, else `pipeline/apprentice/examples/<slug>/`. After the student's feedback, the
+`data/apprentice/students/<slug>/`. After the student's feedback, the
 owner sets `shipped`, `changed`, `declined`, `reply` or a world's `clear` in `map.json` by hand, runs `assemble`,
 `check` and `render`, and publishes again.
 
@@ -226,8 +226,8 @@ again" then fails until the owner's map is taken down. The reverse never happens
 
 ## Rules
 
-- **Student data never in the repo**: `data/apprentice/` is gitignored; never `git add -f` it. The example under
-  `examples/` is a fictional person and says so on every page.
+- **Student data never in the repo**: `data/apprentice/` is gitignored; never `git add -f` it. The tests' fixture
+  (`tests/fixtures/apprentice/pmm-nyc/`) is a fictional person.
 - **Never fabricate.** Every fact about a company carries a URL and the date it was read; a number without a source is
   left out; "not found" is written down as such. The person's real name is not on the page, and a source title names
   a show or a publication, not a person.
@@ -242,6 +242,6 @@ again" then fails until the owner's map is taken down. The reverse never happens
 
 ```
 node --check pipeline/apprentice/*.mjs && node --test tests/web/apprentice.test.mjs
-node pipeline/apprentice/ground.mjs pmm-nyc && node pipeline/apprentice/assemble.mjs pmm-nyc && node pipeline/apprentice/check.mjs pmm-nyc && node pipeline/apprentice/render.mjs pmm-nyc
+node pipeline/apprentice/check.mjs <slug>             # a student's folder under data/apprentice/students/
 git status --porcelain --ignored data/apprentice/     # only "!!" lines: ignored, never tracked
 ```

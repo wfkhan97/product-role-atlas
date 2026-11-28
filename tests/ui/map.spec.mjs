@@ -1,6 +1,6 @@
 // The map's two pages (2026-11-10), signed in without a real session: a made-up session in localStorage (maps.session,
 // far from expiry, so Auth.session() never refreshes it) and every request to the Supabase project answered here. The
-// map file is the tracked example (pipeline/apprentice/examples/pmm-nyc/map.json); the person's feedback files live in
+// map file is the fixture (tests/fixtures/apprentice/pmm-nyc/map.json); the person's feedback files live in
 // a dict for the test, so Start, Mark shipped and Skip write there and read back. Nothing reaches the real project,
 // and no hook in web/ is needed: the stub is the network. MAP_SHOTS=1 also saves the review screenshots under
 // data/experiments/scratch/map-redesign/shots/ (gitignored).
@@ -13,7 +13,7 @@ import { test, expect, unexpected } from "./fixtures.mjs";
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), MC = Copy.map;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, "pipeline", "apprentice", "examples", "pmm-nyc", "map.json"), "utf8"));
+const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
 const SHOTS = path.join(ROOT, "data", "experiments", "scratch", "map-redesign", "shots");
 const UID = "00000000-0000-4000-8000-00000000c0de";
 const SESSION = { access_token: "ui-harness-token", refresh_token: "", expires_at: 4102444800, uid: UID, email: "ui-harness@cornell.edu" };
