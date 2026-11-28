@@ -636,7 +636,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 
 /* ---------- game: where's the demand (web/games/wheres-the-demand.js): rank the fields ---------- */
 /* Green: the player's picks. Blue: the postings' counts. Amber: a card out of place. */
-.page.wd-page { max-width: 1040px; margin: 0 auto; }
 .wd-stale { color: var(--warning); }
 .wd-prompt { text-align: center; margin: 22px 0 4px; font-size: var(--text-3xl); }
 .wd-sub { text-align: center; color: var(--muted-foreground); font-size: var(--text-base); margin-bottom: 22px; }
@@ -669,7 +668,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 
 /* ---------- game: climb the ladder (web/games/climb-the-ladder.js) ---------- */
 /* Tokens only. Green = the player's right rung, blue = the postings' numbers, amber = a wrong rung. Skill areas are text. */
-.main > .page.cl { max-width: 1160px; }
 .cl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .cl-head .facts b { color: var(--secondary); font-weight: var(--weight-medium); }
 .cl-board .gm-measure { font-size: var(--text-2xl); margin-top: 0; }   /* the checked screen's measure: the results' look, a step smaller beside the ladder */
@@ -737,7 +735,6 @@ button.cl-line:hover { border-color: var(--input); }   /* a sentence to move; a 
 
 /* ---------- Skill path (web/games/skill-path.js): a row of four cards, a strip of hops, the map once at the end ---------- */
 /* Green: the route, a ticked hop, a good hop. Blue: the target's shares and the arrival skills. Amber: not yet. */
-.main > .page.sp { max-width: 1040px; }
 .sp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 14px 0 10px; }
 .sp-head h1 { margin: 0; }
 .sp-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -817,8 +814,6 @@ button.cl-line:hover { border-color: var(--input); }   /* a sentence to move; a 
 .gtr .num { color: var(--secondary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .gtr .you { color: var(--primary); }
 
-.gtr .gtr-play { max-width: 960px; margin: 0 auto; }
-
 .gtr .gtr-board { display: grid; grid-template-columns: 1fr 200px; gap: 12px; }
 .gtr .clues, .gtr .pts { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); padding: 16px 20px; }
 .gtr .clues:focus { outline: none; }   /* focus targets for assistive tech, not controls */
@@ -894,7 +889,7 @@ button.cl-line:hover { border-color: var(--input); }   /* a sentence to move; a 
 
 /* ---------- games: spot the real ask (web/games/spot-the-real-ask.js): one line at a time ---------- */
 /* Green: the player's own calls that were right. Blue: the postings' numbers. Amber: a call that went wrong. */
-.main > .page.sra { max-width: 900px; }
+.sra .gm-body { max-width: 900px; }   /* a reading measure for the posting; the frame is every game's width */
 .sra .count, .sra .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .sra .count { color: var(--primary); }
 .sra .num { color: var(--secondary); }
@@ -1676,8 +1671,18 @@ h2.sp-ask:focus { outline: none; }
   .fitcols { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .listhead { flex-wrap: wrap; gap: var(--space-1) var(--space-3-5); } .listhead h2 { flex: 1 0 100%; }
   /* the games: a board's two columns stack, a footer's buttons keep their words on one line */
-  .cl-board, .gtr .gtr-board, .sp-cols.e { grid-template-columns: minmax(0, 1fr); }
-  .cl-rung { grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-2-5); }
+  .cl-board, .gtr .gtr-board, .sp-cols.e, .sp-two, .wd-two { grid-template-columns: minmax(0, 1fr); }
+  .cl-rung { grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-2-5); }
+  .cl-rung .lv { padding-right: var(--space-2); }
+  .sp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-card { min-height: 0; padding: var(--space-3); }
+  .sp-head { flex-wrap: wrap; }
+  .wd-rank { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2-5); }
+  .wd-chip { padding: var(--space-2-5) var(--space-3); gap: 0 var(--space-2); }
+  .wd-slot { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 0 var(--space-2); padding: var(--space-2) var(--space-2-5); }
+  .wd-prompt { font-size: var(--text-2xl); }
+  .gtr .rounds .post { white-space: normal; overflow-wrap: anywhere; }   /* a long employer's name wraps in its cell */
+  .gtr .fact-head { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 52px; white-space: normal; }   /* a long role name wraps */
+  .gtr .factlist li { grid-template-columns: 18px minmax(0, 1fr) 64px 40px 44px; gap: var(--space-2); }
   .gtr .gtr-choices.small4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gm-foot { flex-wrap: wrap; } .gm-foot .btn { white-space: nowrap; }
   /* the top bar's and the footer's links: a finger's height */
