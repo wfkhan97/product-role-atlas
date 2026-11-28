@@ -431,7 +431,7 @@
       const nRoles = from === "field" ? group(sid).roles.length : 0;
       const where = from === "field" ? `${esc(group(sid).label)} apart most: ${pct(startShare)} of postings across its ${nRoles} roles ask for it.` : `${esc(role(sid).label)} apart most: ${pct(startShare)} of its postings ask for it.`;
       const rows = su.arrivals.map(id => `<div class="r"><span class="t">${esc(name(id))}</span><span class="n sp-blue">${pct(su.share(id))}</span><span class="m">${esc(area(id))}</span></div>`).join("");
-      const facts = su.par > 0 ? `<p class="facts" style="margin-top:10px">Shortest route ${plural(su.par, "hop", "hops")} · your budget ${budgetFor(su.par)}</p>` : "";
+      const facts = su.par > 0 ? `<p class="facts mt-2-5">Shortest route ${plural(su.par, "hop", "hops")} · your budget ${budgetFor(su.par)}</p>` : "";
       return `<p><b class="sp-green">You start at ${esc(name(su.start))}.</b> It sets ${where}</p>
         <p><b class="sp-bluet">You arrive on any of three skills</b> that set ${esc(t.label)} apart:</p>
         <div class="list sp-zone-list">${rows}</div>${facts}`;
@@ -463,7 +463,7 @@
       const R = S.round, su = R.su, t = role(su.targetId), op = S.opts = optionsOn(R, S.B);
       F.set({ round: Math.min(R.used, R.budget - 1), rounds: R.budget, role: `${startLabel(su.from, su.startId)} → ${t.label}` });
       const cards = op.list.map((c, i) => { const sh = su.share(c.id), good = isGood(su.share, c.id);
-        return `<button type="button" class="sp-card${c.end ? " end" : good ? " good" : ""}" data-act="pick" data-v="${esc(c.id)}"><kbd>${i + 1}</kbd><span class="t">${esc(name(c.id))}</span><span class="m">${esc(area(c.id))}${c.revisit ? " · visited" : ""}</span><span class="n${sh == null ? " nr" : ""}">${pct(sh)}</span><span class="bar" aria-hidden="true"><i style="width:${Math.round((sh || 0) * 100)}%"></i></span>${c.end ? `<span class="sp-end-tag">★ in ${esc(t.label)}'s top three</span>` : ""}</button>`; }).join("");
+        return `<button type="button" class="sp-card${c.end ? " end" : good ? " good" : ""}" data-act="pick" data-v="${esc(c.id)}">${GS.kbd(String(i + 1))}<span class="t">${esc(name(c.id))}</span><span class="m">${esc(area(c.id))}${c.revisit ? " · visited" : ""}</span><span class="n${sh == null ? " nr" : ""}">${pct(sh)}</span><span class="bar" aria-hidden="true"><i style="width:${Math.round((sh || 0) * 100)}%"></i></span>${c.end ? `<span class="sp-end-tag">★ in ${esc(t.label)}'s top three</span>` : ""}</button>`; }).join("");
       const back = op.back ? `<p class="small">No linked skill is left that you have not visited.</p>${GS.foot({ primary: { label: `Step back to ${esc(name(op.back))}`, key: "Enter", attrs: 'data-act="back"' } })}<p class="small muted">Stepping back costs a hop.</p>` : "";
       const revisit = op.list.length && op.list[0].revisit ? `<p class="small muted">Every skill linked to this one is visited. Hop back onto one of them; it costs a hop.</p>` : "";
       F.body.innerHTML = `<div class="sp-play">

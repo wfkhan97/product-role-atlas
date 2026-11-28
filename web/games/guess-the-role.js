@@ -265,7 +265,7 @@
     function renderRound(round) {
       renderRoundShell(`<div class="gtr-board">${boardHtml(round)}</div>
  <p class="q" id="gtr-q">Which role is it?</p>
- <div class="gtr-choices" role="group" aria-labelledby="gtr-q">${round.options.map((r, k) => { const no = round.wrong.includes(r); return `<button class="gopt${no ? " wrong" : ""}" type="button" data-opt="${k}" aria-keyshortcuts="${k + 1}"${no ? " disabled" : ""}><kbd>${k + 1}</kbd><span class="t">${esc(D.M.roles[r].label)}</span><span class="m">${no ? "Not this one" : esc(D.fieldLabel[D.fieldOf[r]])}</span></button>`; }).join("")}</div>
+ <div class="gtr-choices" role="group" aria-labelledby="gtr-q">${round.options.map((r, k) => { const no = round.wrong.includes(r); return `<button class="gopt${no ? " wrong" : ""}" type="button" data-opt="${k}" aria-keyshortcuts="${k + 1}"${no ? " disabled" : ""}>${GS.kbd(String(k + 1))}<span class="t">${esc(D.M.roles[r].label)}</span><span class="m">${no ? "Not this one" : esc(D.fieldLabel[D.fieldOf[r]])}</span></button>`; }).join("")}</div>
  <div class="gtr-foot">${footHtml(round)}</div>`);
       wireRound(round);
     }
@@ -315,7 +315,7 @@
       // a first wrong guess: the option is struck, one more guess for half the points, the clock goes on
       if (pick !== round.role && round.guess < GUESSES) {
         round.wrong.push(pick); round.guess++;
-        const choices = screen.querySelector(".gtr-choices"); if (choices) choices.outerHTML = `<div class="gtr-choices" role="group" aria-labelledby="gtr-q">${round.options.map((r, j) => { const no = round.wrong.includes(r); return `<button class="gopt${no ? " wrong" : ""}" type="button" data-opt="${j}" aria-keyshortcuts="${j + 1}"${no ? " disabled" : ""}><kbd>${j + 1}</kbd><span class="t">${esc(D.M.roles[r].label)}</span><span class="m">${no ? "Not this one" : esc(D.fieldLabel[D.fieldOf[r]])}</span></button>`; }).join("")}</div>`;
+        const choices = screen.querySelector(".gtr-choices"); if (choices) choices.outerHTML = `<div class="gtr-choices" role="group" aria-labelledby="gtr-q">${round.options.map((r, j) => { const no = round.wrong.includes(r); return `<button class="gopt${no ? " wrong" : ""}" type="button" data-opt="${j}" aria-keyshortcuts="${j + 1}"${no ? " disabled" : ""}>${GS.kbd(String(j + 1))}<span class="t">${esc(D.M.roles[r].label)}</span><span class="m">${no ? "Not this one" : esc(D.fieldLabel[D.fieldOf[r]])}</span></button>`; }).join("")}</div>`;
         updateBoard(round);
         say(`Not ${D.M.roles[pick].label}. One more guess, for ${points(round.shown, round.guess)} points.`);
         return;
@@ -337,12 +337,12 @@
     // "Why not <your guesses>?" and the three clues behind a disclosure
     function renderReveal(round) {
       const r = round.role, meta = D.M.roles[r], label = meta.label, fieldId = D.fieldOf[r];
-      const opts = round.options.map((o, k) => { const right = o === r, you = round.wrong.includes(o); const cls = `gopt${right ? " right" : ""}${right && round.right ? " you" : ""}${you ? " wrong" : ""}`; const m = right ? (round.right ? `The answer${round.guess > 1 ? " · your second guess" : " · your answer"}` : "The answer") : you ? `Your ${round.wrong.length > 1 ? ord(round.wrong.indexOf(o) + 1) + " " : ""}guess` : D.fieldLabel[D.fieldOf[o]]; return `<div class="${cls}"><kbd>${k + 1}</kbd><span class="t">${esc(D.M.roles[o].label)}</span><span class="m">${esc(m)}</span></div>`; }).join("");
+      const opts = round.options.map((o, k) => { const right = o === r, you = round.wrong.includes(o); const cls = `gopt${right ? " right" : ""}${right && round.right ? " you" : ""}${you ? " wrong" : ""}`; const m = right ? (round.right ? `The answer${round.guess > 1 ? " · your second guess" : " · your answer"}` : "The answer") : you ? `Your ${round.wrong.length > 1 ? ord(round.wrong.indexOf(o) + 1) + " " : ""}guess` : D.fieldLabel[D.fieldOf[o]]; return `<div class="${cls}">${GS.kbd(String(k + 1))}<span class="t">${esc(D.M.roles[o].label)}</span><span class="m">${esc(m)}</span></div>`; }).join("");
       const facts = round.clues.map((s, k) => { const sk = D.ix.skillById[s], sh = D.share(r, s), a = D.avg(s); return `<li class="${k < round.shown ? "seen" : ""}"><span class="n mono">${k + 1}</span><span class="nm">${esc(sk.name)}<span class="ar">${esc((D.M.clusters[sk.cluster] || {}).label || sk.cluster)}</span></span><span class="bar" aria-hidden="true"><i style="width:${Math.round(sh * 100)}%"></i><u style="left:${Math.round(a * 100)}%" title="average"></u></span><span class="v mono">${pct(sh)}</span><span class="avg mono">${pct(a)}</span></li>`; }).join("");
       const give = D.ix.skillById[round.giveaway], gShare = D.share(r, round.giveaway), gAvg = D.avg(round.giveaway);
       const close = D.closeCalls(r, round).map(c => { const dm = D.M.roles[c.id], picked = round.wrong.includes(c.id); return `<li class="${picked ? "picked" : ""}"><a class="t" href="#/role/${esc(c.id)}">${esc(dm.label)}</a><span class="m">${esc(D.fieldLabel[D.fieldOf[c.id]])} · <span class="num">${fmt(dm.n_open)}</span> open${picked ? " · your answer" : ""}</span><span class="d">${esc(D.ix.skillById[c.skill].name)}: <span class="num">${pct(c.dShare)}</span> of its postings, <span class="num">${pct(c.rShare)}</span> of ${esc(label)} ones. ${esc(give.name)}: <span class="num">${pct(c.gShare)}</span>.</span></li>`; }).join("");
       const names = round.wrong.map(w => esc(D.M.roles[w].label));
-      const verdict = round.right ? `<div class="verdict-box ok"><span class="big mono">+${round.points}</span><span>Right, at clue ${round.shown}${round.guess > 1 ? `, on the second guess (not ${names[0]})` : ""}.</span></div>` : `<div class="verdict-box miss"><span class="big mono">0</span><span>You answered ${names.join(", then ")} at clue ${round.shown}.</span></div>`;
+      const verdict = round.right ? `<div class="verdict ok"><span class="mk">+${round.points}</span><span>Right, at clue ${round.shown}${round.guess > 1 ? `, on the second guess (not ${names[0]})` : ""}.</span></div>` : `<div class="verdict miss"><span class="mk">0</span><span>You answered ${names.join(", then ")} at clue ${round.shown}.</span></div>`;
       const in100 = v => v < 0.005 ? "fewer than 1 in 100" : `${Math.round(v * 100)} in 100`;
       renderRoundShell(`<div class="gtr-choices small4">${opts}</div>
  ${verdict}
@@ -354,7 +354,7 @@
   <p class="gm-link"><a href="${esc(round.job.url || "#/role/" + r)}"${round.job.url ? ' target="_blank" rel="noopener"' : ""}>${esc(decodeEntities(round.job.company))}, ${esc(decodeEntities(round.job.title))}${round.job.url ? " ↗" : ""}</a></p>
   <details class="disc gm-why"><summary>${names.length ? `Why not ${names.join(" or ")}?` : "Why"}</summary><div class="disc-body">
    <p class="sm-h">Close calls</p><ul class="close">${close}</ul>
-   <div class="fact-head small muted"><span>The three clues</span><span>${esc(label)} postings</span><span style="text-align:right">All ${D.nAll}</span></div>
+   <div class="fact-head small muted"><span>The three clues</span><span>${esc(label)} postings</span><span>All ${D.nAll}</span></div>
    <ol class="factlist">${facts}</ol></div></details>
  </div>
  ${GS.foot({ primary: { id: "gtr-next-round", label: game.i + 1 < ROUNDS ? "Next round" : "See your result", key: "Enter" }, quiet: { href: `#/role/${esc(r)}`, label: "Open this role" } })}`);
