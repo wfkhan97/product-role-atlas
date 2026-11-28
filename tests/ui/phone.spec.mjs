@@ -369,6 +369,9 @@ test("panels: the posting panel and the skill card fit the screen", async ({ vis
   expect(inside(await box(page, "#aside")), "the posting panel").toBe(true);
   expect(await scrollWidth(page), "the page behind keeps the phone's width").toBe(W);
   expect(await page.evaluate(() => { const a = document.querySelector("#aside"); return a.scrollWidth <= a.clientWidth; }), "nothing in the panel runs past its edge").toBe(true);
+  // the panel is a modal <dialog> on a phone (the top layer): it covers the aside's box and nothing in it is cut
+  expect(inside(await box(page, "#jdetail")), "the posting dialog").toBe(true);
+  expect(await page.evaluate(() => { const d = document.querySelector("#jdetail"), a = document.querySelector("#aside").getBoundingClientRect(), r = d.getBoundingClientRect(); return d.matches(":modal") && d.scrollWidth <= d.clientWidth && Math.abs(r.top - a.top) < 1 && Math.abs(r.left - a.left) < 1 && Math.abs(r.width - a.width) < 1; }), "modal, over the aside's box, nothing past its edge").toBe(true);
 
   await page.evaluate(() => sessionStorage.setItem("explore-view", JSON.stringify("map")));
   await gotoHash(page, "#/explore");

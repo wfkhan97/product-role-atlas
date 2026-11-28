@@ -19,8 +19,8 @@
      Guide.relaunch(name, ctx)         "Show me around": the screen's steps again, from the first
      Guide.isOpen()                    a run is open or about to start (the feedback prompt waits)
    A step shows only when its target is in the page (a box larger than zero, inside the page's width) and the state it
-   needs holds; a missing target is skipped silently. The page is never inert and the card is a non-modal dialog: focus
-   moves into it, Tab stays among its buttons, Esc closes it. What leaves the browser: Capture.cta rows only
+   needs holds; a missing target is skipped silently. The page is never inert and the card is a native <dialog> shown
+   non-modal (show()): focus moves into it, Tab stays among its buttons, Esc closes it. What leaves the browser: Capture.cta rows only
    (guide_<screen> shown, click, done; guide_skip done; guide_relaunch click), each with the screen. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/guide.js")({ config, local, copy, capture })
@@ -260,7 +260,8 @@
     }
     p.timers.push(quiet);
   }
-  const busyNow = () => !!($("#fb-box") || $("#drawer"));
+  // a modal dialog open (the feedback box, a posting's panel on a phone) makes the page inert: a tip there could not be pressed
+  const busyNow = () => !!($("#fb-box") || $("#drawer") || $("dialog:modal"));
 
   function after(name, ctx) {
     cancelPending();
@@ -310,15 +311,16 @@
       ui.hole = doc.createElement("div"); ui.hole.className = "guide-hole"; ui.hole.setAttribute("aria-hidden", "true");
       doc.body.appendChild(ui.hole);
     }
-    ui.card = doc.createElement("div");
+    // a native <dialog>, shown non-modal (show()): the page behind stays live, so Esc, Tab and the click outside are this file's
+    ui.card = doc.createElement("dialog");
     ui.card.className = "guide-card" + (sheet ? " guide-sheet" : "");
-    ui.card.setAttribute("role", "dialog"); ui.card.setAttribute("aria-modal", "false");
     ui.card.setAttribute("aria-labelledby", "guide-t"); ui.card.setAttribute("aria-describedby", "guide-b");
     ui.card.tabIndex = -1;
     ui.card.innerHTML = `<div class="guide-h"><p class="eyebrow" id="guide-n"></p><button type="button" class="close" data-g="close" aria-label="${esc(C.close)}">×</button></div>
       <h2 id="guide-t"></h2><p class="guide-b" id="guide-b"></p>
       <div class="guide-f"><button type="button" class="linkish" data-g="skip">${esc(C.skip)}</button><span class="guide-nav"><button type="button" class="btn sm" data-g="back">${esc(C.back)}</button><button type="button" class="btn primary" data-g="next">${esc(C.next)}</button></span></div>`;
     doc.body.appendChild(ui.card);
+    showCard(ui.card);
     ui.card.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-g]"); if (!b) return; act(b.dataset.g); });
     cur.ui = ui;
     const on = (t, ev, fn, opt) => { t.addEventListener(ev, fn, opt); cur.listeners.push([t, ev, fn, opt]); };
@@ -330,6 +332,7 @@
     for (const sel of ["#main", "#aside"]) { const el = $(sel); if (el) obs.observe(el, { childList: true, subtree: true }); }
     cur.obs = obs;
   }
+  const showCard = card => { if (typeof card.show === "function") card.show(); else card.setAttribute("open", ""); };
   // the count: the tip's place among the steps whose targets are in the page now
   function show(quiet) {
     const C = copy(), id = cur.run.steps[cur.run.i], st = stepById(id), el = findEl(id);
@@ -420,15 +423,16 @@
   // "This screen has no tips right now." with Close; nothing is sent
   function none() {
     const C = copy(), prev = doc.activeElement;
-    const card = doc.createElement("div");
+    const card = doc.createElement("dialog");
     card.className = "guide-card guide-none" + (phone() ? " guide-sheet" : "");
-    card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "false"); card.setAttribute("aria-label", C.dialog || ""); card.tabIndex = -1;
+    card.setAttribute("aria-label", C.dialog || ""); card.tabIndex = -1;
     card.innerHTML = `<p class="guide-b">${esc(C.none)}</p><div class="guide-f"><span></span><button type="button" class="btn sm" data-g="close">${esc(common().close || "Close")}</button></div>`;
     const close = () => { doc.removeEventListener("keydown", key, true); card.remove(); if (prev && prev.isConnected) try { prev.focus(); } catch { } };
     const key = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
     card.querySelector("[data-g]").onclick = close;
     doc.addEventListener("keydown", key, true);
     doc.body.appendChild(card);
+    showCard(card);
     card.focus();
   }
   // a route change ends the run at once (no event; the screen was marked at its first tip)
