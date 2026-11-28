@@ -17,45 +17,68 @@ STATS = collections.Counter()
 RETRY_STATUS = (429, 500, 502, 503, 504)  # answers worth waiting on: rate limits and a board that is briefly down
 
 # A site that refuses this machine's address. Workday answers 429 to GitHub's hosted runners from the first request
-# (2026-11-22 on: about 19,000 of them in a 340-minute job, and 30 of 30 answers of 200 from a home address the same
-# day), so waiting helps nothing and every employer of the family takes half an hour to fail. Each answer is counted
-# per site (the last two labels of the host: every Workday tenant is on myworkdayjobs.com); once REFUSE_MIN answers
-# are in and REFUSE_SHARE of them were 429, the site is refused for the rest of the process: a request to it raises
-# Refused without being sent, and pipeline.scrape skips the employers it has not started. Nothing is written for an
-# employer that was not read, so nothing is closed.
+# (2026-11-22 on: about 19,000 of them in a 340-minute job), so waiting helps nothing and every employer of the family
+# takes half an hour to fail. Two rules, both for the rest of the process:
+# - A board's host that answers with its front's challenge (Cloudflare's "Security Check" page: the header
+#   Cf-Mitigated: challenge, with status 429 on Workday) is not asked again: that request is not retried and every
+#   later request to the host raises Refused. The other boards of the site go on: on 2026-11-28, from one home
+#   address, 231 of 304 Workday boards answered the first listing request with the challenge and 73 with the listing.
+# - Each plain answer is counted per site (the last two labels of the host: every Workday tenant is on
+#   myworkdayjobs.com); once REFUSE_MIN answers are in and REFUSE_SHARE of them were 429, the whole site is refused.
+# A request to a refused host or site raises Refused without being sent, and pipeline.scrape skips the employers it
+# has not started. Nothing is written for an employer that was not read, so nothing is closed.
 REFUSE_MIN, REFUSE_SHARE = 50, 0.4
 _answers = {}   # site -> [answers, of them 429]
 _answers_lock = threading.Lock()
+_challenged = set()   # hosts that answered with the challenge
 
 
 class Refused(RuntimeError):
-    """The site answers 429 to this address too often to go on (see REFUSE_MIN)."""
+    """The host answered with its front's challenge, or the site answers 429 too often to go on (see REFUSE_MIN)."""
+
+
+def host_of(url):
+    return re.sub(r"^[a-z]+://", "", url or "").split("/")[0].split(":")[0].lower()
 
 
 def site_of(url):
-    host = re.sub(r"^[a-z]+://", "", url or "").split("/")[0].split(":")[0].lower()
-    return ".".join(host.split(".")[-2:])
+    return ".".join(host_of(url).split(".")[-2:])
+
+
+def _site_refused(site):
+    a = _answers.get(site)
+    return bool(a and a[0] >= REFUSE_MIN and a[1] >= REFUSE_SHARE * a[0])
 
 
 def refused(url):
-    """True once the site of this URL (or host) has refused this address; (answers, 429s) are in refusals()."""
-    a = _answers.get(site_of(url))
-    return bool(a and a[0] >= REFUSE_MIN and a[1] >= REFUSE_SHARE * a[0])
+    """True once the host of this URL (or host) has answered with the challenge, or its site has refused this
+    address; the sites are in refusals(), the hosts in challenged()."""
+    return host_of(url) in _challenged or _site_refused(site_of(url))
 
 
 def refusals():
     """site -> (answers, of them 429) for every refused site."""
-    return {s: tuple(a) for s, a in _answers.items() if refused(s)}
+    return {s: tuple(a) for s, a in _answers.items() if _site_refused(s)}
+
+
+def challenged():
+    """The hosts that answered with the challenge, sorted."""
+    return sorted(_challenged)
+
+
+def is_challenge(r):
+    """The answer is the front's challenge page, not the board's: Cloudflare names it in a header."""
+    return (getattr(r, "headers", None) or {}).get("Cf-Mitigated", "").lower() == "challenge"
 
 
 def _count_answer(url, status):
     site = site_of(url)
     with _answers_lock:
         a = _answers.setdefault(site, [0, 0])
-        was = refused(site)
+        was = _site_refused(site)
         a[0] += 1
         a[1] += status == 429
-        if not was and refused(site):
+        if not was and _site_refused(site):
             logger.error("%s answered 429 to %d of %d requests: it refuses this address; its employers are not fetched "
                          "from here (nothing of theirs is written or closed)", site, a[1], a[0])
 
@@ -144,7 +167,8 @@ SEARCH_QUERIES = [
 
 def _request(method, url, kw, listing=False):
     """Up to three tries: a 429 or a 5xx answer waits 5, 10 seconds; a network error waits 2 and is raised on the
-    third. A site that has refused this address (refused(), above) is not asked: Refused is raised. With listing=True (a page that lists jobs, not one job's detail) a final answer that is not 2xx is recorded
+    third. A host or site that has refused this address (refused(), above) is not asked: Refused is raised, as it is
+    by an answer that is the front's challenge, which is never retried and not counted in the site's answers. With listing=True (a page that lists jobs, not one job's detail) a final answer that is not 2xx is recorded
     with listing_failed. Only the method and the URL are logged, never the headers or the body."""
     kw.setdefault("timeout", 30)
     for attempt in range(3):
@@ -153,6 +177,12 @@ def _request(method, url, kw, listing=False):
         STATS["requests"] += 1
         try:
             r = SESSION.request(method, url, **kw)
+            if is_challenge(r):
+                STATS["challenged"] += 1
+                _challenged.add(host_of(url))
+                logger.warning("%s answered %s %s with a challenge (HTTP %d): the board is not asked again in this run",
+                               host_of(url), method, url, r.status_code)
+                raise Refused(f"{host_of(url)} answered with a challenge")
             _count_answer(url, r.status_code)
             if r.status_code in RETRY_STATUS and attempt < 2:
                 STATS["429" if r.status_code == 429 else "5xx"] += 1

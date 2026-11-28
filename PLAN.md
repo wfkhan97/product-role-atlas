@@ -4229,6 +4229,29 @@ The owner, after the documentation audit: delete the worked example, fix what is
 - **Not rerun**, and why, is under "The pipeline" in Later; the calibrations were held back because they move the
   bands the fit screen shows.
 
+## Workday answers a challenge board by board (`fix/workday-per-board-refusal`, 2026-11-28)
+
+A one-night refresh from the owner's laptop (a runner installed there, then stopped) showed what the 429s are.
+
+- **They are Cloudflare's challenge, not a rate limit and not only the address.** The 429 carries `Cf-Mitigated:
+  challenge` and a "Security Check" page. From the laptop, the same minute, `curl` got the listing from every board
+  asked and the scraper's client (requests 2.34.2, with its own User-Agent or the default) got the challenge on its
+  first request; two workers instead of six changed nothing. The run logs show nothing of ours changed: the run of
+  2026-11-15 (0.1% answered 429) and that of 2026-11-22 (nearly all) are the same commit, Python, requests, urllib3
+  and OpenSSL, from overlapping Azure regions. 429s per run before it: 10, 22, 168. Each MBA run sent about 150,000
+  requests to Workday.
+- **The challenge is per request, uneven across boards.** One listing request per board, one a second, from the
+  laptop: 73 of 304 boards answered, 231 answered the challenge. One GET of each board's published `siteMap.xml`
+  (named in its robots.txt): 202 of 308 answered, 102 the challenge, and the two sets differ (25 boards refused the
+  sitemap and answered the listing).
+- **The scraper is not made to pass the challenge** (no other client, no browser imitation, no retry against it).
+  The stop rule of 2026-11-27 counted the challenges per site, so 28 of the first 50 ended every Workday employer.
+  Now a host that answers the challenge is left alone from that request on (`common.is_challenge`, `challenged`),
+  the answer is not counted toward the site's share, and the other boards are read. A challenged board's file is as
+  it was, nothing closed.
+- **Nothing hides a posting that was not confirmed**: a board that is never reached keeps its postings open.
+  19,736 of the 62,759 open US rows of 2026-11-23 are Workday employers' (product 24%, MBA 35%, tech 25%).
+
 ## Later
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
@@ -4271,9 +4294,15 @@ One line per item; the section that explains it is named where it helps.
 
 
 **The owner's items**
-- The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
-  repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
-  postings are not refreshed.
+- Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
+  home address, more from a hosted runner. A second source for them, in the order to try: the employer's own careers
+  front end where the registry's notes or discovery candidates name one (Phenom 53, Paradox 34, Radancy 13, Eightfold
+  5 of 316, unverified); the board's published `siteMap.xml` with the JobPosting JSON-LD on each job page (two in
+  three answer; 118 of 202 list exactly 100 pages, so it adds postings and closes none); a licensed feed whose terms
+  allow display (TheirStack: section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac
+  runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
+- A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
+  ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
   go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the

@@ -38,8 +38,12 @@ def test_strip_html_of_nothing_is_an_empty_string():
 
 # ---------- get and post: retries, 429s, what is logged ----------
 class Answer:
-    def __init__(self, status):
+    def __init__(self, status, headers=None):
         self.status_code = status
+        self.headers = headers or {}
+
+
+CHALLENGE = (429, {"Cf-Mitigated": "challenge"})   # Cloudflare's "Security Check" page, as Workday's front sends it
 
 
 @pytest.fixture
@@ -48,11 +52,13 @@ def no_sleep(monkeypatch):
     monkeypatch.setattr(common.time, "sleep", waits.append)
     common.STATS.clear()
     common._answers.clear()
+    common._challenged.clear()
     return waits
 
 
 def fake_request(script):
-    """A session method that plays `script` in order: an int is a status code, an exception class is raised."""
+    """A session method that plays `script` in order: an int is a status code, a (status, headers) pair an answer
+    with those headers, an exception class is raised."""
     calls = []
 
     def request(method, url, **kw):
@@ -60,7 +66,7 @@ def fake_request(script):
         step = script[len(calls) - 1]
         if isinstance(step, type) and issubclass(step, Exception):
             raise step("connection reset")
-        return Answer(step)
+        return Answer(*step) if isinstance(step, tuple) else Answer(step)
     return request, calls
 
 
@@ -156,6 +162,38 @@ def test_a_site_with_some_429s_among_many_answers_is_not_refused(monkeypatch, no
     for _ in range(200):
         common.get("https://acme.wd5.myworkdayjobs.com/jobs")
     assert not common.refused("https://acme.wd5.myworkdayjobs.com/jobs") and common.refusals() == {}
+
+
+def test_a_challenge_ends_that_board_host_at_once_and_leaves_the_other_boards_of_the_site(monkeypatch, no_sleep):
+    request, calls = fake_request([CHALLENGE, 200, 200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    with pytest.raises(common.Refused):
+        common.post("https://acme.wd5.myworkdayjobs.com/wday/cxs/acme/External/jobs", listing=True)
+    assert len(calls) == 1 and no_sleep == [], "a challenge is not waited on and not asked again"
+    assert common.refused("acme.wd5.myworkdayjobs.com") and common.challenged() == ["acme.wd5.myworkdayjobs.com"]
+    with pytest.raises(common.Refused):
+        common.get("https://acme.wd5.myworkdayjobs.com/External/job/x")
+    assert len(calls) == 1, "the challenged host is not asked again"
+    assert not common.refused("other.wd1.myworkdayjobs.com"), "another board of the same site goes on"
+    assert common.get("https://other.wd1.myworkdayjobs.com/wday/cxs/other/jobs").status_code == 200
+    assert common.refusals() == {} and common.STATS["challenged"] == 1 and common.STATS["429"] == 0
+
+
+def test_challenges_do_not_count_toward_refusing_the_whole_site(monkeypatch, no_sleep):
+    request, calls = fake_request([CHALLENGE] * 60 + [200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    for i in range(60):
+        with pytest.raises(common.Refused):
+            common.get(f"https://t{i}.wd1.myworkdayjobs.com/wday/cxs/t{i}/jobs")
+    assert len(common.challenged()) == 60 and common.refusals() == {}
+    assert common.get("https://answers.wd1.myworkdayjobs.com/wday/cxs/answers/jobs").status_code == 200
+
+
+def test_a_plain_429_is_not_a_challenge(monkeypatch, no_sleep):
+    request, calls = fake_request([429, 200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    assert common.get("https://acme.wd5.myworkdayjobs.com/jobs").status_code == 200
+    assert common.challenged() == [] and no_sleep == [5]
 
 
 def test_site_of_is_the_last_two_labels_of_the_host():

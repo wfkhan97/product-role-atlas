@@ -481,9 +481,11 @@ def main():
     if failed:
         logger.error("failed employers: %s", ", ".join(sorted(failed)))
     if refused:
+        why = [f"{s} answered 429 to {n429} of {n} requests" for s, (n, n429) in common.refusals().items()]
+        if common.challenged():
+            why.append(f"{len(common.challenged())} board host(s) answered with a challenge")
         logger.error("not fetched, the site refuses this address (%s): %d employers: %s",
-                     "; ".join(f"{s} answered 429 to {n429} of {n} requests" for s, (n, n429) in common.refusals().items()),
-                     len(refused), ", ".join(sorted(refused)))
+                     "; ".join(why), len(refused), ", ".join(sorted(refused)))
     if count is not None:
         roles_seen, roles_kept = collections.Counter(), collections.Counter()
         for c in count.values():
