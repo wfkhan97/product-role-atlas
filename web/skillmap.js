@@ -441,8 +441,7 @@
       const ticks = plan.ticks || new Set(), path = su.short;
       const route = path.map((id, i) => `${ticks.has(id) ? "<span class=\"you\">✓ </span>" : ""}${esc(name(id))}${i ? ` <span class="num">${pct(su.share(id))}</span>` : ""}`).join(" → ");
       const next = path.filter(id => !ticks.has(id) && su.share(id) != null && su.share(id) > 0 && !L.isDomain(data.M.skills.find(s => s.id === id))).sort((a, b) => su.share(b) - su.share(a))[0];
-      // these two stay here: copy.js spells it "résumé" (tests/web/resume_return.test.mjs), and moving them is not a rewording
-      const shown = ticks.size ? ` <span class="you">✓</span> ${esc(ticks.size === 1 ? PC.oneSkill : fill(PC.skills, { n: ticks.size }))} your resume shows.` : plan.ticks ? " Your resume shows none of them yet." : "";
+      const shown = ticks.size ? ` <span class="you">✓</span> ${esc(fill(PC.shown, { skills: ticks.size === 1 ? PC.oneSkill : fill(PC.skills, { n: ticks.size }) }))}` : plan.ticks ? " " + esc(PC.shownNone) : "";
       const to = roleLabel(plan.to);
       return `${esc(fill(PC.route, { from: groupLabel(plan.from), role: to }))} <b>${su.par} ${esc(su.par === 1 ? PC.hop : PC.hops)}</b>. ${route}. ${esc(fill(PC.blue, { role: to }))}${shown}${next ? ` ${esc(PC.buildNext)} <b>${esc(name(next))}</b> (<span class="num">${pct(su.share(next))}</span> ${esc(fill(PC.ofPostings, { role: to }))}).` : ""}`;
     };

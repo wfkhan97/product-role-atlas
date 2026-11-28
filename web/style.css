@@ -1692,8 +1692,6 @@ h2.sp-ask:focus { outline: none; }
   .gm-foot { flex-wrap: wrap; } .gm-foot .btn { white-space: nowrap; }
   /* the top bar's and the footer's links: a finger's height */
   .top-actions .toplink, .foot .footlink { display: inline-flex; align-items: center; min-height: var(--control-sm); }
-  /* the field cards: one column on Explore and on the launcher alike */
-  .lf .fcards.lf-tiles { grid-template-columns: minmax(0, 1fr); }
   /* the skill map: the stage as tall as the map is at a phone's width, not the window less a fixed allowance; the map
      keeps the scale it had (web/skillmap.js draw: the width decides), only the empty bands above and below go */
   .sm-stage { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
