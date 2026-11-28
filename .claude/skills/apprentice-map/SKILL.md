@@ -22,7 +22,7 @@ check, the page); you write the research and the cards. You never edit `tree`, `
 
 1. Read `intake.md`, `posting.md` and `profile.md`. If `posting.md` or `profile.md` is empty, fill it from the intake
    (the posting text with its URL and title; the résumé text plus sections 4 and 6) or let `ground.mjs` do the split.
-   `roles:` holds one to three atlas role ids of one field; the first is the map's role. An old intake with a lone
+   `roles:` holds one to four atlas role ids of one field; the first is the map's role. An intake with a lone
    `role:` reads as a class of one.
 2. Run `node pipeline/apprentice/ground.mjs <slug>`. It writes `grounding.json` and `grounding.md` from the atlas. For the
    first role: the postings and employers, the core and common skills with what each means in this field, the tracks,

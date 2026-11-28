@@ -18,7 +18,7 @@ import { createRequire } from "module";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, "..");
 const require = createRequire(import.meta.url);
-const README = { open: 22367, playable: 20313, twoTwo: 46, fewSkills: 1116, relaxed: 364 };   // games/guess-the-role/README.md, data of 2026-10-19, the v12 three-clue rule
+const README = { open: 38544, playable: 34338, twoTwo: 62, fewSkills: 2435, relaxed: 743 };   // games/guess-the-role/README.md, "Counts"
 
 const Atlas = require(path.join(root, "web/atlas.js"))({ load: url => JSON.parse(fs.readFileSync(path.join(root, "web", url), "utf8")), Matcher: null });
 const { rules } = require(path.join(root, "web/games/guess-the-role.js"));
@@ -76,7 +76,7 @@ for (const r of D.roles) {
   lines.push(`${(P.length ? "ok  " : "FAIL")} ${r.padEnd(24)} ${String(openJobs.length).padStart(5)} open ${String(P.length).padStart(5)} playable  ${d.pattern.padEnd(7)} ${sims}`);
 }
 if (D.nOpen !== open) warns.push(`index n_open sums to ${D.nOpen}, the role files hold ${open} open postings`);
-if (D.roles.length !== 48) warns.push(`${D.roles.length} roles in the pool (README: 48)`);
+if (D.roles.length !== 62) warns.push(`${D.roles.length} roles in the pool (README: 62)`);
 
 console.log(lines.join("\n"));
 console.log(`\n${D.roles.length} roles in ${D.fields.length} fields; ${D.eligible.size} eligible skills of ${D.M.skills.length} (${generic.size} generic)`);

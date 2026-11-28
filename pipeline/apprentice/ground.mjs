@@ -18,7 +18,7 @@ if (!intakeText) die(`${rel(dir)}/intake.md is missing`);
 const intake = readIntake(intakeText);
 const ans = intake.answers;
 const roleList = roleIds(ans);
-if (!roleList.length) die("intake.md: `roles:` is empty. Give one to three atlas role ids, such as pmm.");
+if (!roleList.length) die("intake.md: `roles:` is empty. Give one to four atlas role ids, such as pmm.");
 if (roleList.length > 4) die(`intake.md: \`roles:\` holds ${roleList.length} ids. A class holds four at most.`);
 if (new Set(roleList).size !== roleList.length) die("intake.md: `roles:` names a role twice.");
 

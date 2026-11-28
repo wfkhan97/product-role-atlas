@@ -25,7 +25,7 @@
   tests/python/test_taxonomy.py`, `.venv/bin/python evals/run_taxonomy.py --baseline` and committing `evals/taxonomy_baseline.md`;
   a carrier a field entry names must co-occur with the skill in the field's postings, so when the eval fails, change the
   carrier, not the threshold. The kind says nothing to extraction: a change to kinds, evidence or fields alone needs no
-  re-extraction, only `pipeline.build_graph` for both role sets.
+  re-extraction, only `pipeline.build_graph` for every role set.
 - The taxonomy serves every role set (`product`, `mba`, `tech`; the tech set has its own chain: `pipeline.extract
   --roles tech`, `role_coverage --roles tech`, `evals/run_pipeline.py --roles tech`, `node evals/run_tech.mjs`,
   `calibrate.mjs --roles tech`). A change to a shared skill, to an MBA skill, to the
@@ -46,12 +46,12 @@
   tagged at extraction). A source record changes only through `pipeline.build_sources verify` (hashes) or by hand
   with its `date_read` and `terms_note` updated.
 - The standards index (`pipeline/standards.json`) is grounding for the quest generator's prompt only: nothing in it is
-  shown or linked on a quest card. The one exception (owner, 2026-11-11): the open tree's two projects
-  (`web/preview.js`) show a show's first artifact and its `means` from `web/data/standards.json`, never a source. A record changes by hand, after a person re-reads the page, with its `date_read`
+  shown or linked on a quest card. The one exception (owner, 2026-11-11): the open flow's two no-model projects
+  (`web/preview.js`, drawn when `/api/open` is off or refuses) show a show's first artifact and its `means` from `web/data/standards.json`, never a source. A record changes by hand, after a person re-reads the page, with its `date_read`
   updated and no quotation kept; `pipeline.standards verify` writes only its check fields. A change to the file or to
   `pipeline/standards.py` means `.venv/bin/python evals/run_standards.py --baseline` and committing
   `evals/standards_baseline.md`, then `node pipeline/standards_publish.mjs` and committing `web/data/standards.json`
-  (the roles and their `shows`, no sources: what `/api/quests` reads). No source from the blocked-vendor list of
+  (the roles and their `shows`, no sources: what `/api/quests`, `/api/open` and `web/preview.js` read). No source from the blocked-vendor list of
   `data/raw/build_sources.json`.
 - The raw posting files are a backlog. Never replace one with a fresh scrape and never delete postings from it:
   `pipeline.scrape --refresh` merges. A change to `pipeline.scrape.merge` needs `evals/run_pipeline.py --only backlog`.
@@ -59,7 +59,7 @@
   `pipeline.backlog pull` before `extract` or a scrape. Never delete rows from
   `backlog_files` or `postings`, run `verify` after a change to push or pull, and never run a scrape with a
   `data/raw/jobs*/` that is behind the database (`pull` first).
-- A new role, in either role set, follows "Adding a role (the checklist)" in `evals/README.md`: rules and labels first,
+- A new role, in any role set, follows "Adding a role (the checklist)" in `evals/README.md`: rules and labels first,
   then the refresh that gives it postings, then its own skills drafted from those postings (`role_terms`, `skill_probe`)
   and put in context (taxonomy, evidence, fields, depth, credentials). Title rules alone are not a role added; a role
   with boxes left stays under "Later" in PLAN.md until they are ticked.
@@ -76,13 +76,18 @@
   them so another session can tell what they were for.
 - When a thread ends (the PR is open, or the work is dropped): move what lasts into the documentation above (a PLAN.md
   section for the decisions, README lines for anything new to run or a layout change, a backlog line under "Later" in
-  PLAN.md for what was deferred), then run `./sweep_scratch.sh` to move the thread's scratch folder to
-  `data/experiments/_trash/<date>/` (deleted by the next sweep). Nothing interim survives in the tree, the scratchpad
+  PLAN.md for what was deferred), then run `./sweep_scratch.sh --go` to move the thread's scratch folder to
+  `data/experiments/_trash/<date>/` (without `--go` it only lists; a sweep deletes trash older than 14 days). Nothing interim survives in the tree, the scratchpad
   or `data/experiments/scratch/` after the thread. Pipeline caches under `data/experiments/` (model answers, corpora)
   are not scratch and are never swept.
 - The catalog rows in `web/data/catalog/cornell_tech.json` change only by rerunning `.venv/bin/python -m pipeline.catalog_export`
-  from the research folder, never by hand. A change to either taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`)
+  from the research folder, never by hand. A change to any taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`, `web/data/taxonomy_tech.json`)
   also means `node pipeline/catalog_tags.mjs` and committing `web/data/catalog/cornell_tech_tags.json`.
+- Touching the project writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, `web/data/build_kit.json`) means
+  `node evals/quests.mjs --baseline` (`--reuse` rescores a rule change from the saved answers without a call) and
+  committing `evals/quests_baseline.md`.
+- Touching `web/copy.js` means `node evals/copy.mjs --baseline` and committing `evals/copy_baseline.md`.
+- A change a screen shows means `npm run test:ui` (`tests/README.md`).
 - Secrets go in `.env` (gitignored), the repository's Actions secrets, or the Vercel project's environment; never in
   code, docs or chat, and a thread never reads or types a secret's value.
 - A feature ships behind its flag in `web/config.js` and flips in a one-line PR once what it needs exists; a flag never

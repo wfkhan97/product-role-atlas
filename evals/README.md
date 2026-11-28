@@ -1,7 +1,7 @@
 # Evals
 
 Every runner that checks the pipeline, the matcher, the data files or the screens against labelled baselines. The
-expectation files are the spec; a baseline (`*_baseline.md`, `calibration*.md`) is committed with the change that
+expectation files are the spec; a baseline (`*_baseline.md`, `calibration*.md`, `rough_fit.md`, `extraction_audit_mba.md`, `lines_judged.md`) is committed with the change that
 moves it. Scratch (a draft baseline, a one-off report) goes under `data/experiments/scratch/<topic>/`, never here.
 
 | Runner | Checks | CI | Needs |
@@ -9,7 +9,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/run.mjs` | The matcher on the sample résumés; `--external`, `--private` add the other sets | yes | |
 | `node evals/run_tech.mjs` | The tech set's samples | yes | |
 | `node evals/calibrate.mjs [--roles mba\|tech]` | The bands of fit from the published samples → `web/data/bands*.json`, `calibration*.md` | | `store pull evals` |
-| `node evals/rough_fit.mjs` | The interface's rough read against the full matcher | | `store pull evals` |
+| `node evals/rough_fit.mjs` | The interface's rough read against the full matcher over the MBA roles; `--baseline` writes `rough_fit.md` | | `store pull evals` |
 | `python evals/run_pipeline.py [--roles tech]` | Titles, levels, entry marks, countries, golden postings, sponsorship, integrity, graph, js, matcher | yes | |
 | `python evals/run_taxonomy.py` | Kinds, evidence and field entries against the postings | yes | |
 | `python evals/run_depth.py` | The published MBA skill depth | | |
@@ -18,8 +18,9 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/copy.mjs` | Every string the screens own against the writing rule (gated by `tests/web/copy.test.mjs`) | via the test | |
 | `node evals/run_classes.mjs` | The class picker's matching on the test résumés | | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
-| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 51 fixed cases: validity per rule, drops, levels, shares, tokens, cost per person → `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
-| `node evals/lines_judged.mjs` | A model reader on 50 generated sentences | | `OPENROUTER_API_KEY` |
+| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 51 fixed cases: validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
+| `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
+| `python evals/runner_trial.py --date <date>` | The runner trial's table: what each ATS family's trial employer (`runner_trial.json`) did on a hosted runner, from the refresh logs | | `store pull logs` |
 | The game evals (below) | Each game's pools and deals over every role | | |
 
 ## Matcher evals
@@ -55,7 +56,8 @@ personal or internal use but not automated retrieval, or whose terms could not b
 save it under its id), `page` (a web page: paste its text into a `.txt`), `no` (left out, with the reason; real
 people's resumes are never used), `ask` (a university sample that is not confirmed as an invented person: the
 owner decides before any fetch). `evals/build_external_sources.py` rebuilds the list from search results; the 64 tech
-entries (2026-11-06) were added by hand from research notes, so a rebuild must keep them. `--roles a,b` fetches only the
+entries were added by hand from research notes, so a rebuild must keep them. `node evals/import_external.mjs [folder]`
+copies the `manual` files downloaded by hand (default folder: `~/Downloads`) into `evals/resumes/external/` under their ids. `--roles a,b` fetches only the
 samples filed under those roles; `MAX_MB=15` raises the 5 MB cap for a long career guide.
 
 `evals/external_expectations.json` says what the reader must find in each file. Write an entry by reading the
@@ -84,7 +86,7 @@ the other setting and writes nothing.
 `node evals/calibrate.mjs` writes [calibration.md](calibration.md): how same-role, adjacent-role and other-field
 resumes score against the product roles, how well the score separates them, and the cut points for bands of fit
 that those distributions give, with bootstrap intervals. `node evals/calibrate.mjs --roles mba` does the same for
-the 50 roles of the MBA graph and writes [calibration_mba.md](calibration_mba.md), with a table per role group
+the roles of the MBA graph and writes [calibration_mba.md](calibration_mba.md), with a table per role group
 (about five minutes). `node evals/calibrate.mjs --roles tech` does it for the seven tech roles and writes
 [calibration_tech.md](calibration_tech.md) and `web/data/bands_tech.json` (about two minutes). There, three groups hold one
 role each, so "adjacent" is a tech résumé against a tech role it was not written for, and another field is a résumé
@@ -226,15 +228,15 @@ No API key is needed. The `js` and `matcher` parts need `node`.
 | part | file | what it guards |
 |---|---|---|
 | backlog | – | What a refresh does to a company's postings (`pipeline.scrape.merge`): it adds new ones, closes missing ones, reopens returning ones, drops none, and closes nothing when most postings fail to come back. A posting is its requisition id (its URL on a board that gives none): a requisition under a new URL is the same row and takes the current URL and title; two rows of one requisition fold into the one seen last. |
-| titles | `titles_mba.json` | 810 titles with the role each must get, or none. 470 come from the scraped postings, 159 were written to probe the edges ("Executive Assistant, Investment Banking", "Talent Sourcing Manager"), 156 cover campus titles, sector bankers and entry-level grades (set `entry-2026-10-13`), 17 the AI transformation role and its edges (set `ai-transformation-2026-10-30`: engineers, research labs, AI governance and AI strategy are not it). |
+| titles | `titles_mba.json` | 930 titles with the role each must get, or none: titles drawn from the scraped postings, titles written to probe the edges ("Executive Assistant, Investment Banking", "Talent Sourcing Manager"), 156 on campus titles, sector bankers and entry-level grades (set `entry-2026-10-13`), 113 on the business roles added after the first fifty (set `business-roles-2026-11-05`), 17 on the AI transformation role and its edges (set `ai-transformation-2026-10-30`: engineers, research labs, AI governance and AI strategy are not it). |
 | golden, entry, integrity, graph, matcher (tech) | `golden_tech.json`, `entry_tech.json` | `run_pipeline.py --roles tech`: 14 golden postings (two per role) with must and must-not skills, floors 0.87 and 0.27; 130 postings with their entry mark, read with their text. Integrity, graph and matcher read `data/processed/jobs_tech.json` and `web/data/graph_tech*`. The js part also checks that `web/data/taxonomy_tech.json` is the set's part of the taxonomy (`python -m pipeline.roles_tech`). |
-| titles (tech) | `titles_tech.json` | `run_pipeline.py --roles tech`: 748 titles with the role, level, ladder and entry mark each must get in the tech role set (PLAN.md, "A third role set"), labelled by readers who saw a written spec and never the rules: 480 drawn from a census of the Greenhouse, Lever and Ashby boards, 236 written at the borders with the product and MBA sets, hardware, banks and the ladders, 32 entry titles, and 90 bare titles at employers of every industry, with the employer's industry, which decides them. The same run checks `web/data/roles_tech.json` against `export()` and `evals/roles_tech.mjs` against `pipeline/roles_tech.py`. Baseline: `pipeline_baseline_tech.md`. The other parts come with the set's scrape and graph build. |
-| titles, fresh (tech) | `titles_tech_fresh.json` | Reported by the same run, never checked: 420 titles drawn on 2026-11-06 after the rules were written (300 from the census with a new seed, 120 kept by the refresh from Workday and the other boards), labelled by two readers on every title from the same spec; 302 rows where both were sure and agreed. The rates (role right, recall, precision, level, entry mark) are the honest ones, since no rule was fixed on these titles. A miss is fixed through a new row in `titles_tech.json`, never by editing this file. |
+| titles (tech) | `titles_tech.json` | `run_pipeline.py --roles tech`: 838 titles with the role, level, ladder and entry mark each must get in the tech role set (PLAN.md, "A third role set"), labelled by readers who saw a written spec and never the rules: 480 drawn from a census of the Greenhouse, Lever and Ashby boards, 236 written at the borders with the product and MBA sets, hardware, banks and the ladders, 32 entry titles, and 90 bare titles at employers of every industry, with the employer's industry, which decides them. The same run checks `web/data/roles_tech.json` against `export()` and `evals/roles_tech.mjs` against `pipeline/roles_tech.py`. Baseline: `pipeline_baseline_tech.md`, which holds every part of the tech run. |
+| titles, fresh (tech) | `titles_tech_fresh.json` | Reported by the same run, never checked: 420 titles drawn after the rules were written (300 from the census with a new seed, 120 kept by the refresh from Workday and the other boards), labelled by two readers on every title from the same spec; 302 rows where both were sure and agreed. The rates (role right, recall, precision, level, entry mark) are the honest ones, since no rule was fixed on these titles. A miss is fixed through a new row in `titles_tech.json`, never by editing this file. |
 | levels | same file | The level each title must get on its ladder: corporate, bank or consulting. A bank Vice President is `senior`. |
 | entry | `entry_mba.json` | 231 postings with the entry mark each must get: `mba`, `pre_mba` or none, and internship or not. 210 are real US postings drawn by seed from 20 strata; 21 are titles written to probe the firm table. 32 are read with their posting text. The part also checks that every row of the firm table has a source. |
 | countries | `countries.json` | 280 location strings with the country each must get. A wrong country hides a US posting or shows a foreign one. |
 | golden | `golden_mba.json` | 99 postings, two per role, each with the skills it must get and must not get. The posting text is in the file, so the eval does not move when the scrape is refreshed. |
-| sponsorship | `sponsorship.json` | Visa sponsorship as a posting fact: postings labelled by reading them (yes: the employer says it sponsors; no: it says it does not; null: it says nothing, some naming a project sponsor or a sponsored event), with the deciding sentence in `note`. `pipeline.sponsorship.read` must equal every label; the part also prints the values in the processed file. 62 rows: 22 business postings from the golden set and 40 tech postings (`set: "tech"`) drawn from the 2026-11-05 tech refresh, 18 yes, 24 no and 20 silent in all. |
+| sponsorship | `sponsorship.json` | Visa sponsorship as a posting fact: postings labelled by reading them (yes: the employer says it sponsors; no: it says it does not; null: it says nothing, some naming a project sponsor or a sponsored event), with the deciding sentence in `note`. `pipeline.sponsorship.read` must equal every label; the part also prints the values in the processed file. 62 rows: 22 business postings from the golden set and 40 tech postings (`set: "tech"`) drawn from the tech set's postings, 18 yes, 24 no and 20 silent in all. |
 | integrity | – | No two registry entries share a job board. No URL or id repeats in the processed file. Every skill id exists. Every role has US postings, except a role the current rules would fill from postings stored under another role (a role added since the last extraction: reported as waiting for `pipeline.extract --roles mba`, with the count of stale postings). Every posting has an entry mark from the allowed values, and a source exactly when it has a mark. |
 | graph | – | The role files add up to the index. A role with no postings is in the index with n 0, has an empty file and is in no group; every other role is in exactly one group. Every posting is a US posting of its role. The entry marks in the files equal the processed file, and the entry counts in the index (per role and ladder, per ladder) add up to the files. Shares in the index equal the weighted shares of the files. No employer weighs more than the cap. The product files are untouched. |
 | js | `roles_mba.mjs` | The JavaScript reader of `web/data/roles_mba.json` gives the same role, level, ladder and entry mark as `pipeline/roles_mba.py` on every title we hold, and the same entry mark on the labelled postings that carry a text. |
@@ -298,10 +300,10 @@ apart from its screens, so node can run them over every role with no install. Ea
 
 ```bash
 node evals/skill_path.mjs             # Skill path: the board, the README's example round, the random pool, no dead end
-node evals/games_guess_the_role.mjs   # Guess the role: the pool, distractors and the three clues over all 48 roles
+node evals/games_guess_the_role.mjs   # Guess the role: the pool, distractors and the three clues over every role of the MBA graph
 node evals/game_passages.mjs          # Spot the real ask: the passages file web/data/game_passages.json
 node evals/game_spot_scoring.mjs      # Spot the real ask: the lines and the scorer, five simulated readers answering line by line
-node evals/game_know_the_role.mjs     # Know the role: the pools and the deals (boards, calls, field hop) over all 63 roles, the tech set's seven included
+node evals/game_know_the_role.mjs     # Know the role: the pools and the deals (boards, calls, field hop) over every role of the three sets
 ```
 
 | eval | what it guards |
@@ -309,7 +311,7 @@ node evals/game_know_the_role.mjs     # Know the role: the pools and the deals (
 | `skill_path.mjs` | Loads `web/atlas.js`, the skill map's own board (`SkillMap.board()`) and the game's `logic`. The board has 240 skills and 938 links in one piece, each skill with 2 links or more (`buildBoard` drops dead ends). Product Manager's arrival skills, Marketing's start skill, the shortest route (3 hops, 1 of them good), the budget (5), the four choices at each hop of the README's Marketing → Product Manager round with ★ on the ones that end it, its result (arrived in 4, 1 good) and Build next before and after ticks. Supply chain & procurement → Product Manager: start skill, par 4, and the biggest-blue-number route ends 3 hops short with 2 good hops. The random pool (485 pairings from a field, 2,396 from a role: a shortest route of 2 to 6 hops, no small role). All 56 pickable roles have three arrival skills. Four simulated players on every pairing: none is ever left with no choice and no step back, and the perfect player always arrives. |
 | `games_guess_the_role.mjs` | Every role has a playable posting. Every distractor set is three distinct roles, none above similarity 0.90, in a 2 + 2 or 1 + 1 + 1 + 1 field pattern. Every clue set of every playable posting is three distinct eligible skills, none generic, each asked by at least a quarter of the role's postings, in rising order of lift, with no red herring and the giveaway's disc above 0; the first clue comes from the more distinctive half of the candidates and the second is the most distinctive but the giveaway (v12). It prints the counts the README states (22,367 open, 20,313 playable, 46 roles with 2 + 2, the relaxed rule for 364) and warns, without failing, when a data refresh moves them. |
 | `game_passages.mjs` | Checks `web/data/game_passages.json`, written by `pipeline/game_passages.py`: valid chunk labels, every ask names a skill of its set's taxonomy, each block's chunks join back to its text, shares in [0, 1], no passage over 700 characters, at most 12 per role and one employer per role, the file under 1 MB, every role id in `graph_mba.json` or `graph.json`. |
-| `game_know_the_role.mjs` | Loads `web/atlas.js` (with the tech index on) and the game's `logic`. Every role is playable, the seven tech roles included (three real asks at 40% and a decoy or more; the counts: 54 roles, real asks 10 to 27 a role, decoys 12 to 99, calls 42 to 80). For every role and stage: a board of twelve with five real asks (never a decoy that is an ask, never a tile twice, the first board's decoys from another world when the pool has them), eight calls that exclude the anchor, sit on both sides of half and outside the stage's gap when the pool allows, and a field hop over roles of other fields; a seed repeats a deal; a perfect and an all-wrong player score as they should. The three games it replaced (Higher or lower, What does it ask for, Build the hire) had no eval. |
+| `game_know_the_role.mjs` | Loads `web/atlas.js` (with the tech index on) and the game's `logic`. Every role is playable, the seven tech roles included (three real asks at 40% and a decoy or more; the run prints the roles and the range of real asks, decoys and calls a role). For every role and stage: a board of twelve with five real asks (never a decoy that is an ask, never a tile twice, the first board's decoys from another world when the pool has them), eight calls that exclude the anchor, sit on both sides of half and outside the stage's gap when the pool allows, and a field hop over roles of other fields; a seed repeats a deal; a perfect and an all-wrong player score as they should. |
 | `game_spot_scoring.mjs` | Loads `web/data/game_passages.json` and the game's `logic` (its lines, deal and scorer). The lines of every passage are its ask and filler chunks in reading order, each inside its bullet, with an ask and a filler line in every passage (456 passages, 3,661 lines, 4 to 17 a passage). Five simulated readers play 4,000 runs each of one easy, one medium and one hard passage, dealt as the game deals (seed 7), answering every line: perfect, careful (an ask called an ask with p 0.85, a filler line with p 0.20), keyword (0.60 / 0.50), all-ask, all-filler. The perfect reader reads 1 in every run, all-ask exactly 0.5, all-filler 0; the careful reader's mean read is at least 0.75 and never below 0.3 over a run; the keyword reader's mean is at least 0.2 below the careful reader's and above 0.4, and it finds fewer asks and lets less filler pass. Prints the mean read, the asks found and the filler let pass per reader. |
 
 The expected numbers are the data's at the last run. After a data refresh `skill_path.mjs` prints the new values and
@@ -365,7 +367,7 @@ The stratified taxonomy (`PLAN.md`, "A stratified taxonomy") adds a `kind` to ev
 
 **What these evals do not show.** The carriers are checked against postings, which say what employers ask for together,
 not what a resume reader accepts as evidence. The readings and resume lines are editorial; no reader has judged them.
-The thresholds were set once on the data of 2026-10-24.
+The thresholds are constants at the top of `run_taxonomy.py`; a refresh does not refit them.
 
 ## Adaptive evals
 
@@ -409,8 +411,8 @@ document, so the band stays the role's.
 
 ## Lines judged
 
-The sentences the screens show about a skill are built from the data by `web/evidence_text.js`; no reader had judged
-them. `node evals/lines_judged.mjs` draws 50 sentences per release over both role sets, a
+The sentences the screens show about a skill are built from the data by `web/evidence_text.js`.
+`node evals/lines_judged.mjs` puts them to a reader: it draws 50 sentences per release over both role sets, a
 third each of field lines (`pipeline/fields.json`), templates (`pipeline/evidence.json`) and gap sentences, one from each
 kind-by-field cell in a seeded order, and asks a model reader of a different family from the depth's drafter
 (`anthropic/claude-haiku-5.5` through OpenRouter; `openai/gpt-6.1-sol` drafted the depth) three yes/no questions per
@@ -418,10 +420,10 @@ sentence: names an artefact or a counterpart; carries a number where its kind as
 the measure or points to other work); in the field's words rather than another field's. Answers are cached under
 `data/experiments/lines_judged/` (a rerun sends only what is missing); `--dry-run` states the sample and the cost and
 sends nothing; `--n`, `--seed` and `--model` change the sample and the reader. The report is
-[lines_judged.md](lines_judged.md), failures listed by skill and field so `fields.json` or `evidence.json` can be fixed;
+`evals/lines_judged.md`, failures listed by skill and field so `fields.json` or `evidence.json` can be fixed;
 the runner exits 1 while a judged sentence fails. The gate: it runs before any later PR changes a sentence template
-or shows a new generated line. Needs `OPENROUTER_API_KEY` in `.env`; not in CI. The report file is a placeholder until
-the first live run.
+or shows a new generated line. Needs `OPENROUTER_API_KEY` in `.env`; not in CI. The first live run
+writes the report; no live run has been made, so the file is not in the tree.
 
 **What it does not show.** One reader, once, on 50 sentences; whether a student reads a line as the reader does is not
 measured, and a sentence the reader accepts can still be an odd line for a role whose field reading does not fit it
@@ -442,7 +444,7 @@ node evals/run_classes.mjs --only pivot  # the cases whose id contains the text
 
 A case is one test résumé from `evals/resumes/*.txt` and one role, or a résumé and all its roles together
 (`+all`, through `Catalog.combineRoles`). The roles per résumé are a fixed table at the top of the runner: Product
-Manager for every résumé, then the two MBA roles the rough fit ranked highest when the cases were written. Eight résumés give 32
+Manager for every résumé, then two MBA roles the rough fit ranks high for it. Eight résumés give 32
 cases. The seven tech samples (`evals/resumes_tech/`) add 21: each against its own tech role and one neighbour (the
 lawyer's is the MBA compliance role), and both together; a case with a tech role reads the MBA and tech tags joined
 (`Catalog.tagsFor`), as the picker does. For each, the runner reads the fit at level "all" (`app.js gapsFor`), scores every card with the tags file
@@ -517,7 +519,7 @@ and 120 words or more; `pm` maps to `product_manager`): the inferred skills, the
 banded as the site does it (`Atlas.matcher`, `bands_mba.json`) without → with, band moves flagged; and an aggregate
 (resumes read, inferred per resume, the 20 most inferred, band moves, time and cost, and four counts that must be
 zero: inferred credentials, behaviours, unknown ids, quoted lines not in the text). The baseline header says how
-many of the 495 files were present (`python -m pipeline.store pull evals` fetches them). `--only` filters both sets;
+many of the files in `external_sources.json` were present (`python -m pipeline.store pull evals` fetches them). `--only` filters both sets;
 PDF and DOCX need `npm install` in `evals/`.
 The expectation files stay the spec: a loss is fixed in the prompt or the validation, never in the file. Answers are
 saved under `data/experiments/infer/` (a pipeline cache, never swept), keyed by model, prompt, skill list, text and
@@ -538,10 +540,22 @@ the tech set, so its saved answers keep their keys. Both runs read the templates
 calibration does. A preview deploy behind Vercel Authentication takes `INFER_COOKIE` (the `_vercel_jwt` cookie its
 share link sets).
 
+## The runner trial
+
+Do the job boards accept a hosted runner's traffic? `evals/runner_trial.json` names one employer per ATS family (the
+family's largest by MBA postings), with the family's share of the postings. Dispatching `refresh-mba.yml` with the
+`trial` input scrapes those employers only; `.venv/bin/python -m pipeline.store pull logs` then
+`.venv/bin/python evals/runner_trial.py --date <date> [--minutes N] [--write]` reads the run's logs and prints, per
+family, reached and complete, reached but partial, blocked (a bot check, a captcha, HTTP 403 or 429) or failed.
+`--write` appends the table to `data/experiments/scratch/runner_trial/<date>.md`, which is scratch.
+
+The rule: families covering 90% of the postings reached and complete, and the schedule runs on hosted runners as it
+stands. A blocked family runs from the self-hosted Mac (`docs/SELF_HOSTED_RUNNER.md`). Reached but partial is the
+board returning less than was open, not a runner problem: the scrape closed nothing, and the runner stays.
+
 ## Adding a role (the checklist)
 
-Every role, in either role set, goes through the same steps as the first 50 MBA roles did on 2026-10-11 (NOTES.md,
-"Taxonomy for the MBA role set"): its postings are scraped, the skills that set them apart are found in their own
+Every role, in either role set, goes through the same steps (NOTES.md, "Taxonomy for the MBA role set", is the first run of them): its postings are scraped, the skills that set them apart are found in their own
 words and written into the taxonomy, and those skills are put in context (definitions, depth, field readings,
 credentials). Title rules alone give a role postings, not skills. A role counts as added when every box below is
 ticked; until then PLAN.md carries it under Later with the boxes left.
@@ -589,22 +603,18 @@ ticked; until then PLAN.md carries it under Later with the boxes left.
 
 Still to build, in this order:
 
-1. **Matcher evals per role group.** Built for what a resume shows: skill lists for 130 published samples, two or
-   three per role, and resume titles to role families (see "Published sample resumes"). Score bands for the MBA roles
-   come from `calibrate.mjs --roles mba`. Still to build: hand-written samples per role group with score bands
-   and a persona, as the product samples have.
+1. **Matcher samples per MBA role group.** Hand-written samples per role group with score bands and a persona, as the
+   product samples have. (The published samples and `calibrate.mjs --roles mba` cover what a resume shows and the bands.)
 2. **Scoring properties.** A person who held a role at a level scores high against that role at that level and
    below. The score against a lower level is never below the score against a higher level for the same resume.
-   Adding a line of evidence never lowers a score (this one exists).
 3. **A re-judged sample of depth claims.** 100 published rungs and sub-skills per release, judged again by the critic
    with a new seed, to measure how many supported claims the first pass let through wrongly (PLAN.md, "Skill depth").
-4. **A fresh sample for titles, entry marks and countries**, labelled and run once without fixing rules on it. For the entry mark also: a second reader, and a sample of marked postings judged with their full text (the precision in `NOTES.md` was read by the author of the rules).
+4. **A fresh sample for the MBA titles, the entry marks and the countries**, labelled and run once without fixing rules on it (the tech titles have theirs, `titles_tech_fresh.json`). For the entry mark also: a second reader, and a sample of marked postings judged with their full text (the precision in `NOTES.md` was read by the author of the rules).
 5. **A second reader for the golden postings**, to measure agreement between labellers.
 6. **A recalibration gate on the full sample.** `BEHAVIOURS=score node evals/calibrate.mjs --roles mba` (and the
-   product set) on the 304-resume calibration set, set beside the current report: the two rank statistics and the groups
+   product set) on the full calibration set, set beside the current report: the two rank statistics and the groups
    without bands. The behaviours enter the score only when neither falls; otherwise they stay shown with no weight. The
-   bands files already record the setting under `scoring.behaviours`; the 48 files on the build machine gave no fall
-   (PLAN.md v14, "Decisions settled on the way").
+   bands files record the setting under `scoring.behaviours`; a run on part of the set does not decide it.
 7. **The door funnel.** Door shown → passed → each verb on home, from the `events` rows (`door`, `door_passed`,
    `home_<verb>`, `intake_<surface>`). `pipeline.funnel` prints it. The eval checks that no step's share rises above
    the step before it. A band for the pass rate comes once a week of sessions exists.
@@ -616,12 +626,11 @@ Still to build, in this order:
    deterministic; the eval holds them to a hand-placed layout of the example map
    (`pipeline/apprentice/examples/pmm-nyc/map.json`): every trunk node on the trunk, every own node beside its role's
    stem, no two labels overlapping at 1280 px, every stop on its world's path in mission order.
-10. **Generated quests against the standards index.** A sample of 30 generated quests for roles with a list, each
-   judged by the owner: does this project show something the role's `shows` list asks for, or lay a foundation for
-   one? No rule ties a quest to one item, so this is a judged sample, not a code check.
-11. **A judged half for the project writer.** `evals/quests.mjs` checks the rules in code and has a baseline
-    (`quests_baseline.md`). Whether a project fits the person and the role is not judged yet: a second model or the
-    owner reads a sample.
+10. **A judged sample of generated projects.** `evals/quests.mjs` checks the rules in code and has a baseline
+    (`quests_baseline.md`). Two things are judged by a reader, not by code: whether a project fits the person and the
+    role, and whether it shows something the role's `shows` list in the standards index asks for, or lays a
+    foundation for one (no rule ties a project to one item). A sample of 30 for roles with a list, read by the owner
+    or a second model.
 12. **Map grounding for the tech set.** The open flow builds maps for tech roles (`tech.<family>`) with
     `web/apprentice.js`, and `evals/quests.mjs` has three tech cases, but nothing holds a tech map's trunk, gaps and
     nodes to what `apprentice.test.mjs` and `check.mjs` hold the tracked MBA example to: a tech example map through

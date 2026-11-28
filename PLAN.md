@@ -4141,10 +4141,39 @@ had not, 15,487 were Workday's, where 176 of 311 employers with open postings we
   boards list under 2,000 (5,890 pages in all); the eleven that answer exactly 2,000 (where the API stops counting)
   and the ten above keep their searches, as do the sampling set and a board with `keep_queries`.
 
+## The documentation says what is true again (`chore/docs-audit`, 2026-11-28)
+
+An audit of every Markdown file against the code on `main`, after the week's merges. No behaviour changed.
+
+- **The lasting documents were wrong in places.** `README.md` showed `GUIDE_ENABLED` and `TECH_ENABLED` off (both on
+  since 2026-11-06); `docs/GRADBUDDY_CONTRACT.md` described three functions, an old `build_kit.json` and an old write
+  request (`/api/open` was missing, from the privacy rule too); `tests/README.md`, `docs/MODULES.md`,
+  `evals/README.md` and `.env.example` carried old counts and rows; `CLAUDE.md` named two taxonomy files and two role
+  sets, a sweep without `--go`, and had no rule for the project writer, `web/copy.js` or the UI suite. Each now
+  states what the code does, without the dates of past changes.
+- **Deleted, as interim artifacts** (the working agreements keep them out of the tree): the games' `mocks/` folders
+  (the covers are in `web/img/games/`) and their one-off `PROMPT.md` build prompts; the three retired games' folders
+  (Build the hire, Higher or lower, What it asks: v12 above records the merge into Know the role);
+  `evals/runner_trial_2026-10-26.md` (a prepared plan whose results were never written) and `evals/lines_judged.md`
+  (a placeholder for a run that has not happened; the script writes the file on its first live run);
+  `.agents/skills/pick-ui-library` and `skills-lock.json` (used once, for "One set of components, no library").
+  `evals/runner_trial.json` and `runner_trial.py` stay: `refresh-mba.yml` reads the first for its `trial` input.
+- **The six live games' READMEs describe the shipped games**, not the first build; the sections the code and the
+  evals cite are kept.
+- **Small code touches, no behaviour on the site**: `evals/runner_trial.py --write` writes its table under
+  `data/experiments/scratch/runner_trial/`; `evals/games_guess_the_role.mjs` compares with the README's counts of
+  today; the tech pipeline report's header lists the parts it holds; `pipeline/apprentice` says one to four roles,
+  as its code allows; comments that pointed at deleted files. `evals/copy_baseline.md` was regenerated.
+- **Later was pruned**: four items the sections above record as done, the duplicates folded (the spend cap was
+  listed three times, the judged sample of projects three times), and five added that no line held (the Mac runner,
+  `REFRESH_TECH_SCHEDULE`, the cohort migration, pull requests #161 and #113, the stale baselines).
+- **Not done here**: the baselines older than their inputs need runs with keys, the whole résumé set or a `data/`
+  branch (listed under "The pipeline" below).
+
 ## Later
 
-The backlog, pruned on 2026-11-06 (the audit folded duplicates and dropped what the dated sections above record as
-done). One line per item; the section that explains it is named where it helps.
+The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
+One line per item; the section that explains it is named where it helps.
 
 - **Components, left on purpose** ("The audit's follow-ups", 2026-11-27): the games' answer buttons keep their own
   markup and `skillmap.js` its hard-coded English and its 10px and 11px chart labels (both screens are frozen, below);
@@ -4160,125 +4189,135 @@ done). One line per item; the section that explains it is named where it helps.
 - **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
   flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
-  searches still stop at the page cap (Abbott: 1,078 requests, 22 minutes, 45 searches capped). To try: a walk per facet value (job family or country), each under 2,000.
+  searches still stop at the page cap (Abbott: 1,078 requests, 22 minutes, 45 searches capped). To try: a walk per
+  facet value (job family or country), each under 2,000.
 - **Eightfold, Avature and Google** had 1,641, 434 and 711 open postings not seen in the 2026-11-23 refresh though
   their jobs succeeded: find out whether those are partial fetches or postings no fetch can close.
 - **`posted` depends on the machine's time zone** (2026-11-23): `build_graph` on a Mac writes dates a day earlier than
   the runner does. Read the date in UTC so a local rebuild gives the runner's files.
-- **The other adapters that read a page per posting** (Eightfold, Phenom, iCIMS, Radancy, Jibe, SmartRecruiters, Avature) ask the backlog first as Workday does (`common.Held`), once the first scheduled run shows what the change saved.
-- **Scrape jobs by employer, balanced by time** (the third change). Workday is cut in two in registry order: one half took 272 minutes (Accenture alone 150), the other 187. Pack employers into jobs by the seconds of their last run (the logs store has them), the largest alone; not a job per employer (a minute of setup each, and a private repository is billed by the started minute).
-- **The tagger itself**: 0.3 s a posting for 283 patterns; time each pattern on a sample before splitting the extract across jobs.
-- **Five employers with no board the scrape can read** (2026-11-22): Riot is on Workable and Hilbert on Rippling (no adapter for either); no board was found for Nothing, Corridor or Formation. Each logs one error a refresh and closes nothing, so its held postings stay open: decide between an adapter and marking the row unverified, after checking what extract does with a file whose employer left the registry.
-- **The Product and tech fields for signed-in people.** `/api/tree` and `#/map/start` are MBA only: bundle both sets for `api/tree.js` as `api/open.js` does and pass `true` to `treeRoles` (`evals/quests.mjs` already has product and tech cases).
+- **The other adapters that read a page per posting** (Eightfold, Phenom, iCIMS, Radancy, Jibe, SmartRecruiters,
+  Avature) ask the backlog first as Workday does (`common.Held`).
+- **The tagger itself**: 0.3 s a posting for 283 patterns; time each pattern on a sample before splitting the extract
+  across jobs.
+- **Five employers with no board the scrape can read** (2026-11-22): Riot is on Workable and Hilbert on Rippling (no
+  adapter for either); no board was found for Nothing, Corridor or Formation. Each logs one error a refresh and
+  closes nothing, so its held postings stay open: decide between an adapter and marking the row unverified, after
+  checking what extract does with a file whose employer left the registry.
+- **The Product and tech fields for signed-in people.** `/api/tree` and `#/map/start` are MBA only: bundle both sets
+  for `api/tree.js` as `api/open.js` does and pass `true` to `treeRoles` (`evals/quests.mjs` already has product and
+  tech cases).
+- **The signed-in tree still opens with two résumé story cards** beside the side project (2026-11-11, the owner:
+  quests are build items): drop them from `Apprentice.selfServeMap`; the owner's hand-written maps keep theirs.
+  Drawn only with `SKILL_TREE_ENABLED` on.
+- **Pull requests #161 and #113** are open and untouched since 2026-11-06 and 2026-10-28 (the refresh build's 340
+  minutes and the text-cache push; the store's bucket, links and partial push): merge on today's `main` or close.
 
 **The owner's items**
+- The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
+  repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
+  postings are not refreshed.
+- The repository variable `REFRESH_TECH_SCHEDULE` is not set (the MBA and product ones are `on`), so the scheduled
+  tech refresh does not run; the tech data is of 2026-11-06.
+- `pipeline/sql/2026-10-26_cohort.sql` is not applied: the live `waitlist` has no `note` column, and
+  `web/capture.js` adds `note` to a row when it is given one.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
   go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
-- The open tree's build quests (on since 2026-11-11): a spend cap on the Anthropic key, the hard stop behind the
-  daily counts; read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps.
-- The signed-in tree still opens with two résumé story cards beside the side project (2026-11-11, the owner:
-  quests are build items): drop them from `Apprentice.selfServeMap`; the owner's hand-written maps keep theirs.
-- The booking card (drawn only with `SKILL_TREE_ENABLED` on since 2026-11-27): its heading, now that the plan is free
-  on the page; whether either campus limits paid services to its students; a regular price, if the $60 is to read as
-  an offer with an end date.
-- The open tree, after accounts open: carry `open.tree` into the person's folder at their first sign-in, and decide
-  whether the open path stays.
+- A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
+  `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule on
+  `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
+- The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
+  whether either campus limits paid services to its students.
 - The sign-in for everyone (`ACCOUNTS_ENABLED`): a sender domain verified at a mail provider and its SMTP password in
   the catalog project's Auth settings; then "Allow new users to sign up" back on there (off since 2026-11-06, so only
   invited addresses get a session), the rate limits, a code email template that carries `{{ .Token }}` and no link
   (Outlook's Safe Links opens a link first and spends the code with it), and the flip ("The visitor journey", step 2).
+  With it: carry `open.tree` into the person's folder at their first sign-in and decide whether the open path stays;
+  the Tally door's duplicate submissions end with the native door form.
 - One real sign-in, then the audit of the signed-in state the usability pass could not run (the map, the tree form,
-  the hearts' sync, Forget, "Get your tree", the feedback email from a session, Sign out), and
-  `tests/ui/.session.json` for the harness.
-- Merge the usability stack in order (#172, #177, #178, #179, #180, #181, #183, #182, #184, #185, the guide, the
-  docs), then flip `GUIDE_ENABLED` in a one-line pull request.
-- A think-aloud test at pre-enrollment on Nov 10: a few students use the site and say aloud what they think; what
-  stops them feeds the next pass.
+  the hearts' sync, Forget, "Get your tree", the side-project flow end to end, the feedback email from a session,
+  Sign out), and `tests/ui/.session.json` for the harness.
+- What the think-aloud test at pre-enrollment (2026-11-10) found, if it ran: nothing is recorded here.
 - The Tally forms' settings: the dark door's Submit is purple where the light one is black and the site's buttons
-  green, and the forms fail axe's contrast rule inside their iframe in dark theme.
-- The Tally door sends a local or preview visitor on to production after the form (a Tally setting); the harness
-  passes the door by its return address meanwhile.
-- GitHub Actions stopped starting jobs on 2026-11-08 ("recent account payments have failed or your spending limit needs
-  to be increased", the job's annotation): the Billing and plans page of the account, then a rerun of the checks on
-  the open pull requests.
-- A spend cap on the Anthropic key and a rate-limit rule on `/api/infer` (the function has a same-origin check and
-  body limits, nothing per visitor).
+  green, and the forms fail axe's contrast rule inside their iframe in dark theme. The door sends a local or preview
+  visitor on to production after the form; the harness passes the door by its return address meanwhile.
 - `CATALOG_SERVICE_ROLE_KEY` in the local `.env` when a map is next published by hand (`map_publish`,
   `map_feedback`; both send a new-style secret key in `apikey` alone, not yet run against one).
 - Retire GradBuddy's `apprentice/` folder and skill, or leave a pointer: superseded by `pipeline/apprentice/`.
-- Delete `auth.users` rows by hand when a person asks to be forgotten (the button deletes the three tables only).
 
-**The tech role set** (off behind `TECH_ENABLED`; "A third role set")
+**The tech role set** ("A third role set")
 - Bands for data and AI, design and legal: ten or more samples each (résumé-site samples downloaded by hand, more
   school guides), and counsel's asks fixed in the taxonomy first (legal practice, not compliance), then
   `calibrate.mjs --roles tech`; the product and MBA bands rerun with the 64 new files as "other field".
 - The résumé-title gaps left by "The tech set's last pieces before the switch": an information systems security
   officer (the posting rules leave out every "officer") and a control-systems designer (the designer rule takes
   "system designer"); both are posting-rule changes, made with labelled rows in `titles_tech.json`.
-- Tech titles: dispatch refresh-tech once "Bare titles and the employer" has merged, so the 619 stored postings the rule
-  now reads differently are re-extracted. The fresh sample's other misses (two security titles worded as "automation"
-  and "attack" engineers, an AI power engineer read as ML) wait for new labelled rows.
-- The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a reread
-  of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML Systems,
-  Privacy in the Digital Age), then `run_classes --baseline`.
+- The fresh title sample's misses (two security titles worded as "automation" and "attack" engineers, an AI power
+  engineer read as ML) wait for new labelled rows.
+- The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
+  reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
+  Systems, Privacy in the Digital Age), then `run_classes --baseline`.
 - The model read (`/api/infer`, set `"all"`, "The model read for the tech set"): `pivot_phd_hci`'s `real_gaps`
   `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats); push
   `data/experiments/infer/` to the caches store so `--reuse` works on another checkout.
-- Its checklist items C10 and C11: `skill_audit --roles tech`, then definitions and depth for the 48 tech-only skills.
-- A tech wording for the shared product skills that fire on company blurbs (launch, partnerships, growth loops,
-  pricing; the golden ceiling is 27% against the MBA set's 16%). Whether `ux_researcher` folds into
-  `product_designer`. Law firms on the registry; the full Fortune 500.
-- Depth for the 48 tech-only skills: first-round drafts are in the caches store
+- Its checklist items C10 and C11 for the 48 tech-only skills: `skill_audit --roles tech`, then definitions and
+  depth. First-round ladder drafts are in the caches store
   (`data/experiments/postings_read/ladders/run_tech.json`; 93 of 229 rungs across both sets pass the critic). Left:
-  the redraft round and the swap test, then `pipeline.depth_publish` and the depth eval ("A model read of the backlog").
+  the redraft round and the swap test, then `pipeline.depth_publish` and the depth eval ("A model read of the
+  backlog").
+- A tech wording for the shared product skills that fire on company blurbs (launch, partnerships, growth loops,
+  pricing; the golden ceiling is 27% against the MBA set's 16%).
+- Whether `ux_researcher` folds into `product_designer`.
+- Law firms on the registry; the full Fortune 500.
 
 **The MBA role set**
 - Part D of "Adding a role" for the 15 later roles: samples and bands for the `impact` group, game passages,
-  `mba_roles.json` credentials; and C10/C11 for their 11 skills (`skill_audit --reuse`, ladders and sub-skills from
-  `depth_gen`, both need the OpenRouter key). A sample résumé with a product-engineer line; Texas Instruments' "Product Marketing
+  `mba_roles.json` credentials. A sample résumé with a product-engineer line; Texas Instruments' "Product Marketing
   Engineer" postings kept as `pmm`.
-- `node evals/rough_fit.mjs` in the checks step of `refresh-mba.yml` (after `store pull evals` and `npm ci`).
+- C10 and C11 for their 11 skills (`skill_audit --reuse`, ladders and sub-skills from `depth_gen`, both need the
+  OpenRouter key). First-round drafts from the model read are in
+  `data/experiments/postings_read/ladders/run_mba.json`; the redraft, the swap test and `depth_publish` are left.
+- `node evals/rough_fit.mjs` in the checks step of `refresh-mba.yml` (after `store pull evals` and `npm ci`), and
+  `role_coverage --roles mba` there as `refresh-tech.yml` has it, so `extraction_baseline_mba.md` follows a refresh.
 - `role_coverage`: a column of each role's top `role_terms` phrases that no pattern matches; `COVERS` for the new roles.
-- `evals/skill_path.mjs` and `games/skill-path/README.md`: the example round (Marketing to Product Manager), the board,
-  the pool and the role count moved with the 2026-11-06 refresh; retune both together (the mocks too).
-- `evals/run_depth.py` has 64 failures on `main` since the 2026-11-05 refresh (20 stale citations, 44 sub-skill shares
-  outside 5% to 50%): a `depth_publish` rerun on a `data/` branch with the baseline, and `run_depth` in the refresh checks.
-- `product_engineer` reads as engineering (system architecture 86%, APIs 79%): whether it moves to the tech set. The American-spelling rule in `depth_gen` and the
-  taxonomy names (the display map `Atlas.us` covers the screens).
+- `evals/skill_path.mjs` fails 12 checks on today's data: its `EXPECT` (the example round from Marketing to Product
+  Manager, the board, the pool, the role count) predates the refreshes. Update `EXPECT` on a `data/` branch; the
+  README holds the rules and points there for the numbers.
+- Guess the role's info line says "the open postings of 48 roles" (`web/games/guess-the-role.js`); the pool is 62.
+  Say it without a count, or read the count from the data.
+- `evals/run_depth.py` fails on `main` since the 2026-11-05 refresh (stale citations, sub-skill shares outside 5% to
+  50%): a `depth_publish` rerun on a `data/` branch with the baseline, and `run_depth` in the refresh checks.
+- `product_engineer` reads as engineering (system architecture 86%, APIs 79%): whether it moves to the tech set.
+- The American-spelling rule in `depth_gen` and the taxonomy names (the display map `Atlas.us` covers the screens).
 - The editorial pass over the data strings `evals/copy_baseline.md` lists (abbreviations, long blurbs, passive lines;
   the Product Marketing Manager blurb in `web/data/role_blurbs.json` says "is described").
 - A carrier tie-break that prefers the carrier closer to the behaviour over the postings' order.
-- The 11 later-role skills have first-round ladder and sub-skill drafts from the model read
-  (`data/experiments/postings_read/ladders/run_mba.json`), made without the OpenRouter key; the redraft, the swap test
-  and `depth_publish` are still C11's to do.
 
 **The site**
-- The apprentice map's judgment half, self-serve: the build cards and the company research from a model, behind
-  a flag, every quote checked by `check` before the map is written; the deterministic half is `/api/tree`
-  ("The visitor journey", step 4). Uploads of more context to `maps/<uid>/context/` with a storage policy, read into
-  `profile.md`. Missions that cover a whole class's gaps (R16); the layout eval (`evals/README.md`, "Evals to
-  build").
+- What is left of the apprentice map's judgment half, self-serve (the project cards are written by `/api/quests` and
+  `/api/open`): the company research from a model, every quote checked by `check` before the map is written;
+  missions that cover a whole class's gaps (R16); the layout eval (`evals/README.md`, "Evals to build").
+- More context from a person ("Add more about you"): today the extras are sent once and stored nowhere. Storing them
+  under `maps/<uid>/context/`, with a storage policy and a delete, read into `profile.md`, only if the owner wants
+  them kept.
+- Is a written project good: a judged sample of projects for fit to the person and the role, and of grounded against
+  ungrounded ones (the standards index grounds the roles with a list; a role in `no_list` gets none)
+  (`evals/README.md`, "Evals to build", 10).
+- A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow
+  grounds tech roles with none ("Evals to build", 12).
 - Saved jobs feeding the side-project flow's first step, once a saved-jobs store exists (none today; the seam is
   marked in `app.js` `aimHtml`) ("Start a side project", 2026-11-11).
-- The standards index grounds the quests of the 47 roles with a list (51 ids); a role in `no_list` gets none. Whether a
-  grounded project is better is not judged yet (`evals/README.md`, "Evals to build", 10).
-- Storing the extras of "Add more about you" (under `maps/<uid>/context/`, with a storage policy and a delete), only
-  if the owner wants them kept; today they are sent once and stored nowhere.
-- The project writer's judged half: does a project fit the person and the role (`evals/README.md`, "Evals to build", 11).
 - A real back-and-forth on a project (a chat after the pick); today "None of these" and its box are the only turn.
-- A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow now
-  grounds tech roles with none ("Evals to build", 12).
 - A reload in the middle of a write on `#/map/projects` asks the function again and spends one of the email's four
   writes: keep the write's start in `open.tree` and wait, or say so on the waiting line.
-- "Start a side project" (on since 2026-11-11): a spend cap and a rate limit on the Anthropic key, and one real
-  sign-in through the flow end to end.
 - A side project on a map the owner wrote is lost at the owner's next republish (`map_publish` writes the file
   whole): carry `kind: "side_project"` cards over in `assemble.mjs` from the published map, or keep the flow to
   self-serve maps.
 - Decide whether the generator keeps writing `worlds[].clear`, `worlds[].who`, and a card's `window` and `hours`,
-  which the map screen no longer shows (2026-11-10); `check.mjs` and the contract still hold them.
-- `pipeline.map_feedback` lists the old note column and not the link of a shipped quest (2026-11-10); a stale answer
-  on a rebuilt self-serve map's story card (same id) still reads back.
+  which the map screen does not show; `check.mjs` and the contract still hold them.
+- `pipeline.map_feedback` lists the old note column and not the link of a shipped quest; a stale answer on a rebuilt
+  self-serve map's story card (same id) still reads back.
+- The worked example (`pipeline/apprentice/examples/pmm-nyc/`) was grounded on the atlas of 2026-10-30: `ground`,
+  `assemble`, `check` and `render` again on today's data, with the tests that pin its node count.
 - An "Open now / Last 12 months" switch on the field and role pages, once the product graph keeps closed postings as
   the MBA graph does.
 - An events feed for Networking (the intake promises one).
@@ -4291,25 +4330,22 @@ done). One line per item; the section that explains it is named where it helps.
   mapped to role and skill boosts), then embeddings of titles and skill names built per refresh with an `/api/embed`
   route (Anthropic has no embeddings endpoint; Voyage or similar needs a key in the Vercel project), blended with the
   word score.
-- The Tally door's duplicate submissions end with the native door form under `ACCOUNTS_ENABLED`; until then they stay.
 
 **The pipeline**
-- LLM extraction for postings (higher recall, the requirement versus nice-to-have split); the résumé side is the
-  model read. A production `evals/infer.mjs --url` baseline is not yet recorded.
-- History of postings over time (the backlog's dated snapshots are the raw material).
-- One Supabase project for both repositories, or the two kept on purpose; `pipeline/backlog.py` still defaults to the
-  GradBuddy project.
-- `pipeline/log.py`: record the exit code of a stage that ends with `sys.exit(message)` after no ERROR line.
-- The runner trial's results (`evals/runner_trial_2026-10-26.md`) were never written; the refreshes run and merge on
-  the hosted runners, so the note and its tooling can go unless a family is ever blocked.
-- The first live run of `evals/lines_judged.mjs` (the report file is a placeholder).
-- Postings whose title repeats the team name ("…, Amazon Supply Chain Services, Amazon Supply Chain Services"): a
-  cleaner rule in `pipeline/extract.py`, with the extraction eval chain of `CLAUDE.md`.
-- The model read of the backlog is a cache no stage reads ("A model read of the backlog"). Three uses for the data
-  thread to decide, each with its eval chain: the `required` or `nice` split and the quotes in `extract`; the
-  sponsorship reader checked against the 95 open US postings it calls a yes and the model a no, and the 2,250 the model
-  alone calls a no; the new-graduate mark checked against the 113 unmarked postings the model reads as new-graduate, and
-  the firm and category rules the model contradicts (171 of 186, 89 of 243).
+- Baselines older than their inputs (2026-11-28), each a run and a commit:
+  `evals/depth_baseline_mba.md` (2026-10-14; the depth files changed on 2026-11-06 and 2026-11-07);
+  `evals/extraction_baseline.md` (2026-10-19; six taxonomy changes since, and no script writes it: say so in its
+  header or give it one); `evals/extraction_audit_mba.md` (2026-11-01, `skill_audit --roles mba --reuse`);
+  `evals/baseline.md` (`web/match.js` moved in the merge
+  after it); the MBA `pipeline_baseline`, `extraction_baseline` and the three `calibration` files (before the
+  2026-11-23 refresh); `evals/rough_fit.md` (2026-11-05).
+- Both `evals/infer_baseline*.md` are drafts by the working agreements: 344 of the 559 external files, answers from
+  a preview deploy. A whole-set run against production (`store pull evals`, then `evals/infer.mjs --baseline --url`).
+- The model read of the backlog is a cache no stage reads ("A model read of the backlog"). Uses for the data thread
+  to decide, each with its eval chain: the `required` or `nice` split and the quotes in `extract` (higher recall
+  than the patterns); the sponsorship reader checked against the 95 open US postings it calls a yes and the model a
+  no, and the 2,250 the model alone calls a no; the new-graduate mark checked against the 113 unmarked postings the
+  model reads as new-graduate, and the firm and category rules the model contradicts (171 of 186, 89 of 243).
 - Ids the model made up in that read, as a list of taxonomy candidates (project management, negotiation, competitive
   analysis, account planning; mentoring, distributed systems, incident response, Kubernetes) and a map for the near
   misses of real ids (`executive_communication` to `exec_communication`, `cpp` to `c_cpp`) so a reader keeps them.
@@ -4317,16 +4353,26 @@ done). One line per item; the section that explains it is named where it helps.
   `postings_read submit --roles all --variant haiku`, then `collect` (about $0.60 per thousand postings; needs
   `ANTHROPIC_API_KEY`, and the cap in `CAP_USD` raised past what is spent). No workflow does this.
 - An eval for the cache itself (the labelled set through `compare --pilot` as a baseline file) before any stage reads it.
+- History of postings over time (the backlog's dated snapshots are the raw material).
+- One Supabase project for both repositories, or the two kept on purpose; `pipeline/backlog.py` still defaults to the
+  GradBuddy project.
+- `pipeline/log.py`: record the exit code of a stage that ends with `sys.exit(message)` after no ERROR line.
+- The runner trial (`refresh-mba.yml`'s `trial` input, `evals/runner_trial.json`, `evals/runner_trial.py`) has never
+  run: run it from the Mac runner once it is installed, or remove the input and both files.
+- The first live run of `evals/lines_judged.mjs` (needs `OPENROUTER_API_KEY`; it writes `evals/lines_judged.md`).
+- Postings whose title repeats the team name ("…, Amazon Supply Chain Services, Amazon Supply Chain Services"): a
+  cleaner rule in `pipeline/extract.py`, with the extraction eval chain of `CLAUDE.md`.
 - The standards index (`pipeline/standards.json`): sources for the 26 `no_list` roles and for the 84 `weak` items
   (most MBA-set roles rest on one book or one credential outline); a first-party page for the search-snippet sources
   (five are already gone: the Muse mirrors and `cma_category_certification`); Google's other records re-read from
   screenshots as `google_apm` was; PE has no MBA-route source since the blocked vendor's entry was dropped; a re-read
   of the three sources verify flagged on 2026-11-10 (`google_apmm`, `google_product_data_scientist`,
-  `ctf_competitions`); the judged sample of generated quests ("Evals to build", item 10) once the generator reads
-  the file. The generator does not read the file yet: that is the map thread's (`feat/map-quests-tree-pages`).
+  `ctf_competitions`).
 - `pipeline.standards verify`: a page that changes daily but not within seconds is still flagged `changed`.
 
-**Frozen with the fit flow** (2026-10-26): the fit screen, the role rail, Explore, About you and the games get no new
-work. Kept for the reasoning, not as work to pick up: the field chart's second axis from `kind`; behaviours in the
-score (`BEHAVIOURS=score node evals/calibrate.mjs` on the full set, switch only if neither rank statistic falls;
-"Evals to build", item 6).
+**Standing notes** (not work to pick up)
+- A person who asks to be forgotten: delete their `auth.users` row by hand (the button deletes the three tables only).
+- Frozen with the fit flow (2026-10-26): the fit screen, the role rail, Explore, About you and the games get no new
+  work. Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
+  (`BEHAVIOURS=score node evals/calibrate.mjs` on the full set, switch only if neither rank statistic falls;
+  "Evals to build", item 6).

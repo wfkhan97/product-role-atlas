@@ -9,7 +9,7 @@ open data/apprentice/students/<slug>/map.html
 ```
 
 This folder generates a map of what a student should build in public, before applying, for one role at one company.
-The student picks one to three roles in one field (a class); the map is built on the first role at the first company.
+The student picks one to four roles in one field (a class); the map is built on the first role at the first company.
 It holds the class tree (the class's core skills, each in the state the atlas reads off the résumé), the read (the
 band, what the person already brings, the posting's gaps) and the quests in three levels and an optional Reach:
 fundamentals; three one-day demos; one project with real users; a product-sized project with no deadline. Every card
@@ -31,7 +31,7 @@ adds three things (PLAN.md v20 has the reasoning):
    beside them; World 3 and the Reach are theirs, for real users; each world's `who` line says so.
 
 The scripts call no model and run no server; the judgment is the skill, run in Claude Code. The pure part also runs
-in the site's `/api/tree` for a signed-in person (below). GradBuddy's older `apprentice/` folder is a read-only
+in the site's `/api/tree` for a signed-in person (below). GradBuddy's `apprentice/` folder is a read-only
 source: `new.mjs <slug> --import` copies a student's folder from it once.
 
 ## Layout
@@ -89,7 +89,7 @@ no company research). A map the site built carries `student.self_serve`; the fun
 build card, so a map written here stays the owner's.
 
 - **The class:** `roles:` in the intake, one to four atlas role ids of one field (`ground.mjs` refuses a role of
-  another field). The first is the map's role. A lone `role:` from an older intake is a class of one.
+  another field). The first is the map's role. A lone `role:` is a class of one.
 - **The first role:** id, label, number of postings and employers, the share at startups, large companies and firms,
   and the skills that set it apart.
 - **The skills:** every core skill (asked by half or more of the postings) and common skill (a quarter or more): id,
@@ -147,16 +147,19 @@ writes the rest, the story cards included, and keeps every part the skill or the
              { "id": "s1-<skill>", "kind": "story", "level": 1, "track", "title", "ship", "hours": 1, "window",
                "skill", "state", "line", "what", "reads_as", "shown_by": { "artefacts", "verbs", "measures", "counterparts" },
                "prompt", "why_role": { "text" }, "why_person": { "text", "profile_quote" }, "atlas_skills": [skill],
-               "classes": [], "sources": [ ... ], "shipped"? ... } ] }                                    // assemble; the owner's four keys survive
+               "classes": [], "sources": [ ... ], "shipped"? ... },                                       // assemble; the owner's four keys survive
+             { "id", "kind": "side_project", "level": "side", "source": "model", "title", "ship", "prompt",
+               "steps": [3 to 6], "build_with": [ { "name", "note" } ], "live_on": [ { "name", "note" } ],
+               "atlas_skills": [ids], "why_person"?: { "text", "profile_quote" } } ] }                  // the site's project writer, on a pick
 ```
 
 The worlds are the levels in order. A world clears after k of its n missions: World 1 at 2, World 2 at 2, World 3 at
 1; the Reach is optional and never clears or blocks. `assemble.mjs` writes these defaults, never above the count; a
-`clear` the owner set by hand stays. A declined card leaves its world's n. The atlas's screen reads none of this since 2026-11-10: it
+`clear` the owner set by hand stays. A declined card leaves its world's n. The atlas's screen reads none of this: it
 gates no quest and shows no `clear`, `who`, `window` or `hours` (`docs/GRADBUDDY_CONTRACT.md`); the person marks a
 quest started, shipped (with a link) or skipped in their own feedback file.
 
-**The story cards** (2026-11-05). World 1 opens with up to two cards `assemble.mjs` writes from the grounding, never
+**The story cards.** World 1 opens with up to two cards `assemble.mjs` writes from the grounding, never
 the skill: each takes one skill the first role's read half shows (`must evidence better`: named, not shown; `shows in
 other words`: shown in another field's words) that sits on the tree and has a work line, the posting's skills first,
 then the larger share. The card carries the line as it stands, what the skill means in this field (`reads_as`, else
@@ -176,6 +179,10 @@ It prints one line per failure and exits 1 on any; a note does not fail. It fail
   than three; Level 3 with other than one; more than one Reach card; more than two story cards, or one outside World
   1, with a skill off the tree, a state other than the two half-shown ones, a line not in `profile.md`, a prompt that
   does not quote the line, or a `why_person.profile_quote` other than the line;
+- a side project (`kind: "side_project"`) outside the level `"side"`, with a source other than `"model"`, without a
+  title, `ship` or `prompt`, with other than three to six steps, with an empty `build_with` or `live_on`, with `hours`
+  or `window` (it carries no time estimate), with a skill off the taxonomy or the tree, a `profile_quote` not in
+  `profile.md`, or the word "mission"; it is held to none of the build-card rules below;
 - a world list other than 1, 2, 3 (and the Reach when it has a card); a mission that is not a card of that level; a
   `clear` above the world's missions;
 - a tree, read or posting id that is not in the role set's taxonomy; more than eight marked gaps, or one off the tree;

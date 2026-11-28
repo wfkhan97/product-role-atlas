@@ -1,5 +1,5 @@
 {
- "note": "The runner trial of refresh-mba.yml (evals/runner_trial_2026-10-26.md): one employer per ATS family, the largest of the family by MBA postings in data/processed/jobs_mba.json.gz on 2026-10-26 (56,741 postings). share is the family's share of those postings; cumulative adds the shares in this order. The workflow reads `trial` with the `trial` input; evals/runner_trial.py reads the rest to write the report.",
+ "note": "The runner trial of refresh-mba.yml (evals/README.md, 'The runner trial'): one employer per ATS family, the largest of the family by MBA postings in data/processed/jobs_mba.json.gz on 2026-10-26 (56,741 postings). share is the family's share of those postings; cumulative adds the shares in this order. The workflow reads `trial` with the `trial` input; evals/runner_trial.py reads the rest to write the report.",
  "postings": 56741,
  "families": {
   "workday": {"trial": "Accenture", "trial_postings": 2067, "postings": 20665, "share": 36.4},

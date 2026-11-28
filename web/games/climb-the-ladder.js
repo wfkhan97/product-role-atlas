@@ -23,7 +23,7 @@
   const MAX_OVERLAP = 0.35;   // a ladder with two neighbouring rungs this alike (Jaccard on content words) is out
   const MIN_SHARE = 0.10;     // a skill counts for a field when its postings ask for it this often, averaged over the field's roles
   const PER_GAME = 5, MAX_POSTINGS = 2;
-  const README_COUNTS = { atlas: 64, postings: 16, corporate: 11, bank: 4, consulting: 1 };   // games/climb-the-ladder/README.md, data of 2026-10-11 / 2026-10-14
+  const README_COUNTS = { atlas: 64, postings: 16, corporate: 11, bank: 4, consulting: 1 };   // games/climb-the-ladder/README.md, "Counts"
   // Grade names of the four rungs per industry ladder: RUNG_NAMES in pipeline/depth_gen.py, the names the depth pipeline
   // wrote the postings ladders for. web/data has no copy, so it is copied here; graph_mba.json ladders[].levels is used where it names the rung.
   const RUNG_NAMES = {
