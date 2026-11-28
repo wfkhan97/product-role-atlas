@@ -1,6 +1,6 @@
 -- The doors (PLAN.md, "The four verbs (v19)", step B7): the door at #/ and the intake box at each verb's foot become
 -- Tally forms with the native form as the fallback (web/doors.js). Project: gradbuddy-catalog (qqkzbzwmpkrmlicoxijy),
--- the one web/config.js points at. Applied by the owner in the SQL editor after 2026-10-26_cohort.sql; never from a
+-- the one web/config.js points at. Applied by the owner in the SQL editor after 2026-10-25_capture.sql; never from a
 -- thread. No A/B column anywhere: that test was dropped (PLAN.md v19, decision 1).
 
 -- Where a waitlist row came from gains the native fallback's places: `door` for the door's own form and

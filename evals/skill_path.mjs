@@ -25,25 +25,25 @@ require(path.join(web, "skillmap.js"));
 const { logic: L } = require(path.join(web, "games", "skill-path.js"));
 
 const EXPECT = {
-  board: { skills: 240, links: 938, pieces: 1, minLinks: 2 },
-  pmArrivals: ["Roadmapping", "Product strategy", "Systems & architecture"],
+  board: { skills: 243, links: 991, pieces: 1, minLinks: 2 },
+  pmArrivals: ["Roadmapping", "Product strategy", "PRDs & requirements writing"],
   marketing: {
-    start: "Marketing campaigns", par: 3, budget: 5, shortGood: 1,
-    route: ["Marketing campaigns", "Consumer products & B2C", "Mobile platforms", "Roadmapping"],
+    start: "Marketing campaigns", par: 4, budget: 6, shortGood: 3,
+    route: ["Marketing campaigns", "Personas & segmentation", "Go-to-market strategy", "Product launches", "Roadmapping"],
     played: [
-      ["Advertising & media", ["Advertising & media", "Marketing measurement & attribution", "Creative development & agency management", "Consumer products & B2C"]],
-      ["Consumer products & B2C", ["Marketing measurement & attribution", "Digital & performance marketing", "Creative development & agency management", "Consumer products & B2C"]],
-      ["Mobile platforms", ["Content & social media marketing", "E-commerce, retail & marketplaces", "Growth, funnels & retention", "Mobile platforms"]],
-      ["Roadmapping", ["Networking & connectivity", "UX & design collaboration", "Telecommunications", "Roadmapping ★"]],
+      ["Personas & segmentation", ["Marketing measurement & attribution", "Digital & performance marketing", "Creative development & agency management", "Personas & segmentation"]],
+      ["Go-to-market strategy", ["Positioning & messaging", "Go-to-market strategy", "Growth, funnels & retention", "Sales enablement & field partnership"]],
+      ["Product launches", ["Market & competitive analysis", "Partnerships & ecosystem", "Positioning & messaging", "Product launches"]],
+      ["Roadmapping", ["End-to-end product lifecycle", "Product strategy ★", "Roadmapping ★", "Positioning & messaging"]],
     ],
-    result: { arrived: true, used: 4, hops: 4, good: 1 },
+    result: { arrived: true, used: 4, hops: 4, good: 3 },
   },
   supply: {
-    start: "Vendor, budget & contract management", par: 4, short: 3, good: 2,
-    biggest: ["Risk & dependency management", "Regulated industries & compliance", "Payments, fintech & banking", "Financial modeling & analysis", "Business cases & ROI", "Statistics & forecasting"],
+    start: "Vendor, budget & contract management", par: 3, short: 2, good: 4,
+    biggest: ["Supply chain, logistics & operations", "Program & project management", "Risk & dependency management", "Process design & operational rigor", "Metrics & KPIs"],
   },
-  pool: { field: 485, role: 2396 },
-  roles: 56,
+  pool: { field: 698, role: 3881 },
+  roles: 69,
 };
 
 const ix = await Atlas.index();
@@ -83,9 +83,9 @@ check("Marketing -> pm shortest route", mk.short.map(N), EXPECT.marketing.route)
   check("Marketing -> pm: arrived, hops used, good hops", { arrived: res.arrived, used: res.used, hops: res.hops, good: res.good }, EXPECT.marketing.result);
   check("Marketing -> pm: build next with nothing ticked is the route's skill the target asks for most", N(L.buildNext(R, B).id), "Roadmapping");
   L.tick(R, ID("Roadmapping"), true);
-  check("Marketing -> pm: build next once Roadmapping is ticked", L.buildNext(R, B), { id: ID("Mobile platforms"), why: "not-yet" });
-  L.tick(R, ID("Mobile platforms"), true);
-  check("Marketing -> pm: with both read skills ticked (the rest are domain or not read), build next is the arrival reached", L.buildNext(R, B), { id: ID("Roadmapping"), why: "reached" });
+  check("Marketing -> pm: build next once Roadmapping is ticked", L.buildNext(R, B), { id: ID("Go-to-market strategy"), why: "not-yet" });
+  for (const n of ["Go-to-market strategy", "Product launches", "Personas & segmentation"]) L.tick(R, ID(n), true);
+  check("Marketing -> pm: with every skill of the route ticked, build next is the arrival reached", L.buildNext(R, B), { id: ID("Roadmapping"), why: "reached" });
 }
 
 // ---------- Supply chain & procurement -> Product Manager: the biggest blue number, out of hops ----------

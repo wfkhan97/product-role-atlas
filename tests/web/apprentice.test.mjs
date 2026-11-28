@@ -1,5 +1,5 @@
 // pipeline/apprentice/, the apprentice map generator: the intake reader, assemble's pure part (the owner's hand edits
-// survive, the worlds' k of n) and the check on the tracked example (it passes, with its two notes) and on six broken
+// survive, the worlds' k of n) and the check on the fixture (it passes, with its two notes) and on six broken
 // copies of it, each of which must fail with exactly one line. No subprocess: check.mjs and assemble.mjs export
 // their functions. The example is in the repository, so this runs everywhere; without the research roster the check
 // reads the class codes from web/data/catalog/cornell_tech.json.
@@ -16,7 +16,7 @@ const { assembleMap, storyCards, storyPrompt, STORY_MAX } = await import(path.jo
 const Apprentice = require(path.join(web, "apprentice.js"));
 const EvidenceText = require(path.join(web, "evidence_text.js"));
 
-const EXAMPLE = path.join(root, "pipeline/apprentice/examples/pmm-nyc");
+const EXAMPLE = path.join(root, "tests/fixtures/apprentice/pmm-nyc");
 const example = () => JSON.parse(fs.readFileSync(path.join(EXAMPLE, "map.json"), "utf8"));
 
 // ---------- the intake ----------
@@ -45,9 +45,10 @@ test("roleIds: roles: in order, the first the map's role; a lone role: from an o
   assert.deepEqual(lib.roleIds({}), []);
 });
 
-test("a slug resolves to data/apprentice/students/<slug>/ when it exists, else to the example", () => {
+test("a slug resolves to data/apprentice/students/<slug>/, and to nothing else", () => {
   assert.equal(lib.repoRoot, root, "the atlas root is this repository");
-  assert.equal(lib.studentDir("pmm-nyc"), fs.existsSync(path.join(lib.studentsRoot, "pmm-nyc")) ? path.join(lib.studentsRoot, "pmm-nyc") : EXAMPLE);
+  assert.equal(lib.studentDir("pmm-nyc", { mustExist: false }), path.join(lib.studentsRoot, "pmm-nyc"));
+  assert.equal(lib.examplesRoot, undefined, "the pipeline knows no tracked example: the fixture is the tests' alone");
   assert.equal(path.relative(root, lib.studentsRoot), path.join("data", "apprentice", "students"));
 });
 

@@ -3,7 +3,7 @@
 usage: python -m pipeline.map_publish <slug> <email>
 
 Reads the student's map.json from this repository: `data/apprentice/students/<slug>/map.json` (gitignored, written by
-pipeline/apprentice/), else the tracked example's `pipeline/apprentice/examples/<slug>/map.json`. Finds the invited user by email among the gradbuddy-catalog project's users (/auth/v1/admin/users, paged, any case), then
+pipeline/apprentice/). Finds the invited user by email among the gradbuddy-catalog project's users (/auth/v1/admin/users, paged, any case), then
 uploads the file to `maps/<user id>/map.json` with upsert and prints the path and the user id. The owner invites the
 student first (pipeline/sql/2026-11-03_maps.sql, the four steps); this script never creates a user.
 
@@ -34,9 +34,9 @@ def config_url(root=None):
 
 
 def apprentice_dirs(root=None):
-    """Where a map lives, in order: the real students (data/apprentice/students/), then the tracked examples."""
+    """Where a map lives: the students' folder (data/apprentice/students/, gitignored)."""
     root = root or ROOT
-    return [os.path.join(root, "data", "apprentice", "students"), os.path.join(root, "pipeline", "apprentice", "examples")]
+    return [os.path.join(root, "data", "apprentice", "students")]
 
 
 def map_path(slug, dirs=None):

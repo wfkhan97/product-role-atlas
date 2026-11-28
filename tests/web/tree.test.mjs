@@ -8,7 +8,7 @@ import path from "path";
 import { root, web, require } from "./_load.mjs";
 
 const T = require(path.join(web, "api", "tree.js"));
-const profile = fs.readFileSync(path.join(root, "pipeline/apprentice/examples/pmm-nyc/profile.md"), "utf8");
+const profile = fs.readFileSync(path.join(root, "tests/fixtures/apprentice/pmm-nyc/profile.md"), "utf8");
 const UID = "f800ebd8-bff1-4289-9931-12878454fc42";
 const cfg = { url: "https://p.supabase.co", key: "pk" };
 
@@ -88,7 +88,7 @@ test("the handler writes the person's own map with the service role and x-upsert
 });
 
 test("a map the owner wrote by hand is never overwritten (409); the site's own map is", async () => {
-  const hand = JSON.parse(fs.readFileSync(path.join(root, "pipeline/apprentice/examples/pmm-nyc/map.json"), "utf8"));
+  const hand = JSON.parse(fs.readFileSync(path.join(root, "tests/fixtures/apprentice/pmm-nyc/map.json"), "utf8"));
   const p = project({ objects: { [`${UID}/map.json`]: hand } });
   let r = res(); await T.handler(post({ text: profile, roles: ["pmm"] }), r, { fetchImpl: p.fetchImpl, cfg, key: "svc" });
   assert.deepEqual([r.statusCode, r.body.error], [409, "map_by_hand"]);

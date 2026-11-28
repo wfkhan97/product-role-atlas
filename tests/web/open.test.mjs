@@ -24,7 +24,7 @@ const KIT = {
   ],
   portfolio_hosts: [{ id: "other", label: "Somewhere else", url: null, checked: "2026-11-27" }],
 };
-const RESUME = fs.readFileSync(path.join(root, "pipeline", "apprentice", "examples", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+const RESUME = fs.readFileSync(path.join(root, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const cfg = { url: "https://x.supabase.co", key: "pk" };
 const A = realAtlas();
 

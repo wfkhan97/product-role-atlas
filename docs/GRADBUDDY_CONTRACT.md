@@ -314,7 +314,8 @@ and draws it. The site writes to it in two cases. `/api/tree` builds a self-serv
 story cards, `student.self_serve: true`) for a signed-in person from their résumé and the one to four roles of one
 field they pick; it never overwrites a map that holds a build card, and a rebuild keeps the side projects.
 `/api/quests` adds a side project the person picked. A map is never in a repository: it quotes one person's résumé.
-The one tracked map is the example, `pipeline/apprentice/examples/pmm-nyc/`, a fictional person against a real posting.
+The one tracked map is the tests' fixture, `tests/fixtures/apprentice/pmm-nyc/map.json`, a fictional person against a real
+posting, frozen: it is not regrounded when the atlas is refreshed.
 
 **The open flow writes no map.** `/api/open` builds the same map in memory for a visitor with no session, writes
 three projects from it and returns them; the browser keeps them (localStorage, `open.tree`). Its projects have the
