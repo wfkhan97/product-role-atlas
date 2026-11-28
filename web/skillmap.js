@@ -1,8 +1,8 @@
 /* Role atlas — Explore as a skill map. The 11 fields sit on a ring, neighbours by what their postings ask for; every
    skill of both role sets (the MBA index carries all 278, the 98 product skills under the same ids) sits near the
    fields that ask for it most, so a field's own skills gather beside it and the skills every field asks for gather in
-   the middle. Lines join skills that postings ask for together (graph_mba.json edges, Jaccard). Hover a field to light
-   up its skills; click a skill for a short card whose roles and fields are links.
+   the middle. Lines join skills that postings ask for together (graph_mba.json edges, Jaccard). Hover (or tap once) a
+   field to light up its skills; click a skill for a short card whose roles and fields are links.
    Colours keep their meaning: blue = the postings' numbers (a lit field's skills; with a resume, the gaps your roles
    require); green = you (already on your resume); skill areas are text. Desktop only, like the rest.
    Owner's decisions (2026-10-24): every skill is on the map by default; the 35 most-asked skills are solid and
@@ -31,7 +31,7 @@
     }
     return out;
   }
-  function productShares() {   // the product field is the product role set (six families), once it is loaded
+  function productShares() {   // the product field is the product role set (its families with postings), once it is loaded
     const fams = Object.keys(P.G.families), v = {};
     for (const s of P.G.skills) v[s.id] = fams.reduce((a, f) => a + ((s.by_family || {})[f] || 0), 0) / fams.length;
     return v;
@@ -78,7 +78,12 @@
     const sig = M.skills.length + ":" + M.groups.length + ":" + (M.meta.generated || "");
     let L = null; try { const c = JSON.parse(sessionStorage.getItem(LAYOUT_KEY)); if (c && c.sig === sig) L = c.L; } catch { }
     if (!L) { L = computeLayout(M, FS); try { sessionStorage.setItem(LAYOUT_KEY, JSON.stringify({ sig, L })); } catch { } }
-    const nodes = M.skills.map(s => ({ id: s.id, name: s.name, cluster: s.cluster, share: s.share || 0, x: L.skill[s.id][0], y: L.skill[s.id][1] }));
+    // the map draws skills a person can learn: no credential (years, degrees, licences), and an industry (cluster
+    // domain) only where it defines a role (fintech for treasury); the others are the employer's sector, which the role
+    // pages show apart (skills audit, 2026-11-06)
+    const definesARole = new Set(Object.values(M.roles || {}).flatMap(r => (r.defining || []).map(a => a.id)));   // the same rule as the skill path board (games/skill-path.js buildBoard)
+    const onMap = s => s.cluster !== "credentials" && s.kind !== "credential" && (s.cluster !== "domain" || definesARole.has(s.id));
+    const nodes = M.skills.filter(onMap).map(s => ({ id: s.id, name: s.name, cluster: s.cluster, share: s.share || 0, x: L.skill[s.id][0], y: L.skill[s.id][1] }));
     const byId = Object.fromEntries(nodes.map(nd => [nd.id, nd])), adj = {};
     const edges = M.edges.filter(e => byId[e.source] && byId[e.target]);
     for (const e of edges) { (adj[e.source] ||= []).push([e.target, e.jaccard]); (adj[e.target] ||= []).push([e.source, e.jaccard]); }
@@ -100,16 +105,51 @@
 
   // ---------- drawing: the lines and dots as one SVG, the fields as the page's own circles on top ----------
   // names are placed greedily: a box per name, right of the dot, else left of it, never over a field or another name
-  function labeller(blocked, bounds) {
+  // `force` (the field chart, where every dot carries its name): when neither side is free, try a line above and below
+  // on each side, and as a last resort place the name on the side with more room anyway; pos.dy is the shift down
+  function labeller(blocked, bounds, force) {
     const placed = blocked.slice();
     const free = b => (!bounds || (b[0] >= bounds[0] && b[2] <= bounds[2])) && !placed.some(q => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3]));
     return (x, y, name, size) => {
       const w = name.length * (size || 11) * 0.56 + 4, h = (size || 11) + 4;
-      const right = [x + 7, y - h / 2, x + 7 + w, y + h / 2], left = [x - 7 - w, y - h / 2, x - 7, y + h / 2];
-      if (free(right)) { placed.push(right); return { x: x + 7, anchor: "start" }; }
-      if (free(left)) { placed.push(left); return { x: x - 7, anchor: "end" }; }
-      return null;
+      const at = (dx, dy, anchor) => ({ x: anchor === "start" ? x + dx : x - dx, dy, anchor, box: anchor === "start" ? [x + dx, y + dy - h / 2, x + dx + w, y + dy + h / 2] : [x - dx - w, y + dy - h / 2, x - dx, y + dy + h / 2] });
+      const tries = [at(7, 0, "start"), at(7, 0, "end"), ...(force ? [at(4, -h, "start"), at(4, h, "start"), at(4, -h, "end"), at(4, h, "end")] : [])];
+      for (const t of tries) if (free(t.box)) { placed.push(t.box); return { x: t.x, dy: t.dy, anchor: t.anchor }; }
+      if (!force) return null;
+      const t = bounds && x + 7 + w > bounds[2] ? tries[1] : tries[0];
+      placed.push(t.box); return { x: t.x, dy: 0, anchor: t.anchor };
     };
+  }
+  // which labels to keep: boxes [left, top, right, bottom] in order of importance; a label stays when its box lies
+  // inside `bounds` (the stage; a name past its edge is cut), crosses none of the `blocked` boxes but its own (own[i]:
+  // the index of the blocked box label i may cross, a field's own circle) and none kept before it. A null box is never
+  // kept. On a narrow stage the field names ran over each other (usability pass 2026-11-06): the bigger fields keep
+  // their names, then the skill names, then the area words.
+  function thinNames(boxes, { bounds = null, blocked = [], own = [] } = {}) {
+    const cross = (b, q) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3];
+    const kept = [];
+    return boxes.map((b, i) => {
+      if (!b) return false;
+      if (bounds && (b[0] < bounds[0] || b[1] < bounds[1] || b[2] > bounds[2] || b[3] > bounds[3])) return false;
+      if (blocked.some((q, j) => j !== own[i] && cross(b, q))) return false;
+      if (kept.some(q => cross(b, q))) return false;
+      kept.push(b); return true;
+    });
+  }
+  // the drawn labels, measured: a field's name is the text inside its circle (it can run past the circle), a skill's
+  // or an area's is its SVG text; what thinNames drops leaves the screen (a field keeps its circle and an aria-label)
+  function thinDrawn(stage) {
+    const fields = [...stage.querySelectorAll(".sm-field")].sort((a, b) => b.offsetWidth - a.offsetWidth);
+    const texts = [...stage.querySelectorAll("svg text.sm-name, svg text.sm-area")];
+    const box = b => [b.left, b.top, b.right, b.bottom];
+    const rect = el => { let b; if (el.tagName.toLowerCase() === "a") { const r = document.createRange(); r.selectNodeContents(el); b = r.getBoundingClientRect(); } else b = el.getBoundingClientRect(); return b.width && b.height ? box(b) : null; };
+    const els = [...fields, ...texts];
+    const keep = thinNames(els.map(rect), { bounds: box(stage.getBoundingClientRect()), blocked: fields.map(a => box(a.getBoundingClientRect())), own: els.map((el, i) => i < fields.length ? i : -1) });
+    els.forEach((el, i) => {
+      if (keep[i]) return;
+      if (el.tagName.toLowerCase() === "a") { el.setAttribute("aria-label", [...el.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(", ")); el.classList.add("unnamed"); }
+      else { if (el.dataset.id) ui.labelled.delete(el.dataset.id); el.remove(); }
+    });
   }
   const AREA_MIN = 5;   // an area label needs this many dots to have a centre worth naming
   function draw() {
@@ -155,7 +195,7 @@
     if (ov) { ov.have.forEach(id => want(id, "have")); ov.todo.forEach(id => want(id, "todo")); }
     else data.named.forEach(id => want(id, "quiet"));
     ui.labelled = new Set();
-    svg += named.map(([id, cls]) => { const [a, b] = at(id), nd = data.byId[id], pos = place(a, b, nd.name, 11); if (!pos) return ""; ui.labelled.add(id); return `<text class="sm-name${cls ? " " + cls : ""}" x="${pos.x.toFixed(1)}" y="${(b + 4).toFixed(1)}" text-anchor="${pos.anchor}">${cls === "route" && rt.ticks && rt.ticks.has(id) ? "✓ " : ""}${esc(nd.name)}</text>`; }).join("");
+    svg += named.map(([id, cls]) => { const [a, b] = at(id), nd = data.byId[id], pos = place(a, b, nd.name, 11); if (!pos) return ""; ui.labelled.add(id); return `<text class="sm-name${cls ? " " + cls : ""}" data-id="${esc(id)}" x="${pos.x.toFixed(1)}" y="${(b + 4).toFixed(1)}" text-anchor="${pos.anchor}">${cls === "route" && rt.ticks && rt.ticks.has(id) ? "✓ " : ""}${esc(nd.name)}</text>`; }).join("");
     // the skill areas as faint words at the centre of their dots, instead of colours (owner's choice, v9)
     if (ui.all) {
       const byArea = {}; for (const nd of data.nodes) (byArea[nd.cluster] ||= []).push(at(nd.id));
@@ -168,6 +208,7 @@
       return `<a class="bubble sm-field ${g.cls}${g.you ? " you" : ""}${dim ? " dim" : ""}${g.id === lit ? " lit" : ""}" href="#/field/${esc(g.id)}" data-g="${esc(g.id)}" style="left:${(cx - d / 2).toFixed(0)}px;top:${(cy - d / 2).toFixed(0)}px;width:${d}px;height:${d}px">${g.inner}</a>`;
     }).join("");
     stage.innerHTML = svg + bubbles;
+    thinDrawn(stage);
   }
   // the lens: every dot within LENS px of the pointer gets its name, drawn in its own group so nothing else moves
   function lens(mx, my) {
@@ -182,10 +223,23 @@
   }
 
   // ---------- the short card for a skill: who asks for it, as links ----------
+  // the card's share line (2026-11-06; it said "across the 50 MBA roles" while Explore said 56 roles): the mean share
+  // over the roles the map shows, counted from the data as Explore counts them (a product role once the product set
+  // is loaded; never a tech role). Pure: ix the index, P the product set or null.
+  function roleShare(ix, P, id) {
+    const s = ix.skillById[id] || {}; let sum = 0, n = 0;
+    for (const r of Object.values(ix.roles)) {
+      if (r.set === "tech" || (r.set === "product" && !P)) continue;
+      sum += r.set === "product" ? (((P.skillById[id] || {}).by_family || {})[r.family] || 0) : ((s.by_family || {})[r.family] || 0); n++;
+    }
+    return { share: n ? sum / n : 0, n };
+  }
+  const cardShare = (ix, P, id) => { const r = roleShare(ix, P, id); return Copy.fill(Copy.explore.card.share, { share: pct(r.share), n: r.n }); };
   function card(id) {
     const nd = data.byId[id]; if (!nd) return "";
     const s = data.ix.skillById[id] || {}, ix = data.ix, rows = [];
     for (const [rid, r] of Object.entries(ix.roles)) {
+      if (r.set === "tech") continue;   // the skill map is the product and MBA sets' until its evals cover the tech set
       const share = r.set === "product" ? (P ? ((P.skillById[id] || {}).by_family || {})[r.family] || 0 : 0) : (s.by_family || {})[r.family] || 0;
       if (share > 0) rows.push({ id: rid, label: r.label, group: r.group, share });
     }
@@ -194,7 +248,7 @@
     const together = (data.adj[id] || []).slice(0, 6), area = (data.M.clusters[nd.cluster] || {}).label || nd.cluster;
     return `<button type="button" class="close" data-sk-clear aria-label="Close">×</button><div class="sm-card"><p class="eyebrow">${esc(area)}</p><h3 class="sm-title">${esc(nd.name)}</h3>
       ${s.what ? `<p class="small">${esc(s.what)}</p>` : ""}
-      <p class="facts">${pct(nd.share)} of postings across the 50 MBA roles ask for it</p>
+      <p class="facts">${esc(cardShare(ix, P, id))}</p>
       ${rows.length ? `<p class="sm-h">Asked for most by</p><div class="list">${rows.slice(0, 5).map(r => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${pct(r.share)}</span><span class="m">${esc(groupLabel(r.group))}</span></a>`).join("")}</div>` : ""}
       ${topFields.length ? `<p class="sm-h">Fields that ask for it most</p><div class="tags">${topFields.map(([g]) => `<a class="tag" href="#/field/${esc(g)}">${esc(groupLabel(g))}</a>`).join("")}</div>` : ""}
       ${together.length ? `<p class="sm-h">Often asked for together</p><div class="tags">${together.map(([t]) => `<button type="button" class="tag" data-sk="${esc(t)}">${esc(data.byId[t].name)}</button>`).join("")}</div>` : ""}</div>`;
@@ -209,10 +263,32 @@
     const r = c.getBoundingClientRect(); t.textContent = data.byId[c.dataset.sk].name; t.style.left = (r.right + 6) + "px"; t.style.top = (r.top - 8) + "px"; t.hidden = false;
   }
 
+  // ---------- a tap has no hover (2026-11-08) ----------
+  // The pointer of the press under way: pointerdown records its type; every click (after its own handlers) and every
+  // key clear it, so a click from the keyboard (Enter on a link) has none. A touch, or any press on a screen that
+  // cannot hover, is a tap: the first tap on a field or a role lights it, the second follows its link.
+  let pressed = "";
+  if (typeof document !== "undefined") {
+    document.addEventListener("pointerdown", e => { pressed = e.pointerType || "mouse"; }, true);
+    document.addEventListener("click", () => { pressed = ""; });
+    document.addEventListener("keydown", () => { pressed = ""; }, true);
+  }
+  const tapped = () => pressed === "touch" || (!!pressed && typeof matchMedia === "function" && matchMedia("(hover: none)").matches);
+
   function wireStage(stage) {
     if (window.ResizeObserver) new ResizeObserver(() => draw()).observe(stage);   // the side panel opening narrows it
-    stage.addEventListener("click", e => { const c = e.target.closest("circle[data-sk]"); if (c) select(c.dataset.sk === ui.selected ? null : c.dataset.sk); else if (!e.target.closest("a")) select(null); });
-    stage.addEventListener("mouseover", e => {
+    stage.addEventListener("click", e => {
+      const b = e.target.closest("a[data-g]");
+      if (b && tapped()) {   // a tap: the first lights the field, the second (on the lit one) opens it
+        if (ui.hover !== b.dataset.g) { e.preventDefault(); ui.hover = b.dataset.g; if (!ui.selected) draw(); }
+        return;
+      }
+      if (tapped() && ui.hover && !e.target.closest("a")) { ui.hover = null; if (!ui.selected) draw(); }   // a tap elsewhere puts the light out
+      const c = e.target.closest("circle[data-sk]"); if (c) select(c.dataset.sk === ui.selected ? null : c.dataset.sk); else if (!e.target.closest("a")) select(null);
+    });
+    // pointerover, not mouseover: a touch lights on the click above, not on the mouse events a tap also sends
+    stage.addEventListener("pointerover", e => {
+      if (e.pointerType === "touch") return;
       const c = e.target.closest("circle[data-sk]"); tip(c);
       if (c) return;                                   // a dot keeps the field that is lit
       const b = e.target.closest("a[data-g]"), g = b ? b.dataset.g : null;
@@ -235,6 +311,7 @@
       opts.aside.dataset.smWired = "1";
     }
     wireStage(el); draw();
+    if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => draw());   // the names are measured: again in the web font
     if (ui.selected && ui.showAside) ui.showAside(card(ui.selected));
   }
   async function find(name) {
@@ -246,10 +323,12 @@
   function leave() { ui.el = null; ui.selected = null; ui.hover = null; ui.showAside = null; ui.overlay = null; ui.chart = null; ui.route = null; if (data) tip(null); }
 
   // ---------- the field chart: one field's skills on lanes (owner's decisions 2026-10-24) ----------
-  // Across: the share of the field's postings that ask for the skill. Up: lanes in words. Without a resume the lanes
-  // are the kind of skill (the taxonomy's `kind` when the skill carries one; until then: the skills every field asks
-  // for, measured, then the areas about working with people, then the field's craft). With a resume: the gaps the
-  // field's roles require, and what is already on the resume (the rough read's `shown`).
+  // Across: the share of the field's postings that ask for the skill. Up: lanes in words. Which skills: Atlas.fieldChart
+  // (owner's feedback 2026-11-01: the chart had 58 to 79 dots, most unnamed): at most 20, every one named, no
+  // credentials or tools, at most three of the skills every field asks for. Without a resume the lanes are the kind
+  // of skill: the field's craft (methods, technical skills, the industries that define a role), working with people
+  // (kind practice; the people areas for a skill with no kind) and the three asked in every field. With a resume: the
+  // gaps the field's roles require, and what is already on the resume (the rough read's `shown`).
   // chart(el, { field, label, roles: [ix roles], shown: Set|null, aside, showAside })
   const PEOPLE_AREAS = ["leadership", "delivery", "people"];
   async function chart(el, opts) {
@@ -270,18 +349,22 @@
   function selectChart(id) { ui.selected = id && data.byId[id] ? id : null; tip(null); drawChart(); if (ui.showAside) ui.showAside(ui.selected ? card(ui.selected) : null); }
   // a role on the field page lights its skills (the ones a quarter or more of its postings ask for)
   function chartLight(roleId) { if (!ui.chart) return; const r = roleId && ui.chart.roles.find(x => x.id === roleId); ui.chart.lit = r ? new Set([...r.definingList, ...r.asks].filter(a => a.share >= Atlas.TIER.common).map(a => a.id)) : null; drawChart(); }
-  function laneOfSkill(id) {
-    const C = ui.chart, s = data.ix.skillById[id] || {}, nd = data.byId[id];
-    if (C.shown) return C.shown.has(id) ? "have" : "todo";
-    if (s.kind) return s.kind === "behaviour" ? "every" : s.kind === "practice" ? "people" : "craft";
-    return C.generic.has(id) ? "every" : PEOPLE_AREAS.includes(nd.cluster) ? "people" : "craft";
+  // row: one of Atlas.fieldChart's rows; its lane "every" stays, "own" splits into craft and people
+  function laneOfSkill(row) {
+    const C = ui.chart, s = data.ix.skillById[row.id] || {}, nd = data.byId[row.id];
+    if (C.shown) return C.shown.has(row.id) ? "have" : "todo";
+    if (row.lane === "every") return "every";
+    return s.kind ? (s.kind === "practice" ? "people" : "craft") : PEOPLE_AREAS.includes(nd.cluster) ? "people" : "craft";
   }
   function drawChart() {
     const C = ui.chart; if (!C || !data || !document.body.contains(C.el)) return;
     const FS = data.FS[C.field]; const w = C.el.clientWidth, h = C.el.clientHeight; if (!w || !h) return;
-    if (!FS) { C.el.innerHTML = '<p class="small muted" style="padding:16px">Loading this field…</p>'; return; }
-    const items = Object.entries(FS).filter(([id, v]) => v >= 0.1 && data.byId[id] && data.byId[id].cluster !== "credentials").map(([id, v]) => ({ id, name: data.byId[id].name, share: v, lane: laneOfSkill(id) })).sort((a, b) => b.share - a.share);
-    const lanes = C.shown ? [["Gaps these roles require", "todo"], ["Already on your resume", "have"]] : [[`${C.label} craft`, "craft"], ["Working with people", "people"], ["Asked in every field", "every"]];
+    const LN = Copy.explore.field.lanes;
+    if (!FS) { C.el.innerHTML = `<p class="p-4 small muted">${esc(LN.loading)}</p>`; return; }
+    const rows = Atlas.fieldChart({ shares: Object.fromEntries(Object.entries(FS).filter(([id]) => data.byId[id])), skillById: data.ix.skillById, roles: C.roles, generic: C.generic });
+    const items = rows.map(r => ({ id: r.id, name: data.byId[r.id].name, share: r.share, lane: laneOfSkill(r) }));
+    // a lane with no dot is left out (with a resume that shows every skill, say), so no empty band is drawn
+    const lanes = (C.shown ? [[LN.todo, "todo"], [LN.have, "have"]] : [[Copy.fill(LN.craft, { field: C.label }), "craft"], [LN.people, "people"], [LN.every, "every"]]).filter(([, k]) => items.some(it => it.lane === k));
     const L = 16, R = 16, T = 12, B = 34, cw = w - L - R, ch = h - T - B;
     const X = v => L + v * cw;
     // a lane is as tall as its share of the dots, never under 64px, so a crowded lane gets the room
@@ -292,7 +375,7 @@
     lanes.forEach(([name], i) => { svg += `<rect class="ch-lane${i % 2 ? " alt" : ""}" x="${L}" y="${tops[i].toFixed(1)}" width="${cw}" height="${heights[i].toFixed(1)}"/><text class="sm-area ch-lane-name" x="${L + 8}" y="${(tops[i] + 15).toFixed(1)}">${esc(name.toUpperCase())}</text>`; });
     [0, .25, .5, .75, 1].forEach(v => { svg += `<line class="ch-grid" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${T + ch + 4}"/><text class="ch-tick" x="${X(v)}" y="${T + ch + 18}" text-anchor="${v === 1 ? "end" : v === 0 ? "start" : "middle"}">${Math.round(v * 100)}%</text>`; });
     const blocked = lanes.map((_, i) => [L, tops[i], L + 170, tops[i] + 22]);
-    const place = labeller(blocked, [L, T, L + cw, T + ch]);
+    const place = labeller(blocked, [L, T, L + cw, T + ch], true);   // forced: every dot on the chart carries its name
     // inside a lane the height says nothing: dots are spread down it in name order so the lane reads as a scatter,
     // not a staircase, and the names collide less
     const dots = [], names = [];
@@ -302,7 +385,7 @@
       const x = X(it.share), y = tops[li] + 26 + ((k - 1) / Math.max(1, n - 1)) * (heights[li] - 40);
       const state = C.shown ? it.lane : "top", litCls = C.lit ? (C.lit.has(it.id) ? " lit" : " dim") : "", sel = it.id === ui.selected ? " sel" : "";
       dots.push(`<circle class="sm-n ${state}${litCls}${sel}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(3 + 5 * Math.sqrt(it.share)).toFixed(1)}" data-sk="${esc(it.id)}"/>`);
-      const pos = place(x, y, it.name, 11); if (pos) names.push(`<text class="sm-name${C.shown ? " " + it.lane : ""}${litCls}${sel}" x="${pos.x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="${pos.anchor}">${esc(it.name)}</text>`);
+      const pos = place(x, y, it.name, 11); if (pos) names.push(`<text class="sm-name${C.shown ? " " + it.lane : ""}${litCls}${sel}" x="${pos.x.toFixed(1)}" y="${(y + 4 + (pos.dy || 0)).toFixed(1)}" text-anchor="${pos.anchor}">${esc(it.name)}</text>`);
     }
     svg += dots.join("") + names.join("") + "</svg>";
     C.el.innerHTML = svg;
@@ -327,7 +410,7 @@
       host.innerHTML = `<div class="sm-plan" role="group" aria-label="Route planner"><span>Plan a route</span>
         <label>from <select id="sm-from" aria-label="From field">${fieldOpts}</select></label>
         <label>to <select id="sm-to" aria-label="To role">${roleOpts}</select></label>
-        <button type="button" class="btn primary" id="sm-show">Show route</button>
+        <button type="button" class="btn primary sm" id="sm-show">Show route</button>
         ${ui.route ? `<button type="button" class="linkish link" id="sm-clear">Clear</button>` : ""}
         <span class="sm-plan-out" id="sm-plan-out" aria-live="polite"></span></div>`;
       host.querySelector("#sm-from").onchange = e => { plan.from = e.target.value; };
@@ -368,5 +451,5 @@
   // read-only, for games that use the map as a board (web/games/skill-path.js): positions, links and field shares;
   // FS gains the product field once the product set has loaded
   async function board() { await load(); return { nodes: data.nodes, byId: data.byId, adj: data.adj, field: data.field, rField: R_FIELD, A, get FS() { return data.FS; } }; }
-  window.SkillMap = { stage, find, names, leave, mode, setMode, showAll, allShown, board, chart, chartLight, planner };
+  window.SkillMap = { stage, find, names, leave, mode, setMode, showAll, allShown, board, chart, chartLight, planner, thinNames, roleShare, cardShare, tapped };
 })();

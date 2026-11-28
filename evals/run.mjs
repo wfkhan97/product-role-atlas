@@ -100,10 +100,10 @@ for (const sample of samples) {
   const fp = check("must_not_tag ", spec.must_not_tag, false);
   const gapsWrong = check("real_gaps    ", spec.real_gaps, false);
   // behaviours are shown through carriers (PLAN.md v14): { behaviour: carrier } says which skill of the resume must
-  // carry it on the first target; the carrier may be any of the row's carriers when the value is "*"
+  // carry it on the first target; the carrier may be any of the row's carriers when the value is "*", any of a list when it is one
   if (spec.must_show_through) {
     const bad = [];
-    for (const [b, c] of Object.entries(spec.must_show_through)) { const row = r.rows.find(x => x.slot === b); if (!row || row.status !== "through" || (c !== "*" && row.through !== c)) bad.push(`${b} (${row ? row.status + (row.through ? " via " + row.through : "") : "no row"})`); }
+    for (const [b, c] of Object.entries(spec.must_show_through)) { const row = r.rows.find(x => x.slot === b); if (!row || row.status !== "through" || (c !== "*" && ![].concat(c).includes(row.through))) bad.push(`${b} (${row ? row.status + (row.through ? " via " + row.through : "") : "no row"})`); }
     pass += Object.keys(spec.must_show_through).length - bad.length; fail += bad.length;
     out(`  show_through : ${Object.keys(spec.must_show_through).length - bad.length}/${Object.keys(spec.must_show_through).length}${bad.length ? "  WRONG: " + bad.join(", ") : ""}`);
   }
@@ -212,7 +212,7 @@ if (!only) {
   if (!(B.scoring && B.scoring.distinct && B.scoring.distinct.floor >= 0 && B.scoring.distinct.full > 1)) bad.push("the scoring the cut points were made with is not stated");
   for (const [g, low] of Object.entries(B.related)) { if (!(low < B.in_range)) bad.push(`${g}: related is not below in_range`); if (bandOf(low - 0.01, B, g) !== "different" || bandOf(low, B, g) !== "related" || bandOf(B.in_range, B, g) !== "in_range" || bandOf(B.strong, B, g) !== "strong") bad.push(`${g}: bandOf does not follow the cut points`); }
   for (const g of Object.keys(B.no_bands)) if (bandOf(0.9, B, g) !== null) bad.push(`${g}: has no bands but bandOf gives one`);
-  for (const f of ROLES.families) if (!(B.group_of[f.id] in B.related) && !(B.group_of[f.id] in B.no_bands)) bad.push(`${f.id}: its group has neither bands nor a reason for none`);
+  for (const f of ROLES.families) if (f.n !== 0 && !(B.group_of[f.id] in B.related) && !(B.group_of[f.id] in B.no_bands)) bad.push(`${f.id}: its group has neither bands nor a reason for none`);   // a role with no postings yet is not shown, so it needs no bands
   bad.length ? fail++ : pass++; out(`\n=== bands of fit (web/data/bands.json, bands_mba.json): ${bad.length ? "FAIL — " + bad.join("; ") : `PASS — in range from ${pct(B.in_range)}, like the role from ${pct(B.strong)}, ${Object.keys(B.related).length} groups with a bottom line, no bands for: ${Object.keys(B.no_bands).join(", ") || "none"}`}`);
 }
 out(`\nTOTAL: ${pass} pass, ${fail} fail`);

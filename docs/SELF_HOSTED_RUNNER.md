@@ -1,8 +1,11 @@
 # A self-hosted runner on the Mac mini, for the families a hosted runner cannot reach
 
-Needed only when the runner trial (`evals/runner_trial_2026-10-26.md`) finds a family blocked from GitHub's runners.
-That family's matrix entry in `.github/workflows/refresh-mba.yml` (or `refresh-product.yml`) becomes
-`runner: [self-hosted, macOS]`; everything else in the workflow stays. The runner is GitHub's own agent, installed
+Needed for a family blocked from GitHub's runners. Workday is one: it answers 429 to a hosted runner's first request
+and 200 to a home address. The repository variable `REFRESH_SELF_HOSTED` (Settings > Secrets and variables > Actions >
+Variables) names those families, comma-separated (`workday`); the gate job of each refresh workflow gives their jobs
+`"runner": ["self-hosted", "macOS"]` and everything else in the workflow stays. Set the variable only once the runner
+shows Idle: a job for a runner that does not exist waits in the queue and holds the refresh's build job with it.
+One runner takes one job at a time, so a family split in shards runs them one after the other. The runner is GitHub's own agent, installed
 as a launchd service so it survives a reboot and a login; the job it runs is the same checkout, the same `pip
 install`, the same commands as on a hosted runner, so nothing on the Mac is used except its network address and
 its CPU.
@@ -32,7 +35,7 @@ mkdir -p ~/actions-runner && cd ~/actions-runner
    The service runs as the logged-in user (launchd user agent). The Mac mini must stay on; it may sleep only if
    "Wake for network access" is on and a job can wake it, so set Energy > Prevent automatic sleeping to on. Check
    on GitHub: Settings > Actions > Runners shows `mac-mini` as Idle.
-4. Python 3.9 or newer and git on the Mac (`python3 --version`); `actions/setup-python` on a self-hosted macOS runner
+4. Python 3.12 or newer and git on the Mac (`python3 --version`); `actions/setup-python` on a self-hosted macOS runner
    downloads its own Python into the runner's tool cache the first time and reuses it after. Node 22 is only needed
    by the build job, which stays on `ubuntu-latest`.
 

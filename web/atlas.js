@@ -1,12 +1,14 @@
-/* Atlas data layer: the two role sets (product, mba) behind one interface. Pure data, no DOM.
+/* Atlas data layer: the role sets (product, mba, and tech behind CONFIG.TECH_ENABLED) behind one interface. Pure data, no DOM.
    Files: data/graph_mba.json (index) + data/graph_mba/<role>.json (one role's postings, on demand) + _evidence.json;
-   data/graph.json (the product set, one file); data/subskills*.json; data/bands*.json. */
+   data/graph.json (the product set, one file); data/graph_tech.json + graph_tech/<role>.json (engineering, design,
+   legal: PLAN.md, "A third role set"); data/subskills*.json; data/bands*.json. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/atlas.js")({ load, Matcher })
-  else root.Atlas = factory({ load: url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }), Matcher: root.Matcher });
+  else root.Atlas = factory({ load: url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }), Matcher: root.Matcher, config: () => root.CONFIG || {} });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   const { load, Matcher } = deps;
+  const config = deps.config || (() => ({}));
   // One load per file. A load that fails leaves the cache, so the next call tries again (a network blip must not
   // need a page reload); the same holds for index() and product(), which are built from these files.
   const cache = {};
@@ -27,6 +29,11 @@
   // (the product set's family and the MBA Product Marketing Manager), and the two are different roles
   const PRODUCT_NS = "product.";
   const productKey = f => PRODUCT_NS + f;
+  // the tech set's roles are namespaced the same way ("tech.software_engineer"); its fields keep their own ids
+  const TECH_NS = "tech.";
+  const techKey = f => TECH_NS + f;
+  // surfaces whose evals do not cover the tech set yet (the skill map, the games) read the product and MBA roles only
+  const shownEverywhere = r => !!r && r.set !== "tech";
 
   // ---------- American spelling on screen (PLAN.md v16, step 5): a display-time map, the word list is data ----------
   // data/spelling_us.json: whole words, stems with their suffix families, and the words each rule keeps. Applied by
@@ -85,7 +92,9 @@
   let indexP = null;
   function index() {
     // one sentence per role on what the job is (web/data/role_blurbs.json), optional: an index without it still loads
-    return indexP ||= retrying(() => Promise.all([fetchJson("data/graph_mba.json"), fetchJson("data/subskills_mba.json"), fetchJson("data/role_blurbs.json").catch(() => ({})), spellingP()]).then(([M, SUBS, BLURBS]) => {
+    // the tech set, when CONFIG.TECH_ENABLED: its index, or nothing (a missing file never breaks the page)
+    const techP = config().TECH_ENABLED ? Promise.all([fetchJson("data/graph_tech.json"), fetchJson("data/subskills_tech.json").catch(() => ({}))]).catch(() => [null, null]) : Promise.resolve([null, null]);
+    return indexP ||= retrying(() => Promise.all([fetchJson("data/graph_mba.json"), fetchJson("data/subskills_mba.json"), fetchJson("data/role_blurbs.json").catch(() => ({})), spellingP(), techP]).then(([M, SUBS, BLURBS, , [T, TSUBS]]) => {
       if (!M.us) { M.us = true; for (const s of M.skills) americanize(s); for (const c of Object.values(M.clusters || {})) if (c && c.label) c.label = us(c.label); for (const list of Object.values(SUBS)) for (const x of list) { if (x.name) x.name = us(x.name); if (x.example) x.example = us(x.example); } }
       const roles = {}, groups = [];
       for (const g of M.groups) {
@@ -97,10 +106,29 @@
         }
       }
       groups.push({ ...PRODUCT_GROUP, roles: [], nOpen: null, country: M.meta.country, generated: null });
-      // the mean share of each skill over the 50 roles: what "distinctive" is measured against, in both sets
-      const fams = Object.keys(M.families), baseline = {};
+      if (T) {
+        if (!T.us) { T.us = true; for (const s of T.skills) americanize(s); for (const c of Object.values(T.clusters || {})) if (c && c.label) c.label = us(c.label); }
+        for (const g of T.groups) {
+          groups.push({ id: g.id, label: g.label, set: "tech", roles: g.families.map(techKey), nOpen: g.families.reduce((a, f) => a + T.roles[f].n_open, 0), country: T.meta.country, generated: T.meta.generated });
+          for (const f of g.families) {
+            const r = T.roles[f];
+            roles[techKey(f)] = { id: techKey(f), family: f, set: "tech", group: g.id, label: r.label, blurb: BLURBS[techKey(f)] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
+          }
+        }
+      }
+      // the mean share of each skill over the MBA roles with postings: what "distinctive" is measured against, in both
+      // sets (a role added since the last extraction has none yet and is not counted)
+      const fams = Object.keys(M.families).filter(f => M.roles[f] && M.roles[f].n), baseline = {};
       for (const s of M.skills) baseline[s.id] = fams.reduce((a, f) => a + ((s.by_family || {})[f] || 0), 0) / fams.length;
-      return { M, SUBS, BLURBS, roles, groups, baseline, skillById: Object.fromEntries(M.skills.map(s => [s.id, s])) };
+      // the tech set's distinctiveness is measured against the MBA and tech roles together: against business roles
+      // alone, "python" would define all seven engineering roles
+      let baselineTech = null;
+      if (T) {
+        const tf = Object.keys(T.families).filter(f => T.roles[f] && T.roles[f].n), mShare = Object.fromEntries(M.skills.map(s => [s.id, s.by_family || {}]));
+        baselineTech = {};
+        for (const s of T.skills) baselineTech[s.id] = (fams.reduce((a, f) => a + ((mShare[s.id] || {})[f] || 0), 0) + tf.reduce((a, f) => a + ((s.by_family || {})[f] || 0), 0)) / ((fams.length + tf.length) || 1);
+      }
+      return { M, SUBS, BLURBS, roles, groups, baseline, T, TSUBS: TSUBS || {}, baselineTech, skillById: Object.fromEntries(M.skills.map(s => [s.id, s])), techSkillById: T ? Object.fromEntries(T.skills.map(s => [s.id, s])) : {} };
     }), () => { indexP = null; });
   }
 
@@ -139,14 +167,18 @@
   // ---------- one role: its postings, skills, sub-skills, evidence ----------
   async function role(id) {
     const ix = await index();
-    if (!ix.roles[id]) await product();
+    if (!ix.roles[id] && !ix.roles[techKey(id)]) await product();
     // an old link to a product family by its bare id (#/role/tpm); a bare id the MBA set also has (pmm) is the MBA role
-    const r = ix.roles[id] || ix.roles[productKey(id)];
+    const r = ix.roles[id] || ix.roles[productKey(id)] || ix.roles[techKey(id)];
     if (!r) throw new Error("unknown role " + id);
     if (r.set === "product") {
       const P = await product();
       const G = P.G;
       return { role: r, set: "product", jobs: r.jobs, skills: G.skills, skillById: P.skillById, clusters: G.clusters, subs: P.SUBS, edges: G.edges, levelLabels: G.level_labels, stepLabels: { entry: "Entry", mid: "Product Manager", senior: "Senior", lead: "Lead and up" }, evidence: async sid => (P.skillById[sid] || {}).evidence || {}, employerTypes: EMPLOYER_TYPES.slice(0, 2), country: null, kinds: G.meta.kinds || ix.M.meta.kinds || {} };
+    }
+    if (r.set === "tech") {
+      const T = ix.T, jobs = decode(T, (await fetchJson("data/" + r.file)).jobs), lv = T.ladders[r.ladder].levels;
+      return { role: r, set: "tech", jobs, skills: T.skills, skillById: ix.techSkillById, clusters: T.clusters, subs: ix.TSUBS, edges: T.edges, levelLabels: T.level_labels, stepLabels: { entry: lv.associate || "Entry", mid: lv.mid || "Mid", senior: lv.senior || "Senior", lead: "Lead and up" }, evidence: async sid => ((await fetchJson("data/" + T.meta.evidence))[sid]) || {}, employerTypes: EMPLOYER_TYPES.slice(0, 2), country: T.meta.country, ladders: T.ladders, kinds: T.meta.kinds || {} };
     }
     const file = await fetchJson("data/" + r.file);
     const jobs = decode(ix.M, file.jobs);
@@ -177,7 +209,10 @@
     const grows = id => { const l = lead.share(id), e = entry.share(id); return l >= GROW.ratio * Math.max(GROW.floor, e) && l >= GROW.min; };
     const rows = [[[], []], [[], []], [[], []]];
     for (const s of R.skills) {
-      if (s.cluster === "credentials" || s.id.startsWith(CRED_PREFIX)) continue;
+      if (s.cluster === "credentials" || s.kind === "credential" || s.id.startsWith(CRED_PREFIX)) continue;
+      // an industry (cluster domain) is the employer's sector, listed under the role's Industries; it is one of the
+      // role's skills only when it defines the role (fintech for treasury; skills audit, 2026-11-06)
+      if (s.cluster === "domain" && !R.role.defining.has(s.id)) continue;
       const sh = st.share(s.id);
       const tier = sh >= TIER.core ? 0 : sh >= TIER.common ? 1 : sh >= TIER.some ? 2 : null;
       if (tier === null) continue;
@@ -231,6 +266,16 @@
     return { ...Matcher.pickCarriers(s, jobs, fieldKeys(R), isCarrier), kind: s.kind || null };
   }
 
+  // ---------- the model read's skills for the resume in hand (web/infer.js, 2026-11-01) ----------
+  // The one place the browser binds an inferred list to a resume: useInferred(text, list) after the read lands (or
+  // from the stored resume). Every matcher Atlas hands out, the rough read and the roundtable then pass it as
+  // `opts.inferred` for that exact text and for no other, so no screen threads it through by hand. Never called (node,
+  // the evals, the map's grounding), every read is the patterns' alone.
+  let inferredFor = { text: null, list: [] };
+  function useInferred(text, list) { inferredFor = { text: text || null, list: Array.isArray(list) ? list : [] }; }
+  const inferredOf = text => text && text === inferredFor.text ? inferredFor.list : [];
+  const withInferred = M => ({ ...M, match: (text, target, opts = {}) => M.match(text, target, opts.inferred ? opts : { ...opts, inferred: inferredOf(text) }) });
+
   // ---------- the matcher (web/match.js, untouched) for one role, built the way the bands were calibrated ----------
   const matchers = {};
   async function matcher(R) {
@@ -238,42 +283,59 @@
     const ix = await index();
     if (R.set === "product") {
       const [P, TAX, bands] = await Promise.all([product(), fetchJson("data/taxonomy.json"), fetchJson("data/bands.json")]);
-      const M = Matcher.createMatcher({ taxonomy: TAX, subskills: P.SUBS, graph: P.G, distinct: (bands.scoring || {}).distinct || undefined, behaviours: (bands.scoring || {}).behaviours || "show" });
+      const M = withInferred(Matcher.createMatcher({ taxonomy: TAX, subskills: P.SUBS, graph: P.G, distinct: (bands.scoring || {}).distinct || undefined, behaviours: (bands.scoring || {}).behaviours || "show" }));
       return matchers[R.role.id] = { M, bands, group: R.role.group, familyJobs: R.jobs };
     }
+    if (R.set === "tech") {
+      // no bands until calibrate.mjs gives the set some: the fit screen then shows no verdict, as for a group without bands
+      const [TAX, ROLES, bands] = await Promise.all([fetchJson("data/taxonomy_tech.json"), fetchJson("data/roles_tech.json"), fetchJson("data/bands_tech.json").catch(() => ({}))]);
+      const M = withInferred(Matcher.createMatcher({ taxonomy: TAX, subskills: ix.TSUBS, graph: { ...ix.T, jobs: R.jobs }, roles: ROLES, distinct: { ...((bands.scoring || {}).distinct || {}), baseline: ix.baselineTech }, behaviours: (bands.scoring || {}).behaviours || "show" }));
+      return matchers[R.role.id] = { M, bands, group: (bands.group_of || {})[R.role.family] || R.role.group, familyJobs: R.jobs };
+    }
     const [TAX, ROLES, bands] = await Promise.all([fetchJson("data/taxonomy_mba.json"), fetchJson("data/roles_mba.json"), fetchJson("data/bands_mba.json")]);
-    const M = Matcher.createMatcher({ taxonomy: TAX, subskills: ix.SUBS, graph: { ...ix.M, jobs: R.jobs }, roles: ROLES, distinct: { ...((bands.scoring || {}).distinct || {}), baseline: ix.baseline }, behaviours: (bands.scoring || {}).behaviours || "show" });
+    const M = withInferred(Matcher.createMatcher({ taxonomy: TAX, subskills: ix.SUBS, graph: { ...ix.M, jobs: R.jobs }, roles: ROLES, distinct: { ...((bands.scoring || {}).distinct || {}), baseline: ix.baseline }, behaviours: (bands.scoring || {}).behaviours || "show" }));
     return matchers[R.role.id] = { M, bands, group: (bands.group_of || {})[R.role.id] || R.role.group, familyJobs: R.jobs };
   }
 
   // ---------- a rough read of a resume against every role, from the index alone (no role files) ----------
   // Returns { held: [role ids the person held], scores: { role id: share of the role's main asks the resume shows } }.
   // It ranks fields and roles; the band of fit comes from the full matcher on the role screen.
-  let roughM = null;
-  async function roughFit(text) {
+  let roughM = null, roughT = null;
+  // opts.inferred overrides the list useInferred bound to this text (pass [] for the patterns' read alone)
+  async function roughFit(text, opts = {}) {
     const ix = await index();
     if (!roughM) { const [TAX, ROLES] = await Promise.all([fetchJson("data/taxonomy_mba.json"), fetchJson("data/roles_mba.json")]); roughM = Matcher.createMatcher({ taxonomy: TAX, subskills: ix.SUBS, graph: { ...ix.M, jobs: [] }, roles: ROLES }); }
-    const parsed = roughM.readRoles(roughM.parseResume(text)); const ev = roughM.tag(parsed);
-    const shown = new Set(Object.entries(ev).filter(([, e]) => e.strength >= 2).map(([id]) => id));
+    const parsed = roughM.readRoles(roughM.parseResume(text)); const ev = roughM.infer(roughM.tag(parsed), opts.inferred || inferredOf(text));
+    const shown = new Set(Object.entries(ev).filter(([, e]) => roughM.shownBy(e)).map(([id]) => id));
     const held = [...new Set(parsed.roles.map(r => r.roleFamily).filter(Boolean))];
+    // the tech roles are read with the set's own taxonomy and title rules (its skills and wordings are not in the MBA one)
+    let evT = null, shownT = null;
+    if (ix.T) {
+      if (!roughT) { const [TT, RT] = await Promise.all([fetchJson("data/taxonomy_tech.json"), fetchJson("data/roles_tech.json")]); roughT = Matcher.createMatcher({ taxonomy: TT, subskills: ix.TSUBS, graph: { ...ix.T, jobs: [] }, roles: RT }); }
+      // the model read applies here too: its tech-only ids exist only in this reader ("all", web/api/infer.js)
+      const pT = roughT.readRoles(roughT.parseResume(text)); evT = roughT.infer(roughT.tag(pT), opts.inferred || inferredOf(text));
+      shownT = new Set(Object.entries(evT).filter(([, e]) => roughT.shownBy(e)).map(([id]) => id));
+      for (const f of new Set(pT.roles.filter(r => !r.isIntern).map(r => r.roleFamily).filter(Boolean))) held.push(techKey(f));
+    }
     // the shape of the full score, from the index alone: core asks count twice, common asks once, each weighed by
-    // its share and by how distinctive it is for the role; a mention earns half credit, a line of work full credit
-    const CREDIT = [0, 0.5, 1, 1], D = { floor: 0.2, full: 2 };
-    const lift = (id, w) => { const a = ix.baseline[id]; if (!a) return 1; return Math.max(D.floor, Math.min(1, D.floor + (1 - D.floor) * (w / a - 1) / (D.full - 1))); };
-    const score = asks => {
+    // its share and by how distinctive it is for the role; a mention earns half credit, a line of work full credit,
+    // an inferred skill three quarters (Matcher.creditOf, the score's rule)
+    const D = { floor: 0.2, full: 2 };
+    const score = (asks, byId = ix.skillById, E = ev, base = ix.baseline) => {
       let num = 0, den = 0;
       for (const a of asks) {
-        const s = ix.skillById[a.id]; if (!s || s.cluster === "credentials" || s.cluster === "domain" || a.share < TIER.common) continue;
-        const tier = a.share >= TIER.core ? 2 : 1, weight = tier * a.share * lift(a.id, a.share);
-        num += weight * CREDIT[Math.min(3, (ev[a.id] || {}).strength || 0)]; den += weight;
+        const s = byId[a.id]; if (!s || s.cluster === "credentials" || s.cluster === "domain" || a.share < TIER.common) continue;
+        const b = base[a.id], l = b ? Math.max(D.floor, Math.min(1, D.floor + (1 - D.floor) * (a.share / b - 1) / (D.full - 1))) : 1;
+        const tier = a.share >= TIER.core ? 2 : 1, weight = tier * a.share * l;
+        num += weight * Matcher.creditOf(E[a.id]); den += weight;
       }
       return den ? num / den : 0;
     };
     const scores = {};
-    for (const [id, r] of Object.entries(ix.roles)) scores[id] = score(r.set === "mba" ? [...r.definingList, ...r.asks] : r.asks);
+    for (const [id, r] of Object.entries(ix.roles)) scores[id] = r.set === "tech" ? score([...r.definingList, ...r.asks], ix.techSkillById, evT || {}, ix.baselineTech || {}) : score(r.set === "mba" ? [...r.definingList, ...r.asks] : r.asks);
     // the dated roles and the degrees, for the About you summary (title, first and last year, whether an internship)
     const roles = parsed.roles.filter(r => r.title).map(r => ({ title: r.title, start: r.span ? Math.floor(r.span[0]) : null, end: r.span ? Math.round(r.span[1]) : null, years: r.years || 0, intern: !!r.isIntern, family: r.roleFamily || null }));
-    return { held, scores, shown, ev, years: parsed.totalYears, isStudent: parsed.isStudent, roles, degrees: [...(parsed.degrees || [])], lines: parsed.lines.length };
+    return { held, scores, shown, shownT, ev, years: parsed.totalYears, isStudent: parsed.isStudent, roles, degrees: [...(parsed.degrees || [])], lines: parsed.lines.length };
   }
   // The skills a text names, read as a student's course list: a mention counts (a syllabus describes topics), and the
   // kind says what a course can show (PLAN.md v14, decision 5): a method, technical, knowledge or tool skill it
@@ -285,12 +347,17 @@
     for (const id of found) { const k = (skillById[id] || {}).kind; (COURSE_KINDS.has(k) ? teaches : k === "behaviour" || k === "practice" ? named : other).add(id); }
     return { teaches, named, other };
   }
-  async function readCourse(text) {
-    const ix = await index(); await roughFit("");   // builds the reader
-    const parsed = roughM.parseResume(text); const ev = roughM.tag(parsed);
+  // opts.set "tech": read with the tech set's taxonomy and wordings (its own skills, kinds from the tech index); needs
+  // the tech index (CONFIG.TECH_ENABLED), else it reads nothing
+  async function readCourse(text, opts = {}) {
+    const ix = await index(); await roughFit("");   // builds the readers
+    const tech = opts.set === "tech";
+    if (tech && !roughT) return { found: new Set(), teaches: new Set(), named: new Set(), other: new Set(), ev: {}, lines: 0 };
+    const R = tech ? roughT : roughM;
+    const parsed = R.parseResume(text); const ev = R.tag(parsed);
     // a skill named in the text, or one of its sub-skills named (the matcher keeps a sub-skill-only hit as a hint)
     const found = new Set(Object.entries(ev).filter(([, e]) => e.strength >= 1 || e.hintOnly || e.subs.size).map(([id]) => id));
-    return { found, ...courseSplit(found, ix.skillById), ev, lines: parsed.lines.length };
+    return { found, ...courseSplit(found, tech ? ix.techSkillById : ix.skillById), ev, lines: parsed.lines.length };
   }
   // A pasted posting (PLAN.md v16, step 9), read as the pipeline reads one (Matcher.tagPosting: the taxonomy's patterns
   // only, over the text with the boilerplate cut), split by kind like a syllabus (courseSplit), with the sub-skills it
@@ -309,10 +376,38 @@
     const n = Object.values(ix.roles).filter(r => r.set === "mba").length;
     return new Set(Object.entries(count).filter(([, c]) => c >= n / 2).map(([id]) => id));
   }
+  // ---------- which skills a field page's chart shows (owner's feedback 2026-11-01: too many dots, many unnamed) ----------
+  // Pure: fieldChart({ shares, skillById, roles, generic }) gives at most CHART.cap rows { id, share, lane, defining },
+  // highest share first, few enough that the chart names every one. shares is the field's mean share per skill over
+  // its roles (skillmap.js fieldShares), roles the field's index roles (definingList), generic Atlas.genericSkills().
+  // The rule: (1) out go credentials and tools (kind, else cluster), and sub-skills are never in (shares are per
+  // skill); (2) the skills asked in every field (the generic ones and the behaviours) keep at most CHART.every, one
+  // that defines a role of the field first, then the highest field share, in their own lane ("every"); (3) the field's own lane ("own") takes every skill that defines
+  // one of its roles, then the highest field share at TIER.some or more, industries and rule sets (kind knowledge)
+  // only when they define a role, until CHART.cap rows in all.
+  const CHART = { cap: 20, every: 3 };
+  const OUT_KINDS = new Set(["credential", "tool"]);
+  function fieldChart({ shares, skillById, roles, generic, cap = CHART.cap, every = CHART.every }) {
+    const kindOf = s => s.kind || (s.cluster === "credentials" ? "credential" : s.cluster === "tools" ? "tool" : null);
+    const defining = new Set((roles || []).flatMap(r => (r.definingList || []).map(a => a.id)));
+    const gen = generic || new Set();
+    const pool = Object.entries(shares || {}).map(([id, share]) => ({ id, share: share || 0, s: skillById[id] }))
+      .filter(x => x.s && x.share > 0 && !OUT_KINDS.has(kindOf(x.s)) && x.s.cluster !== "credentials" && x.s.cluster !== "tools")
+      .sort((a, b) => b.share - a.share || a.id.localeCompare(b.id));
+    const isEvery = x => gen.has(x.id) || kindOf(x.s) === "behaviour";
+    const shared = pool.filter(isEvery);   // one that defines a role of the field comes first, whatever its share
+    const lane = [...shared.filter(x => defining.has(x.id)), ...shared.filter(x => !defining.has(x.id) && x.share >= TIER.some)].slice(0, every);
+    const own = pool.filter(x => !isEvery(x));
+    const must = own.filter(x => defining.has(x.id));
+    const rest = own.filter(x => !defining.has(x.id) && x.share >= TIER.some && kindOf(x.s) !== "knowledge");
+    const mine = [...must, ...rest].slice(0, Math.max(0, cap - lane.length));
+    const row = l => x => ({ id: x.id, share: x.share, lane: l, defining: defining.has(x.id) });
+    return [...lane.map(row("every")), ...mine.map(row("own"))].sort((a, b) => b.share - a.share || a.id.localeCompare(b.id));
+  }
   // the full matcher on every role of a field, for the roundtable: { role id: match result }
   async function fieldMatches(groupId, text) {
     const ix = await index(); const g = ix.groups.find(x => x.id === groupId); const out = {};
-    for (const id of g.roles) { const R = await role(id); const { M } = await matcher(R); out[id] = M.match(text, { jobs: R.jobs, familyJobs: R.jobs, label: R.role.label }, { ladder: R.role.ladder }); }
+    for (const id of g.roles) { const R = await role(id); const { M } = await matcher(R); out[id] = M.match(text, { jobs: R.jobs, familyJobs: R.jobs, label: R.role.label }, { ladder: R.role.ladder }); }   // M passes the inferred list (withInferred)
     return out;
   }
   // every posting of a field: the role files of its roles (for the employers hiring now)
@@ -321,8 +416,8 @@
     if (!g) return [];
     if (g.set === "product") { const P = await product(); return P.G.jobs; }
     const files = await Promise.all(g.roles.map(r => fetchJson("data/" + ix.roles[r].file)));
-    return files.flatMap(f => decode(ix.M, f.jobs));
+    return files.flatMap(f => decode(g.set === "tech" ? ix.T : ix.M, f.jobs));
   }
 
-  return { index, product, productKey, role, shares, subShares, grid, areas, carriers, AREA_ORDER, BEHAVIOURS_PANEL, stepOf, employerType, matcher, roughFit, readCourse, readPosting, courseSplit, COURSE_KINDS, fieldJobs, fieldMatches, genericSkills, STEPS, EMPLOYER_TYPES, TIER, GROW, fetchJson, us, useSpelling, fieldKeys };
+  return { index, product, productKey, techKey, shownEverywhere, role, shares, subShares, grid, areas, carriers, AREA_ORDER, BEHAVIOURS_PANEL, stepOf, employerType, matcher, roughFit, useInferred, readCourse, readPosting, courseSplit, COURSE_KINDS, fieldJobs, fieldMatches, genericSkills, fieldChart, CHART, STEPS, EMPLOYER_TYPES, TIER, GROW, fetchJson, us, useSpelling, fieldKeys };
 });

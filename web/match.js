@@ -4,6 +4,8 @@
 
    Pipeline: parseResume(text) -> lines with section / role context
              tag(parsed)        -> per-skill evidence {strength, lines, subs, via}
+             infer(ev, list)    -> the skills a model read infers (match's opts.inferred, web/infer.js): status
+                                   `inferred`, credit INFERRED; no list, no change
              requirements(...)  -> core / common / differentiator tiers, one industry slot, one AI slot; a behaviour
                                    (kind) is a row credited through its carriers, picked on the role's postings
              readRoles(...)     -> the role family of each job title, from data (the product families are built in)
@@ -50,6 +52,21 @@
   const AI_GROUP = ["ai_ml", "genai_llm", "ai_tools"];
   const TIER = { core: 0.5, common: 0.25, diff: 0.1 };
   const CREDIT = [0, 0.5, 1, 1]; // by evidence strength: none / mentioned / done / done with an outcome
+  // A skill a model read infers from the resume (api/infer.js, 2026-11-01): the resume shows it without naming it
+  // (Dealpath on a job line shows enterprise SaaS; "wrote specs for engineers" shows PRDs). Status `inferred`, credit
+  // 0.75: more than a mention (0.5), since the model read the line as work, not a word, and quotes it; less than a
+  // line of work the patterns read (1), since a reader's inference is weaker than the resume saying it, and so adding
+  // the line in the resume's own words still helps. Only when no line of work credits the skill already; never a
+  // credential (degrees, years, licences are read from structure) nor a behaviour (naming one earns nothing).
+  const INFERRED = 0.75;
+  // A skill shown only by lines in another field's words (`via` patterns: status `transferable`, with a suggested
+  // rewrite) earns 0.75, as an inferred one does: the work is there, but the resume does not say it the way the role's
+  // postings do, so the rewrite the row suggests still helps. Measured on the 304-resume calibration set (2026-11-02):
+  // against full credit and 0.5 the rank statistics do not move beyond the fourth decimal, 0.75 is level or higher on
+  // all four (PLAN.md, "The bands recalibrated on the full set").
+  const TRANSFER = 0.75;
+  // the credit a skill's evidence earns, the inferred credit included (the score's rule, for the rough read too)
+  const creditOf = e => !e ? 0 : e.strength >= 2 && e.transfer ? TRANSFER : Math.max(CREDIT[Math.min(3, e.strength || 0)], e.strength < 2 && e.inferred ? INFERRED : 0);
   // A person who held the target role was qualified to hold it. A requirement their resume does not show is then
   // presumed, not a gap, for less credit than a line of evidence earns (so adding the line always helps).
   // Credit by how sure the presumption is: what most postings at the level they held ask for (core) counts more
@@ -62,8 +79,8 @@
   const COVERS = { product_owner: ["pm"] };
   const LEVEL_GROUP = { associate: "associate", mid: "mid", senior: "senior", staff: "lead", group: "lead", director: "lead", vp: "lead", cpo: "lead" };
   // which product family a job title belongs to (first match wins; a plain product title is "pm")
-  const TITLE_FAMILY = [["tpm", /technical program|\bTPM\b/i], ["pmm", /product marketing/i], ["product_owner", /product owner/i], ["product_analyst", /product (data )?(analyst|analytics|scientist)/i], ["product_ops", /product (operations|ops)/i]];
-  const PRODUCT_FAMILIES = new Set(["pm", "product_owner", "tpm", "pmm", "product_analyst", "product_ops"]);
+  const TITLE_FAMILY = [["product_engineer", /product engineer|forward[- ]deployed/i], ["tpm", /technical program|\bTPM\b/i], ["pmm", /product marketing/i], ["product_owner", /product owner/i], ["product_analyst", /product (data )?(analyst|analytics|scientist)/i], ["product_ops", /product (operations|ops)/i]];
+  const PRODUCT_FAMILIES = new Set(["pm", "product_owner", "tpm", "pmm", "product_analyst", "product_ops", "product_engineer"]);
   // A title that is only a grade. At a bank, a fund or a consulting firm the employer says what the job is
   // ("Associate" under "Harris Williams, Investment Banking"), so the whole job line is read, not the title alone.
   const BARE_RANK = /^(summer |senior |sr\.? |junior |jr\.? )?(analyst|associate|vice president|vp|principal|consultant|manager|director|managing director|partner|intern)( intern)?$/i;
@@ -138,15 +155,15 @@
     product_lifecycle: ["end[- ]to[- ]end", "(led|oversaw|managed|drove|owned|spearheaded|directed|pioneered) (the )?(end-to-end |full )?(development|delivery|design|build|rollout|creation)( and (launch|delivery|release|rollout))? of (an? |the |new |[\\w'’-]+ ){0,6}(features?|products?|platforms?|apps?|applications?|tools?|modules?|services?|chatbots?|models?)\\b", "(developed|built|delivered|shipped|released) (an? |the )?(new |first )?([\\w'’-]+ ){0,5}(features?|products?|platforms?|apps?|applications?|tools?|chatbots?)\\b", "shipped \\d+\\+? (features|products|releases)", "from (idea|concept|discovery|zero|0) to (launch|ship|scale|one|1)", "(owned|drove|led) .{0,40}(from|through) (discovery|concept|launch)", "0[- ]to[- ]1|zero[- ]to[- ]one", "full (product )?lifecycle"],
     launch: ["launch(ed|es|ing)?\\b", "released?\\b", "shipped\\b", "go[- ]live", "rolled? out", { p: "deployed .{0,30}(to|with) \\d+ (users|participants|customers)", via: "research" }, { p: "shipped (behind|under) (a )?feature flag", via: "engineering" }],
     gtm: ["go[- ]to[- ]market", "\\bGTM\\b", "launch (plan|strategy|messaging|campaign)", { p: "(campaign|channel) (strategy|planning|launch)", via: "marketing" }, { p: "market entry", via: "consulting" }],
-    positioning_messaging: ["positioning", "messaging", "value prop(osition)?", { p: "brand (voice|guidelines|campaign|strategy)|copywriting|content strategy", via: "marketing" }],
+    positioning_messaging: ["positioning", "messaging", "value prop(osition)?", { p: "brand (voice|guidelines|campaign|strategy)|copywriting|content strategy", via: "marketing" }, { p: "objection[- ]?(handling|sheets?|guides?|scripts?)|talk tracks?|discovery[- ]call (guides?|scripts?)|(sales|elevator) pitch(es)?\\b", via: "sales" }],
     pricing_packaging: ["pricing", "packaging", "(pricing|plan) tiers?", "monetization", { p: "unit economics|willingness[- ]to[- ]pay|price (elasticity|sensitivity)", via: "finance" }],
-    market_research: ["market (research|analysis|sizing|landscape|entry|opportunity|trends)", "competit(ive|or)s? (analys[ie]s|landscape|research|benchmark|intelligence|positioning)?", "\\bTAM\\b|\\bSAM\\b|\\bSOM\\b", "industry (analysis|trends|research)"],
+    market_research: ["market (research|analysis|sizing|landscape|entry|opportunity|trends)", "competit(ive|or)s? (analys[ie]s|landscape|research|benchmark|intelligence|positioning)?", "\\bTAM\\b|\\bSAM\\b|\\bSOM\\b", "industry (analysis|trends|research)", { p: "win[/ -]loss|(objections|asks|feedback)[^.]{0,30}\\blost deals\\b|lost[- ]deal (reviews?|analys[ie]s|notes?)", via: "sales" }],
     business_case: ["business case", "(built|wrote|made) .{0,20}(the )?case for", "recommendation(s)? .{0,30}(to|for) (leadership|executives|clients|founders|the board|a panel)", "\\bROI\\b", { p: "(strategic|client) recommendations?|final (deck|report|presentation)", via: "consulting" }, { p: "pitch(ed)? .{0,30}(panel|judges|investors)", via: "founder" }],
     financial_analysis: ["financial (model|analysis|projections|forecast)", "unit economics", "\\bP&L\\b", "budget(s|ing|ed)?\\b", "forecast(s|ing|ed)?", "\\bLTV\\b|\\bCAC\\b|payback"],
     growth_loops: ["(signup|sign-up|onboarding|activation|checkout) funnel", "funnel", "(conversion|activation|retention|engagement) (rate|lift|improvement)?", "(increas|improv|lift|grew|boost)\\w* .{0,30}(conversion|activation|retention|engagement|adoption|sign-?ups|MAU|DAU)", "growth (loop|experiment|strategy)", "\\b(MAU|DAU|WAU)\\b", { p: "(acquisition|email|lifecycle) (campaign|marketing)|open rates?|click-?through", via: "marketing" }],
     customer_success: ["onboarding", "customer success", "retention", "churn", "\\bCSMs?\\b", "customer (support|service) (team|tickets)"],
     partnerships: ["(strategic|channel|technology|distribution|co-?marketing|reseller|ecosystem|commercial|corporate) (partnerships?|alliances)", "partnership (agreements?|deals?|programs?|pipeline|revenue|strategy)", "(signed|closed|negotiated|secured|sourced|launched|formed|established|managed) [^.]{0,40}partnerships?\\b", "(partner|channel) (program|ecosystem)", "integration partners?", { p: "(agency|vendor|academic|industry) partners", via: "marketing" }],
-    customer_facing_exec: ["customer[- ]facing", "(met|meeting|meetings) with customers", "customer (advisory|council|visits)", "(sales|customer) (calls|demos)", "demo(ed|s)? .{0,20}(to|for) (customers|prospects)"],
+    customer_facing_exec: ["customer[- ]facing", "(met|meeting|meetings) with customers", "customer (advisory|council|visits)", "(sales|customer) (calls|demos)", "demo(ed|s)? .{0,20}(to|for) (customers|prospects)", { p: "trade[- ]shows?|industry (events|expos?)|(pitched|presented|demonstrated) [^.]{0,30}(to|for) (prospects|buyers|prospective (customers|clients))", via: "sales" }],
     cross_functional_alias: [],
     agile_scrum: ["Scrum ?Master|\\bSAFe\\b", "\\bagile\\b", "\\bscrum\\b", "sprints?\\b", "stand-?ups?", "kanban", "retrospectives?|retros\\b", "backlog (grooming|refinement)", "story points"],
     program_mgmt: ["(deliver|complet|led|manag)\\w* [^.]{0,60}(projects?|implementations?|migrations?|rollouts?|programs?) [^.]{0,40}(on time|ahead of schedule|within budget|under budget|days ahead)", "(led|managed|oversaw) (the )?[^.]{0,30}(migration|implementations?|rollout|integration project|consolidation project)", "program management", "project management", "(project|program) plans?", "timelines?", "milestones?", "work-?streams?", "(coordinated|managed) .{0,30}(timeline|schedule|delivery|dependencies)", "\\bPMP\\b", "critical path", "\\bRAID\\b"],
@@ -192,6 +209,8 @@
     startup_experience: ["start-?ups?\\b", "founded|co-?founder|founder", "early[- ]stage|seed[- ]stage|series [a-c]\\b", "\\bYC\\b|y ?combinator"],
     big_tech_experience: ["big tech", "\\bFAANG\\b|\\bMAANG\\b", "\\b(Google|Meta|Facebook|Amazon|Apple|Microsoft|Netflix|Nvidia|Uber|Airbnb|Stripe|Salesforce|Oracle|Adobe|LinkedIn)\\b"],
     // skills of the MBA role set, in the words resumes use
+    consumer_insights: [{ p: "semi-?structured interviews|thematic analysis|focus groups?|mixed[- ]methods (stud(y|ies)|research)|ethnograph|diary stud(y|ies)", via: "research" }],
+    content_social: [{ p: "(weekly|monthly|daily) (brief|newsletter|digest|column)|newsletters?\\b|(grew|built) [^.]{0,40}to [\\d,.]+k? (members|subscribers|followers|readers)\\b", via: "community" }],
     market_data_terminals: ["\\bBloomberg\\b|\\bEikon\\b|\\bFactSet\\b|Capital IQ|\\bCapIQ\\b|\\bPitchBook\\b"],
     due_diligence: ["\\bdiligence\\b"],
     performance_improvement: ["(reduc|cut|lower|sav)\\w* [^.]{0,40}(operating |operational |production |office |overhead |annual )?(costs?|expenses|expenditures?|waste)\\b", "cost[- ]sav(ing|ings)\\b", "\\d+% reduction in [^.]{0,30}(costs?|expenses|waste|cycle time|lead time)?", "(increas|improv)\\w* [^.]{0,30}(operational |operating )?efficienc(y|ies) by \\d", "reduc\\w+ (wait|cycle|lead|turnaround|processing) times?", "operational improvements"],
@@ -220,8 +239,8 @@
   // patterns alone. These only run on role / summary / education lines.
   // read from a line of schooling only
   const EDU_CREDENTIAL = new Set(["finance_degree", "law_degree"]);
-  const STRUCTURAL = new Set(["pm_experience", "startup_experience", "big_tech_experience", "consulting_banking", "bachelors", "masters_mba", "phd", "cs_engineering_degree", "security_clearance", "domain_expertise", "yoe_2", "yoe_3", "yoe_5", "yoe_8", "yoe_10"]);
-  const VIA_LABEL = { research: "academic research", consulting: "consulting / analyst work", engineering: "engineering", marketing: "marketing", finance: "finance / operations", founder: "founder / venture work", coursework: "coursework" };
+  const STRUCTURAL = new Set(["pm_experience", "startup_experience", "big_tech_experience", "consulting_banking", "bachelors", "masters_mba", "phd", "cs_engineering_degree", "security_clearance", "yoe_2", "yoe_3", "yoe_5", "yoe_8", "yoe_10"]);
+  const VIA_LABEL = { research: "academic research", consulting: "consulting / analyst work", engineering: "engineering", marketing: "marketing", finance: "finance / operations", founder: "founder / venture work", coursework: "coursework", sales: "sales / business development", community: "community building and editorial work" };
 
   const OUTCOME = /\d+ ?%|\$\s?\d|\b\d+(\.\d+)?\s?(x|k|m|b|mm)\b|\b\d{2,}\+?\s?(users|customers|participants|clients|engineers|people|accounts|students|enterprise|interviews|studies|features|releases|papers)\b|\b(increas|reduc|improv|grew|lift|boost|cut|saved|doubled|tripled|drove|accelerat|won|adopted|published)\w*\b/i;
   const DATE = /((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+|\d{1,2}[\/.])?(19|20)\d{2}\s*(–|-|—|to|through)\s*(((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+|\d{1,2}[\/.])?(19|20)\d{2}|present|current|now|today)|\b(summer|fall|autumn|spring|winter)\s+(19|20)\d{2}\b(\s*(–|-|—|to)\s*(present|current|now|today|((summer|fall|autumn|spring|winter)\s+)?(19|20)\d{2})\b)?|\((19|20)\d{2}\)|\b(19|20)\d{2}\s*[-–]\s*(19|20)\d{2}\b|\b\d{1,2}\/\s?\d{2}\s*(–|-|—|to|through)\s*(\d{1,2}\/\s?\d{2}\b|present|current|now|today)|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+['’]\d{2}\s*(–|-|—|to|through)\s*((jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+['’]\d{2}|present|current|now|today)/i;
@@ -261,7 +280,7 @@
   const headWords = s => s.replace(/\(cont(inued|\.|'d)?\)/i, "").replace(/[()]/g, " ").split(/[\s,\/&:\-–]+/).filter(Boolean);
   // "Health Law Experience", "ATHLETIC COACHING EXPERIENCE": any few capitalised words that end with the word
   const headingWords = s => { const w = headWords(s); return w.length > 0 && (w.every(x => HEAD_WORD.test(x)) || (/\b(experience|employment|internships?)$/i.test(s) && w.length <= 4 && w.every(x => /^[A-Z]/.test(x) || /^(and|of)$/.test(x)))); };
-  const PM_TITLE = /\b(product (manager|management|owner|lead|director|marketing manager|(data )?analyst|operations|ops|strategist)|\bAPM\b|\bTPM\b|technical program manager|\bPM\b|head of product|chief product|\bCPO\b|\bVP,? product)/i;
+  const PM_TITLE = /\b(product (manager|management|owner|lead|director|marketing manager|(data )?analyst|operations|ops|strategist|engineer)|forward[- ]deployed (software |ai |product )?engineer|\bAPM\b|\bTPM\b|technical program manager|\bPM\b|head of product|chief product|\bCPO\b|\bVP,? product)/i;
   const INTERN = /\bintern(ship)?\b|\bco-?op\b|\bfellow(ship)?\b/i;
   const TITLE_LEVEL = [[/\b(chief|cpo|vp|vice president|head of|director|group product|principal|staff|lead)\b/i, "lead"], [/\b(senior|sr\.?)\b/i, "senior"], [/\b(associate|junior|jr\.?|apm|intern|assistant)\b/i, "associate"]];
   const DEGREE = [[/\b(ph\.?d|doctor(ate|al))\b/i, "phd"], [/\b(mba|m\.b\.a\.?|m\.?s\.?c?|m\.?eng|m\.?a\.?|master'?s?|ms in|m\.?phil|ll\.?m)\b|\bm\.b\.a\./i, "masters_mba"], [/\b(b\.?s\.?c?|b\.?a\.?|b\.?eng|bachelor'?s?|bsc|ba in|bs in|b\.?b\.?a|b\.?com|b\.?tech|b\.?pharm|b\.?f\.?a)\b/i, "bachelors"]];
@@ -475,7 +494,63 @@
   // first family whose patterns match and whose excludes do not; at a firm whose business is the role (a bank,
   // a fund, a consulting firm) the employer's rule, which knows bare grades; then the level from the ladder of
   // that kind of employer. A plain list of { id, label, patterns, exclude, covers } is read by the first step alone.
+  // The tech role set's rules (web/data/roles_tech.json, pipeline/roles_tech.py) read a title their own way: words that
+  // are never the job, the product set's titles left to it, customer-facing and hardware engineering left out, and a
+  // ladder chosen from the title (legal for counsel, a bank grade, else engineering). evals/roles_tech.mjs is the
+  // reference reader; tests/web/match.test.mjs pins this copy against it.
+  function compileTechRoles(R) {
+    const fl = R.flags || "i", re = p => new RegExp(p, fl), any = l => l && l.length ? re(l.map(p => "(?:" + p + ")").join("|")) : null;
+    // a résumé's employer has no industry on file, so a bare title ("Senior Engineer") counts, as roles_tech.py reads it
+    const fams = R.families.map(f => ({ id: f.id, label: f.label, rx: any([...f.patterns, ...(f.bare || [])]), ex: any(f.exclude), engineering: f.engineering, covers: f.covers || [] }));
+    const P = R.product, pFams = P.families.map(f => ({ id: f.id, rx: re(f.pattern) }));
+    const pRx = { exclude: re(P.exclude), keep: re(P.keep), nonproduct: re(P.nonproduct), food: re(P.food), manage: re(P.product_manage), hardware: re(P.hardware) };
+    const pHardware = new Set(P.hardware_families || []);
+    const productFamily = t => (pFams.find(f => f.rx.test(t)) || {}).id || null;
+    const productOk = t => !!productFamily(t) && !(pHardware.has(productFamily(t)) && pRx.hardware.test(t)) && !pRx.food.test(t) && !(pRx.exclude.test(t) && !pRx.keep.test(t)) && !(pRx.nonproduct.test(t) && !pRx.manage.test(t));
+    const notTheJob = re(R.not_the_job), customer = re(R.customer_facing), hardware = re(R.hardware), software = re(R.software_word), engWord = re(R.eng_word);
+    const banks = new Set(R.banks || []), bankIndustries = new Set(R.bank_industries || []), mts = new RegExp(R.mts, "gi"), setoff = re(R.bank_setoff), setoffNot = re(R.bank_setoff_not);
+    const ladders = Object.fromEntries(Object.entries(R.ladders).map(([k, l]) => [k, l.grades.map(g => ({ level: g.level, rx: re(g.pattern) }))]));
+    function family(title) {
+      const t = title || "";
+      if (notTheJob.test(t) || (productOk(t) && (productFamily(t) === "product_engineer" || !engWord.test(t)))) return null;
+      for (const f of fams) {
+        if (!f.rx || !f.rx.test(t) || (f.ex && f.ex.test(t))) continue;
+        if (f.engineering && (customer.test(t) || (hardware.test(t) && !software.test(t)))) continue;
+        return f.id;
+      }
+      return null;
+    }
+    function ladderOf(title, who = {}, fam) {
+      const t = title || "";
+      if ((fam === undefined ? family(t) : fam) === "counsel") return "legal";
+      if ((bankIndustries.has(who.industry) || banks.has((who.company || "").toLowerCase())) && ladders.bank.some(g => g.rx.test(t))) return "bank";
+      if (setoff.test(t) && !setoffNot.test(t)) return "bank";
+      return "engineering";
+    }
+    // On a resume a level comes from a grade the title names; a title with none says nothing (a posting defaults to mid)
+    function level(title, who, fam) {
+      const which = ladderOf(title, who, fam), t = (title || "").replace(mts, "MTS");
+      const hit = ladders[which].find(g => g.rx.test(t)); return hit ? hit.level : null;
+    }
+    // On a resume only: a lawyer in private practice writes "Associate, Technology Transactions" or "Attorney"; that is
+    // the practice an in-house counsel role asks for (postings of law firms are not in the set, so this is not a posting rule)
+    const PRACTICE = /\b(attorney|lawyer|solicitor|law clerk)\b|\bjudicial\s+(intern|extern|clerk)\w*|\bassociate\b.*\b(technology transactions|transactions|corporate|litigation|m&a|capital markets|privacy|intellectual property|employment|regulatory)\b/i;
+    // a bare "Associate" whose employer line is a law firm; an internship a resume names by its field alone ("Embedded
+    // Software Intern", "Cyber Security Intern"), where a posting writes the job word ("Software Engineer Intern")
+    const LAW_FIRM = /\bLLP\b|\blaw\s+(firm|group|offices?)\b/i;
+    const FIELD_INTERN = [["software_engineer", /\b(software|embedded\s+software|firmware|android|ios|mobile\s+app|web|back[- ]?end|front[- ]?end|full[- ]?stack)\s+(development\s+|engineering\s+)?(intern|internship|co-?op)\b/i],
+      ["security_engineer", /\b(cyber\s*security|cyber|information\s+security|infosec)\s+(intern|internship|co-?op)\b/i]];
+    const resumeFamily = (t, line) => {
+      t = t || "";
+      if (PRACTICE.test(t) || (/^associate$/i.test(t.trim()) && LAW_FIRM.test(line || ""))) return "counsel";
+      if (notTheJob.test(t)) return null;
+      return (FIELD_INTERN.find(([, rx]) => rx.test(t)) || [null])[0];
+    };
+    return { fams, general: t => family(t), family: t => family(t), resumeFamily, ladderOf, level, known: [], full: false };
+  }
+
   function compileRoles(roles) {
+    if (roles && roles.not_the_job) return compileTechRoles(roles);
     const R = Array.isArray(roles) ? { families: roles } : roles || { families: [] };
     const fl = R.flags || "i", re = p => new RegExp(p, fl), opt = p => p ? re(p) : null, any = l => l && l.length ? re(l.map(p => "(?:" + p + ")").join("|")) : null;
     const fams = (R.families || []).map(f => ({ id: f.id, label: f.label, rx: any(f.patterns), ex: any(f.exclude), covers: f.covers || [], gate: f.product_gate }));
@@ -553,8 +628,10 @@
       let family = RR.family(t, who);
       // a bare grade whose employer line names the role itself ("Associate | Harlow Reed Investment Banking")
       if (!family && BARE_RANK.test(t) && line) family = RR.general(line.replace(DATE, " "), t);
-      if (!family) family = (RESUME_TITLE.find(([, re]) => re.test(t)) || [null])[0];
-      const which = RR.full ? RR.ladder(who, family) : "corporate";
+      if (!family && RR.resumeFamily) family = RR.resumeFamily(t, beside);
+      // titles only a resume writes, for a family of this matcher's role set
+      if (!family) family = (RESUME_TITLE.find(([f, re]) => FAMS.some(x => x.id === f) && re.test(t)) || [null])[0];
+      const which = RR.ladderOf ? RR.ladderOf(t, who, family) : RR.full ? RR.ladder(who, family) : "corporate";
       return { family, who, ladder: which, level: family && which !== "corporate" ? LEVEL_GROUP[RR.level(t, who, family)] || null : null };
     }
     const roleFamilyOf = (title, line) => roleOf(title, line).family;
@@ -593,8 +670,9 @@
     const DEGREE_IDS = new Set(["bachelors", "masters_mba", "phd", "cs_engineering_degree"]);
     const TOOLISH = new Set([...skills.filter(s => s.cluster === "tools").map(s => s.id), "sql", "python_r", "figma", "jira"]);
     function lineStrength(l, id) {
+      // a certificate, a licence or a publication is held wherever it is listed, under Awards or Publications too
+      if (CRED.has(id) && !STRUCTURAL.has(id)) return 2;
       if (l.kind === "other") return 1; // interests, awards, languages: a word there is a mention
-      if (CRED.has(id) && !STRUCTURAL.has(id)) return 2; // a certificate or a licence is held wherever it is listed
       // A course is something done, not just a word: for a student it is evidence. For a person with years of
       // work who is not studying now, a course or an item of a list is a mention; the work lines carry the evidence.
       if (l.kind === "course") return seasoned ? 1 : 2;
@@ -701,10 +779,31 @@
       for (const [id, e] of Object.entries(ev)) {
         if (e.lines.length === 0 && e.subs.size) { e.strength = 0; e.hintOnly = true; continue; } // sub-skill only: a hint, never credited
         if (DOMAIN.has(id)) { const strong = e.lines.some(l => l.kind === "role" || l.kind === "summary" || l.kind === "employer") || e.nLines.size >= 2; if (!strong) { e.strength = 0; e.capped = true; } }
-        if (!e.direct && e.via.size) e.transfer = true;
+        // in another field's words: every line of work that shows it is a `via` line. A direct word that is only a
+        // mention (a skills list, a degree: "user studies", "Computer Science") does not make those lines the field's own.
+        if (e.via.size && e.lines.some(l => l.via && l.strength >= 2) && !e.lines.some(l => !l.via && l.strength >= 2)) e.transfer = true;
       }
       return ev;
     }
+
+    // The model read's skills (web/infer.js: [{ id, line, why }]) merged into the evidence tag() built, in place: each
+    // becomes `inferred` (see INFERRED) with its line, kind "inferred", i -2 (no parsed line: the model quotes it).
+    // A skill a line of work already credits keeps its evidence; an unknown id, a credential or a behaviour is
+    // skipped. With no list the evidence is untouched, so the evals and the map's grounding read what they read.
+    function infer(ev, inferred) {
+      for (const x of inferred || []) {
+        const id = x && x.id; if (!byId[id] || CRED.has(id) || BEHAVIOUR.has(id)) continue;
+        const e = ev[id] ||= { strength: 0, lines: [], subs: new Set(), via: new Set(), direct: false, nLines: new Set() };
+        if (e.strength >= 2 || e.inferred) continue;
+        e.inferred = { line: String(x.line || ""), why: String(x.why || "") };
+        e.lines.push({ i: -2, text: e.inferred.line, strength: 0, via: null, kind: "inferred", role: -1, why: e.inferred.why });
+      }
+      return ev;
+    }
+    // shown: a line of work, or inferred (what the classes, the jobs and the map count as on the resume)
+    const shownBy = e => !!e && (e.strength >= 2 || !!e.inferred);
+    // an inferred skill ranks between a mention and a line of work when the AI or industry slot picks its best member
+    const rankOf = e => e.strength >= 2 ? e.strength : e.inferred ? 1.5 : e.strength;
 
     // How distinctive an ask is for a role. Postings of almost every role say "stakeholders" and "prioritize":
     // such an ask tells roles apart no better than chance, and a resume that does not show it is not a weaker
@@ -850,8 +949,8 @@
     function nameOf(id) { if (id === "__ai") return "AI literacy"; if (id === "__domain") return "Industry fit"; return (byId[id] || {}).name || id; }
 
     function evidenceFor(ev, id, req) {
-      if (id === "__ai") { let best = null; for (const k of req.ai.ids) if (ev[k] && (!best || ev[k].strength > best.strength)) best = { ...ev[k], id: k }; return best; }
-      if (id === "__domain") { let best = null; for (const k of req.domains.keys()) if (ev[k] && (!best || ev[k].strength > best.strength)) best = { ...ev[k], id: k }; return best; }
+      if (id === "__ai") { let best = null; for (const k of req.ai.ids) if (ev[k] && (!best || rankOf(ev[k]) > rankOf(best))) best = { ...ev[k], id: k }; return best; }
+      if (id === "__domain") { let best = null; for (const k of req.domains.keys()) if (ev[k] && (!best || rankOf(ev[k]) > rankOf(best))) best = { ...ev[k], id: k }; return best; }
       return ev[id] ? { ...ev[id], id } : null;
     }
 
@@ -881,10 +980,14 @@
         }
         const strength = e ? e.strength : 0;
         const pc = strength < 2 ? presumedCredit(opts.standing, id, tier) : 0;
-        const credit = Math.max(CREDIT[strength], pc);
-        const status = strength >= 2 ? (e.transfer ? "transferable" : "evidenced") : pc ? "presumed" : strength === 1 ? "thin" : "gap";
+        // inferred (INFERRED) beats a presumption of equal credit: it rests on the person's own line
+        const inf = strength < 2 && e && e.inferred ? INFERRED : 0;
+        const credit = strength >= 2 && e.transfer ? TRANSFER : Math.max(CREDIT[strength], pc, inf);
+        const status = strength >= 2 ? (e.transfer ? "transferable" : "evidenced") : inf && inf >= pc ? "inferred" : pc ? "presumed" : strength === 1 ? "thin" : "gap";
         const depth = e ? (e.subs.size > 0 || strength === 3) : false;
-        rows.push({ id: e && e.id !== id ? e.id : id, slot: id, name: nameOf(e && e.id !== id ? e.id : id), slotName: nameOf(id), kind: kindOf(id), tier, w, strength, credit, status, depth, subs: e ? [...e.subs] : [], via: e ? [...e.via] : [], lines: e ? e.lines.sort((a, b) => b.strength - a.strength).slice(0, 2) : [], hintLines: e && e.subLines ? e.subLines.slice(0, 2) : [], ladder: ladderFor(e && e.id !== id ? e.id : id, targetLevel, opts.ladder), signals: signalsFor(e && e.id !== id ? e.id : id), build: buildFor(e && e.id !== id ? e.id : id, opts.ladder) });
+        const sorted = e ? e.lines.sort((a, b) => b.strength - a.strength) : [];
+        rows.push({ id: e && e.id !== id ? e.id : id, slot: id, name: nameOf(e && e.id !== id ? e.id : id), slotName: nameOf(id), kind: kindOf(id), tier, w, strength, credit, status, depth, subs: e ? [...e.subs] : [], via: e ? [...e.via] : [], inferred: status === "inferred" ? e.inferred : null,
+          lines: status === "inferred" ? [...sorted.filter(l => l.kind === "inferred"), ...sorted.filter(l => l.kind !== "inferred")].slice(0, 2) : sorted.slice(0, 2), hintLines: e && e.subLines ? e.subLines.slice(0, 2) : [], ladder: ladderFor(e && e.id !== id ? e.id : id, targetLevel, opts.ladder), signals: signalsFor(e && e.id !== id ? e.id : id), build: buildFor(e && e.id !== id ? e.id : id, opts.ladder) });
         const weight = w * lift(id, w); rows[rows.length - 1].weight = weight; // w is the share of postings (shown to the user); weight is what the score counts
         tierSum[tier][0] += weight * credit; tierSum[tier][1] += weight;
       }
@@ -899,24 +1002,26 @@
       const top3 = gaps.slice(0, 3); const bonus = top3.reduce((a, r) => a + (r.tier === "core" ? 2 : 1) * r.weight, 0);
       const whatIf = (2 * tierSum.core[0] + tierSum.common[0] + bonus) / ((2 * tierSum.core[1] + tierSum.common[1]) || 1);
       const creds = [...req.creds].map(([id, w]) => ({ id, name: nameOf(id), w, have: !!(ev[id] && ev[id].strength >= 2), detail: ev[id] && ev[id].lines[0] ? ((ev[id].lines.find(l => l.i === -1) || ev[id].lines.slice().sort((a, b) => a.text.length - b.text.length)[0]).text.slice(0, 80)) : null }));
-      const industries = [...req.domains].sort((a, b) => b[1] - a[1]).map(([id, w]) => ({ id, name: nameOf(id), w, have: !!(ev[id] && ev[id].strength >= 2), hint: !!(ev[id] && (ev[id].capped || ev[id].strength === 1)) }));
+      const industries = [...req.domains].sort((a, b) => b[1] - a[1]).map(([id, w]) => ({ id, name: nameOf(id), w, have: shownBy(ev[id]), hint: !!(ev[id] && (ev[id].capped || ev[id].strength === 1)), ...(ev[id] && ev[id].strength < 2 && ev[id].inferred ? { inferred: ev[id].inferred } : {}) }));
       return { overall, core, common, breadth, depth, rows, gaps, whatIf, whatIfSkills: top3.map(r => r.slotName), creds, industries, soft: req.soft.map(id => ({ id, name: nameOf(id), have: rows.some(r => r.id === id && r.status === "through") })), behaviours, targetLevel };
     }
 
     function match(text, target, opts = {}) {
-      const parsed = readRoles(parseResume(text)); const ev = tag(parsed); const req = requirements(target);
-      const profile = profileOf(parsed, target.job ? target.job.family : (target.jobs[0] || {}).family);
+      // opts.inferred: the model read's skills for this resume (web/infer.js), merged after the patterns; none, none
+      const parsed = readRoles(parseResume(text)); const ev = infer(tag(parsed), opts.inferred); const req = requirements(target);
+      // target.family names the role when there are no postings to read it from (a set whose graph is not loaded)
+      const profile = profileOf(parsed, target.family || (target.job ? target.job.family : (target.jobs[0] || {}).family));
       const st = standing(parsed, profile, target, opts.level || profile.level);
       const res = score(ev, req, profile, { ...opts, standing: st });
       res.standing = st ? { family: st.family, level: st.level, years: st.years, above: st.above, employers: st.employers, presumed: res.rows.filter(r => r.status === "presumed").length } : null;
       const unmapped = parsed.lines.filter((l, i) => l.kind === "bullet" && l.text.length > 30 && !Object.values(ev).some(e => e.nLines.has(i) || (e.subLines || []).some(s => s.i === i))).map(l => l.text).slice(0, 8);
-      const extras = Object.entries(ev).filter(([id, e]) => e.strength >= 2 && !CRED.has(id) && !BEHAVIOUR.has(id) && !res.rows.some(r => r.id === id)).map(([id]) => ({ id, name: nameOf(id) }));
-      const covered = new Set(Object.entries(ev).filter(([id, e]) => e.strength >= 2 && !BEHAVIOUR.has(id) && !id.startsWith("yoe_")).map(([id]) => id));
+      const extras = Object.entries(ev).filter(([id, e]) => shownBy(e) && !CRED.has(id) && !BEHAVIOUR.has(id) && !res.rows.some(r => r.id === id)).map(([id]) => ({ id, name: nameOf(id) }));
+      const covered = new Set(Object.entries(ev).filter(([id, e]) => shownBy(e) && !BEHAVIOUR.has(id) && !id.startsWith("yoe_")).map(([id]) => id));
       const subs = new Set(); for (const e of Object.values(ev)) if (e.strength >= 2) for (const s of e.subs) subs.add(s);
       return { ...res, profile, parsed: { roles: parsed.roles, degrees: [...parsed.degrees], lines: parsed.lines.length, hasSections: parsed.hasSections, placeholderDates: parsed.placeholderDates }, unmapped, extras, covered, subs, evidence: ev, ai: req.ai.ids, req: { n: req.n, label: req.label, core: [...req.tiers.core.keys()], common: [...req.tiers.common.keys()], diff: [...req.tiers.diff.keys()] } };
     }
 
-    return { match, parseResume, readRoles, roleFamilyOf, roleOf, tag, tagPosting, cleanPosting, requirements, profileOf, score, nameOf, carriersFor, isBehaviour, groupOf, behaviours, LADDER_LABEL, VIA_LABEL, LEVEL_TO_LADDER };
+    return { match, parseResume, readRoles, roleFamilyOf, roleOf, tag, infer, shownBy, tagPosting, cleanPosting, requirements, profileOf, score, nameOf, carriersFor, isBehaviour, groupOf, behaviours, LADDER_LABEL, VIA_LABEL, LEVEL_TO_LADDER };
   }
 
   // The band of fit a score falls in, from the cut points that evals/calibrate.mjs derives (bands.strong and
@@ -929,5 +1034,5 @@
     return score >= bands.strong ? "strong" : score >= bands.in_range ? "in_range" : score >= low ? "related" : "different";
   }
 
-  return { createMatcher, bandOf, parseResume, pickCarriers, RESUME_PATTERNS, RESUME_DROP, SOFT, CARRIER_MIN, CARRIER_MAX, CARRIER_KINDS, AI_GROUP, TIER, LADDER_LABEL, VIA_LABEL, LEVEL_TO_LADDER };
+  return { createMatcher, bandOf, parseResume, pickCarriers, RESUME_PATTERNS, RESUME_DROP, SOFT, CARRIER_MIN, CARRIER_MAX, CARRIER_KINDS, AI_GROUP, TIER, CREDIT, INFERRED, TRANSFER, creditOf, LADDER_LABEL, VIA_LABEL, LEVEL_TO_LADDER };
 });

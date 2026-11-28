@@ -1,164 +1,228 @@
 # Product Job Map
 
-The job atlas is GradBuddy's grounding layer: live job postings from the Fortune 500, venture-backed startups and the
-employers MBA students target, read against one skill taxonomy into role graphs, plus the Spring 2027 course registry.
-Its one public surface is the Spring 2027 class picker (`#/classes`): every Cornell Tech student picks classes before
-pre-enrollment, and the picker reads each class against the role the student wants and the gaps their resume leaves.
-The rest of the site (the fit screen, the role rail, Explore, About you, the games) stays as it is and gets no new work
-(PLAN.md, "The cohort hook (v18)"). The atlas states facts and matches; it runs no model at runtime, and nothing a
-person uploads leaves their browser.
+The job atlas is GradBuddy's grounding layer. A pipeline scrapes live job postings (the Fortune 500, venture-backed
+startups, the employers MBA students target), tags them against one skill taxonomy and builds role graphs. A static
+site reads those graphs: what each role asks for, how a résumé fits, which Spring 2027 classes cover the gaps, who to
+meet, and three portfolio projects for a chosen role, written for the person's résumé.
 
-See [PLAN.md](PLAN.md) for the design and [docs/GRADBUDDY_CONTRACT.md](docs/GRADBUDDY_CONTRACT.md) for what another program (GradBuddy) reads from the atlas: the files, the functions, their shapes and ids, what is stable and what is not, and the privacy rule.
+Three documents: this one (what exists, how to run it), [docs/MODULES.md](docs/MODULES.md) (what each module does,
+its inputs and outputs) and [PLAN.md](PLAN.md) (the decisions and why, dated). [docs/GRADBUDDY_CONTRACT.md](docs/GRADBUDDY_CONTRACT.md)
+says what another program may read from the atlas. [CLAUDE.md](CLAUDE.md) is the working agreements.
+
+## The site
+
+Four verbs behind a door, on a hash router, plus Build skills (the apprentice map) in the top bar and as a home card for
+every visitor while `TREE_ENABLED` is on. With `SKILL_TREE_ENABLED` off (as shipped) `#/map` is the open flow for
+everyone, a session included; on, it is the skill tree for a person with a session (invited addresses only while `ACCOUNTS_ENABLED` is off) and the open tree
+for a visitor. Every route is in `web/app.js` unless named.
+
+| Route | What it is | Code |
+|---|---|---|
+| `#/` | The door: an email and what you study. Everyone can skip it. A campus address opens Find classes. | `Door` in `app.js`, `web/doors.js` |
+| `#/home` | The four verbs as cards, About you inline. | `app.js` |
+| `#/jobs` | Find jobs: one search over every open US posting of the three role sets (the tech set while `TECH_ENABLED`), counted facets (visa sponsorship, new graduates and remote also as quick filters under the search box), the posting in a side panel. | `web/jobs.js` |
+| `#/skills` | Explore careers: the launcher by field or search, the résumé's match beside it. | `web/launcher.js` |
+| `#/explore`, `#/field/<id>` | The fields and their skills (crumb "All fields"): the fields as cards or a skill map; one field's roles with its skills on lanes. | `web/skillmap.js` |
+| `#/role/<id>` | A role: its skills by area, filters, the fit rail, the heart. | `app.js` |
+| `#/role/<id>/fit` | The fit screen: what the résumé shows and what needs evidence, a pasted posting, "See how your skills compare". | `web/match.js`, `web/evidence_text.js` |
+| `#/role/<id>/course` | Drop a syllabus: what it teaches against what postings ask. | `web/atlas.js` |
+| `#/classes`, `#/professor/<slug>` | Find classes: the Spring 2027 picker on public files, matched to the roles chosen. | `web/classes.js`, `web/catalog.js` |
+| `#/network`, `#/field/<id>/event` | Networking: who to meet for a role, where, what to say, a prep card per chat; Prepare for an event (a networking event, a roundtable, a hackathon) for one field. | `web/network.js`; the events in `app.js` |
+| `#/you` | About you: three questions, the résumé, the saved roles. | `app.js` |
+| `#/play/<slug>` | The games, from the role pages. | `web/games/`, `web/gameshell.js` |
+| `#/map`, `#/map/find/<roles\|resume\|tech\|tools\|share\|email>`, behind `OPEN_TREE_ENABLED` | The open flow, "Find projects for your portfolio", one question per screen: the roles (the main role by type-ahead, ranked by the label typed, or from a field's chips; then up to three more of its field; every field of the three sets, tech included; two roles with one label carry their field), the résumé (a posting optional, folded), with `OPEN_QUESTS_ENABLED` how technical, the tools (what they already use, typed; the kit's kinds for the field to tap; open to a new tool, yes or no), where they would show the work (the field's places, LinkedIn tapped until another tap; other places typed; a portfolio site and its host), then the email and "Find my projects". The old `accounts` address lands on `share`. Back and a reload keep the step and the answers (`open.flow`); `?role=` puts a role first. The tree is grounded in the browser and kept in `localStorage` (`open.tree`), since the projects aim at its gaps; with `SKILL_TREE_ENABLED` off no page draws it. | `app.js` (`openScreen`, `openForm`, `Routes.OpenFlow`), `apprentice.js` |
+| `#/map/projects`, `#/map/projects/<card id>`, with `SKILL_TREE_ENABLED` off | Three projects Claude Opus 5.5 writes (`/api/open`; two beginner, one intermediate): the level, the title, what you ship, the skills it builds, what to build with (a tool marked free plan, free trial or "you use this"), where it shows, and "Pick this one". On a phone the cards are one row that snaps, with dots and Previous and Next; on a desktop, three columns. "None of these" asks what should be different and writes three new ones. When the function refuses or fails, the two no-model projects of `preview.js` show without Pick. Under them, the "Having trouble?" line with `SESSION_URL` set. The picked project's page: on top, "Download your project guide" (one HTML file) and the brief for an AI assistant (copied, or saved as Markdown); then why it fits, the steps (ticks kept here), the starter prompt and the draft post with Copy. `#/map`, `#/map/tree`, `#/map/quests`, `#/map/start` and `?build=1` land here while projects are held, a bare `#/map` on the one picked; else on the first question. | `app.js` (`projectsScreen`, `pickedScreen`, `writeOpen`), `api/open.js`, `preview.js`, `project_guide.js` |
+| `#/signin`, `#/map/quests`, `#/map/tree`, with `SKILL_TREE_ENABLED` on | The sign-in and Build skills, the apprentice map's section: `#/map` walks through what is missing (the sign-in, then the tree form for the résumé and roles, then the map) and opens Quests (one quest at a time, the path, the person's own Start, Mark shipped and Skip); Your skills (how the skills compare) has the tree or its list and How you work. Crumbs: "Build skills / Quests". | `web/auth.js`, `web/map.js`, `web/state.js` |
+| `#/map/tree`, `#/map/quests` with no session, with `SKILL_TREE_ENABLED` on | The open tree, after the open flow: the projects first (with `OPEN_QUESTS_ENABLED`, Opus's three as the cards of a Quests page with Start, Mark shipped and Skip, the marks in `open.tree`; the two from `preview.js` when the quests are off or the function refuses), then the booking card with `BOOKING_TALLY` set, then the tree. `?build=1` reopens the form over it; the quest pages and `#/map/start` come back to the tree. | `app.js` (`writeOpen`, `drawOpenNext`), `api/open.js`, `preview.js` |
+| `#/map/start/<step>` | Start a side project, behind `QUESTS_ENABLED` and `SKILL_TREE_ENABLED`: one question per screen (the roles, the résumé and its band with optional extra files, how technical, the tools, where the work shows), then three side projects Claude Opus 5.5 writes; the one picked joins Quests as the now card under "Your side project". A person with no map starts here, and the flow builds the tree first. Off: no entry point, and the address lands on Quests. | `web/quests.js`, `web/api/quests.js`, `web/data/build_kit.json` |
+| `#/about` | About GradBuddy (the footer's link): the counts, the data, privacy. | `app.js` |
+
+Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.mjs`. The tips per screen are
+`web/guide.js`; their strings are `Copy.guide`.
+
+### What leaves the browser
+
+- **A résumé's text** goes to `/api/infer` once per upload (the model read, stored nowhere) and to `/api/tree` once per
+  build (grounded and dropped). With `QUESTS_ENABLED`, it goes with the answers and any extra files' text (cut at
+  20,000 characters) to `/api/quests` once per "write three", sent to the model and kept by neither the function nor
+  its log. With `OPEN_QUESTS_ENABLED`, the open flow sends it with the email, the roles, the answers and a pasted
+  posting to `/api/open` once per write ("None of these" adds what should be different and the titles shown); the
+  function keeps three hashed counts and nothing else. A syllabus never leaves; a pasted posting leaves only with a
+  tree build or a write.
+- **Counts**, never text: `web/capture.js` posts screens, calls to action and a heartbeat to `events` with a random
+  session id and a random per-browser id; a stage, a program, a role or field id; the signed-in id when there is one.
+  The guide's tips send `cta` events like the other calls to action, with the screen and never any text.
+- **What a person typed on purpose**: an email into the door or an intake box (`waitlist`); the feedback sentence
+  and, if typed, an email (`feedback`). The owner reads the sentences in the catalog project's SQL editor.
+- **With a sign-in** (`ACCOUNTS_ENABLED`): the About-you answers, the hearts, and each read as the band, the skill
+  ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); a self-serve map in `maps/<uid>/`.
+  A button on About you forgets it all.
+
+### The switches
+
+`web/config.js` holds the flags. A merge to `main` deploys to production, so a feature ships dark behind its flag and
+flips in a one-line pull request once what it needs is in place.
+
+| Flag | State | What it gates | What it needs |
+|---|---|---|---|
+| `CAPTURE_ENABLED`, `JOURNEY_ENABLED` | on | Events, calls to action, the heartbeat into the `events` table. | The capture and journey migrations (applied). |
+| `INFER_ENABLED` | on | The model read of a résumé (`/api/infer`). | `ANTHROPIC_API_KEY` in the Vercel project. |
+| `MAPS_ENABLED` | on | `#/map`, the invited magic-link sign-in, the private `maps` bucket. | The maps migration (applied). |
+| `TREE_ENABLED` | on | The self-serve tree form on `#/map` and "See how your skills compare" on the fit screen (`/api/tree`). | `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (set); `GET /api/tree` must answer `storage: true`. |
+| `QUESTS_ENABLED` | on | "Start a side project" (`#/map/start`, `/api/quests`): the Quests page's button and empty state, the flow, and the first step for a person with no map; none of it draws while `SKILL_TREE_ENABLED` is off. The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project; a spend cap and a rate limit on the key; a recorded `evals/quests.mjs` baseline. |
+| `OPEN_TREE_ENABLED` | on | The open flow: `#/map` without a sign-in, the two no-model projects, and the home card open to every visitor. With `SKILL_TREE_ENABLED` on, also the booking card under the open tree (`BOOKING_TALLY`, the owner's Tally form; null: no card) and the fit screen's "See how your skills compare". | Nothing: no migration, no key. The owner's Tally booking form for the card. |
+| `OPEN_QUESTS_ENABLED` | on | The open flow's projects (`/api/open`): Opus writes three portfolio projects, and three new ones on "None of these". The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both set); a spend cap on the key. Caps: `OPEN_QUESTS_EMAIL_CAP` 4, `OPEN_QUESTS_IP_CAP` 8, `OPEN_QUESTS_DAILY_CAP` 150 a day. |
+| `SKILL_TREE_ENABLED` | off | The skill tree and its pages: the tree page, the Quests page, `#/map/start`, the map's nav for a session, the open tree's page and booking card, the fit screen's "See how your skills compare". Off, `#/map` is the open flow for everyone and those addresses land on the projects or the first question; saved maps stay as they are in storage, and `/api/quests` stays live. | The owner's call. |
+| `SESSION_URL` | the owner's 30-minute calendar | The line "Having trouble or want to dive deeper? Book a 30-minute follow up or 90-minute working session with Wally." under the open flow's projects and on the picked project: an http(s) address, opened in a new tab. null or anything else: no line. Beside it, when `BOOKING_TALLY` holds a form id, the second link, "90-minute working session": the Tally form takes the payment and redirects to the owner's 90-minute calendar (the redirect is the form's own setting). | Nothing. |
+| `LINKEDIN_URL` | the owner's profile | "Connect with Wally on LinkedIn" in the feedback box. null or not an http(s) address: no line. | Nothing. |
+| `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
+| `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
+| `ACCOUNTS_ENABLED` | off | The six-digit-code sign-in for anyone, saved state, the heart's sign-in nudge. | A sender domain and its SMTP password in the catalog project's Auth settings (Supabase's own mailer sends a few an hour); "Allow new users to sign up" on there (off, only invited addresses get a session); a code email template that carries `{{ .Token }}` and no link (a mail scanner such as Outlook's Safe Links opens a link first and spends the code with it); the state migration (applied). |
+| `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
+| `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
+| `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
 
 ## Run it
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt   # requests, beautifulsoup4, pypdf, psycopg
-.venv/bin/python -m pipeline.backlog pull   # the raw postings from the Supabase backlog -> data/raw/jobs*/ (SUPABASE_DB_URL in .env)
-./run_all.sh            # merge registry, scrape (cached per company), extract, build graph; log in logs/run_<date>.log
-./run_all.sh --refresh  # fetch every board again and merge into the backlog (--force is the old name)
-.venv/bin/python -m pipeline.scrape --roles mba --refresh   # weekly: the MBA backlog (several hours; add --ats workday or --only "Name" to narrow)
-.venv/bin/python -m pipeline.discover --from 101 --to 250   # (re)discover careers sites for a rank range
-.venv/bin/python -m pipeline.scrape --rank-from 101 --rank-to 250   # scrape one Fortune tier
-.venv/bin/python -m pipeline.scrape --roles mba   # same companies plus role-specific employers, the 50 MBA roles -> data/raw/jobs_mba/
-.venv/bin/python -m pipeline.extract --roles mba  # tag the MBA postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
-.venv/bin/python -m pipeline.build_graph --roles mba  # the MBA graph -> web/data/graph_mba.json + web/data/graph_mba/<role>.json
-.venv/bin/python evals/run_pipeline.py            # evals for titles, levels, countries, golden postings and the graph files
-.venv/bin/python evals/run_depth.py               # content evals for the published skill depth (style, specificity, evidence, build steps)
-.venv/bin/python -m pipeline.funnel --from 2026-10-31 --to 2026-11-07   # the capture funnel: sessions, the share reaching each screen, cohort applications by source (CAPTURE_DB_URL in .env); --notes adds each applicant's sentence
-node evals/lines_judged.mjs --dry-run             # a model reader judges 50 generated fit-page lines (OPENROUTER_API_KEY in .env for the live run); report in evals/lines_judged.md
-.venv/bin/python -m pipeline.runs --last 20       # the last recorded runs of every stage, on any machine or runner (SUPABASE_DB_URL in .env)
-gh workflow run refresh-mba.yml                   # the weekly MBA refresh, by hand (also: -f ats=workday, -f only="Accenture", -f trial=true, -f dry_run=true)
-gh workflow run refresh-product.yml               # the monthly product refresh, by hand
-cd web && python3 -m http.server 8000   # then open http://localhost:8000
+cd web && python3 -m http.server 8000        # the site at http://localhost:8000; no /api locally, so the model read reads patterns alone and the tree form says the build did not go through
+node --test 'tests/web/*.test.mjs'           # the browser code (quote the glob: node reads a bare directory as a file)
+.venv/bin/python -m pytest tests/python      # the pipeline (pip install -r requirements-dev.txt once)
+node evals/run.mjs                           # the matcher against the sample résumés; evals/README.md lists every runner
+node tests/ui/serve.mjs                      # the site and its four functions at http://localhost:8787 (reads .env; npm install once; the "site" entry of .claude/launch.json)
+npm run test:ui                              # the UI harness: Playwright on a phone and a desktop (tests/README.md, "The UI harness")
 ```
 
-## A fresh machine
+CI (`.github/workflows/ci.yml`) runs both suites and the eval runners it lists on every pull request and on `main`.
+Both suites finish in a few seconds and never touch the network.
+
+A fresh machine:
 
 ```bash
 git clone git@github.com:wfkhan97/product-role-atlas.git && cd product-role-atlas
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
-cp .env.example .env                              # fill in the keys you need; each comment says which command reads it
-.venv/bin/python -m pipeline.store bootstrap      # the raw postings backlog (both role sets), the sample resumes, the model caches
-.venv/bin/python -m pytest tests/python && node --test 'tests/web/*.test.mjs'
+cp .env.example .env                              # fill in what you need; each comment names the command that reads it
+.venv/bin/python -m pipeline.store bootstrap      # the raw postings backlog, the sample résumés, the model caches
 ```
 
-Everything git ignores and a pipeline step needs lives in the Supabase project: the raw postings in the
-`backlog_files` and `postings` tables (`pipeline.backlog`), the rest in the private `atlas-store` bucket
-(`pipeline.store`), one store per kind: `evals` (`evals/resumes/external/`, the published sample resumes the
-calibration reads, and `evals/resumes/private/`, the real ones), `caches` (`data/experiments/` except `scratch/` and
-`_trash/`: the model answers of `depth_gen`, `build_steps`, `role_corpus`, `skill_audit` and `decisions_audit`) and
-`logs` (`logs/`, pushed by the scheduled jobs). `push <store>` uploads what changed and never deletes a remote file;
-`pull <store>` writes what differs and never overwrites a local file newer than the store's copy (it prints those);
-`status` counts both sides; `--only PATH` narrows a push or a pull. `push` creates the bucket (private) in a project
-that has none, and the other commands stop with that message instead of reading a missing bucket as an empty store.
-Links and files over 50 MB stay local (`corpus_mba.jsonl`, about 150 MB, is rebuilt by `role_corpus` from the postings). Without `SUPABASE_SERVICE_ROLE_KEY` every store
-command says so and exits 0, so a checkout without secrets still runs the tests and the evals.
+Without the keys every store command says so and exits 0, so a checkout without secrets still runs the tests and
+the evals. `store push` creates the private `atlas-store` bucket in a project that has none; the other commands stop
+with a message at a missing bucket. Links and files over 50 MB stay local.
 
-## Where secrets live
+## The pipeline
 
-`.env.example` names every key the code reads and the command that needs it. The values are in two places and
-nowhere else: the repository's GitHub Actions secrets for the scheduled jobs (`.github/workflows/`), and the owner's
-password manager for the Macs, copied into `.env` (gitignored) by hand. Never in a commit, a doc, a log
-(`pipeline/log.py` masks the `.env` values in every line) or a chat.
+```bash
+.venv/bin/python -m pipeline.backlog pull                   # the raw postings from the Supabase backlog -> data/raw/jobs*/ (always before extract or a scrape)
+./run_all.sh [--refresh]                                    # product set: merge registry, scrape, extract, build graph, jobs_open, artifact; log in logs/
+.venv/bin/python -m pipeline.scrape --roles mba --refresh   # the MBA backlog (hours; --ats workday or --only "Name" narrows; --reread-days 0 reads every text again)
+.venv/bin/python -m pipeline.extract --roles mba            # tag the postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
+.venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
+.venv/bin/python -m pipeline.jobs_open                      # every open US posting of the three sets -> web/data/jobs_open.json + jobs_meta.json
+.venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
+.venv/bin/python evals/run_pipeline.py [--roles tech]       # titles, levels, countries, golden postings, graph integrity
+.venv/bin/python -m pipeline.catalog_export                 # the Spring 2027 catalog -> web/data/catalog/cornell_tech.json
+node pipeline/catalog_tags.mjs                              # skill tags per class -> cornell_tech_tags.json (rerun after a taxonomy change)
+.venv/bin/python -m pipeline.funnel --from 2026-11-01       # screens reached, calls to action, returns, visible time, feedback counts
+.venv/bin/python -m pipeline.experiments.postings_read status   # the model read of the backlog: batches and spend (cache in data/experiments/postings_read/)
+.venv/bin/python -m pipeline.standards verify               # the standards index: fetch every source, flag what a person must re-read (about 15 minutes; --no-fetch for the date rules alone)
+node pipeline/standards_publish.mjs                         # after a change to the standards index: the copy the quest writer reads (web/data/standards.json)
+.venv/bin/python -m pipeline.runs --last 20                 # the last recorded runs of every stage
+```
 
-## Tests and logs
+Three stages per role set (`--roles product|mba|tech`): `scrape` (one adapter per ATS, cached per employer),
+`extract` (title rules, cleaning, dedupe, skill tagging), `build_graph` (shares, levels, the role files). The raw
+files are a backlog: a refresh merges and never drops a posting (`CLAUDE.md`). The apprentice map generator is
+`pipeline/apprentice/` (its own README); the skill depth and taxonomy tooling are in `docs/MODULES.md`. A model read
+of every posting (skills with required or nice-to-have, years, degree, audience, sponsorship, start date, remote,
+level) sits in `data/experiments/postings_read/` as a cache no stage reads yet (`pipeline/experiments/postings_read.py`;
+PLAN.md, "A model read of the backlog").
 
-`node --test 'tests/web/*.test.mjs'` checks the browser code and `.venv/bin/python -m pytest tests/python` the
-pipeline (`pip install -r requirements-dev.txt` once); both finish in about a second and never touch the network.
-`tests/README.md` says what a test is and what an eval is. Every stage logs through `pipeline/log.py`: INFO lines
-per stage with counts and elapsed seconds, WARNING for a skipped record or a partial fetch, ERROR with the traceback
-for a failed employer, all on stderr; stdout stays as it was. `./run_all.sh` also writes the log to
-`logs/run_<date>.log` (gitignored) and prints the path at the end; any stage does the same when `PIPELINE_LOG` names a
-file, and `PIPELINE_LOG_LEVEL=DEBUG` shows more. API keys never appear in a log line: the values in `.env` are masked.
-Every run also writes one row: when `SUPABASE_DB_URL` is set, `log.setup` installs a recorder that, as the stage's
-process ends, inserts into the `runs` table (`pipeline/sql/002_runs.sql`, applied once by the owner) the repo, job
-(`PIPELINE_JOB`, else the stage), stage, host, start and end, whether it was ok (no ERROR line, no uncaught
-exception), the counts of the stage's summary line, the WARNING and ERROR tallies and the log file's path; nothing in
-a row is content. `PIPELINE_RUNS=off` turns it off (the tests set it). `.venv/bin/python -m pipeline.runs [--last 20]
-[--job NAME]` prints the rows as a table.
-CI (`.github/workflows/ci.yml`) runs both test suites, `node evals/run.mjs` and `evals/run_pipeline.py` on every pull
-request and on `main`.
+### Scheduled jobs
 
-## Scheduled jobs
+Each refresh runs on GitHub-hosted runners, except the families named in the repository variable
+`REFRESH_SELF_HOSTED` (Workday: it answers 429 to GitHub's runners), which run on the self-hosted Mac. It pulls the backlog, scrapes,
+pushes each file back as it is written, re-extracts, rebuilds the graph, runs the checks and opens a `data/` pull
+request, which it merges itself when every check passes (a failing run leaves a draft; the repository variable
+`REFRESH_AUTO_MERGE=off` leaves every pull request open).
 
-Nothing that runs on a schedule depends on a Mac being awake. `.github/workflows/refresh-mba.yml` runs the MBA
-refresh every Sunday at 03:17 New York on GitHub-hosted runners, one scrape job per ATS family (each pulls the
-backlog, scrapes its family with `--refresh --ats <family>`, pushes each file to the backlog as it is written and its
-log to the `logs` store), then one job that pulls the backlog back, re-extracts, rebuilds the graph, runs the checks
-CI would run and opens a pull request from `data/mba-<date>` with the changed `data/processed/` and `web/data/`
-files; the owner merges. `refresh-product.yml` does the same for the product set on the first Sunday of the month.
-No job pushes to `main`. The scheduled runs go ahead only when the repository variables `REFRESH_MBA_SCHEDULE` and
-`REFRESH_PRODUCT_SCHEDULE` are `on`, set after the runner trial (`evals/runner_trial_2026-10-26.md`, filled by
-`evals/runner_trial.py` from the logs); a family a hosted runner cannot reach runs on a self-hosted runner on the
-Mac mini (`docs/SELF_HOSTED_RUNNER.md`). Secrets come from the repository's Actions secrets ("Where secrets live").
-`python -m pipeline.runs` shows every run's row.
+| Workflow | When | Variable |
+|---|---|---|
+| `refresh-mba.yml` | Sunday 03:17 New York | `REFRESH_MBA_SCHEDULE=on` |
+| `refresh-product.yml` | first Sunday of the month, 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
+| `refresh-tech.yml` | second Sunday of the month, 06:17 | `REFRESH_TECH_SCHEDULE=on` |
+| `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
+| `ci.yml` | every pull request and push to `main` | |
 
-## Scratch versus documentation
+By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
+that blocks GitHub's runners runs on a self-hosted runner: install it (`docs/SELF_HOSTED_RUNNER.md`), then set
+`REFRESH_SELF_HOSTED=workday` (comma-separated families). Without it a scrape job stops asking a site that refuses
+its address after 50 requests and leaves that site's employers as they were. Every stage run writes
+one row to the `runs` table (`pipeline/log.py`, `PIPELINE_RUNS=off` turns it off).
 
-Interim work (plans under review, mockups, audits) lives under `data/experiments/scratch/<topic>/` (gitignored) or the
-session scratchpad, never in the tree; `./sweep_scratch.sh --go` moves it to `data/experiments/_trash/<date>/` at the
-end of a thread. What lasts goes here (what exists, how to run it) and in `PLAN.md` (the decisions and why). The rule is
-in `CLAUDE.md`.
+`verify-standards.yml` is not a refresh: it runs `pipeline.standards verify` and the standards eval, and opens an
+issue listing the sources of `pipeline/standards.json` a person must re-read (unreachable, changed, read more than
+12 months ago, programs not re-read since 1 August). It reads no secret, commits nothing and merges nothing.
+
+## Hosting
+
+The site is the `web/` folder as it is: no build step, relative paths, a hash router. The host is the Vercel project
+`gradbuddy-atlas` (https://gradbuddy-atlas.vercel.app, team `wk332`), root directory `web`, framework "Other", no
+build command. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+`web/data/local/` (gitignored) is never hosted.
+
+Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:
+
+| Function | What it does | Needs | Health |
+|---|---|---|---|
+| `infer.js` (`POST /api/infer`) | Sends a résumé's text once to Claude Haiku 5.5 for the skills it shows without naming them. Stores nothing. | `ANTHROPIC_API_KEY` | `GET /api/infer` → `{ ok, key }` |
+| `tree.js` (`POST /api/tree`) | Builds a signed-in person's map from their résumé and one to four roles of one field, no model, and writes `maps/<uid>/map.json`. Refuses to overwrite a map written by hand; a rebuild keeps the side projects picked. | `CATALOG_SERVICE_ROLE_KEY` (a new-style `sb_secret_` key goes in `apikey` alone) | `GET /api/tree` → `{ ok, key, storage }` |
+| `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). Stores no project, résumé, feedback, email or address. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP` | `GET /api/open` says whether it is on, the key is set and the bucket opens |
+| `quests.js` (`POST /api/quests`) | Behind `QUESTS_ENABLED`. `write`: asks Claude Opus 5.5 (effort medium, structured outputs, the server-side refusal fallback) for three portfolio projects (two beginner, one intermediate) from the person's map, résumé, extras and answers (and, for a rewrite, `feedback` and `avoid`), checks each in code, keeps them in `maps/<uid>/quests/pending.json`; five writes a day per person (`quests/count.json`). `pick`: adds one to the map as a card. Logs the usage and rule counts, never text. 90 s at most. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `QUESTS_MODEL`, `QUESTS_DAILY_CAP` | `GET /api/quests` → `{ ok, enabled, key, storage }` |
+
+The local python server has no `/api`, so a local run reads the patterns alone and the tree form says the build
+did not go through.
+
+## Data and secrets
+
+Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline's state: the raw postings backlog
+(`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`) and the `runs` table.
+**gradbuddy-catalog** (`qqkzbzwmpkrmlicoxijy`) is what the site talks to: the class catalog, `events`, `waitlist`,
+`feedback`, the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
+`pipeline/sql/*.sql`, applied through the Supabase connector or the SQL editor, never by a browser.
+
+| Path git ignores | Where its contents live | Fetch |
+|---|---|---|
+| `.env` | The owner's password manager; each repository's Actions secrets for the jobs. | `cp .env.example .env`, fill in by hand |
+| `data/raw/jobs*/` | The backlog tables, plus dated snapshots in the `backlog` bucket. | `pipeline.backlog pull [--roles mba]` |
+| `evals/resumes/external/`, `evals/resumes/private/` | `atlas-store`, store `evals` (published samples; real résumés). | `pipeline.store pull evals` |
+| `data/experiments/` (except `scratch/`, `_trash/`) | `atlas-store`, store `caches` (model answers that cost money). | `pipeline.store pull caches` |
+| `logs/` | `atlas-store`, store `logs`. | `pipeline.store pull logs` |
+| `data/apprentice/students/` | Nowhere: one folder per real student, this machine only. | |
+| `data/experiments/scratch/`, `_trash/` | Nowhere: interim work, swept by `./sweep_scratch.sh --go`. | |
+
+`.env.example` names every key a command needs and the command that needs it. Values live in three places: the
+owner's password manager (copied into `.env` by hand), each repository's GitHub Actions secrets (the jobs), and the
+Vercel project's environment (`ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`, for the four functions; the optional
+`INFER_MODEL`, `INFER_PROVIDER`, `QUESTS_MODEL`, `QUESTS_DAILY_CAP` and the three `OPEN_QUESTS_*_CAP`). Never in a
+commit, a doc, a log (`pipeline/log.py` masks them) or a chat. `push` never deletes a remote file; `pull` never
+overwrites a newer local one.
 
 ## Layout
 
-- `pipeline/adapters/` — one module per ATS (Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM, SmartRecruiters, Amazon, Apple, Google). Two adapters read boards that only the MBA employers use. `talnet.py` reads tal.net (Oleeo) boards from their public Atom feed (`…/candidate/jobboard/vacancy/<n>/feed/structured`, the whole board in one answer). A firm has several boards (experienced hires, students, regions), so the config names them: `{"host": "lek.tal.net", "boards": [{"name": "Americas", "path": "appcentre-2/brand-2", "vacancy": 3}, …]}`. When the firm puts the description in the feed (CohnReznick) it is taken from there; otherwise each vacancy page is read (L.E.K.). Some tal.net sites put their vacancy pages behind a captcha (Evercore): the adapter does not pass it, says so on stderr and returns nothing for those postings. `yello.py` reads Yello (recsolu.com) boards (Kearney): the board page names its search URL, the search answers 25 cards a page, the whole board is listed and filtered by title, then each job page is read; the list shows an age or a day without a year, so `posted` is approximate. Configs for both are in `data/raw/registry_mba_employers_talnet_yello.json`.
-- `pipeline/roles.py` — which titles count as product roles; family / level / specialisation classification.
-- `pipeline/taxonomy.json` — the skill taxonomy (clusters, skills, regex patterns): one vocabulary for every role set. A skill marked `"only": ["mba"]` belongs to that role set alone; unmarked skills are shared. A shared skill may carry `"patterns_for": {"mba": [...]}`: stricter wording for that role set, where a word that means the skill in product postings is said in passing. `pipeline/tax.py` hands each role set its part, and `build_graph` writes the product part to `web/data/taxonomy.json` for the web app and the evals. Patterns are tuned for precision against model judgments on a 200-posting sample (see `evals/extraction_baseline.md`); avoid bare everyday words. Every skill also carries a `kind` (`pipeline/tax.py`, `KINDS`): `method` (a craft with an artefact: PRDs, valuation, S&OP), `practice` (work through people: stakeholders, programmes, partnering), `behaviour` (asked by every field, shown through other work, never named: communication, ownership, influence), `technical`, `knowledge` (industries and rule sets), `tool`, `credential`. The kind says nothing to extraction; it decides how a resume shows the skill and how the interface should treat it.
-- `pipeline/evidence.json` — how a resume shows each of the 278 skills, hand-written: the `form` (`through` other work, `scope`, `artefact`, `outcome`, `built`, `context`, `named`), the `artefacts`, `counterparts`, `measures` and `verbs` a line that shows it carries, and `shown_by`, the concrete skills whose evidence counts for a behaviour or a practice (every behaviour and every practice names some, since v16 step 6; `evals/run_taxonomy.py` holds each to the postings). `pipeline/fields.json` — what the 24 skills that four or more of the 11 fields ask for mean in each field that asks: `reads_as` (one sentence), `shown_by` (the field's own skills that carry it; each must co-occur with the skill in at least 15% of the field's postings that ask for it) and `line` (one resume line in the field's words, with a number). A key `role:<role id>` beside the field keys is a role override with the same shape, for a role whose field reading does not fit it (M&A integration, Corporate development, Treasury, Commercial banking RM; PLAN.md v16 step 6), grounded on the role's own postings; the screens and the matcher read the override before the field's entry (`tax.field_keys`, `Atlas.fieldKeys`). `tax.validate` checks both files; `evals/run_taxonomy.py` checks them against the postings. The graph build publishes `kind`, `how_shown` and `fields` on every skill node (the field entries with the postings' own carriers and sub-skill mix beside them) and the kinds table in `meta.kinds`.
-- `pipeline/depth/*.json` — editorial depth per skill: plain-English definition, sub-skills (with regex patterns and examples), a four-step level ladder, how to build it, and resume lines that show it. Sub-skills are also tagged in postings and used for partial credit in the matcher. The product files were written by hand. The MBA files (`mba_*.json`) are written by `pipeline.depth_publish` from posting evidence: `ladder` is keyed by industry ladder first (`{"bank": {"associate": ..., "mid": ...}}`, corporate, bank and consulting rungs differ), `build` by ladder too (`{"bank": [{kind, text, target, source, url, grounding, demand}]}`), and `provenance` holds, for every statement, sub-skill and step, the posting ids, employers, quoted phrase and cited sentences it rests on, and the reason of every empty rung. A rung that the postings do not support is absent, never padded; a ladder with one rung is not shown. The skill card on a role screen shows the role's own industry ladder, with that ladder's level names; when it is not written for the skill, another industry's, labelled as such. `mba_roles.json` holds per role and ladder the licences, exams and degrees that five employers name at entry level (`asks`) and the steps a source grounds (`build`); the graph build copies them into `roles.<role>.depth` of the index.
-- `pipeline/scrape.py`, `extract.py`, `build_graph.py` — the three stages. `scrape`, `extract` and `build_graph` take `--roles product|mba`; scrape and extract share one code path (title filter, cleaning, repost and repeated-URL dedupe, tagging in worker processes). The web app is product-only for now. Extract also pulls evidence sentences per skill and level group; build_graph computes the axis positions (seniority = share-weighted level centre of mass; IC vs leads-teams = director+ share vs staff/principal share; commercial vs technical = PMM/growth share vs TPM/platform share), rank-spread with shrinkage for rare skills.
-- `data/raw/fortune500_2026.json` — the 2026 Fortune 500 with Fortune's industry labels; `pipeline/sectors.json` groups those 66 industries into 11 sectors for the Industry filter.
-- `pipeline/discover.py` — automatic careers-site discovery for Fortune companies (domain via Clearbit/Wikipedia, careers-link crawl, ATS signature detection, Workday tenant guessing, adapter verification). Output in `data/raw/discovery/`. Companies it can't resolve are handed to research agents, whose results land in `data/raw/registry_fortune_agents_*.json`.
-- `pipeline/verify_one.py` — verify a single ATS config with the real adapter.
-- `data/raw/funds.json` — the 52 venture funds (institutional, corporate and YC) whose portfolios feed the startup side; `data/raw/portfolio_<fund>.json` are the scraped portfolio lists (name, website, status, stage where the fund states it).
-- `pipeline/probe_startups.py` — for every active portfolio company, finds a Greenhouse / Lever / Ashby board (slug guessing plus a careers-page scan), keeps those with product postings, and writes `data/raw/registry_startups.json` with each company's list of backing funds. Stage: fund-stated Seed/Series letters are kept; otherwise it is inferred from the company's own postings ("we raised our Series B") in `pipeline/extract.py`.
-- `data/raw/registry_*.json` — per-company ATS configs; `pipeline/merge_registry.py` merges them (hand-verified > agents > auto) with Fortune tier, industry and sector into `data/registry.json`. One job board is one employer: startups that fund portfolios list under two names are merged (other names kept in `also_listed_as`).
-- `data/raw/jobs/*.json`, `data/raw/jobs_mba/*.json` — raw postings per company. Each file is a backlog, not a snapshot: a refresh never drops a posting. One the board still shows gets a new `last_seen`; a new one is added with `first_seen`; one the board no longer shows gets `closed` (the day we first missed it). A posting is its requisition id (`external_id`), or its URL on a board that gives none: Bank of America puts a per-session token in every job URL, and a retitled or moved requisition gets a new URL, so the URL alone is not stable. One that comes back takes the board's current title, URL and text. If a refresh returns under 30% of the postings that were open, nothing is closed (the board or a search failed) and the file says `partial`. For the MBA set a closed posting stays in the statistics for 12 months after it was last seen (`KEEP_CLOSED_DAYS` in `pipeline/extract.py`) and carries `open: false` into the graph, so the interface can leave it out of listings. The product set drops closed postings until its interface can hide them.
-- `pipeline/backlog.py` — the store of the raw posting files: the `backlog_files` and `postings` tables of the GradBuddy Supabase project. `data/raw/jobs/` and `data/raw/jobs_mba/` are not in git (over 350 MB together, and every refresh rewrites every file; the history before 2026-10-19 still holds them). `push` sends the files (the scrape pushes each file as it writes it when `SUPABASE_DB_URL` is set), `pull` writes them back byte for byte, `verify` proves the round trip, and a full scrape keeps the newest four dated gzipped snapshots in the `backlog` storage bucket. Push never deletes a posting and pull never overwrites a local posting the database lacks. `.env` holds `SUPABASE_DB_URL` (session pooler) and `SUPABASE_SERVICE_ROLE_KEY` (snapshots). A fresh machine runs `pull` before anything that reads the raw files (`extract`, a scrape); `status` shows the counts on both sides.
-- `docs/` — `WHERE_THINGS_LIVE.md` (every path git ignores, where its contents live, the jobs table), `OWNER_CHECKLIST_2026-10.md` (what only the owner can do for the jobs and the stores), `SELF_HOSTED_RUNNER.md` (the Mac mini runner, if a job board blocks GitHub's runners).
-- `pipeline/store.py`, `.env.example` — the store of everything else git ignores: the `atlas-store` bucket with one manifest per store (`evals`, `caches`, `logs`; path, sha256, bytes, mtime per file). `push` uploads files whose hash changed and never deletes; `pull` writes files whose hash differs and keeps a local file that is newer than the store's copy; `status` counts local-only, remote-only and differing files; `bootstrap` is the fresh-machine command ("A fresh machine" above). `pipeline/env.py` is the one place that reads `.env`; `.env.example` lists the keys.
-- `pipeline/roles_mba.py` — a second role set: the 50 roles of mbapreferred.com's "50 MBA Career Options" (consulting, strategy, finance, banking, investing, operations, marketing, sales, supply chain, HR, risk, real estate, leadership programs), scraped in two batches (`--batch N` adds one batch to files that lack it). `pipeline.scrape --roles mba` runs the same adapters over the same registry with these title patterns and search queries and caches to `data/raw/jobs_mba/*.json`. Product Manager and Product Strategy Manager are the `pm` family already in `data/raw/jobs/`, Product Marketing Manager the `pmm` family and technical program managers the `tpm` family, so they are not fetched twice. The MBA set also covers employers that fit these roles but are outside the Fortune 500 and the fund portfolios (consulting firms, the Big Four, investment banks, private equity and venture firms, asset managers, regional banks, real-estate firms, consumer-goods companies): the list is `data/raw/mba_employers.json`, `pipeline.discover --list data/raw/mba_employers.json --roles mba` writes `data/raw/discovery_mba/`, and looked-up configs live in `data/raw/registry_mba_employers_*.json`. The scraper adds the verified ones for `--roles mba` only (group `mba_employer`); they are not in `data/registry.json`, so the product map does not change. An employer's category selects its title rules, its searches and its ladder; banks and investors of the Fortune list get theirs from `FORTUNE_CATEGORIES` in `pipeline/roles_mba.py`. The title rules also take campus and programme titles ("Summer Analyst", "2028 US Analyst Program"), and the analyst and associate grades that are a manager role's entry level ("Financial Analyst", "Supply Chain Analyst"); three roles have none (`NO_ENTRY_LEVEL`). `pipeline.extract --roles mba` tags them against the whole taxonomy (the shared skills plus those written for these roles, with a one-line definition each in `pipeline/depth/mba_*.json`) into `data/processed/jobs_mba.json.gz` (`pipeline/processed.py` reads and writes the processed files; one above 50 MB of JSON is kept gzipped, because GitHub refuses a file over 100 MB). Each posting gets a level on one scale and the ladder its employer uses (corporate, bank or consulting grades). Only US postings are shown; the scrape and the processed file keep every country.
-- `pipeline/entry_mba.json` — the entry mark as data: which title each firm gives to MBA hires and to bachelor's hires (nine firms, each row with its source and whether the source is the firm's own), the defaults of two employer categories, and the words read in titles and posting texts. `roles_mba.entry()` reads it and gives every MBA posting three fields: `entry` (`"mba"`: a job an MBA graduate enters at; `"pre_mba"`: the same for a bachelor's or non-MBA master's graduate; `null`: an experienced-hire job or no evidence), `intern` (true for an internship, a co-op or a summer programme) and `entry_src` (`title` or `text`: the posting says who it is for; `firm` or `category`: the title is the grade that group joins at). Levels are not changed by the mark: an MBA joins McKinsey at `mid`, Deloitte at `senior`, and "Associate" is the bachelor's grade at BCG. The fields are in `data/processed/jobs_mba.json` and in the role files; `roles.<role>.entry` and `ladders.<ladder>.entry` in the index count them per ladder; the table is copied into `web/data/roles_mba.json` under `entry`, and `evals/roles_mba.mjs` reads it the same way (`R.entry(title, who, {text, yoe})`).
-- `pipeline/sponsorship.py`, `pipeline/sponsorship.json` — visa sponsorship as a posting fact, not a skill (PLAN.md v16, step 8). `extract` gives every posting of both sets `sponsorship`: `"yes"` when the text says the employer sponsors ("visa sponsorship is available", "will sponsor", "H-1B sponsorship"), `"no"` when it says it does not ("unable to sponsor", "not eligible for visa sponsorship", "must be authorized to work without sponsorship"), else `null`; the patterns are data, anchored on visa, immigration and work-authorization words so a project sponsor or a sponsored event never counts, and a no wins over a yes. The graph build carries the posting's value into the role files and the three counts per role (`roles.<role>.sponsorship`: yes, no, silent) into the MBA index; the role screen's Level row gets a chip "Says it sponsors" that keeps the postings that say so, with the honest label on hover (most postings say nothing either way). `evals/sponsorship.json` holds the labelled postings `evals/run_pipeline.py --only sponsorship` checks.
-- `pipeline/geo.py` — the country reader for role sets that show one country (the MBA set). It reads "US - Remote", country codes, lists of sites and, for SuccessFactors boards, the city in the posting URL. The product map keeps `extract.geo` until its baselines are rerun.
-- `pipeline/balance.py` — company-balanced shares: one employer counts for at most 5% of a role. Used by the MBA graph and by `role_coverage.py`.
-- `pipeline.build_graph --roles mba` — the MBA graph, US postings only. `web/data/graph_mba.json` is the index: roles, groups, levels and the names of each level per ladder, skills with company-balanced shares per role, and per role the skills that define it (`defining`) apart from what it asks beyond that (`asks`). `web/data/graph_mba/<role>.json` holds one role's postings, loaded on demand; `_evidence.json` there holds example sentences per skill. The index plus the postings of the roles loaded has the shape of `graph.json` (`evals/graph_mba.mjs` shows how), so `web/match.js` reads it unchanged. `web/data/taxonomy_mba.json` and `subskills_mba.json` are the MBA part of the taxonomy for the matcher.
-- `web/data/roles_mba.json` — the MBA title rules as data, for code that runs in the browser: each role's label, group, title patterns (JavaScript regular expressions), the roles it covers, employer rules, and the grade patterns and level names of each ladder. Written by the graph build from `pipeline/roles_mba.py`; `evals/roles_mba.mjs` is a reference reader.
-- `pipeline/depth_gen.py`, `pipeline/build_steps.py`, `pipeline/build_sources.py`, `pipeline/depth_publish.py` — skill depth of the MBA skills, from postings. `depth_gen` drafts sub-skills and ladder rungs from posting sentences with one model (`openai/gpt-6.1-sol`) and keeps what code checks and a second model of another family (`anthropic/claude-haiku-5.5`) support: every statement of a rung is asked for by two employers, quotes its evidence, names terms of it, passes a style check, differs from the rung below, and is read as its own skill and level when shown alone; `--report` writes the release report of a run. `build_steps` writes "how to build it" steps on two keys: a target that postings name (a document that three employers name in the skill's sentences, or five elsewhere in the posting; a licence, exam or degree that five employers name for a role) and a source on the allow-list that says what the target contains (`data/raw/build_sources.json`: US government, regulators, certification bodies; the last two are named and linked, never quoted; course vendors are never named). Steps fill templates; a step on a passage that only names a public input is labelled "input only"; a ladder on hold in the registry (consulting) gets none. `build_sources verify` hashes every source record, fetches the ones a script may read (PDFs with pypdf) and marks each stored passage found or not. `depth_publish` writes the checked content into `pipeline/depth/mba_*.json`. The model steps need `OPENROUTER_API_KEY` in `.env`, cache every answer in `data/experiments/depth/` (a rerun sends only what is missing; the cap counts answered requests) and have a `--dry-run` that states the cost. Findings in `evals/NOTES.md`; checks on the published files in `evals/run_depth.py`.
-- `web/` — the static site, no build step. `index.html` is the shell (top bar with breadcrumbs, a main column, a side
-  panel, a footer). `atlas.js` is the data layer: both role sets behind one interface (`Atlas.index()` the fields and
-  roles, `Atlas.product()` the product set from `data/graph.json`, `Atlas.role(id)` one role's postings, skills,
-  sub-skills and evidence, `Atlas.grid()` the skill grid). `app.js` is the screens on hash routes: `#/` the first
-  visit (the stage question first, then tell us about you or explore, then the games; the pure table `Stage` says what
-  each stage leads with and `evals/stage.mjs` checks it), `#/explore` the fields as cards (the ones that fit first) or as the skill map, `#/field/<group>`
-  the roles of a field on the left and the field's skills on lanes on the right (`SkillMap.chart`), `#/role/<role>`
-  the role screen (one sentence on the job from `web/data/role_blurbs.json`; the skills by area; level and employer-type
-  chips, with industry, employer and location behind "Filters", every count reflecting the other filters; the rail
-  on the right with the legend, the person's fit or the resume drop zone, and what to do with the role; a skill or
-  posting card draws over the rail; under 1180 px the rail is an edge tab and an overlay), `#/you` the three questions (what you study, where you are in your search, which fields) and the optional
-  resume (answers and resume stay in the browser's local storage; `Atlas.roughFit` ranks fields and roles from the
-  index alone), `#/role/<role>/fit` the fit screen (the matcher built as the bands were calibrated, `Atlas.matcher`,
-  read once per view by `computeFit` for the rail and this screen; the band from `bands.json` or `bands_mba.json` on
-  a four-step scale, never a percentage; plain words for a group with no bands; the two columns of what the resume
-  shows and what needs more evidence), `#/role/<role>/fit` also takes a pasted posting ("Have a posting? Paste it.": `Atlas.readPosting`, the pipeline's tagging in the browser, kept in `localStorage` under `posting`; the skills it names come first in the two columns, marked, with the resume's status for each; the band stays the role's; the rail says how many of the skills the posting asks for are on the resume; `evals/posting.mjs` holds it to the pipeline's tags), `#/role/<role>/course` (drop or paste
-  a syllabus; `Atlas.readCourse` names the skills it mentions; the grid shows what the course teaches and what most
-  postings ask for that it does not name), `#/field/<group>/event?networking|roundtable|hackathon` (who is in the
-  room and what to ask, what to say about yourself, employers hiring now from the field's postings
-  (`Atlas.fieldJobs`); role by role what to bring up with the resume line that shows it; what to build from the
-  skills most roles ask for that the resume does not show), `#/about`. `skillmap.js` draws Explore as a skill map (the fields on a ring, every skill near the fields that ask for it, lines where postings ask for two together; the 35 most-asked skills solid and named, the rest faint and named by a lens around the pointer; with a resume, green for the skills the person's roles ask for that the resume shows and blue for the gaps; a skill opens a short card of the roles and fields that ask for it), with a switch back to plain cards, and `SkillMap.chart` draws one field's skills on lanes for the field page. The MBA set's "Product" group is not shown: the Product field
-  opens the product role set, whose six families have the richer depth content. The skill grid has rows by how many
-  postings ask for a skill (over half, a quarter to a half, one in ten to one in four) and two columns (asked at
-  every level, or at least 1.5 times as often in leadership postings as in entry ones, measured over the whole
-  role); skill areas are text labels; ◆ marks a role's defining skills. Closed postings count in every share and are
-  never listed. Desktop only. `web/data/bands.json` and `web/data/bands_mba.json` (written by `evals/calibrate.mjs`)
-  hold the bands of fit and the scoring they were calibrated with. `atlas.js` also loads in node (`require("web/atlas.js")({ load, Matcher })`) so the evals can run the same code. `Atlas.us(text)` is the display-time American spelling map (word list in `web/data/spelling_us.json`), applied at load to every skill name, definition, ladder, build step, sub-skill and field line of both indexes and never to a quoted posting sentence or a regular-expression pattern; an exception is a line in the list.
-- `games/` — design packages for the games on the first-visit screen, one folder per game (how it works, a build prompt, high-fidelity mocks and a cover image); `games/README.md` is the index. Five games since v12: Know the role (pick a role's real asks, call skills over or under half; it merged Higher or lower, What does it ask for and Build the hire, whose packages stay as history), Guess the role, Spot the real ask, Climb the ladder, Where's the demand, plus Skill path. The first screen shows the game cards as one carousel row in the order of the facts they teach (what a role asks for, how postings read, what senior means, where the jobs are, how skills link), each card naming its fact, one marked "Start here", each opening on the player's default role; the list, the groups and the card copy are `web/data/games.json`. A role screen's "Practise" and the fit page's "Practise your gaps" open a round on that role. The built games (`web/games/`) share one shell, `web/gameshell.js`: one header, one key convention, one end-screen template and one `localStorage` record (PLAN.md, "The games, second pass (v12)").
-- `web/tokens/` — the GradBuddy design tokens (CSS custom properties, oklch, dark and light), copied verbatim from the design-system snapshot of 2026-10-09; `web/style.css` is written on them and look changes go through tokens only. The theme follows the device unless overridden from the top bar.
-- `web/capture.js`, `pipeline/sql/`, `pipeline/funnel.py` — capture (PLAN.md, "The demand-gen pass", step 1). `capture.js` is a classic script loaded before `app.js`: `Capture.event(name, ctx)` posts one funnel event (a name from a closed list, a random per-browser-session id from `sessionStorage`, the stage, the program group, a role or field id) and `Capture.waitlist(email, source, ctx)` one cohort application row (the email, where the click was: `show` · `build` · `ways` · `fit` · `start` · `classes`, the role on screen, the stage, the program group, the fields picked and, when typed, `note`, the one free-text field: "the role you want, in your words", cut at 200 characters) to the `gradbuddy-catalog` Supabase project with the publishable key; every error is swallowed, and `CONFIG.CAPTURE_ENABLED: false` makes both no-ops. Nothing a person types or drops leaves the browser: no resume, syllabus, pasted posting, skill id or file name, ever. `pipeline/sql/2026-10-25_capture.sql` creates the two tables (row-level security, anonymous insert only, a unique index on `lower(email), source` so a second click is not a second row) and `2026-10-26_cohort.sql` adds the `note` column and the `classes` source; the owner applies migrations by hand, never a thread. The box itself is one component in `app.js` (`applyBox`; its copy is the pure table `Apply`, checked by `evals/stage.mjs`), drawn on the start screen, in the rail, at the fit screen's foot and at the picker's foot. `pipeline.funnel` prints the funnel for a date range (sessions, the share that reached each event, by stage and by program group, applications by source; the sentences only under `--notes`); it reads `CAPTURE_DB_URL` from `.env` (the catalog project's session-pooler string), else `SUPABASE_DB_URL`.
-- `web/evidence_text.js` — every sentence a screen shows about a skill, built from the data (PLAN.md v14, decision 2): the example line (the role's field entry, else the product skill's `signals`, else a template from `how_shown` with no number invented), what the skill means in the field, the gap sentence by kind, the measures to add, and one sentence for a skill with no field entry. Pure logic, loaded in the browser and required by node; `evals/adaptive.mjs` checks it over every role.
-- `web/match.js` — the resume matcher (pure logic, no DOM): per-line evidence with strength, tiered requirements, persona and level read, transfer vocabulary, and skills presumed from a role the person held at or above the target level (part credit, shown apart from evidence). A behaviour (kind) is a row credited through its carriers (`pickCarriers`: the skills of a carrier kind its evidence entry and the role's field entry name, re-ranked on the role's postings), status `through`; naming it earns nothing. `createMatcher({ behaviours })` is `"show"` (weight 0) or `"score"`, as the bands files record under `scoring`. Used by `app.js` and by the evals. It reads the role family of each job title from a list passed in as `roles` (for the MBA role set: `web/data/roles_mba.json`, written by the graph build); the product families are built in.
-- `web/catalog.js`, `web/classes.js`, `web/config.js`, `web/data/sp27_campus.json` — the Spring 2027 class picker (`#/classes`), the professor card (`#/professor/<slug>`) and sign-in (`#/signin`), read from the `gradbuddy-catalog` Supabase project with the publishable key in `config.js` (row-level security: signed-in accounts of a campus's domains read the catalog tables and nothing else). `catalog.js` is the client, the reads and the pure functions (cross-list collapsing, grading chip, eligibility filter, relevance band, a minimal markdown reader); it loads in node (`require("web/catalog.js")({})`) for `tests/web/classes.test.mjs`. `classes.js` draws the screens; app.js only dispatches to it. Every campus-specific string (eligibility words, programs and what they may enroll in, the relevance thresholds, the pre-enrollment dates, the sign-in domains, the start card) is data in `sp27_campus.json`, one entry per campus under `campuses` (Cornell Tech, IE New York): **a new campus is a new entry, never a code change.** The IE New York entry (`ienyc`) carries the five programs of IENYC's College Catalog 2026-2027 and the Dec 17 selection deadline (v18, step 3); its courses are built in `../GradBuddy Project/discovery&research/course_catalog/SP27_ienyc/` and loaded by the owner, and `catalog` turns on once the reader filters on `campus`. The person's campus is inferred from the program they picked when it belongs to one campus (each program row carries its v15 group), else asked once on the classes screen and kept as `classes.campus`; a campus with `catalog: false` shows its roster-not-loaded card, and one with an empty `signin_domains` shows "Sign-in is not open yet" instead of the form. `CONFIG.AUTH_ENABLED` is the launch switch: it shows the top-bar "Sign in" and makes `#/classes` demand a session; `#/signin` always works. The student's program, chosen role and own ratings stay in localStorage (`classes.program`, `classes.role`, `classes.own`); the prior-term syllabus digest is matcher input and is never shown. With a resume on file, the picker reads the person's gaps for the chosen role (`#/classes?role=<id>` carries it from the rail): each card says which gaps the course covers, read from the course text by kind (a named behaviour or practice is not a covered gap), "Covers a gap" filters and "Gaps covered" sorts; the role rail lists the three courses covering the most core gaps and each gap row the classes that cover it; `Catalog.gapsCovered`, `sortCards`, `topCovering` are the pure parts (PLAN.md v16, step 3). Since v18 step 2 the picker also filters by instructor (`Catalog.instructorList`, a select alphabetical by surname, with "About <name> →" to the professor card), its search reads the description and the roster outcomes too (`Catalog.matchField`; a match the card does not show is labelled "in outcomes" or "in description"; never the syllabus digest or the research note), and the professor card lists which of the person's gaps that instructor's classes cover (`Catalog.instructorCards`, `instructorGaps` over the picker's per-card reads).
-- `evals/` — evals and baselines: sample resumes with expectations and `node evals/run.mjs` for the matcher; `node evals/rough_fit.mjs` for the interface's rough read of a resume against the full matcher on every MBA role (report in `rough_fit.md`); `extraction_baseline.md` for the product taxonomy (regex vs model judgment on 200 postings); `extraction_baseline_mba.md` for the MBA role set (what each role's postings ask for, per skill and per role); `run_pipeline.py` for the MBA data layer (labelled titles, levels, entry marks and countries, golden postings, integrity of the graph files; baseline in `pipeline_baseline_mba.md`); `run_depth.py` for the published skill depth (shape, style, specificity, evidence, ladder order, sub-skill shares, build steps; baseline in `depth_baseline_mba.md`); `NOTES.md` for the design history and findings.
-- `pipeline/experiments/` — taxonomy tooling. For drafting skills from postings: `role_corpus.py` (cleaned postings of a role set), `role_terms.py` (phrases that set a role apart), `skill_probe.py` (try draft skills on postings and read what matched). For checking them: `role_coverage.py` (writes `evals/extraction_baseline_<roles>.md`) and `skill_audit.py` (model judgment on sampled tagged and untagged postings per skill). The product model-judgment audit is `decisions_audit.py`, `decisions_report.py`, `decisions_compare.py`. Needs `OPENAI_API_KEY` in `.env` for a live run; `--reuse` recomputes the regex side against saved answers without API calls. Output lands in `data/experiments/` (gitignored).
+| Folder | What is in it |
+|---|---|
+| `pipeline/` | The stages, the role sets (`roles.py`, `roles_mba.py`, `roles_tech.py`), the taxonomy (`taxonomy.json`, `evidence.json`, `fields.json`, `tax.py`), the depth (`depth/`, `depth_gen.py`, `build_steps.py`, `depth_publish.py`), the standards index (`standards.json`, `standards.py`), the stores (`backlog.py`, `store.py`), the adapters (`adapters/`), the catalog export, the funnel, the apprentice generator (`apprentice/`), the migrations (`sql/`), taxonomy tooling (`experiments/`). |
+| `web/` | The site. `index.html` is the shell; `app.js` the screens; one module per concern (table above); `data/` the published graphs, bands, catalog and jobs files; `api/` the four functions; `tokens/` the design tokens; `ui.js` the shared components, one rule set each in `style.css` (no component library: `docs/MODULES.md`). |
+| `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`), `raw/` (the Fortune list, funds, portfolios, employer lists; the postings backlog is not in git), `processed/` (the tagged postings). |
+| `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
+| `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
+| `games/` | The rules of each game, one README per game (`games/README.md`). |
+| `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
+| `.github/workflows/` | CI, the three refresh jobs and the monthly check of the standards index. |
+| `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
+
+## Writing and scratch
+
+What lasts goes in the documents named at the top. Interim work (plans under review, mockups, audits, scratch
+scripts) lives in `data/experiments/scratch/<topic>/` or the session scratchpad and is swept with
+`./sweep_scratch.sh --go` when the thread ends. The rule is in `CLAUDE.md`.

@@ -15,14 +15,14 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const SLUG = "know-the-role", TITLE = "Know the role";
-  // the pools, as What does it ask for drew them (games/what-it-asks/pools.js): a real ask is named by at least 40% of
+  // the pools (games/know-the-role/README.md, "Data"): a real ask is named by at least 40% of
   // the role's postings; a decoy is a skill at most 10% (15% when the pool is thin) name that some other role prizes
   // (at least 40% of its postings, twice the average role)
   const RULE = { ask: 0.40, filler: 0.10, fillerWide: 0.15, minFiller: 14, elsewhere: 0.40, lift: 2, minAsks: 3 };
   const BOARD = 12, PICK = 5, CALLS = 8, HALF = 0.5, CALL_MIN = 0.10, ROUNDS = 3;
   // the ramp inside a game (G5): the first board's decoys are from another world and the first calls are far from
   // half; later rounds use decoys from nearer roles and calls nearer half
-  const STAGES = [{ diff: 0, gap: 0.20, say: "" }, { diff: 1, gap: 0.12, say: "Closer calls from here." }, { diff: 2, gap: 0.08, say: "Decoys from nearby roles from here." }];
+  const STAGES = [{ diff: 0, gap: 0.20, say: "" }, { diff: 1, gap: 0.12, say: "Closer calls from here." }, { diff: 2, gap: 0.08, say: "From here, the other skills come from nearby roles." }];
   const SPEED = { board: 45, call: 6 };   // seconds, the Speed round only
 
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -42,15 +42,21 @@
     const M = ix.M, G = P ? P.G : null;
     const skip = s => s.cluster === "credentials" || String(s.id).startsWith("yoe_");
     const mbaElsewhere = (sid, self) => Object.entries((ix.skillById[sid] || {}).by_family || {}).filter(([f]) => f !== self && ix.roles[f] && ix.roles[f].set === "mba" && !ix.roles[f].small);
+    // the tech set (CONFIG.TECH_ENABLED): its skills are in its own index, its role ids are tech.<family>
+    const techElsewhere = (sid, self) => Object.entries(((ix.techSkillById || {})[sid] || {}).by_family || {}).map(([f, v]) => ["tech." + f, v]).filter(([f]) => f !== self && ix.roles[f] && !ix.roles[f].small);
     const out = {};
     for (const r of Object.values(ix.roles)) {
       if (r.set === "product" && !G) continue;
-      const skills = (r.set === "mba" ? M.skills : G.skills).filter(s => !skip(s));
+      if (r.set === "tech" && !ix.T) continue;
+      const skills = (r.set === "mba" ? M.skills : r.set === "tech" ? ix.T.skills : G.skills).filter(s => !skip(s));
       const share = s => (s.by_family || {})[r.family] || 0;
-      const elsewhere = s => r.set === "mba" ? mbaElsewhere(s.id, r.id) : [...Object.entries(s.by_family || {}).filter(([f]) => f !== r.family).map(([f, v]) => ["product." + f, v]).filter(([f]) => ix.roles[f]), ...mbaElsewhere(s.id, r.id)];
+      // a decoy's other role: the role set's own roles, then the MBA roles (a tech skill shared with the MBA set is
+      // prized by business roles too: financial modeling for a software engineer)
+      const elsewhere = s => r.set === "mba" ? mbaElsewhere(s.id, r.id) : r.set === "tech" ? [...techElsewhere(s.id, r.id), ...mbaElsewhere(s.id, r.id)] : [...Object.entries(s.by_family || {}).filter(([f]) => f !== r.family).map(([f, v]) => ["product." + f, v]).filter(([f]) => ix.roles[f]), ...mbaElsewhere(s.id, r.id)];
+      const baseline = r.set === "tech" ? (ix.baselineTech || {}) : ix.baseline;
       const asks = skills.filter(s => share(s) >= RULE.ask).map(s => ({ id: s.id, name: s.name, share: share(s), generic: !!(generic && generic.has(s.id)) })).sort((a, b) => b.share - a.share);
       const decoysAt = max => skills.filter(s => share(s) <= max).map(s => {
-        const [top] = elsewhere(s).sort((a, b) => b[1] - a[1]); const base = ix.baseline[s.id] || 0;
+        const [top] = elsewhere(s).sort((a, b) => b[1] - a[1]); const base = baseline[s.id] || 0;
         if (!top || top[1] < RULE.elsewhere || (base && top[1] / base < RULE.lift)) return null;
         const sameField = ix.roles[top[0]].group === r.group, lift = base ? top[1] / base : null;
         return { id: s.id, name: s.name, share: share(s), where: top[0], whereLabel: ix.roles[top[0]].label, whereShare: top[1], lift, sameField, diff: sameField ? 2 : lift != null && lift < 5 ? 1 : 0 };
@@ -131,14 +137,28 @@
     const w = sc.wrong.slice().sort((a, b) => b.whereShare - a.whereShare)[0], m = sc.missed.slice().sort((a, b) => b.share - a.share)[0];
     if (w) return `${w.name}: ${pct(w.share)} of ${pool.label} postings ask for it; ${pct(w.whereShare)} of ${w.whereLabel} postings do.`;
     if (m) return `${m.name}: ${pct(m.share)} of ${pool.label} postings ask for it, and you left it.`;
-    return `All ${sc.reals} real asks, no decoys. ${pool.asks[0] ? `${pool.asks[0].name} leads: ${pct(pool.asks[0].share)} of ${pool.label} postings ask for it.` : ""}`;
+    return `${REVEAL.clean(sc.reals)} ${pool.asks[0] ? `${pool.asks[0].name} leads: ${pct(pool.asks[0].share)} of ${pool.label} postings ask for it.` : ""}`;
   }
-  const logic = { RULE, BOARD, PICK, CALLS, HALF, CALL_MIN, ROUNDS, STAGES, pools, playable, dealBoard, scoreBoard, dealCalls, scoreCalls, dealHop, boardTakeaway, mulberry32, shuffle };
+  // the help line and the first coach line (2026-11-06, the usability pass: short sentences, active voice, no inside
+  // words such as "decoys"); tests/web/know-the-role.test.mjs runs the copy rule over them
+  const HELP = {
+    rules: () => `Which skills do the role's postings ask for? Round one shows twelve skills. Pick the ${PICK} that most of the role's postings ask for. The other skills come from other roles. Then make ${CALLS} calls against the role's top ask. Do more or fewer than half of its postings ask for each skill? A real ask shows up in at least 40% of the role's postings. There are three rounds. As you go, the calls get closer and the wrong answers come from nearer roles.`,
+    coach: (n, label) => `Pick the ${n} skills that most ${label} postings ask for. The other skills come from other roles. Then hand in.`,
+  };
+  // the board's reveal (2026-11-08): the same words as the help line, "from other roles", never the inside word
+  // "decoy"; tests/web/know-the-role.test.mjs runs the copy rule over them
+  const REVEAL = {
+    clean: reals => `All ${reals} real asks, no picks from other roles.`,
+    other: (label, share) => `from another role: ${label} ${pct(share)}`,
+    picked: n => `${words(n)} ${n === 1 ? "pick from another role" : "picks from other roles"}`,
+    key: label => `The twelve on ${label}'s own ranked list: % of its postings that ask. ✓ marks your right picks and amber the real asks you left. A line runs through each pick from another role.`,
+  };
+  const logic = { RULE, HELP, REVEAL, BOARD, PICK, CALLS, HALF, CALL_MIN, ROUNDS, STAGES, pools, playable, dealBoard, scoreBoard, dealCalls, scoreCalls, dealHop, boardTakeaway, mulberry32, shuffle };
 
   // ---------- the screens ----------
   async function mount(el, ctx) {
     const { Atlas } = ctx, GS = window.GameShell;
-    const INFO = GS.info({ rules: `Which skills do the role's postings ask for? A board of twelve skills: pick the ${PICK} that most of the role's postings ask for; the others are decoys other roles prize. Then ${CALLS} calls against the role's top ask: do more or fewer than half of its postings ask for the skill? A real ask is named by at least 40% of the role's postings. Three rounds; the calls get closer and the decoys nearer as you go.`, keys: "Keys: click a tile to pick it (arrows move, Space picks); 1 says more than half, 2 says fewer; Enter hands in or goes on; Esc quits.", source: "Every share is the fraction of the role's postings that name a skill, read every week." });
+    const INFO = GS.info({ rules: HELP.rules(), keys: "Keys: click a tile to pick it (arrows move, Space picks); 1 says more than half, 2 says fewer; Enter hands in or goes on; Esc quits.", source: "Every share is the fraction of the role's postings that name a skill, read every week." });
     const F = GS.frame(el, { game: TITLE, cls: "ktr", info: INFO });
     const $ = s => el.querySelector(s);
     let alive = true, timer = null;
@@ -161,7 +181,7 @@
     const first = (params.get("skills") || "").split(",").filter(Boolean);
     const saved = () => Object.assign({ best: {}, clean: false, speed: false }, GS.record.game(SLUG));
     const S = { phase: "start", role: null, pool: null, rnd: mulberry32(Math.floor(Math.random() * 2 ** 31)), round: 0, rounds: [], picked: new Set(), board: null, calls: null, answers: [], timed: false, marks: [] };
-    S.role = await GS.defaultRole(Atlas, ok); if (!alive) return;
+    S.role = await GS.defaultRole(Atlas, ok, { tech: true }); if (!alive) return;   // deals the tech set too (its eval covers it)
     if (!S.role) { F.body.innerHTML = `<p class="lead">No role can be played yet.</p>`; return; }
     S.pool = ALL[S.role];
     renderStart();
@@ -179,7 +199,7 @@
     }
     function renderPick() {
       S.phase = "pick"; stopTimer();
-      GS.picker(F, { Atlas, roles: ok, field: S.pool.group, secondary: id => { const k = GS.record.knowledge(id, GS.record.asksOf(ix, P, id)); return k.any ? `${k.known.length} of ${k.total} asks known` : "Not played yet"; }, back: true, onBack: renderStart, onRole: id => { S.role = id; S.pool = ALL[id]; begin(); } });
+      GS.picker(F, { Atlas, roles: ok, tech: true, field: S.pool.group, secondary: id => { const k = GS.record.knowledge(id, GS.record.asksOf(ix, P, id)); return k.any ? `${k.known.length} of ${k.total} asks known` : "Not played yet"; }, back: true, onBack: renderStart, onRole: id => { S.role = id; S.pool = ALL[id]; begin(); } });
     }
 
     // ----- a game: three rounds -----
@@ -204,7 +224,7 @@
       S.board.tiles.forEach(t => { if (t.real) S.seen.add(t.id); });
       S.picked = new Set(); S.focus = 0;
       drawBoard();
-      if (S.round === 0) GS.coachOnce(SLUG, $(".ktr-board"), `Pick the ${S.board.reals} skills that most ${S.pool.label} postings ask for; the others are decoys other roles prize. Then hand in.`, "beforebegin");
+      if (S.round === 0) GS.coachOnce(SLUG, $(".ktr-board"), HELP.coach(S.board.reals, S.pool.label), "beforebegin");
       if (S.timed) startClock(SPEED.board, handIn);
     }
     function drawBoard() {
@@ -235,12 +255,12 @@
       F.set({ marks: S.marks });
       // the reveal: the twelve on the role's ranked list, your picks marked, one line per miss
       const rows = S.board.tiles.slice().sort((a, b) => b.share - a.share).map(t => { const i = S.board.tiles.indexOf(t), p = S.picked.has(i);
-        return { name: t.name, share: t.share, cls: t.real ? (p ? "you" : "miss") : (p ? "wrong" : "dim"), note: t.real ? (p ? "" : "missed, a real ask") : (p ? `you picked it · ${pct(t.whereShare)} of ${t.whereLabel} postings ask for it` : `a decoy: ${t.whereLabel} ${pct(t.whereShare)}`) }; });
+        return { name: t.name, share: t.share, cls: t.real ? (p ? "you" : "miss") : (p ? "wrong" : "dim"), note: t.real ? (p ? "" : "missed, a real ask") : (p ? `you picked it · ${pct(t.whereShare)} of ${t.whereLabel} postings ask for it` : REVEAL.other(t.whereLabel, t.whereShare)) }; });
       F.body.innerHTML = GS.results({
         eyebrow: `Board ${S.round === 0 ? 1 : 2} · ${esc(S.pool.label)}`,
-        measure: `${sc.got} of ${sc.reals} real asks${sc.wrong.length ? ` · ${words(sc.wrong.length)} ${sc.wrong.length === 1 ? "decoy" : "decoys"} picked` : ""}`,
+        measure: `${sc.got} of ${sc.reals} real asks${sc.wrong.length ? ` · ${REVEAL.picked(sc.wrong.length)}` : ""}`,
         takeaway: esc(boardTakeaway(sc, S.pool)),
-        visual: `${GS.ranked(rows, `{n} of ${esc(S.pool.label)} postings ask for it.`)}<p class="gm-key">The twelve on ${esc(S.pool.label)}'s own ranked list: % of its postings that ask. ✓ your right picks; amber a real ask you left; struck a decoy you picked.</p>`,
+        visual: `${GS.ranked(rows, `{n} of ${esc(S.pool.label)} postings ask for it.`)}<p class="gm-key">${esc(REVEAL.key(S.pool.label))}</p>`,
         link: { href: `#/role/${encodeURIComponent(S.pool.id)}`, label: `Open ${S.pool.label}` },
         foot: GS.foot({ primary: { id: "ktr-next", label: S.round + 1 < ROUNDS ? "Next round" : "See your result", key: "Enter" }, quiet: S.round === 0 ? { id: "ktr-hop", label: "Try the same skill across fields" } : null }),
       });
@@ -341,8 +361,8 @@
       const sv = saved(), prev = sv.best[pool.id], total = S.rounds.reduce((a, r) => a + (r.kind === "board" ? r.sc.got : r.sc.right), 0), of = S.rounds.reduce((a, r) => a + (r.kind === "board" ? r.sc.reals : r.sc.n), 0);
       const cleanNow = !S.timed && total * 2 >= of && !sv.clean, best = { ...sv.best, [pool.id]: prev && prev.total >= total ? prev : { total, of } };
       GS.record.saveGame(SLUG, { played: true, best, clean: sv.clean || cleanNow });
-      const missing = after.missing.slice(0, 3).map(id => ((pool.set === "product" && P ? P.skillById[id] : ix.skillById[id]) || ix.skillById[id] || { name: id }).name);
-      const byId = pool.set === "product" && P ? P.skillById : ix.skillById;
+      const byId = pool.set === "product" && P ? P.skillById : pool.set === "tech" ? ix.techSkillById : ix.skillById;
+      const missing = after.missing.slice(0, 3).map(id => (byId[id] || ix.skillById[id] || { name: id }).name);
       const rows = asks.map(id => { const s = byId[id] || ix.skillById[id] || { name: id }, share = (s.by_family || {})[ix.roles[pool.id].family] || 0, k = after.known.includes(id); return { name: s.name, share, cls: k ? "you" : after.met.includes(id) ? "miss" : "", note: k ? "" : after.met.includes(id) ? "met, not yet right" : "not met yet" }; });
       F.set({ round: ROUNDS, rounds: ROUNDS, marks: S.marks });
       F.body.innerHTML = GS.results({

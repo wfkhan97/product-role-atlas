@@ -1,0 +1,20 @@
+{
+  "functions": {
+    "api/infer.js": {
+      "includeFiles": "data/{taxonomy.json,taxonomy_mba.json,graph_mba.json,taxonomy_tech.json,graph_tech.json}",
+      "maxDuration": 30
+    },
+    "api/tree.js": {
+      "includeFiles": "{config.js,data/{taxonomy_mba.json,roles_mba.json,bands_mba.json,graph_mba.json,subskills_mba.json,role_blurbs.json,spelling_us.json},data/graph_mba/*.json}",
+      "maxDuration": 30
+    },
+    "api/open.js": {
+      "includeFiles": "{config.js,data/{build_kit,standards,role_blurbs,spelling_us}.json,data/{taxonomy,graph,subskills,bands,roles}*.json,data/graph_{mba,tech}/*.json}",
+      "maxDuration": 90
+    },
+    "api/quests.js": {
+      "includeFiles": "{config.js,data/build_kit.json,data/standards.json}",
+      "maxDuration": 90
+    }
+  }
+}

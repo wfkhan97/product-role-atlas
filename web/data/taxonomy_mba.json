@@ -75,6 +75,10 @@
   "risk": {
    "label": "Risk, compliance & governance",
    "color": "#B56B6B"
+  },
+  "sustainability_policy": {
+   "label": "Sustainability & public affairs",
+   "color": "#3FA37A"
   }
  },
  "skills": [
@@ -330,10 +334,11 @@
    "kind": "method",
    "patterns": [
     "positioning",
-    "messaging",
-    "value proposition",
-    "narrative",
-    "storytelling"
+    "messaging (framework|strategy|architecture|hierarch\\w*|pillars|guide|and positioning|& positioning|development|platform for the brand)|(product|brand|marketing|key|core|value|customer|go-to-market|GTM|solution|campaign) messaging",
+    "(define|defining|develop|developing|craft|crafting|create|creating|own|owning|write|writing|refine|refining|test|testing)\\w* (the |product |key |core |our |clear )?messaging|messaging (for|that|to) ",
+    "value prop(osition)?s?\\b",
+    "narrative (development|design|strategy|arc)|(product|brand|company|market|customer|compelling|corporate|strategic) narratives?|(craft|crafting|build|building|develop|developing|shape|shaping|own|owning|write|writing)\\w* (the |a |compelling |clear )?narratives?",
+    "(brand|product|marketing|customer|visual) storytelling|storytelling (for|around|about) (the )?(brand|product|company)"
    ]
   },
   {
@@ -632,11 +637,14 @@
    "patterns": [
     "financial model",
     "financial analysis",
-    "budget",
+    "financial (projections|forecasts?|forecasting|planning (and|&) analysis)",
     "cost (analysis|model|optimization)",
-    "spreadsheet",
-    "\\bexcel\\b",
-    "forecasting revenue"
+    "budget(ing)? (analysis|models?|modell?ing|variance|vs\\.? actuals?)|variance analysis",
+    "forecasting revenue|revenue (models?|forecasts?|forecasting)",
+    "unit economics",
+    "cash flow (models?|modell?ing|analysis|projections|forecasts?)",
+    "pro[- ]?forma",
+    "\\bDCF\\b|discounted cash flow"
    ]
   },
   {
@@ -687,13 +695,13 @@
    "cluster": "technical",
    "kind": "technical",
    "patterns": [
-    "(systems?|solutions?|enterprise|technical|data|software|cloud|application|platform|IT|security|integration|reference) architecture",
+    "(systems?|solutions?|enterprise|technical|data|software|cloud|application|platform|IT|security|integration|reference) architecture (design|decisions|reviews?|standards|roadmap|principles|patterns|diagrams|and|experience|knowledge|expertise)|(design|designing|define|defining|own|owning|lead|leading|review|reviewing|develop|developing)\\w* (the )?(\\w+ ){0,2}(systems?|solutions?|enterprise|technical|data|software|cloud|application|platform|integration|reference) architecture",
     "architecture (reviews?|decisions|standards|roadmap|principles|patterns|diagrams)",
     "system design",
     "distributed systems",
     "scalab(le|ility) (systems|architecture|platforms?|infrastructure|services)",
     "microservices",
-    "(technology|IT|cloud|data|technical|network|digital|computing) infrastructure",
+    "(cloud|technical|data|compute|computing|network) infrastructure (design|architecture|engineering|and architecture)",
     "\\bbackend\\b",
     "\\bback-end\\b",
     "front-?end (development|engineering|architecture)",
@@ -737,15 +745,16 @@
    "patterns": [
     "machine learning",
     "\\bML\\b",
-    "\\bAI\\b",
-    "artificial intelligence",
+    "artificial intelligence (and|&|/) machine learning|artificial intelligence (models?|products?|solutions?|systems?|tools?|strategy|technologies|capabilities|applications)",
+    "\\bAI\\b[- ]?(/ ?ML|and ML|& ML|models?|products?|features?|solutions?|systems?|tools?|agents?|applications?|capabilities|platforms?|strategy|initiatives|use[- ]cases?|adoption|workflows?|technolog(y|ies)|powered|driven|native|enabled|first|literacy|governance|research|engineering|experiences?|assistants?|automation|roadmap|transformation|projects?|implementation|integration|deployment|fluency|-based)",
+    "(use|uses|build|building|built|develop|developing|deploy|deploying|implement|implementing|leverag(e|ing)|apply|applying|integrat(e|ing)|ship|shipping|launch|launching|scal(e|ing)|using|use of|harness|harnessing|adopt|adopting|experience (with|in)|knowledge of|familiar(ity)? with|understanding of|expertise in|passion for)( \\w+){0,3} (\\bAI\\b|artificial intelligence)",
     "deep learning",
-    "neural",
+    "neural (networks?|nets?)",
     "\\bmodels?\\b.{0,20}(train|inference)",
     "recommendation (system|engine)",
     "computer vision",
     "\\bNLP\\b",
-    "natural language"
+    "natural language processing"
    ]
   },
   {
@@ -857,11 +866,11 @@
     "firmware",
     "embedded (systems|software|firmware|devices|linux|products)",
     "silicon (design|teams?|products|vendors|roadmap)",
-    "\\bchips?\\b",
+    "chip (design|architecture|development|teams?|products?|roadmap)|(AI|custom|silicon) chips",
     "\\bGPUs?\\b",
     "\\bSoC\\b",
     "semiconductor",
-    "sensors?\\b",
+    "sensor (fusion|data|hardware|design|systems|integration|technolog\\w+)|sensors (and|&) (actuators|devices)",
     "(connected|wearable|edge|IoT|smart|medical) devices?",
     "device (management|platform|firmware|software|ecosystem)",
     "\\bIoT\\b",
@@ -1253,7 +1262,7 @@
     "hiring (and|&) (developing|managing|growing)",
     "recruit(ing)? (and|&|,) (develop|manag|retain|coach|hir)",
     "recruit(ing)? (top |world[- ]class )?(talent|PMs|product managers)",
-    "(mentor|coach)(ing|es)? (junior|other|the|a |PMs|product managers|team|and)",
+    "(mentor|coach)(ing|es)? (the |a |PMs|product managers|team|and )",
     "build(ing)? (and lead(ing)? )?(a |high[- ]performing |world[- ]class |strong )?team",
     "grow(ing)? (the|a|your) team",
     "develop(ing)? talent",
@@ -1264,7 +1273,8 @@
     "manager of (product )?managers",
     "player[- ]coach",
     "team lead(er)?\\b",
-    "lead(ing)? (and|&) (manag|develop|grow|coach)"
+    "lead(ing)? (and|&) (manag|develop|grow|coach)",
+    "staff development"
    ]
   },
   {
@@ -1297,21 +1307,15 @@
    "cluster": "leadership",
    "kind": "behaviour",
    "patterns": [
-    "fast[- ]paced",
-    "fast[- ]moving",
-    "rapidly (changing|evolving|growing)",
-    "dynamic environment",
-    "start-?up (environment|experience|mentality|mindset|pace)",
+    "(thrive|thrives|thriving|succeed|succeeds|excel|excels|comfort|work well|flourish|perform well)\\w*( working| operating)? in (a |an )?(complex,? |dynamic,? )?(fast[- ]paced|fast[- ]moving|dynamic|rapidly (changing|evolving)|ambiguous|high[- ]growth|startup|changing|evolving|unstructured)",
+    "start-?up (mentality|mindset)",
     "thrive in",
     "comfortable (with|in) (ambiguity|change|uncertainty|a fast)",
     "adapt(able|ability|ive)\\b",
     "resilien",
     "wear(ing)? (many|multiple) hats",
-    "high[- ]growth",
-    "hyper-?growth",
-    "scale-?up",
     "navigate ambiguity",
-    "ambiguous"
+    "ambiguous ([\\w-]+ ){0,2}(problems|situations|environments?|spaces?|requirements|goals|challenges|areas|questions|topics|initiatives|projects)|(deal|dealing|operate|operating|work|working|lead|leading|navigate|navigating|thrive|thriving) (with|in|through) ambiguity"
    ]
   },
   {
@@ -1413,7 +1417,7 @@
     "dependenc(y|ies)",
     "blockers?\\b",
     "unblock",
-    "escalat",
+    "escalat\\w* (risks?|blockers|dependencies|issues (to|and risks))|risks?,? (issues )?(and|&) escalations|escalation (paths?|process(es)?) for (risks|programs?|projects?)",
     "contingency",
     "issue (tracking|resolution)",
     "manag(e|ing) risks?",
@@ -1426,7 +1430,12 @@
    "cluster": "delivery",
    "kind": "behaviour",
    "patterns": [
-    "execution",
+    "(strong|flawless|excellent|operational|disciplined|rigorous|crisp|strategic|hands-on|high[- ]quality|relentless|tactical|project|program|go-to-market|day-to-day) execution",
+    "(bias|focus) (for|toward|towards|on) (action and )?execution",
+    "execution (skills|excellence|focus|mindset|oriented|discipline|abilities|capabilities|track record)",
+    "(strategy|strategic planning|planning|vision|roadmap|ideation|design)( and|,| &) (tactical )?execution",
+    "(drive|drives|driving|ensure|ensures|ensuring|own|owns|owning|lead|leading|oversee|overseeing|manage|managing|responsib\\w+ for) (the )?([\\w\\u2011-]+ ){0,2}execution",
+    "(,|\\band|&) execution\\b",
     "execut(e|ing) (on|against)",
     "deliver(y|ing)? (results|outcomes|value|on time|high[- ]quality|against)",
     "drive(s)? (results|delivery|execution|outcomes)",
@@ -1450,7 +1459,7 @@
    "patterns": [
     "process (improvement|design|optimization|definition|documentation|standardi[sz]ation|excellence|re-?engineering)",
     "operating (model|cadence|rhythm|mechanisms)",
-    "\\bmechanisms\\b",
+    "(build|building|create|creating|develop|developing|establish|establishing|design|designing|define|defining|implement|implementing|improve|improving|standardi[sz]e|standardi[sz]ing)\\w* (scalable |new |the |repeatable |operational |durable |reporting |review )*(mechanisms|playbooks|rituals)|scalable mechanisms",
     "\\bSOPs?\\b",
     "standard operating",
     "continuous improvement",
@@ -1460,9 +1469,8 @@
     "streamlin",
     "operational (efficiency|rigor|excellence)",
     "scal(e|ing) (processes|operations|the team|our|the business)",
-    "playbooks?\\b",
-    "\\brituals\\b",
-    "automat(e|ing) (manual|repetitive|internal)"
+    "automat(e|ing) (manual|repetitive|internal)",
+    "continual improvement"
    ]
   },
   {
@@ -1803,18 +1811,13 @@
    "cluster": "credentials",
    "kind": "credential",
    "patterns": [
-    "consulting",
+    "consulting (firm|background|experience|industry|company|companies|firms|practice|career)|(management|strategy|top[- ]tier|big ?(4|four)|top) consult(ing|ancy)",
+    "(experience|background|career|years|tenure|alumni?|former)[^.;\\n]{0,120}\\b(consulting|investment bank\\w*|private equity|venture capital|MBB|mckinsey|bain|BCG)\\b",
     "\\bMBB\\b",
-    "mckinsey",
-    "\\bbain\\b",
-    "\\bBCG\\b",
-    "investment bank",
-    "private equity",
-    "venture capital",
+    "(investment bank\\w*|private equity|venture capital) (experience|background|firm experience|training)",
     "strategy (background|experience|role)",
-    "corporate strategy",
-    "\\bbizops\\b",
-    "business operations"
+    "corporate strategy (experience|background)",
+    "\\bbizops\\b (experience|background)|business operations (experience|background|role)"
    ]
   },
   {
@@ -1829,19 +1832,6 @@
     "top secret",
     "\\bTS/SCI\\b",
     "export control"
-   ]
-  },
-  {
-   "id": "domain_expertise",
-   "name": "Deep domain expertise required",
-   "cluster": "credentials",
-   "kind": "credential",
-   "patterns": [
-    "domain (expertise|knowledge|experience|expert)",
-    "subject[- ]matter expert",
-    "\\bSME\\b",
-    "industry (expertise|experience|knowledge|background)",
-    "deep (understanding|knowledge|expertise) of the"
    ]
   },
   {
@@ -3098,6 +3088,52 @@
    ]
   },
   {
+   "id": "crisis_issues_mgmt",
+   "name": "Crisis & issues management",
+   "cluster": "marketing",
+   "kind": "method",
+   "patterns": [
+    "crisis (communications?|management|response|comms|preparedness)",
+    "issues management|reputation management|reputation (and|&) crisis|rapid response"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "editorial_writing",
+   "name": "Speeches, op-eds & executive writing",
+   "cluster": "marketing",
+   "kind": "method",
+   "patterns": [
+    "speech(es|writing|writer)\\b",
+    "op[- ]eds?\\b|bylines?\\b|talking points|ghostwrit",
+    "(executive|thought leadership) (content|pieces|articles|messaging|platforms?)",
+    "press materials|editorial (calendar|content|strategy|standards)"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "research_design",
+   "name": "Market research design & methods",
+   "cluster": "marketing",
+   "kind": "method",
+   "patterns": [
+    "(market|consumer|marketing|shopper|customer) research (design|methodolog\\w+|methods|plans?|studies|programs?|techniques|projects|vendors|agencies)",
+    "research design|research methodologies",
+    "primary (and secondary )?(market |consumer )?research",
+    "qualitative research|quantitative (market|consumer|primary) research",
+    "conjoint|max[- ]?diff|discrete choice",
+    "segmentation (studies|research|study)|focus groups?|ethnograph",
+    "questionnaire design|survey design|usage (and|&) attitudes?|concept test(ing|s)"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
    "id": "pipeline_forecasting",
    "name": "Pipeline management & sales forecasting",
    "cluster": "sales",
@@ -3393,6 +3429,39 @@
    ]
   },
   {
+   "id": "technical_demos_poc",
+   "name": "Technical demos & proofs of concept",
+   "cluster": "sales",
+   "kind": "method",
+   "patterns": [
+    "(product|technical|solution|software|platform|custom|live|tailored|compelling) demo(s|nstrations?)?\\b",
+    "demo(nstrat\\w+)? (the |our )?(product|platform|solution|software)s?\\b",
+    "proofs?[- ]of[- ](concept|value)|\\bPOCs\\b|\\bPOC (projects?|environments?|demos?|engagements?)",
+    "technical (discovery|wins?|validation|evaluations?)",
+    "sales engineering|pre[- ]sales (engineering|support|activities|process)"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "implementation_delivery",
+   "name": "Implementation & go-live delivery",
+   "cluster": "sales",
+   "kind": "method",
+   "patterns": [
+    "go[- ]lives?\\b",
+    "(customer|client|software|system|product|platform|saas|technical|erp) implementations?",
+    "implementation (plans?|projects?|methodolog\\w+|lifecycle|process\\w*|timelines?|activities|phases?|milestones|scope)",
+    "kick[- ]?off (calls?|meetings?)|hypercare|cutover",
+    "(system|product|platform|software|solution) configuration|configur(e|ing) (the )?(platform|system|product|software|solution|workflows)",
+    "user acceptance testing|\\bUAT\\b|data migrations?"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
    "id": "demand_supply_planning",
    "name": "Demand & supply planning (S&OP)",
    "cluster": "operations",
@@ -3580,7 +3649,7 @@
    "cluster": "operations",
    "kind": "method",
    "patterns": [
-    "(?<!deal )(?<!talent )(?<!candidate )sourcing (strateg\\w+|process\\w*|events?|initiatives|projects|plans?\\b|methodolog\\w+|best practices|roadmap)",
+    "(?<!deal )(?<!talent )(?<!candidate )(?<!passive )(?<!recruiting )sourcing (strateg\\w+|process\\w*|events?|initiatives|projects|plans?\\b|methodolog\\w+|best practices|roadmap)(?![^.;\\n]{0,90}\\b(candidates?|talent|roles|recruit\\w*|hires?|hiring|requisitions|sourcers?)\\b)",
     "category (strateg\\w+|plans?\\b|planning|management (strateg\\w+|process|methodolog\\w+|principles|experience|best practices))|commodity (strateg\\w+|management|plans?\\b|teams?)",
     "strategic sourcing (process\\w*|initiatives|projects|strateg\\w+|activities|experience|methodolog\\w+|events?|principles|best practices|practices|plans?\\b|efforts|and|,|of|for|to\\b|expertise|skills|background)|(in|of|with|lead\\w*|drive|manage\\w*|execut\\w+|perform|conduct\\w*) strategic sourcing",
     "make[- ](vs\\.?|versus|or)[- ]buy|supplier (selection|consolidation|landscape)|supply base (strateg\\w+|optimi[sz]ation|consolidation|rationali[sz]ation)"
@@ -4066,7 +4135,8 @@
     "(unemployment|EEOC) (claims|charges|hearings)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4108,7 +4178,7 @@
   {
    "id": "rotational_program",
    "name": "Rotational programme assignments",
-   "cluster": "people",
+   "cluster": "credentials",
    "kind": "credential",
    "patterns": [
     "rotational (program|assignments?|experiences?|roles?|opportunit|positions?|development|leadership|associate|analyst|track)",
@@ -4180,7 +4250,8 @@
     "security questionnaires?|vendor questionnaires?|(customer|client) security (questionnaires|audits)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4251,7 +4322,8 @@
     "translate\\w* (complex )?(regulatory|legal) (requirements|obligations|guidance)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4279,7 +4351,8 @@
     "(policies|procedures|standards) (are|remain) (current|up[- ]to[- ]date|aligned)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4347,7 +4420,8 @@
     "control mapping|continuous controls? monitoring|trust center|evidence (collection|gathering|requests)|audit evidence|compliance (automation|as code)|security (attestations?|frameworks)|common controls? framework"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4360,7 +4434,8 @@
     "\\bmetadata\\b|business glossary|data dictionar(y|ies)|master data|\\bMDM\\b|\\bDAMA\\b|\\bDCAM\\b|\\bCDMP\\b|\\bBCBS ?239\\b|\\bcollibra\\b|\\balation\\b|microsoft purview|\\binformatica\\b"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4373,7 +4448,8 @@
     "EU AI Act|ISO ?42001|NIST AI|AI RMF|algorithmic (bias|fairness|accountability|impact)|model (fairness|bias|explainability)|AI (use[- ]case|model) (reviews?|inventory|intake|approvals?)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4386,7 +4462,8 @@
     "(security|cyber|information security|infosec|cybersecurity) (governance|GRC|compliance|risk (management|assessments?)|assurance|audits?)|\\bGRC\\b|governance,? risk,? (and|&) compliance|risk exceptions?|risk acceptances?"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4400,7 +4477,8 @@
     "corporate (secretary|secretarial|governance)|\\bentity management|subsidiary (governance|management)|meeting minutes|proxy statements?|governance (matters|documents|best practices)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4431,6 +4509,22 @@
    ]
   },
   {
+   "id": "fraud_prevention",
+   "name": "Fraud prevention & detection",
+   "cluster": "risk",
+   "kind": "method",
+   "patterns": [
+    "fraud (prevention|detection|strateg\\w+|risk|loss(es)?|trends|rules|models?|operations|investigations?|analytics|controls|schemes|typologies|management|monitoring|patterns|vectors|mitigation)(?! to cancer)",
+    "anti[- ]fraud",
+    "fraudulent (activity|activities|transactions|accounts|claims|behavio)",
+    "chargeback (disputes?|management|rates?|prevention|ratios?|operations)|disputes (and|&) chargebacks",
+    "account takeover|synthetic identit|first[- ]party fraud"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
    "id": "dashboards_dataviz",
    "name": "Dashboards & data visualisation",
    "cluster": "analytics",
@@ -4440,7 +4534,8 @@
     "data visuali[sz]ations?|visuali[sz]ations?\\b|visuali[sz]e data|visual analytics"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4670,7 +4765,8 @@
     "\\bGRC (platforms?|tools?|tooling|systems?|solutions?|software|technology|technologies|automation|applications?)"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4840,7 +4936,8 @@
     "qlik\\w*|microstrategy|cognos|\\bSSRS\\b|\\bSSIS\\b|\\bSSAS\\b|business ?objects|\\bOBIEE\\b|thoughtspot|\\bdomo\\b|sisense|spotfire|oracle analytics|sap analytics cloud|\\bSAP BW\\b"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -4949,7 +5046,8 @@
     "\\bJ\\.?D\\.?\\b(?! ?(edwards|power|sports|vance|\\.com))|juris doctor|law degree|degree in law|\\bLL\\.[MB]\\b|\\bLLB\\b|\\bLLM (degree|in)\\b|(licensed|practicing|admitted) (attorney|to practice)|bar (admission|membership|license)|member of the .{0,30}\\bbar\\b|state bar|law firm experience|experience at a (top |major |leading )?law firm|paralegal certificate"
    ],
    "only": [
-    "mba"
+    "mba",
+    "tech"
    ]
   },
   {
@@ -5039,6 +5137,90 @@
    "kind": "credential",
    "patterns": [
     "\\bAPICS\\b|\\bCPIM\\b|\\bCSCP\\b|\\bASCM\\b|\\bCLTD\\b|\\bCPSM\\b|\\bC\\.P\\.M\\.|\\bCIPS\\b|\\bMCIPS\\b|\\bISM\\b (certif\\w+|CPSM)|institute (for|of) supply management|\\bCPSD\\b|\\bCPCM\\b|\\bCFCM\\b|\\bNCMA\\b|certified (professional in supply|supply chain|purchasing)|(CPSM|CPIM|ISM|CIPS)\\W{1,3}CPM\\b|\\bCPM\\W{1,3}(CPSM|CPIM|ISM|CIPS)"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "ats_tools",
+   "name": "Applicant tracking & sourcing tools",
+   "cluster": "tools",
+   "kind": "tool",
+   "patterns": [
+    "(experience|proficien\\w*|familiar\\w*|knowledge|fluency|expertise|skilled|comfort\\w*) (with|in|of|using) [^.;\\n]{0,60}(applicant tracking|\\bATS\\b)",
+    "(maintain|manag|updat|track|enter|leverag|administer)\\w* [^.;\\n]{0,60}(applicant tracking|\\bATS\\b)",
+    "linkedin recruiter",
+    "(experience|proficien\\w*|familiar\\w*|knowledge|expertise|skilled|use of) (with|in|of|using)? ?[^.;\\n]{0,60}\\b(greenhouse|lever|ashby|icims|smartrecruiters|jobvite|avature|beamery|gem|seekout|hireez)\\b(?! gas)",
+    "\\biCIMS\\b|workday recruiting|successfactors recruiting"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "esg_reporting",
+   "name": "ESG & sustainability reporting",
+   "cluster": "sustainability_policy",
+   "kind": "method",
+   "patterns": [
+    "\\bESG (reporting|disclosures?|data|ratings?|metrics|reports?|frameworks?|scores?)\\b",
+    "sustainability (reports?|reporting|disclosures?|data|metrics|accounting)",
+    "\\bCSRD\\b|\\bESRS\\b|\\bSASB\\b|\\bTCFD\\b|\\bISSB\\b|\\bGRI (standards|framework|reporting)",
+    "\\bCDP (disclosure|questionnaire|reporting|response|scores?|climate)",
+    "non[- ]financial (reporting|disclosures?)|climate[- ]related (financial )?disclosures?"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "carbon_accounting",
+   "name": "Carbon & emissions accounting",
+   "cluster": "sustainability_policy",
+   "kind": "method",
+   "patterns": [
+    "greenhouse gas|\\bGHG\\b",
+    "scope (1|2|3|one|two|three) (and \\w+ )?emissions|scope 1,? 2,? (and|&) 3",
+    "carbon (accounting|footprint\\w*|inventor(y|ies)|emissions|reduction|offsets?|credits?|removals?|intensity)",
+    "emissions (inventor(y|ies)|accounting|data|reductions?|reporting|calculations?|factors|baseline)",
+    "life[- ]cycle assessments?|\\bLCAs?\\b"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "decarbonization_strategy",
+   "name": "Decarbonization & climate strategy",
+   "cluster": "sustainability_policy",
+   "kind": "method",
+   "patterns": [
+    "decarboni[sz]ation (strateg\\w+|roadmaps?|plans?|projects?|pathways?|levers|initiatives|programs?|targets|efforts|solutions|investments?)",
+    "decarboni[sz]e (our|the|their|its|customers'?) (operations|portfolio|supply chains?|fleets?|buildings|business|value chain|products)",
+    "net[- ]zero (strateg\\w+|roadmaps?|targets?|plans?|transition|pathways?|programs?|goals|commitments?|ambitions?)",
+    "science[- ]based targets?|\\bSBTi\\b",
+    "renewable energy (procurement|strategy|credits|sourcing|projects)|power purchase agreements?|\\bvPPAs?\\b",
+    "climate (strategy|transition|targets?|action plans?|roadmap|risk (assessment|analysis|modell?ing|scenario))|transition plans? (for|to) (net|low)"
+   ],
+   "only": [
+    "mba"
+   ]
+  },
+  {
+   "id": "government_affairs",
+   "name": "Government affairs & policy advocacy",
+   "cluster": "sustainability_policy",
+   "kind": "practice",
+   "patterns": [
+    "(government|public) (affairs|relations) (strateg\\w+|experience|professionals?|efforts|programs?|campaigns?|activities|roles?|work|issues|background|priorities|plans?|and (advocacy|public policy|policy))",
+    "(experience|background|career|expertise|years) (in|with) [^.;\\n]{0,40}(government|public) (affairs|relations)",
+    "lobby(ing|ists?)\\b",
+    "legislat(ors?|ures?|ive (affairs|process|strategy|staff|agenda|engagement|priorities|and regulatory|developments))",
+    "policy ?makers?|elected officials|members of congress|congressional (offices|staff)",
+    "political action committee",
+    "advocacy (strateg\\w+|campaigns?|efforts|agenda|priorities)|coalition (building|partners)",
+    "public policy (positions|priorities|advocacy|issues|engagement|strateg\\w+|goals)|policy positions"
    ],
    "only": [
     "mba"

@@ -1,25 +1,41 @@
 """Scrape product-related postings for every company in the registry.
 
-usage: python -m pipeline.scrape [--only COMPANY ...] [--refresh] [--roles product|mba] [--batch N]
-Raw results are kept per company in data/raw/jobs/<slug>.json (data/raw/jobs_mba/ for --roles mba).
+usage: python -m pipeline.scrape [--only COMPANY ...] [--refresh] [--roles product|mba|tech] [--batch N] [--count-only FILE]
+Raw results are kept per company in data/raw/jobs/<slug>.json (data/raw/jobs_mba/ for --roles mba, jobs_tech/ for tech).
 
 The file is a backlog, not a snapshot. A company that has a file is skipped unless --refresh (or --force, the
 old name) is given. A refresh never drops a posting: one the board still shows gets a new "last_seen", a new one
 is added with "first_seen", and one the board no longer shows gets "closed" (the date we first missed it). A
 closed posting is no longer listed as open, and it still counts in shares and statistics (pipeline/extract.py
-sets how long). If a refresh returns far fewer postings than were open, nothing is closed: the board or a
-search probably failed. A posting is its requisition id (external_id), or its URL on a board that gives none:
+sets how long). A fetch is incomplete when a listing page could not be read or a search ran into its page cap
+(pipeline/adapters/common.py), and also when it returns far fewer postings than were open (the board or a search
+probably failed). An incomplete fetch closes nothing by absence: each open posting that did not come back is asked
+about one by one (the adapter's still_open), and only one the board says is gone is closed; a family without a
+check closes nothing. A posting is its requisition id (external_id), or its URL on a board that gives none:
 the URL alone is not stable (Bank of America puts a per-session token in every job URL; a retitled or moved
 requisition gets a new one). One that comes back takes the board's current title, URL and text.
+The text of a posting is not read on every refresh. On the boards that cost one request a posting for it (Workday,
+Oracle, SuccessFactors, Apple) a listed posting the backlog holds open under the same title keeps its stored text, and is
+read again once that text is about REREAD_DAYS old ("text_seen" is the day it was read; --reread-days N, 0 to read
+every text). The listing still says it is open: "last_seen" moves as before.
 The files are not in git: the Supabase backlog is the store. When SUPABASE_DB_URL is set (.env) each file is pushed
 as it is written and a full run ends with a storage snapshot (pipeline/backlog.py; --no-db to leave the database
 alone, --no-snapshot to push the files without the dated copy). Run pipeline.backlog pull before a scrape on a checkout whose files are behind the database.
 The MBA roles were scraped in batches; --batch N fetches only that batch's roles for companies already
 cached without it and adds them to the company's file (companies with no file get every role).
+
+The tech set (engineering, design, legal; PLAN.md "A third role set") samples instead of keeping every posting: its
+roles are posted by the thousand. A posting outside the United States is dropped (on Workday before its detail is
+fetched); at most CAP_PER_ROLE open postings per employer and role are kept, the ones the backlog holds first, then the
+newest, and the file records under "sampled" how many were seen and not kept; search boards read three pages a query.
+Nothing is ever deleted. --count-only FILE lists the boards with these rules and writes the counts to FILE, with no
+detail fetch on Workday and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday only).
 """
 import argparse
 import collections
+import datetime
 import glob
+import hashlib
 import json
 import os
 import re
@@ -29,8 +45,8 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pipeline.adapters import ADAPTERS, common
-from pipeline import backlog, log, roles, roles_mba
+from pipeline.adapters import ADAPTERS, CHECKS, common
+from pipeline import backlog, geo, log, roles, roles_mba, roles_tech
 
 logger = log.get(__name__)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,7 +54,39 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROLE_SETS = {
     "product": (roles.title_ok, "jobs"),
     "mba": (roles_mba.title_ok, "jobs_mba"),
+    "tech": (roles_tech.title_ok, "jobs_tech"),
 }
+# Sampling role sets: at most this many open postings per employer and role (pipeline/balance.py already holds an
+# employer to 5% of a role's weight, so a 31st posting at one employer adds rows, not information).
+CAP_PER_ROLE = {"tech": 30}
+PAGES = {"tech": 3}           # pages a search board reads per query
+COUNTED = ("greenhouse", "lever", "ashby", "workday")  # the boards --count-only can list without detail fetches
+
+
+def in_country(location, country="United States"):
+    """False only for a posting the location places in another country; no location, or one that cannot be read, is
+    kept (extraction reads it again with the posting's text and URL)."""
+    c = geo.country(location)[0]
+    return c in (None, geo.OTHER, country)
+
+
+def cap_new(old, fetched, family_of, cap):
+    """The fetched postings a sampling set keeps: every one the backlog already holds, then new ones, newest first,
+    while the role has fewer than `cap` open postings at the employer. Returns (kept, {role: seen and not kept})."""
+    held = {posting_key(j): j for j in (old or {}).get("jobs", [])}
+    open_n = collections.Counter(family_of(j["title"]) for j in held.values() if not j.get("closed"))
+    kept, sampled = [], collections.Counter()
+    new = []
+    for j in fetched:
+        (kept if posting_key(j) in held else new).append(j)
+    for j in sorted(new, key=lambda j: str(j.get("posted") or ""), reverse=True):
+        role = family_of(j["title"])
+        if open_n[role] < cap:
+            open_n[role] += 1
+            kept.append(j)
+        else:
+            sampled[role] += 1
+    return kept, dict(sampled)
 
 
 def slug(name):
@@ -91,12 +139,57 @@ def posting_key(j):
     return j.get("external_id") or j.get("url")
 
 
-def merge(old, fetched, entry, today, full=True):
+FEW = 0.3  # under this share of the open postings back from a full fetch, the board or a search failed
+
+
+def few_came_back(old, fetched):
+    """merge's test for a failed board, before the merge: ten or more open postings and under FEW of them back."""
+    back = {posting_key(j) for j in fetched}
+    was_open = {posting_key(j) for j in old.get("jobs", []) if not j.get("closed")}
+    return len(was_open) >= 10 and len(was_open & back) < FEW * len(was_open)
+
+
+REREAD_DAYS = 28  # a held posting's text is read from the board again when it is about this old
+
+
+def text_due(key, read, today, days=REREAD_DAYS):
+    """Whether a text read on `read` is read again on `today`: at an age between half of `days` and one and a half,
+    fixed per posting by its key, so the postings first read in one run do not all come due in one later run."""
+    spread = int(hashlib.sha256(str(key).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+    age = (datetime.date.fromisoformat(today) - datetime.date.fromisoformat(read[:10])).days
+    return age >= days * (0.5 + spread)
+
+
+def fresh_texts(old, today, days=REREAD_DAYS):
+    """The postings of a company's file an adapter may return as stored (adapters.common.Held): open, with a text,
+    and that text not due again. A posting from before "text_seen" existed had its text read on the day it was last
+    seen (every fetch read every text). days 0 or None: none."""
+    out = []
+    for j in (old or {}).get("jobs", []) if days else []:
+        read = j.get("text_seen") or j.get("last_seen")
+        if j.get("closed") or not j.get("description") or not read or text_due(posting_key(j), read, today, days):
+            continue
+        out.append(dict(j, text_seen=read))
+    return out
+
+
+def shard(entries, spec):
+    """The Kth of N parts of `entries` ("K/N"): every Nth entry from the (K-1)th, so the largest employers, which the
+    registry lists near each other, spread over the parts."""
+    k, n = (int(x) for x in spec.split("/"))
+    if not 1 <= k <= n:
+        raise ValueError(f"--shard {spec}: K must be between 1 and N")
+    return entries[k - 1::n]
+
+
+def merge(old, fetched, entry, today, full=True, checked=None):
     """Add what a board shows today to a company's backlog. Returns (postings, note when nothing was closed).
 
     old: the company's file as read (None for a new company). fetched: the postings the adapter returned.
     full: every search was run, so a posting that did not come back is closed; with one batch of searches
-    (full False) nothing is closed.
+    (full False) nothing is closed. checked: with full False, posting_key -> what the board said about an open
+    posting that did not come back, asked one by one (check_missing): True keeps it open and seen today, False
+    closes an open one (a closed one keeps its date); a key that is absent or None stays as it was.
     One row per posting_key. A posting that comes back takes the board's current title, URL and text (the row
     seen last is the posting) and keeps its first_seen. Two rows of one requisition in the file (written before
     the key was the id) fold into one the same way: the one seen last wins, the first keeps its place.
@@ -141,14 +234,69 @@ def merge(old, fetched, entry, today, full=True):
     partial = None
     if old and full:
         still = sum(1 for j in open_before if j["last_seen"] == today)
-        if len(open_before) >= 10 and still < 0.3 * len(open_before):
+        if len(open_before) >= 10 and still < FEW * len(open_before):
             # far fewer than were open: the board or a search failed, more likely than seven in ten jobs closing
             partial = f"{still} of {len(open_before)} open postings came back; nothing was closed"
         else:
             for j in open_before:
                 if j["last_seen"] != today:
                     j["closed"] = today
+    elif old and checked:
+        for j in uniq:
+            said = checked.get(posting_key(j))
+            if j["last_seen"] == today or said is None:
+                continue
+            if said:
+                j["last_seen"] = today
+                j.pop("closed", None)  # a posting closed before that the board still shows is open again
+            elif not j.get("closed"):
+                j["closed"] = today
     return uniq, partial
+
+
+CONTROLS = 3  # postings that did come back, asked the same way first: a check that calls one of them gone is not trusted
+
+
+def check_missing(still_open, company, cfg, old, fetched, closed_since=None):
+    """Ask the board about each open posting of `old` that the incomplete fetch did not return, and with
+    closed_since also each posting closed on or after that date that it did not return (--recheck-closed: closures
+    before 2026-10-29 treated a capped search as complete). Returns (checked, note): checked as merge takes it, empty
+    when the controls fail. still_open(company, cfg, posting) answers True (on the board), False (the board says it is
+    gone) or None (cannot tell); an exception counts as None. The controls are postings this fetch returned, so they
+    are open now: a check that calls one of them gone is not trusted."""
+    def ask(j):
+        try:
+            return still_open(company, cfg, j)
+        except common.Refused:  # the site refuses this address: no check can be made, the fetch stops
+            raise
+        except Exception as e:  # a check never fails the fetch
+            logger.debug("%s: check of %s failed: %s: %s", company, j.get("url"), type(e).__name__, e)
+            return None
+
+    back = {posting_key(j) for j in fetched}
+    missing, keys = [], set()
+    for j in old.get("jobs", []):
+        k = posting_key(j)
+        asked = not j.get("closed") or (closed_since and j["closed"] >= closed_since)
+        if asked and k not in back and k not in keys:
+            keys.add(k)
+            missing.append(j)
+    if not missing:
+        return {}, "no open posting was missing"
+    controls = [j for j in old.get("jobs", []) if posting_key(j) in back and not j.get("closed")][:CONTROLS]
+    if not controls:  # nothing came back to test the check on (a board that is down answers every check alike)
+        return {}, f"no open posting came back to test the check on; {len(missing)} not checked"
+    for j in controls:
+        if ask(j) is False:
+            return {}, f"the check called a posting that came back gone ({j.get('url')}); {len(missing)} not checked"
+    checked = {}
+    for j in missing:
+        checked[posting_key(j)] = ask(j)
+        time.sleep(0.3)  # one request a posting, at the pace of the adapters' own detail requests
+    said = collections.Counter(checked.values())
+    note = f"{len(missing)} missing postings checked one by one: {said[True]} still open, {said[False]} gone, {said[None]} unknown"
+    reopened = sum(1 for j in missing if j.get("closed") and checked[posting_key(j)])
+    return checked, note + (f" ({reopened} of them closed before and reopened)" if closed_since else "")
 
 
 def main():
@@ -161,22 +309,38 @@ def main():
     ap.add_argument("--rank-from", type=int)
     ap.add_argument("--rank-to", type=int)
     ap.add_argument("--roles", choices=sorted(ROLE_SETS), default="product")
+    ap.add_argument("--count-only", metavar="FILE", help="list the boards with the set's rules and write the counts to FILE; "
+                    "no detail fetches on Workday, nothing written (Greenhouse, Lever, Ashby, Workday)")
     ap.add_argument("--batch", type=int, choices=sorted(roles_mba.BATCH_QUERIES))
     ap.add_argument("--no-db", action="store_true", help="do not push the files to the Supabase backlog")
+    ap.add_argument("--shard", metavar="K/N", help="the Kth of N equal parts of the selected employers, in registry order "
+                    "(a refresh job too long for one runner: pipeline.backlog pull --ats takes the same --shard)")
+    ap.add_argument("--recheck-closed", metavar="DATE", help="on an incomplete fetch, also ask about postings closed on "
+                    "or after DATE and reopen the ones the board still shows (repairs closures made before 2026-10-29)")
+    ap.add_argument("--reread-days", type=int, default=REREAD_DAYS, help="read a held posting's text from the board again when it "
+                    "is about this many days old (Workday, Oracle, SuccessFactors, Apple); 0 reads every text on every refresh")
     ap.add_argument("--no-snapshot", action="store_true", help="push the files but skip the dated storage snapshot (a job that runs one ATS family at a time snapshots once at the end)")
     args = ap.parse_args()
-    db = not args.no_db and backlog.configured()
+    count = {} if args.count_only else None
+    db = not args.no_db and backlog.configured() and count is None
     if not db:
         logger.info("SUPABASE_DB_URL not set or --no-db: the files stay local only")
     all_batches = sorted(roles_mba.BATCH_QUERIES)
     title_ok, cache = ROLE_SETS[args.roles]
     RAW = os.path.join(ROOT, "data", "raw", cache)
-    os.makedirs(RAW, exist_ok=True)
+    if count is None:
+        os.makedirs(RAW, exist_ok=True)
     reg = load_registry(args.roles)
     summary = []
     todo = []
+    picked = None
+    if args.shard:
+        picked = {e["company"] for e in shard(
+            [e for e in reg if not args.ats or e.get("ats") == args.ats], args.shard)}
     for entry in reg:
         name = entry["company"]
+        if picked is not None and name not in picked:
+            continue
         if args.only and name not in args.only:
             continue
         if args.group and not entry.get("group", "").startswith(args.group):
@@ -187,7 +351,7 @@ def main():
             continue
         if args.rank_to and (entry.get("rank") is None or entry["rank"] > args.rank_to):
             continue
-        if entry.get("ats") in (None, "unsupported") or entry["ats"] not in ADAPTERS:
+        if entry.get("ats") in (None, "unsupported") or entry["ats"] not in ADAPTERS or (count is not None and entry["ats"] not in COUNTED):
             summary.append((name, entry.get("ats"), "skipped"))
             continue
         path = os.path.join(RAW, slug(name) + ".json")
@@ -196,7 +360,7 @@ def main():
             with open(path) as f:
                 old = json.load(f)
             # files from before the batches existed hold batch 1 only
-            if not args.force and not (args.batch and args.batch not in old.get("batches", [1])):
+            if count is None and not args.force and not (args.batch and args.batch not in old.get("batches", [1])):
                 summary.append((name, entry["ats"], f"cached {len(old.get('jobs', []))}"))
                 continue
         todo.append((entry, path, old))
@@ -205,6 +369,7 @@ def main():
     run_timer = log.Timer()
     totals = collections.Counter()
     failed = []
+    refused = []   # employers not read because their site refuses this address (common.Refused)
     lock = threading.Lock()
 
     def run(item):
@@ -213,19 +378,66 @@ def main():
         today = time.strftime("%Y-%m-%d")
         name = entry["company"]
         t = log.Timer()
+        if common.refused(entry.get("config", {}).get("host", "")):  # the site refuses this address: see common.Refused
+            with lock:
+                refused.append(name)
+            return (name, entry["ats"], "not fetched: the site refuses this address")
         try:
             cfg, ok, cat = entry.get("config", {}), title_ok, entry.get("category")
             if args.roles == "mba":  # some title rules and searches depend on the kind of employer
                 # a board shared with a parent company is narrowed by its own search text (keep_queries)
                 cfg = cfg if cfg.get("keep_queries") else dict(cfg, queries=roles_mba.queries(cat, batch))
                 ok = lambda t: roles_mba.title_ok(t, cat, batch)
+            cap = CAP_PER_ROLE.get(args.roles)
+            if cap:  # a sampling set: its own searches, a few pages, a budget per role, nothing fetched abroad
+                ok = roles_tech.family   # returns the role: the Workday adapter keeps a budget per role
+                if not cfg.get("keep_queries"):
+                    cfg = dict(cfg, queries=roles_tech.SEARCH_QUERIES)
+                cfg = dict(cfg, max_pages=PAGES[args.roles], per_role=cap + 10, keep_location=in_country, count_only=count is not None)
+            if old and count is None:  # what the backlog holds with a recent text is not asked for again
+                cfg = dict(cfg, held=common.Held(fresh_texts(old, today, args.reread_days)))
+            common.start_fetch()
             jobs = ADAPTERS[entry["ats"]](name, cfg, ok)
+            reused = common.texts_reused()
+            for j in jobs:
+                if j.get("description"):
+                    j.setdefault("text_seen", today)  # a posting returned as stored keeps the day its text was read
+            sampled = None
+            if cap:
+                jobs = [j for j in jobs if in_country(j.get("location"))]
+                seen = collections.Counter(roles_tech.family(j["title"]) for j in jobs)
+                jobs, sampled = cap_new(old, jobs, roles_tech.family, cap)
+                if count is not None:
+                    with lock:
+                        count[name] = {"ats": entry["ats"], "group": entry.get("group"), "seen": dict(seen),
+                                       "kept": dict(collections.Counter(roles_tech.family(j["title"]) for j in jobs)),
+                                       "page_cap": len(common.listing_failures())}
+                    return (name, entry["ats"], f"counted {sum(seen.values())} seen, {len(jobs)} kept")
+            unread = common.listing_failures()
             key = posting_key
             before = {key(j): bool(j.get("closed")) for j in (old or {}).get("jobs", [])}
-            uniq, partial = merge(old, jobs, entry, today, full=batch is None)
+            # a listing page that could not be read makes the fetch incomplete: what did not come back may be open, so
+            # it is closed only when the board says so for that posting
+            checked, how = None, "nothing was closed"
+            if not unread and old and batch is None and entry["ats"] in CHECKS and few_came_back(old, jobs):
+                # a complete-looking fetch that returned under 30% of the open postings: merge would close nothing
+                # and leave them open with no end, so they are asked one by one as for a capped search
+                unread = [f"{len(jobs)} postings came back of {sum(1 for j in old['jobs'] if not j.get('closed'))} open"]
+            if unread and old and batch is None and entry["ats"] in CHECKS:
+                checked, how = check_missing(CHECKS[entry["ats"]], name, cfg, old, jobs, args.recheck_closed)
+                with lock:
+                    totals["checked"] += len(checked)
+            uniq, partial = merge(old, jobs, entry, today, full=batch is None and not unread, checked=checked)
+            if unread and old:
+                partial = f"{len(unread)} listing page(s) not read ({unread[0]}); {how}"
+            if unread:
+                with lock:
+                    totals["incomplete"] += 1
             blob = {"company": name, "scraped_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "jobs": uniq}
             if partial:
                 blob["partial"] = partial
+            if sampled:
+                blob["sampled"] = sampled  # role -> postings seen today and not kept (the cap)
             if args.roles == "mba":
                 blob["batches"] = sorted(set(old.get("batches", [1])) | {batch}) if old and batch else all_batches
             # the file is the backlog: write beside it and swap, so a failure cannot leave it empty
@@ -236,16 +448,22 @@ def main():
                       "reopened": sum(1 for j in uniq if before.get(key(j)) and not j.get("closed")),
                       "closed": sum(1 for j in uniq if j.get("closed") == today and before.get(key(j)) is False),
                       "open": sum(1 for j in uniq if not j.get("closed")),
-                      "folded": len((old or {}).get("jobs", [])) - len(before)}  # rows of one requisition the file held twice
+                      "folded": len((old or {}).get("jobs", [])) - len(before),  # rows of one requisition the file held twice
+                      "reused": reused}
             with lock:
                 totals.update(counts)
-            logger.info("%s (%s): fetched %d, kept %d (%d open), new %d, reopened %d, closed %d, folded %d, %s", name, entry["ats"], counts["fetched"],
-                        counts["kept"], counts["open"], counts["new"], counts["reopened"], counts["closed"], counts["folded"], t)
+            logger.info("%s (%s): fetched %d, kept %d (%d open), new %d, reopened %d, closed %d, folded %d, texts not read again %d, %s", name, entry["ats"], counts["fetched"],
+                        counts["kept"], counts["open"], counts["new"], counts["reopened"], counts["closed"], counts["folded"], reused, t)
             if partial:
                 logger.warning("%s: partial fetch, %s", name, partial)
             if db:
-                logger.info("%s", backlog.push_file_safely(path, args.roles))
+                saved, note = backlog.push_file_safely(path, args.roles)
+                (logger.info if saved else logger.error)("%s", note)
             return (name, entry["ats"], f"{len(uniq)} jobs in {t.seconds:.0f}s" + (f"; PARTIAL: {partial}" if partial else ""))
+        except common.Refused:  # met mid-fetch: the file is as it was, nothing closed
+            with lock:
+                refused.append(name)
+            return (name, entry["ats"], "not fetched: the site refuses this address")
         except Exception as e:
             logger.error("%s (%s) failed after %s: %s: %s", name, entry["ats"], t, type(e).__name__, e, exc_info=True)
             with lock:
@@ -257,11 +475,23 @@ def main():
     for s in summary:
         logger.debug("%s %s %s", s[0], s[1], s[2])
     logger.info("scrape done in %s: %d employers fetched (%d failed), postings fetched %d, kept %d (%d open), new %d, reopened %d, closed %d, "
-                "folded %d; %d requests, %d answered 429, %d retried after a network error", run_timer, len(todo), len(failed), totals["fetched"],
-                totals["kept"], totals["open"], totals["new"], totals["reopened"], totals["closed"], totals["folded"], common.STATS["requests"],
-                common.STATS["429"], common.STATS["retries"])
+                "folded %d, incomplete %d, checked one by one %d, texts not read again %d; %d requests, %d answered 429, %d answered a 5xx, %d retried after a network error", run_timer,
+                len(todo), len(failed), totals["fetched"], totals["kept"], totals["open"], totals["new"], totals["reopened"], totals["closed"],
+                totals["folded"], totals["incomplete"], totals["checked"], totals["reused"], common.STATS["requests"], common.STATS["429"], common.STATS["5xx"], common.STATS["retries"])
     if failed:
         logger.error("failed employers: %s", ", ".join(sorted(failed)))
+    if refused:
+        logger.error("not fetched, the site refuses this address (%s): %d employers: %s",
+                     "; ".join(f"{s} answered 429 to {n429} of {n} requests" for s, (n, n429) in common.refusals().items()),
+                     len(refused), ", ".join(sorted(refused)))
+    if count is not None:
+        roles_seen, roles_kept = collections.Counter(), collections.Counter()
+        for c in count.values():
+            roles_seen.update(c["seen"]), roles_kept.update(c["kept"])
+        with open(args.count_only, "w") as f:
+            json.dump({"roles": args.roles, "date": time.strftime("%Y-%m-%d"), "cap": CAP_PER_ROLE.get(args.roles),
+                       "seen": dict(roles_seen), "kept": dict(roles_kept), "employers": count}, f, indent=1)
+        logger.info("count-only: %d employers counted; seen %s; kept %s; written to %s", len(count), dict(roles_seen), dict(roles_kept), args.count_only)
     if db and todo and not args.only and not args.batch and not args.no_snapshot:  # a full run: keep a dated copy of the files
         try:
             backlog.snapshot(args.roles)

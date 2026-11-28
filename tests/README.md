@@ -1,55 +1,144 @@
 # Tests
 
-Fast checks of single functions: stated inputs, stated outputs. No server, no network, no new dependencies.
-
-Scratch tests written while debugging go under `data/experiments/scratch/<topic>/`, not here; a test that stays is one a future change could break.
+Fast checks of single functions: stated inputs, stated outputs. No server, no network, no new dependencies. Both
+suites run in a few seconds and in CI on every pull request (`.github/workflows/ci.yml`, with the eval runners after
+them).
 
 ```sh
-node --test 'tests/web/*.test.mjs'         # the browser side (web/*.js), node's built-in runner
-.venv/bin/python -m pytest tests/python    # the pipeline (pipeline/*.py); pytest comes from requirements-dev.txt
+node --test 'tests/web/*.test.mjs'         # the browser side (web/*.js), node's built-in runner; quote the glob
+.venv/bin/python -m pytest tests/python    # the pipeline; pytest comes from requirements-dev.txt
 ```
 
-Quote the glob: node 26 reads a directory argument (`node --test tests/web/`) as a file and fails. Both suites run in
-under a second each. `tests/python/conftest.py` puts the repository root on `sys.path`, so `pytest tests/python` works
-from any directory; `pip install -r requirements-dev.txt` once into the venv. Both run in CI on every pull request
-(`.github/workflows/ci.yml`), with the two eval runners after them.
-
-## What the Python tests cover
-
-One file per module: `test_extract.py` (the cleaner, `norm`, `years_required`, the four context fixes of PR #49 as
-regression tests against the real `pipeline/taxonomy.json`), `test_geo.py` (both country readers), `test_roles_mba.py`
-(a handful of pointed titles; the labelled set is `evals/titles_mba.json`), `test_scrape_merge.py` (the backlog
-rules of `CLAUDE.md`), `test_adapters_common.py` (`strip_html`, the retry loop with a fake session), `test_processed.py`
-(the gzip switch, with the threshold monkeypatched), `test_build_graph.py` (share arithmetic), `test_depth_gen.py`
-(the model call with `requests.post` replaced), `test_log.py`, `test_backlog.py` (the round trip of a raw file) and
-`test_store.py` (the `atlas-store` rules on a dict bucket: hash skip, no delete, a newer local file kept, bootstrap order) and
-`test_runs.py` (the run recorder: the summary line's counts, the tallies, a failed insert as one masked stderr line).
-
-The logging test (`test_depth_gen.py::test_the_api_key_never_reaches_a_log_line`, `test_log.py`): the API key is set
-to a sentinel, `requests.post` raises an exception that quotes the request headers, and the captured log must not
-contain the sentinel. `pipeline/log.py` masks every registered secret (the `.env` keys at setup, `log.hide(value)`)
-in the lines it writes, and the request code never puts headers in a message. Tests never make a network request:
-`requests.post` and the adapters' session method are monkeypatched.
-
-A finding that is not fixed in the same change is `pytest.mark.xfail(strict=True, reason="finding: ...")`, the
-counterpart of node's `todo`: it fails the suite the day the finding is fixed without the mark being removed.
-
-## Tests and evals
-
-- `tests/`: one function at a time, with small inline fixtures that state the case ("a score equal to a cut point is
-  in the band that starts there"). Real data files from `web/data/` only where the rule is about the data (every link of
-  the board joins two skills). A test does not assert a number copied from today's output unless it says why the number
-  is right.
-- `evals/`: the whole pipeline or matcher on real data, against labelled baselines (`evals/README.md`). A data refresh
-  moves eval numbers; it must not move a test.
+`tests/python/conftest.py` puts the repository root on `sys.path`, so `pytest tests/python` works from any
+directory. `tests/web/_load.mjs` holds the paths and a node `Atlas` over `web/data/`.
 
 ## Rules
 
 - A test is added for every bug fixed, and it fails before the fix.
-- A rule the code breaks but that is not fixed in the same change is a `todo` test whose message states the finding
-  (node: `test(name, { todo: "finding: ..." }, fn)`). The matcher (`web/match.js`) changes only with its eval baseline
-  (`CLAUDE.md`), so its findings wait as `todo` tests.
-- Each test names the behaviour it protects in plain words.
-- Browser scripts are loaded in node the way the evals load them: `match.js`, `atlas.js`, `app.js` (`parseRoute`) and
-  the games export themselves when `module` exists; `skillmap.js` needs the stub `window` in `tests/web/skillmap.test.mjs`.
-  `tests/web/_load.mjs` holds the paths and a node `Atlas` over `web/data/`.
+- A rule the code breaks but that is not fixed in the same change is a `todo` test (node: `test(name, { todo:
+  "finding: ..." }, fn)`) or `pytest.mark.xfail(strict=True, reason="finding: ...")`: it fails the suite the day the
+  finding is fixed without the mark being removed. The matcher (`web/match.js`) changes only with its eval baseline
+  (`CLAUDE.md`), so its findings wait this way.
+- Each test names the behaviour it protects in plain words. Small inline fixtures state the case; real data files
+  from `web/data/` only where the rule is about the data. No number copied from today's output without saying why it
+  is right.
+- Tests never reach the network: `requests.post` and the adapters' session are monkeypatched; secrets are sentinels
+  and the logging tests assert no sentinel reaches a log line.
+- Scratch tests written while debugging go under `data/experiments/scratch/<topic>/`, not here.
+- Tests check one function; evals (`evals/README.md`) run the whole pipeline or matcher on real data against
+  baselines. A data refresh moves eval numbers; it must not move a test.
+
+## The Python tests
+
+| File | Covers |
+|---|---|
+| `test_extract.py` | The cleaner, `norm`, `years_required`, context fixes against the real taxonomy. |
+| `test_geo.py` | Both country readers. |
+| `test_roles.py`, `test_roles_mba.py`, `test_roles_tech.py` | Pointed titles per role set (the labelled sets are the evals). |
+| `test_taxonomy.py` | `tax.validate`: kinds, evidence entries, field entries; the sets never read each other's wording. |
+| `test_sponsorship.py` | The visa-sponsorship reader. |
+| `test_scrape_merge.py`, `test_scrape_incomplete.py`, `test_scrape_sampling.py` | The backlog rules of `CLAUDE.md`, an incomplete fetch, the tech set's sampling. |
+| `test_adapters_common.py` | `strip_html`, the retry loop with a fake session. |
+| `test_processed.py` | The gzip switch. |
+| `test_build_graph.py` | Share arithmetic; the posting-date reader. |
+| `test_jobs_open.py` | The flag bits of a Find jobs row: one per set, the tech set's new-graduate mark, the title's graduate mark (each title form, the titles it must not mark) and the start year. |
+| `test_depth_gen.py` | The model call with `requests.post` replaced; the key never reaches a log line. |
+| `test_log.py`, `test_runs.py` | Masking; the run recorder's row. |
+| `test_backlog.py`, `test_store.py` | The round trip of a raw file; the `atlas-store` rules on a dict bucket. |
+| `test_funnel.py` | The funnel's pure parts: drop-off, calls to action, the guide's tips by screen, returns, visible time, feedback counts. |
+| `test_map_publish.py` | The map publish against a fake client. |
+| `test_standards.py` | The standards index: the date rules, the outcome of one fetch, the hash and the sketch that stand for a read, `verify` writing only its check fields, no quotation in the tracked file. No network. |
+| `test_workday_walk.py` | The Workday adapter's walk of a small board: which boards are walked and which searched, an incomplete walk, the sampling set keeping its searches. |
+
+## The web tests
+
+Browser scripts load in node the way the evals load them: each exports itself when `module` exists;
+`skillmap.js` needs the stub `window` in its test.
+
+| File | Covers |
+|---|---|
+| `routes.test.mjs`, `door.test.mjs`, `doors.test.mjs`, `intake.test.mjs`, `launcher.test.mjs`, `pick.test.mjs`, `role_filters.test.mjs`, `network.test.mjs`, `jobs.test.mjs`, `field_chart.test.mjs`, `skillmap.test.mjs` | The pure parts of the screens. |
+| `atlas.test.mjs`, `match.test.mjs`, `evidence_text.test.mjs`, `infer.test.mjs` | The data layer, the matcher, the sentences, the model read's merge and the function's validation. |
+| `ui.test.mjs` | The shared components (`web/ui.js`): what each helper returns, the script order and the theme set before the stylesheet in `index.html`, and `style.css` holding one rule set per component (no per-screen button size, no literal shadow, no bare `.sp`); no fixed `style` attribute in a screen's script. |
+| `tokens.test.mjs` | Every drawn token pair in `web/tokens/colors.css` (and the `style.css` overrides) holds 4.5:1 in both themes, `--input` 3:1; the light blocks agree. |
+| `keyboard.test.mjs`, `resume_return.test.mjs`, `fit_course.test.mjs` | The pure parts of the usability fixes: the drop zone's, the heart's and the view buttons' names; the résumé step's way back (`You.back`, `resumeHref`, `after`); the rail's and the fit screen's counts (`FitCounts`), the course screen's count (`CourseCore`), the first game card, the skill card's role count. |
+| `guide.test.mjs` | The guide: the step table against the copy and the routes, the steps a state gets, the due rule, the seen-state with bad values, the cta ids, the run, the card's place; the script order, the flag a plain boolean in `config.js`, the one hook in `app.js`. |
+| `copy.test.mjs`, `assets.test.mjs` | Every string against the writing rule; every script `index.html` names exists. |
+| `catalog_files.test.mjs`, `classes.test.mjs` | The two public catalog files and their hashes; the class picker's functions. |
+| `capture.test.mjs`, `feedback.test.mjs`, `state.test.mjs`, `journey_ctas.test.mjs` | Capture's rows and the heartbeat; the feedback rule and row; the saved state's requests; the hearts and the fit screen's "See how your skills compare" (only with the skill tree on); the open flow's cta ids (`open_pick`, `open_none`, `open_download`). |
+| `map_gate.test.mjs`, `map.test.mjs`, `tree.test.mjs`, `apprentice.test.mjs` | The sign-in and the route table; `MapModel` and the map's copy (the "Having trouble?" line the one owner exception to the duration rule); the tree function (the `product.` and `tech.` prefixes); the generator's pure part on the tracked example and six broken copies (no test spawns a script). |
+| `preview.test.mjs` | The two no-model projects: the ranking, `also_serves`, the tree's own options for a role outside the standards file, no length of time in any option of the published file, the same answer twice on a real tree, the booking link, and the flag on with a form id while the quest flow stays off. |
+| `open.test.mjs` | `/api/open`: both flags gate it and both are on in `web/config.js`; no keys, another origin and a bad request cost nothing; a write builds the map, asks with the generator's input and stores only three hashed counts under `open/`; the answers cleaned as `/api/quests` cleans them (a bare `tech` still taken, the field the map's); a rewrite's `feedback` and `avoid` reach the writer; a tech and an MBA map built through the handler; each cap answers 429 with its scope without asking the model (the fifth write of one email); the caps from the environment (4, 8, 150); 422 and 502; the hosting file bundles the three sets and `serve.mjs` serves it. |
+| `open_flow.test.mjs` | The open flow's pure part (`Routes.OpenFlow`): the steps with the build quests on and off, the stored answers, what each step lacks, where a reload may land, the fit screen's role put first; the roles' type-ahead (the full label first, other fields left out, two roles of one label told apart); the field's kinds and places; the answers as the server cleans them; its words (projects for a portfolio, no "Build my tree"); the answers, `feedback` and `avoid` that `writeOpen` sends; `SKILL_TREE_ENABLED` shipped off, `SESSION_URL` the owner's calendar address and `LINKEDIN_URL` the owner's profile. |
+| `quests.test.mjs` | The project writer: the kit (every example with a name, an https `url`, `checked` and an allowed `free`; three kinds or more per field; places and hosts well formed), `cleanAnswers` and `cleanAsk`, the field's kinds, the allowed kinds, tools and places, the request (Opus 5.5, effort, no thinking key, a byte-identical prefix for two people, typed text that cannot open or close a block), the schema, each validator rule with a bad sample (`artifact_only`, the share dropped and never the project, `level_mix` noted, `avoided`), the retry, `stop_reason` before content, `cardOf` (level `side`, the project's level, the share, the tools with `free` and `url`, the place), `check.mjs` on the example with a side card, the daily cap, the function's statuses, its pending file without the feedback and its log line with no text. |
+| `project_guide.test.mjs` | The project guide file: the sections in order, every value escaped, no request (no `src`, stylesheet link, import, `url()` or fetch), "Add it to your portfolio" for every host of the kit, no length of time or "mission" in its own words, the share part, a safe file name, its fixed words against the copy rule. |
+| `gameshell.test.mjs`, `know-the-role.test.mjs`, `guess-the-role.test.mjs`, `spot-the-real-ask.test.mjs`, `skill-path.test.mjs`, `wheres-the-demand.test.mjs` | The shell and the logic of five games (`climb-the-ladder.js` has no test file). |
+
+## The UI harness
+
+Playwright (a library that drives a real browser) checks the site as a visitor sees it. It lives in `tests/ui/` and
+is not in CI: it needs a browser.
+
+```sh
+npm install && npx playwright install chromium   # once
+npm test                                         # the web tests above, the same command CI runs
+npm run test:ui                                  # the UI specs, as a phone (390×844) and as a desktop (1280×800)
+node tests/ui/serve.mjs                          # the server alone: http://localhost:8787, PORT overrides
+```
+
+`serve.mjs` serves `web/` as Vercel does: the static files and each of the four functions, `web/api/<name>.js` at
+`/api/<name>` (`tree`, `infer`, `quests`, `open`). It reads `.env` first; `.claude/launch.json` names it `site`. Without `ANTHROPIC_API_KEY`, `POST /api/infer` answers 503 and the site reads
+the patterns alone. Without `CATALOG_SERVICE_ROLE_KEY`, `GET /api/tree` says `key: false` and the tree form says the
+build did not go through. `npm run test:ui` starts the server itself, or uses one already on the port.
+
+| File | What it holds |
+|---|---|
+| `playwright.config.mjs` | The server, the two viewports, the output in `test-results/` (gitignored). |
+| `fixtures.mjs` | `test` with the `visitor` fixture; `gotoHash`, `waitForScreen`, `axe`. |
+| `smoke.spec.mjs` | Every state reaches home (a fresh visitor: the door), with no unexpected console error; the two health lines. |
+| `door.spec.mjs` | The door's chrome passes the door as Skip does; the Tally door's own Skip; Find classes in the top bar right after the return; the step count. |
+| `classes.spec.mjs` | Find classes and the campus gate: the rail's classes link, the line on home after a bounce, the lead and the dates, a résumé read with no role, focus across redraws, the detail panel, the gap names, the role list, the band tag's contrast, a professor from the Faculty tab. |
+| `phone.spec.mjs` | At 390×844 only: no route scrolls sideways; the rail and the Filters drawer inside the screen; the prep card and the first posting within one screen; the top bar in two rows; the skill map's labels; the game board; About you's summary fits. |
+| `keyboard.spec.mjs` | Real key presses: "choose a file" on every drop zone, the posting panel's focus and Esc, the launcher's tiles, Networking's tabs, the feedback sheet's Tab; axe's link, name and contrast rules in both themes. |
+| `resume.spec.mjs` | "Add your résumé" on Find jobs and Networking comes back to the same address; the question counts; the AI reader's line; Start over asks first. |
+| `fit.spec.mjs` | The course screen's level and count; class links only for a campus address; the rail's count against the fit screen's; the links to the course screen and the game; the intake boxes; one count per thing across screens. |
+| `jobs.spec.mjs` | Every card's facts line names a field; the Filters link shows on a phone only. |
+| `network.spec.mjs` | The Role box with no match; "Who to look for" from the listed employers; entry-level links for a recruiter; the level rows' names; skill names mid-sentence. |
+| `chrome.spec.mjs` | The feedback box's email (empty, one press to use the address on file, checked on Send); the sign-in's rate-limit line and `next`, no sign-in line on the launcher; About's counts and one draw; the top bar's links, the theme button, the breadcrumbs. |
+| `guide.spec.mjs` | The guide with the flag forced on in the page, and off for one case, whatever `config.js` holds: every screen's tips in the state the step table names, the phone sheet, Esc and focus, the cta rows caught. |
+| `map.spec.mjs` | With `SKILL_TREE_ENABLED` on in the page, the map's two pages signed in with no real session: a made-up `maps.session` and every request to the Supabase project answered in the spec (the tracked example as the map, the feedback files in a dict). The now card, opening in place, Start, Mark shipped with a link, Skip and Undo, the tree with How you work and Tree · List, the old `?tab=tree`, the empty self-serve page; Build skills in the top bar for a session and not for a visitor, its crumbs, `#/skills` with no redirect, the sign-in with the page as `next`, the no-map form as the first step with the résumé on file; no "mission", "Wally", "World", clear or duration word. `MAP_SHOTS=1` saves screenshots under `data/experiments/scratch/map-redesign/shots/`. |
+| `open_tree.spec.mjs` | The open form and tree with the flags on in the page only (`SKILL_TREE_ENABLED` among them) and no session: the steps at `#/map/find/<step>` (the fit screen's role first, focus on each question, a missing role, résumé, tech or email said beside Next, the search for the main role and its field's chips at once, other fields left out with a line, the posting folded and kept), the projects above the tree, the waitlist row (`build`), no function called, the tree after a reload, `#/map/start` and `#/map/quests` coming back to it, `?build=1` reopening the form, Forget it, the booking card only with a form id, a role outside the standards file, no sign-in on the form, the launcher, home or the door while `#/signin` opens. The résumé step: one choice keeps it, a redraw during the read and after it never shows an empty zone, a short file keeps nothing and its line stays, the input is emptied so the same file can be chosen again. With the build quests on and `/api/open` stubbed: the six steps (c a radio group that moves on, the tools and share steps skipped or tapped), Back and a reload keeping step and answers, a step out of reach landing on the first unanswered one, the writing line and then the quests above the tree, the answers in the request and on the held tree, one opened on the Quests page, a Start kept across a reload with no second ask, the no-model projects at the cap, Try again after a failure. `OPEN_SHOTS=1` saves the screens. |
+| `open_projects.spec.mjs` | The portfolio flow as it ships (`SKILL_TREE_ENABLED` off in the page, `/api/open` stubbed): the roles step (the main role by search, more of its field by chip and search, other fields left out, Start over); the tools and share answers in the request, the old `accounts` address landing on `share`; the waiting state, then the three cards and Pick, the pick and its ticks kept through a reload; None of these sending the feedback and the titles shown, three new ones replacing them, a 429 saying today's limit; the download (the file's name, title and portfolio part); a failure showing the two no-model projects without Pick, Try again, the session line only with an address; a signed-in person getting the open flow with no map read; the cards as a snapping row with real buttons on a phone and three columns on a desktop. `OPEN_SHOTS=1` saves the screens under `data/experiments/scratch/open-projects/shots/`. |
+| `quests.spec.mjs` | Start a side project with the flag and `SKILL_TREE_ENABLED` on in the page only, signed in as `map.spec.mjs` is, `/api/tree` and `/api/quests` stubbed with fixtures: a person with no map walks the six steps (hearted and typed roles of one field, the résumé's band, an extra file kept in the tab only, the answers kept through a reload), picks a project and lands on it opened as the now card with its steps and prompt; a map's Quests head and empty state offer it; the flag off draws no entry point and `#/map/start` lands on Quests. `MAP_SHOTS=1` saves the screens under `data/experiments/scratch/map-redesign/shots-flow/`. |
+
+The `visitor` fixture gives a page in one state:
+
+- `fresh()`: nothing stored. The page is on the door.
+- `campus()`: the door passed with a `@cornell.edu` address. Find classes opens.
+- `general()`: the door passed with a `@gmail.com` address. Three verbs.
+- `signedIn()`: the session from `tests/ui/.session.json`. Without the file, the test skips.
+
+The door is passed as the site passes it after the Tally form: the return `#/home?email=…&where=`. Home keeps the
+answer in `door.email`, `door.where` and `door.seen` (localStorage). The fixture stubs every POST to the Supabase REST
+API, so no funnel row, waitlist row or feedback row leaves the machine. Reads, sign-in and the third-party scripts
+(Tally, cdnjs) go through. `axe(page, name)` runs the WCAG 2.1 A and AA rules and returns the violations; it never
+fails a test. The count goes in the test's annotations.
+
+With no `.session.json` the signed-in tests skip (`map.spec.mjs` needs none: it stubs the network). Capture one with
+the six-digit code, not the magic link: a mail scanner such as Outlook's Safe Links opens the link first and spends
+the token the code shares.
+
+`serve.mjs` reads the shell's environment and `.env`. Where either holds `CATALOG_SERVICE_ROLE_KEY`, a signed-in tree
+build on the local server writes to the production `maps` bucket: never submit the tree form locally.
+
+To capture `.session.json` once (it holds a live token: the file is gitignored, never commit or paste it):
+
+1. Run `node tests/ui/serve.mjs` and open `http://localhost:8787/#/signin` in a real browser.
+2. Type the invited address and send the link. Open the link in the same browser.
+3. The link lands on the site that Supabase allows as a redirect. When that is the live site and not localhost,
+   copy the session from there: it is the same project.
+4. In the browser console, run `copy(localStorage["maps.session"])`. Paste it into `tests/ui/.session.json`.
+
+The session ends after about an hour. The site refreshes it while it runs, but the file keeps the old token: capture
+it again when the signed-in tests fail at sign-in.
+

@@ -3,7 +3,7 @@
   "consulting_strategy": {
    "reads_as": "Choosing which analyses and workstreams matter for the answer, and cutting the rest.",
    "shown_by": [
-    "client_engagement",
+    "business_case",
     "synthesis_recommendations",
     "special_projects",
     "exec_decks"
@@ -73,9 +73,9 @@
   "analytics": {
    "reads_as": "Triaging requests against impact so the team answers the questions that matter.",
    "shown_by": [
-    "analytics_requirements",
+    "metrics_kpis",
     "reporting_adhoc_analysis",
-    "self_service_bi",
+    "synthesis_recommendations",
     "dashboards_dataviz"
    ],
    "line": "Introduced an intake and scoring process for 100 requests a quarter; 30% deflected to self-service."
@@ -89,6 +89,81 @@
     "cross_functional"
    ],
    "line": "Sequenced 14 integration workstreams into a 100-day plan; the 3 synergy workstreams worth $12M landed first."
+  },
+  "software": {
+   "reads_as": "Choosing what to build, fix or pay down next: features against reliability work and technical debt.",
+   "shown_by": [
+    "system_architecture",
+    "code_quality",
+    "devops_sdlc"
+   ],
+   "line": "Ranked 30 reliability and debt items against the roadmap; shipped the top 8 in a quarter and cut pages by 40%."
+  },
+  "data_ai": {
+   "reads_as": "Choosing which model, dataset or eval to work on next, by what moves the product metric.",
+   "shown_by": [
+    "ai_ml",
+    "ml_evaluation",
+    "model_training"
+   ],
+   "line": "Picked 3 of 12 model experiments by expected lift; the first raised offline recall 6 points and shipped in 5 weeks."
+  },
+  "security": {
+   "reads_as": "Ranking risks and findings by exploitability and impact, so the team fixes what matters first.",
+   "shown_by": [
+    "vuln_mgmt",
+    "threat_modeling",
+    "detection_response"
+   ],
+   "line": "Triaged 400 findings by exploitability into a top-20 list; closed all 20 critical issues within 30 days."
+  },
+  "design": {
+   "reads_as": "Choosing which flows and problems get design time, and how much polish each deserves.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "design_systems"
+   ],
+   "line": "Cut a 14-screen redesign to the 4 flows behind 70% of support tickets; shipped them in one release."
+  },
+  "legal": {
+   "reads_as": "Triaging legal requests by risk and business value with a small team and a long queue.",
+   "shown_by": [
+    "commercial_contracts",
+    "outside_counsel",
+    "risk_mgmt"
+   ],
+   "line": "Set up intake and a risk tier for 600 contract requests a year; cut median turnaround from 9 days to 3."
+  },
+  "impact": {
+   "reads_as": "Choosing which policy fights and sustainability programmes get the team's limited time and capital.",
+   "shown_by": [
+    "policy_management",
+    "government_affairs",
+    "program_mgmt",
+    "stakeholder_mgmt"
+   ],
+   "line": "Ranked 30 policy issues by exposure and odds; the team dropped 12 and won 4 of the top 6."
+  },
+  "supply_chain": {
+   "reads_as": "Choosing which categories, suppliers and supply risks the team works first.",
+   "shown_by": [
+    "sourcing_category_strategy",
+    "supplier_relationship_mgmt",
+    "supply_risk_continuity",
+    "supplier_contract_negotiation"
+   ],
+   "line": "Ranked 30 spend categories by value and supply risk into a 3-wave sourcing plan; the first wave covered 60% of addressable spend."
+  },
+  "people": {
+   "reads_as": "Deciding which roles, programmes and manager requests the people team takes first.",
+   "shown_by": [
+    "hr_business_partnering",
+    "talent_acquisition",
+    "performance_mgmt",
+    "succession_workforce_planning"
+   ],
+   "line": "Sorted 45 open requisitions with business leaders into 3 tiers; the 12 critical roles were filled within a quarter."
   }
  },
  "problem_solving": {
@@ -231,13 +306,68 @@
     "process_improvement"
    ],
    "line": "Traced a $6M cash forecast miss to 2 collection accounts in a week; the fix held forecast error under 3% for the year."
+  },
+  "software": {
+   "reads_as": "Debugging and designing through hard technical problems: production failures, scale limits, unclear requirements.",
+   "shown_by": [
+    "system_architecture",
+    "backend_services",
+    "devops_sdlc"
+   ],
+   "line": "Traced a p99 latency spike to a lock in the cache layer; the fix cut p99 from 900 ms to 120 ms."
+  },
+  "data_ai": {
+   "reads_as": "Turning a vague product question into a model, a dataset and an eval that answer it.",
+   "shown_by": [
+    "ai_ml",
+    "model_training",
+    "ml_evaluation"
+   ],
+   "line": "Found label noise behind a stalled classifier; cleaning 8% of the data raised precision from 0.71 to 0.83."
+  },
+  "security": {
+   "reads_as": "Working out how an attack happened or could happen, from logs, code and systems.",
+   "shown_by": [
+    "detection_response",
+    "threat_modeling",
+    "offensive_security"
+   ],
+   "line": "Reconstructed a credential-stuffing attack from 3 log sources in 6 hours and closed the 2 gaps it used."
+  },
+  "design": {
+   "reads_as": "Framing a messy user problem and finding a design that solves it within technical limits.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "user_research"
+   ],
+   "line": "Reframed a failing onboarding as a setup problem; a 3-step prototype raised completion from 41% to 68%."
+  },
+  "legal": {
+   "reads_as": "Finding a workable legal path for the business when the law or the deal does not fit neatly.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Restructured a stalled data-sharing deal around 2 contract terms; it closed in 3 weeks at full value."
+  },
+  "impact": {
+   "reads_as": "Breaking a regulatory or climate question into parts that can be costed, argued and acted on.",
+   "shown_by": [
+    "policy_management",
+    "government_affairs",
+    "energy_industrial",
+    "program_mgmt"
+   ],
+   "line": "Broke a state emissions rule into 5 compliance paths; the chosen one saved $3M a year."
   }
  },
  "gtm": {
   "consulting_strategy": {
    "reads_as": "Market-entry and commercial strategy for clients: where to play and how to win.",
    "shown_by": [
-    "strategy_development",
+    "strategic_planning",
     "market_research",
     "synthesis_recommendations",
     "business_case"
@@ -374,7 +504,7 @@
     "exec_decks",
     "synthesis_recommendations",
     "strategy_development",
-    "client_engagement"
+    "exec_communication"
    ],
    "line": "Reframed a cost programme as a growth-funding story for the client's board; approved with a 20% larger budget."
   },
@@ -407,23 +537,13 @@
     "deal_negotiation"
    ],
    "line": "Rewrote the pitch narrative for 3 verticals; win rate rose from 20% to 28% over 2 quarters."
-  },
-  "analytics": {
-   "reads_as": "Telling the story in the data: the narrative that carries an insight to a decision.",
-   "shown_by": [
-    "synthesis_recommendations",
-    "dashboards_dataviz",
-    "reporting_adhoc_analysis",
-    "metrics_kpis"
-   ],
-   "line": "Turned a 30-page analysis into a 3-slide narrative; leadership approved the pricing change in one meeting."
   }
  },
  "partnerships": {
   "finance": {
    "reads_as": "Banking, investor and strategic partner relationships and their deal terms.",
    "shown_by": [
-    "investor_relations",
+    "stakeholder_mgmt",
     "business_case",
     "capital_allocation",
     "finance_partnering"
@@ -576,7 +696,7 @@
    "reads_as": "Key risk indicators and compliance metrics with thresholds and escalation.",
    "shown_by": [
     "erm_framework",
-    "compliance_monitoring",
+    "risk_mgmt",
     "controls_testing",
     "dashboards_dataviz"
    ],
@@ -587,7 +707,7 @@
    "shown_by": [
     "dashboards_dataviz",
     "data_modeling",
-    "self_service_bi",
+    "sql",
     "analytics_requirements"
    ],
    "line": "Defined 40 certified metrics in a semantic layer and built the 10 dashboards 300 people use weekly."
@@ -601,6 +721,16 @@
     "governance_design"
    ],
    "line": "Defined 12 integration KPIs and reported them monthly to the steering committee; $18M of synergies tracked to plan."
+  },
+  "impact": {
+   "reads_as": "Setting and tracking the emissions, ESG and programme targets the company reports on.",
+   "shown_by": [
+    "esg_reporting",
+    "carbon_accounting",
+    "energy_industrial",
+    "process_improvement"
+   ],
+   "line": "Set 8 sustainability KPIs with site leads; 6 hit target in the first reporting year."
   }
  },
  "data_driven": {
@@ -609,7 +739,7 @@
    "shown_by": [
     "synthesis_recommendations",
     "financial_analysis",
-    "performance_improvement",
+    "business_case",
     "strategic_planning"
    ],
    "line": "Built the fact base of 15 analyses behind a growth strategy; the client's board approved it on the evidence in one session."
@@ -723,6 +853,16 @@
     "ma_execution"
    ],
    "line": "Built the valuation and diligence pack for 8 targets; the committee passed on 5 on the numbers and closed 2 at plan."
+  },
+  "impact": {
+   "reads_as": "Grounding sustainability and policy positions in emissions data, ratings and measured outcomes.",
+   "shown_by": [
+    "esg_reporting",
+    "carbon_accounting",
+    "energy_industrial",
+    "metrics_kpis"
+   ],
+   "line": "Rebuilt the emissions baseline from meter data; the reduction target moved from 20% to 35%."
   }
  },
  "financial_analysis": {
@@ -756,46 +896,6 @@
    ],
    "line": "Built the three-statement and LBO models for 6 transactions, including a $1B take-private."
   },
-  "operations": {
-   "reads_as": "Budgets, cost per unit and the business case for a site or programme change.",
-   "shown_by": [
-    "ops_performance_mgmt",
-    "cost_schedule_control",
-    "program_mgmt",
-    "process_improvement"
-   ],
-   "line": "Managed a $40M site budget and built the business case for a $5M automation project with an 18-month payback."
-  },
-  "product": {
-   "reads_as": "Unit economics, pricing and the business case for a product bet.",
-   "shown_by": [
-    "business_case",
-    "pricing_packaging",
-    "pnl",
-    "metrics_kpis"
-   ],
-   "line": "Built the unit-economics model for a new tier; informed pricing that raised ARPU 12% without a churn increase."
-  },
-  "marketing": {
-   "reads_as": "Budgets, ROI and marketing mix: what each dollar returns.",
-   "shown_by": [
-    "marketing_analytics",
-    "performance_marketing",
-    "campaign_management",
-    "business_case"
-   ],
-   "line": "Managed a $5M marketing budget with a channel ROI model; reallocated 20% of spend and lifted pipeline 15%."
-  },
-  "sales": {
-   "reads_as": "Deal economics, pricing and the ROI case a buyer's CFO signs.",
-   "shown_by": [
-    "consultative_selling",
-    "deal_negotiation",
-    "pipeline_forecasting",
-    "business_case"
-   ],
-   "line": "Built ROI cases for 10 enterprise deals, each with a payback under 12 months; 7 closed."
-  },
   "supply_chain": {
    "reads_as": "Should-cost, TCO and savings models that drive sourcing decisions.",
    "shown_by": [
@@ -805,36 +905,6 @@
     "supplier_contract_negotiation"
    ],
    "line": "Built TCO models for a $20M category; identified and delivered $2.5M of savings."
-  },
-  "people": {
-   "reads_as": "Headcount, compensation and benefits modelling and the budget behind people programmes.",
-   "shown_by": [
-    "comp_design",
-    "succession_workforce_planning",
-    "benefits_admin",
-    "people_analytics"
-   ],
-   "line": "Modelled the $60M merit and bonus budget across 2,000 employees; landed within 1% of plan."
-  },
-  "risk": {
-   "reads_as": "Quantifying exposure, loss and the cost of controls.",
-   "shown_by": [
-    "financial_risk",
-    "erm_framework",
-    "internal_audit_sox",
-    "regulatory_change"
-   ],
-   "line": "Quantified operational loss exposure across 8 business units with a scenario model used in the capital plan."
-  },
-  "analytics": {
-   "reads_as": "Revenue, cost and margin analyses that finance and the business both trust.",
-   "shown_by": [
-    "dashboards_dataviz",
-    "statistics",
-    "synthesis_recommendations",
-    "sql"
-   ],
-   "line": "Built the margin analysis by product and customer used in the annual plan for a $200M business."
   },
   "role:ma_integration": {
    "reads_as": "Synergy models and integration budgets: what the deal case promised and what the integration delivers.",
@@ -932,7 +1002,7 @@
    "reads_as": "Model risk, AI governance and AI in monitoring and surveillance.",
    "shown_by": [
     "ai_governance",
-    "compliance_monitoring",
+    "security_privacy",
     "it_risk",
     "controls_testing"
    ],
@@ -967,6 +1037,16 @@
     "program_mgmt"
    ],
    "line": "Screened 300 targets with an ML scoring model and 2 analysts; the shortlist of 15 produced 2 acquisitions."
+  },
+  "impact": {
+   "reads_as": "Shaping AI policy and rules: what the technology does, what regulators fear and what the company can commit to.",
+   "shown_by": [
+    "policy_management",
+    "government_affairs",
+    "public_sector",
+    "risk_mgmt"
+   ],
+   "line": "Briefed 20 legislative offices on AI model safety; 2 bills took our proposed definitions."
   }
  },
  "fintech": {
@@ -1059,6 +1139,16 @@
     "valuation"
    ],
    "line": "Led diligence and valuation on 2 payments acquisitions worth $300M; both closed within 3% of the committee's price."
+  },
+  "impact": {
+   "reads_as": "Payments, banking and financial regulation as the policy ground the company works on.",
+   "shown_by": [
+    "government_affairs",
+    "policy_management",
+    "public_sector",
+    "risk_mgmt"
+   ],
+   "line": "Led the response to a payments rule across 4 regulators; the final rule dropped 2 costly provisions."
   }
  },
  "cross_functional": {
@@ -1126,7 +1216,7 @@
    "reads_as": "Bringing solutions engineering, customer success, product and partners into an account or deal.",
    "shown_by": [
     "key_account_mgmt",
-    "partner_gtm",
+    "gtm",
     "customer_success",
     "sales_enablement"
    ],
@@ -1191,6 +1281,61 @@
     "due_diligence"
    ],
    "line": "Led a 20-person deal team across 5 functions on a $250M acquisition; signed in 10 weeks and handed over to integration."
+  },
+  "software": {
+   "reads_as": "Building with product, design and other engineering teams toward one shipped result.",
+   "shown_by": [
+    "system_architecture",
+    "apis",
+    "devops_sdlc"
+   ],
+   "line": "Coordinated 4 teams on a shared API migration; moved 30 clients over in 6 weeks with no outage."
+  },
+  "data_ai": {
+   "reads_as": "Taking models from research to product with engineers, product managers and data teams.",
+   "shown_by": [
+    "ai_ml",
+    "mlops_serving",
+    "ml_evaluation"
+   ],
+   "line": "Shipped a ranking model with product and 2 engineering teams; it raised click-through 9% across 3 surfaces."
+  },
+  "security": {
+   "reads_as": "Getting engineering, IT and legal to fix security issues they do not own.",
+   "shown_by": [
+    "detection_response",
+    "appsec",
+    "security_frameworks"
+   ],
+   "line": "Ran remediation with 8 engineering teams; closed 95% of high findings before the audit deadline."
+  },
+  "design": {
+   "reads_as": "Working through product and engineering from the problem to the shipped interface.",
+   "shown_by": [
+    "interaction_design",
+    "design_systems",
+    "prototyping"
+   ],
+   "line": "Partnered with 2 PMs and 6 engineers on checkout; the redesign shipped in 8 weeks and lifted conversion 7%."
+  },
+  "legal": {
+   "reads_as": "Advising sales, product, finance and people teams on matters that cross their lines.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Supported sales, product and finance on 40 enterprise deals a quarter with a 2-day legal turnaround."
+  },
+  "impact": {
+   "reads_as": "Bringing legal, operations and business teams behind one policy or sustainability position.",
+   "shown_by": [
+    "government_affairs",
+    "policy_management",
+    "program_mgmt",
+    "public_sector"
+   ],
+   "line": "Ran a working group of 9 functions on a new disclosure rule; filed on time with no restatement."
   }
  },
  "stakeholder_mgmt": {
@@ -1258,7 +1403,7 @@
    "reads_as": "Mapping and working a buying committee and the internal teams behind the deal.",
    "shown_by": [
     "key_account_mgmt",
-    "customer_health",
+    "territory_account_planning",
     "consultative_selling",
     "customer_success"
    ],
@@ -1323,6 +1468,61 @@
     "exec_communication"
    ],
    "line": "Managed the CEO, 3 business sponsors and the target's founders through a 6-month $200M deal; 0 surprises at the board."
+  },
+  "data_ai": {
+   "reads_as": "Setting expectations on what a model can do, when, and how good it will be.",
+   "shown_by": [
+    "ai_ml",
+    "ml_evaluation",
+    "data_modeling"
+   ],
+   "line": "Agreed quality bars with 3 product leads before launch; the model met all 3 and no launch slipped."
+  },
+  "security": {
+   "reads_as": "Keeping leaders and teams aligned on risk: what is accepted, fixed, or escalated.",
+   "shown_by": [
+    "detection_response",
+    "security_frameworks",
+    "risk_mgmt"
+   ],
+   "line": "Reported security risk monthly to the CTO and 5 directors; got 3 risk exceptions closed in a quarter."
+  },
+  "design": {
+   "reads_as": "Bringing product, engineering and leadership along on design direction and trade-offs.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "design_systems"
+   ],
+   "line": "Aligned 4 product leads on one navigation model with 2 prototype reviews; it shipped across 3 products."
+  },
+  "legal": {
+   "reads_as": "Managing what the business, executives and counterparties expect from legal, and when.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Set service levels with 6 business teams; legal met the 3-day target on 92% of requests."
+  },
+  "software": {
+   "reads_as": "Keeping product, other teams and leaders informed on what engineering can ship, when, and at what cost.",
+   "shown_by": [
+    "system_architecture",
+    "apis",
+    "devops_sdlc"
+   ],
+   "line": "Agreed an API contract with 4 consuming teams before building; the migration landed with zero breaking changes."
+  },
+  "impact": {
+   "reads_as": "Managing regulators, legislators, NGOs and internal leaders who want different things from the same issue.",
+   "shown_by": [
+    "government_affairs",
+    "public_sector",
+    "policy_management",
+    "exec_communication"
+   ],
+   "line": "Kept 3 agencies, 2 NGOs and the board aligned through a 9-month rulemaking."
   }
  },
  "influence": {
@@ -1431,7 +1631,7 @@
    "shown_by": [
     "synthesis_recommendations",
     "dashboards_dataviz",
-    "analytics_requirements",
+    "statistics",
     "metrics_kpis"
    ],
    "line": "Recommended ending a $1M channel on attribution evidence; leadership reallocated the budget within the quarter."
@@ -1455,6 +1655,52 @@
     "business_case"
    ],
    "line": "Recommended walking away from a $120M target on diligence findings; the board agreed and the capital went to a $90M deal that hit plan."
+  },
+  "data_ai": {
+   "reads_as": "Moving product and engineering decisions with evidence from models and evals, not authority.",
+   "shown_by": [
+    "ai_ml",
+    "ml_evaluation",
+    "data_modeling"
+   ],
+   "line": "Used offline evals on 2,000 cases to persuade product to drop a launch blocker; the model shipped 3 weeks earlier."
+  },
+  "security": {
+   "reads_as": "Getting teams that do not report to you to fix risks and adopt secure practices.",
+   "shown_by": [
+    "detection_response",
+    "threat_modeling",
+    "security_frameworks"
+   ],
+   "line": "Persuaded 6 engineering teams to adopt a secure-by-default library; critical findings in their code fell 60%."
+  },
+  "design": {
+   "reads_as": "Bringing product, engineering and leadership round to a design direction with prototypes and evidence.",
+   "shown_by": [
+    "prototyping",
+    "interaction_design",
+    "design_systems"
+   ],
+   "line": "Won a contested navigation redesign with 2 prototype tests; 3 product teams adopted it in one quarter."
+  },
+  "legal": {
+   "reads_as": "Steering business decisions toward lower legal risk when legal advises rather than decides.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Convinced sales leadership to adopt a standard liability cap; 80% of new deals closed on it without escalation."
+  },
+  "impact": {
+   "reads_as": "Moving policymakers and executives to a position without authority over either.",
+   "shown_by": [
+    "government_affairs",
+    "public_sector",
+    "policy_management",
+    "exec_communication"
+   ],
+   "line": "Built a coalition of 15 companies; the agency adopted 3 of our 4 asks in the final rule."
   }
  },
  "communication": {
@@ -1563,7 +1809,7 @@
    "shown_by": [
     "dashboards_dataviz",
     "synthesis_recommendations",
-    "analytics_requirements",
+    "metrics_kpis",
     "reporting_adhoc_analysis"
    ],
    "line": "Presented monthly insight readouts to 3 VPs; 5 of 12 recommendations became funded initiatives within the quarter."
@@ -1597,6 +1843,61 @@
     "risk_mgmt"
    ],
    "line": "Wrote 25 credit memos a year for a $200M portfolio; 23 approved as submitted, and every renewal explained to the client in person."
+  },
+  "software": {
+   "reads_as": "Clear design docs, code reviews and incident write-ups that other engineers can act on.",
+   "shown_by": [
+    "system_architecture",
+    "code_quality",
+    "devops_sdlc"
+   ],
+   "line": "Wrote the design doc for a new event bus; 5 teams reviewed it in a week and adopted it unchanged."
+  },
+  "data_ai": {
+   "reads_as": "Explaining models, results and their limits to people who will build on them or decide with them.",
+   "shown_by": [
+    "ai_ml",
+    "ml_evaluation",
+    "model_training"
+   ],
+   "line": "Presented eval results to the product council; the 2-page write-up decided which of 3 models shipped."
+  },
+  "security": {
+   "reads_as": "Explaining risk and incidents plainly to engineers, executives and sometimes customers.",
+   "shown_by": [
+    "detection_response",
+    "threat_modeling",
+    "security_frameworks"
+   ],
+   "line": "Wrote the customer-facing report for a security incident in 48 hours; churn held flat that quarter."
+  },
+  "design": {
+   "reads_as": "Presenting and defending design work: rationale, trade-offs and the story behind a flow.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "visual_design"
+   ],
+   "line": "Presented the new onboarding to 40 people at the product review; it was approved in one session."
+  },
+  "legal": {
+   "reads_as": "Turning legal analysis into short, practical advice for people who are not lawyers.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Rewrote 6 contract playbooks into one-page guides; sales closed 30% more deals without legal review."
+  },
+  "impact": {
+   "reads_as": "Turning technical policy and climate detail into briefings that officials and executives act on.",
+   "shown_by": [
+    "government_affairs",
+    "public_sector",
+    "policy_management",
+    "stakeholder_mgmt"
+   ],
+   "line": "Wrote 40 one-page briefs for legislative meetings; 6 offices co-sponsored the bill."
   }
  },
  "exec_communication": {
@@ -1689,6 +1990,16 @@
     "business_case"
    ],
    "line": "Presented 6 deals to the investment committee; approvals in every session with a 3-page paper and a 10-minute summary."
+  },
+  "impact": {
+   "reads_as": "Briefing the C-suite and the board on policy risk and sustainability commitments.",
+   "shown_by": [
+    "government_affairs",
+    "public_sector",
+    "policy_management",
+    "stakeholder_mgmt"
+   ],
+   "line": "Briefed the board quarterly on 10 policy risks; 2 changed the capital plan."
   }
  },
  "people_management": {
@@ -1775,10 +2086,10 @@
   "analytics": {
    "reads_as": "Leading analysts: hiring, code and analysis reviews, and growing their judgment.",
    "shown_by": [
-    "analytics_requirements",
+    "synthesis_recommendations",
     "dashboards_dataviz",
     "sql",
-    "performance_mgmt"
+    "metrics_kpis"
    ],
    "line": "Managed 5 analysts; introduced analysis reviews and 2 analysts moved into senior roles within 18 months."
   },
@@ -1900,7 +2211,7 @@
     "dashboards_dataviz",
     "data_modeling",
     "metrics_kpis",
-    "analytics_requirements"
+    "sql"
    ],
    "line": "Owned the revenue reporting model used by 200 people; cut reconciliation errors to zero over 6 months."
   },
@@ -1943,6 +2254,61 @@
     "key_account_mgmt"
    ],
    "line": "Owned a $150M portfolio of 40 business clients; grew it 12% in a year with 0 charge-offs and 1 watch-list credit worked out."
+  },
+  "software": {
+   "reads_as": "Owning a system or feature end to end: design, build, launch, on-call and what comes after.",
+   "shown_by": [
+    "system_architecture",
+    "backend_services",
+    "devops_sdlc"
+   ],
+   "line": "Owned the billing service end to end, including on-call; uptime rose from 99.5% to 99.95% in 2 quarters."
+  },
+  "data_ai": {
+   "reads_as": "Owning a model in production from data to monitoring, not handing it off after training.",
+   "shown_by": [
+    "model_training",
+    "mlops_serving",
+    "ml_evaluation"
+   ],
+   "line": "Owned the fraud model from data to alerts; it caught $2M more fraud a year at the same false-positive rate."
+  },
+  "security": {
+   "reads_as": "Owning a security area or incident through to the fix, not just the finding.",
+   "shown_by": [
+    "detection_response",
+    "vuln_mgmt",
+    "threat_modeling"
+   ],
+   "line": "Owned detection for cloud infrastructure; built 60 rules and cut mean time to detect from 3 days to 4 hours."
+  },
+  "design": {
+   "reads_as": "Owning a product area's design from first sketch to shipped quality and its results.",
+   "shown_by": [
+    "interaction_design",
+    "design_systems",
+    "visual_design"
+   ],
+   "line": "Owned design for the mobile app's 3 core flows; app store rating rose from 3.9 to 4.6 in a year."
+  },
+  "legal": {
+   "reads_as": "Owning a legal area for the company: commercial, privacy or employment, with no one above to defer to.",
+   "shown_by": [
+    "commercial_contracts",
+    "outside_counsel",
+    "risk_mgmt"
+   ],
+   "line": "Built the commercial legal function as its first hire; handled 500 contracts a year with 1 outside firm."
+  },
+  "impact": {
+   "reads_as": "Owning an issue or a target end to end, from the first briefing to the reported result.",
+   "shown_by": [
+    "government_affairs",
+    "policy_management",
+    "program_mgmt",
+    "public_sector"
+   ],
+   "line": "Owned the company's position on 1 federal bill for 2 years, through passage and implementation."
   }
  },
  "adaptability": {
@@ -2085,6 +2451,61 @@
     "risk_mgmt"
    ],
    "line": "Re-forecast 13-week cash 4 times in a downturn and re-hedged $80M of FX exposure; every payroll and debt payment made on time."
+  },
+  "software": {
+   "reads_as": "Picking up new stacks, codebases and problems fast as the product and company change.",
+   "shown_by": [
+    "system_architecture",
+    "backend_services",
+    "code_quality"
+   ],
+   "line": "Moved from frontend to a Go backend team; shipped 3 production services within the first 2 months."
+  },
+  "data_ai": {
+   "reads_as": "Keeping up with a field that changes every few months: new models, methods and tools.",
+   "shown_by": [
+    "ai_ml",
+    "model_training",
+    "ml_evaluation"
+   ],
+   "line": "Switched our pipeline from a custom model to a hosted LLM in 3 weeks when evals showed a 20% gain."
+  },
+  "security": {
+   "reads_as": "Responding to new threats, tools and systems faster than attackers can use them.",
+   "shown_by": [
+    "detection_response",
+    "threat_modeling",
+    "security_frameworks"
+   ],
+   "line": "Built coverage for 2 new cloud platforms in 6 weeks after an acquisition, with zero incidents."
+  },
+  "design": {
+   "reads_as": "Changing direction when research, data or the business changes, without losing the craft.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "visual_design"
+   ],
+   "line": "Re-scoped a redesign mid-project after 8 user tests; the new direction shipped on the original date."
+  },
+  "legal": {
+   "reads_as": "Covering new areas of law as the company grows: new products, markets and regulations.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Took on privacy and employment work beyond commercial law as the company grew from 80 to 400 people."
+  },
+  "impact": {
+   "reads_as": "Reworking positions and plans as legislation, elections and climate rules shift.",
+   "shown_by": [
+    "public_sector",
+    "government_affairs",
+    "policy_management",
+    "program_mgmt"
+   ],
+   "line": "Rebuilt the policy agenda in 6 weeks after a change of administration; kept 5 of 7 priorities alive."
   }
  },
  "collaboration": {
@@ -2123,7 +2544,7 @@
    "shown_by": [
     "program_mgmt",
     "process_improvement",
-    "lean_six_sigma",
+    "supply_chain",
     "safety_ehs"
    ],
    "line": "Worked with 3 shifts and the maintenance team on a changeover redesign; changeover time fell 35% across 4 lines."
@@ -2154,7 +2575,7 @@
     "key_account_mgmt",
     "sales_enablement",
     "customer_success",
-    "partner_gtm"
+    "territory_account_planning"
    ],
    "line": "Worked 20 accounts with 2 solutions engineers and a CSM on shared account plans; expansion revenue grew 40%."
   },
@@ -2191,7 +2612,7 @@
   "analytics": {
    "reads_as": "Working with data engineering and business stakeholders from the question to the dashboard.",
    "shown_by": [
-    "analytics_requirements",
+    "sql",
     "dashboards_dataviz",
     "data_modeling",
     "synthesis_recommendations"
@@ -2227,6 +2648,61 @@
     "risk_mgmt"
    ],
    "line": "Partnered with credit, treasury and wealth partners on 30 clients; cross-sold 18 treasury and 6 wealth relationships in a year."
+  },
+  "software": {
+   "reads_as": "Working well inside an engineering team: pairing, code review, shared ownership of a codebase.",
+   "shown_by": [
+    "code_quality",
+    "system_architecture",
+    "devops_sdlc"
+   ],
+   "line": "Reviewed 300 pull requests a year and paired weekly with 2 junior engineers, both promoted within 18 months."
+  },
+  "data_ai": {
+   "reads_as": "Working with researchers, engineers and data owners on one model or system.",
+   "shown_by": [
+    "ai_ml",
+    "model_training",
+    "mlops_serving"
+   ],
+   "line": "Co-built a training pipeline with 3 researchers and the data team; training time fell from 5 days to 1."
+  },
+  "security": {
+   "reads_as": "Working with engineering as a partner who helps fix issues, not only reports them.",
+   "shown_by": [
+    "appsec",
+    "threat_modeling",
+    "detection_response"
+   ],
+   "line": "Embedded with 2 product teams for a quarter; their new code had 70% fewer security findings."
+  },
+  "design": {
+   "reads_as": "Designing with others: designers, researchers, PMs and engineers in one shared process.",
+   "shown_by": [
+    "design_systems",
+    "interaction_design",
+    "prototyping"
+   ],
+   "line": "Ran weekly working sessions with 5 engineers on the design system; 40 components shipped in 2 quarters."
+  },
+  "legal": {
+   "reads_as": "Working with colleagues in legal and across the business toward deals and decisions.",
+   "shown_by": [
+    "commercial_contracts",
+    "outside_counsel",
+    "risk_mgmt"
+   ],
+   "line": "Worked with sales and finance on a 3-year enterprise deal worth $4M; it closed 2 weeks ahead of plan."
+  },
+  "impact": {
+   "reads_as": "Working with trade associations, NGOs and internal teams toward shared policy and climate goals.",
+   "shown_by": [
+    "stakeholder_mgmt",
+    "government_affairs",
+    "public_sector",
+    "program_mgmt"
+   ],
+   "line": "Co-led a trade association task force of 12 members; produced the industry's joint comment letter."
   }
  },
  "program_mgmt": {
@@ -2293,10 +2769,10 @@
   "sales": {
    "reads_as": "Running customer implementations and account programmes to the dates in the contract.",
    "shown_by": [
-    "onboarding_adoption",
+    "territory_account_planning",
     "customer_success",
     "key_account_mgmt",
-    "partner_gtm"
+    "sales_enablement"
    ],
    "line": "Managed 15 enterprise onboardings in a year; median time to go-live fell from 90 to 55 days."
   },
@@ -2333,7 +2809,7 @@
   "analytics": {
    "reads_as": "Running analytics and data projects from requirements to adopted dashboards.",
    "shown_by": [
-    "analytics_requirements",
+    "metrics_kpis",
     "dashboards_dataviz",
     "data_modeling",
     "reporting_adhoc_analysis"
@@ -2359,6 +2835,52 @@
     "financial_analysis"
    ],
    "line": "Managed 5 diligence workstreams and a 12-week timeline to signing on a $250M deal; 40 integration actions handed over on day one."
+  },
+  "software": {
+   "reads_as": "Running multi-team engineering work: plans, milestones, dependencies and launches across services.",
+   "shown_by": [
+    "system_architecture",
+    "devops_sdlc",
+    "apis"
+   ],
+   "line": "Ran a 5-team platform migration of 40 services on a 6-month plan; finished 2 weeks early with no outage."
+  },
+  "security": {
+   "reads_as": "Running security programs across the company: audits, remediation drives, tool rollouts.",
+   "shown_by": [
+    "security_frameworks",
+    "vuln_mgmt",
+    "detection_response"
+   ],
+   "line": "Ran the ISO 27001 program across 9 teams; certified in 7 months with 2 minor findings."
+  },
+  "design": {
+   "reads_as": "Running design work across teams: timelines, reviews and handoffs to engineering for a launch.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "visual_design"
+   ],
+   "line": "Coordinated design for a 3-product launch across 5 designers; all 60 screens were ready 2 weeks before code freeze."
+  },
+  "legal": {
+   "reads_as": "Running legal workstreams: contract migrations, compliance programs, outside-counsel matters.",
+   "shown_by": [
+    "outside_counsel",
+    "commercial_contracts",
+    "regulatory_change"
+   ],
+   "line": "Led a 1,200-contract repapering for a new privacy law across 3 firms; finished on time under budget by 15%."
+  },
+  "impact": {
+   "reads_as": "Running multi-year sustainability and public programmes with budgets, milestones and reporting.",
+   "shown_by": [
+    "public_sector",
+    "energy_industrial",
+    "risk_mgmt",
+    "metrics_kpis"
+   ],
+   "line": "Ran a $25M energy-efficiency programme across 40 sites; finished on budget, 2 months early."
   }
  },
  "risk_mgmt": {
@@ -2481,6 +3003,16 @@
     "program_mgmt"
    ],
    "line": "Tracked 20 deal risks on a $300M acquisition; 6 priced into the offer and 3 covered by warranties before signing."
+  },
+  "impact": {
+   "reads_as": "Reading regulatory and climate risk early enough to change the plan.",
+   "shown_by": [
+    "policy_management",
+    "public_sector",
+    "energy_industrial",
+    "process_improvement"
+   ],
+   "line": "Built a climate-risk register for 60 sites; 8 high-risk sites got capital for resilience."
   }
  },
  "execution": {
@@ -2623,6 +3155,61 @@
     "key_account_mgmt"
    ],
    "line": "Closed 22 commercial loans worth $90M in a year; every one funded within 45 days of the term sheet with all conditions met."
+  },
+  "software": {
+   "reads_as": "Shipping working software on time: scoping, sequencing and finishing what was started.",
+   "shown_by": [
+    "system_architecture",
+    "devops_sdlc",
+    "code_quality"
+   ],
+   "line": "Delivered a payments migration of 14 services on the planned date with zero customer-facing errors."
+  },
+  "data_ai": {
+   "reads_as": "Getting models from experiment to production on a schedule, with the evals to prove it works.",
+   "shown_by": [
+    "mlops_serving",
+    "ml_evaluation",
+    "model_training"
+   ],
+   "line": "Took a recommendation model from notebook to production in 7 weeks; it served 2M users a day."
+  },
+  "security": {
+   "reads_as": "Delivering security programs and fixes to a deadline: audits, rollouts, incident follow-ups.",
+   "shown_by": [
+    "security_frameworks",
+    "vuln_mgmt",
+    "detection_response"
+   ],
+   "line": "Led SOC 2 Type II readiness in 5 months; passed the audit with no exceptions."
+  },
+  "design": {
+   "reads_as": "Delivering finished, buildable design on the team's schedule, through to launch.",
+   "shown_by": [
+    "design_systems",
+    "interaction_design",
+    "prototyping"
+   ],
+   "line": "Delivered specs for 25 screens across 3 releases; engineering built all of them with no design-caused delays."
+  },
+  "legal": {
+   "reads_as": "Closing deals and matters on the business's timeline without dropping the risk work.",
+   "shown_by": [
+    "commercial_contracts",
+    "outside_counsel",
+    "risk_mgmt"
+   ],
+   "line": "Closed 150 commercial agreements in a year, 95% within the 5-day target."
+  },
+  "impact": {
+   "reads_as": "Delivering on commitments: filings, campaigns and reduction targets done on the date.",
+   "shown_by": [
+    "program_mgmt",
+    "public_sector",
+    "government_affairs",
+    "energy_industrial"
+   ],
+   "line": "Delivered 4 regulatory filings and a 12-state campaign in one session, every deadline met."
   }
  },
  "process_improvement": {
@@ -2720,7 +3307,7 @@
    "reads_as": "Automating reporting and building self-service so analysts stop pulling the same numbers.",
    "shown_by": [
     "reporting_adhoc_analysis",
-    "self_service_bi",
+    "metrics_kpis",
     "dashboards_dataviz",
     "data_modeling"
    ],
@@ -2745,6 +3332,303 @@
     "integration_planning"
    ],
    "line": "Built the screening criteria and diligence checklist used on 30 targets; first look to a committee decision fell from 10 weeks to 6."
+  },
+  "software": {
+   "reads_as": "Making engineering faster and safer: CI/CD, tooling, testing and fewer manual steps.",
+   "shown_by": [
+    "devops_sdlc",
+    "code_quality",
+    "system_architecture"
+   ],
+   "line": "Cut CI time from 40 to 12 minutes and automated releases; deploys went from weekly to 20 a day."
+  },
+  "data_ai": {
+   "reads_as": "Making the model workflow repeatable: pipelines, eval automation, less manual work per experiment.",
+   "shown_by": [
+    "mlops_serving",
+    "ml_evaluation",
+    "data_modeling"
+   ],
+   "line": "Automated the eval and retraining loop; time per experiment fell from 3 days to 4 hours."
+  },
+  "security": {
+   "reads_as": "Automating security work: detections, triage and compliance evidence, so it scales with the company.",
+   "shown_by": [
+    "detection_response",
+    "security_frameworks",
+    "vuln_mgmt"
+   ],
+   "line": "Automated triage for 70% of alerts with SOAR playbooks; analyst time per alert fell from 20 to 5 minutes."
+  },
+  "legal": {
+   "reads_as": "Scaling legal work with templates, playbooks, intake and tools instead of more headcount.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "vendor_mgmt"
+   ],
+   "line": "Built 8 contract templates and a self-serve NDA flow; legal touched 60% fewer low-risk agreements."
+  },
+  "impact": {
+   "reads_as": "Cutting energy, waste and emissions by changing how sites and processes run.",
+   "shown_by": [
+    "energy_industrial",
+    "esg_reporting",
+    "program_mgmt",
+    "metrics_kpis"
+   ],
+   "line": "Redesigned 3 plant processes; energy use fell 18% and waste 25% in a year."
+  }
+ },
+ "genai_llm": {
+  "software": {
+   "reads_as": "Building product features and services on top of LLMs: APIs, agents, retrieval, guardrails.",
+   "shown_by": [
+    "system_architecture",
+    "backend_services",
+    "apis"
+   ],
+   "line": "Built an LLM-backed support agent behind our API; it resolved 35% of tickets with no handoff in its first month."
+  },
+  "data_ai": {
+   "reads_as": "Training, adapting and evaluating language models and the systems around them.",
+   "shown_by": [
+    "model_training",
+    "ml_evaluation",
+    "mlops_serving"
+   ],
+   "line": "Fine-tuned an 8B model on 50k domain examples; it beat the base model on 4 of 5 evals at a third of the cost."
+  },
+  "security": {
+   "reads_as": "Securing LLM systems and using them in security work: prompt injection, model abuse, AI-assisted detection.",
+   "shown_by": [
+    "threat_modeling",
+    "appsec",
+    "detection_response"
+   ],
+   "line": "Threat-modeled 3 LLM features for prompt injection; fixes blocked all 40 attack cases in the red-team suite."
+  },
+  "design": {
+   "reads_as": "Designing interfaces for AI features: prompts, uncertainty, recovery from wrong answers.",
+   "shown_by": [
+    "interaction_design",
+    "prototyping",
+    "design_systems"
+   ],
+   "line": "Designed the AI assistant's answer and correction flow; prototype tests cut abandoned sessions by 25%."
+  },
+  "legal": {
+   "reads_as": "Advising on AI products and contracts: model terms, training data rights, AI regulation.",
+   "shown_by": [
+    "commercial_contracts",
+    "ai_governance",
+    "risk_mgmt"
+   ],
+   "line": "Wrote the AI terms for 120 enterprise contracts and a model-use policy adopted across 4 product teams."
+  },
+  "consulting_strategy": {
+   "reads_as": "Generative AI as the subject of the engagement: use cases, value and the plan to adopt it.",
+   "shown_by": [
+    "ai_ml",
+    "process_improvement",
+    "program_mgmt",
+    "exec_communication"
+   ],
+   "line": "Sized 20 generative AI use cases for a client; the top 3 went to pilot with $15M in value."
+  },
+  "product": {
+   "reads_as": "Building LLM features into the product: what to build, how to evaluate it and how to ship it.",
+   "shown_by": [
+    "ai_ml",
+    "roadmap",
+    "technical_fluency",
+    "ux_design_collab"
+   ],
+   "line": "Shipped an LLM assistant to 50,000 users; task completion rose 30% in a quarter."
+  },
+  "marketing": {
+   "reads_as": "Generative AI in the marketing work: content, personalisation and campaigns at scale.",
+   "shown_by": [
+    "ai_ml",
+    "positioning_messaging",
+    "campaign_management",
+    "growth_loops"
+   ],
+   "line": "Built a generative content workflow; campaign output tripled and cost per asset fell 60%."
+  },
+  "analytics": {
+   "reads_as": "LLMs as a tool and an object of analysis: building, prompting and evaluating them on data.",
+   "shown_by": [
+    "ai_ml",
+    "python_r",
+    "statistics",
+    "data_modeling"
+   ],
+   "line": "Built an LLM classifier for 1M support tickets; 92% agreement with human labels."
+  }
+ },
+ "security_privacy": {
+  "software": {
+   "reads_as": "Building software that is secure and private by design: auth, data handling, secure defaults.",
+   "shown_by": [
+    "system_architecture",
+    "backend_services",
+    "devops_sdlc"
+   ],
+   "line": "Moved 12 services to short-lived credentials and encrypted PII at rest; passed the SOC 2 audit with no findings."
+  },
+  "data_ai": {
+   "reads_as": "Keeping training data, models and pipelines safe and compliant: access, PII, data protection.",
+   "shown_by": [
+    "data_modeling",
+    "mlops_serving",
+    "ai_ml"
+   ],
+   "line": "Built PII scrubbing into the training pipeline for 2 TB of logs; zero sensitive records reached the model."
+  },
+  "security": {
+   "reads_as": "The security discipline itself: protecting systems, data and people across the company.",
+   "shown_by": [
+    "detection_response",
+    "threat_modeling",
+    "security_frameworks"
+   ],
+   "line": "Led the security program for a 300-person company; cut critical vulnerabilities open by 80% in a year."
+  },
+  "legal": {
+   "reads_as": "The privacy and security law behind the product: data protection terms, breach duties, regulators.",
+   "shown_by": [
+    "commercial_contracts",
+    "risk_mgmt",
+    "outside_counsel"
+   ],
+   "line": "Negotiated data protection terms in 90 customer contracts and led the response to 2 regulator inquiries."
+  }
+ },
+ "business_case": {
+  "consulting_strategy": {
+   "reads_as": "The quantified case for a recommendation: costs, benefits and payback the client can approve.",
+   "shown_by": [
+    "financial_analysis",
+    "synthesis_recommendations",
+    "exec_communication",
+    "process_improvement"
+   ],
+   "line": "Built the business case for a $30M operating-model change; the client approved it with a 2-year payback."
+  },
+  "finance": {
+   "reads_as": "Investment and ROI cases that decide where the budget goes.",
+   "shown_by": [
+    "financial_analysis",
+    "budgeting_forecasting",
+    "financial_reporting",
+    "metrics_kpis"
+   ],
+   "line": "Reviewed 25 capital requests a year; 6 were cut, saving $12M."
+  },
+  "banking_investing": {
+   "reads_as": "The returns case behind a deal or an investment, tested in the model.",
+   "shown_by": [
+    "valuation",
+    "ma_execution",
+    "due_diligence",
+    "capital_markets"
+   ],
+   "line": "Built the returns case for a $200M acquisition; the committee approved it at a 22% IRR."
+  },
+  "product": {
+   "reads_as": "The case for a product bet: the size of the prize, the cost and how it will be measured.",
+   "shown_by": [
+    "product_strategy",
+    "roadmap",
+    "prioritization",
+    "metrics_kpis"
+   ],
+   "line": "Wrote the business case for a new pricing tier; it was funded and added $4M ARR in a year."
+  }
+ },
+ "supply_chain": {
+  "operations": {
+   "reads_as": "The flow of materials and goods the operation depends on: inventory, logistics and suppliers.",
+   "shown_by": [
+    "process_improvement",
+    "program_mgmt",
+    "vendor_mgmt",
+    "metrics_kpis"
+   ],
+   "line": "Cut inventory 20% across 6 sites while keeping fill rate above 98%."
+  },
+  "supply_chain": {
+   "reads_as": "End-to-end supply chain knowledge: planning, sourcing, making and delivering.",
+   "shown_by": [
+    "vendor_mgmt",
+    "supplier_relationship_mgmt",
+    "sourcing_category_strategy",
+    "process_improvement"
+   ],
+   "line": "Re-sourced 40% of spend to 3 regions; lead times fell 2 weeks and cost 8%."
+  },
+  "analytics": {
+   "reads_as": "Supply chain data as the analysis: demand, inventory, lead times and network models.",
+   "shown_by": [
+    "data_modeling",
+    "metrics_kpis",
+    "dashboards_dataviz",
+    "statistics"
+   ],
+   "line": "Built a demand forecast for 5,000 SKUs; error fell 15 points and stockouts by half."
+  },
+  "impact": {
+   "reads_as": "Emissions and sourcing risk in the supply chain: where scope 3 lives and where suppliers must change.",
+   "shown_by": [
+    "energy_industrial",
+    "esg_reporting",
+    "carbon_accounting",
+    "program_mgmt"
+   ],
+   "line": "Mapped scope 3 across 200 suppliers; the top 30 signed reduction targets within a year."
+  }
+ },
+ "synthesis_recommendations": {
+  "consulting_strategy": {
+   "reads_as": "Turning the analysis into the answer: a clear recommendation the client can act on.",
+   "shown_by": [
+    "exec_communication",
+    "financial_analysis",
+    "process_improvement",
+    "prioritization"
+   ],
+   "line": "Synthesised 40 interviews and a market model into 3 recommendations; the client adopted all 3."
+  },
+  "finance": {
+   "reads_as": "Turning the numbers into a recommendation leaders act on: invest, cut or wait.",
+   "shown_by": [
+    "business_case",
+    "financial_analysis",
+    "budgeting_forecasting",
+    "metrics_kpis"
+   ],
+   "line": "Turned a margin review into 4 recommendations; 3 were adopted and margin rose 2 points."
+  },
+  "marketing": {
+   "reads_as": "Turning customer and campaign data into what marketing should do next.",
+   "shown_by": [
+    "positioning_messaging",
+    "gtm",
+    "growth_loops",
+    "metrics_kpis"
+   ],
+   "line": "Turned a 3,000-person survey into a repositioning plan; conversion rose 18%."
+  },
+  "analytics": {
+   "reads_as": "Taking the analysis to a recommendation, not stopping at the chart.",
+   "shown_by": [
+    "statistics",
+    "sql",
+    "dashboards_dataviz",
+    "metrics_kpis"
+   ],
+   "line": "Turned a churn analysis into 3 recommendations; the 2 adopted cut churn 4 points."
   }
  }
 }

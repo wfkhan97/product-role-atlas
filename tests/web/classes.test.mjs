@@ -42,34 +42,33 @@ test("a cross-list to a code outside the dataset is carried on the card but does
 test("meeting lines mark DIS and LAB components and leave LEC unmarked", () => {
   const pair = C.collapse(DATA).find(c => c.key === "TEST 1020");
   assert.deepEqual(C.meetingLines(pair.sections), ["MW · 10:10–11:25 · Room A", "DIS F · 9:05–9:55 · Room B"]);
-  assert.deepEqual(C.meetingLines([{ component: "LAB", meetings: [] }]), ["LAB time to be announced"]);
+  assert.deepEqual(C.meetingLines([{ component: "LAB", meetings: [] }]), ["LAB time not set yet"], "the words of Copy.classes.timeTBA, active voice");
 });
 
-// ---------- the grading chip ----------
-test("grading chip: a roster syllabus read names the term and the instructor match, then the summary", () => {
-  const same = C.gradingChip({ roster_syllabus_read: "SP26 DRAFT", sp27_instructor_matches_syllabus: "same", grading_summary: "Four problem sets and a final project." });
-  assert.equal(same.text, "Prior term · SP26 DRAFT · same instructor");
-  assert.equal(same.summary, "Four problem sets and a final project.");
-  assert.equal(same.caveat, "");
-  const diff = C.gradingChip({ roster_syllabus_read: "FA25", sp27_instructor_matches_syllabus: "different", grading_summary: "Weekly quizzes." });
-  assert.equal(diff.text, "Prior term · FA25 · different instructor");
-  assert.equal(diff.caveat, "structure example, not a prediction");
-  assert.equal(C.gradingChip({ roster_syllabus_read: "SP26", sp27_instructor_matches_syllabus: "partial", grading_summary: "" }).text, "Prior term · SP26 · partial instructor");
-  assert.equal(C.gradingChip({ roster_syllabus_read: "SP26", sp27_instructor_matches_syllabus: "unknown" }).text, "Prior term · SP26 · instructor match unknown");
+// ---------- the grading line (owner feedback 2026-11-01) ----------
+test("gradingText reads each component weight as a percentage and leaves fractions, ranges, decimals and course numbers alone", () => {
+  assert.equal(C.gradingText("Weekly push 15, 3 progress presentations 15, final exhibition 25"), "Weekly push 15%, 3 progress presentations 15%, final exhibition 25%", "the count before a component is no weight");
+  assert.equal(C.gradingText("4 homeworks 5 each, participation 5, midterm 35, final 40"), "4 homeworks 5% each, participation 5%, midterm 35%, final 40%");
+  assert.equal(C.gradingText("Homework 50, quizzes 20; lowest 2 dropped"), "Homework 50%, quizzes 20%; lowest 2 dropped");
+  assert.equal(C.gradingText("Assignments 30 (three at 10), final 40 and quizzes 5."), "Assignments 30% (three at 10%), final 40% and quizzes 5%.");
+  assert.equal(C.gradingText("Midterm 1/2, final 1/2; curve mean 3.35. SP26 uses 40/60 splits"), "Midterm 1/2, final 1/2; curve mean 3.35. SP26 uses 40/60 splits");
+  assert.equal(C.gradingText("Projects 13x4+11, literature review 30 (5290 only; replaced for 7290)"), "Projects 13x4+11, literature review 30% (5290 only; replaced for 7290)");
+  assert.equal(C.gradingText("Plan 10, presentation 40 points."), "Plan 10%, presentation 40 points.");
+  assert.equal(C.gradingText("Homework 60%, final 40%"), "Homework 60%, final 40%", "a weight with % keeps one");
+  assert.equal(C.gradingText("Group work 60, attendance 20, extra credit 30"), "Group work 60%, attendance 20%, extra credit 30%", "parts over 100 keep their numbers");
+  assert.equal(C.gradingText(null), ""); assert.equal(C.gradingText("  "), "");
+  assert.equal(C.gradingText("SP23: Homeworks 72, final 18"), "SP23: Homeworks 72%, final 18%", "a term code is no weight");
 });
 
-test("grading chip: a public summary without a roster read shows as is; nothing at all says so", () => {
-  const pub = C.gradingChip({ roster_syllabus_read: null, sp27_instructor_matches_syllabus: null, grading_summary: "Per the public course page: two exams and a paper." });
-  assert.equal(pub.text, "Per the public course page: two exams and a paper.");
-  assert.equal(pub.summary, ""); assert.equal(pub.caveat, "");
-  assert.deepEqual(C.gradingChip({ roster_syllabus_read: null, grading_summary: null }), { text: "No prior syllabus on the roster.", summary: "", caveat: "" });
-});
-
-test("the chip text reaches the card for each of the three cases", () => {
+test("the card carries no grading line, no prior-term line and no own rating", () => {
   const card = (extra) => C.collapse({ classes: [cls("TEST 1010", extra)] })[0];
-  assert.match(C.cardHtml(card({ roster_syllabus_read: "SP26 DRAFT", sp27_instructor_matches_syllabus: "different", grading_summary: "Weekly quizzes." }), { campus }), /Prior term · SP26 DRAFT · different instructor<\/span> Weekly quizzes\. <span class="muted">\(structure example, not a prediction\)/);
-  assert.match(C.cardHtml(card({ grading_summary: "Two exams." }), { campus }), /Two exams\./);
-  assert.match(C.cardHtml(card({}), { campus }), /No prior syllabus on the roster\./);
+  for (const extra of [{ roster_syllabus_read: "FA26 DRAFT", sp27_instructor_matches_syllabus: "different", grading_summary: "Weekly quizzes 30, final 70." }, { grading_summary: "Two exams 50 each." }, {}]) {
+    for (const o of [{ campus }, { campus, roleId: "fpa", rel: { band: "high", matched: [] } }]) {
+      const html = C.cardHtml(card(extra), o);
+      assert.doesNotMatch(html, /Prior term|DRAFT|different instructor|No prior syllabus|Weekly quizzes|Two exams|cls-grading/);
+      assert.doesNotMatch(html, /data-own|cls-own|Your rating|>You</);
+    }
+  }
 });
 
 // ---------- eligibility ----------
@@ -121,16 +120,17 @@ test("the card shows a band word and never a number", () => {
   assert.match(html, /<span class="tag amber">medium<\/span>/);
   assert.match(html, /Budgeting/); assert.match(html, /a course can teach a skill without naming it/);
   assert.doesNotMatch(html, /\d+%|0\.\d/);
-  assert.match(C.cardHtml(card, { campus }), /pick a role to rate/);
-  assert.match(C.cardHtml(card, { campus, roleId: "fpa", own: "high" }), /data-val="high"[^>]*>high/);
-  assert.match(C.cardHtml(card, { campus, roleId: "fpa", own: "high" }), /class="chip on" data-own="TEST 1010" data-val="high"/);
+  // nothing chosen, nothing to compare against: the card carries no rating column at all
+  const bare = C.cardHtml(card, { campus });
+  assert.doesNotMatch(bare, /cls-rel|GradBuddy|pick a role|reading…|class="tag (thin|amber|good)">(low|medium|high)/);
+  assert.match(C.cardHtml(card, { campus, roleId: "fpa" }), /cls-rel[\s\S]*reading…/, "roles chosen, the band still reading");
 });
 
 // ---------- what never reaches the screen ----------
 test("roster_syllabus_md is matcher input and never appears in the card html; the card text does carry it", () => {
   const secret = "SYLLABUS-DIGEST-NEVER-SHOWN week 3 variance analysis";
   const card = C.collapse({ classes: [cls("TEST 1010", { roster_syllabus_md: "## Roster syllabus\n" + secret, research_note_md: "NOTE-NEVER-SHOWN" })] })[0];
-  for (const o of [{ campus }, { campus, roleId: "fpa", rel: { band: "high", matched: [] }, own: "low", selected: true, whyOpen: true }]) {
+  for (const o of [{ campus }, { campus, roleId: "fpa", rel: { band: "high", matched: [] }, selected: true, whyOpen: true }]) {
     const html = C.cardHtml(card, o);
     assert.doesNotMatch(html, /SYLLABUS-DIGEST-NEVER-SHOWN/);
     assert.doesNotMatch(html, /variance analysis/);
@@ -152,10 +152,7 @@ test("mdSections splits a profile on ## headings and mdHtml renders paragraphs, 
   assert.match(C.mdHtml(s.Bio), /&lt;script&gt;/);
 });
 
-test("only addresses in the campus's domains pass the sign-in check (Cornell Tech: cornell.edu)", () => {
-  assert.ok(C.allowedEmail("abc123@cornell.edu", campus)); assert.ok(C.allowedEmail(" ABC@Cornell.EDU ", campus));
-  assert.ok(!C.allowedEmail("abc@cornell.edu.evil.com", campus)); assert.ok(!C.allowedEmail("abc@gmail.com", campus)); assert.ok(!C.allowedEmail("", campus));
-});
+// (v19 B3) The two sign-in tests (allowedEmail, domainWords) are gone with sign-in: the roster is a public file, no campus has domains.
 
 // ---------- the person's gaps (PLAN.md v16, step 3) ----------
 import { realAtlas } from "./_load.mjs";
@@ -192,12 +189,12 @@ test("the card carries the covered line; the chip filter keeps only the cards th
   assert.deepEqual(C.filterCards(cards, { showAll: true, coversGap: true, covered, subject: "ZZZ" }).map(c => c.key), ["ZZZ 9000"], "the chip composes with the other filters");
 });
 
-test("the sort: by code, by relevance band, or by gaps covered (core gaps first, then every gap, then code)", () => {
+test("the sort: the roster's order, by relevance band, or by gaps covered (the share covered, then the score, then roster order; v19 B3 tuning)", () => {
   const cards = C.collapse(DATA);   // TEST 1010, TEST 1020, TEST 3030, ZZZ 9000
   const info = { "TEST 1010": { band: "low", covered: [GAPS[3]] }, "TEST 1020": { band: "high", covered: [] }, "TEST 3030": { band: "medium", covered: [GAPS[0], GAPS[3]] }, "ZZZ 9000": { band: "high", covered: [GAPS[0]] } };
-  assert.deepEqual(C.sortCards(cards, "code", info).map(c => c.key), ["TEST 1010", "TEST 1020", "TEST 3030", "ZZZ 9000"]);
+  assert.deepEqual(C.sortCards(cards, "roster", info).map(c => c.key), ["TEST 1010", "TEST 1020", "TEST 3030", "ZZZ 9000"]);
   assert.deepEqual(C.sortCards(cards, "relevance", info).map(c => c.key), ["TEST 1020", "ZZZ 9000", "TEST 3030", "TEST 1010"]);
-  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["TEST 3030", "ZZZ 9000", "TEST 1010", "TEST 1020"], "3030 and 9000 cover a core gap, 3030 covers more; 1010 covers a common one; 1020 none");
+  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["TEST 3030", "ZZZ 9000", "TEST 1010", "TEST 1020"], "3030 covers 0.9 of share, 9000 0.6, 1010 0.3, 1020 none");
   assert.deepEqual(C.topCovering(cards, info, 3).map(c => c.key), ["TEST 3030", "ZZZ 9000", "TEST 1010"], "the rail's three: never a course that covers nothing");
   assert.deepEqual(C.topCovering(cards, { "TEST 1010": { covered: [GAPS[1]] } }, 3).map(c => c.key), ["TEST 1010"]);
   assert.notEqual(C.sortCards(cards, "gaps", info), cards, "a sort returns a new list");
@@ -206,12 +203,14 @@ test("the sort: by code, by relevance band, or by gaps covered (core gaps first,
 
 // ---------- campuses as data (PLAN.md v16, step 4) ----------
 test("the campus file is a list; every campus has the keys the screens read, and Cornell Tech is first, unchanged", () => {
-  const KEYS = ["id", "label", "term", "term_label", "pre_enrollment", "roster_updates_until", "start_card", "closed_notice", "rail_closed_line", "privacy_line", "eligibility", "programs", "relevance", "signin_domains", "catalog"];
+  // (v19 B3) signin_domains is gone: the roster is a public file; a campus with a roster names its catalog_file and tags_file
+  const KEYS = ["id", "label", "term", "term_label", "pre_enrollment", "roster_updates_until", "start_card", "closed_notice", "rail_closed_line", "privacy_line", "eligibility", "programs", "relevance", "catalog"];
   assert.ok(Array.isArray(FILE.campuses) && FILE.campuses.length >= 2);
-  for (const c of FILE.campuses) { for (const k of KEYS) assert.ok(k in c, `${c.id} lacks ${k}`); assert.ok(Array.isArray(c.signin_domains)); assert.equal(typeof c.catalog, "boolean"); for (const p of c.programs) assert.ok("group" in p, `${c.id} program ${p.id} has no v15 group`); }
-  assert.equal(FILE.campuses[0].id, "cornell_tech"); assert.deepEqual(FILE.campuses[0].signin_domains, ["cornell.edu"]); assert.equal(FILE.campuses[0].catalog, true);
+  for (const c of FILE.campuses) { for (const k of KEYS) assert.ok(k in c, `${c.id} lacks ${k}`); assert.ok(!("signin_domains" in c), `${c.id} still carries sign-in domains`); assert.equal(typeof c.catalog, "boolean"); if (c.catalog) assert.match(c.catalog_file, /^data\/catalog\/[a-z_]+\.json$/); for (const p of c.programs) assert.ok("group" in p, `${c.id} program ${p.id} has no v15 group`); }
+  assert.equal(FILE.campuses[0].id, "cornell_tech"); assert.equal(FILE.campuses[0].catalog, true);
+  assert.equal(FILE.campuses[0].catalog_file, "data/catalog/cornell_tech.json"); assert.equal(FILE.campuses[0].tags_file, "data/catalog/cornell_tech_tags.json");
   const ie = FILE.campuses.find(c => c.id === "ienyc");
-  assert.equal(ie.label, "IE New York"); assert.equal(ie.term, "SP27"); assert.deepEqual(ie.signin_domains, []); assert.equal(ie.catalog, false);
+  assert.equal(ie.label, "IE New York"); assert.equal(ie.term, "SP27"); assert.equal(ie.catalog, false);
   assert.match(ie.start_card.title, /Spring 2027 classes at IE New York/); assert.match(ie.start_card.tag, /not loaded yet/i);
   // the five programs of IENYC's College Catalog 2026-2027 (v18, step 3; "Data Science & Decision Analytics" was Cornell Tech's name, not IE's)
   assert.deepEqual(ie.programs.map(p => p.id), ["ie_mim", "ie_mif", "ie_bai", "ie_gbs", "ie_mkt"]);
@@ -228,24 +227,21 @@ test("the person's campus: stored first, else the picker program's, else the one
   assert.equal(C.campusFor(list, { programId: "mba" }).id, "cornell_tech");
   assert.equal(C.campusFor(list, { where: "cs" }).id, "cornell_tech", "only Cornell Tech has a CS program");
   assert.equal(C.campusFor(list, { where: "infosci" }).id, "cornell_tech");
-  assert.equal(C.campusFor(list, { where: "business" }), null, "business belongs to both campuses: ask");
-  assert.equal(C.campusFor(list, { where: "analytics" }), null);
-  assert.equal(C.campusFor(list, {}), null);
+  // with both rosters loaded, a shared group or no answer at all asks
+  const both = list.map(c => ({ ...c, catalog: true }));
+  assert.equal(C.campusFor(both, { where: "business" }), null, "business belongs to both campuses: ask");
+  assert.equal(C.campusFor(both, { where: "analytics" }), null);
+  assert.equal(C.campusFor(both, {}), null);
+  // only one campus has its roster loaded (the file as shipped): no question, whatever the group
+  const oneLoaded = list.map(c => ({ ...c, catalog: c.id === "cornell_tech" }));
+  assert.equal(C.campusFor(oneLoaded, { where: "business" }).id, "cornell_tech", "one roster loaded: no question");
+  assert.equal(C.campusFor(oneLoaded, {}).id, "cornell_tech");
+  assert.equal(C.campusFor(oneLoaded, { stored: "ienyc" }).id, "ienyc", "a stored choice still wins");
   assert.equal(C.campusFor([list[0]], {}).id, "cornell_tech", "one campus in the file: no question");
   assert.equal(C.campusFor([], { stored: "x" }), null);
 });
 
-test("sign-in accepts an email whose domain is in the campus's list; a campus with no domains accepts none", () => {
-  const [cornell, ie] = FILE.campuses;
-  assert.equal(C.allowedEmail("netid@cornell.edu", cornell), true);
-  assert.equal(C.allowedEmail(" NetID@Cornell.EDU ", cornell), true);
-  assert.equal(C.allowedEmail("x@tech.cornell.edu", cornell), true, "a subdomain counts");
-  assert.equal(C.allowedEmail("x@notcornell.edu", cornell), false);
-  assert.equal(C.allowedEmail("x@cornell.edu.evil.com", cornell), false);
-  assert.equal(C.allowedEmail("@cornell.edu", cornell), false);
-  assert.equal(C.allowedEmail("x@ie.edu", ie), false, "IE has no sign-in yet");
-  assert.equal(C.allowedEmail("x@cornell.edu", null), false);
-  assert.equal(C.domainWords(cornell), "@cornell.edu");
+test("the neutral home card names the term and every campus", () => {
   assert.equal(C.neutralCardTitle(FILE.campuses), "Spring 2027 classes · Cornell Tech and IE New York");
 });
 
@@ -294,4 +290,272 @@ test("the gaps-by-instructor join: the union of the gaps the instructor's cards 
   assert.deepEqual(gaps.map(g => [g.id, g.codes]), [["budgeting_forecasting", ["TEST 5050"]], ["stakeholder_mgmt", ["TEST 1020"]], ["sql", ["TEST 1020", "TEST 5050"]]], "core first, then by share; SQL once with both codes; Sam Roster's card (communication) is not Pat's");
   assert.deepEqual(C.instructorGaps(mine, {}), []);
   assert.deepEqual(C.instructorGaps([], covered), []);
+});
+
+// ---------- the public files (v19 B3): the picker reads a file per campus, never a database client ----------
+const FIXTURE = { campus: "cornell_tech", term: "SP27", generated: "2026-10-31", rosterDate: "2026-10-30", ...DATA, professors: [{ slug: "pat-example", name: "Pat Example", identity: "confirmed", title: "Professor", affiliation: "Cornell Tech", expertise: ["pricing"], official_profile_url: "https://example.edu/pat", personal_site_url: null, scholar_url: null, linkedin_url: null, profile_md: "# Pat Example\n\n## Networking angle\nAsk about pricing." }] };
+const TAGS = { taxonomy_sha256: "x", taxonomy_product_sha256: "y", rule: "named outright", tags: { "TEST 1010": { found: ["budgeting_forecasting", "communication"], teaches: ["budgeting_forecasting"] }, "TEST 2020": { found: ["sql"], teaches: ["sql"] }, "TEST 1020": { found: ["stakeholder_mgmt"], teaches: [] } } };
+test("files mode: loadCatalog and loadProfessor read the campus's files through deps.load and never touch deps.supabase", async () => {
+  const seen = [];
+  const F = require(path.join(web, "catalog.js"))({ supabase: () => { throw new Error("files mode must never open a client"); }, config: () => ({ CATALOG_SOURCE: "files", IENYC_ENABLED: true }), load: url => { seen.push(url); if (url === "data/sp27_campus.json") return FILE; if (url === "data/catalog/cornell_tech.json") return FIXTURE; if (url === "data/catalog/cornell_tech_tags.json") return TAGS; throw new Error("no such file " + url); } });
+  const data = await F.loadCatalog("cornell_tech");
+  assert.deepEqual(seen.sort(), ["data/catalog/cornell_tech.json", "data/catalog/cornell_tech_tags.json", "data/sp27_campus.json"]);
+  assert.equal(data.classes.length, 5); assert.equal(data.rosterDate, "2026-10-30"); assert.equal(data.professors.length, 1);
+  assert.ok(data.tags["TEST 1010"].found instanceof Set && data.tags["TEST 1010"].teaches.has("budgeting_forecasting"));
+  assert.equal(data.tagsMeta.rule, "named outright");
+  assert.equal(await F.loadCatalog("cornell_tech"), data, "one load per page");
+  assert.equal(await F.loadCatalog(), data, "no campus named: the first with a catalog file");
+  // the card's tags: the union over the cross-listed codes
+  const pair = F.collapse(data).find(c => c.key === "TEST 1020");
+  const t = F.cardTags(pair, data.tags);
+  assert.deepEqual([...t.found].sort(), ["sql", "stakeholder_mgmt"]); assert.deepEqual([...t.teaches], ["sql"]);
+  assert.deepEqual([...F.cardTags(F.collapse(data).find(c => c.key === "ZZZ 9000"), data.tags).found], [], "no row in the tags file: names nothing");
+  // a tech role joins the tech reading to the MBA one; without one, the MBA reading alone, as before
+  data.tagsTech = { "TEST 1020": { found: new Set(["golang", "sql"]), teaches: new Set(["golang"]) } };
+  assert.equal(F.tagsFor(data, false), data.tags);
+  const j = F.cardTags(pair, F.tagsFor(data, true));
+  assert.deepEqual([...j.found].sort(), ["golang", "sql", "stakeholder_mgmt"]); assert.deepEqual([...j.teaches].sort(), ["golang", "sql"]);
+  assert.equal(F.tagsFor(data, true), F.tagsFor(data, true), "joined once per catalog read");
+  const r = await F.loadProfessor("pat-example", "cornell_tech");
+  assert.equal(r.professor.name, "Pat Example");
+  assert.deepEqual(r.classes, [{ code: "TEST 1020", term: "SP27", title: "Title of TEST 1020" }, { code: "TEST 2020", term: "SP27", title: "Title of TEST 2020" }], "the classes the instructor rows name, by code, with titles");
+  assert.equal((await F.loadProfessor("nobody", "cornell_tech")).professor, null);
+  // a campus with no file says so instead of reading anything
+  await assert.rejects(F.loadCatalog("ienyc"), /No catalog file for IE New York/);
+  assert.ok(!("sb" in F) && !("session" in F) && !("onAuth" in F) && !("signInGoogle" in F), "no client, no session, no auth listener");
+});
+
+test("a tags file that fails to load leaves the catalog readable with no tags", async () => {
+  const F = require(path.join(web, "catalog.js"))({ load: url => { if (url === "data/sp27_campus.json") return FILE; if (url === "data/catalog/cornell_tech.json") return FIXTURE; return Promise.reject(new Error("404")); } });
+  const warn = console.error; console.error = () => {};
+  try { const data = await F.loadCatalog("cornell_tech"); assert.equal(data.classes.length, 5); assert.deepEqual(data.tags, {}); assert.equal(data.tagsMeta, null); }
+  finally { console.error = warn; }
+});
+
+// ---------- the tuned matching (v19 B3; data/experiments/scratch/surfaces/mocks/classes/tuning) ----------
+const GENERIC = new Set(["communication", "stakeholder_mgmt"]);
+test("relevanceScore counts a generic row at half weight; without a generic set it reads as before", () => {
+  const rows = [{ id: "budgeting_forecasting", name: "B", tier: "core", w: 0.6 }, { id: "communication", name: "C", tier: "core", w: 0.8 }, { id: "sql", name: "S", tier: "common", w: 0.2 }];
+  // total 0.6 + 0.4 + 0.2 = 1.2; communication alone names 0.4 of it
+  const r = C.relevanceScore(new Set(["communication"]), rows, GENERIC);
+  assert.ok(Math.abs(r.score - 0.4 / 1.2) < 1e-9, String(r.score));
+  assert.ok(Math.abs(C.relevanceScore(new Set(["communication"]), rows).score - 0.8 / 1.6) < 1e-9, "no generic set: full weight");
+  assert.ok(Math.abs(C.relevanceScore(new Set(["budgeting_forecasting"]), rows, GENERIC).score - 0.6 / 1.2) < 1e-9);
+  assert.deepEqual(C.relevanceScore(new Set(["sql", "budgeting_forecasting"]), rows, GENERIC).matched.map(m => m.id), ["budgeting_forecasting", "sql"]);
+});
+
+test("gapsCovered leaves the generic gaps out", () => {
+  const teaches = new Set(["budgeting_forecasting", "sql", "communication", "stakeholder_mgmt"]);
+  assert.deepEqual(C.gapsCovered(teaches, GAPS, GENERIC).map(g => g.id), ["budgeting_forecasting", "sql"]);
+  assert.deepEqual(C.gapsCovered(teaches, GAPS).map(g => g.id), ["communication", "budgeting_forecasting", "stakeholder_mgmt", "sql"], "no generic set: everything taught counts, core first by share");
+  assert.deepEqual(C.gapsCovered(new Set(["communication"]), GAPS, GENERIC), []);
+});
+
+test("sortCards 'gaps' orders by the line (the share covered plus 0.75 times the score), then the score, then the field, then code; with nothing covered, by score", () => {
+  const mk = (code, extra) => cls(code, extra);
+  const cards = C.collapse({ classes: [mk("TECH 1"), mk("BANA 2"), mk("CS 3"), mk("LAW 4"), mk("NBAY 5")] });   // BANA 2, CS 3, LAW 4, NBAY 5, TECH 1
+  const g = (id, w, tier = "core") => ({ id, name: id, tier, w });
+  const info = {
+    "TECH 1": { score: 0.2, covered: [g("a", 0.5)] },
+    "BANA 2": { score: 0.9, covered: [g("b", 0.3), g("c", 0.2)] },   // 0.5 + 0.675: the line
+    "CS 3": { score: 0.9, covered: [g("b", 0.3), g("c", 0.2)] },     // the same line and score: the field, then code
+    "LAW 4": { score: 0.1, covered: [g("d", 0.8, "common")] },        // 0.8 + 0.075, over TECH 1's 0.5 + 0.15
+    "NBAY 5": { score: 0.7, covered: [] },
+  };
+  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["BANA 2", "CS 3", "LAW 4", "TECH 1", "NBAY 5"], "the line first (a common gap of 0.8 outranks a core one of 0.5 at a near score), then score, then code");
+  assert.deepEqual(C.sortCards(cards, "gaps", info, ["CS"]).map(c => c.key), ["CS 3", "BANA 2", "LAW 4", "TECH 1", "NBAY 5"], "the field tie-break lifts CS 3 over BANA 2");
+  assert.deepEqual(C.topCovering(cards, info, 3).map(c => c.key), ["BANA 2", "CS 3", "LAW 4"]);
+  // relevance: by band, then score, then field, then code
+  const rel = { "TECH 1": { band: "high", score: 0.4 }, "BANA 2": { band: "high", score: 0.5 }, "CS 3": { band: "medium", score: 0.3 }, "LAW 4": { band: "medium", score: 0.3 }, "NBAY 5": { band: "low", score: 0.9 } };
+  assert.deepEqual(C.sortCards(cards, "relevance", rel).map(c => c.key), ["BANA 2", "TECH 1", "CS 3", "LAW 4", "NBAY 5"]);
+  assert.deepEqual(C.sortCards(cards, "relevance", rel, ["LAW"]).map(c => c.key), ["BANA 2", "TECH 1", "LAW 4", "CS 3", "NBAY 5"]);
+  // nothing covered: the gaps sort falls to the score, and the line is said once
+  const none = Object.fromEntries(Object.entries(info).map(([k, v]) => [k, { score: v.score, covered: [] }]));
+  assert.equal(C.noCover(cards, none), true); assert.equal(C.noCover(cards, info), false);
+  assert.deepEqual(C.sortCards(cards, "gaps", none).map(c => c.key), ["BANA 2", "CS 3", "NBAY 5", "TECH 1", "LAW 4"]);
+  assert.deepEqual(C.topCovering(cards, none, 3), [], "the rail shows none");
+  assert.equal(C.NO_COVER_LINE, "No class names your gaps. These are the closest.");
+});
+
+test("the gaps sort ranks one line per card: a low-band class that names one gap falls below the role's core course", () => {
+  const cards = C.collapse({ classes: [cls("LOW 1"), cls("HIGH 2"), cls("MED 3")] });
+  const gap = { id: "office", name: "Office suite", tier: "common", w: 0.3 };
+  const info = {
+    "LOW 1": { band: "low", score: 0.03, covered: [gap] },     // 0.3 / 2 + 0.0225 = 0.1725
+    "HIGH 2": { band: "high", score: 0.45, covered: [] },      // 0 + 0.3375
+    "MED 3": { band: "medium", score: 0.2, covered: [gap] },   // 0.3 + 0.15 = 0.45
+  };
+  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["MED 3", "HIGH 2", "LOW 1"]);
+  const none = Object.fromEntries(Object.entries(info).map(([k, v]) => [k, { ...v, covered: [] }]));
+  assert.deepEqual(C.sortCards(cards, "gaps", none).map(c => c.key), ["HIGH 2", "MED 3", "LOW 1"], "nothing covered: by score alone");
+});
+
+test("inField: a card whose subject is in the list; fieldSubjects reads the campus map for the roles' fields, MBA and tech", () => {
+  const [tech, bana] = C.collapse({ classes: [cls("TECH 1"), cls("BANA 2")] }).sort((a, b) => a.key < b.key ? 1 : -1);
+  assert.equal(C.inField(tech, ["TECH", "NBAY"]), true); assert.equal(C.inField(bana, ["TECH", "NBAY"]), false); assert.equal(C.inField(tech, []), false); assert.equal(C.inField(tech, null), false);
+  const fs = campus.field_subjects;
+  assert.deepEqual(Object.keys(fs).sort(), [...readJson("roles_mba.json").groups, ...readJson("roles_tech.json").groups].map(g => g.id).sort(), "one entry per field of the MBA and tech role sets, shown or not yet");
+  for (const g of [...readJson("graph_mba.json").groups, ...readJson("graph_tech.json").groups]) assert.ok(Array.isArray(fs[g.id]) && fs[g.id].length, `field_subjects lacks ${g.id}`);
+  assert.deepEqual(C.fieldSubjects(campus, ["product"]), fs.product);
+  assert.deepEqual(C.fieldSubjects(campus, ["finance", "analytics"]), [...new Set([...fs.finance, ...fs.analytics])]);
+  assert.deepEqual(C.fieldSubjects(campus, ["nowhere"]), []); assert.deepEqual(C.fieldSubjects(null, ["product"]), []);
+  assert.ok(fs.product.includes("TECH") && fs.finance.includes("NBAY") && fs.analytics.includes("BANA") && fs.risk.includes("LAW"));
+  assert.ok(fs.software.includes("CS") && fs.data_ai.includes("ORIE") && fs.design.includes("DESIGN") && fs.legal.includes("LAW"));
+});
+
+test("combineRoles: a gap when any role leaves it open, weight summed over the roles that do and divided by the count, tier core when core anywhere; rows the same way", () => {
+  const pm = { roleId: "pm", label: "Product Manager", gaps: [{ id: "a", name: "A", tier: "core", w: 0.8 }, { id: "b", name: "B", tier: "common", w: 0.2 }], rows: [{ id: "a", name: "A", tier: "core", w: 0.8 }, { id: "b", name: "B", tier: "common", w: 0.2 }, { id: "x", name: "X", tier: "core", w: 0.5 }] };
+  const fpa = { roleId: "fpa", label: "FP&A Manager", gaps: [{ id: "b", name: "B", tier: "core", w: 0.4 }, { id: "c", name: "C", tier: "common", w: 0.3 }], rows: [{ id: "b", name: "B", tier: "core", w: 0.4 }, { id: "c", name: "C", tier: "common", w: 0.3 }] };
+  const r = C.combineRoles([pm, fpa]);
+  assert.deepEqual(r.labels, ["Product Manager", "FP&A Manager"]);
+  const by = Object.fromEntries(r.gaps.map(g => [g.id, g]));
+  assert.ok(Math.abs(by.a.w - 0.4) < 1e-9 && by.a.tier === "core" && by.a.roles.join() === "pm");
+  assert.ok(Math.abs(by.b.w - 0.3) < 1e-9 && by.b.tier === "core", "common for PM, core for FP&A: core; (0.2 + 0.4) / 2");
+  assert.ok(Math.abs(by.c.w - 0.15) < 1e-9 && by.c.tier === "common" && by.c.roles.join() === "fpa");
+  assert.deepEqual(r.gaps.map(g => g.id), ["a", "b", "c"], "core first by weight (a 0.4, b 0.3), then common");
+  const rows = Object.fromEntries(r.rows.map(x => [x.id, x]));
+  assert.deepEqual(Object.keys(rows).sort(), ["a", "b", "c", "x"], "the union of the rows");
+  assert.ok(Math.abs(rows.x.w - 0.25) < 1e-9 && rows.x.tier === "core"); assert.ok(Math.abs(rows.b.w - 0.3) < 1e-9 && rows.b.tier === "core");
+  assert.ok(!("roles" in rows.a), "rows carry no role list");
+  // one role: everything reads as today
+  const one = C.combineRoles([pm]);
+  assert.deepEqual(one.gaps.map(g => [g.id, g.w, g.tier]), [["a", 0.8, "core"], ["b", 0.2, "common"]]); assert.deepEqual(one.rows.map(x => [x.id, x.w]), [["a", 0.8], ["x", 0.5], ["b", 0.2]]);
+  // no resume: no fit carries gaps, so gaps is null; the rows still combine
+  const dry = C.combineRoles([{ ...pm, gaps: null }, { ...fpa, gaps: null }]);
+  assert.equal(dry.gaps, null); assert.equal(dry.rows.length, 4);
+  assert.deepEqual(C.combineRoles([]), { gaps: null, rows: [], labels: [] });
+  assert.equal(C.joinLabels(["Product Manager", "FP&A Manager"]), "Product Manager and FP&A Manager");
+  assert.equal(C.joinLabels(["A", "B", "C"]), "A, B and C"); assert.equal(C.joinLabels(["A"]), "A"); assert.equal(C.joinLabels([]), "");
+});
+
+// ---------- a campus behind a switch (IENYC_ENABLED, 2026-10-31) ----------
+test("campuses() lists a campus whose entry names a switch only while that switch is on in the config; the file itself keeps the entry", async () => {
+  const mk = cfg => require(path.join(web, "catalog.js"))({ config: () => cfg, load: () => structuredClone(FILE) });
+  assert.equal(FILE.campuses.find(c => c.id === "ienyc").enabled_by, "IENYC_ENABLED", "the IE entry names its switch");
+  assert.deepEqual((await mk({}).campuses()).map(c => c.id), ["cornell_tech"], "no config: the switch is off");
+  assert.deepEqual((await mk({ IENYC_ENABLED: false }).campuses()).map(c => c.id), ["cornell_tech"]);
+  assert.deepEqual((await mk({ IENYC_ENABLED: true }).campuses()).map(c => c.id), ["cornell_tech", "ienyc"]);
+  const only = await mk({}).campuses();
+  assert.equal(C.campusFor(only, { stored: "ienyc" }).id, "cornell_tech", "an IE choice kept in a browser falls back to the one campus listed");
+  assert.equal(C.campusFor(only, { programId: "ie_mif" }).id, "cornell_tech");
+  assert.equal(C.neutralCardTitle(only), "Spring 2027 classes · Cornell Tech");
+});
+
+// ---------- the collapsible facets and the eligibility label (owner feedback 2026-11-01) ----------
+// TEST 1010 meets M (section 3), TEST 1020 (with 2020) meets MW and F, TEST 3030 has no section, ZZZ 9000 meets "" (TBA)
+const FACETS = { ...DATA, classes: DATA.classes.map(c => c.code === "TEST 3030" ? { ...c, credits: "1.5" } : c.code === "ZZZ 9000" ? { ...c, credits: "1-5" } : c.code === "TEST 1010" ? { ...c, credits: "3.0" } : c), meetings: [...DATA.meetings, { id: 3, class_nbr: 3, pattern: "M", time_start: "1:00", time_end: "2:00" }, { id: 4, class_nbr: 9, pattern: "" }], sections: [...DATA.sections, { class_nbr: 9, class_code: "ZZZ 9000", component: "LEC", section: "001" }] };
+
+test("days: one letter per day (R is Thursday, Su or U Sunday); a card matches when any meeting of any section has a chosen day", () => {
+  assert.deepEqual(C.dayCodes("MWF"), ["M", "W", "F"]); assert.deepEqual(C.dayCodes("TR"), ["T", "R"]); assert.deepEqual(C.dayCodes("SSu"), ["S", "U"]); assert.deepEqual(C.dayCodes(""), []); assert.deepEqual(C.dayCodes(null), []);
+  const cards = C.collapse(FACETS);
+  assert.deepEqual(C.dayList(cards), ["M", "W", "F"], "the days some section meets, in week order");
+  assert.deepEqual([...C.cardDays(cards.find(c => c.key === "TEST 1020"))].sort(), ["F", "M", "W"], "the lecture and the discussion together");
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["F"] }).map(c => c.key), ["TEST 1020"], "a discussion section's day counts");
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["M"] }).map(c => c.key), ["TEST 1010", "TEST 1020"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["W", "F"] }).map(c => c.key), ["TEST 1020"], "or within the facet");
+  assert.equal(C.filterCards(cards, { showAll: true, days: [] }).length, 4, "no day chosen: everything");
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["T"] }), [], "a class with no section or no pattern meets on no day");
+});
+
+test("credits: the distinct numbers listed, a range matching every chosen value inside it, no credits matching nothing", () => {
+  const cards = C.collapse(FACETS);
+  assert.deepEqual(C.creditList(cards), ["1.5", "3"], "3.0 reads as 3; the range is no option of its own");
+  assert.deepEqual(C.cardCredits(cards.find(c => c.key === "TEST 1010")), ["3"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, credits: ["3"] }).map(c => c.key), ["TEST 1010", "TEST 1020", "ZZZ 9000"], "3.0, 3 and the 1-5 range");
+  assert.deepEqual(C.filterCards(cards, { showAll: true, credits: ["1.5"] }).map(c => c.key), ["TEST 3030", "ZZZ 9000"]);
+  assert.deepEqual(C.filterCards(C.collapse({ classes: [cls("TEST 1", { credits: null })] }), { showAll: true, credits: ["3"] }), []);
+  assert.equal(C.filterCards(cards, { showAll: true, credits: [] }).length, 4);
+});
+
+test("eligibility: one option per category on the roster, no restriction first and unverified last; a card matches when any of its codes carries a chosen one", () => {
+  const cards = C.collapse(DATA);   // 1010 cornell_tech_students, 1020 = no restriction + msba_nyc, 3030 null, 9000 cornell_tech_phd
+  const list = C.eligibilityList(cards, campus, "No restriction");
+  assert.deepEqual(list.map(o => o.value), ["no_enrollment_restriction_listed", "cornell_tech_phd", "cornell_tech_students", "msba_nyc", "null"]);
+  assert.equal(list[0].value, "no_enrollment_restriction_listed"); assert.equal(list[0].label, "No restriction"); assert.equal(list[list.length - 1].value, "null");
+  assert.equal(list.find(o => o.value === "msba_nyc").label, campus.eligibility.msba_nyc, "labels from the campus file");
+  assert.equal(list.find(o => o.value === "null").label, "eligibility not verified");
+  assert.deepEqual(list.slice(1, -1).map(o => o.label), list.slice(1, -1).map(o => o.label).slice().sort((a, b) => a.localeCompare(b)), "the rest by label");
+  assert.equal(C.eligibilityList(cards, campus)[0].label, campus.eligibility.no_enrollment_restriction_listed, "no open label given: the campus words");
+  assert.deepEqual(C.filterCards(cards, { showAll: true, eligibility: ["no_enrollment_restriction_listed"] }).map(c => c.key), ["TEST 1020"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, eligibility: ["msba_nyc"] }).map(c => c.key), ["TEST 1020"], "the cross-listed card under its restricted code's group too");
+  assert.deepEqual(C.filterCards(cards, { showAll: true, eligibility: ["cornell_tech_students", "null"] }).map(c => c.key), ["TEST 1010", "TEST 3030"]);
+  assert.equal(C.filterCards(cards, { showAll: true, eligibility: [] }).length, 4);
+});
+
+test("the facets compose with each other and with subject, search and instructor", () => {
+  const cards = C.collapse(FACETS);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["M"], credits: ["3"] }).map(c => c.key), ["TEST 1010", "TEST 1020"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["M"], eligibility: ["no_enrollment_restriction_listed"] }).map(c => c.key), ["TEST 1020"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["M"], instructor: "Sam Roster" }).map(c => c.key), ["TEST 1010"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, credits: ["1.5"], subject: "ZZZ" }).map(c => c.key), ["ZZZ 9000"]);
+  assert.deepEqual(C.filterCards(cards, { showAll: true, days: ["F"], q: "1010" }), []);
+});
+
+test("the eligibility label shows only on a restricted card, on the card and in the line the panel reads", () => {
+  const cards = C.collapse(DATA);
+  const open = cards.find(c => c.key === "TEST 1020"), shut = cards.find(c => c.key === "TEST 1010"), unknown = cards.find(c => c.key === "TEST 3030");
+  assert.equal(C.restricted(open), false, "one code lists no restriction: open"); assert.equal(C.restricted(shut), true); assert.equal(C.restricted(unknown), true, "unverified is not open");
+  assert.equal(C.eligibilityLine(open, campus), ""); assert.equal(C.eligibilityLine(shut, campus), campus.eligibility.cornell_tech_students); assert.equal(C.eligibilityLine(unknown, campus), "", "an unverified restriction is not a restriction the card names (owner, 2026-11-01)");
+  assert.doesNotMatch(C.cardHtml(open, { campus }), /no restriction listed|tag thin/);
+  assert.match(C.cardHtml(shut, { campus }), new RegExp(`<span class="tag thin">${campus.eligibility.cornell_tech_students}</span>`));
+});
+
+test("roster order: subject, then the number read as a number", () => {
+  const cards = C.collapse({ classes: [cls("CS 5304"), cls("BANA 6010"), cls("CS 600"), cls("CS 5110")] });
+  assert.deepEqual(C.sortCards(cards, "roster").map(c => c.key), ["BANA 6010", "CS 600", "CS 5110", "CS 5304"]);
+  assert.deepEqual(C.sortCards(cards, undefined).map(c => c.key), ["BANA 6010", "CS 600", "CS 5110", "CS 5304"], "any other mode is the roster's order");
+});
+
+// ---------- the usability pass of 2026-11-06 (cluster "Find classes and the campus gate") ----------
+const Copy = require(path.join(web, "copy.js"));
+const fs = require("fs");
+
+test("a card says \"1 credit\" for one credit and \"N credits\" otherwise, in the panel's words too", () => {
+  assert.equal(C.creditsLine("1"), "1 credit");
+  assert.equal(C.creditsLine("1.0"), "1.0 credit", "the roster's number as written, singular because it is one");
+  assert.equal(C.creditsLine("3"), "3 credits");
+  assert.equal(C.creditsLine("1-5"), "1-5 credits");
+  assert.equal(C.creditsLine(null), Copy.classes.noCredits);
+  const one = C.collapse({ classes: [cls("TECH 5200", { credits: "1" })] })[0];
+  assert.match(C.cardHtml(one, { campus }), /<p class="facts">1 credit</);
+  assert.doesNotMatch(C.cardHtml(one, { campus }), /1 credits/);
+});
+
+test("the card's words come from Copy.classes, so the copy checks read them; none is left in catalog.js", () => {
+  const src = fs.readFileSync(path.join(web, "catalog.js"), "utf8");
+  for (const s of ["from the course description", "reading…", "Instructor to be announced", "credits not listed", "time to be announced", "None of the role's main asks named", "Read from the roster text", "No class names your gaps"]) assert.ok(!src.includes(s), `catalog.js still says "${s}"`);
+  const CL = Copy.classes;
+  const card = C.collapse({ classes: [cls("TEST 9")] })[0];
+  assert.match(C.cardHtml(card, { campus }), new RegExp(CL.noInstructor), "no instructor on the roster");
+  assert.match(C.cardHtml(card, { campus, roleId: "fpa" }), new RegExp(`${CL.fromDescription}[\\s\\S]*${CL.reading}`));
+  assert.match(C.cardHtml(card, { campus, roleId: "fpa", rel: { band: "low", matched: [] } }), new RegExp(CL.noneNamed.replace(/[.']/g, ".")));
+  assert.equal(C.NO_COVER_LINE, CL.noCoverLine);
+  assert.equal(C.coverLine([], 2), Copy.fill(CL.coverNone, { total: 2 }));
+});
+
+test("the pre-enrollment dates under the heading are read from the campus entry, never written in the code", () => {
+  const ct = FILE.campuses.find(c => c.id === "cornell_tech");
+  const line = C.datesLine(ct);
+  assert.ok(line.includes(ct.pre_enrollment.label), line);
+  assert.ok(line.includes(ct.roster_updates_until), line);
+  assert.equal(line, `${Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label })} ${Copy.fill(Copy.classes.rosterUpdates, { date: ct.roster_updates_until })}`);
+  assert.equal(C.datesLine({ ...ct, roster_updates_until: null }), Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label }), "no roster date: the window alone");
+  assert.equal(C.datesLine({ id: "x" }), "", "no dates in the entry: no line");
+  for (const f of ["catalog.js", "classes.js", "copy.js"]) assert.ok(!/Nov 1[0-6]/.test(fs.readFileSync(path.join(web, f), "utf8")), `${f} carries no date of its own`);
+});
+
+test("the gap names: the first few by name, then \"and N more\"", () => {
+  assert.equal(C.namesLine(["A"], 3), "A");
+  assert.equal(C.namesLine(["A", "B", "C"], 3), "A, B and C");
+  assert.equal(C.namesLine(["A", "B", "C", "D", "E"], 3), "A, B, C and 2 more");
+  assert.equal(C.namesLine([], 3), "");
+});
+
+test("an empty list names the filters that emptied it, in the order the screen draws them", () => {
+  const CL = Copy.classes;
+  assert.deepEqual(C.activeFilters({}), [], "nothing on: the bare no-match line and no Clear button");
+  assert.deepEqual(C.activeFilters({ q: "  zzzz ", subject: "TECH" }), [Copy.fill(CL.filterSearch, { q: "zzzz" }), Copy.fill(CL.filterSubject, { subject: "TECH" })]);
+  assert.deepEqual(C.activeFilters({ days: ["M"], instructor: "Pat" }), [Copy.fill(CL.filterNamed, { name: CL.facets.days }), Copy.fill(CL.filterNamed, { name: CL.facets.professor })], "a facet alone empties the list: the line names the facet, not the search");
+  assert.deepEqual(C.activeFilters({ coversGap: true, credits: ["3"], elig: ["x"] }).length, 3);
+  assert.ok(!CL.noMatch.includes("search"), "the bare line no longer tells the person to clear a search that may be empty");
 });
