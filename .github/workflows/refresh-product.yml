@@ -1,18 +1,18 @@
-# The monthly product refresh, the same shape as refresh-mba.yml: one scrape job per ATS family of the product
+# The weekly product refresh, the same shape as refresh-mba.yml: one scrape job per ATS family of the product
 # registry, then one job that merges the registry, pulls the backlog back, re-extracts, rebuilds the graph, runs the
 # checks, opens a pull request from data/product-<date> and merges it when every check passes (as refresh-mba does). This is ./run_all.sh --refresh split into its stages
 # (merge_registry, scrape, extract, build_graph; build_artifact writes the gitignored web/artifact.html and is left
 # out), with the scrape run per family so no job nears the six-hour limit.
 #
-# First Sunday of the month, 05:17 New York (09:17 UTC): Actions cron cannot say "first Sunday" (day-of-month and
-# day-of-week are OR'd), so the cron fires every Sunday and the gate lets the run go only when the day is 1 to 7.
-# The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
+# Every Monday, 05:17 New York (09:17 UTC), the day after refresh-mba and the day before refresh-tech: one role set a
+# day, so each run starts from a main that holds the last one's data and no two data pull requests race for the
+# shared files (web/data/jobs_open.json). The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
 # refresh-mba.yml.
 name: refresh-product
 
 on:
   schedule:
-    - cron: "17 9 * * 0"
+    - cron: "17 9 * * 1"
   workflow_dispatch:
     inputs:
       ats:
@@ -55,18 +55,18 @@ jobs:
           missing=""
           for k in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do [ -n "${!k}" ] || missing="$missing $k"; done
           if [ -n "$missing" ]; then
-            echo "::error::missing Actions secret(s):$missing. Add them under Settings > Secrets and variables > Actions (docs/OWNER_CHECKLIST_2026-10.md)."
+            echo "::error::missing Actions secret(s):$missing. Add them under Settings > Secrets and variables > Actions (README.md, "Data and secrets")."
             exit 1
           fi
           echo "the three secrets are set"
-      - name: First Sunday of the month with the schedule on, or a dispatch
+      - name: The schedule on, or a dispatch
         id: go
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ vars.REFRESH_PRODUCT_SCHEDULE }}
         run: |
-          if [ "$EVENT" = "schedule" ] && { [ "$SCHEDULE" != "on" ] || [ "$(date -u +%-d)" -gt 7 ]; }; then
-            echo "scheduled run skipped: not the first Sunday, or REFRESH_PRODUCT_SCHEDULE is not 'on'"
+          if [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" != "on" ]; then
+            echo "scheduled run skipped: REFRESH_PRODUCT_SCHEDULE is not 'on'"
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
@@ -75,6 +75,11 @@ jobs:
         id: families
         env:
           ATS: ${{ inputs.ats || 'all' }}
+          # The repository variable REFRESH_SELF_HOSTED names the families (comma-separated, e.g. "workday") whose
+          # jobs run on the self-hosted Mac (docs/SELF_HOSTED_RUNNER.md) instead of the runner on their line: Workday
+          # answers 429 to GitHub's runners (2026-11-22 on) and 200 to a home address. Empty: every line as written.
+          # Set it only once the runner shows Idle, or the family's jobs wait in the queue.
+          SELF_HOSTED: ${{ vars.REFRESH_SELF_HOSTED }}
           # Every family data/registry.json uses (the product set). One line per family; a family a hosted runner cannot reach gets
           # "runner": ["self-hosted", "macOS"]. The list is built here, not in the scrape job's matrix, because a
           # job-level `if` cannot read `matrix` (GitHub rejects the whole file, and the schedule never fires).
@@ -108,6 +113,10 @@ jobs:
               rows = [r for r in rows if r["family"] == ats]
               if not rows:
                   raise SystemExit(f"::error::no family {ats!r} in this workflow")
+          mine = {x.strip() for x in os.environ.get("SELF_HOSTED", "").split(",") if x.strip()}
+          for r in rows:
+              if r["family"] in mine:
+                  r["runner"] = ["self-hosted", "macOS"]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("families=" + json.dumps(rows) + "\n")
           print(", ".join(r["family"] for r in rows))
@@ -242,12 +251,16 @@ jobs:
         # starts it empty: re-extract locally after one and push it (pipeline.store push caches) to keep this fast
         run: python -m pipeline.store pull caches --only data/experiments/extract_cache_product.json.gz
       - name: Extract
+        id: extract
         run: python -m pipeline.extract
       - name: Keep the text cache for the next run
+        # also when the extract was stopped (the job's time limit) or failed: it writes the cache as it goes
+        # (pipeline.extract, CHECKPOINT_S), so the next run starts from the texts this one tagged
+        if: always() && steps.extract.conclusion != 'skipped'
         run: python -m pipeline.store push caches --only data/experiments/extract_cache_product.json.gz
       - name: Build the graph
         run: python -m pipeline.build_graph
-      - name: The open postings of both role sets, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
+      - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
       - name: Pipeline evals
         id: evals

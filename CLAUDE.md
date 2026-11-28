@@ -2,7 +2,7 @@
 
 - `main` is protected by convention: never commit to it directly. Every change goes on a branch
   (`feat/…`, `fix/…`, `data/…`, `chore/…`) and lands through a pull request.
-- Open the PR with the GitHub CLI in `tools/bin/gh` (not in git; see README). Merge only when the
+- Open the PR with the GitHub CLI (`gh`, from Homebrew). Merge only when the
   user says so. The one standing exception (owner, 2026-11-01): a refresh workflow merges its own `data/` PR when
   the pipeline evals and every CI check pass in the job; a failing refresh stays a draft for the user.
 - Commits end with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
@@ -25,8 +25,10 @@
   tests/python/test_taxonomy.py`, `.venv/bin/python evals/run_taxonomy.py --baseline` and committing `evals/taxonomy_baseline.md`;
   a carrier a field entry names must co-occur with the skill in the field's postings, so when the eval fails, change the
   carrier, not the threshold. The kind says nothing to extraction: a change to kinds, evidence or fields alone needs no
-  re-extraction, only `pipeline.build_graph` for both role sets.
-- The taxonomy serves every role set (`product`, `mba`). A change to a shared skill, to an MBA skill, to the
+  re-extraction, only `pipeline.build_graph` for every role set.
+- The taxonomy serves every role set (`product`, `mba`, `tech`; the tech set has its own chain: `pipeline.extract
+  --roles tech`, `role_coverage --roles tech`, `evals/run_pipeline.py --roles tech`, `node evals/run_tech.mjs`,
+  `calibrate.mjs --roles tech`). A change to a shared skill, to an MBA skill, to the
   cleaner in `pipeline/extract.py` or to the title rules in `pipeline/roles_mba.py` also means
   `.venv/bin/python -m pipeline.extract --roles mba`, then `pipeline.experiments.role_corpus --roles mba` and
   `pipeline.experiments.role_coverage --roles mba`, and committing the updated `evals/extraction_baseline_mba.md`;
@@ -43,31 +45,52 @@
   `evals/depth_baseline_mba.md`; a change to the sub-skills also means the MBA extract chain above (sub-skills are
   tagged at extraction). A source record changes only through `pipeline.build_sources verify` (hashes) or by hand
   with its `date_read` and `terms_note` updated.
+- The standards index (`pipeline/standards.json`) is grounding for the quest generator's prompt only: nothing in it is
+  shown or linked on a quest card. The one exception (owner, 2026-11-11): the open flow's two no-model projects
+  (`web/preview.js`, drawn when `/api/open` is off or refuses) show a show's first artifact and its `means` from `web/data/standards.json`, never a source. A record changes by hand, after a person re-reads the page, with its `date_read`
+  updated and no quotation kept; `pipeline.standards verify` writes only its check fields. A change to the file or to
+  `pipeline/standards.py` means `.venv/bin/python evals/run_standards.py --baseline` and committing
+  `evals/standards_baseline.md`, then `node pipeline/standards_publish.mjs` and committing `web/data/standards.json`
+  (the roles and their `shows`, no sources: what `/api/quests`, `/api/open` and `web/preview.js` read). No source from the blocked-vendor list of
+  `data/raw/build_sources.json`.
 - The raw posting files are a backlog. Never replace one with a fresh scrape and never delete postings from it:
   `pipeline.scrape --refresh` merges. A change to `pipeline.scrape.merge` needs `evals/run_pipeline.py --only backlog`.
   The files are not in git: the Supabase backlog (`pipeline/backlog.py`) is the store, and a fresh checkout runs
   `pipeline.backlog pull` before `extract` or a scrape. Never delete rows from
   `backlog_files` or `postings`, run `verify` after a change to push or pull, and never run a scrape with a
   `data/raw/jobs*/` that is behind the database (`pull` first).
-- A new role, in either role set, follows "Adding a role (the checklist)" in `evals/README.md`: rules and labels first,
+- A new role, in any role set, follows "Adding a role (the checklist)" in `evals/README.md`: rules and labels first,
   then the refresh that gives it postings, then its own skills drafted from those postings (`role_terms`, `skill_probe`)
   and put in context (taxonomy, evidence, fields, depth, credentials). Title rules alone are not a role added; a role
   with boxes left stays under "Later" in PLAN.md until they are ticked.
 - Every eval that exists for the product roles gets its counterpart for a new role set before that role set is
   shown in the interface. New kinds of evals are listed in `evals/README.md` under "Evals to build".
 - Two kinds of writing, kept apart. **Lasting documentation** is what a future session needs to understand the
-  project: `README.md` (what exists and how to run it), `PLAN.md` (the decisions and why, one dated section per
-  change), `evals/README.md`, `evals/NOTES.md`, `tests/README.md`, `games/README.md`. **Interim artifacts** are what one
+  project: `README.md` (what exists and how to run it), `docs/MODULES.md` (what each module does), `PLAN.md` (the
+  decisions and why, one dated section per change), `evals/README.md`, `evals/NOTES.md`, `tests/README.md`,
+  `games/README.md`, `pipeline/apprentice/README.md`, `docs/GRADBUDDY_CONTRACT.md` (the interface another program
+  reads), `docs/SELF_HOSTED_RUNNER.md`. Every one but `PLAN.md` and `evals/NOTES.md` (the changelogs) states what is
+  true now, tersely, without history. **Interim artifacts** are what one
   thread needs while it works: plans under review, mockups, audits, scratch scripts, notes to self. They never go in
   the tree: put them in the session scratchpad or under `data/experiments/scratch/<topic>/` (gitignored), and name
   them so another session can tell what they were for.
 - When a thread ends (the PR is open, or the work is dropped): move what lasts into the documentation above (a PLAN.md
   section for the decisions, README lines for anything new to run or a layout change, a backlog line under "Later" in
-  PLAN.md for what was deferred), then run `./sweep_scratch.sh` to move the thread's scratch folder to
-  `data/experiments/_trash/<date>/` (deleted by the next sweep). Nothing interim survives in the tree, the scratchpad
+  PLAN.md for what was deferred), then run `./sweep_scratch.sh --go` to move the thread's scratch folder to
+  `data/experiments/_trash/<date>/` (without `--go` it only lists; a sweep deletes trash older than 14 days). Nothing interim survives in the tree, the scratchpad
   or `data/experiments/scratch/` after the thread. Pipeline caches under `data/experiments/` (model answers, corpora)
   are not scratch and are never swept.
 - The catalog rows in `web/data/catalog/cornell_tech.json` change only by rerunning `.venv/bin/python -m pipeline.catalog_export`
-  from the research folder, never by hand. A change to either taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`)
+  from the research folder, never by hand. A change to any taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`, `web/data/taxonomy_tech.json`)
   also means `node pipeline/catalog_tags.mjs` and committing `web/data/catalog/cornell_tech_tags.json`.
-- Secrets go in `.env` (gitignored), never in code, docs or chat.
+- Touching the project writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, `web/data/build_kit.json`) means
+  `node evals/quests.mjs --baseline` (`--reuse` rescores a rule change from the saved answers without a call) and
+  committing `evals/quests_baseline.md`.
+- Touching `web/copy.js` means `node evals/copy.mjs --baseline` and committing `evals/copy_baseline.md`.
+- A change a screen shows means `npm run test:ui` (`tests/README.md`).
+- Secrets go in `.env` (gitignored), the repository's Actions secrets, or the Vercel project's environment; never in
+  code, docs or chat, and a thread never reads or types a secret's value.
+- A feature ships behind its flag in `web/config.js` and flips in a one-line PR once what it needs exists; a flag never
+  runs ahead of its migration. Migrations (`pipeline/sql/`) are applied through the Supabase connector (its
+  `apply_migration` tool, allowed in `.claude/settings.local.json`) or by the owner in the SQL editor, never by a
+  browser session; `list_tables` confirms before a flip.

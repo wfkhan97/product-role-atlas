@@ -66,7 +66,7 @@ test("ctx reads the fit's core rows; leads with craft skills only; the craft ask
   assert.deepEqual(C.lead.map(s => s.id), ["a"], "Stakeholder management is shown but generic: not a lead");
   assert.equal(C.lead[0].said, "forecasting", "a method reads lower case mid-sentence");
   assert.deepEqual(C.craft.map(a => a.id), ["a", "b", "d", "e"], "defining first; no behaviour, generic skill or credential");
-  assert.equal(C.craft.find(a => a.id === "d").said, "Modeling", "a tool keeps its capital; the brackets go");
+  assert.equal(C.craft.find(a => a.id === "d").said, "modeling", "a tool named with examples in brackets is a category: lower case, the brackets go");
   assert.deepEqual(C.craftGaps.map(g => g.id), ["b", "d"]);
   assert.equal(C.read, true);
   assert.ok(C.shownAll.includes("a") && C.shownAll.includes("c"));
@@ -123,10 +123,11 @@ test("jobsHref opens Find jobs with the field and the role set, in the order job
   assert.equal("#/jobs?" + J.stateQuery(s), N.jobsHref(C), "the jobs screen keeps the link as it is");
 });
 
-test("targetsOf: the employers by open postings ('Acme · 2 open') for the employer types, the professors for faculty", () => {
+test("targetsOf: the employers by open postings for the employer types, the name as the label and '2 open' as the hint (a pick left '· 2 open' in the box), the professors for faculty", () => {
   const C = N.ctx(IX, R, FIT, O({ flag: "cornell", roster: true, profs: PROFS }));
   assert.deepEqual(N.targetsOf("hm", C).map(t => t.key), ["Acme", "Globex", "Initech"]);
-  assert.equal(N.targetsOf("recruiter", C)[0].label, "Acme · 2 open");
+  assert.equal(N.targetsOf("recruiter", C)[0].label, "Acme");
+  assert.equal(N.targetsOf("recruiter", C)[0].hint, "2 open");
   assert.deepEqual(N.targetsOf("hm", C)[0].row, { company: "Acme" });
   const f = N.targetsOf("faculty", C);
   assert.deepEqual(f.map(t => t.key), ["pat-example", "sam-roster"]);
@@ -142,8 +143,9 @@ test("with no résumé, the professors sort by the role's core asks their classe
   assert.deepEqual(C.profs.map(p => [p.slug, p.asks.length]), [["zed", 2], ["pat", 1], ["sam", 0]], "most asks taught first, not by name");
   const f = N.who("faculty", C).profs;
   assert.deepEqual([f[0].asks.length, f[0].nAsks, f[0].read], [2, 5, false]);
-  assert.equal(N.fill(N.COPY.teachesOf, { n: 2, m: 5 }), "teaches 2 of 5 asks");
-  assert.equal(N.targetsOf("faculty", C)[0].hint, "teaches 2 of 5 asks");
+  // the count says what "asks" are in plain words (the usability pass, 2026-11-06: the Faculty tab's "asks")
+  assert.equal(N.fill(N.COPY.teachesOf, { n: 2, m: 5 }), "teaches 2 of the 5 skills this role's postings ask for most");
+  assert.equal(N.targetsOf("faculty", C)[0].hint, "teaches 2 of the 5 skills this role's postings ask for most");
   // with a résumé the gaps sort stays
   const Cr = N.ctx(IX, R, FIT, O({ flag: "cornell", roster: true, profs: rows }));
   assert.deepEqual(Cr.profs.map(p => [p.slug, p.covers.length]), [["pat", 1], ["zed", 1], ["sam", 0]], "gaps covered (Forecasting is shown, so Zed covers one), then name");
@@ -216,7 +218,7 @@ test("say: lead with, the ask, three specific questions; the words come from the
   assert.equal(hm.ask, "Could I have 20 minutes to hear what Acme looks for in an FP&A Manager hire?");
   assert.equal(hm.questions[0], "Your FP&A Manager posting asks for budgeting & planning, rolling forecasts in particular. How does that show up in a first year?", "the company's posting, its sub-skill");
   assert.match(hm.questions[1], /^My résumé shows forecasting; your FP&A Manager postings stress variance analysis\./);
-  assert.match(hm.questions[2], /^I am still building Modeling\. Which of your 2 open FP&A Manager roles/);
+  assert.match(hm.questions[2], /^I am still building modeling\. Which of your 2 open FP&A Manager roles/);
   const rec = N.say("recruiter", C, { company: "Acme" });
   assert.equal(rec.questions[0], "Acme has 2 open FP&A Manager postings. Which teams take new grads first?");
   assert.equal(rec.questions[1], "Of those, one sits at the Manager level. What gets a résumé past your first screen there?");
@@ -292,5 +294,89 @@ test("on the real Product Manager, with the sample PM résumé and with none: th
   for (const t of N.types("ienyc", false)) for (const target of [null, ...CM.employers.slice(0, 3).map(e => ({ company: e.company }))]) {
     const S = N.say(t.id, CM, target);
     assertRules(S, t.id, `MBA ${t.id}`); assertNoBanned(S.questions, names, `MBA ${t.id}`);
+  }
+});
+
+// ---------- the usability pass of 2026-11-06 (cluster 8, Networking) ----------
+// a role whose employers by open postings are not in alphabetical order: Zeta has the most, then Yotta; Acme and Beta,
+// first in the alphabet, have one posting each. The set's ladder names its mid level after another role.
+const IX2 = {
+  M: { level_labels: { associate: "Analyst / associate", mid: "Manager", senior: "Senior manager", staff: "Lead / principal" } },
+  skillById: Object.fromEntries([sk("a", "Process design & operational rigor", "method"), sk("k", "Metrics & KPIs", "method"), sk("ai", "AI / machine learning", "technical"), sk("x", "Excel modeling", "tool"), sk("py", "Python / R / scripting", "technical")]),
+  groups: [{ id: "product", label: "Product", roles: ["product.pm", "product.pmm"] }],
+  roles: { "product.pm": { id: "product.pm", label: "Product Manager", group: "product", definingList: [], asks: [{ id: "a", share: 0.8 }, { id: "k", share: 0.7 }, { id: "ai", share: 0.6 }] }, "product.pmm": { id: "product.pmm", label: "Product Marketing Manager", group: "product", definingList: [], asks: [{ id: "a", share: 0.8 }, { id: "k", share: 0.7 }, { id: "ai", share: 0.6 }] } },
+};
+const LADDER = { associate: "Associate / APM", mid: "Product Manager", senior: "Senior", staff: "Staff / Principal / Lead" };
+const pj = (id, company, title, level, country) => ({ id, company, title, level, family: "pmm", open: true, url: `https://example.com/${id}`, country: country || "United States", skills: [], sub: [] });
+const R2 = {
+  role: IX2.roles["product.pmm"], levelLabels: LADDER,
+  jobs: [pj(1, "Acme", "Acme Senior PMM", "senior"), pj(2, "Beta", "Beta PMM", "mid"), pj(3, "Yotta", "Principal PMM", "staff"), pj(4, "Yotta", "PMM, Ads", "mid"), pj(5, "Yotta", "Senior PMM, Ads", "senior"),
+    pj(6, "Zeta", "Senior PMM, Cloud", "senior", "India"), pj(7, "Zeta", "Senior PMM, Devices", "senior"), pj(8, "Zeta", "PMM Intern", "associate"), pj(9, "Zeta", "PMM, Search", "mid"), pj(10, "Zeta", "Lead PMM", "staff")],
+};
+
+test("who: the level rows' titles come from the employers the list shows, most open postings first, a US posting first (C-15, titles from the alphabet's first companies)", () => {
+  const C = N.ctx(IX2, R2, null, {});
+  assert.deepEqual(C.employers.map(e => e.company), ["Zeta", "Yotta", "Acme", "Beta"]);
+  const W = N.who("inrole", C), senior = W.levels.find(l => l.level === "senior");
+  assert.deepEqual(senior.titles.map(t => t.company), ["Zeta", "Yotta", "Acme"], "one title per employer first, in the list's order");
+  assert.equal(senior.titles[0].title, "Senior PMM, Devices", "Zeta's US posting before its posting in India");
+  assert.equal(W.levels.find(l => l.level === "mid").titles[0].company, "Zeta", "not Beta, first in the alphabet");
+  for (const l of N.who("hm", C).levels) assert.equal(l.titles[0].company, "Zeta", `${l.label}: the top employer's title leads`);
+});
+
+test("who: a listed employer's one posting abroad at a level sits behind a US title, rank order holding within each group", () => {
+  // Zeta (the top employer) has only a posting in India at staff; Yotta's US staff posting leads the row, Zeta's follows
+  const abroad = { ...R2, jobs: R2.jobs.map(j => j.id === 10 ? { ...j, country: "India" } : j) };
+  const C = N.ctx(IX2, abroad, null, {});
+  assert.equal(C.employers[0].company, "Zeta");
+  const staff = N.who("hm", C).levels.find(l => l.level === "staff");
+  assert.deepEqual(staff.titles.map(x => x.company), ["Yotta", "Zeta"], "the US title first, then the one abroad");
+  const senior = C.levels.find(l => l.level === "senior");
+  assert.deepEqual(senior.titles.map(x => x.company).slice(0, 3), ["Zeta", "Yotta", "Acme"], "a level with US postings keeps the rank order");
+});
+
+test("where: the recruiter's posting links are at the person's level, the entry level when none is given; no link twice (C-16, senior postings for a new grad)", () => {
+  const C = N.ctx(IX2, R2, null, {});
+  const links = o => N.where("recruiter", C, null, o).filter(r => r.href.startsWith("https://example.com/")).map(r => r.label);
+  assert.deepEqual(links(), ["Zeta · PMM Intern", "Zeta · PMM, Search", "Yotta · PMM, Ads"], "entry level first, then the nearest level up, the top employers first");
+  assert.deepEqual(links({ level: "staff" }), ["Zeta · Lead PMM", "Yotta · Principal PMM", "Zeta · Senior PMM, Devices"], "a person aiming at staff sees staff postings first");
+  assert.deepEqual(N.where("recruiter", C, { company: "Yotta" }).filter(r => r.href.startsWith("https://example.com/")).map(r => r.label), ["Yotta · PMM, Ads", "Yotta · Senior PMM, Ads", "Yotta · Principal PMM"], "one company: its lowest level first");
+  const twice = { ...R2, jobs: [...R2.jobs, { ...R2.jobs[7], id: 11 }] };
+  const L = N.where("recruiter", N.ctx(IX2, twice, null, {}), null).map(r => r.label);
+  assert.equal(new Set(L).size, L.length, "the same company and title are linked once");
+});
+
+test("a level row is never labelled with another role's name: the product ladder's \"Product Manager\" reads \"Manager\" on a PMM row (C-18)", () => {
+  const C = N.ctx(IX2, R2, null, {});
+  assert.deepEqual(C.levels.map(l => l.label), ["Associate / APM", "Manager", "Senior", "Staff / Principal / Lead"]);
+  assert.equal(N.levelLabel(IX2, { ...R2, role: IX2.roles["product.pm"] }, { level: "mid" }), "Product Manager", "on the Product Manager's own rows the word is its own");
+  assert.equal(C.levelLabels.mid, "Manager", "the hiring manager's \"one level up\" reads the same word");
+  const noSet = { ...IX2, M: {} };
+  assert.equal(N.levelLabel(noSet, R2, { level: "mid" }), "mid", "no set word: the level id, never the other role's name");
+});
+
+test("a professor's row names the skills as the middle of a sentence says them; an acronym keeps its capitals (C-19)", () => {
+  assert.deepEqual(N.sentenceCase(["Process design & operational rigor", "Metrics & KPIs", "AI / machine learning", "Python / R / scripting", "Prioritization & trade-offs"]), ["process design & operational rigor", "metrics & KPIs", "AI / machine learning", "Python / R / scripting", "prioritization & trade-offs"]);
+  assert.deepEqual(N.sentenceCase(["Excel modeling"], "tool"), ["Excel modeling"], "a tool keeps its capital");
+  assert.deepEqual(N.sentenceCase(["Analytics tools (Amplitude, Mixpanel)"], "tool"), ["analytics tools"], "a tool named with examples in brackets is a category: lower case");
+  assert.equal(N.inText("Tableau", "tool"), "Tableau");
+  const profs = [{ slug: "p", name: "Pat", title: "Lecturer", codes: ["T 1"], gaps: [{ id: "a", name: "Process design & operational rigor" }, { id: "k", name: "Metrics & KPIs" }, { id: "ai", name: "AI / machine learning" }, { id: "zz", name: "Unknown Skill" }] }];
+  const C = N.ctx(IX2, R2, null, { roster: true, profs, shown: [] });
+  const P = N.who("faculty", C).profs[0];
+  assert.deepEqual(P.names, ["process design & operational rigor", "metrics & KPIs", "AI / machine learning"]);
+  for (const n of P.names) assert.ok(!/^[A-Z][a-z]/.test(n), `"${n}" starts with a capital mid-sentence`);
+});
+
+test("on the real Product Marketing Manager no level row says \"Product Manager\", and the titles come from the listed employers (C-15, C-18)", async () => {
+  const Atlas = realAtlas();
+  const ix = await Atlas.index(); await Atlas.product();
+  const R = await Atlas.role("product.pmm"), C = N.ctx(ix, R, null, {});
+  for (const t of ["hm", "inrole", "alum"]) for (const l of N.who(t, C).levels) assert.notEqual(l.label, "Product Manager", `${t}: ${l.level}`);
+  const pm = N.ctx(ix, await Atlas.role("product.pm"), null, {});
+  assert.ok(pm.levels.some(l => l.label === "Product Manager"), "the Product Manager keeps its own word");
+  const W = N.who("hm", pm), listed = new Set(W.employers.map(e => e.company));
+  for (const l of W.levels) {
+    const any = pm.postings.some(j => j.level === l.level && listed.has(j.company));
+    if (any) assert.ok(listed.has(l.titles[0].company), `${l.label}: "${l.titles[0].company}" is not a listed employer`);
   }
 });

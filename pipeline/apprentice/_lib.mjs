@@ -67,7 +67,7 @@ export function readIntake(text) {
   return { answers, sections, titles };
 }
 export const list = v => (v || "").split(/[,;]\s*|\n/).map(s => s.trim()).filter(s => s && !/^(none|n\/a|—|-)$/i.test(s));
-// The class of roles: `roles:` holds one to three atlas role ids, the first is the map's role. An intake written
+// The class of roles: `roles:` holds one to four atlas role ids, the first is the map's role. An intake written
 // before the class (a lone `role:`) reads as a class of one.
 export const roleIds = answers => { const r = list((answers || {}).roles); return r.length ? r : list((answers || {}).role); };
 // a section's answers without its question lines
@@ -88,6 +88,9 @@ export function atlas() {
   const EvidenceText = require(path.join(atlasWeb, "evidence_text.js"));
   return { A, Matcher, Catalog, EvidenceText };
 }
+
+// The generator's pure parts (web/apprentice.js): ground, the story cards, assemble, the self-serve map.
+export const apprentice = () => require(path.join(atlasWeb, "apprentice.js"));
 
 // The Spring 2027 roster as a list of classes; null when the file is missing.
 export function roster() {

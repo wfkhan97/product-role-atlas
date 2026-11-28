@@ -8,10 +8,13 @@
    are static, read with deps.load (fetch in the browser, the disk in node). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/catalog.js")({ ...deps })
-  else root.Catalog = factory({ config: () => root.CONFIG || {}, load: url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }) });
+  else root.Catalog = factory({ copy: root.Copy, config: () => root.CONFIG || {}, load: url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }) });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   deps = deps || {};
+  // the card's words: Copy.classes (web/copy.js), the global in the browser, required in node
+  const CL = (deps.copy || (typeof Copy !== "undefined" ? Copy : null) || require("./copy.js")).classes;
+  const fill = (t, vars) => String(t).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const BANDS = ["low", "medium", "high"];
   // the columns the picker reads from a class row of the public file (the shape the export writes; a syllabus digest
@@ -50,8 +53,9 @@
   // ---------- the reads: one load per file, kept until the page reloads ----------
   // The campus entry names its files: catalog_file ({ campus, term, generated, rosterDate, classes, crosslists, sections,
   // meetings, instructors, priors, professors }) and tags_file ({ tags: { code: { found: [ids], teaches: [ids] } } }, the
-  // skills each class names outright, read once by pipeline/catalog_tags.mjs). loadCatalog returns the catalog with
-  // `tags` as Sets per code; a tags file that fails to load leaves `tags` empty and the picker rates nothing.
+  // skills each class names outright, read once by pipeline/catalog_tags.mjs; `tags_tech` the same read with the tech
+  // set's taxonomy). loadCatalog returns the catalog with `tags` and `tagsTech` as Sets per code; a tags file that fails
+  // to load leaves both empty and the picker rates nothing.
   const catalogP = {};
   // the campus to read: the entry given (or its id), else the first campus with a catalog file
   async function campusOf(campus) {
@@ -66,7 +70,7 @@
     const pick = k => Array.isArray(f[k]) ? f[k] : [];
     return { campus: f.campus || cm.id, term: f.term || cm.term || null, generated: f.generated || null, rosterDate: f.rosterDate || null,
       classes: pick("classes"), crosslists: pick("crosslists"), sections: pick("sections"), meetings: pick("meetings"), instructors: pick("instructors"), priors: pick("priors"), professors: pick("professors"),
-      tags: toSets(t && t.tags), tagsMeta: t ? { taxonomy_sha256: t.taxonomy_sha256 || null, taxonomy_product_sha256: t.taxonomy_product_sha256 || null, rule: t.rule || null } : null };
+      tags: toSets(t && t.tags), tagsTech: toSets(t && t.tags_tech), tagsMeta: t ? { taxonomy_sha256: t.taxonomy_sha256 || null, taxonomy_product_sha256: t.taxonomy_product_sha256 || null, taxonomy_tech_sha256: t.taxonomy_tech_sha256 || null, rule: t.rule || null } : null };
   })().catch(e => { delete catalogP[cm.id]; throw e; });
   async function loadCatalog(campus) {
     const cm = await campusOf(campus);
@@ -115,6 +119,20 @@
       return { key, codes, otherCodes: other, classes: list, primary, title: primary.title, credits: primary.credits, sections: secs, instructors: ins, priors: pri, subjects: [...new Set(list.map(c => c.subject))] };
     });
     return cards.sort((a, b) => a.key.localeCompare(b.key));
+  }
+  // The tags a read goes by: the MBA reading alone, or, when a tech role is among the roles (withTech), the MBA and the
+  // tech readings joined per code (the rows of a tech role ask for the tech set's own skills, which only its reading
+  // names; a shared skill either reading names counts). Built once per catalog read.
+  const techJoined = new WeakMap();
+  function tagsFor(data, withTech) {
+    if (!withTech || !data) return (data && data.tags) || {};
+    if (techJoined.has(data)) return techJoined.get(data);
+    const out = {};
+    for (const src of [data.tags || {}, data.tagsTech || {}]) for (const [code, t] of Object.entries(src)) {
+      const o = out[code] ||= { found: new Set(), teaches: new Set() };
+      for (const id of t.found || []) o.found.add(id); for (const id of t.teaches || []) o.teaches.add(id);
+    }
+    techJoined.set(data, out); return out;
   }
   // the tags of a card: the union over its codes of what the tags file holds, as Sets ({ found, teaches }); a card
   // with no row in the file names nothing
@@ -174,7 +192,7 @@
   // everything; within a facet a card matches when it has any chosen value (or), and the facets compose (and).
   // Days: the roster's meeting patterns spell the days in one letter each (M T W R F S, U or Su for Sunday; R is
   // Thursday). A card meets on a day when any meeting of any of its sections has that letter; a meeting with no
-  // pattern (time to be announced) meets on no day, so a day filter hides it.
+  // pattern (no time set yet) meets on no day, so a day filter hides it.
   const DAYS = ["M", "T", "W", "R", "F", "S", "U"];
   const dayCodes = pattern => { const p = String(pattern || "").replace(/Su/g, "U"); return DAYS.filter(d => p.includes(d)); };
   const cardDays = card => new Set((card.sections || []).flatMap(s => (s.meetings || []).flatMap(m => dayCodes(m.pattern))));
@@ -218,7 +236,7 @@
       const ms = (s.meetings || []).length ? s.meetings : [{}];
       for (const m of ms) {
         const bits = [m.pattern, timeOf(m.time_start, m.time_end), m.facility].filter(Boolean).join(" · ");
-        out.push((comp + (bits || "time to be announced")).trim());
+        out.push((comp + (bits || CL.timeTBA)).trim());
       }
     }
     return [...new Set(out)];
@@ -278,21 +296,56 @@
     const gen = generic || new Set();
     return gaps.filter(g => !gen.has(g.id) && teaches.has(g.id)).sort((a, b) => a.tier === b.tier ? (b.w || 0) - (a.w || 0) : a.tier === "core" ? -1 : 1);
   }
-  const coverLine = (covered, total) => !total ? "" : covered.length ? `Covers ${covered.length} of your ${total} gaps: ${covered.map(g => g.name).join(", ")}` : `Covers none of your ${total} gaps`;
+  const coverLine = (covered, total) => !total ? "" : covered.length ? fill(CL.coverSome, { n: covered.length, total, names: covered.map(g => g.name).join(", ") }) : fill(CL.coverNone, { total });
   // the line over the list when no class covers any gap (noCover): said once, never per card
-  const NO_COVER_LINE = "No class names your gaps. These are the closest.";
+  const NO_COVER_LINE = CL.noCoverLine;
+  // names as one phrase, the first `max` of them and then "and N more": "A, B and C", "A, B, C and 4 more"
+  function namesLine(names, max) {
+    const l = (names || []).filter(Boolean), m = max > 0 ? max : 5;
+    if (l.length <= m) return joinLabels(l);
+    return fill(CL.andMore, { names: l.slice(0, m).join(", "), n: l.length - m });
+  }
+  // the credits a card says: "1 credit", "3 credits", "1-5 credits", or the words for none listed
+  const creditsLine = v => { const s = String(v ?? "").trim(); return !s ? CL.noCredits : fill(Number(s) === 1 ? CL.credit : CL.credits, { n: s }); };
+  // the pre-enrollment dates of a campus entry (data/sp27_campus.json: pre_enrollment.label, roster_updates_until) as
+  // the line under the picker's heading; "" when the entry has no dates
+  function datesLine(campus) {
+    const c = campus || {}, label = c.pre_enrollment && c.pre_enrollment.label;
+    return [label ? fill(CL.preEnrollment, { dates: label }) : "", c.roster_updates_until ? fill(CL.rosterUpdates, { date: c.roster_updates_until }) : ""].filter(Boolean).join(" ");
+  }
+  // the filters on in the picker, in the order the screen draws them, as the words for "No class matches {filters}":
+  // s = { q, subject, coversGap, days, credits, elig, instructor }; [] when nothing filters the list
+  function activeFilters(s) {
+    s = s || {};
+    const named = name => fill(CL.filterNamed, { name });
+    return [
+      String(s.q || "").trim() ? fill(CL.filterSearch, { q: String(s.q).trim() }) : null,
+      s.subject ? fill(CL.filterSubject, { subject: s.subject }) : null,
+      s.coversGap ? named(CL.coversGap) : null,
+      (s.days || []).length ? named(CL.facets.days) : null,
+      (s.credits || []).length ? named(CL.facets.credits) : null,
+      (s.elig || []).length ? named(CL.facets.eligibility) : null,
+      s.instructor ? named(CL.facets.professor) : null,
+    ].filter(Boolean);
+  }
   // true when none of the cards covers a gap (info[key].covered empty everywhere)
   const noCover = (cards, info) => !(cards || []).some(c => (((info || {})[c.key] || {}).covered || []).length);
   // the field tie-break: a card whose subject is one the chosen roles' fields teach in (campus field_subjects)
   const inField = (card, subjects) => { const s = new Set(subjects || []); return (card.subjects || []).some(x => s.has(x)); };
   // the subjects of a list of field ids, from the campus entry's field_subjects map
   const fieldSubjects = (campus, groupIds) => [...new Set((groupIds || []).flatMap(g => ((campus && campus.field_subjects) || {})[g] || []))];
-  // sorts: relevance (the band, then the score, then the field, then roster order); gaps (the sum of the shares of the
-  // gaps covered, then the score, then the field, then roster order; with no card covering anything, by score, then the
-  // field, then roster order); any other mode is the roster's order, subject then number read as a number (the screen
+  // sorts: relevance (the band, then the score, then the field, then roster order); gaps (one line per card, the sum of
+  // the shares of the gaps covered, halved for a low-band class, plus LINE_SCORE times the score; then the score, then
+  // the field, then roster order; with no card covering anything, by score, then the field, then roster order), so a
+  // low-relevance class that names one small gap no longer outranks the role's core course (tuning 2026-11-08,
+  // evals/classes_baseline.md); any other mode is the roster's order, subject then number read as a number (the screen
   // offers no Code sort: with nothing to compare against it shows the roster as it stands). info[key] = { band, score,
   // covered } as the screen holds them; subjects: the field tie-break's list (inField), optional
   const BAND_RANK = { high: 0, medium: 1, low: 2 };
+  // the gaps sort: a low-band class's covered shares count at this fraction
+  const LOW_BAND_GAPS = 0.5;
+  // the gaps sort: the weight of the relevance score in a card's line, next to the shares covered
+  const LINE_SCORE = 0.75;
   const rosterOrder = (a, b) => { const p = a.primary || {}, q = b.primary || {}; return String(p.subject || "").localeCompare(String(q.subject || "")) || String(p.catalog_nbr || "").localeCompare(String(q.catalog_nbr || ""), undefined, { numeric: true }) || a.key.localeCompare(b.key); };
   function sortCards(cards, mode, info, subjects) {
     const inf = k => (info && info[k]) || {};
@@ -301,8 +354,9 @@
     const score = c => Number(inf(c.key).score) || 0;
     const w = c => (inf(c.key).covered || []).reduce((a, g) => a + (g.w || 0), 0);
     const tail = (a, b) => (score(b) - score(a)) || field(a, b) || byCode(a, b);
+    const line = c => (inf(c.key).band === "low" ? w(c) * LOW_BAND_GAPS : w(c)) + LINE_SCORE * score(c);
     if (mode === "relevance") return cards.slice().sort((a, b) => ((BAND_RANK[inf(a.key).band] ?? 3) - (BAND_RANK[inf(b.key).band] ?? 3)) || tail(a, b));
-    if (mode === "gaps") return noCover(cards, info) ? cards.slice().sort(tail) : cards.slice().sort((a, b) => (w(b) - w(a)) || tail(a, b));
+    if (mode === "gaps") return noCover(cards, info) ? cards.slice().sort(tail) : cards.slice().sort((a, b) => (line(b) - line(a)) || tail(a, b));
     return cards.slice().sort(byCode);
   }
   // the n courses that cover the most gap weight, for the rail; a course covering nothing is never one
@@ -329,21 +383,21 @@
     o = o || {};
     const cm = o.campus || {};
     const codes = card.codes.concat(card.otherCodes || []).join(" / ");
-    const who = card.instructors.length ? card.instructors.map(i => i.slug ? `<a href="#/professor/${encodeURIComponent(i.slug)}" data-prof>${esc(i.name)}</a>` : esc(i.name)).join(", ") : "Instructor to be announced";
+    const who = card.instructors.length ? card.instructors.map(i => i.slug ? `<a href="#/professor/${encodeURIComponent(i.slug)}" data-prof>${esc(i.name)}</a>` : esc(i.name)).join(", ") : esc(CL.noInstructor);
     const elig = eligibilityLine(card, cm);
     const rel = o.rel;   // { band, matched: [{name, tier}] } | "pending" | null
-    const product = !o.roleId ? "" : rel === "pending" || !rel ? `<span class="small muted">reading…</span>` : bandTag(rel.band) +
-      (rel.matched.length ? `<details class="disc small cls-why" data-why="${esc(card.key)}"${o.whyOpen ? " open" : ""}><summary>Why</summary><div class="disc-body"><div class="tags">${rel.matched.map(m => `<span class="tag${m.tier === "core" ? " good" : ""}">${esc(m.name)}</span>`).join("")}</div><p class="small muted">Read from the roster text; a course can teach a skill without naming it.</p></div></details>` : `<p class="small muted">None of the role's main asks named.</p>`);
+    const product = !o.roleId ? "" : rel === "pending" || !rel ? `<span class="small muted">${esc(CL.reading)}</span>` : bandTag(rel.band) +
+      (rel.matched.length ? `<details class="disc small cls-why" data-why="${esc(card.key)}"${o.whyOpen ? " open" : ""}><summary>${esc(CL.why)}</summary><div class="disc-body"><div class="tags">${rel.matched.map(m => `<span class="tag${m.tier === "core" ? " good" : ""}">${esc(m.name)}</span>`).join("")}</div><p class="small muted">${esc(CL.whyNote)}</p></div></details>` : `<p class="small muted">${esc(CL.noneNamed)}</p>`);
     // the person's gaps this course covers (o.gaps: { covered: [{ name, tier }], total }), read by kind
     const gaps = o.gaps && o.gaps.total ? `<p class="small cls-gaps${o.gaps.covered.length ? "" : " muted"}">${esc(coverLine(o.gaps.covered, o.gaps.total))}</p>` : "";
     return `<article class="cls-card${o.selected ? " on" : ""}" data-card="${esc(card.key)}">
       <div class="cls-main">
-        <button type="button" class="cls-open linkish" data-open="${esc(card.key)}"><span class="cls-codes">${esc(codes)}</span> <span class="cls-title">${esc(card.title)}</span></button>${o.matched === "description" || o.matched === "outcomes" ? ` <span class="tag thin cls-match">in ${esc(o.matched)}</span>` : ""}
-        <p class="facts">${esc(card.credits ? card.credits + " credits" : "credits not listed")}${meetingLines(card.sections).map(l => " · " + esc(l)).join("")}</p>
+        <button type="button" class="cls-open linkish" data-open="${esc(card.key)}"><span class="cls-codes">${esc(codes)}</span> <span class="cls-title">${esc(card.title)}</span></button>${o.matched === "description" || o.matched === "outcomes" ? ` <span class="tag thin cls-match">${esc(fill(CL.matchIn, { field: o.matched }))}</span>` : ""}
+        <p class="facts">${esc(creditsLine(card.credits))}${meetingLines(card.sections).map(l => " · " + esc(l)).join("")}</p>
         <p class="small">${who}</p>
         ${elig ? `<p class="small"><span class="tag thin">${esc(elig)}</span></p>` : ""}
       </div>
-      ${o.roleId ? `<div class="cls-rel"><p class="eyebrow">GradBuddy</p><p class="small muted">from the course description</p>${product}${gaps}</div>` : ""}
+      ${o.roleId ? `<div class="cls-rel"><p class="eyebrow">GradBuddy</p><p class="small muted">${esc(CL.fromDescription)}</p>${product}${gaps}</div>` : ""}
     </article>`;
   }
 
@@ -375,5 +429,5 @@
     return blocks.join("");
   }
 
-  return { esc, BANDS, CLASS_COLS, PROF_COLS, loadCatalog, loadProfessor, campuses, campusFor, neutralCardTitle, collapse, cardTags, gradingText, eligibilityLabel, restricted, eligibilityLine, openTo, filterCards, matchField, instructorList, DAYS, dayCodes, cardDays, dayList, meetsOn, cardCredits, creditList, hasCredits, eligibilityList, eligibleFor, rosterOrder, instructorCards, instructorGaps, meetingLines, matcherText, cardText, relevanceScore, relevanceBand, rowsOf, combineRoles, joinLabels, gapsCovered, coverLine, NO_COVER_LINE, noCover, inField, fieldSubjects, sortCards, topCovering, cardHtml, mdSections, mdHtml };
+  return { esc, BANDS, CLASS_COLS, PROF_COLS, loadCatalog, loadProfessor, campuses, campusFor, neutralCardTitle, collapse, tagsFor, cardTags, gradingText, eligibilityLabel, restricted, eligibilityLine, openTo, filterCards, matchField, instructorList, DAYS, dayCodes, cardDays, dayList, meetsOn, cardCredits, creditList, hasCredits, eligibilityList, eligibleFor, rosterOrder, instructorCards, instructorGaps, meetingLines, matcherText, cardText, relevanceScore, relevanceBand, rowsOf, combineRoles, joinLabels, gapsCovered, coverLine, NO_COVER_LINE, namesLine, creditsLine, datesLine, activeFilters, noCover, inField, fieldSubjects, sortCards, topCovering, cardHtml, mdSections, mdHtml };
 });

@@ -209,7 +209,10 @@
     const grows = id => { const l = lead.share(id), e = entry.share(id); return l >= GROW.ratio * Math.max(GROW.floor, e) && l >= GROW.min; };
     const rows = [[[], []], [[], []], [[], []]];
     for (const s of R.skills) {
-      if (s.cluster === "credentials" || s.id.startsWith(CRED_PREFIX)) continue;
+      if (s.cluster === "credentials" || s.kind === "credential" || s.id.startsWith(CRED_PREFIX)) continue;
+      // an industry (cluster domain) is the employer's sector, listed under the role's Industries; it is one of the
+      // role's skills only when it defines the role (fintech for treasury; skills audit, 2026-11-06)
+      if (s.cluster === "domain" && !R.role.defining.has(s.id)) continue;
       const sh = st.share(s.id);
       const tier = sh >= TIER.core ? 0 : sh >= TIER.common ? 1 : sh >= TIER.some ? 2 : null;
       if (tier === null) continue;
@@ -306,10 +309,12 @@
     const shown = new Set(Object.entries(ev).filter(([, e]) => roughM.shownBy(e)).map(([id]) => id));
     const held = [...new Set(parsed.roles.map(r => r.roleFamily).filter(Boolean))];
     // the tech roles are read with the set's own taxonomy and title rules (its skills and wordings are not in the MBA one)
-    let evT = null;
+    let evT = null, shownT = null;
     if (ix.T) {
       if (!roughT) { const [TT, RT] = await Promise.all([fetchJson("data/taxonomy_tech.json"), fetchJson("data/roles_tech.json")]); roughT = Matcher.createMatcher({ taxonomy: TT, subskills: ix.TSUBS, graph: { ...ix.T, jobs: [] }, roles: RT }); }
-      const pT = roughT.readRoles(roughT.parseResume(text)); evT = roughT.infer(roughT.tag(pT), []);
+      // the model read applies here too: its tech-only ids exist only in this reader ("all", web/api/infer.js)
+      const pT = roughT.readRoles(roughT.parseResume(text)); evT = roughT.infer(roughT.tag(pT), opts.inferred || inferredOf(text));
+      shownT = new Set(Object.entries(evT).filter(([, e]) => roughT.shownBy(e)).map(([id]) => id));
       for (const f of new Set(pT.roles.filter(r => !r.isIntern).map(r => r.roleFamily).filter(Boolean))) held.push(techKey(f));
     }
     // the shape of the full score, from the index alone: core asks count twice, common asks once, each weighed by
@@ -330,7 +335,7 @@
     for (const [id, r] of Object.entries(ix.roles)) scores[id] = r.set === "tech" ? score([...r.definingList, ...r.asks], ix.techSkillById, evT || {}, ix.baselineTech || {}) : score(r.set === "mba" ? [...r.definingList, ...r.asks] : r.asks);
     // the dated roles and the degrees, for the About you summary (title, first and last year, whether an internship)
     const roles = parsed.roles.filter(r => r.title).map(r => ({ title: r.title, start: r.span ? Math.floor(r.span[0]) : null, end: r.span ? Math.round(r.span[1]) : null, years: r.years || 0, intern: !!r.isIntern, family: r.roleFamily || null }));
-    return { held, scores, shown, ev, years: parsed.totalYears, isStudent: parsed.isStudent, roles, degrees: [...(parsed.degrees || [])], lines: parsed.lines.length };
+    return { held, scores, shown, shownT, ev, years: parsed.totalYears, isStudent: parsed.isStudent, roles, degrees: [...(parsed.degrees || [])], lines: parsed.lines.length };
   }
   // The skills a text names, read as a student's course list: a mention counts (a syllabus describes topics), and the
   // kind says what a course can show (PLAN.md v14, decision 5): a method, technical, knowledge or tool skill it
@@ -342,12 +347,17 @@
     for (const id of found) { const k = (skillById[id] || {}).kind; (COURSE_KINDS.has(k) ? teaches : k === "behaviour" || k === "practice" ? named : other).add(id); }
     return { teaches, named, other };
   }
-  async function readCourse(text) {
-    const ix = await index(); await roughFit("");   // builds the reader
-    const parsed = roughM.parseResume(text); const ev = roughM.tag(parsed);
+  // opts.set "tech": read with the tech set's taxonomy and wordings (its own skills, kinds from the tech index); needs
+  // the tech index (CONFIG.TECH_ENABLED), else it reads nothing
+  async function readCourse(text, opts = {}) {
+    const ix = await index(); await roughFit("");   // builds the readers
+    const tech = opts.set === "tech";
+    if (tech && !roughT) return { found: new Set(), teaches: new Set(), named: new Set(), other: new Set(), ev: {}, lines: 0 };
+    const R = tech ? roughT : roughM;
+    const parsed = R.parseResume(text); const ev = R.tag(parsed);
     // a skill named in the text, or one of its sub-skills named (the matcher keeps a sub-skill-only hit as a hint)
     const found = new Set(Object.entries(ev).filter(([, e]) => e.strength >= 1 || e.hintOnly || e.subs.size).map(([id]) => id));
-    return { found, ...courseSplit(found, ix.skillById), ev, lines: parsed.lines.length };
+    return { found, ...courseSplit(found, tech ? ix.techSkillById : ix.skillById), ev, lines: parsed.lines.length };
   }
   // A pasted posting (PLAN.md v16, step 9), read as the pipeline reads one (Matcher.tagPosting: the taxonomy's patterns
   // only, over the text with the boilerplate cut), split by kind like a syllabus (courseSplit), with the sub-skills it
@@ -371,8 +381,8 @@
   // highest share first, few enough that the chart names every one. shares is the field's mean share per skill over
   // its roles (skillmap.js fieldShares), roles the field's index roles (definingList), generic Atlas.genericSkills().
   // The rule: (1) out go credentials and tools (kind, else cluster), and sub-skills are never in (shares are per
-  // skill); (2) the skills asked in every field (the generic ones and the behaviours) keep at most CHART.every, the
-  // highest field share, in their own lane ("every"); (3) the field's own lane ("own") takes every skill that defines
+  // skill); (2) the skills asked in every field (the generic ones and the behaviours) keep at most CHART.every, one
+  // that defines a role of the field first, then the highest field share, in their own lane ("every"); (3) the field's own lane ("own") takes every skill that defines
   // one of its roles, then the highest field share at TIER.some or more, industries and rule sets (kind knowledge)
   // only when they define a role, until CHART.cap rows in all.
   const CHART = { cap: 20, every: 3 };
@@ -385,7 +395,8 @@
       .filter(x => x.s && x.share > 0 && !OUT_KINDS.has(kindOf(x.s)) && x.s.cluster !== "credentials" && x.s.cluster !== "tools")
       .sort((a, b) => b.share - a.share || a.id.localeCompare(b.id));
     const isEvery = x => gen.has(x.id) || kindOf(x.s) === "behaviour";
-    const lane = pool.filter(x => isEvery(x) && x.share >= TIER.some).slice(0, every);
+    const shared = pool.filter(isEvery);   // one that defines a role of the field comes first, whatever its share
+    const lane = [...shared.filter(x => defining.has(x.id)), ...shared.filter(x => !defining.has(x.id) && x.share >= TIER.some)].slice(0, every);
     const own = pool.filter(x => !isEvery(x));
     const must = own.filter(x => defining.has(x.id));
     const rest = own.filter(x => !defining.has(x.id) && x.share >= TIER.some && kindOf(x.s) !== "knowledge");

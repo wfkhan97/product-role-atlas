@@ -7,7 +7,7 @@ which is gitignored.
 
 ```yaml
 slug:
-roles:                # one to three atlas role ids in one field, comma-separated; the first is the map's role (roles_mba.json: pmm, marketing_manager, growth_manager, product_manager, …)
+roles:                # one to four atlas role ids in one field, comma-separated; the first is the map's role (roles_mba.json: pmm, marketing_manager, growth_manager, product_manager, …)
 campus: Cornell Tech  # or "IE New York" (no class roster is loaded for IE)
 program:              # e.g. Johnson Cornell Tech MBA
 companies:            # one to three, comma-separated; the map is built on the first

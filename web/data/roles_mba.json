@@ -160,7 +160,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 340
+   "n": 398
   },
   {
    "id": "solutions_engineer",
@@ -174,7 +174,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 1681
   },
   {
    "id": "account_executive",
@@ -188,7 +188,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 10158
   },
   {
    "id": "ib_associate",
@@ -202,7 +202,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 859
+   "n": 970
   },
   {
    "id": "ma_integration",
@@ -214,7 +214,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 56
+   "n": 68
   },
   {
    "id": "corp_dev",
@@ -228,7 +228,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 279
+   "n": 342
   },
   {
    "id": "strategic_finance",
@@ -242,7 +242,7 @@
     "fpa"
    ],
    "covered_by": [],
-   "n": 205
+   "n": 240
   },
   {
    "id": "fpa",
@@ -257,7 +257,7 @@
     "strategic_finance",
     "financial_manager"
    ],
-   "n": 625
+   "n": 776
   },
   {
    "id": "treasury",
@@ -271,7 +271,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 165
+   "n": 200
   },
   {
    "id": "commercial_banking_rm",
@@ -283,7 +283,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 830
+   "n": 1057
   },
   {
    "id": "corporate_banking",
@@ -297,7 +297,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 133
+   "n": 165
   },
   {
    "id": "re_acquisitions",
@@ -311,7 +311,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 29
+   "n": 35
   },
   {
    "id": "re_development",
@@ -325,7 +325,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 44
+   "n": 52
   },
   {
    "id": "re_asset_manager",
@@ -337,7 +337,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 79
+   "n": 93
   },
   {
    "id": "pe_associate",
@@ -351,7 +351,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 241
+   "n": 268
   },
   {
    "id": "vc_associate",
@@ -365,7 +365,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 23
+   "n": 25
   },
   {
    "id": "investment_manager",
@@ -379,7 +379,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 385
+   "n": 441
   },
   {
    "id": "chief_of_staff",
@@ -391,7 +391,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 154
+   "n": 190
   },
   {
    "id": "data_scientist",
@@ -405,21 +405,21 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 1474
   },
   {
    "id": "sustainability",
    "label": "Sustainability and ESG Manager",
    "group": "impact",
    "patterns": [
-    "\\bsustainab(ility|le)\\b|\\bESG\\b|\\bclimate\\s+(strategy|program(me)?|risk|action|impact|solutions|lead|manager|analyst|associate|director)\\b|\\bdecarboni[sz]ation\\b|\\bnet[- ]zero\\b|\\b(social|environmental)\\s+impact\\b|\\bcorporate\\s+(social\\s+)?responsibility\\b|\\bCSR\\b|\\benergy\\s+transition\\b"
+    "\\bsustainab(ility|le)\\b|\\bESG\\b(?!-)|\\bclimate\\s+(strategy|program(me)?|risk|action|impact|lead|manager|analyst|associate|director)\\b|\\bdecarboni[sz]ation\\b|\\bnet[- ]zero\\b|\\b(social|environmental)\\s+impact\\b|\\bcorporate\\s+(social\\s+)?responsibility\\b|\\benergy\\s+transition\\b"
    ],
    "exclude": [
-    "\\b(engineer\\w*|software|developer|scientist|technician|designer|chemist|business\\s+development|sales|account|compliance|procurement|supply\\s+chain|sourcing|commodity|hr\\s+business\\s+partner|product\\s+(manag\\w*|mgr)|financial\\s+analyst|finance\\s+manager|manager,\\s+finance)\\b"
+    "\\b(engineer\\w*|software|developer|scientist|technician|designer|chemist|operator|crew|warehouse|teller|business\\s+development|sales|account|compliance|procurement|supply\\s+chain|sourcing|commodity|hr\\s+business\\s+partner|product\\s+(manag\\w*|mgr)|financial\\s+analyst|finance\\s+manager|manager,\\s+finance)\\b"
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 173
   },
   {
    "id": "tech_strategy",
@@ -433,7 +433,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 152
+   "n": 185
   },
   {
    "id": "product_strategy",
@@ -448,7 +448,7 @@
     "product_manager"
    ],
    "product_gate": "pm",
-   "n": 72
+   "n": 112
   },
   {
    "id": "product_manager",
@@ -463,7 +463,7 @@
    ],
    "covered_by": [],
    "product_gate": "pm",
-   "n": 3644
+   "n": 5131
   },
   {
    "id": "recruiter",
@@ -477,7 +477,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 1338
   },
   {
    "id": "fraud_risk",
@@ -491,7 +491,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 669
   },
   {
    "id": "implementation",
@@ -501,11 +501,11 @@
     "\\bimplementations?\\s+(senior\\s+)?(manager|consultant|specialist|lead|leader|director|analyst|associate|engineer|project\\s+manager|product\\s+specialist)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(implementation|onboarding)\\b|\\b(customer|client|partner)\\s+(onboarding|implementation)\\b|\\bonboarding\\s+(manager|specialist|lead|consultant|associate|director)\\b|\\b(customer|client)\\s+experience\\s+(senior\\s+)?(manager|lead|director|strategist|analyst)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(customer|client)\\s+experience\\b|\\bCX\\s+(manager|lead|director|strategist|analyst)\\b|\\bhead\\s+of\\s+CX\\b"
    ],
    "exclude": [
-    "\\b(software|engineering\\s+manager|supplier|vendor|logistics|supply\\s+chain|design\\w*|research\\w*|employee|new\\s+hire|people|talent|representative|agent)\\b"
+    "\\b(software|engineering\\s+manager|cpu|gpu|graphics|network|physical|silicon|asic|soc|rtl|fe|supplier|vendor|logistics|supply\\s+chain|design\\w*|research\\w*|employee|new\\s+hire|people|talent|representative|agent)\\b"
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 442
   },
   {
    "id": "bizops",
@@ -517,7 +517,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 895
+   "n": 1110
   },
   {
    "id": "corp_strategy_analyst",
@@ -531,7 +531,7 @@
    "covered_by": [
     "strategy_manager"
    ],
-   "n": 128
+   "n": 144
   },
   {
    "id": "strategy_manager",
@@ -547,7 +547,7 @@
     "corp_strategy_analyst"
    ],
    "covered_by": [],
-   "n": 664
+   "n": 846
   },
   {
    "id": "ai_transformation",
@@ -563,7 +563,7 @@
    "covered_by": [
     "transformation"
    ],
-   "n": 164
+   "n": 217
   },
   {
    "id": "digital_transformation",
@@ -577,7 +577,7 @@
    "covered_by": [
     "transformation"
    ],
-   "n": 70
+   "n": 80
   },
   {
    "id": "opex",
@@ -591,7 +591,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 188
+   "n": 240
   },
   {
    "id": "transformation",
@@ -608,7 +608,7 @@
     "ai_transformation"
    ],
    "covered_by": [],
-   "n": 266
+   "n": 348
   },
   {
    "id": "management_consultant",
@@ -622,7 +622,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 2097
+   "n": 2383
   },
   {
    "id": "financial_manager",
@@ -638,7 +638,7 @@
     "fpa"
    ],
    "covered_by": [],
-   "n": 1921
+   "n": 2408
   },
   {
    "id": "general_manager",
@@ -652,7 +652,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 269
+   "n": 360
   },
   {
    "id": "program_manager",
@@ -666,7 +666,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 3388
+   "n": 4181
   },
   {
    "id": "pmm",
@@ -679,7 +679,7 @@
    "covers": [],
    "covered_by": [],
    "product_gate": "pmm",
-   "n": 609
+   "n": 839
   },
   {
    "id": "brand_manager",
@@ -691,7 +691,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 305
+   "n": 390
   },
   {
    "id": "growth_manager",
@@ -705,7 +705,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 352
+   "n": 414
   },
   {
    "id": "customer_success",
@@ -719,7 +719,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 789
+   "n": 963
   },
   {
    "id": "partnerships",
@@ -731,7 +731,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 510
+   "n": 626
   },
   {
    "id": "bizdev",
@@ -745,7 +745,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1330
+   "n": 1578
   },
   {
    "id": "business_analytics",
@@ -761,7 +761,7 @@
     "business_intelligence"
    ],
    "covered_by": [],
-   "n": 359
+   "n": 417
   },
   {
    "id": "business_intelligence",
@@ -777,7 +777,7 @@
    "covered_by": [
     "business_analytics"
    ],
-   "n": 122
+   "n": 159
   },
   {
    "id": "data_analyst",
@@ -791,7 +791,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 950
   },
   {
    "id": "strategic_sourcing",
@@ -807,7 +807,7 @@
    "covered_by": [
     "procurement"
    ],
-   "n": 475
+   "n": 614
   },
   {
    "id": "category_manager",
@@ -819,7 +819,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 329
+   "n": 403
   },
   {
    "id": "procurement",
@@ -833,7 +833,7 @@
     "strategic_sourcing"
    ],
    "covered_by": [],
-   "n": 640
+   "n": 812
   },
   {
    "id": "supply_chain",
@@ -847,7 +847,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 850
+   "n": 1028
   },
   {
    "id": "project_manager",
@@ -857,11 +857,11 @@
     "\\bproject\\s+(senior\\s+)?(manager|management|lead|leader|coordinator|director|analyst|associate|specialist)\\b|\\bPMO\\b|\\bproject\\s+management\\s+office\\b"
    ],
    "exclude": [
-    "\\b(construction|site|field|electrical|mechanical|civil|install\\w*|facilit\\w*|workplace|capital\\s+projects?|engineering|architect\\w*|interior|solar|wind|substation|transmission|power|grid|interconnection|infrastructure|utilit(y|ies)|commissioning|mep|hvac|plumbing|roofing|manufacturing|machine|tool|hardware|npi|veterinary|data\\s+cent(er|re)|plant)\\b"
+    "\\b(construction|site|field|electrical|mechanical|civil|install\\w*|facilit\\w*|workplace|capital\\s+projects?|engineering|architect\\w*|interior|solar|wind|substation|transmission|power|grid|interconnection|infrastructure|utilit(y|ies)|commissioning|mep|hvac|plumbing|roofing|janitorial|custodial|manufacturing|machine|tool|hardware|npi|veterinary|data\\s+cent(er|re)|plant)\\b"
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 2126
   },
   {
    "id": "comp_benefits",
@@ -875,7 +875,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 435
+   "n": 536
   },
   {
    "id": "org_dev",
@@ -889,7 +889,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 193
+   "n": 246
   },
   {
    "id": "hr_manager",
@@ -903,7 +903,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1604
+   "n": 1998
   },
   {
    "id": "enterprise_risk",
@@ -917,7 +917,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 716
+   "n": 816
   },
   {
    "id": "compliance",
@@ -929,7 +929,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 636
+   "n": 779
   },
   {
    "id": "governance",
@@ -943,7 +943,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 251
+   "n": 309
   },
   {
    "id": "sales_manager",
@@ -957,7 +957,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 2084
+   "n": 2572
   },
   {
    "id": "demand_gen",
@@ -971,7 +971,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 362
   },
   {
    "id": "market_research",
@@ -985,7 +985,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 249
   },
   {
    "id": "marketing_manager",
@@ -997,7 +997,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 1263
+   "n": 1474
   },
   {
    "id": "communications",
@@ -1011,7 +1011,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 768
   },
   {
    "id": "public_policy",
@@ -1025,7 +1025,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 0
+   "n": 318
   },
   {
    "id": "operations_manager",
@@ -1039,7 +1039,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 3632
+   "n": 4685
   }
  ],
  "covers_status": "confirmed",
@@ -1739,7 +1739,7 @@
    ]
   }
  },
- "generated": "2026-11-05",
+ "generated": "2026-11-23",
  "employers": {
   "Accenture": {
    "category": "Consulting and advisory"
@@ -1764,6 +1764,10 @@
   },
   "Baker Tilly": {
    "category": "Big Four and accounting"
+  },
+  "Bank of America": {
+   "category": "Investment banking",
+   "industry": "Commercial Banks"
   },
   "BDO USA": {
    "category": "Big Four and accounting"
@@ -1800,6 +1804,9 @@
   },
   "Colliers": {
    "category": "Real estate"
+  },
+  "Cornerstone Research": {
+   "category": "Strategy consulting"
   },
   "Crowe": {
    "category": "Big Four and accounting"
@@ -1920,6 +1927,10 @@
   "Barclays": {
    "category": "Investment banking"
   },
+  "BlackRock": {
+   "category": "Asset management",
+   "industry": "Securities"
+  },
   "BMO": {
    "category": "Investment banking"
   },
@@ -1929,6 +1940,10 @@
   "Charles Schwab": {
    "category": "Asset management",
    "industry": "Securities"
+  },
+  "Citizens Financial Group": {
+   "category": "Commercial and corporate banking",
+   "industry": "Commercial Banks"
   },
   "Cushman & Wakefield": {
    "category": "Real estate"
@@ -1946,6 +1961,10 @@
    "category": "Commercial and corporate banking",
    "industry": "Commercial Banks"
   },
+  "Franklin Resources": {
+   "category": "Asset management",
+   "industry": "Securities"
+  },
   "Goldman Sachs Group": {
    "category": "Investment banking",
    "industry": "Commercial Banks"
@@ -1953,12 +1972,18 @@
   "Haleon": {
    "category": "Consumer goods"
   },
+  "Huntington Bancshares": {
+   "category": "Commercial and corporate banking"
+  },
   "Invesco": {
    "category": "Asset management"
   },
   "KKR": {
    "category": "Private equity",
    "industry": "Securities"
+  },
+  "Levi Strauss": {
+   "category": "Consumer goods"
   },
   "M&T Bank": {
    "category": "Commercial and corporate banking",
@@ -1970,6 +1995,9 @@
   "Morgan Stanley": {
    "category": "Investment banking",
    "industry": "Commercial Banks"
+  },
+  "MUFG": {
+   "category": "Investment banking"
   },
   "Nasdaq": {
    "industry": "Securities"
@@ -2013,10 +2041,6 @@
   "AQR": {
    "category": "Asset management"
   },
-  "Bank of America": {
-   "category": "Investment banking",
-   "industry": "Commercial Banks"
-  },
   "Bridgewater Associates": {
    "category": "Asset management"
   },
@@ -2024,11 +2048,15 @@
    "category": "Investment banking",
    "industry": "Commercial Banks"
   },
+  "City National Bank": {
+   "category": "Commercial and corporate banking"
+  },
   "Dodge & Cox": {
    "category": "Asset management"
   },
-  "Huntington Bancshares": {
-   "category": "Commercial and corporate banking"
+  "First Citizens BancShares": {
+   "category": "Commercial and corporate banking",
+   "industry": "Commercial Banks"
   },
   "Intercontinental Exchange": {
    "industry": "Securities"
@@ -2057,15 +2085,17 @@
   "First Horizon": {
    "category": "Commercial and corporate banking"
   },
-  "Franklin Resources": {
-   "category": "Asset management",
-   "industry": "Securities"
-  },
   "Golub Capital": {
    "category": "Private equity"
   },
-  "Levi Strauss": {
+  "HarbourVest": {
+   "category": "Private equity"
+  },
+  "McCormick": {
    "category": "Consumer goods"
+  },
+  "MFS Investment Management": {
+   "category": "Asset management"
   },
   "Raymond James Financial": {
    "category": "Investment banking",
@@ -2087,10 +2117,6 @@
   "Bain Capital": {
    "category": "Private equity"
   },
-  "BlackRock": {
-   "category": "Asset management",
-   "industry": "Securities"
-  },
   "Blackstone": {
    "category": "Private equity",
    "industry": "Diversified Financials"
@@ -2100,6 +2126,10 @@
   },
   "Cambridge Associates": {
    "category": "Asset management"
+  },
+  "Constellation Brands": {
+   "category": "Consumer goods",
+   "industry": "Beverages"
   },
   "Danone": {
    "category": "Consumer goods"
@@ -2136,6 +2166,9 @@
   "Lazard": {
    "category": "Investment banking"
   },
+  "LEGO Group": {
+   "category": "Consumer goods"
+  },
   "Link Logistics": {
    "category": "Real estate"
   },
@@ -2144,9 +2177,6 @@
   },
   "Morningstar": {
    "category": "Asset management"
-  },
-  "MUFG": {
-   "category": "Investment banking"
   },
   "Public Storage": {
    "category": "Real estate"
@@ -2163,6 +2193,9 @@
   "SMBC": {
    "category": "Investment banking"
   },
+  "Ventas": {
+   "category": "Real estate"
+  },
   "Western Alliance Bank": {
    "category": "Commercial and corporate banking"
   },
@@ -2173,8 +2206,15 @@
   "Cohen & Steers": {
    "category": "Asset management"
   },
+  "EQT": {
+   "category": "Private equity",
+   "industry": "Mining, Crude-Oil Production"
+  },
   "Brookfield": {
    "category": "Private equity"
+  },
+  "Chobani": {
+   "category": "Consumer goods"
   },
   "D.A. Davidson": {
    "category": "Investment banking"
@@ -2184,9 +2224,6 @@
   },
   "HSBC": {
    "category": "Investment banking"
-  },
-  "MFS Investment Management": {
-   "category": "Asset management"
   },
   "Point72": {
    "category": "Asset management"
@@ -2200,6 +2237,12 @@
   "Stifel": {
    "category": "Investment banking"
   },
+  "The Clorox Company": {
+   "category": "Consumer goods"
+  },
+  "Antares Capital": {
+   "category": "Private equity"
+  },
   "Artisan Partners": {
    "category": "Asset management"
   },
@@ -2209,15 +2252,8 @@
   "Capital Group": {
    "category": "Asset management"
   },
-  "Chobani": {
+  "Edgewell": {
    "category": "Consumer goods"
-  },
-  "Citizens Financial Group": {
-   "category": "Commercial and corporate banking",
-   "industry": "Commercial Banks"
-  },
-  "City National Bank": {
-   "category": "Commercial and corporate banking"
   },
   "Federal Realty": {
    "category": "Real estate"
@@ -2225,10 +2261,16 @@
   "Fidelity Investments": {
    "category": "Asset management"
   },
+  "Hasbro": {
+   "category": "Consumer goods"
+  },
   "Houlihan Lokey": {
    "category": "Investment banking"
   },
-  "McCormick": {
+  "Kellanova": {
+   "category": "Consumer goods"
+  },
+  "L'Oréal": {
    "category": "Consumer goods"
   },
   "Millennium": {
@@ -2243,14 +2285,8 @@
   "Scotiabank": {
    "category": "Investment banking"
   },
-  "The Clorox Company": {
-   "category": "Consumer goods"
-  },
   "Unilever": {
    "category": "Consumer goods"
-  },
-  "Ventas": {
-   "category": "Real estate"
   },
   "Brown Gibbons Lang": {
    "category": "Investment banking"
@@ -2259,6 +2295,9 @@
    "category": "Investment banking"
   },
   "Cantor Fitzgerald": {
+   "category": "Investment banking"
+  },
+  "Capstone Partners": {
    "category": "Investment banking"
   },
   "Guggenheim Securities": {
@@ -2297,10 +2336,6 @@
   "Cullen/Frost": {
    "category": "Commercial and corporate banking"
   },
-  "First Citizens BancShares": {
-   "category": "Commercial and corporate banking",
-   "industry": "Commercial Banks"
-  },
   "Brown Advisory": {
    "category": "Asset management"
   },
@@ -2316,8 +2351,8 @@
   "Janus Henderson": {
    "category": "Asset management"
   },
-  "L'Oréal": {
-   "category": "Consumer goods"
+  "Man Group": {
+   "category": "Asset management"
   },
   "Neuberger Berman": {
    "category": "Private equity"
@@ -2331,20 +2366,10 @@
   "Advent International": {
    "category": "Private equity"
   },
-  "Antares Capital": {
-   "category": "Private equity"
-  },
   "Carlyle": {
    "category": "Private equity"
   },
-  "EQT": {
-   "category": "Private equity",
-   "industry": "Mining, Crude-Oil Production"
-  },
   "General Atlantic": {
-   "category": "Private equity"
-  },
-  "HarbourVest": {
    "category": "Private equity"
   },
   "Oaktree": {
@@ -2377,15 +2402,8 @@
   "Y Combinator": {
    "category": "Venture capital"
   },
-  "Constellation Brands": {
-   "category": "Consumer goods",
-   "industry": "Beverages"
-  },
   "Hines": {
    "category": "Real estate"
-  },
-  "Hasbro": {
-   "category": "Consumer goods"
   },
   "Bayer": {
    "category": "Consumer goods"
@@ -2408,12 +2426,6 @@
   },
   "Andreessen Horowitz": {
    "category": "Venture capital"
-  },
-  "Kellanova": {
-   "category": "Consumer goods"
-  },
-  "LEGO Group": {
-   "category": "Consumer goods"
   },
   "Lululemon": {
    "category": "Consumer goods"
@@ -2439,25 +2451,25 @@
   "Howard Hughes": {
    "category": "Real estate"
   },
-  "Cornerstone Research": {
-   "category": "Strategy consulting"
-  },
   "LaSalle Investment Management": {
    "category": "Real estate"
   },
   "Extra Space Storage": {
    "category": "Real estate"
   },
-  "TPG": {
-   "category": "Private equity"
-  },
-  "Man Group": {
-   "category": "Asset management"
-  },
   "Clarion Partners": {
    "category": "Real estate"
   },
   "Invitation Homes": {
+   "category": "Real estate"
+  },
+  "TPG": {
+   "category": "Private equity"
+  },
+  "Mid-America Apartment Communities": {
+   "category": "Real estate"
+  },
+  "Essex Property Trust": {
    "category": "Real estate"
   }
  }

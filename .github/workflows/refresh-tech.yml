@@ -1,22 +1,23 @@
-# The monthly refresh of the tech role set (engineering, design, legal; PLAN.md "A third role set"). The same shape as
+# The weekly refresh of the tech role set (engineering, design, legal; PLAN.md "A third role set"). The same shape as
 # refresh-product.yml for the scrape: one job per ATS family of the product registry, each pulling its part of the
 # tech backlog, scraping with the set's sampling rules (US only, at most 30 open postings per employer and role, three
 # pages a query on search boards; pipeline/scrape.py) and pushing to the Supabase backlog as it goes.
-# Then one build job, as refresh-product has: pull the tech backlog, extract, build the graph and the set's baselines, run
-# the checks, open a pull request from data/tech-<date> and merge it when every check passes (REFRESH_AUTO_MERGE=off
-# leaves it open). The set is not shown in the interface until CONFIG.TECH_ENABLED, so its files can land on main first.
+# Then one build job, as refresh-product has: pull the tech backlog, extract, build the graph and the set's baselines,
+# rewrite the Find jobs file (pipeline.jobs_open reads the three sets' committed graphs), run the checks, open a pull
+# request from data/tech-<date> and merge it when every check passes (REFRESH_AUTO_MERGE=off leaves it open). The site
+# shows the set while CONFIG.TECH_ENABLED is on; switched off, Find jobs and the counts leave its rows out.
 #
 # count_only (dispatch): list the boards with the set's rules and upload the counts per employer and role as an
 # artifact, with no detail fetches and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday). Run it
 # before the first real scrape.
 #
-# Second Sunday of the month, 06:17 New York (10:17 UTC), a week after refresh-product: the cron fires every Sunday and
-# the gate lets the run go only on day 8 to 14 with the repository variable REFRESH_TECH_SCHEDULE set to "on".
+# Every Tuesday, 06:17 New York (10:17 UTC), the day after refresh-product (one role set a day: see its header), with
+# the repository variable REFRESH_TECH_SCHEDULE set to "on".
 name: refresh-tech
 
 on:
   schedule:
-    - cron: "17 10 * * 0"
+    - cron: "17 10 * * 2"
   workflow_dispatch:
     inputs:
       ats:
@@ -59,19 +60,18 @@ jobs:
           missing=""
           for k in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do [ -n "${!k}" ] || missing="$missing $k"; done
           if [ -n "$missing" ]; then
-            echo "::error::missing Actions secret(s):$missing. Add them under Settings > Secrets and variables > Actions (docs/OWNER_CHECKLIST_2026-10.md)."
+            echo "::error::missing Actions secret(s):$missing. Add them under Settings > Secrets and variables > Actions (README.md, "Data and secrets")."
             exit 1
           fi
           echo "the three secrets are set"
-      - name: Second Sunday of the month with the schedule on, or a dispatch
+      - name: The schedule on, or a dispatch
         id: go
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ vars.REFRESH_TECH_SCHEDULE }}
         run: |
-          day=$(date -u +%-d)
-          if [ "$EVENT" = "schedule" ] && { [ "$SCHEDULE" != "on" ] || [ "$day" -lt 8 ] || [ "$day" -gt 14 ]; }; then
-            echo "scheduled run skipped: not the second Sunday, or REFRESH_TECH_SCHEDULE is not 'on'"
+          if [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" != "on" ]; then
+            echo "scheduled run skipped: REFRESH_TECH_SCHEDULE is not 'on'"
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
@@ -80,6 +80,8 @@ jobs:
         id: families
         env:
           ATS: ${{ inputs.ats || 'all' }}
+          # REFRESH_SELF_HOSTED: the families that run on the self-hosted Mac (see refresh-mba.yml, docs/SELF_HOSTED_RUNNER.md)
+          SELF_HOSTED: ${{ vars.REFRESH_SELF_HOSTED }}
           COUNT_ONLY: ${{ inputs.count_only }}
           # Every family data/registry.json uses. A count-only run lists the four families it can count without
           # detail fetches. The list is built here, not in the scrape job's matrix (a job-level `if` cannot read
@@ -116,6 +118,10 @@ jobs:
               rows = [r for r in rows if r["family"] == ats]
               if not rows:
                   raise SystemExit(f"::error::no family {ats!r} in this run")
+          mine = {x.strip() for x in os.environ.get("SELF_HOSTED", "").split(",") if x.strip()}
+          for r in rows:
+              if r["family"] in mine:
+                  r["runner"] = ["self-hosted", "macOS"]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("families=" + json.dumps(rows) + "\n")
           print(", ".join(r["family"] for r in rows))
@@ -220,13 +226,19 @@ jobs:
       - name: The text cache of the last extract
         run: python -m pipeline.store pull caches --only data/experiments/extract_cache_tech.json.gz || echo "no cache yet; tagging every text"
       - name: Extract
+        id: extract
         run: python -m pipeline.extract --roles tech
       - name: Keep the text cache for the next run
+        # also when the extract was stopped (the job's time limit) or failed: it writes the cache as it goes
+        # (pipeline.extract, CHECKPOINT_S), so the next run starts from the texts this one tagged
+        if: always() && steps.extract.conclusion != 'skipped'
         run: python -m pipeline.store push caches --only data/experiments/extract_cache_tech.json.gz
       - name: Build the graph and the extraction baseline
         run: |
           python -m pipeline.build_graph --roles tech
           python -m pipeline.experiments.role_coverage --roles tech
+      - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
+        run: python -m pipeline.jobs_open
       - name: Pipeline and taxonomy evals of the set
         id: evals
         continue-on-error: true
@@ -251,7 +263,7 @@ jobs:
         run: |
           git config user.name "refresh-tech (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json evals/extraction_baseline_tech.md"
+          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json evals/extraction_baseline_tech.md"
           existing=""
           for p in $paths; do [ -e "$p" ] && existing="$existing $p"; done
           if [ -z "$(git status --porcelain -- $existing)" ]; then echo "nothing changed; no pull request"; exit 0; fi

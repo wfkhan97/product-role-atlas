@@ -7,7 +7,7 @@
 #
 # Sunday 03:17 New York is 07:17 UTC (Actions cron is UTC only). The scheduled run only goes ahead when the repository
 # variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables); the owner sets it
-# after the runner trial of evals/runner_trial_2026-10-26.md. workflow_dispatch always runs: `ats` picks one family,
+# after the runner trial (evals/README.md, "The runner trial"). workflow_dispatch always runs: `ats` picks one family,
 # `only` one or more employers, `trial` the one-employer-per-family trial of evals/runner_trial.json, `dry_run` a
 # fetch that writes nothing. A family a hosted runner cannot reach (bot check, captcha, 403) gets
 # `"runner": ["self-hosted", "macOS"]` on its line of FAMILIES in the gate job and nothing else changes (docs/SELF_HOSTED_RUNNER.md).
@@ -71,7 +71,7 @@ jobs:
           missing=""
           for k in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY; do [ -n "${!k}" ] || missing="$missing $k"; done
           if [ -n "$missing" ]; then
-            echo "::error::missing Actions secret(s):$missing. Add them under Settings > Secrets and variables > Actions (docs/OWNER_CHECKLIST_2026-10.md)."
+            echo "::error::missing Actions secret(s):$missing. Add them under Settings > Secrets and variables > Actions (README.md, "Data and secrets")."
             exit 1
           fi
           echo "the three secrets are set"
@@ -91,6 +91,11 @@ jobs:
         id: families
         env:
           ATS: ${{ inputs.ats || 'all' }}
+          # The repository variable REFRESH_SELF_HOSTED names the families (comma-separated, e.g. "workday") whose
+          # jobs run on the self-hosted Mac (docs/SELF_HOSTED_RUNNER.md) instead of the runner on their line: Workday
+          # answers 429 to GitHub's runners (2026-11-22 on) and 200 to a home address. Empty: every line as written.
+          # Set it only once the runner shows Idle, or the family's jobs wait in the queue.
+          SELF_HOSTED: ${{ vars.REFRESH_SELF_HOSTED }}
           # Every family of pipeline/adapters/ that the MBA registry uses; share of the MBA postings on 2026-10-26 in
           # evals/runner_trial.json. One line per family; a family a hosted runner cannot reach gets
           # "runner": ["self-hosted", "macOS"]. The list is built here, not in the scrape job's matrix, because a
@@ -131,6 +136,10 @@ jobs:
               rows = [r for r in rows if r["family"] == ats]
               if not rows:
                   raise SystemExit(f"::error::no family {ats!r} in this workflow")
+          mine = {x.strip() for x in os.environ.get("SELF_HOSTED", "").split(",") if x.strip()}
+          for r in rows:
+              if r["family"] in mine:
+                  r["runner"] = ["self-hosted", "macOS"]
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:
               f.write("families=" + json.dumps(rows) + "\n")
           print(", ".join(r["family"] for r in rows))
@@ -275,12 +284,16 @@ jobs:
         # starts it empty: re-extract locally after one and push it (pipeline.store push caches) to keep this fast
         run: python -m pipeline.store pull caches --only data/experiments/extract_cache_mba.json.gz
       - name: Extract
+        id: extract
         run: python -m pipeline.extract --roles mba
       - name: Keep the text cache for the next run
+        # also when the extract was stopped (the job's time limit) or failed: it writes the cache as it goes
+        # (pipeline.extract, CHECKPOINT_S), so the next run starts from the texts this one tagged
+        if: always() && steps.extract.conclusion != 'skipped'
         run: python -m pipeline.store push caches --only data/experiments/extract_cache_mba.json.gz
       - name: Build the graph
         run: python -m pipeline.build_graph --roles mba
-      - name: The open postings of both role sets, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
+      - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
       - name: Pipeline evals
         id: evals

@@ -87,15 +87,17 @@ test("Door.verbs: four cards in order, Find classes open only for an address who
   assert.deepEqual(closed.filter(v => v.open).map(v => v.key), ["jobs", "skills", "network"]);
 });
 
-test("the lines carry the counts in words, rounded down: over 25 thousand, over 1,500, over 50", () => {
-  const [jobs, skills] = Door.verbs("", { nOpen: 25950, nCompanies: 1502, nRoles: 54 });
+test("the jobs line carries its counts in words, rounded down (over 25 thousand, over 1,500); the roles line the exact count", () => {
+  const [jobs, skills] = Door.verbs("", { nOpen: 25950, nCompanies: 1502, nRoles: 69 });
   assert.equal(jobs.line, "Search over 25 thousand open jobs in popular fields for grad students, from over 1,500 companies.");
-  assert.equal(skills.line, "Explore over 50 roles and see how your experience and skills match up.");
+  // the launcher and Explore say 69: home says 69 too, never "over 60" (2026-11-08)
+  assert.equal(skills.line, "Explore 69 roles and see how your experience and skills match up.");
+  // before the product set's roles are counted the line names no number, so no smaller one shows first
+  assert.equal(Door.verbs("", { nOpen: 25950, nCompanies: 1502, nRoles: 0 })[1].line, "Explore every role and see how your experience and skills match up.");
   // a count under a thousand reads in hundreds, so the sentence never says "0 thousand"
   assert.equal(Door.verbs("", { nOpen: 950, nCompanies: 99, nRoles: 9 })[0].line, "Search over 900 open jobs in popular fields for grad students, from over 0 companies.");
   assert.equal(Door.thousands(31965), "31 thousand");
   assert.equal(Door.hundreds(1694), "1,600");
-  assert.equal(Door.tens(56), "50");
 });
 
 // every string of the copy and of the four lines, flattened
@@ -131,7 +133,24 @@ test("the copy holds every string the two screens draw", () => {
   assert.equal(C.emailPlaceholder, "user@school.edu");
   assert.equal(C.skip, "Skip for now");
   assert.equal(C.intro.length, 2);
-  assert.deepEqual(Object.keys(C.bar), ["jobs", "skills", "classes", "network"]);
+  // Build skills (the map's section, 2026-11-10) is not one of Door.verbs: Door.withBuild adds it (below)
+  assert.deepEqual(Object.keys(C.bar), ["jobs", "skills", "build", "classes", "network"]);
+  assert.equal(C.bar.build, "Build skills");
+  assert.deepEqual(Door.verbs("", {}, null, []).map(v => v.key), ["jobs", "skills", "classes", "network"]);
+});
+
+test("Build skills joins the bar and the home cards after Explore careers", () => {
+  const open = Door.verbs("", {}, null, []).filter(v => v.open);
+  assert.deepEqual(Door.withBuild(open, false).map(v => v.key), ["jobs", "skills", "network"], "tree off: no card");
+  const withB = Door.withBuild(open, true), b = withB[2];
+  assert.deepEqual(withB.map(v => v.key), ["jobs", "skills", "build", "network"]);
+  assert.equal(open.length, 3, "the list passed in is not changed");
+  assert.equal(b.href, "#/map"); assert.equal(b.title, "Build skills");
+  assert.match(b.line, /portfolio projects/); assert.match(b.line, /referrals\.$/);
+  const inv = Door.withBuild(open, true, true)[2].line;
+  assert.ok(inv.startsWith(b.line) && /by invite today\.$/.test(inv), inv);
+  for (const s of inv.split(/(?<=\.)\s+/)) assert.ok(s.split(/\s+/).length <= 20, s);
+  assert.ok(!/sign in/i.test(inv));
 });
 
 test("the Tally return: #/home?email=…&where=… is home, reads once as the door keeps it, and the hash ends clean", () => {
@@ -174,4 +193,58 @@ test("You: About you answered, the step it opens on, and the door's program answ
   assert.deepEqual(You.fromDoor({ where: "business", whereFrom: "door" }, "cs"), { where: "cs", whereFrom: "door", fields: [], stage: null }, "a later door answer replaces an earlier door answer");
   assert.equal(You.fromDoor({ where: "cs", whereFrom: "door" }, "cs"), null, "the same answer changes nothing");
   assert.equal(You.fromDoor({}, ""), null, "no program picked at the door: nothing lands");
+});
+
+// The door's fixes of 2026-11-06 (usability pass, cluster "the door")
+test("Door.pass: a click on the door's chrome (top bar, brand, footer About) passes the door and lands where it points", () => {
+  assert.equal(Door.pass("#/jobs"), "#/jobs", "the top bar's Find jobs lands on Find jobs");
+  assert.equal(Door.pass("#/skills"), "#/skills");
+  assert.equal(Door.pass("#/network"), "#/network");
+  assert.equal(Door.pass("#/home"), "#/home", "the brand lands home");
+  assert.equal(Door.pass("#/about"), "#/about", "the footer's About lands on About");
+  assert.equal(Door.pass("#/"), "#/home", "a link to the door itself lands home");
+  for (const h of ["https://example.com", "mailto:x@y.edu", "", null, undefined, "#top"]) assert.equal(Door.pass(h), null, JSON.stringify(h));
+  // the cold deep link still meets the door once: pass changes nothing in the bounce
+  assert.equal(Door.bounce("#/jobs", false), true);
+});
+
+test("Door.schoolLine: the door's student line names the campuses whose address opens Find classes, and only those", () => {
+  assert.equal(Door.schoolLine(CAMPUSES), "A Cornell email also opens Find classes.", "Cornell Tech's roster loaded, IE's not");
+  assert.equal(Door.schoolLine(IE_LOADED), "A Cornell or IE email also opens Find classes.");
+  assert.equal(Door.schoolLine([]), "", "no campus with a roster: no line");
+  assert.equal(Door.schoolLine([{ id: "cornell_tech", flag: "cornell", catalog: false }]), "");
+  // the line is true against Door.opens: every campus it names opens for an address of that campus
+  for (const c of CAMPUSES.filter(c => c.catalog)) assert.equal(Door.opens(`a@${DOMAINS[c.flag][0]}`, DOMAINS, CAMPUSES), true, c.id);
+  assert.ok(!/A school address opens them/.test(Door.COPY.school), "the old line promised any school address");
+});
+
+test("the door's and home's lines end with a full stop", () => {
+  assert.ok(/[.!?]$/.test(Door.COPY.inside), Door.COPY.inside);
+  for (const t of Door.COPY.intro) assert.ok(/[.!?]$/.test(t), t);
+  for (const v of Door.verbs("", { nOpen: 25950, nCompanies: 1502, nRoles: 54 })) assert.ok(/[.!?]$/.test(v.line), `${v.key}: ${v.line}`);
+});
+
+test("You.steps: the inline wizard's label counts the same steps as its bar (three questions and the résumé)", () => {
+  for (let i = 0; i <= 3; i++) {
+    const S = You.steps(i, 3), [, a, b] = S.label.match(/Step (\d+) of (\d+)/) || [];
+    assert.equal(S.bars, 4);
+    assert.equal(Number(b), S.bars, `step ${i}: the count is the bar's length`);
+    assert.equal(Number(a), S.done, `step ${i}: the step number is the filled bars`);
+  }
+  assert.equal(You.steps(1, 3).label, "Step 2 of 4");
+  assert.equal(You.steps(3, 3).label, "Step 4 of 4: your résumé, optional");
+});
+
+// home says the role count the launcher and Explore say (2026-11-08): exact, with no "over" and no rounding, and no
+// screen falls back to a number of its own
+test("the role count: home's line has no \"over\", nothing rounds it, and Explore falls back to roleCount, not 56", async () => {
+  const fs = await import("fs");
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  const Copy = require(path.join(web, "copy.js"));
+  assert.doesNotMatch(Copy.home.verbs.skills.line, /\bover\b/);
+  assert.doesNotMatch(Copy.home.verbs.skills.lineAll, /\{roles\}|\d/);
+  assert.equal(Door.tens, undefined, "no rounding to tens is left");
+  assert.doesNotMatch(app, /Door\.tens\(/);
+  assert.doesNotMatch(app, /\|\| 56\b/);
+  assert.match(app, /line: c\.nRoles \? fill\(V\.skills\.line, \{ roles: c\.nRoles \}\) : V\.skills\.lineAll/);
 });

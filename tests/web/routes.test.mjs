@@ -106,3 +106,54 @@ test("a query on a screen's hash comes through: the wizard's step and the role s
   const you = parseRoute("#/you?step=2"); assert.equal(you.name, "you"); assert.deepEqual(you.query, { step: "2" });
   const role = parseRoute("#/role/fpa?tab=skills"); assert.equal(role.name, "role"); assert.deepEqual(role.query, { tab: "skills" });
 });
+
+// ---------- the usability pass of 2026-11-06, cluster "feedback, the sign-in, About and the chrome" ----------
+const { Crumbs, Theme } = require(path.join(web, "app.js"));
+const Copy = require(path.join(web, "copy.js"));
+const BAR = Copy.common.bar;
+
+test("C-22, the crumbs changed shape and names: one rule on the route table, the section as the top bar names it, then the screen", () => {
+  const H = [Copy.common.home, "#/home"];
+  const cases = [
+    ["door", [], null, []],
+    ["home", [], null, []],
+    ["jobs", [H, ["Find jobs", null]], "jobs", [[BAR.jobs, null]]],
+    ["skills", [H, ["Explore careers", null]], "skills", [[BAR.skills, null]]],
+    ["network", [H, ["Networking", null]], "network", [[BAR.network, null]]],
+    ["classes", [["Classes", null]], "classes", [[BAR.classes, null]]],
+    ["explore", [["All fields", null]], "skills", [[BAR.skills, "#/skills"], ["All fields", null]]],
+    ["role", [["All fields", "#/explore"], ["Finance", "#/field/finance"], ["Analyst", null]], "skills", [[BAR.skills, "#/skills"], ["All fields", "#/explore"], ["Finance", "#/field/finance"], ["Analyst", null]]],
+    ["play", [H, ["A game", null]], "skills", [[BAR.skills, "#/skills"], ["A game", null]]],
+    // Build skills is the map's own section (decision K, 2026-11-10): its address is #/map, and the form alone shows it
+    ["map", [["Quests", null]], "build", [[BAR.build, "#/map"], ["Quests", null]]],
+    ["map", [], "build", [[BAR.build, null]]],
+    ["professor", [["Classes", "#/classes"], ["Ada Lovelace", null]], "classes", [[BAR.classes, "#/classes"], ["Ada Lovelace", null]]],
+    ["about", [["About GradBuddy", null]], null, [["About GradBuddy", null]]],
+    ["you", [["About you", null]], null, [["About you", null]]],
+    ["signin", [H, ["Sign in", null]], null, [["Sign in", null]]],
+  ];
+  for (const [name, items, section, want] of cases) assert.deepEqual(Crumbs.trail(name, items), { section, items: want }, name);
+  // every route the table names starts at a section the top bar draws
+  for (const [name, s] of Object.entries(Crumbs.SECTION_OF)) assert.ok(BAR[s], `${name} -> ${s}`);
+});
+
+test("the current mark follows the crumb's origin: a professor opened from Networking sits under Networking, with its own hash", () => {
+  const from = "#/network?role=product.pm&type=faculty";
+  assert.deepEqual(Crumbs.trail("professor", [["Networking", from], ["Ada Lovelace", null]]), { section: "network", items: [[BAR.network, from], ["Ada Lovelace", null]] });
+});
+
+test("C-21 and the way back to the device (2026-11-08): every press changes the screen, and the second press follows the device again; the name says what a press does", () => {
+  assert.equal(Theme.next("system", false), "dark", "a light device: the first press shows dark");
+  assert.equal(Theme.next("system", true), "light", "a dark device: the first press shows light");
+  assert.equal(Theme.next("dark", false), "system", "the second press follows the device again");
+  assert.equal(Theme.next("light", true), "system");
+  for (const dark of [true, false]) {
+    const device = dark ? "dark" : "light", shows = t => t === "system" ? device : t;
+    let t = "system";
+    for (let i = 0; i < 5; i++) { const was = shows(t); t = Theme.next(t, dark); assert.notEqual(shows(t), was, `press ${i + 1} changes the screen`); }
+  }
+  assert.equal(Theme.label("system", false), "Switch to the dark theme");
+  assert.equal(Theme.label("system", true), "Switch to the light theme");
+  assert.equal(Theme.label("dark", false), "Follow your device's theme");
+  assert.equal(Theme.label("light", true), "Follow your device's theme");
+});

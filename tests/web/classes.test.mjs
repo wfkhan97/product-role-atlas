@@ -42,7 +42,7 @@ test("a cross-list to a code outside the dataset is carried on the card but does
 test("meeting lines mark DIS and LAB components and leave LEC unmarked", () => {
   const pair = C.collapse(DATA).find(c => c.key === "TEST 1020");
   assert.deepEqual(C.meetingLines(pair.sections), ["MW · 10:10–11:25 · Room A", "DIS F · 9:05–9:55 · Room B"]);
-  assert.deepEqual(C.meetingLines([{ component: "LAB", meetings: [] }]), ["LAB time to be announced"]);
+  assert.deepEqual(C.meetingLines([{ component: "LAB", meetings: [] }]), ["LAB time not set yet"], "the words of Copy.classes.timeTBA, active voice");
 });
 
 // ---------- the grading line (owner feedback 2026-11-01) ----------
@@ -310,6 +310,12 @@ test("files mode: loadCatalog and loadProfessor read the campus's files through 
   const t = F.cardTags(pair, data.tags);
   assert.deepEqual([...t.found].sort(), ["sql", "stakeholder_mgmt"]); assert.deepEqual([...t.teaches], ["sql"]);
   assert.deepEqual([...F.cardTags(F.collapse(data).find(c => c.key === "ZZZ 9000"), data.tags).found], [], "no row in the tags file: names nothing");
+  // a tech role joins the tech reading to the MBA one; without one, the MBA reading alone, as before
+  data.tagsTech = { "TEST 1020": { found: new Set(["golang", "sql"]), teaches: new Set(["golang"]) } };
+  assert.equal(F.tagsFor(data, false), data.tags);
+  const j = F.cardTags(pair, F.tagsFor(data, true));
+  assert.deepEqual([...j.found].sort(), ["golang", "sql", "stakeholder_mgmt"]); assert.deepEqual([...j.teaches].sort(), ["golang", "sql"]);
+  assert.equal(F.tagsFor(data, true), F.tagsFor(data, true), "joined once per catalog read");
   const r = await F.loadProfessor("pat-example", "cornell_tech");
   assert.equal(r.professor.name, "Pat Example");
   assert.deepEqual(r.classes, [{ code: "TEST 1020", term: "SP27", title: "Title of TEST 1020" }, { code: "TEST 2020", term: "SP27", title: "Title of TEST 2020" }], "the classes the instructor rows name, by code, with titles");
@@ -345,20 +351,20 @@ test("gapsCovered leaves the generic gaps out", () => {
   assert.deepEqual(C.gapsCovered(new Set(["communication"]), GAPS, GENERIC), []);
 });
 
-test("sortCards 'gaps' orders by the share covered, then the score, then the field, then code; with nothing covered, by score", () => {
+test("sortCards 'gaps' orders by the line (the share covered plus 0.75 times the score), then the score, then the field, then code; with nothing covered, by score", () => {
   const mk = (code, extra) => cls(code, extra);
   const cards = C.collapse({ classes: [mk("TECH 1"), mk("BANA 2"), mk("CS 3"), mk("LAW 4"), mk("NBAY 5")] });   // BANA 2, CS 3, LAW 4, NBAY 5, TECH 1
   const g = (id, w, tier = "core") => ({ id, name: id, tier, w });
   const info = {
     "TECH 1": { score: 0.2, covered: [g("a", 0.5)] },
-    "BANA 2": { score: 0.9, covered: [g("b", 0.3), g("c", 0.2)] },   // 0.5 too: the score breaks the tie
-    "CS 3": { score: 0.9, covered: [g("b", 0.3), g("c", 0.2)] },     // 0.5 and 0.9 too: the field, then code
-    "LAW 4": { score: 0.1, covered: [g("d", 0.8, "common")] },
+    "BANA 2": { score: 0.9, covered: [g("b", 0.3), g("c", 0.2)] },   // 0.5 + 0.675: the line
+    "CS 3": { score: 0.9, covered: [g("b", 0.3), g("c", 0.2)] },     // the same line and score: the field, then code
+    "LAW 4": { score: 0.1, covered: [g("d", 0.8, "common")] },        // 0.8 + 0.075, over TECH 1's 0.5 + 0.15
     "NBAY 5": { score: 0.7, covered: [] },
   };
-  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["LAW 4", "BANA 2", "CS 3", "TECH 1", "NBAY 5"], "weight first (a common gap of 0.8 outranks a core one of 0.5), then score, then code");
-  assert.deepEqual(C.sortCards(cards, "gaps", info, ["CS"]).map(c => c.key), ["LAW 4", "CS 3", "BANA 2", "TECH 1", "NBAY 5"], "the field tie-break lifts CS 3 over BANA 2");
-  assert.deepEqual(C.topCovering(cards, info, 3).map(c => c.key), ["LAW 4", "BANA 2", "CS 3"]);
+  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["BANA 2", "CS 3", "LAW 4", "TECH 1", "NBAY 5"], "the line first (a common gap of 0.8 outranks a core one of 0.5 at a near score), then score, then code");
+  assert.deepEqual(C.sortCards(cards, "gaps", info, ["CS"]).map(c => c.key), ["CS 3", "BANA 2", "LAW 4", "TECH 1", "NBAY 5"], "the field tie-break lifts CS 3 over BANA 2");
+  assert.deepEqual(C.topCovering(cards, info, 3).map(c => c.key), ["BANA 2", "CS 3", "LAW 4"]);
   // relevance: by band, then score, then field, then code
   const rel = { "TECH 1": { band: "high", score: 0.4 }, "BANA 2": { band: "high", score: 0.5 }, "CS 3": { band: "medium", score: 0.3 }, "LAW 4": { band: "medium", score: 0.3 }, "NBAY 5": { band: "low", score: 0.9 } };
   assert.deepEqual(C.sortCards(cards, "relevance", rel).map(c => c.key), ["BANA 2", "TECH 1", "CS 3", "LAW 4", "NBAY 5"]);
@@ -371,16 +377,30 @@ test("sortCards 'gaps' orders by the share covered, then the score, then the fie
   assert.equal(C.NO_COVER_LINE, "No class names your gaps. These are the closest.");
 });
 
-test("inField: a card whose subject is in the list; fieldSubjects reads the campus map for the roles' fields", () => {
+test("the gaps sort ranks one line per card: a low-band class that names one gap falls below the role's core course", () => {
+  const cards = C.collapse({ classes: [cls("LOW 1"), cls("HIGH 2"), cls("MED 3")] });
+  const gap = { id: "office", name: "Office suite", tier: "common", w: 0.3 };
+  const info = {
+    "LOW 1": { band: "low", score: 0.03, covered: [gap] },     // 0.3 / 2 + 0.0225 = 0.1725
+    "HIGH 2": { band: "high", score: 0.45, covered: [] },      // 0 + 0.3375
+    "MED 3": { band: "medium", score: 0.2, covered: [gap] },   // 0.3 + 0.15 = 0.45
+  };
+  assert.deepEqual(C.sortCards(cards, "gaps", info).map(c => c.key), ["MED 3", "HIGH 2", "LOW 1"]);
+  const none = Object.fromEntries(Object.entries(info).map(([k, v]) => [k, { ...v, covered: [] }]));
+  assert.deepEqual(C.sortCards(cards, "gaps", none).map(c => c.key), ["HIGH 2", "MED 3", "LOW 1"], "nothing covered: by score alone");
+});
+
+test("inField: a card whose subject is in the list; fieldSubjects reads the campus map for the roles' fields, MBA and tech", () => {
   const [tech, bana] = C.collapse({ classes: [cls("TECH 1"), cls("BANA 2")] }).sort((a, b) => a.key < b.key ? 1 : -1);
   assert.equal(C.inField(tech, ["TECH", "NBAY"]), true); assert.equal(C.inField(bana, ["TECH", "NBAY"]), false); assert.equal(C.inField(tech, []), false); assert.equal(C.inField(tech, null), false);
   const fs = campus.field_subjects;
-  assert.deepEqual(Object.keys(fs).sort(), readJson("roles_mba.json").groups.map(g => g.id).sort(), "one entry per field of the MBA role set, shown or not yet");
-  for (const g of readJson("graph_mba.json").groups) assert.ok(Array.isArray(fs[g.id]) && fs[g.id].length, `field_subjects lacks ${g.id}`);
+  assert.deepEqual(Object.keys(fs).sort(), [...readJson("roles_mba.json").groups, ...readJson("roles_tech.json").groups].map(g => g.id).sort(), "one entry per field of the MBA and tech role sets, shown or not yet");
+  for (const g of [...readJson("graph_mba.json").groups, ...readJson("graph_tech.json").groups]) assert.ok(Array.isArray(fs[g.id]) && fs[g.id].length, `field_subjects lacks ${g.id}`);
   assert.deepEqual(C.fieldSubjects(campus, ["product"]), fs.product);
   assert.deepEqual(C.fieldSubjects(campus, ["finance", "analytics"]), [...new Set([...fs.finance, ...fs.analytics])]);
   assert.deepEqual(C.fieldSubjects(campus, ["nowhere"]), []); assert.deepEqual(C.fieldSubjects(null, ["product"]), []);
   assert.ok(fs.product.includes("TECH") && fs.finance.includes("NBAY") && fs.analytics.includes("BANA") && fs.risk.includes("LAW"));
+  assert.ok(fs.software.includes("CS") && fs.data_ai.includes("ORIE") && fs.design.includes("DESIGN") && fs.legal.includes("LAW"));
 });
 
 test("combineRoles: a gap when any role leaves it open, weight summed over the roles that do and divided by the count, tier core when core anywhere; rows the same way", () => {
@@ -484,4 +504,58 @@ test("roster order: subject, then the number read as a number", () => {
   const cards = C.collapse({ classes: [cls("CS 5304"), cls("BANA 6010"), cls("CS 600"), cls("CS 5110")] });
   assert.deepEqual(C.sortCards(cards, "roster").map(c => c.key), ["BANA 6010", "CS 600", "CS 5110", "CS 5304"]);
   assert.deepEqual(C.sortCards(cards, undefined).map(c => c.key), ["BANA 6010", "CS 600", "CS 5110", "CS 5304"], "any other mode is the roster's order");
+});
+
+// ---------- the usability pass of 2026-11-06 (cluster "Find classes and the campus gate") ----------
+const Copy = require(path.join(web, "copy.js"));
+const fs = require("fs");
+
+test("a card says \"1 credit\" for one credit and \"N credits\" otherwise, in the panel's words too", () => {
+  assert.equal(C.creditsLine("1"), "1 credit");
+  assert.equal(C.creditsLine("1.0"), "1.0 credit", "the roster's number as written, singular because it is one");
+  assert.equal(C.creditsLine("3"), "3 credits");
+  assert.equal(C.creditsLine("1-5"), "1-5 credits");
+  assert.equal(C.creditsLine(null), Copy.classes.noCredits);
+  const one = C.collapse({ classes: [cls("TECH 5200", { credits: "1" })] })[0];
+  assert.match(C.cardHtml(one, { campus }), /<p class="facts">1 credit</);
+  assert.doesNotMatch(C.cardHtml(one, { campus }), /1 credits/);
+});
+
+test("the card's words come from Copy.classes, so the copy checks read them; none is left in catalog.js", () => {
+  const src = fs.readFileSync(path.join(web, "catalog.js"), "utf8");
+  for (const s of ["from the course description", "reading…", "Instructor to be announced", "credits not listed", "time to be announced", "None of the role's main asks named", "Read from the roster text", "No class names your gaps"]) assert.ok(!src.includes(s), `catalog.js still says "${s}"`);
+  const CL = Copy.classes;
+  const card = C.collapse({ classes: [cls("TEST 9")] })[0];
+  assert.match(C.cardHtml(card, { campus }), new RegExp(CL.noInstructor), "no instructor on the roster");
+  assert.match(C.cardHtml(card, { campus, roleId: "fpa" }), new RegExp(`${CL.fromDescription}[\\s\\S]*${CL.reading}`));
+  assert.match(C.cardHtml(card, { campus, roleId: "fpa", rel: { band: "low", matched: [] } }), new RegExp(CL.noneNamed.replace(/[.']/g, ".")));
+  assert.equal(C.NO_COVER_LINE, CL.noCoverLine);
+  assert.equal(C.coverLine([], 2), Copy.fill(CL.coverNone, { total: 2 }));
+});
+
+test("the pre-enrollment dates under the heading are read from the campus entry, never written in the code", () => {
+  const ct = FILE.campuses.find(c => c.id === "cornell_tech");
+  const line = C.datesLine(ct);
+  assert.ok(line.includes(ct.pre_enrollment.label), line);
+  assert.ok(line.includes(ct.roster_updates_until), line);
+  assert.equal(line, `${Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label })} ${Copy.fill(Copy.classes.rosterUpdates, { date: ct.roster_updates_until })}`);
+  assert.equal(C.datesLine({ ...ct, roster_updates_until: null }), Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label }), "no roster date: the window alone");
+  assert.equal(C.datesLine({ id: "x" }), "", "no dates in the entry: no line");
+  for (const f of ["catalog.js", "classes.js", "copy.js"]) assert.ok(!/Nov 1[0-6]/.test(fs.readFileSync(path.join(web, f), "utf8")), `${f} carries no date of its own`);
+});
+
+test("the gap names: the first few by name, then \"and N more\"", () => {
+  assert.equal(C.namesLine(["A"], 3), "A");
+  assert.equal(C.namesLine(["A", "B", "C"], 3), "A, B and C");
+  assert.equal(C.namesLine(["A", "B", "C", "D", "E"], 3), "A, B, C and 2 more");
+  assert.equal(C.namesLine([], 3), "");
+});
+
+test("an empty list names the filters that emptied it, in the order the screen draws them", () => {
+  const CL = Copy.classes;
+  assert.deepEqual(C.activeFilters({}), [], "nothing on: the bare no-match line and no Clear button");
+  assert.deepEqual(C.activeFilters({ q: "  zzzz ", subject: "TECH" }), [Copy.fill(CL.filterSearch, { q: "zzzz" }), Copy.fill(CL.filterSubject, { subject: "TECH" })]);
+  assert.deepEqual(C.activeFilters({ days: ["M"], instructor: "Pat" }), [Copy.fill(CL.filterNamed, { name: CL.facets.days }), Copy.fill(CL.filterNamed, { name: CL.facets.professor })], "a facet alone empties the list: the line names the facet, not the search");
+  assert.deepEqual(C.activeFilters({ coversGap: true, credits: ["3"], elig: ["x"] }).length, 3);
+  assert.ok(!CL.noMatch.includes("search"), "the bare line no longer tells the person to clear a search that may be empty");
 });
