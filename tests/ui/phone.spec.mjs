@@ -77,6 +77,32 @@ test("overflow: #/role/product.pm/fit with a résumé is no wider than the phone
   await page.waitForTimeout(800);
   expect(await scrollWidth(page)).toBe(W);
 });
+// The Explore careers screens at 375 px, the narrowest common phone (the Explore audit, 2026-11-28): the field cards, a
+// field with its chart, the skill map, a role and the fit screen. Each is no wider than the window, and the field chart's
+// names stay inside the chart (they ran past its left edge).
+const NARROW = 375;
+const EXPLORE_375 = [
+  ["#/explore", "#main .fcards .fcard", false],
+  ["#/field/marketing", "#main .field-split .list a.r", false],
+  ["#/explore?view=map", "#sm-stage .sm-field", false],
+  ["#/role/product.pm", "#main .areabox", false],
+  ["#/role/product.pm/fit", "#main .fitcols", true],
+];
+for (const [hash, ready, resume] of EXPLORE_375) {
+  test(`overflow at ${NARROW} px: ${hash} is no wider than the window`, async ({ visitor }) => {
+    const page = await general(visitor, { resume });
+    await page.setViewportSize({ width: NARROW, height: H });
+    await gotoHash(page, hash);
+    await page.locator(ready).first().waitFor();
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (hash.startsWith("#/field/")) {
+      await page.locator("#chart text.sm-name").first().waitFor({ state: "attached" });
+      const cut = await page.evaluate(() => { const c = document.querySelector("#chart").getBoundingClientRect(); return [...document.querySelectorAll("#chart text.sm-name")].filter(t => { const b = t.getBoundingClientRect(); return b.left < c.left - 0.5 || b.right > c.right + 0.5; }).map(t => t.textContent); });
+      expect(cut, "names cut at the chart's edge").toEqual([]);
+    }
+  });
+}
 // About you's summary (the guide's verifier, 2026-11-06): with every question answered and a résumé, the answers and the
 // résumé sat side by side and the résumé's row ran to x=402 (the page 404 px wide)
 test("overflow: #/you as the summary, every question answered and a résumé, is no wider than the phone", async ({ visitor }) => {
