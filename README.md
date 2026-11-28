@@ -148,8 +148,8 @@ request, which it merges itself when every check passes (a failing run leaves a 
 | Workflow | When | Variable |
 |---|---|---|
 | `refresh-mba.yml` | Sunday 03:17 New York | `REFRESH_MBA_SCHEDULE=on` |
-| `refresh-product.yml` | first Sunday of the month, 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
-| `refresh-tech.yml` | second Sunday of the month, 06:17 | `REFRESH_TECH_SCHEDULE=on` |
+| `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
+| `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
 | `ci.yml` | every pull request and push to `main` | |
 

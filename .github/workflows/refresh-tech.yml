@@ -1,4 +1,4 @@
-# The monthly refresh of the tech role set (engineering, design, legal; PLAN.md "A third role set"). The same shape as
+# The weekly refresh of the tech role set (engineering, design, legal; PLAN.md "A third role set"). The same shape as
 # refresh-product.yml for the scrape: one job per ATS family of the product registry, each pulling its part of the
 # tech backlog, scraping with the set's sampling rules (US only, at most 30 open postings per employer and role, three
 # pages a query on search boards; pipeline/scrape.py) and pushing to the Supabase backlog as it goes.
@@ -11,13 +11,13 @@
 # artifact, with no detail fetches and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday). Run it
 # before the first real scrape.
 #
-# Second Sunday of the month, 06:17 New York (10:17 UTC), a week after refresh-product: the cron fires every Sunday and
-# the gate lets the run go only on day 8 to 14 with the repository variable REFRESH_TECH_SCHEDULE set to "on".
+# Every Tuesday, 06:17 New York (10:17 UTC), the day after refresh-product (one role set a day: see its header), with
+# the repository variable REFRESH_TECH_SCHEDULE set to "on".
 name: refresh-tech
 
 on:
   schedule:
-    - cron: "17 10 * * 0"
+    - cron: "17 10 * * 2"
   workflow_dispatch:
     inputs:
       ats:
@@ -64,15 +64,14 @@ jobs:
             exit 1
           fi
           echo "the three secrets are set"
-      - name: Second Sunday of the month with the schedule on, or a dispatch
+      - name: The schedule on, or a dispatch
         id: go
         env:
           EVENT: ${{ github.event_name }}
           SCHEDULE: ${{ vars.REFRESH_TECH_SCHEDULE }}
         run: |
-          day=$(date -u +%-d)
-          if [ "$EVENT" = "schedule" ] && { [ "$SCHEDULE" != "on" ] || [ "$day" -lt 8 ] || [ "$day" -gt 14 ]; }; then
-            echo "scheduled run skipped: not the second Sunday, or REFRESH_TECH_SCHEDULE is not 'on'"
+          if [ "$EVENT" = "schedule" ] && [ "$SCHEDULE" != "on" ]; then
+            echo "scheduled run skipped: REFRESH_TECH_SCHEDULE is not 'on'"
             echo "go=false" >> "$GITHUB_OUTPUT"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"

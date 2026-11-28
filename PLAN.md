@@ -4177,6 +4177,19 @@ dead link after 150 uploads and lost its manifest. `push` now creates the bucket
 none; `get` stops with a message at a missing bucket; links are left out of every store; the manifest is written
 every 50 uploads and in a `finally`, so a failed or killed push keeps the record of what it uploaded.
 
+## Every role set is refreshed weekly (`chore/weekly-refreshes`, 2026-11-28)
+
+The owner: weekly for every scrape, at least. The product refresh ran on the first Sunday of the month and the tech
+refresh on the second; the tech one had never run on a schedule (`REFRESH_TECH_SCHEDULE` was not set).
+
+- **One role set a day**: MBA on Sunday (03:17 New York, as before), product on Monday (05:17), tech on Tuesday
+  (06:17). Not all three on Sunday: every refresh rewrites `web/data/jobs_open.json` from the three sets' graphs,
+  so two data pull requests cut from the same `main` would race for it and the second would not merge itself.
+- The day-of-month gates are gone from `refresh-product.yml` and `refresh-tech.yml`; `REFRESH_TECH_SCHEDULE` is `on`.
+- **The cost**: about four times the product and tech runner minutes of a month (a private repository is billed by
+  the minute; Actions stopped once on billing, 2026-11-08). Workday is still refused on the hosted runners until the
+  Mac runner is installed (Later).
+
 ## Later
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
@@ -4222,8 +4235,6 @@ One line per item; the section that explains it is named where it helps.
 - The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
   repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
   postings are not refreshed.
-- The repository variable `REFRESH_TECH_SCHEDULE` is not set (the MBA and product ones are `on`), so the scheduled
-  tech refresh does not run; the tech data is of 2026-11-06.
 - `pipeline/sql/2026-10-26_cohort.sql` is not applied: the live `waitlist` has no `note` column, and
   `web/capture.js` adds `note` to a row when it is given one.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
