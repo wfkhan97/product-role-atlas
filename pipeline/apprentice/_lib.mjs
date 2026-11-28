@@ -67,7 +67,7 @@ export function readIntake(text) {
   return { answers, sections, titles };
 }
 export const list = v => (v || "").split(/[,;]\s*|\n/).map(s => s.trim()).filter(s => s && !/^(none|n\/a|—|-)$/i.test(s));
-// The class of roles: `roles:` holds one to three atlas role ids, the first is the map's role. An intake written
+// The class of roles: `roles:` holds one to four atlas role ids, the first is the map's role. An intake written
 // before the class (a lone `role:`) reads as a class of one.
 export const roleIds = answers => { const r = list((answers || {}).roles); return r.length ? r : list((answers || {}).role); };
 // a section's answers without its question lines

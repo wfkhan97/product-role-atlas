@@ -8,7 +8,8 @@ employer's run: "reached, complete" (a fetched line, no partial warning), "reach
 warning: fewer came back than were open, nothing closed), "blocked" (an error or warning naming a bot check, a
 captcha, HTTP 403 or 429) or "failed" (any other error), with the counts of the employer line and what the file held
 before (open before = open after - new + closed, from the same line). Prints the table as markdown; --write appends
-it to evals/runner_trial_<date>.md under "## Results". The decision rule is in that file.
+it to data/experiments/scratch/runner_trial/<date>.md (scratch, not in git). The decision rule is in evals/README.md,
+"The runner trial".
 """
 import argparse
 import glob
@@ -79,7 +80,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--date", required=True, help="the date in the logs' names (UTC), as the workflow wrote it")
     ap.add_argument("--minutes", type=int, help="the run's billable minutes, from the run's page on GitHub")
-    ap.add_argument("--write", action="store_true", help="append the table to evals/runner_trial_<date>.md")
+    ap.add_argument("--write", action="store_true", help="append the table to data/experiments/scratch/runner_trial/<date>.md")
     a = ap.parse_args()
     if not glob.glob(os.path.join(ROOT, "logs", f"refresh-mba_{a.date}_*.log")):
         sys.exit(f"no logs/refresh-mba_{a.date}_*.log: run `python -m pipeline.store pull logs` first")
@@ -88,7 +89,8 @@ def main():
         text += f"\n\nThe run used {a.minutes} billable minutes (the run's page), {a.minutes * 52 / 60:.0f} hours a year at one run a week."
     print(text)
     if a.write:
-        path = os.path.join(ROOT, "evals", f"runner_trial_{a.date}.md")
+        path = os.path.join(ROOT, "data", "experiments", "scratch", "runner_trial", f"{a.date}.md")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "a") as f:
             f.write(f"\n## Results ({a.date})\n\n{text}\n")
         print(f"\nappended to {os.path.relpath(path, ROOT)}")

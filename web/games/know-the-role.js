@@ -15,7 +15,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const SLUG = "know-the-role", TITLE = "Know the role";
-  // the pools, as What does it ask for drew them (games/what-it-asks/pools.js): a real ask is named by at least 40% of
+  // the pools (games/know-the-role/README.md, "Data"): a real ask is named by at least 40% of
   // the role's postings; a decoy is a skill at most 10% (15% when the pool is thin) name that some other role prizes
   // (at least 40% of its postings, twice the average role)
   const RULE = { ask: 0.40, filler: 0.10, fillerWide: 0.15, minFiller: 14, elsewhere: 0.40, lift: 2, minAsks: 3 };

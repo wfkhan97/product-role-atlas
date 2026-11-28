@@ -7,7 +7,7 @@
 #
 # Sunday 03:17 New York is 07:17 UTC (Actions cron is UTC only). The scheduled run only goes ahead when the repository
 # variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables); the owner sets it
-# after the runner trial of evals/runner_trial_2026-10-26.md. workflow_dispatch always runs: `ats` picks one family,
+# after the runner trial (evals/README.md, "The runner trial"). workflow_dispatch always runs: `ats` picks one family,
 # `only` one or more employers, `trial` the one-employer-per-family trial of evals/runner_trial.json, `dry_run` a
 # fetch that writes nothing. A family a hosted runner cannot reach (bot check, captcha, 403) gets
 # `"runner": ["self-hosted", "macOS"]` on its line of FAMILIES in the gate job and nothing else changes (docs/SELF_HOSTED_RUNNER.md).

@@ -13,7 +13,7 @@ says what another program may read from the atlas. [CLAUDE.md](CLAUDE.md) is the
 
 Four verbs behind a door, on a hash router, plus Build skills (the apprentice map) in the top bar and as a home card for
 every visitor while `TREE_ENABLED` is on. With `SKILL_TREE_ENABLED` off (as shipped) `#/map` is the open flow for
-everyone, a session included; on, it is the skill tree for a person with a session (invited today) and the open tree
+everyone, a session included; on, it is the skill tree for a person with a session (invited addresses only while `ACCOUNTS_ENABLED` is off) and the open tree
 for a visitor. Every route is in `web/app.js` unless named.
 
 | Route | What it is | Code |
@@ -69,16 +69,16 @@ flips in a one-line pull request once what it needs is in place.
 | `INFER_ENABLED` | on | The model read of a résumé (`/api/infer`). | `ANTHROPIC_API_KEY` in the Vercel project. |
 | `MAPS_ENABLED` | on | `#/map`, the invited magic-link sign-in, the private `maps` bucket. | The maps migration (applied). |
 | `TREE_ENABLED` | on | The self-serve tree form on `#/map` and "See how your skills compare" on the fit screen (`/api/tree`). | `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (set); `GET /api/tree` must answer `storage: true`. |
-| `QUESTS_ENABLED` | on | "Start a side project" (`#/map/start`, `/api/quests`): the Quests page's button and empty state, the flow, and the first step for a person with no map; none of it draws while `SKILL_TREE_ENABLED` is off. The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project; a spend cap and a rate limit on the key; a recorded `evals/quests.mjs` baseline; one real sign-in through the flow (PLAN.md, Later). |
+| `QUESTS_ENABLED` | on | "Start a side project" (`#/map/start`, `/api/quests`): the Quests page's button and empty state, the flow, and the first step for a person with no map; none of it draws while `SKILL_TREE_ENABLED` is off. The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project; a spend cap and a rate limit on the key; a recorded `evals/quests.mjs` baseline. |
 | `OPEN_TREE_ENABLED` | on | The open flow: `#/map` without a sign-in, the two no-model projects, and the home card open to every visitor. With `SKILL_TREE_ENABLED` on, also the booking card under the open tree (`BOOKING_TALLY`, the owner's Tally form; null: no card) and the fit screen's "See how your skills compare". | Nothing: no migration, no key. The owner's Tally booking form for the card. |
 | `OPEN_QUESTS_ENABLED` | on | The open flow's projects (`/api/open`): Opus writes three portfolio projects, and three new ones on "None of these". The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both set); a spend cap on the key. Caps: `OPEN_QUESTS_EMAIL_CAP` 4, `OPEN_QUESTS_IP_CAP` 8, `OPEN_QUESTS_DAILY_CAP` 150 a day. |
 | `SKILL_TREE_ENABLED` | off | The skill tree and its pages: the tree page, the Quests page, `#/map/start`, the map's nav for a session, the open tree's page and booking card, the fit screen's "See how your skills compare". Off, `#/map` is the open flow for everyone and those addresses land on the projects or the first question; saved maps stay as they are in storage, and `/api/quests` stays live. | The owner's call. |
 | `SESSION_URL` | the owner's 30-minute calendar | The line "Having trouble or want to dive deeper? Book a 30-minute follow up or 90-minute working session with Wally." under the open flow's projects and on the picked project: an http(s) address, opened in a new tab. null or anything else: no line. Beside it, when `BOOKING_TALLY` holds a form id, the second link, "90-minute working session": the Tally form takes the payment and redirects to the owner's 90-minute calendar (the redirect is the form's own setting). | Nothing. |
 | `LINKEDIN_URL` | the owner's profile | "Connect with Wally on LinkedIn" in the feedback box. null or not an http(s) address: no line. | Nothing. |
 | `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
-| `GUIDE_ENABLED` | off | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing but the owner's call once the usability fixes are merged; no migration (its rows are the journey's `cta` rows). |
-| `ACCOUNTS_ENABLED` | off | The six-digit-code sign-in for anyone, saved state, the heart's sign-in nudge. | A sender domain and its SMTP password in the catalog project's Auth settings (Supabase's own mailer sends a few an hour); "Allow new users to sign up" back on there (off today, so only invited addresses get a session); a code email template that carries `{{ .Token }}` and no link (a mail scanner such as Outlook's Safe Links opens a link first and spends the code with it); the state migration (applied). |
-| `TECH_ENABLED` | off | The engineering, design and legal role set in the interface (its data is on `main`). | Bands for its data, design and legal groups; the owner's call. |
+| `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
+| `ACCOUNTS_ENABLED` | off | The six-digit-code sign-in for anyone, saved state, the heart's sign-in nudge. | A sender domain and its SMTP password in the catalog project's Auth settings (Supabase's own mailer sends a few an hour); "Allow new users to sign up" on there (off, only invited addresses get a session); a code email template that carries `{{ .Token }}` and no link (a mail scanner such as Outlook's Safe Links opens a link first and spends the code with it); the state migration (applied). |
+| `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
 
@@ -148,7 +148,7 @@ request, which it merges itself when every check passes (a failing run leaves a 
 |---|---|---|
 | `refresh-mba.yml` | Sunday 03:17 New York | `REFRESH_MBA_SCHEDULE=on` |
 | `refresh-product.yml` | first Sunday of the month, 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
-| `refresh-tech.yml` | second Sunday of the month | `REFRESH_TECH_SCHEDULE=on` |
+| `refresh-tech.yml` | second Sunday of the month, 06:17 | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
 | `ci.yml` | every pull request and push to `main` | |
 
@@ -175,7 +175,7 @@ Four serverless functions ride along under `web/api/`, bundled with the data fil
 |---|---|---|---|
 | `infer.js` (`POST /api/infer`) | Sends a résumé's text once to Claude Haiku 5.5 for the skills it shows without naming them. Stores nothing. | `ANTHROPIC_API_KEY` | `GET /api/infer` → `{ ok, key }` |
 | `tree.js` (`POST /api/tree`) | Builds a signed-in person's map from their résumé and one to four roles of one field, no model, and writes `maps/<uid>/map.json`. Refuses to overwrite a map written by hand; a rebuild keeps the side projects picked. | `CATALOG_SERVICE_ROLE_KEY` (a new-style `sb_secret_` key goes in `apikey` alone) | `GET /api/tree` → `{ ok, key, storage }` |
-| `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). Stores no project, résumé, feedback, email or address. `GET` says whether it is on, the key is set and the bucket opens. |
+| `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). Stores no project, résumé, feedback, email or address. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP` | `GET /api/open` says whether it is on, the key is set and the bucket opens |
 | `quests.js` (`POST /api/quests`) | Behind `QUESTS_ENABLED`. `write`: asks Claude Opus 5.5 (effort medium, structured outputs, the server-side refusal fallback) for three portfolio projects (two beginner, one intermediate) from the person's map, résumé, extras and answers (and, for a rewrite, `feedback` and `avoid`), checks each in code, keeps them in `maps/<uid>/quests/pending.json`; five writes a day per person (`quests/count.json`). `pick`: adds one to the map as a card. Logs the usage and rule counts, never text. 90 s at most. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `QUESTS_MODEL`, `QUESTS_DAILY_CAP` | `GET /api/quests` → `{ ok, enabled, key, storage }` |
 
 The local python server has no `/api`, so a local run reads the patterns alone and the tree form says the build
@@ -199,9 +199,10 @@ Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline
 | `data/apprentice/students/` | Nowhere: one folder per real student, this machine only. | |
 | `data/experiments/scratch/`, `_trash/` | Nowhere: interim work, swept by `./sweep_scratch.sh --go`. | |
 
-`.env.example` names every key the code reads and the command that needs it. Values live in three places: the
+`.env.example` names every key a command needs and the command that needs it. Values live in three places: the
 owner's password manager (copied into `.env` by hand), each repository's GitHub Actions secrets (the jobs), and the
-Vercel project's environment (`ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`, for the four functions). Never in a
+Vercel project's environment (`ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`, for the four functions; the optional
+`INFER_MODEL`, `INFER_PROVIDER`, `QUESTS_MODEL`, `QUESTS_DAILY_CAP` and the three `OPEN_QUESTS_*_CAP`). Never in a
 commit, a doc, a log (`pipeline/log.py` masks them) or a chat. `push` never deletes a remote file; `pull` never
 overwrites a newer local one.
 
@@ -212,11 +213,12 @@ overwrites a newer local one.
 | `pipeline/` | The stages, the role sets (`roles.py`, `roles_mba.py`, `roles_tech.py`), the taxonomy (`taxonomy.json`, `evidence.json`, `fields.json`, `tax.py`), the depth (`depth/`, `depth_gen.py`, `build_steps.py`, `depth_publish.py`), the standards index (`standards.json`, `standards.py`), the stores (`backlog.py`, `store.py`), the adapters (`adapters/`), the catalog export, the funnel, the apprentice generator (`apprentice/`), the migrations (`sql/`), taxonomy tooling (`experiments/`). |
 | `web/` | The site. `index.html` is the shell; `app.js` the screens; one module per concern (table above); `data/` the published graphs, bands, catalog and jobs files; `api/` the four functions; `tokens/` the design tokens; `ui.js` the shared components, one rule set each in `style.css` (no component library: `docs/MODULES.md`). |
 | `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`), `raw/` (the Fortune list, funds, portfolios, employer lists; the postings backlog is not in git), `processed/` (the tagged postings). |
-| `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`). |
+| `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
 | `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
-| `games/` | The design packages of the games (`games/README.md`). |
+| `games/` | The rules of each game, one README per game (`games/README.md`). |
 | `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
 | `.github/workflows/` | CI, the three refresh jobs and the monthly check of the standards index. |
+| `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
 
 ## Writing and scratch
 

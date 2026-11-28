@@ -1,14 +1,11 @@
 # Know the role
 
 ```json
-{ "slug": "know-the-role", "title": "Know the role", "tagline": "Pick the asks, see the real shares", "cover": "img/games/know-the-role.png", "status": "live" }
+{ "slug": "know-the-role", "title": "Know the role", "tagline": "Pick the asks, see the real shares", "cover": "", "status": "live" }
 ```
 
 Route: `#/play/know-the-role` (`?role=<id>` opens on a role; `&skills=<id,id>` puts those asks on the first board, the
-fit page's "Practise your gaps"). Code: `web/games/know-the-role.js`. Built in v12 (2026-10-20) from the owner's
-decisions in PLAN.md, "The games, second pass": it merges Higher or lower (over-or-under calls), What does it ask for
-(the board of real asks and decoys) and Build the hire (the pick-five board), the three games that taught the same
-fact through three mechanics. Their design packages stay in `games/` as history.
+fit page's "Practise your gaps"). Code: `web/games/know-the-role.js`. It has no cover image.
 
 ## The idea
 
@@ -43,7 +40,7 @@ asks) and "Change role".
 
 Round one is winnable: the first board's decoys are the clearly-other-world kind, and the first calls are at least 20
 points from half. The second round's calls are at least 12 points from half ("Closer calls from here"); the second
-board draws decoys from nearby roles ("Decoys from nearby roles from here"). No round ends on a mistake.
+board draws decoys from nearby roles ("From here, the other skills come from nearby roles."). No round ends on a mistake.
 
 ## Untimed; the Speed round
 
@@ -61,14 +58,13 @@ called right is *known*. The role screen's card, About you and every end screen 
 
 ## Data
 
-`logic.pools(ix, P, generic)` builds every role's pools from the index the way What does it ask for did
-(`games/what-it-asks/pools.js`):
+`logic.pools(ix, P, generic)` builds every role's pools from the index:
 
 - a **real ask**: at least 40% of the role's postings name it (`RULE.ask`; the same cut as the record's "asks");
 - a **decoy**: at most 10% of the role's postings name it (15% when fewer than 14 decoys qualify), and some other
   openable role prizes it: at least 40% of its postings, twice the average role. A decoy's `diff` is 0 (another world),
   1 (asked fairly widely: lift under 5) or 2 (a role in the same field prizes it); the board's stage picks the tier;
-- the **tech roles** (with `CONFIG.TECH_ENABLED` on, 2026-11-06): the same rules over the tech index's skills
+- the **tech roles** (with `CONFIG.TECH_ENABLED` on): the same rules over the tech index's skills
   (`ix.T.skills`); a decoy's other role is another tech role, or an MBA role that prizes a skill the two sets share,
   with the tech set's own baseline for the lift (`ix.baselineTech`). The shell offers a tech role only to a game that
   says it deals the set (`defaultRole(..., { tech: true })`, `picker({ tech: true })`); the other games keep to the

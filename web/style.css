@@ -797,7 +797,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sp-bt a { color: inherit; } .sp-bt a:hover { color: var(--primary); }
 
 /* ---------- games: Guess the role (#/play/guess-the-role) ---------- */
-/* ported from games/guess-the-role/mocks; green = you (right, chosen), blue = the postings' numbers, amber = wrong */
+/* green = you (right, chosen), blue = the postings' numbers, amber = wrong */
 .gtr .num { color: var(--secondary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .gtr .you { color: var(--primary); }
 

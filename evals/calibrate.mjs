@@ -7,7 +7,7 @@
 // give for bands of fit, with bootstrap intervals. Only aggregate numbers are written.
 //
 //   node evals/calibrate.mjs               # the product roles            -> evals/calibration.md
-//   node evals/calibrate.mjs --roles mba   # the 50 roles of the MBA set  -> evals/calibration_mba.md
+//   node evals/calibrate.mjs --roles mba   # the roles of the MBA set     -> evals/calibration_mba.md
 //   node evals/calibrate.mjs --roles tech  # the seven tech roles         -> evals/calibration_tech.md
 import fs from "fs";
 import path from "path";

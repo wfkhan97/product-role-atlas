@@ -59,7 +59,7 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/depth_gen.py`, `build_steps.py`, `build_sources.py`, `depth_publish.py` — the depth from postings.
   `depth_gen` drafts sub-skills and rungs with one model and keeps what code checks and a second model support
   (every statement asked by two employers, quoting its evidence). `build_steps` writes "how to build it" steps on a
-  target postings name and a source on the allow-list (`data/raw/build_sources.json`: government, regulators,
+  target postings name (the targets are `pipeline/build_lexicon.json`) and a source on the allow-list (`data/raw/build_sources.json`: government, regulators,
   certification bodies; course vendors never). `build_sources verify` hashes every source and marks each passage
   found or not. Needs `OPENROUTER_API_KEY`; answers cache in `data/experiments/depth/`; `--dry-run` states the cost.
 - `pipeline/sponsorship.py`, `sponsorship.json` — visa sponsorship as a posting fact: `yes`, `no` or null per posting,
@@ -99,8 +99,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `partial`. `--recheck-closed DATE` reopens postings closed since DATE that the board still shows. MBA closed postings
   stay in the statistics for 12 months (`KEEP_CLOSED_DAYS`) with `open: false`; the product set drops them.
 - `pipeline/backlog.py` — the backlog's store: the `backlog_files` and `postings` tables (GradBuddy project).
-  `push` (the scrape pushes each file as it writes it), `pull`, `verify`, `status`; a full scrape keeps the newest four
-  dated snapshots in the `backlog` bucket. Push never deletes; pull never overwrites a local posting the database lacks.
+  `push` (the scrape pushes each file as it writes it), `pull`, `verify`, `status`, `snapshot`; a full scrape keeps the
+  newest four dated snapshots in the `backlog` bucket. Push never deletes; pull never overwrites a local posting the database lacks.
 - `pipeline/store.py` — the `atlas-store` bucket, one manifest per store (`evals`, `caches`, `logs`). `push` uploads
   changed files and never deletes; `pull` writes differing files and keeps a newer local one; `status`; `bootstrap`.
   `pipeline/env.py` is the one reader of `.env`.
@@ -133,7 +133,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/map_publish.py`, `map_feedback.py` — upload a student's checked map to `maps/<uid>/map.json`; list the
   feedback files. Read `CATALOG_URL` and `CATALOG_SERVICE_ROLE_KEY` from `.env`; exit 0 without the key.
 - `pipeline/build_artifact.py` — the single-file build of the site (`web/artifact.html`, gitignored).
-- `pipeline/game_passages.py` — `web/data/game_passages.json` for Spot the real ask.
+- `pipeline/game_passages.py` — `web/data/game_passages.json` for Spot the real ask; a passage named in
+  `pipeline/game_passages_deny.json` (id and reason) is left out.
 
 ### Employers and discovery
 
@@ -146,7 +147,7 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   the probe finds each active company's Greenhouse, Lever or Ashby board and writes `data/raw/registry_startups.json`.
 - `data/raw/registry_*.json`, `pipeline/merge_registry.py` → `data/registry.json` — per-company ATS configs merged
   (hand-verified over agents over auto) with tier, industry and sector. One job board is one employer.
-- `pipeline/adapters/` — one module per ATS (27: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
+- `pipeline/adapters/` — one module per ATS (26: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
   SmartRecruiters, SuccessFactors, iCIMS, Avature, Jibe, Radancy, Paradox, Amazon, Apple, Google, Meta, McKinsey,
   KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others); `common.py` holds the session, the retry loop
   and `strip_html`, and `Held`: the open postings of an employer's backlog whose text was read recently
@@ -346,12 +347,15 @@ and evals run the code the site runs.
   its index is on disk, which `web/vercel.json` bundles for `open.js` and not for `tree.js`. Limits: 40,000
   characters of text, four roles, 8 s upstream.
 - `gameshell.js`, `games/` — the shell every game draws inside (`frame`, `foot`, `results`, `keys`, `start`,
-  `picker`, the one `localStorage` record under `games`) and the built games. `games/README.md` is the design index.
+  `picker`, the one `localStorage` record under `games`) and the six built games (`climb-the-ladder.js`, `guess-the-role.js`,
+  `know-the-role.js`, `skill-path.js`, `spot-the-real-ask.js`, `wheres-the-demand.js`). `games/README.md` lists them
+  and says how a game plugs in.
 - `tokens/`, `style.css` — the GradBuddy design tokens and the one stylesheet written on them; look changes go
   through tokens only. `colors.css` (oklch, dark and light), `typography.css`, `spacing.css` (the spacing scale, the
   radii with `--radius-full`, the control heights `--control-sm/md/lg` 32/40/48 with md 44 on a phone, the page's
   `--gutter` 32, 16 on a phone), `motion.css` (`--duration-fast/base/slow`, `--ease-standard/out`, the shadows
-  `--shadow-panel/pop/dialog`, `--scrim`). No component or design library: the site has no build step and ships no
+  `--shadow-panel/pop/dialog`, `--scrim`), `fonts.css` (Geist and Geist Mono), `base.css` (the colour scheme and the
+  body), `styles.css` (imports the others in order). No component or design library: the site has no build step and ships no
   dependency.
 - `ui.js` — the shared components as render helpers (`window.UI`), each returning an HTML string for a template
   literal: `cx`, `attrs`, `btn`, `linkBtn`, `close`, `chip`, `pill`, `eyebrow`, `spinner`, `skel`, `callout`, `status`,
@@ -371,7 +375,7 @@ and evals run the code the site runs.
   one file per role, loaded on demand; `_evidence.json` the example sentences), `graph_tech*` (the tech set),
   `taxonomy*.json`, `subskills*.json`, `bands*.json`, `roles_mba.json`, `roles_tech.json`, `role_blurbs.json` (one
   sentence per role), `jobs_open.json`, `jobs_meta.json`, `catalog/`, `games.json`, `game_passages.json`,
-  `sp27_campus.json`, `spelling_us.json`. `local/` is this machine only.
+  `build_kit.json`, `standards.json`, `sp27_campus.json`, `spelling_us.json`. `local/` is this machine only.
 
 ## Database
 
