@@ -4188,6 +4188,13 @@ An audit of every Markdown file against the code on `main`, after the week's mer
 - **Not done here**: the baselines older than their inputs need runs with keys, the whole résumé set or a `data/`
   branch (listed under "The pipeline" below).
 
+## The store creates its bucket and keeps a partial push (`fix/store-links-and-partial-push`, 2026-10-28, merged 2026-11-28)
+
+`pipeline.store status` read a missing `atlas-store` bucket as an empty store, and the first `caches` push died on a
+dead link after 150 uploads and lost its manifest. `push` now creates the bucket (private) when the project has
+none; `get` stops with a message at a missing bucket; links are left out of every store; the manifest is written
+every 50 uploads and in a `finally`, so a failed or killed push keeps the record of what it uploaded.
+
 ## Every role set is refreshed weekly (`chore/weekly-refreshes`, 2026-11-28)
 
 The owner: weekly for every scrape, at least. The product refresh ran on the first Sunday of the month and the tech
@@ -4240,8 +4247,7 @@ One line per item; the section that explains it is named where it helps.
 - **The signed-in tree still opens with two résumé story cards** beside the side project (2026-11-11, the owner:
   quests are build items): drop them from `Apprentice.selfServeMap`; the owner's hand-written maps keep theirs.
   Drawn only with `SKILL_TREE_ENABLED` on.
-- **Pull requests #161 and #113** are open and untouched since 2026-11-06 and 2026-10-28 (the refresh build's 340
-  minutes and the text-cache push; the store's bucket, links and partial push): merge on today's `main` or close.
+
 
 **The owner's items**
 - The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the

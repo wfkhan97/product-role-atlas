@@ -106,7 +106,8 @@ cp .env.example .env                              # fill in what you need; each 
 ```
 
 Without the keys every store command says so and exits 0, so a checkout without secrets still runs the tests and
-the evals.
+the evals. `store push` creates the private `atlas-store` bucket in a project that has none; the other commands stop
+with a message at a missing bucket. Links and files over 50 MB stay local.
 
 ## The pipeline
 
