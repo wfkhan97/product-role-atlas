@@ -80,7 +80,7 @@ test("skel: a grey placeholder, its known kinds as classes and nothing else", ()
 });
 
 test("spacing on one element is a class on the token scale, never a fixed style attribute", () => {
-  for (const f of ["app.js", "classes.js", "skillmap.js", "gameshell.js", "guide.js", "launcher.js"]) {
+  for (const f of ["app.js", "classes.js", "skillmap.js", "gameshell.js", "guide.js", "launcher.js", "map.js"]) {
     const src = fs.readFileSync(path.join(web, f), "utf8");
     const fixed = src.match(/ style="[^"$]*"/g) || [];
     assert.deepEqual(fixed, [], `${f}: a style attribute with a fixed value`);
