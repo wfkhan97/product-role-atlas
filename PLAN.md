@@ -4222,6 +4222,10 @@ The owner, after the documentation audit: delete the worked example, fix what is
 - **Rerun, no model call** (344 of the 559 external résumés on disk): `evals/baseline.md` (515 pass),
   `baseline_tech.md` (300), both pipeline baselines (the MBA one now over 65,431 US postings), `rough_fit.md` (over
   all 64 roles; top role in the rough top five 76%, floor 70%).
+- **The cohort migration is retired** (`pipeline/sql/2026-10-26_cohort.sql`, never applied). Its two constraint
+  statements are older than the live ones (the doors, positioning and journey migrations widened them) and would
+  have cut the door and intake sources off; its `note` column had no screen writing to it. The file, the `note`
+  branch of `Capture.waitlist` and `pipeline.funnel --notes` (which read a column that does not exist) are gone.
 - **Not rerun**, and why, is under "The pipeline" in Later; the calibrations were held back because they move the
   bands the fit screen shows.
 
@@ -4270,10 +4274,6 @@ One line per item; the section that explains it is named where it helps.
 - The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
   repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
   postings are not refreshed.
-- `pipeline/sql/2026-10-26_cohort.sql` must not be applied as written: its two constraint statements are older than
-  the live ones (`2026-10-31_doors.sql`, `2026-11-01_positioning.sql` and `2026-11-05_journey.sql` widened them) and
-  would cut the door and intake sources off. Only its `note` column is missing, and no screen sends a note today:
-  drop the `note` branch from `web/capture.js`, or add the one column when a form asks for it.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
   go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
@@ -4393,7 +4393,8 @@ One line per item; the section that explains it is named where it helps.
 - The store is not reachable from the owner's machine: the main checkout's `.env` holds a
   `SUPABASE_SERVICE_ROLE_KEY` the store's project refuses ("signature verification failed"), and `pipeline.store`
   reports it as a missing bucket. Put the right key (or `SUPABASE_URL`) in `.env`, and make `get` tell a refused key
-  from a missing bucket. The Actions secrets are a separate copy; a refresh's `store pull` shows whether they work.
+  from a missing bucket. The Actions secrets are a separate copy and work: a one-employer dry run on 2026-11-28 (run 46195294267) pulled
+  the backlog and pushed its log.
 - Caches that exist only in worktree folders on the owner's machine (`infer` answers, corpora, extract caches,
   `postings_read`, `quests`): push them to the caches store before those folders are deleted.
 - The model read of the backlog is a cache no stage reads ("A model read of the backlog"). Uses for the data thread
