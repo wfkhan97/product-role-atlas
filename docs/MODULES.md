@@ -371,7 +371,7 @@ and evals run the code the site runs.
   (`.surface`: one edge, corner and fill), the tile (`.tile`: one answer among a few), `.skel` (a grey line or box
   while content loads), `.sr-only`, and the spacing classes (`.m-0`, `.mt-1` to `.mt-5`, `.mb-1`, `.p-4`: the token
   scale on one element, in place of a `style` attribute). A list row (`.list .r`) has two densities: 12px, and 8px
-  in a panel or a box (`.list.dense`). The feedback box is a native `<dialog>` (`.fb-box`, its scrim `::backdrop`). A screen's older
+  in a panel or a box (`.list.dense`). The feedback box is a native `<dialog>` (`.fb-box`, its scrim `::backdrop`). So are the guide card (shown non-modal) and a posting's panel on Find jobs (`.jdlg`: modal at 640 px and under, beside the list above it). The games share one answer button (`.gopt`) and one verdict (`.gm .verdict`). A screen's older
   class for the same thing (`.jcard`, `.pj-card`, `.sp-opt`, `.gopt`, `.pj-level`, …) is listed in the component's
   selector, so it keeps its name and only its own padding and layout. New markup uses the helper and the
   component's class.

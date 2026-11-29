@@ -259,7 +259,21 @@
     example: "e.g. {names}", moreRole: ", +{n} more role", moreRoles: ", +{n} more roles",
     loading: "loading…",
     // the skill map's card (web/skillmap.js): the mean share over the roles the map shows, the count Explore says
-    card: { share: "{share} of a role's postings ask for it, on average over the {n} business and product roles." },
+    card: { share: "{share} of a role's postings ask for it, on average over the {n} business and product roles.", askedMost: "Asked for most by", fieldsMost: "Fields that ask for it most", together: "Often asked for together" },
+    // the skill map's route planner (web/skillmap.js planner): from a field to a role
+    plan: {
+      aria: "Route planner", label: "Plan a route", from: "from", to: "to", fromAria: "From field", toAria: "To role",
+      show: "Show route", clear: "Clear", finding: "Finding the route…", notRead: "not read",
+      route: "Shortest route from {from} to {role}:", hop: "hop", hops: "hops",
+      blue: "The blue number is the share of {role} postings that ask for it.",
+      oneSkill: "a skill", skills: "{n} skills",
+      shown: "{skills} your résumé shows.", shownNone: "Your résumé shows none of them yet.",
+      buildNext: "Build next:", ofPostings: "of {role} postings",
+      sameField: "{role} is a {field} role: pick a role in another field.",
+      par0: "{field} already starts on one of the skills that set {role} apart: {skill}.",
+      noRoute: "No route on the board for this pairing.",
+      failed: "Could not plan the route: {message}.",
+    },
     // a field
     field: {
       roles: "{n} roles", role: "1 role",
@@ -436,7 +450,6 @@
     placeholders: "Some dates in this text are placeholders (\"20XX\").", placeholdersLine: "We read those jobs, but we cannot count their years.",
     industry: "Name an industry you have worked in. These postings are in: {names}. One is enough.",
     ai: "Show one line of AI work: {names}.",
-    otherWords: "(said in other words)",
     yearsAsked: "{years} experience asked (you: {you})",
     industriesHiring: "Industries hiring for this:", oneEnough: "One industry is enough; the others are context, not gaps.",
     sayIt: "Say it in {field} words ({n})", sayItButton: "Say it in {field} words",

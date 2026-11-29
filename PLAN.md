@@ -4229,6 +4229,34 @@ The owner, after the documentation audit: delete the worked example, fix what is
 - **Not rerun**, and why, is under "The pipeline" in Later; the calibrations were held back because they move the
   bands the fit screen shows.
 
+## The two dialogs and the frozen screens' audit items (`feat/dialogs-frozen-screens`, 2026-11-28)
+
+The owner lifted the freeze for the audit's findings (2026-11-28): repairs to what the audit listed, no new features.
+Three Opus subagents, one per area, each in its own worktree; the main thread read each diff and merged.
+
+- **The guide card is a native `<dialog>` shown with `show()`**: not modal, the page behind is read and pressed, so
+  its Esc, Tab loop and click outside stay in `guide.js`. A tip never opens under a modal dialog (`busyNow`).
+- **A posting's panel is a `<dialog class="jdlg">` inside the aside**: `showModal()` at 640 px and under (the page
+  inert, Tab kept inside by `trapTab`), `show()` beside the list above it, focus put back where it was. A window that
+  crosses 640 px reopens it in the other mode. The aside itself carries no role; other screens' use of it is unchanged.
+- **Games**: one answer button (`.gopt`, in the shell's rules) and one verdict (`.gm .verdict`); Know the role's two
+  calls are answer buttons, no longer primary buttons. `GameShell.kbd(k, hidden)` in every game. Every frame is 1040 px
+  and left-aligned. Phone layouts for Skill path's play and end screens, Where's the demand's board, Guess the role's
+  rounds table and Why panel. Left as their own controls: `.ktr-tile`, `.wd-chip`/`.wd-slot`, `.sp-card`, `.cl-line`
+  (picked, placed or dragged, not pressed once).
+- **Explore, the map, the role and fit screens**: the skill map's names and area words at 13 px; a field chart's
+  name with no room beside its dot goes on a free line inside the chart; the map's stage is 4:3 on a phone; an unnamed
+  bubble hides its count too; the map's skill card is the role screen's `.card`; `.sm-tip` takes `.tipbox`'s look;
+  `.sm-h` and `.tierlab` are eyebrows; one height for the role's filter row; `.fcard` one padding and hover as link or
+  button; `skillmap.js` reads its words from `Copy.explore.card` and `Copy.explore.plan`.
+- **Copy**: nothing reworded but the route planner's two lines, which said "resume" and now say "résumé" as the rest.
+- **Decided against**: one column of field tiles on the launcher's phone (kept two: short names; Explore keeps one for
+  its example-role lines); `.tag.amber` (blue, used only by the class picker's middle relevance); a phone's field chart
+  keeps its names at 11 px (twenty names cross at 13); the "Your fit" edge tab's place.
+- **Tests**: `tests/ui/games.spec.mjs` plays each game to its end at 375 px; `phone.spec.mjs` checks the Explore
+  screens and the modal panel; `keyboard.spec.mjs` and `guide.spec.mjs` assert the `<dialog>` elements where they
+  asserted hand-set roles; `ui.test.mjs` covers `map.js` and every `web/games/*.js` for fixed style attributes.
+
 ## Workday answers a challenge board by board (`fix/workday-per-board-refusal`, 2026-11-28)
 
 A one-night refresh from the owner's laptop (a runner installed there, then stopped) showed what the 429s are.
@@ -4268,17 +4296,11 @@ A one-night refresh from the owner's laptop (a runner installed there, then stop
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
 One line per item; the section that explains it is named where it helps.
 
-- **Components, left on purpose** ("The audit's follow-ups", 2026-11-27): the games' answer buttons keep their own
-  markup and `skillmap.js` its hard-coded English and its 10px and 11px chart labels (both screens are frozen, below);
-  most screens write a button's markup by hand and take the shared look from the class (move one to `UI.btn` when
-  its screen is next touched); raw pixel spacing in the older blocks.
+- **Components, left on purpose**: most screens write a button's markup by hand and take the shared look from the
+  class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
 - **Find jobs still reads and expands 14.5 MB on the main thread** before its first card. A worker for the load and
   the search means every caller of `Jobs.searchJobs` and `filterJobs` waits for an answer: a change to the whole
   screen with its own specs, after the 2026-12-02 session.
-- **The guide card and a posting's panel are not native dialogs.** The guide is not modal (the page behind it is
-  read and pressed), and the panel is the page's `<aside>`, a dialog only on a phone. Each keeps its own keys.
-- **A booking or help link carries the email in Tally's address** (`Preview.bookingHref`), as every form of
-  `web/doors.js` does (`HIDDEN`): Tally reads hidden fields from the query alone. To drop it, the form asks for it.
 - **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
   flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
@@ -4470,6 +4492,6 @@ One line per item; the section that explains it is named where it helps.
 **Standing notes** (not work to pick up)
 - A person who asks to be forgotten: delete their `auth.users` row by hand (the button deletes the three tables only).
 - Frozen with the fit flow (2026-10-26): the fit screen, the role rail, Explore, About you and the games get no new
-  work. Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
+  features (the audit's repairs of 2026-11-28 were the owner's exception). Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
   (`BEHAVIOURS=score node evals/calibrate.mjs` on the full set, switch only if neither rank statistic falls;
   "Evals to build", item 6).

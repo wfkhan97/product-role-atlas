@@ -118,7 +118,7 @@
   function comingSoon(el, game, esc) {
     el.innerHTML = `<div class="page narrow"><p class="eyebrow">Coming soon</p><h1>${esc(game.title)}</h1><p class="lead">${esc(game.tagline)}.</p>
       <div class="cover big"><img src="${esc(game.cover)}" alt="${esc(game.title)}, an early design" onerror="this.remove()"><span class="ph-t">${esc(game.title)}</span></div>
-      <div class="row" style="margin-top:16px"><a class="btn" href="#/">← All games</a><a class="btn quiet" href="#/explore">Explore the roles</a></div></div>`;
+      <div class="row mt-4"><a class="btn" href="#/">← All games</a><a class="btn quiet" href="#/explore">Explore the roles</a></div></div>`;
   }
 
   // ---------- helpers on the data ----------
@@ -196,7 +196,7 @@
     F.body.innerHTML = `<p class="eyebrow">Posting ${run.i + 1} of ${run.passages.length} · line ${S.li + 1} of ${n} · ${esc(p.section)}</p>
       <h1 class="sra-q">Real ask, or filler?</h1>
       <div class="sra-line" id="sra-line"><p>${bulletHtml(S, L.bullet, L.k, S.states)}</p></div>
-      <div class="sra-choices" role="group" aria-label="Your call"><button type="button" class="gopt" data-say="ask"><kbd>1</kbd><span class="t">Real ask</span><span class="m">Something you can show: a skill, a tool, a degree, years</span></button><button type="button" class="gopt" data-say="filler"><kbd>2</kbd><span class="t">Filler</span><span class="m">Culture, benefits, legal lines, a temperament</span></button></div>
+      <div class="sra-choices" role="group" aria-label="Your call"><button type="button" class="gopt" data-say="ask">${GS.kbd("1")}<span class="t">Real ask</span><span class="m">Something you can show: a skill, a tool, a degree, years</span></button><button type="button" class="gopt" data-say="filler">${GS.kbd("2")}<span class="t">Filler</span><span class="m">Culture, benefits, legal lines, a temperament</span></button></div>
       <div class="sra-verdict" id="sra-verdict" aria-live="polite"></div>
       <p class="gm-key" id="sra-meter"><b class="count">${foundSoFar} of ${asks}</b> asks found so far. The employer is shown at the end of the posting.</p>
       <div class="sra-foot" id="sra-foot"></div>`;

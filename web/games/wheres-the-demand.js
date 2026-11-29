@@ -161,7 +161,7 @@ ${GS.foot({ primary: { id: "wd-check", label: "Check", key: "Enter", disabled: t
     function paint() {
       const b = S.boards[S.i], placed = new Set(S.answer);
       const pool = b.items.filter(c => !placed.has(c.id));
-      $("#wd-pool").innerHTML = b.items.map((c, k) => placed.has(c.id) ? `<span class="wd-chip gone" aria-hidden="true"><kbd>${k + 1}</kbd><span class="t">${esc(c.label)}</span></span>` : `<button type="button" class="wd-chip" data-place="${esc(c.id)}"><kbd aria-hidden="true">${k + 1}</kbd><span class="t">${esc(c.label)}</span><span class="f">${esc(c.sub)}</span></button>`).join("");
+      $("#wd-pool").innerHTML = b.items.map((c, k) => placed.has(c.id) ? `<span class="wd-chip gone" aria-hidden="true">${GS.kbd(String(k + 1))}<span class="t">${esc(c.label)}</span></span>` : `<button type="button" class="wd-chip" data-place="${esc(c.id)}">${GS.kbd(String(k + 1), true)}<span class="t">${esc(c.label)}</span><span class="f">${esc(c.sub)}</span></button>`).join("");
       $("#wd-slots").innerHTML = Array.from({ length: N }, (_, i) => { const c = S.answer[i] && b.items.find(x => x.id === S.answer[i]);
         return c ? `<li class="wd-slot on" draggable="true" data-at="${i}"><span class="k mono">${i + 1}</span><span class="t">${esc(c.label)}</span><span class="f">${esc(c.sub)}</span><button type="button" class="linkish link wd-back" data-back="${esc(c.id)}" aria-label="Take ${esc(c.label)} back">×</button></li>` : `<li class="wd-slot" data-at="${i}"><span class="k mono">${i + 1}</span><span class="t muted">${i === S.answer.length ? "Next" : ""}</span></li>`; }).join("");
       $("#wd-count").textContent = S.answer.length < N ? `${S.answer.length} of ${N} placed` : "All five placed. Check when you are ready.";
