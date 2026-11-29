@@ -4418,6 +4418,39 @@ answer with no valid project used one of a person's four writes and one of the n
 - For the session the owner sets the caps in the Vercel project (40 people, eight writes each):
   `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320, `OPEN_QUESTS_DAILY_CAP` 400, removed afterwards.
 
+## The site has a domain: gradbuddy.dev (`chore/gradbuddy-domain`, 2026-11-29)
+
+The owner bought `gradbuddy.dev` at Vercel (registered there, DNS on Vercel's nameservers). It is attached to the
+`gradbuddy-atlas` project as the production address; `www` answers 308 to the apex, so a visitor has one origin and one
+`localStorage`. `gradbuddy-atlas.vercel.app` still serves the same deployment. Nothing was deployed for it: the
+domain aliases the build production already had, and `/api/open` and `/api/tree` answered `key: true, storage: true`
+on it the same day.
+
+What three read-only audits found (sign-in, email, host names):
+
+- **The code names no host.** Every function checks its caller with `sameOrigin` (`web/api/infer.js`): the Origin's
+  host against the request's own, no list, no CORS. The front end calls `/api/*` by relative path and
+  `Auth.redirectTo` is `location.origin`. So the code needed no change; `tests/web/infer.test.mjs` now pins the apex,
+  the forwarded host, and a refusal for `www` or the vercel.app name calling the apex. No `SITE_URL` in the config:
+  nothing would read it.
+- **Changed here**: the README's Hosting section, the `--url` examples of `evals/infer.mjs` and `evals/README.md`,
+  and a `rel="canonical"` in `web/index.html` (two addresses serve the same pages).
+- **A browser's state does not cross.** `localStorage` is per origin: on the new address a returning visitor meets
+  the door again and has no kept projects (`open.tree`, `open.flow`), hearts, résumé or theme, and an invited map
+  user signs in again. Nothing carries it; the old address is left serving, not redirected, so nobody's kept work
+  disappears. Redirecting it is a later choice.
+- **No email leaves the product today except the invited sign-in's**, sent by Supabase's own mailer. No function
+  sends mail and no key for one exists. The lines beside each email box promise a purpose (the door: "to send you
+  what we build"; the boxes: "to tell you when it is ready. Nothing else."; the open flow names none), so anything
+  past the sign-in code is the owner's decision first.
+- **What `ACCOUNTS_ENABLED` does on the day it flips**, read from the code: the code sign-in for anyone, the address
+  and Sign out in the top bar, the native door in place of Tally's, hearts, About you and the read saved to the
+  account. And one thing the Later line did not say: with no session, **every résumé box becomes the sign-in**
+  (`resumeForm`, `takeResume`), Find jobs and the open flow's included, where today a résumé is read with no account.
+  With `SKILL_TREE_ENABLED` off, a session adds nothing to Build skills: the projects stay in the browser.
+
+Not done, on purpose: no flag flipped, no Supabase setting touched, no email sent. The steps left are under Later.
+
 ## Later
 
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
@@ -4477,12 +4510,24 @@ One line per item; the section that explains it is named where it helps.
   `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
   whether either campus limits paid services to its students.
-- The sign-in for everyone (`ACCOUNTS_ENABLED`): a sender domain verified at a mail provider and its SMTP password in
-  the catalog project's Auth settings; then "Allow new users to sign up" back on there (off since 2026-11-06, so only
-  invited addresses get a session), the rate limits, a code email template that carries `{{ .Token }}` and no link
-  (Outlook's Safe Links opens a link first and spends the code with it), and the flip ("The visitor journey", step 2).
-  With it: carry `open.tree` into the person's folder at their first sign-in and decide whether the open path stays;
-  the Tally door's duplicate submissions end with the native door form.
+- The sign-in for everyone (`ACCOUNTS_ENABLED`). The domain exists (2026-11-29). Left, in order: `gradbuddy.dev`
+  verified as a sender at Resend (its DKIM, SPF and return-path records in Vercel's DNS, a DMARC record beside them);
+  in the catalog project's Auth settings, the Site URL `https://gradbuddy.dev`, `https://gradbuddy.dev/**` on the
+  redirect list beside the vercel.app and localhost entries, Resend's SMTP host and a key of the owner's as its
+  password, the sender address, the hourly email limit raised; the Magic Link **and Confirm signup** templates
+  carrying `{{ .Token }}` and no link (Outlook's Safe Links opens a link first and spends the code with it; a new
+  address may get the second template); "Allow new users to sign up" back on (off since 2026-11-06); one real sign-in
+  from a Cornell address; then the flip ("The visitor journey", step 2). Decide before the flip: whether a résumé
+  still reads without an account (today the flip gates every résumé box), what a session keeps of the open flow
+  (carry `open.flow` and `open.tree` into the person's folder at first sign-in, or leave the projects in the browser),
+  and whether the open path stays. The Tally door's duplicate submissions end with the native door form.
+- The domain's loose ends: the Tally door forms (`1WX741`, `6DLRak`) still return a visitor to the vercel.app address
+  (the redirect is set in Tally, both copies); any printed QR code or shared link names the old address; whether
+  `gradbuddy-atlas.vercel.app` redirects to the domain one day (it strands what a browser kept there).
+- Email beyond the sign-in code, each the owner's call against the line the address was given under: a reply-from
+  address on the domain for feedback, one "it is ready" note per intake box, "your projects" sent after the open flow
+  (a function of its own behind a flag, a key in the Vercel project, caps like `/api/open`, a line in the contract's
+  privacy rule and in the open flow's email step). No digest or reminder without an opt-in line and a way out.
 - One real sign-in, then the audit of the signed-in state the usability pass could not run (the map, the tree form,
   the hearts' sync, Forget, "Get your tree", the side-project flow end to end, the feedback email from a session,
   Sign out), and `tests/ui/.session.json` for the harness.
