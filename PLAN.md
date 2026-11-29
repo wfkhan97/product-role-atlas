@@ -4526,6 +4526,18 @@ to its log and ends `checks.txt` with the first ten failing lines.
 
 ## Later
 
+- **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
+  sign-in item below):
+  1. One real sign-in at `https://gradbuddy.dev/#/signin` with an invited address (sign-ups are off): the email comes
+     from `no-reply@gradbuddy.dev`, shows the six-digit code and no link, and lands in the Cornell inbox, not junk.
+     No email has gone through the new sender yet.
+  2. The Resend plan's daily send cap, against a class session's sign-ins (Supabase allows 100 an hour; the plan
+     was not checked).
+  3. Decide: does a résumé still read without an account? As built, the flip puts every résumé box behind the
+     sign-in, Find jobs and the open flow included.
+  4. Decide: what does a session keep of the open flow? Today the projects stay in the browser, so a sign-in saves
+     hearts, About you and the read, and no project.
+  Then, in one step: "Allow new users to sign up" back on in the catalog project and the one-line flip PR.
 - **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
   a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in
