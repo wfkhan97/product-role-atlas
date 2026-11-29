@@ -178,12 +178,23 @@ test("the caps come from the environment, with the defaults 4, 8 and 150", () =>
   assert.deepEqual(API.caps({ OPEN_QUESTS_DAILY_CAP: "lots" }), { email: 4, ip: 8, day: 150 });
 });
 
-test("nothing valid after the retry is 422; a failed model is 502; both were counted, since the call is the cost", async () => {
+test("nothing valid after the retry is 422; a failed model is 502; the day's count keeps both (the call is the cost), the email's and the network's give theirs back", async () => {
+  const E = `open/email/${API.hash("someone@school.edu")}.json`, I = `open/ip/${API.hash("203.0.113.7")}.json`;
   let s = storage(), d = deps(s, { call: async () => ({ answer: { projects: [good({ title: "Ship it in two weeks" })] }, model: "m", usage: {}, stop: "end_turn" }) });
   let r = await run(BODY, d); assert.deepEqual([r.statusCode, r.body.error], [422, "no_valid"]);
-  assert.equal(s.objects["open/day.json"].n, 1);
+  assert.deepEqual([s.objects["open/day.json"].n, s.objects[E].n, s.objects[I].n], [1, 0, 0]);
   s = storage(); d = deps(s, { call: async () => { throw Object.assign(new Error("anthropic 529"), { status: 529 }); } });
   r = await run(BODY, d); assert.deepEqual([r.statusCode, r.body.error], [502, "upstream"]);
+  assert.deepEqual([s.objects["open/day.json"].n, s.objects[E].n, s.objects[I].n], [1, 0, 0]);
+  // so a person whose writes fail is never refused for it: six failures, then a good write still goes through
+  for (let i = 0; i < 5; i++) assert.equal((await run(BODY, d)).statusCode, 502);
+  d.call = async () => ({ answer: { projects: [good()] }, model: "m", usage: {}, stop: "end_turn" });
+  assert.equal((await run(BODY, d)).statusCode, 200);
+  assert.deepEqual([s.objects["open/day.json"].n, s.objects[E].n], [7, 1]);
+  // a good write is never given back, and a refund that cannot reach storage never changes the answer
+  s = storage(); d = deps(s);
+  assert.equal((await run(BODY, d)).statusCode, 200); assert.equal(s.objects[E].n, 1);
+  assert.equal(await API.refund({ email: "a@b.co", ip: "1.2.3.4" }, "2026-11-29", { fetchImpl: async () => { throw new Error("down"); }, cfg, key: "svc" }), false);
 });
 
 test("the address is the platform's header, the first of a forwarded list, else one shared count", () => {

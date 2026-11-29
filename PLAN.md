@@ -4403,6 +4403,21 @@ eval failed grounding on two carriers, each a fraction under the 15% bar on the 
 - PR #248 conflicts with `main` since the product and tech refreshes of the same night: close it and dispatch
   `refresh-mba` once this is merged.
 
+## A failed write no longer spends a person's count; the limit says whose it is (`fix/open-caps-refund`, 2026-11-29)
+
+For the room on 2026-12-02. `/api/open` counted every write before the call, so a timeout, a model error or an
+answer with no valid project used one of a person's four writes and one of the network's.
+
+- **The refund.** After a 422, 502 or 504 the email's and the network address's counts go back down by one
+  (`refund` in `web/api/open.js`). The day's count stays: the call may have cost, and that count bounds the spend.
+  A refund that cannot reach storage is logged and changes nothing.
+- **The message.** The 429 already named its scope; the page now says which: the person's own rewrites, this
+  network, or everyone. The person's line says the projects on screen stay.
+- Not done: a reload during a write still asks again and spends a count (Later). It touches the write path, and
+  the session is three days away.
+- For the session the owner sets the caps in the Vercel project (40 people, eight writes each):
+  `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320, `OPEN_QUESTS_DAILY_CAP` 400, removed afterwards.
+
 ## Later
 
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
@@ -4454,8 +4469,9 @@ One line per item; the section that explains it is named where it helps.
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
-  go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
+- After the 2026-12-02 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
+  Vercel project go back to the defaults (4, 8 and 150) by removing the variables; they were raised for a room on
+  one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
   `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule on
   `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).

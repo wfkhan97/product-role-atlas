@@ -1096,7 +1096,10 @@
         noneHint: "Less writing and more data. Use a tool I already have…",
         rewrite: "Write three new ones",
         rewriting: "Writing three new ones from what you said.",
-        limited: "We reached today's limit on new projects. Come back tomorrow.",
+        // which limit ran out (the function's 429 names it, 2026-11-29): the person's own, the network's, everyone's
+        limited: "You have used today's rewrites for this email. The projects above stay here. Come back tomorrow for new ones.",
+        limitedIp: "This network has reached today's limit on new projects. Try from another connection, or come back tomorrow.",
+        limitedDay: "We reached today's limit on new projects for everyone. Come back tomorrow.",
         failed: "We could not write your projects just now.",
         retry: "Try again",
         fallbackHeading: "Two projects you could build",
