@@ -95,3 +95,36 @@ test("home: About you's label counts the same steps as its bar, at every step", 
   await body.locator("[data-yi='next']").click();      // no field: on to the résumé
   await check(4);
 });
+
+// 2026-11-29: on a slow line home drew seconds after "Skip for now". The product graph (10 MB) was asked for at boot
+// beside the files home waits on, and home's counts file (480 bytes) queued behind it. The graph now warms after them.
+test("door: the product graph is asked for only after the files home waits on have arrived", async ({ visitor }) => {
+  const page = await visitor.fresh();
+  const done = new Set(); let early = null, graph = 0;
+  page.on("requestfinished", r => { const m = r.url().match(/data\/(graph_mba|jobs_meta)\.json/); if (m) done.add(m[1]); });
+  page.on("request", r => { if (/data\/graph\.json/.test(r.url())) { graph++; if (done.size < 2) early = [...done]; } });
+  await page.reload();
+  await expect(page.locator("#main section.door")).toBeVisible();
+  await expect.poll(() => graph, "the graph still warms behind the door").toBeGreaterThan(0);
+  expect(early, "graph.json was asked for before graph_mba.json and jobs_meta.json finished").toBeNull();
+});
+
+test("door: home draws while the product graph is still on its way", async ({ visitor }) => {
+  const page = await visitor.fresh();
+  let release; const held = new Promise(r => { release = r; });
+  await page.route("**/data/graph.json", async r => { await held; await r.continue(); });
+  await page.reload();
+  await page.locator("#door-skip, #door-tally-skip").first().click();
+  await landed(page, "#/home");
+  await expect(page.locator("#main .verbs")).toBeVisible();
+  release();
+});
+
+test("a link straight to the Product field asks for the product graph itself, without waiting for the warm-up", async ({ visitor }) => {
+  const page = await visitor.open({ storage: { "door.seen": "1" } });
+  await page.route("**/data/jobs_meta.json", async r => { await new Promise(x => setTimeout(x, 4000)); await r.continue(); });
+  await gotoHash(page, "#/explore");
+  await page.reload();
+  await page.locator("#main h1").first().waitFor();
+  await expect(page.locator("#main")).toContainText("Product", { timeout: 3500 });
+});

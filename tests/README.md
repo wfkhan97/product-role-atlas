@@ -101,7 +101,7 @@ build did not go through. `npm run test:ui` starts the server itself, or uses on
 | `playwright.config.mjs` | The server, the two viewports, the output in `test-results/` (gitignored). |
 | `fixtures.mjs` | `test` with the `visitor` fixture; `gotoHash`, `waitForScreen`, `axe`. |
 | `smoke.spec.mjs` | Every state reaches home (a fresh visitor: the door), with no unexpected console error; the two health lines. |
-| `door.spec.mjs` | The door's chrome passes the door as Skip does; the Tally door's own Skip; Find classes in the top bar right after the return; the step count. |
+| `door.spec.mjs` | The door's chrome passes the door as Skip does; the Tally door's own Skip; Find classes in the top bar right after the return; the step count; the product graph is asked for only after the files home waits on. |
 | `classes.spec.mjs` | Find classes and the campus gate: the rail's classes link, the line on home after a bounce, the lead and the dates, a résumé read with no role, focus across redraws, the detail panel, the gap names, the role list, the band tag's contrast, a professor from the Faculty tab. |
 | `games.spec.mjs` | At 375×812 only: each of the six games played to its end by keys or taps; no screen wider than the phone, every control inside it; one answer button and one verdict. |
 | `phone.spec.mjs` | At 390×844 only: no route scrolls sideways; the rail and the Filters drawer inside the screen; the prep card and the first posting within one screen; the top bar in two rows; the skill map's labels; the game board; About you's summary fits. |
