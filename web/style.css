@@ -1677,6 +1677,25 @@ h2.sp-ask:focus { outline: none; }
 .pj-finish > :last-child { margin-bottom: 0; }
 .pj-others { margin: 0; padding-left: 20px; }
 .pj-notyet { margin-top: 26px; }
+.pj-check, .pj-own { display: inline-block; width: 100%; margin-top: 4px; font-size: var(--text-sm); color: var(--muted-foreground); text-decoration: none; }
+.pj-check b { color: var(--heading-foreground); }
+.pj-own { color: var(--primary); }
+.pj-donewhen { margin: 0; padding-left: 20px; }
+/* the example shelf under the open flow's first question */
+.pj-shelf { max-width: 720px; margin: 40px auto 0; padding-top: 22px; border-top: 1px solid var(--border); }
+.pj-shelf h2 { font-size: var(--text-lg); margin: 0 0 4px; }
+.pj-ex { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); margin-top: 12px; padding: 0 18px; }
+.pj-ex summary { display: grid; gap: 4px; padding: 14px 0; cursor: pointer; list-style: none; min-height: 44px; }
+.pj-ex summary::-webkit-details-marker { display: none; }
+.pj-ex summary b { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.pj-ex-kind { font-size: var(--text-sm); color: var(--primary); }
+.pj-ex-ship { color: var(--foreground); }
+.pj-ex-more { font-size: var(--text-sm); color: var(--primary); }
+.pj-ex[open] .pj-ex-more { display: none; }
+.pj-ex h3 { font-size: var(--text-base); margin: 12px 0 4px; }
+.pj-ex ul, .pj-ex ol { margin: 0 0 14px; padding-left: 20px; }
+.pj-ex li { margin: 6px 0; }
+@media print { .pj-shelf { display: none; } }
 .pj-light .pj-ship { color: var(--foreground); }
 .pj-with { margin: 0; }
 @media (max-width: 640px) { .pj-parts a { padding: 8px 10px; } }

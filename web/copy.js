@@ -1062,6 +1062,14 @@
       previewOne: "A project you could build",
       previewLead: "Picked from what {role} hiring asks people to show and the skills you still have to evidence or build. A title and a line each, not a plan.",
       builds: "Builds: {skills}",
+      // the example shelf under the first question (CONFIG.PROJECT_EXAMPLES_ENABLED, 2026-11-29)
+      examples: {
+        heading: "Projects like the ones you get",
+        headingField: "Projects like the ones you get in {field}",
+        lead: "Our AI wrote these for sample résumés. It writes yours for your résumé and your roles.",
+        open: "See the steps",
+        artifacts: { finding: "A one-page finding", live_page: "A live page or app", assistant: "A reusable assistant", automation: "An automation", workspace: "A workspace", sourced_list: "A sourced list", deck_prototype: "A deck or prototype" },
+      },
       // #/map/projects (2026-11-27, SKILL_TREE_ENABLED off): the waiting state, the three cards, "None of these"
       projects: {
         heading: "Your projects",
@@ -1139,6 +1147,13 @@
         asksMethod: "Counted in the {role} postings in the atlas, open and closed. A posting counts when it names one of the skills above.",
         asksLive: "Open now",
         asksAt: "{title} at {company}",
+        // the writer's parts of 2026-11-29 (CONFIG.PROJECT_CHECKS_ENABLED)
+        doneWhen: "Done when",
+        check: "Check:",
+        ownTag: "Yours first. Do this in your own words before you ask a tool.",
+        briefFor: "For: {reader}",
+        reflect: "One question before you post",
+        reflectLead: "Answer it in your own words. Your answer makes a good second paragraph for the post.",
         start: "Start building",
         resume: "Go on building",
         brief: "What you're making",

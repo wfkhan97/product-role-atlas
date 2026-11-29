@@ -493,3 +493,65 @@ test("whoAsks: counts the postings naming a project's skill, the employers and s
   assert.equal(Q.whoAsks(jobs, []), null);
   assert.equal(Q.whoAsks(jobs, ["gtm"], { max: 1 }).live.length, 1);
 });
+
+// the parts of 2026-11-29: what done looks like, a check per step, the brief, the step in the person's own words,
+// the question at the end, the kind of thing shipped
+const PARTS = {
+  artifact: "finding",
+  brief: { scenario: "A seller keeps losing deals to one rival and needs counters.", reader: "An account executive at a mid-market software firm." },
+  done_when: ["A public page titled as a teardown of three apps.", "A table with one row per app."],
+  checks: ["Three app names sit at the top of your notes.", "Each headline is pasted beside its app.", "The table has three rows, one per app.", "The link opens in a private window."],
+  own_step: 1,
+  reflect: "Which app's pitch did you find weakest, and what made you sure?",
+};
+test("the new parts: kept when whole, with own_step as an index into the steps; the schema asks for each of them", () => {
+  const v = Q.validate({ projects: [good(PARTS)] }, ctx());
+  assert.equal(v.projects.length, 1);
+  const p = v.projects[0];
+  assert.equal(p.artifact, "finding"); assert.deepEqual(p.brief, PARTS.brief); assert.deepEqual(p.done_when, PARTS.done_when);
+  assert.deepEqual(p.checks, PARTS.checks); assert.equal(p.own_step, 0); assert.equal(p.reflect, PARTS.reflect);
+  for (const r of ["done_dropped", "checks_dropped", "own_dropped", "brief_dropped", "reflect_dropped", "artifact_dropped"]) { assert.ok(Q.RULES.includes(r)); assert.equal(v.failures[r], 0, r); }
+  const item = Q.SCHEMA.properties.projects.items;
+  for (const k of ["artifact", "brief", "done_when", "checks", "own_step", "reflect"]) assert.ok(item.required.includes(k), k);
+  assert.deepEqual(item.properties.artifact.enum, Q.ARTIFACTS);
+  const c = Q.cardOf(p, example(), { kit: KIT, date: "2026-11-29" });
+  assert.deepEqual(c.checks, PARTS.checks); assert.equal(c.own_step, 0); assert.equal(c.reflect, PARTS.reflect); assert.deepEqual(c.brief, PARTS.brief); assert.equal(c.artifact, "finding");
+});
+test("a bad new part is dropped with a note, never the project; a project written before them gets no note", () => {
+  const drop = (extra, rule, key) => {
+    const v = Q.validate({ projects: [good({ ...PARTS, ...extra })] }, ctx());
+    assert.equal(v.projects.length, 1, `${rule}: the project stays`);
+    assert.equal(v.failures[rule], 1, rule); assert.equal(v.projects[0][key], null, key);
+  };
+  drop({ checks: PARTS.checks.slice(0, 3) }, "checks_dropped", "checks");               // not one per step
+  drop({ checks: [...PARTS.checks.slice(0, 3), "It takes about two hours to finish."] }, "checks_dropped", "checks");   // a duration
+  drop({ done_when: ["Only one line."] }, "done_dropped", "done_when");
+  drop({ own_step: 9 }, "own_dropped", "own_step");
+  drop({ own_step: 0 }, "own_dropped", "own_step");
+  drop({ brief: { scenario: "A seller needs counters.", reader: "" } }, "brief_dropped", "brief");
+  drop({ reflect: "Think about what you learned." }, "reflect_dropped", "reflect");   // not a question
+  drop({ artifact: "poster" }, "artifact_dropped", "artifact");
+  const old = Q.validate({ projects: [good()] }, ctx());
+  assert.equal(old.projects.length, 1);
+  for (const r of ["done_dropped", "checks_dropped", "own_dropped", "brief_dropped", "reflect_dropped", "artifact_dropped"]) assert.equal(old.failures[r], 0, r);
+  assert.equal(old.projects[0].checks, null); assert.equal(old.projects[0].own_step, null);
+  assert.equal(Q.cardOf(old.projects[0], example(), { kit: KIT }).checks, null);
+});
+
+test("the example shelf's file: every example is whole, within the writer's limits, names no length of time, and carries nothing written about a person", () => {
+  const EX = JSON.parse(fs.readFileSync(path.join(web, "data", "project_examples.json"), "utf8"));
+  assert.ok("reviewed" in EX, "the file says whether a person read it");
+  const fields = Object.keys(EX.fields);
+  assert.ok(fields.length >= 5);
+  for (const f of fields) {
+    assert.ok(EX.fields[f].length >= 1 && EX.fields[f].length <= 3, f);
+    for (const x of EX.fields[f]) {
+      assert.deepEqual(Object.keys(x).sort(), ["artifact", "brief", "checks", "done_when", "level", "own_step", "ship", "steps", "title"], x.title);
+      assert.ok(Q.ARTIFACTS.includes(x.artifact) && Q.LEVELS.includes(x.level));
+      assert.equal(x.checks.length, x.steps.length, x.title);
+      assert.ok(x.done_when.length >= 2 && x.done_when.length <= 4);
+      const all = [x.title, x.ship, x.brief.scenario, x.brief.reader, ...x.steps, ...x.checks, ...x.done_when].join("\n");
+      assert.doesNotMatch(all, /\b\d+\s*(?:minutes?|hours?|days?|weeks?)\b|\bmissions?\b/i, x.title);
+    }
+  }
+});

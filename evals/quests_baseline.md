@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-11-27: 51 of 51 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-11-29: 51 of 51 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -36,7 +36,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-27: 51 of 51 cases, mod
 - pivot_phd_hci · tech.ux_researcher · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · rewrite: 3 asked, 3 kept; stop end_turn
-- senior_pm_pdf_layout · general_manager · own_tools: 3 asked, 3 kept; stop end_turn
+- senior_pm_pdf_layout · general_manager · own_tools: 3 asked, 2 kept; dropped: no_duration; stop end_turn
 - senior_pm_pdf_layout · general_manager · builder: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · general_manager · rewrite: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · strategy_manager · own_tools: 3 asked, 3 kept; stop end_turn
@@ -55,7 +55,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-27: 51 of 51 cases, mod
 - template_placeholder_years · business_analytics · builder: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (153 projects asked, 153 kept)
+## Validity per rule (153 projects asked, 152 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -72,7 +72,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-27: 51 of 51 cases, mod
 | steps_count | 0 | 0% |
 | step_words | 0 | 0% |
 | prompt_words | 0 | 0% |
-| no_duration | 0 | 0% |
+| no_duration | 1 | 1% |
 | no_mission | 0 | 0% |
 | why_voice | 0 | 0% |
 | avoided | 0 | 0% |
@@ -80,14 +80,20 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-27: 51 of 51 cases, mod
 | quote_dropped | 0 | 0% |
 | share_dropped | 1 | 1% |
 | level_mix | 0 | 0% |
+| done_dropped | 0 | 0% |
+| checks_dropped | 1 | 1% |
+| own_dropped | 0 | 0% |
+| brief_dropped | 0 | 0% |
+| reflect_dropped | 0 | 0% |
+| artifact_dropped | 0 | 0% |
 
-(level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped and quote_dropped cut a part, never the project.)
+(level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 102 beginner, 51 intermediate; with a share: 152 of 153
+- levels: 101 beginner, 51 intermediate; with a share: 152 of 152
 
 ## Drops and cost
 - cases read: 51 of 51; asked this run: 0
-- projects dropped: 0 of 153 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 99052 in, 165315 out, 191050 cache read, 3821 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $3.76 in all, $0.074 per person (one write)
+- projects dropped: 1 of 153 (1%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 99154 in, 282935 out, 239600 cache read, 4792 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $6.13 in all, $0.120 per person (one write)

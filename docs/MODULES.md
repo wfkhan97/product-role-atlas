@@ -239,7 +239,7 @@ and evals run the code the site runs.
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
   answers as `/api/open` takes them), `RoleFilters`; the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
-  projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
+  projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with the writer's parts (done-when, checks, the brief, the own-words step, the question) behind `PROJECT_CHECKS_ENABLED` and "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
   screen passes the step that follows to `wireResumeForm`). `route()` calls `Guide.after` once a screen draws (the feedback
   prompt waits while a tip is due or open); `topBar` draws "Show me around" beside Feedback.
@@ -328,6 +328,7 @@ and evals run the code the site runs.
   `url`, `checked` and `free`: "free plan" when the allowance refreshes at no cost, "free trial" for one-time credits,
   else null), `places` (`type` social, page or portfolio; `default` on LinkedIn) and `portfolio_hosts`. File order is
   the order of relevance.
+- `data/project_examples.json` — the example shelf's projects per field, written by `pipeline/project_examples.mjs` from the writer eval's saved answers (`data/experiments/quests/`); drawn by `app.js` `shelfHtml` under the open flow's first question.
 - `project_guide.js` — `ProjectGuide`, the project guide the picked project's page downloads: `html(card, { kit, role,
   answers, date, skills })` is one self-contained HTML document (inline CSS, a small script for the ticks and the
   Copy buttons, no request; reads on a phone, prints, follows the device's theme); `brief(card, opts)` is the same
