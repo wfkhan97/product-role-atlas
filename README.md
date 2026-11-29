@@ -177,7 +177,8 @@ issue listing the sources of `pipeline/standards.json` a person must re-read (un
 
 The site is the `web/` folder as it is: relative paths, a hash router, and nothing to build before it runs (a local
 copy or any static host serves it unchanged). The host is the Vercel project `gradbuddy-atlas` (team `wk332`), root
-directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `buildCommand`, `node build_stamp.mjs`:
+directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `buildCommand`, `node build_stamp.mjs`
+(with `outputDirectory` ".", or the host looks for a `public/` folder once a build command exists):
 with `ASSET_STAMP_ENABLED` on it stamps a hash of each script, stylesheet and data file into the address the page
 asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
 https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and

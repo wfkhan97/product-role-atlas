@@ -111,6 +111,7 @@ test("the page asks for its data through assetUrl, and assets.js loads before th
 test("vercel.json runs the stamp at build and keeps only stamped addresses for a year", () => {
   const v = JSON.parse(fs.readFileSync(path.join(web, "vercel.json"), "utf8"));
   assert.equal(v.buildCommand, "node build_stamp.mjs");
+  assert.equal(v.outputDirectory, ".", "with a build command the host looks for public/ unless told the files are served where they are");
   assert.equal(v.headers.length, 1);
   const h = v.headers[0];
   assert.deepEqual(h.has, [{ type: "query", key: "v" }], "the rule applies only to an address that carries ?v=");
