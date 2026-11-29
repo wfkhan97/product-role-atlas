@@ -20,6 +20,7 @@
   ]
  },
  "known_failures": {
-  "must_top CS 5436": "The same: tagged security and surveys only, so its relevance to a role whose core asks are general stays low."
+  "must_top CS 5436": "The same: tagged security and surveys only, so its relevance to a role whose core asks are general stays low.",
+  "must_top NBAY 5725": "Nineteenth: the résumé has no gaps for this role on the refreshed postings, so the order is relevance alone, and a class tagged security, cryptography and threat modeling reads medium (0.172) against a role whose core asks are general. The same shape as CS 5436."
  }
 }

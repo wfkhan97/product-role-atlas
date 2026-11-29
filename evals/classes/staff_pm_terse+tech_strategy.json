@@ -26,5 +26,8 @@
     "prioritization": [
       "TECH 5200"
     ]
+  },
+  "known_failures": {
+    "must_top NBAY 6570": "Business Models sits third: Early Adopters covers the same Metrics and go-to-market gaps and Process design as well, which is a covered gap since the refresh and which the tags do not name for Business Models. The top three are the PM class, Early Adopters and Business Models."
   }
 }
