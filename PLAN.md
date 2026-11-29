@@ -4472,8 +4472,6 @@ One line per item; the section that explains it is named where it helps.
 - After the 2026-12-02 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
   Vercel project go back to the defaults (4, 8 and 150) by removing the variables; they were raised for a room on
   one Wi-Fi.
-- A reload during a write on `#/map/projects` asks the function again and spends a count: remember the write in
-  the browser and wait for it.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
   `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule on
   `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
