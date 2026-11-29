@@ -59,7 +59,8 @@ window.CONFIG = {
   // practise, what you need, why), #/map/projects/<id>/build the brief, the guide, the steps and the prompt, and
   // #/map/projects/<id>/share where it lives, the portfolio template, the post, the checks and the finish. Off, the
   // one page of 2026-11-27. Needs no migration and no model change: the parts draw the fields /api/open already writes.
-  PROJECT_PARTS_ENABLED: false,
+  // On since 2026-11-28 (owner).
+  PROJECT_PARTS_ENABLED: true,
   // The "Having trouble?" line under the open flow's projects (2026-11-27): the owner's booking page for a free
   // 30-minute session, an http(s) address opened in a new tab. null or anything else: the line is not drawn. Beside
   // it, when BOOKING_TALLY holds a form id, the paid 90-minute session: that form takes the payment and then sends
