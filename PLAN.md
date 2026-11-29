@@ -4257,7 +4257,45 @@ Three Opus subagents, one per area, each in its own worktree; the main thread re
   screens and the modal panel; `keyboard.spec.mjs` and `guide.spec.mjs` assert the `<dialog>` elements where they
   asserted hand-set roles; `ui.test.mjs` covers `map.js` and every `web/games/*.js` for fixed style attributes.
 
+## The picked project in three parts (`feat/project-page-three-parts`, 2026-11-28)
+
+The owner asked for an audit of Handshake's AI Skills Studio (public and signed in, one project worked on its data
+and submitted) to improve Build skills in layout, generation and guidance. What the audit found worth taking, in
+order: a check under every step that the person can verify alone; the project as three pages (overview, build,
+share); the finished example shown before any step; who asks for the skill, on the project itself; a scenario with
+a reader; a prompt per step; one step written without the tool; a reflection that becomes the post. Not taken: the
+voice instructor, counts of other people, prizes and offers, public by default, minutes, enrolling on open. Their
+projects are written by hand and built once by their author, which is why their checks hold; ours are written for
+one person. The aim is a written project as finishable as an authored one.
+
+This change is the first step and touches no model call: the picked project's page draws the fields `/api/open`
+already writes as three parts, behind `PROJECT_PARTS_ENABLED` (off).
+
+- **Overview** (`#/map/projects/<id>`): what you'll make and where it goes live, what you'll practise, what you
+  need (the tools, each with its free plan or "you use this"), why the role asks for it, why it suits you, and
+  "Start building" ("Go on building" once a step is ticked).
+- **Build** (`…/build`): a brief box (what you're making, the tools), the guide and the assistant brief, the steps
+  with their ticks and a count ("1 of 4 steps done.", also in the nav), the starter prompt. The guide stays above
+  the steps, as the owner asked on 2026-11-27.
+- **Share** (`…/share`): where it lives, the portfolio template for the host the person named
+  (`ProjectGuide.portfolio`, until now only in the downloaded file), the post, the five checks of the guide with
+  ticks kept here, and a finish once every step is ticked: the skills the project shows and the other two projects
+  as what to build next. Handshake's flow ends on a toast; this is where ours can be better.
+- The words are the Atlas's own (Overview, Build, Share); the writer still never says "mission". No time shows.
+- A move between parts puts the focus on the title. An address with an unknown part lands on the Overview.
+- Not changed: the three cards, the downloaded guide and the brief (their order is still the one page's).
+
 ## Later
+
+- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order: flip `PROJECT_PARTS_ENABLED`;
+  a lighter project card (title, one line, the tool, the level in words), the rest moving to the Overview; "Who
+  asks for this" on the Overview (the count of the role's postings asking for the project's skills, the fields, the
+  method in a caption; the owner decides whether employers are named); the writer's schema: `done_when[]`, steps as
+  `{ do, why, prompt, check }` with one step written without the tool, a brief `{ scenario, reader }`, a reflection
+  question, an artifact `kind` (three different kinds per write, or two alike when the tools allow one: the owner
+  decides), each with a validator rule, `node evals/quests.mjs` and a new baseline; the assistant brief asking for
+  each check's result; the guide and the brief in the same three parts; a shelf of example projects before the
+  questions; later, a hand-checked list of public datasets per field and a gallery of finished projects.
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
 One line per item; the section that explains it is named where it helps.

@@ -289,6 +289,79 @@ test("the download: one file named for the project, with its title and the portf
   if (process.env.OPEN_SHOTS) await file.screenshot({ path: path.join(SHOTS, `guide-${test.info().project.name}.png`), fullPage: true });
 });
 
+test("the picked project in three parts (PROJECT_PARTS_ENABLED): Overview, Build and Share each at its own address; ticks count on Build and unlock the finish on Share", async ({ visitor }) => {
+  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, PROJECT_PARTS_ENABLED: true } });
+  await walk(page, { own: "PowerPoint", tools: ["design_decks"], host: "squarespace", note: "jordanlee.com" });
+  await cards(page).first().locator("[data-pick]").click();
+  const id = await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).cards[0].id);
+  const base = "#/map/projects/" + id;
+  // Overview: what you make, practise and need, why; no steps, no prompt, no download
+  await expect.poll(() => hashOf(page)).toBe(base);
+  const one = page.locator(".pj-one");
+  await expect(one).toHaveAttribute("data-part", "overview");
+  await expect(page.locator(".pj-parts a")).toHaveText([/Overview/, /Build/, /Share/]);
+  await expect(page.locator(".pj-parts a[aria-current='page']")).toContainText(K.parts.overview);
+  for (const h of [K.make, K.practise, K.need, K.whyRole, K.whyYou]) await expect(one.locator("h2", { hasText: h })).toBeVisible();
+  await expect(one).toContainText(SET1[0].ship);
+  await expect(one).toContainText("Positioning");
+  await expect(one).toContainText(`PowerPoint (${P.yours})`);
+  await expect(page.locator(".pj-tools a").first()).toHaveAttribute("href", /^https:\/\//);
+  await expect(page.locator(".pj-steps, #pj-prompt, #pj-download, #pj-post")).toHaveCount(0);
+  await expect(page.locator("#pj-start")).toHaveText(K.start);
+  await expect(page.locator("#main")).not.toContainText(/\b(seconds?|minutes?|mission)\b/i);
+  await shot(page, "part-overview");
+  // Build: the brief, the guide, the steps and the prompt; a tick moves the count and stays through a reload
+  await page.click("#pj-start");
+  await expect.poll(() => hashOf(page)).toBe(base + "/build");
+  await expect(one).toHaveAttribute("data-part", "build");
+  await expect(page.locator(".pj-one h1")).toBeFocused();
+  await expect(page.locator(".pj-brief")).toContainText(SET1[0].ship);
+  await expect(page.locator(".pj-steps li")).toHaveCount(4);
+  await expect(page.locator("#pj-prompt")).toHaveText(SET1[0].prompt);
+  await expect(page.locator("#pj-done")).toHaveText(Copy.fill(K.done, { n: 0, m: 4 }));
+  expect(await page.evaluate(() => !!(document.querySelector("#pj-download").compareDocumentPosition(document.querySelector(".pj-steps")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await page.locator(".pj-steps input[data-step='0']").check();
+  await expect(page.locator("#pj-done")).toHaveText(Copy.fill(K.done, { n: 1, m: 4 }));
+  await expect(page.locator("#pj-count")).toHaveText("1/4");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#pj-download")]);
+  expect(dl.suggestedFilename()).toBe("project-guide-a-positioning-teardown-of-three-freight-apps.html");
+  await page.reload();
+  await expect(one).toHaveAttribute("data-part", "build");
+  await expect(page.locator(".pj-steps input[data-step='0']")).toBeChecked();
+  await shot(page, "part-build");
+  // Share: where it lives, the portfolio template for the host named, the post, the checks; no finish yet
+  await page.click("#pj-to-share");
+  await expect.poll(() => hashOf(page)).toBe(base + "/share");
+  await expect(one).toHaveAttribute("data-part", "share");
+  await expect(page.locator("#pj-post")).toHaveText(SET1[0].share.post);
+  await expect(page.locator("#pj-portfolio")).toContainText("Open your portfolio in the Squarespace editor.");
+  await expect(page.locator("#pj-portfolio")).toContainText("Your site: jordanlee.com");
+  await expect(page.locator(".pj-ready li")).toHaveCount(5);
+  await expect(page.locator("#pj-finish")).toHaveCount(0);
+  await expect(page.locator("#pj-notyet")).toContainText(Copy.fill(K.done, { n: 1, m: 4 }));
+  await page.locator(".pj-ready input[data-ready='2']").check();
+  await shot(page, "part-share");
+  // every step ticked: the finish names the skills and the other two projects
+  await page.goBack();
+  await expect(one).toHaveAttribute("data-part", "build");
+  for (const i of [1, 2, 3]) await page.locator(`.pj-steps input[data-step='${i}']`).check();
+  await page.click("#pj-to-share");
+  await expect(page.locator("#pj-finish h2")).toHaveText(K.finished);
+  await expect(page.locator("#pj-finish")).toContainText("Positioning");
+  await expect(page.locator("#pj-finish .pj-others a")).toHaveText([SET1[1].title, SET1[2].title]);
+  await expect(page.locator(".pj-ready input[data-ready='2']")).toBeChecked();
+  await shot(page, "part-finish");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  // an address with a part no one wrote lands on the Overview; #/map comes back to the pick
+  await page.evaluate(x => { location.hash = x + "/nowhere"; }, base);
+  await expect.poll(() => hashOf(page)).toBe(base);
+  await page.locator("#pj-finish, .pj-parts").first().waitFor();
+  await page.locator(".pj-parts a[data-part='overview']").click();
+  await expect(page.locator("#pj-start")).toHaveText(K.resume);
+  expect(page.asked.length, "nothing asked again").toBe(1);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
 test("the function failing: the two no-model projects in the same frame, without Pick, and Try again asks once more; the session line only with an address", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, SESSION_URL: "https://cal.example.com/wally/30min" }, answer: (b, n) => n === 1 ? { status: 502, body: { error: "upstream" } } : ok(SET1) });
   await walk(page);
