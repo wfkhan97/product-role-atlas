@@ -83,6 +83,7 @@ flips in a one-line pull request once what it needs is in place.
 | `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
 | `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
 | `ACCOUNTS_ENABLED` | off | The six-digit-code sign-in for anyone, saved state, the heart's sign-in nudge. | A sender domain and its SMTP password in the catalog project's Auth settings (Supabase's own mailer sends a few an hour); "Allow new users to sign up" on there (off, only invited addresses get a session); a code email template that carries `{{ .Token }}` and no link (a mail scanner such as Outlook's Safe Links opens a link first and spends the code with it); the state migration (applied). |
+| `ASSET_STAMP_ENABLED` | off | Stamped addresses: a returning visitor's browser keeps every script, stylesheet and data file and downloads only the page (`web/build_stamp.mjs`, `web/assets.js`). Read by the host's build, not by the page. | Nothing to apply. Flip it in a one-line PR and check that PR's preview: its page source should show `?v=` on every script. |
 | `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
@@ -174,8 +175,11 @@ issue listing the sources of `pipeline/standards.json` a person must re-read (un
 
 ## Hosting
 
-The site is the `web/` folder as it is: no build step, relative paths, a hash router. The host is the Vercel project
-`gradbuddy-atlas` (team `wk332`), root directory `web`, framework "Other", no build command. Production is
+The site is the `web/` folder as it is: relative paths, a hash router, and nothing to build before it runs (a local
+copy or any static host serves it unchanged). The host is the Vercel project `gradbuddy-atlas` (team `wk332`), root
+directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `buildCommand`, `node build_stamp.mjs`:
+with `ASSET_STAMP_ENABLED` on it stamps a hash of each script, stylesheet and data file into the address the page
+asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
 https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
 https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.

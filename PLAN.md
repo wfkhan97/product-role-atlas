@@ -4524,6 +4524,34 @@ postings of 2026-11-06 and 2026-11-23 waited 39 and 19 hours for a hand merge.
 request the last 25 of those, so a draft showed totals and not the failing line. The job now prints the whole output
 to its log and ends `checks.txt` with the first ten failing lines.
 
+## Stamped addresses: a second visit downloads only the page (`perf/stamped-assets`, 2026-11-29)
+
+Part 3 of the speed plan. The owner chose it on 2026-11-29, once the live session had moved from 2026-12-02 to
+Monday 2026-12-07.
+
+- **What was slow.** Every file is served `max-age=0, must-revalidate`, so a returning visitor's browser checks
+  each one with the host again, level by level: the page, then its stylesheets and thirty-odd scripts, then the
+  data. On production a second and a third visit drew home in 4.1 and 4.6 s (8.4 s the first time).
+- **The change.** `web/build_stamp.mjs` runs as the host's build (`vercel.json`, `buildCommand`) and stamps a hash
+  of each file's bytes into the address it is asked for at: the imports of `tokens/styles.css`, a table of every
+  `data/**/*.json` inside `web/assets.js`, and every local tag of `index.html`. `assetUrl(path)` reads the table,
+  and the loaders of `atlas.js` and `catalog.js` ask through it. `vercel.json` answers an address that carries
+  `?v=` with `max-age=31536000, immutable`; the page itself and anything unstamped are checked on every visit, as
+  before. New bytes mean a new address, so nothing stale is ever kept; a file that did not change keeps its address
+  across deploys, so a code deploy does not make anyone download the data again.
+- **Behind `ASSET_STAMP_ENABLED`, off.** Off, the build step prints one line and changes nothing, which also proves
+  the build command itself is harmless on production before anything is stamped. The repository's `web/` is never
+  stamped: a local copy, the tests and another static host serve it as it is.
+- **Why not serve the kept copy and refresh behind it** (`stale-while-revalidate`, no build step): after a data
+  refresh a visitor could hold an old index beside a new role file, which draws wrong skills without an error.
+- **Measured** on the local server, a stamped copy beside the plain one, 400 ms added to every request (Chromium,
+  phone size): home on a second visit in 0.6 s stamped, 5.2 s unstamped. The plain local server keeps nothing at all,
+  where production today re-checks, so production's own gain is smaller than that: the 4 s above against one round
+  trip for the page. In a real browser profile a second visit took all 52 files, the 14 MB postings file among
+  them, from the browser's own copy. Not measured on production: that needs the flag on.
+- **Left.** The images under `img/`, and `jobs_worker.js` with the scripts it imports once #245 is in (its
+  `new Worker(...)` should ask through `assetUrl`, and the stamp should write the worker's imports).
+
 ## Later
 
 - **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
