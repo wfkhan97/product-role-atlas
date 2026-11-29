@@ -173,8 +173,9 @@ issue listing the sources of `pipeline/standards.json` a person must re-read (un
 ## Hosting
 
 The site is the `web/` folder as it is: no build step, relative paths, a hash router. The host is the Vercel project
-`gradbuddy-atlas` (https://gradbuddy-atlas.vercel.app, team `wk332`), root directory `web`, framework "Other", no
-build command. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+`gradbuddy-atlas` (team `wk332`), root directory `web`, framework "Other", no build command. Production is
+https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
+https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.
 
 Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:
