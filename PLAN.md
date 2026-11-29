@@ -4418,6 +4418,30 @@ answer with no valid project used one of a person's four writes and one of the n
 - For the session the owner sets the caps in the Vercel project (40 people, eight writes each):
   `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320, `OPEN_QUESTS_DAILY_CAP` 400, removed afterwards.
 
+## Home no longer waits behind the product graph (`fix/home-wait`, 2026-11-29)
+
+The owner saw a delay after "Skip for now" and on loading the page, and asked whether the Find jobs worker caused it.
+It did not: production does not have the worker (`JOBS_WORKER_ENABLED` is off and its PR is not merged) and shows the
+same delay.
+
+- **The cause.** At boot `web/app.js` asked for the product graph (`data/graph.json`, 10.5 MB, 1.7 MB on the wire) in
+  the same instant as the files the first screen waits on, to have the product skill names ready. Home waits on the
+  index (`graph_mba.json`) and on the counts (`jobs_meta.json`, 480 bytes). On production the counts file, asked for a
+  moment later, finished only when the graph did: in the two loads logged request by request it ended 77 and 23 ms
+  after `graph.json` (5.0 and 8.1 s after the page started), and in the second home drew 0.2 s later.
+- **The fix.** The graph still warms at boot, but after the index and the counts have settled
+  (`Promise.allSettled([Atlas.index(), openCounts()])`). A screen that needs the product set asks for it itself and
+  never waits for the warm-up.
+- **Measured** on the local server with the line slowed until the files take as long as they do from production
+  (Chromium, phone size, medians of three), "Skip for now" to home: clicked at once, 5.4 s before and 3.5 s after;
+  clicked after three seconds on the door, 2.3 s before and 0.16 s after. Not measured on production itself: that
+  needs the deploy.
+- **Not the cause, and not changed.** The worker adds about half a second to the first postings on a fast desktop
+  and nothing to the door or home (0.12 s from Skip to home locally with the flag on or off).
+- **Seen while measuring, not fixed.** From the machine that measured, Vercel delivered this site's files at 0.13 to
+  0.34 MB a second while a reference download ran at 3 MB a second, so Find jobs' 3.5 MB took 20 to 28 s. Whether
+  that is this one connection is not known.
+
 ## The class eval is green again and runs in CI (`fix/class-eval-drift`, 2026-11-29)
 
 **Why.** `node evals/run_classes.mjs` failed on `main` with 20 checks and one stale known failure. No workflow ran
@@ -4452,6 +4476,7 @@ to its log and ends `checks.txt` with the first ten failing lines.
 
 ## Later
 
+- **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
   a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in
   `web/data/project_examples.json`), and examples for the fields the eval's cases do not cover; "Who asks for this"
