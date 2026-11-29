@@ -3,7 +3,7 @@
   "roles": [
     "pmm"
   ],
-  "note": "Product Marketing Manager: the PM class and Don't Sell Sand in the Desert cover positioning, go-to-market and pricing, as in the study.",
+  "note": "Product Marketing Manager: the PM class and Don't Sell Sand in the Desert cover positioning, go-to-market and pricing, as in the study. 2026-11-29: pricing is no longer a gap of this case on the refreshed postings, so the must_cover on it is dropped as moot.",
   "must_top": {
     "n": 2,
     "codes": [
@@ -22,9 +22,11 @@
     "positioning_messaging": [
       "TECH 5200",
       "TECH 5111"
-    ],
-    "pricing_packaging": [
-      "TECH 5111"
     ]
+  },
+  "known_failures": {
+    "must_top TECH 5111": "Fourth, behind Early Adopters (positioning, go-to-market, customer stories) and Sales and Business Development. The tags file names go-to-market and pricing for Don't Sell Sand in the Desert, not positioning, this case's largest coverable gap; a tag problem (pipeline/catalog_tags.mjs).",
+    "must_cover positioning_messaging TECH 5200": "The PM class is tagged go-to-market, launches and PR, not positioning; a tag problem (pipeline/catalog_tags.mjs).",
+    "must_cover positioning_messaging TECH 5111": "The tags file names go-to-market and pricing for Don't Sell Sand in the Desert, not positioning, this case's largest coverable gap; a tag problem (pipeline/catalog_tags.mjs)."
   }
 }

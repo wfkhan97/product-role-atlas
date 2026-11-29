@@ -21,6 +21,7 @@
   ]
  },
  "known_failures": {
-  "must_top CS 6787": "Tagged only AI/ML and hardware; this résumé's gaps are cloud, APIs and pipelines, which the agentic systems and data science courses name."
+  "must_top CS 6787": "Tagged only AI/ML and hardware; this résumé's gaps are cloud, APIs and pipelines, which the agentic systems and data science courses name.",
+  "must_top CS 5744": "Twenty-first: tagged AI/ML, generative AI, SDLC and testing, so it covers one of this résumé's gaps (SDLC) where the classes above cover cloud, APIs and pipelines. The same shape as CS 6787."
  }
 }

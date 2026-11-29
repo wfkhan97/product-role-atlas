@@ -4478,6 +4478,52 @@ Tally door forms' return address, and in the catalog project's Auth settings the
 the two code-only templates, custom SMTP through Resend (the owner typed its key) and 100 emails an hour. Not done,
 on purpose: no flag flipped, sign-ups still off, no email sent by the thread. The steps left are under Later.
 
+## The class eval is green again and runs in CI (`fix/class-eval-drift`, 2026-11-29)
+
+**Why.** `node evals/run_classes.mjs` failed on `main` with 20 checks and one stale known failure. No workflow ran
+it, so the refreshes of November moved the gaps and the order unseen.
+
+**The rule followed.** The expectation files are the spec. No threshold, score or tag changed.
+- A check on a gap the refreshed postings no longer produce is moot and dropped, with the reason in the file's `note`:
+  financial modeling (Program Manager and General Manager), discovery (Product Owner), pricing (Product Marketing
+  Manager). NBAY 5060 for Program Manager went with its gap, since it stood on that cover alone.
+- Every other failure stays as an expectation and is listed under `known_failures` with its reason: 15 added.
+- One known failure passes now and is dropped: Financial Statement Analysis is second for Strategic Finance Manager.
+
+**What the known failures say.** 31 in all (16 before).
+- The Office suite is a gap for more cases and fifteen classes are tagged as teaching it. It makes strategic
+  sourcing a covered case and puts the PM class fourteenth there.
+- Process design is a covered gap now. AI Law and Policy and Early Adopters rise on it, past Building Agentic
+  Systems and Business Models.
+- The tags name no positioning for the PM class or Don't Sell Sand in the Desert.
+- Three tech cases repeat the tech set's shape: a core course whose tags miss the résumé's gaps.
+- Two read acceptably and are the owner's to relax or keep: Branding for Products fourth behind Customer Analytics
+  and Strategy, and Financial Statement Analysis for General Manager, which stood on the financial modeling gap.
+
+**CI.** `ci.yml` runs the eval on every pull request and on `main` (2.5 seconds). The three refresh workflows run
+it in the job, since a pull request they open gets no CI run. Run on `main` before and after the last seven refresh
+merges, the eval moved by one check on two of them and by none on five; the larger drift came from taxonomy and tag
+changes, which CI now stops at their own pull request.
+
+**The refresh gate is split (owner, 2026-11-29).** Five refreshes since 2026-11-06 opened as drafts (all four MBA
+ones, one tech). The pipeline evals passed in every one. What held them: a web unit test twice (not identified, the
+output was cut), three taxonomy coverage checks once, and one taxonomy grounding check of about 1,390 twice. Two MBA
+carriers sit at 16% against the 15% bar and five at 17 to 19%, so a weekly refresh can cross it again. The MBA
+postings of 2026-11-06 and 2026-11-23 waited 39 and 19 hours for a hand merge.
+- Blocking, as before: the pipeline evals, the unit tests, the matcher eval, and for MBA and product the adaptive,
+  stage and posting evals. They say whether the data is sound and the site reads it.
+- Editorial, reported and never blocking: `evals/run_taxonomy.py` and `evals/run_classes.mjs`. They say whether
+  hand-written content (carriers, field entries, class expectations) still fits the postings. A failure puts
+  "editorial checks to fix" in the pull request's title and the failing lines in its body, and the job merges.
+- The cost, accepted: after such a merge CI on `main` fails on that eval until the content is fixed. No threshold
+  moved; the rule "change the carrier, not the threshold" stands.
+- The taxonomy eval's shape part no longer blocks a refresh in the job; `tests/python/test_taxonomy.py` covers the
+  shape and stays blocking.
+
+**A draft says which check held it.** The refresh jobs kept the last 40 lines of the checks' output, and the pull
+request the last 25 of those, so a draft showed totals and not the failing line. The job now prints the whole output
+to its log and ends `checks.txt` with the first ten failing lines.
+
 ## Later
 
 - **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.

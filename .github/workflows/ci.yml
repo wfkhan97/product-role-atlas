@@ -49,3 +49,5 @@ jobs:
         run: node evals/stage.mjs
       - name: Posting eval
         run: node evals/posting.mjs
+      - name: Class picker eval
+        run: node evals/run_classes.mjs
