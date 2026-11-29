@@ -239,6 +239,16 @@ and evals run the code the site runs.
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
   screen passes the step that follows to `wireResumeForm`). `route()` calls `Guide.after` once a screen draws (the feedback
   prompt waits while a tip is due or open); `topBar` draws "Show me around" beside Feedback.
+- `jobs_worker.js` — Find jobs' Web Worker, a classic script the page starts with `new Worker` (it is not a script of
+  `index.html`): it loads `copy.js` and `jobs.js` and hands every message to `Jobs.host`, so `data/jobs_open.json` is
+  fetched, parsed and searched off the page's thread. The messages and both ends are in `jobs.js`: `openStore` (the
+  file, less the tech set while it is hidden), `tableCtx` (the role and skill names the page sends as tables),
+  `answer` (one question whole: search, filters, dedupe, fit, order, one page, the rail's and the quick filters'
+  counts, the open posting's row), `host` (load, ctx, query; queued queries are answered `stale` but the last) and
+  `client` (`load`, `setCtx`, `query`, each a promise; a later query wins and the earlier one resolves to null). With
+  `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
+  the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
+  `tests/web/jobs_worker.test.mjs` fails if it does.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
   (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by

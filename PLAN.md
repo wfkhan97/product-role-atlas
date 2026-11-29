@@ -4257,6 +4257,51 @@ Three Opus subagents, one per area, each in its own worktree; the main thread re
   screens and the modal panel; `keyboard.spec.mjs` and `guide.spec.mjs` assert the `<dialog>` elements where they
   asserted hand-set roles; `ui.test.mjs` covers `map.js` and every `web/games/*.js` for fixed style attributes.
 
+## Find jobs off the main thread (`feat/jobs-worker`, 2026-11-28)
+
+The audit of 2026-11-27 found Find jobs freezing the page: it fetched and parsed `data/jobs_open.json` (14.4 MB,
+62,256 postings) on the page's thread, and every draw searched, filtered and counted all of them there.
+
+- **One answer per question, worked out away from the screen.** `Jobs.answer(store, query)` is the old draw's
+  pipeline in one function (search with the all-but-one pass, filters, dedupe, fit, order, one page, the rail's and the
+  quick filters' counts, the open posting's row). The screen (`jobsScreen`) keeps one page of rows and calls no search
+  itself. `tests/web/jobs_worker.test.mjs` checks `answer` against the old steps on the real file.
+- **A classic Web Worker, no build step**: `web/jobs_worker.js` is `importScripts("copy.js", "jobs.js")` and
+  `Jobs.host`. Three messages (load, ctx, query). The graph index stays on the page, so the names a search reads (a
+  role's, a skill's, a role's field) cross once as tables (`Jobs.tableCtx`); functions do not cross.
+- **A later question wins.** `Jobs.client().query` resolves to null for a question asked before the newest one, and
+  drops its answer if it comes; the host answers only the last of the queries that queued up. The screen also counts
+  its draws (`asked`) and shows an answer only while the address is still Find jobs: an answer that landed just after
+  the person left wrote `#/jobs` back over the address they went to (found by `classes.spec.mjs`, its own spec now).
+- **The fallback is the same code on the page.** With the flag off, with no `Worker`, or when the worker errors
+  (its script missing or throwing, a message that cannot cross), `client` runs `Jobs.host` on the page, replays what
+  was not answered and warns in the console. A failed fetch is not a fallback: the screen says the postings did not
+  load, as before.
+- **Grey cards while an answer is on its way** (`UI.skel`): at once on the first draw, after 200 ms on a later one so
+  a quick answer does not flash them; the list is `aria-busy` and keeps its height, so the filters under it on a phone
+  stay put. The screen's function returns after its first answer is drawn, so the guide's tips still find the cards.
+- **Behind `JOBS_WORKER_ENABLED`, off.** Nothing a person reads changed and no string was added. The flag flips in a
+  one-line PR after the owner has tried it on a phone, in Safari and in Firefox: the UI suite runs Chromium only.
+
+Measured with Playwright's Chromium on the owner's laptop against `tests/ui/serve.mjs`, medians of three runs, in
+milliseconds: the longest task on the page's thread, and in brackets the time until the list shows. The 4× CPU
+throttle slows the page's thread only, not the worker, so the worker's bracketed times at 4× are better than a slow
+phone would give; the longest task is the number to read.
+
+| | load | search "product manager" | filter (Remote) |
+|---|---|---|---|
+| before, desktop | 807 (1,129) | 439 (462) | 93 (131) |
+| before, desktop, 4× CPU | 3,351 (4,239) | 1,878 (1,987) | 281 (320) |
+| before, phone size, 4× CPU | 3,392 (4,252) | 1,743 (1,844) | 283 (324) |
+| worker, desktop | under 50 (1,531) | under 50 (442) | under 50 (110) |
+| worker, desktop, 4× CPU | 83 (1,878) | under 50 (433) | under 50 (112) |
+| worker, phone size, 4× CPU | 83 (1,863) | under 50 (424) | under 50 (108) |
+| flag off, desktop | 810 (1,126) | 431 (462) | 74 (130) |
+| flag off, desktop, 4× CPU | 3,510 (4,405) | 1,525 (1,628) | 294 (358) |
+
+With the worker the first postings show about 0.4 s later on an unthrottled desktop (the worker starts and loads its
+two scripts, and the answer crosses back), and the page takes input the whole time.
+
 ## Later
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
@@ -4264,9 +4309,8 @@ One line per item; the section that explains it is named where it helps.
 
 - **Components, left on purpose**: most screens write a button's markup by hand and take the shared look from the
   class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
-- **Find jobs still reads and expands 14.5 MB on the main thread** before its first card. A worker for the load and
-  the search means every caller of `Jobs.searchJobs` and `filterJobs` waits for an answer: a change to the whole
-  screen with its own specs, after the 2026-12-02 session.
+- **Flip `JOBS_WORKER_ENABLED`** (a one-line PR) once the owner has tried Find jobs with the worker on a phone, in
+  Safari and in Firefox: the UI suite runs Chromium only. Section "Find jobs off the main thread".
 - **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
   flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
