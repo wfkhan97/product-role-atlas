@@ -4343,7 +4343,7 @@ in `feat/card-asks-on`), neither touching the writer.
 
 The audit's heaviest finding was a check under every step that the person can verify alone. The writer
 (`web/quests.js`, Claude Opus 5.5 behind `/api/open` and `/api/quests`) now writes six more parts per project, and
-the page draws them behind `PROJECT_CHECKS_ENABLED`.
+the page draws them behind `PROJECT_CHECKS_ENABLED` (on since 2026-11-29, owner, in `feat/checks-examples-on`).
 
 - **`done_when`**: two to four lines a stranger could check by opening the finished project.
 - **`checks`**: one line per step, same count and order as `steps`: what the person sees for themselves when the
@@ -4372,7 +4372,7 @@ Decisions:
 ## An example shelf under the first question (`feat/writer-checks`, 2026-11-29)
 
 Handshake shows 61 things to make before it asks anything; the open flow asked six questions first. Behind
-`PROJECT_EXAMPLES_ENABLED`, the first question now has three example projects under it: one each of three fields
+`PROJECT_EXAMPLES_ENABLED` (on since 2026-11-29, owner), the first question now has three example projects under it: one each of three fields
 until a field is picked or browsed, then that field's three. Each opens to its situation and reader, what done
 looks like, and its steps with their checks.
 
