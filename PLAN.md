@@ -4627,6 +4627,18 @@ One line per item; the section that explains it is named where it helps.
 - The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
   reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
   Systems, Privacy in the Digital Age), then `run_classes --baseline`.
+- The class picker's MBA and product cases: the known failures added on 2026-11-29 ("The class eval is green again
+  and runs in CI") are mostly tag problems, for the same reread of `pipeline/catalog_tags.mjs`: the Office suite on
+  fifteen classes (health law and ML hardware among them); process design, the Office suite and hardware on AI Law and
+  Policy; no positioning on the PM class (TECH 5200) or Don't Sell Sand in the Desert (TECH 5111). Then
+  `node pipeline/catalog_tags.mjs`, `run_classes --baseline`, and drop the known failures that pass.
+- Two class expectations for the owner to relax or keep, both known failures that read acceptably: Branding for
+  Products in the top 3 of `grad_student_new+all` (fourth, behind Customer Analytics and Strategy), and Financial
+  Statement Analysis in the top 2 of `staff_pm_terse+general_manager` (it stood on the financial modeling gap, which
+  the postings no longer produce).
+- The split refresh gate has not run on GitHub: read the first refresh pull request after 2026-11-29 for the
+  editorial step's lines. A web unit test failed in the MBA refreshes of 2026-11-06 and 2026-11-23 and was never
+  named (the output was cut); the next blocked refresh names its failing check.
 - The model read (`/api/infer`, set `"all"`, "The model read for the tech set"): `pivot_phd_hci`'s `real_gaps`
   `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats); push
   `data/experiments/infer/` to the caches store so `--reuse` works on another checkout.
