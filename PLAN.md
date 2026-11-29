@@ -4386,6 +4386,23 @@ looks like, and its steps with their checks.
 - **Placement** under the first question was the suggestion the owner did not object to; it was never decided.
 - Eight fields have examples (the ones the eval's cases cover). A field with none shows the mix.
 
+## Two MBA carriers that sat on the grounding bar (`fix/mba-carriers`, 2026-11-29)
+
+The MBA refresh of 2026-11-29 (run 46225481034, PR #248) stayed a draft: its pipeline evals passed and the taxonomy
+eval failed grounding on two carriers, each a fraction under the 15% bar on the new postings.
+
+- `prioritization.risk` named `compliance_monitoring`: 14.98% of the 704 risk postings that ask for prioritization.
+  It now names `risk_mgmt` (82%), which is what the entry's own sentence says: risk-based prioritisation.
+- `exec_communication.analytics` named `analytics_requirements`: 14.57% of 563. It now names `statistics` (74%): the
+  finding of the readout, beside the chart, the recommendation and the metric the entry already names.
+- **The carrier changed, not the threshold.** Both hold on the postings of 2026-11-23 and on those of PR #248
+  (grounding 1,390 of 1,390 on each).
+- **`web/data/graph_mba.json` was edited at the two `shown_by` lists only**, not rebuilt: a local build moves `posted`
+  dates and the next `refresh-mba` rebuilds the file. `evals/taxonomy_baseline.md` also carries the tech shares of
+  2026-11-29, which the tech refresh had not regenerated.
+- PR #248 conflicts with `main` since the product and tech refreshes of the same night: close it and dispatch
+  `refresh-mba` once this is merged.
+
 ## Home no longer waits behind the product graph (`fix/home-wait`, 2026-11-29)
 
 The owner saw a delay after "Skip for now" and on loading the page, and asked whether the Find jobs worker caused it.

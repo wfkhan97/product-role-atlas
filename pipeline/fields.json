@@ -64,7 +64,7 @@
    "reads_as": "Risk-based prioritisation: which risks, controls and findings get attention first.",
    "shown_by": [
     "erm_framework",
-    "compliance_monitoring",
+    "risk_mgmt",
     "issue_remediation",
     "controls_testing"
    ],
@@ -1967,7 +1967,7 @@
     "dashboards_dataviz",
     "synthesis_recommendations",
     "metrics_kpis",
-    "analytics_requirements"
+    "statistics"
    ],
    "line": "Presented monthly to the executive team for a year; 6 recommendations funded, including a $3M pricing change."
   },
