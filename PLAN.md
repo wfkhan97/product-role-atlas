@@ -4510,17 +4510,18 @@ One line per item; the section that explains it is named where it helps.
   `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
   whether either campus limits paid services to its students.
-- The sign-in for everyone (`ACCOUNTS_ENABLED`). The domain exists and is a sender at Resend (2026-11-29: its DKIM,
-  SPF and return-path records and a monitoring-only DMARC record are in Vercel's DNS). Left, in order: in the catalog
-  project's Auth settings, the Site URL `https://gradbuddy.dev`, `https://gradbuddy.dev/**` on the
-  redirect list beside the vercel.app and localhost entries, Resend's SMTP host and a key of the owner's as its
-  password, the sender address, the hourly email limit raised; the Magic Link **and Confirm signup** templates
-  carrying `{{ .Token }}` and no link (Outlook's Safe Links opens a link first and spends the code with it; a new
-  address may get the second template); "Allow new users to sign up" back on (off since 2026-11-06); one real sign-in
-  from a Cornell address; then the flip ("The visitor journey", step 2). Decide before the flip: whether a résumé
-  still reads without an account (today the flip gates every résumé box), what a session keeps of the open flow
-  (carry `open.flow` and `open.tree` into the person's folder at first sign-in, or leave the projects in the browser),
-  and whether the open path stays. The Tally door's duplicate submissions end with the native door form.
+- The sign-in for everyone (`ACCOUNTS_ENABLED`). Done 2026-11-29: the domain is a sender at Resend (its DKIM, SPF and
+  return-path records and a monitoring-only DMARC record in Vercel's DNS); in the catalog project's Auth settings the
+  Site URL is `https://gradbuddy.dev`, `https://gradbuddy.dev/**` is on the redirect list beside the vercel.app and
+  localhost entries, and the Magic Link and Confirm signup templates carry `{{ .Token }}` and no link (Outlook's Safe
+  Links opens a link first and spends the code with it; an invited person types the code too). Left, in order: custom
+  SMTP saved there (`smtp.resend.com`, 465, user `resend`, sender `no-reply@gradbuddy.dev`, a Resend key of the
+  owner's as the password), the hourly email limit raised, one real sign-in from a Cornell address, then in one
+  step "Allow new users to sign up" back on (off since 2026-11-06) and the flip ("The visitor journey", step 2).
+  Decide before the flip: whether a résumé still reads without an account (today the flip gates every résumé box),
+  what a session keeps of the open flow (carry `open.flow` and `open.tree` into the person's folder at first sign-in,
+  or leave the projects in the browser), and whether the open path stays. The Tally door's duplicate submissions end
+  with the native door form.
 - The domain's loose ends: any printed QR code or shared link names the old address (the Tally door forms return a
   visitor to `gradbuddy.dev` since 2026-11-29, both copies); whether
   `gradbuddy-atlas.vercel.app` redirects to the domain one day (it strands what a browser kept there).
