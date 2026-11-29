@@ -131,7 +131,7 @@ window.CONFIG = {
   // freeze while the file loads or a search runs. Off, or where no worker can run or it fails: the same code runs on
   // the page, which freezes as it did before. Needs no migration and no key. Off until the owner has tried the
   // worker on a phone and in Safari and Firefox (the tests run Chromium only); flips in a one-line PR.
-  JOBS_WORKER_ENABLED: false,
+  JOBS_WORKER_ENABLED: true,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,
