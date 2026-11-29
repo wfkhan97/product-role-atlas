@@ -1,6 +1,6 @@
 {
  "generated": "2026-11-29",
- "n_open": 62373,
+ "n_open": 62669,
  "n_companies": 1553,
  "by_set": {
   "product": {
@@ -12,8 +12,8 @@
    "n_companies": 1513
   },
   "tech": {
-   "n_open": 13435,
-   "n_companies": 1120
+   "n_open": 13731,
+   "n_companies": 1124
   }
  },
  "without_tech": {
