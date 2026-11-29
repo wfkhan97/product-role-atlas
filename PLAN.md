@@ -4323,8 +4323,8 @@ already writes as three parts, behind `PROJECT_PARTS_ENABLED` (on since 2026-11-
 
 ## A lighter project card and "Who asks for this" (`feat/project-card-who-asks`, 2026-11-29)
 
-Two more steps of the plan after the Handshake audit, each behind its own flag (both off), neither touching the
-writer.
+Two more steps of the plan after the Handshake audit, each behind its own flag (both on since 2026-11-29, owner,
+in `feat/card-asks-on`), neither touching the writer.
 
 - **The lighter card** (`PROJECT_CARD_LIGHT_ENABLED`): the level in words ("No experience needed", "A step
   further"), the title, what you ship, the tools on one line, "Pick this one". The skills and where it shows are on
@@ -4342,7 +4342,7 @@ writer.
 ## Later
 
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). In order:
-  flip `PROJECT_CARD_LIGHT_ENABLED` and `PROJECT_ASKS_ENABLED` (the owner's word); the writer's schema: `done_when[]`, steps as
+  the writer's schema: `done_when[]`, steps as
   `{ do, why, prompt, check }` with one step written without the tool, a brief `{ scenario, reader }`, a reflection
   question, an artifact `kind` (three different kinds per write, or two alike when the tools allow one: the owner
   decides), each with a validator rule, `node evals/quests.mjs` and a new baseline; the assistant brief asking for
