@@ -4442,7 +4442,13 @@ it, so the refreshes of November moved the gaps and the order unseen.
 
 **CI.** `ci.yml` runs the eval on every pull request and on `main` (2.5 seconds). The three refresh workflows run
 it among the checks in the job, since a pull request they open gets no CI run: a refresh that moves a ranking past a
-check now opens as a draft for the owner, where it used to merge.
+check now opens as a draft for the owner, where it used to merge. Run on `main` before and after the last seven
+refresh merges, the eval moved by one check on two of them and by none on five; the larger drift came from taxonomy and
+tag changes, which CI now stops at their own pull request.
+
+**A draft says which check held it.** The refresh jobs kept the last 40 lines of the checks' output, and the pull
+request the last 25 of those, so a draft showed totals and not the failing line. The job now prints the whole output
+to its log and ends `checks.txt` with the first ten failing lines.
 
 ## Later
 

@@ -306,7 +306,12 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_taxonomy.py && node evals/adaptive.mjs && node evals/stage.mjs && node evals/posting.mjs && node evals/run_classes.mjs; } 2>&1 | tail -40 | tee summary/checks.txt
+          status=0
+          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_taxonomy.py && node evals/adaptive.mjs && node evals/stage.mjs && node evals/posting.mjs && node evals/run_classes.mjs; } > "$RUNNER_TEMP/checks_full.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/checks_full.txt"
+          # the pull request shows the end of checks.txt: it ends with the lines that failed, so a draft says which check held it
+          { tail -12 "$RUNNER_TEMP/checks_full.txt"; [ "$status" = 0 ] || echo "Failing lines (first 10):"; [ "$status" = 0 ] || grep -E '^ *(FAIL|FAILED|not ok|known failures that now pass)' "$RUNNER_TEMP/checks_full.txt" | head -10 | cut -c1-300 || true; } > summary/checks.txt
+          exit $status
       - name: Push the log to the logs store
         if: always()
         run: python -m pipeline.store push logs --only "$PIPELINE_LOG"
