@@ -4510,9 +4510,9 @@ One line per item; the section that explains it is named where it helps.
   `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
   whether either campus limits paid services to its students.
-- The sign-in for everyone (`ACCOUNTS_ENABLED`). The domain exists (2026-11-29). Left, in order: `gradbuddy.dev`
-  verified as a sender at Resend (its DKIM, SPF and return-path records in Vercel's DNS, a DMARC record beside them);
-  in the catalog project's Auth settings, the Site URL `https://gradbuddy.dev`, `https://gradbuddy.dev/**` on the
+- The sign-in for everyone (`ACCOUNTS_ENABLED`). The domain exists and is a sender at Resend (2026-11-29: its DKIM,
+  SPF and return-path records and a monitoring-only DMARC record are in Vercel's DNS). Left, in order: in the catalog
+  project's Auth settings, the Site URL `https://gradbuddy.dev`, `https://gradbuddy.dev/**` on the
   redirect list beside the vercel.app and localhost entries, Resend's SMTP host and a key of the owner's as its
   password, the sender address, the hourly email limit raised; the Magic Link **and Confirm signup** templates
   carrying `{{ .Token }}` and no link (Outlook's Safe Links opens a link first and spends the code with it; a new
@@ -4521,8 +4521,8 @@ One line per item; the section that explains it is named where it helps.
   still reads without an account (today the flip gates every résumé box), what a session keeps of the open flow
   (carry `open.flow` and `open.tree` into the person's folder at first sign-in, or leave the projects in the browser),
   and whether the open path stays. The Tally door's duplicate submissions end with the native door form.
-- The domain's loose ends: the Tally door forms (`1WX741`, `6DLRak`) still return a visitor to the vercel.app address
-  (the redirect is set in Tally, both copies); any printed QR code or shared link names the old address; whether
+- The domain's loose ends: any printed QR code or shared link names the old address (the Tally door forms return a
+  visitor to `gradbuddy.dev` since 2026-11-29, both copies); whether
   `gradbuddy-atlas.vercel.app` redirects to the domain one day (it strands what a browser kept there).
 - Email beyond the sign-in code, each the owner's call against the line the address was given under: a reply-from
   address on the domain for feedback, one "it is ready" note per intake box, "your projects" sent after the open flow
