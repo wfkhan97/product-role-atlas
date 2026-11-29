@@ -527,7 +527,7 @@ The expectation files stay the spec: a loss is fixed in the prompt or the valida
 saved under `data/experiments/infer/` (a pipeline cache, never swept), keyed by model, prompt, skill list, text and
 found ids; `--reuse` reruns from them with no network and no key, `--baseline` writes
 [infer_baseline.md](infer_baseline.md), `--private` adds the private samples (never in the baseline). A live run goes
-through the deployed route, where the key lives: `--url https://gradbuddy-atlas.vercel.app/api/infer` sends the body
+through the deployed route, where the key lives: `--url https://gradbuddy.dev/api/infer` sends the body
 the site sends and saves the answer with the route's host (check the deploy first: `curl <url>` answers
 `{ "ok": true, "key": true }`); without `--url` it calls Anthropic with `ANTHROPIC_API_KEY` from the environment or
 `.env`. The baseline says which path produced its answers. Rerun with `--baseline` after any change to the prompt, the
