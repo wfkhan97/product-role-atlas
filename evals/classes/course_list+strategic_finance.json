@@ -3,7 +3,7 @@
   "roles": [
     "strategic_finance"
   ],
-  "note": "Strategic Finance Manager: a careful reader wants Financial Statement Analysis in the top 3. The study had it first; with the digest the Office suite gap lifts Business Models, Data Science in the Wild and ML Hardware above it. The expectation stays and fails until the score curbs one small gap carrying a list.",
+  "note": "Strategic Finance Manager: a careful reader wants Financial Statement Analysis in the top 3. It sits second behind Business Models since the 2026-11 refreshes, covering metrics, reporting and accounting.",
   "must_top": {
     "n": 3,
     "codes": [
@@ -21,8 +21,5 @@
     "financial_reporting": [
       "BANA 5065"
     ]
-  },
-  "known_failures": {
-    "must_top BANA 5065": "Financial Statement Analysis sits fourth: Business Models, Data Science in the Wild and ML Hardware cover Metrics & KPIs and the Office suite, and all three read as medium band, so the line score keeps them above it. The Office suite as a skill ML Hardware teaches is a tag problem (pipeline/catalog_tags.mjs), not the sort's."
   }
 }

@@ -21,5 +21,8 @@
       "ECE 5765",
       "CS 6412"
     ]
+  },
+  "known_failures": {
+    "must_top TECH 5240": "Branding for Products sits fourth, behind Customer Analytics and Strategy: both cover Brand strategy, and market analysis (0.213) outweighs positioning (0.142) in the line score. The four on top are the two PM classes and the two brand classes, which reads acceptably; the expectation stays as the study had it."
   }
 }

@@ -148,8 +148,10 @@ PLAN.md, "A model read of the backlog").
 Each refresh runs on GitHub-hosted runners, except the families named in the repository variable
 `REFRESH_SELF_HOSTED` (Workday: it answers 429 to GitHub's runners), which run on the self-hosted Mac. It pulls the backlog, scrapes,
 pushes each file back as it is written, re-extracts, rebuilds the graph, runs the checks and opens a `data/` pull
-request, which it merges itself when every check passes (a failing run leaves a draft; the repository variable
-`REFRESH_AUTO_MERGE=off` leaves every pull request open).
+request, which it merges itself when the pipeline evals and the blocking checks pass (a failing run leaves a draft;
+the repository variable `REFRESH_AUTO_MERGE=off` leaves every pull request open). The editorial checks (the taxonomy
+eval and the class picker eval: whether hand-written content still fits the postings) are reported in the pull request
+and never hold it; a failure puts "editorial checks to fix" in the title and fails CI on `main` until it is fixed.
 
 | Workflow | When | Variable |
 |---|---|---|
@@ -174,8 +176,9 @@ issue listing the sources of `pipeline/standards.json` a person must re-read (un
 ## Hosting
 
 The site is the `web/` folder as it is: no build step, relative paths, a hash router. The host is the Vercel project
-`gradbuddy-atlas` (https://gradbuddy-atlas.vercel.app, team `wk332`), root directory `web`, framework "Other", no
-build command. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+`gradbuddy-atlas` (team `wk332`), root directory `web`, framework "Other", no build command. Production is
+https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
+https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.
 
 Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:

@@ -4,7 +4,7 @@
 # pages a query on search boards; pipeline/scrape.py) and pushing to the Supabase backlog as it goes.
 # Then one build job, as refresh-product has: pull the tech backlog, extract, build the graph and the set's baselines,
 # rewrite the Find jobs file (pipeline.jobs_open reads the three sets' committed graphs), run the checks, open a pull
-# request from data/tech-<date> and merge it when every check passes (REFRESH_AUTO_MERGE=off leaves it open). The site
+# request from data/tech-<date> and merge it when the set's evals and the blocking checks pass (REFRESH_AUTO_MERGE=off leaves it open; the editorial checks are reported, never blocking, as in refresh-mba). The site
 # shows the set while CONFIG.TECH_ENABLED is on; switched off, Find jobs and the counts leave its rows out.
 #
 # count_only (dispatch): list the boards with the set's rules and upload the counts per employer and role as an
@@ -239,18 +239,35 @@ jobs:
           python -m pipeline.experiments.role_coverage --roles tech
       - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
-      - name: Pipeline and taxonomy evals of the set
+      - name: Pipeline evals of the set
         id: evals
         continue-on-error: true
         run: |
           set -o pipefail
-          { python evals/run_pipeline.py --roles tech && node evals/run_tech.mjs && python evals/run_taxonomy.py; } 2>&1 | tee summary/evals.txt
-      - name: The checks CI runs
+          { python evals/run_pipeline.py --roles tech && node evals/run_tech.mjs; } 2>&1 | tee summary/evals.txt
+      - name: The blocking checks, from CI's list
         id: checks
         continue-on-error: true
         run: |
           set -o pipefail
-          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_pipeline.py; } 2>&1 | tail -40 | tee summary/checks.txt
+          status=0
+          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_pipeline.py; } > "$RUNNER_TEMP/checks_full.txt" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/checks_full.txt"
+          # the pull request shows the end of checks.txt: it ends with the lines that failed, so a draft says which check held it
+          { tail -12 "$RUNNER_TEMP/checks_full.txt"; [ "$status" = 0 ] || echo "Failing lines (first 10):"; [ "$status" = 0 ] || grep -E '^ *(FAIL|FAILED|not ok|known failures that now pass)' "$RUNNER_TEMP/checks_full.txt" | head -10 | cut -c1-300 || true; } > summary/checks.txt
+          exit $status
+      - name: Editorial checks (reported in the pull request; they never hold the postings)
+        id: editorial
+        continue-on-error: true
+        run: |
+          # whether the hand-written content still fits the refreshed postings: the carriers and field entries of the
+          # taxonomy, the class picker's expectations. A failure is a fix for a person, not a fault in the postings.
+          status=0
+          python evals/run_taxonomy.py > "$RUNNER_TEMP/editorial_full.txt" 2>&1 || status=1
+          node evals/run_classes.mjs >> "$RUNNER_TEMP/editorial_full.txt" 2>&1 || status=1
+          cat "$RUNNER_TEMP/editorial_full.txt"
+          { grep -E '^(- (shape|coverage|grounding|carriers|published): |Checks: )' "$RUNNER_TEMP/editorial_full.txt" || true; [ "$status" = 0 ] || echo "Failing lines (first 15):"; [ "$status" = 0 ] || grep -E '^ *(FAIL|known failures that now pass)' "$RUNNER_TEMP/editorial_full.txt" | head -15 | cut -c1-300 || true; } > summary/editorial.txt
+          exit $status
       - name: Push the log to the logs store
         if: always()
         run: python -m pipeline.store push logs --only "$PIPELINE_LOG"
@@ -259,6 +276,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVALS_OK: ${{ steps.evals.outcome }}
           CHECKS_OK: ${{ steps.checks.outcome }}
+          EDITORIAL_OK: ${{ steps.editorial.outcome }}
           AUTO_MERGE: ${{ vars.REFRESH_AUTO_MERGE }}
         run: |
           git config user.name "refresh-tech (GitHub Actions)"
@@ -270,10 +288,11 @@ jobs:
           branch="data/tech-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
           {
-            echo "Tech role set refresh of $DATE by the refresh-tech workflow: [the run]($RUN_URL). Opened by the job, and merged by it when the set's evals and every CI check pass (REFRESH_AUTO_MERGE=off leaves it open); otherwise a draft for the owner. The set is not shown until CONFIG.TECH_ENABLED."
+            echo "Tech role set refresh of $DATE by the refresh-tech workflow: [the run]($RUN_URL). Opened by the job, and merged by it when the set's evals and the blocking checks pass (REFRESH_AUTO_MERGE=off leaves it open); otherwise a draft for the owner. The editorial checks (taxonomy eval, class picker eval) are reported and never hold the postings. The set is not shown until CONFIG.TECH_ENABLED."
             echo
-            echo "Evals: $EVALS_OK. CI's checks in the job: $CHECKS_OK."
-            for name in evals.txt checks.txt; do
+            echo "Evals: $EVALS_OK. Blocking checks in the job: $CHECKS_OK. Editorial checks: $EDITORIAL_OK."
+            [ "$EDITORIAL_OK" = success ] || { echo; echo "**The editorial checks failed.** The postings are sound and merge; the hand-written content needs a fix (editorial.txt below), and CI on main fails on it until then."; }
+            for name in evals.txt checks.txt editorial.txt; do
               [ -f "summary/$name" ] || continue
               echo; echo "<details><summary>$name</summary>"; echo; echo '```'; tail -25 "summary/$name"; echo '```'; echo; echo "</details>"
             done
@@ -286,7 +305,9 @@ jobs:
             gh pr create --draft --base main --head "$branch" --title "Tech refresh of $DATE (evals failed: do not merge)" --body-file summary/body.md
             exit 0
           fi
-          url=$(gh pr create --base main --head "$branch" --title "Tech refresh of $DATE" --body-file summary/body.md)
+          title="Tech refresh of $DATE"
+          [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
+          url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"
           if [ "$AUTO_MERGE" = off ]; then echo "left open for the owner (REFRESH_AUTO_MERGE=off)"; exit 0; fi
           if ! gh pr merge "$url" --merge --match-head-commit "$(git rev-parse HEAD)"; then

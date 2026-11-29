@@ -16,7 +16,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `python evals/run_standards.py` | The standards index: structure, `shows`, skill ids, freshness | yes, `--skip freshness` | |
 | `node evals/adaptive.mjs`, `stage.mjs`, `posting.mjs` | The sentences and carriers over every role; what each stage leads with; the pasted posting | yes | |
 | `node evals/copy.mjs` | Every string the screens own against the writing rule (gated by `tests/web/copy.test.mjs`) | via the test | |
-| `node evals/run_classes.mjs` | The class picker's matching on the test résumés | | |
+| `node evals/run_classes.mjs` | The class picker's matching on the test résumés | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
 | `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 51 fixed cases: validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
 | `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
@@ -468,8 +468,10 @@ A check named under `known_failures` is a failure the spec keeps on purpose: the
 matching does not meet it yet, and the reason says why. The runner reports it as KNOWN, counts it apart from the
 failures, and stays green on it; a known failure that starts to pass fails the run until its line is dropped. The
 gaps sort orders by one line score per card: the shares of the gaps it covers, halved for a low-band class, plus 0.75
-times its relevance. The known failures left are tag problems: a class whose tags do not name the role's asks or the
-person's gaps. They are fixed in the tags file (`pipeline/catalog_tags.mjs`), not in the sort.
+times its relevance. Most known failures are tag problems: a class whose tags do not name the role's asks or the
+person's gaps, or name a gap the class does not teach. They are fixed in the tags file (`pipeline/catalog_tags.mjs`),
+not in the sort. A data refresh moves the gaps and so the order: run the eval after one, and when a gap a check
+stood on is gone, drop the check with the reason in the `note`.
 
 `must_top`: each code sits in the top n. `must_not_top`: none of the codes does. `must_cover`: each listed code
 covers that gap of the case (optional). `no_cover`: whether the case must be one no class covers (optional). A
@@ -525,7 +527,7 @@ The expectation files stay the spec: a loss is fixed in the prompt or the valida
 saved under `data/experiments/infer/` (a pipeline cache, never swept), keyed by model, prompt, skill list, text and
 found ids; `--reuse` reruns from them with no network and no key, `--baseline` writes
 [infer_baseline.md](infer_baseline.md), `--private` adds the private samples (never in the baseline). A live run goes
-through the deployed route, where the key lives: `--url https://gradbuddy-atlas.vercel.app/api/infer` sends the body
+through the deployed route, where the key lives: `--url https://gradbuddy.dev/api/infer` sends the body
 the site sends and saves the answer with the route's host (check the deploy first: `curl <url>` answers
 `{ "ok": true, "key": true }`); without `--url` it calls Anthropic with `ANTHROPIC_API_KEY` from the environment or
 `.env`. The baseline says which path produced its answers. Rerun with `--baseline` after any change to the prompt, the

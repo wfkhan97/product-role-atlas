@@ -148,6 +148,12 @@ test("the handler: POST only, same origin only, a clean 503 without a key, bad i
     assert.equal((await run({ method: "POST", headers: { "sec-fetch-site": "cross-site" }, body: { text: TEXT } })).statusCode, 403);
     const r503 = await run({ method: "POST", headers: { origin: "https://gradbuddy-atlas.vercel.app", host: "gradbuddy-atlas.vercel.app" }, body: { text: TEXT } });
     assert.equal(r503.statusCode, 503); assert.deepEqual(r503.body, { error: "not_configured" }); assert.equal(r503.headers["cache-control"], "no-store");
+    // the check names no host: production's own domain passes as itself, behind the proxy's forwarded host too, and
+    // a page on one host never calls another's function (www redirects to the apex before a page loads)
+    assert.equal((await run({ method: "POST", headers: { origin: "https://gradbuddy.dev", host: "gradbuddy.dev" }, body: { text: TEXT } })).statusCode, 503);
+    assert.equal((await run({ method: "POST", headers: { origin: "https://gradbuddy.dev", host: "internal", "x-forwarded-host": "gradbuddy.dev" }, body: { text: TEXT } })).statusCode, 503);
+    assert.equal((await run({ method: "POST", headers: { origin: "https://www.gradbuddy.dev", host: "gradbuddy.dev" }, body: { text: TEXT } })).statusCode, 403);
+    assert.equal((await run({ method: "POST", headers: { origin: "https://gradbuddy-atlas.vercel.app", host: "gradbuddy.dev" }, body: { text: TEXT } })).statusCode, 403);
     process.env.ANTHROPIC_API_KEY = "test-key";
     const healthy = await run({ method: "GET" });
     assert.deepEqual(healthy.body, { ok: true, key: true }); assert.ok(!JSON.stringify(healthy.body).includes("test-key"), "the health line never holds the key");
