@@ -273,6 +273,7 @@ test("Back goes to the previous tip and hides on the first", async ({ visitor },
 test("Esc skips: the card goes, guide_skip done with the screen, focus back in the page, and a second visit shows nothing", async ({ visitor }) => {
   const page = await visit(visitor, { hash: "#/jobs" });
   await expect(card(page)).toBeVisible({ timeout: 15_000 });
+  expect(await card(page).evaluate(c => c.tagName + (c.open ? " open" : "") + (c.matches(":modal") ? " modal" : ""))).toBe("DIALOG open");
   await page.keyboard.press("Escape");
   await expect(card(page)).toHaveCount(0);
   await expect.poll(() => ctaRows(page)).toEqual(["cta_shown guide_jobs jobs", "cta_done guide_skip jobs"]);
@@ -319,8 +320,8 @@ test("Tab and Shift+Tab stay among the card's buttons", async ({ visitor }) => {
   expect(seen.every(Boolean), `Tab: ${seen}`).toBe(true);
   expect(new Set(seen)).toEqual(new Set(["close", "skip", "back", "next"]));
   for (let k = 0; k < 5; k++) { await page.keyboard.press("Shift+Tab"); expect(await inCard()).toBeTruthy(); }
-  expect(await page.locator(".guide-card").getAttribute("role")).toBe("dialog");
-  expect(await page.locator(".guide-card").getAttribute("aria-modal")).toBe("false");
+  // a native <dialog> shown non-modal (it carried role="dialog" aria-modal="false" by hand until 2026-11-28)
+  expect(await page.locator(".guide-card").evaluate(c => ({ tag: c.tagName, open: c.open, modal: c.matches(":modal") }))).toEqual({ tag: "DIALOG", open: true, modal: false });
   expect(await page.locator(".guide-card").getAttribute("aria-labelledby")).toBe("guide-t");
   expect(await page.evaluate(() => [...document.querySelectorAll("[inert]")].length), "the page is never inert").toBe(0);
 });

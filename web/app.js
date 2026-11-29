@@ -444,12 +444,23 @@
     else if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
   }
-  // the dialog a posting's panel is (drawPanel sets it); any other use of the aside goes without it
-  const asideDialog = on => { for (const a of ["role", "aria-labelledby", "aria-modal"]) aside.removeAttribute(a); if (on) { aside.setAttribute("role", "dialog"); aside.setAttribute("aria-labelledby", on); aside.setAttribute("aria-modal", String(onPhone())); } };
-  // a window that crosses 640 px while a posting is open: the panel is modal again, or no longer
-  try { if (phoneMq) { const sync = () => { if (aside.getAttribute("role") === "dialog") aside.setAttribute("aria-modal", String(onPhone())); }; if (phoneMq.addEventListener) phoneMq.addEventListener("change", sync); else if (phoneMq.addListener) phoneMq.addListener(sync); } } catch { }
+  // a posting's panel is a native <dialog> inside the aside (drawPanel draws it): shown modal on a phone, where it covers
+  // the screen (the browser makes the page behind inert and draws the backdrop), non-modal beside the list on a desktop.
+  // A non-modal show() moves focus into the dialog; the panel never took focus by being drawn, so focus goes back.
+  const postingDialog = () => aside.querySelector("dialog.jdlg");
+  const isModal = d => { try { return !!d && d.matches(":modal"); } catch { return false; } };
+  function showPanelDialog(d) {
+    const modal = onPhone();
+    if (d.open) { if (isModal(d) === modal) return; d.close(); }
+    if (modal && d.showModal) { d.showModal(); return; }
+    const prev = document.activeElement;
+    if (d.show) d.show(); else d.setAttribute("open", "");
+    if (prev && prev !== document.body && prev.isConnected) prev.focus({ preventScroll: true });
+    else if (d.contains(document.activeElement)) document.activeElement.blur();
+  }
+  // a window that crosses 640 px while a posting is open: the panel opens again, modal or not
+  try { if (phoneMq) { const sync = () => { const d = postingDialog(); if (d && d.open) showPanelDialog(d); }; if (phoneMq.addEventListener) phoneMq.addEventListener("change", sync); else if (phoneMq.addListener) phoneMq.addListener(sync); } } catch { }
   function showAside(html) {
-    asideDialog(null);
     if (html == null) { asideEsc = null; if (railBase) { const y = aside.hidden ? 0 : aside.scrollTop; aside.hidden = false; aside.innerHTML = railBase(); aside.scrollTop = y; wireRail(); return; } aside.hidden = true; shell.classList.remove("with-aside"); aside.innerHTML = ""; return; }
     aside.hidden = false; if (!railBase) shell.classList.add("with-aside"); aside.innerHTML = html; aside.scrollTop = 0;
     // a card drawn into the rail: at 1180px and under the rail is off the canvas until its tab opens it, so it opens here
@@ -484,8 +495,9 @@
   document.addEventListener("mouseout", e => { const m = e.target.closest("[data-measure]"); if (m && tipFor === m && !tipPinned && !m.contains(e.relatedTarget)) hideTip(); });
   window.addEventListener("scroll", () => { if (tipFor && !tipPinned) hideTip(); }, { passive: true });
   document.addEventListener("keydown", e => {
-    // a posting's panel covers a phone's screen: Tab stays in it (the feedback sheet over it keeps its own)
-    if (e.key === "Tab" && asideEsc && !aside.hidden && !fbOpen && onPhone()) { trapTab(aside, e); return; }
+    // a posting's panel is modal on a phone: Tab goes round its own controls, never out to the browser's bar (a modal
+    // dialog alone lets it out); the feedback sheet over it keeps its own
+    if (e.key === "Tab" && !fbOpen) { const pd = postingDialog(); if (isModal(pd)) { trapTab(pd, e); return; } }
     if (e.key !== "Escape") return;
     if (fbOpen) return;   // the feedback dialog is on top and closes itself; what is under it stays
     if (tipFor) { hideTip(); return; }
@@ -3140,7 +3152,7 @@
       const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, r.sponsorship === "yes" ? JB.sponsorsVisa : r.sponsorship === "no" ? JB.noSponsorVisa : null, Jobs.dateLine(r)].filter(Boolean);
       const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
       const kinds = [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
-      return `${UI.close(CM.close)}<div class="card jdetail">
+      return `<dialog class="jdlg" id="jdetail" aria-labelledby="jdetail-h">${UI.close(CM.close)}<div class="card jdetail">
         <p class="eyebrow">${esc(r.company)} · ${esc(groupLabel(r.group))}${r.sector ? " · " + esc(r.sector) : ""}</p><h2 id="jdetail-h" tabindex="-1">${esc(r.title)}</h2>
         <p class="facts">${facts.map(esc).join(" · ")}</p>
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
@@ -3148,13 +3160,15 @@
         <p class="jacts"><a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-posting="${esc(r.role)}">${esc(fill(JB.openAt, { company: r.company }))}</a></p>
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
-      </div>`;
+      </div></dialog>`;
     };
     const mark = () => pageEl.querySelectorAll(".jcard").forEach(c => c.classList.toggle("on", c.dataset.id === s.open));
     let panelFor = null;   // the posting the panel shows, so a filter change does not redraw it under the reader
     // The panel (usability pass 2026-11-06, B-12): opened from a card, it takes focus on its heading; × or Esc closes it
     // and focus goes back to the card's title
     const closePanel = () => {
+      if (panelFor == null) return;   // closed already: × and Esc run this, then the dialog's own close event
+      const d = postingDialog(); if (d && d.open) d.close();
       const id = s.open; s.open = ""; panelFor = null; mark(); showAside(null); writeHash();
       const back = id && pageEl.querySelector(`.jcard [data-open="${CSS.escape(id)}"]`); if (back) back.focus();
     };
@@ -3163,7 +3177,11 @@
       if (!r) { s.open = ""; panelFor = null; showAside(null); return; }
       if (panelFor === r.id && !aside.hidden) return;
       panelFor = r.id; showAside(panel(r)); asideEsc = closePanel;
-      asideDialog("jdetail-h");   // role="dialog", named by its heading; modal on a phone, where it covers the screen
+      // a <dialog> named by its heading: modal on a phone, where it covers the screen; a close the browser makes (Esc on
+      // the modal one) closes the panel too, never one reopened by a window crossing 640 px or already replaced
+      const d = postingDialog();
+      d.addEventListener("close", () => { if (d.isConnected && !d.open && panelFor === r.id) closePanel(); });
+      showPanelDialog(d);
       aside.querySelector(".close").onclick = closePanel;
     };
     const openPosting = id => { s.open = id; mark(); drawPanel(); writeHash(); const h = $("#jdetail-h"); if (h) h.focus(); };
@@ -4003,12 +4021,11 @@
     const placeholder = r.parsed.placeholderDates && r.parsed.roles.some(x => x.placeholder) ? `<div class="notice"><b>${esc(FT.placeholders)}</b> ${esc(FT.placeholdersLine)}</div>` : "";
     // the two slots that stand for a group of skills get plain words: which industry, which kind of AI work
     const slotWhy = x => x.slot === "__domain" ? " " + esc(fill(FT.industry, { names: r.industries.slice(0, 4).map(d => d.name).join(", ") })) : x.slot === "__ai" ? " " + esc(fill(FT.ai, { names: r.ai.map(k => R.skillById[k] ? R.skillById[k].name : k).join(", ") })) : "";
-    const tag = (x, cls) => R.skillById[x.id] ? `<button type="button" class="tag ${cls}" data-skill="${esc(x.id)}">${esc(x.slotName)}${cls === "amber" ? ` <span class="subtle">${esc(FT.otherWords)}</span>` : ""}</button>` : `<span class="tag ${cls}">${esc(x.slotName)}</span>`;
     const yoeAsk = r.creds.filter(c => c.id.startsWith("yoe_")).sort((a, b) => b.w - a.w)[0];
     const creds = r.creds.filter(c => !c.id.startsWith("yoe_"));
     if (yoeAsk) creds.unshift({ name: fill(FT.yearsAsked, { years: yoeAsk.name.replace(" experience", ""), you: fmtYears(p.years) }), w: yoeAsk.w, have: yoeAsk.have });
-    const credLine = creds.length ? `<p class="small">${creds.map(c => `<span class="${c.have ? "" : "muted"}" style="${c.have ? "color:var(--primary)" : ""}">${c.have ? "✓" : "○"} ${esc(c.name)}</span>`).join(" · ")}</p>` : "";
-    const indLine = r.industries.length ? `<p class="small muted">${esc(FT.industriesHiring)} ${r.industries.slice(0, 8).map(d => `<span style="${d.have ? "color:var(--primary)" : ""}">${d.have ? (d.inferred ? "◈ " : "✓ ") : ""}${esc(d.name)} ${pct(d.w)}</span>`).join(" · ")}. ${esc(FT.oneEnough)}</p>` : "";
+    const credLine = creds.length ? `<p class="small">${creds.map(c => `<span class="${c.have ? "fg-primary" : "muted"}">${c.have ? "✓" : "○"} ${esc(c.name)}</span>`).join(" · ")}</p>` : "";
+    const indLine = r.industries.length ? `<p class="small muted">${esc(FT.industriesHiring)} ${r.industries.slice(0, 8).map(d => `<span${d.have ? ' class="fg-primary"' : ""}>${d.have ? (d.inferred ? "◈ " : "✓ ") : ""}${esc(d.name)} ${pct(d.w)}</span>`).join(" · ")}. ${esc(FT.oneEnough)}</p>` : "";
     const sayIt = trans.length ? disc("sayit", esc(fill(FT.sayIt, { field, n: trans.length })), `<ul class="plain">${trans.slice(0, 5).map(x => { const gt = gapText(R, x, f); return `<li><b>${esc(x.slotName)}</b>${x.lines[0] ? `<br>“${esc(x.lines[0].text.slice(0, 160))}”` : ""}${gt && gt.reads ? `<br>${esc(fill(FT.inFieldMeans, { field }))} ${esc(gt.reads)}` : ""}${gt ? `<br>${esc(FT.postingsSayLike)} <b>${esc(gt.line.text)}</b>` : ""}</li>`; }).join("")}</ul>`) : "";
     const thinNamed = evid.filter(x => !x.depth);
     const thinDisc = thinNamed.length ? disc("thin", esc(fill(FT.thin, { n: thinNamed.length })), `<p class="small muted">${esc(FT.thinLead)}</p><ul class="plain">${thinNamed.slice(0, 5).map(x => { const gt = gapText(R, x, f); return `<li>${esc(x.name)}${gt ? ` — ${esc(gt.thin)}` : ""}${(R.subs[x.id] || []).filter(s => !r.subs.has(s.id)).length ? ` ${esc(FT.mention)} ${(R.subs[x.id] || []).filter(s => !r.subs.has(s.id)).slice(0, 3).map(s => esc(s.name)).join(" · ")}` : ""}</li>`; }).join("")}</ul>`) : "";

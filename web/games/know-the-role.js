@@ -286,7 +286,7 @@
         ${hop ? `<p class="lead">${pct(C.skill.share)} of ${esc(S.pool.label)} postings ask for ${esc(C.skill.name)}. Half: 50%.</p>` : `<p class="lead">${esc(anchor.name)}: ${pct(anchor.share)} of ${esc(S.pool.label)} postings ask for it. Half of them: 50%.</p>`}${sayStage(C.stage || 0)}
         <h1>${esc(hop ? c.label : c.name)}</h1>
         <p class="gm-take">${hop ? `Do more or fewer than half of ${esc(c.label)} postings ask for ${esc(C.skill.name)}?` : `Do more or fewer than half of ${esc(S.pool.label)} postings ask for it?`}</p>
-        <div class="ktr-calls"><button type="button" class="btn primary" id="ktr-more">More than half ${GS.kbd("1")}</button><button type="button" class="btn primary" id="ktr-fewer">Fewer than half ${GS.kbd("2")}</button></div>
+        <div class="ktr-calls"><button type="button" class="gopt" id="ktr-more">${GS.kbd("1")}<span class="t">More than half</span></button><button type="button" class="gopt" id="ktr-fewer">${GS.kbd("2")}<span class="t">Fewer than half</span></button></div>
         <p class="gm-key">${sofar ? `So far: ${sofar}` : "Eight calls. A second try is not needed: every call shows its answer at the end."}${S.timed ? ` · <span class="ktr-clock" id="ktr-clock"></span>` : ""}</p>`;
       $("#ktr-more").onclick = () => answerCall(true); $("#ktr-fewer").onclick = () => answerCall(false);
       if (S.round === 1 && i === 0 && !hop) GS.coachOnce(SLUG, $(".ktr-calls"), "Call each skill over or under half of the role's postings. 1 says more than half, 2 says fewer.", "beforebegin");

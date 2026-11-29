@@ -235,7 +235,7 @@
         <p class="facts"><span class="cl-num">${pct(c.share)}</span> of ${where} ask for it · ${src}</p></div>
         <div class="cl-score">Score<b>${total() + (S.round.pts ? S.round.pts.total : 0)}</b>of ${MAX_SCORE}</div></div>`;
     }
-    const lv = (e, k) => { const grade = gradeOf(e, M, KEYS[k]); return `<div class="lv"><kbd aria-hidden="true">${k + 1}</kbd>${LABELS[k]}${grade ? `<span class="grade">${esc(grade)}</span>` : ""}</div>`; };
+    const lv = (e, k) => { const grade = gradeOf(e, M, KEYS[k]); return `<div class="lv">${GS.kbd(String(k + 1), true)}${LABELS[k]}${grade ? `<span class="grade">${esc(grade)}</span>` : ""}</div>`; };
     const rungAria = (e, k, text) => `Rung ${k + 1}, ${LABELS[k]}${gradeOf(e, M, KEYS[k]) ? ", " + gradeOf(e, M, KEYS[k]) : ""}, ${text ? "holds: " + text : "empty"}`;
     const headState = () => ({ round: S.game.i, rounds: S.game.entries.length, marks: marks(), role: roleLabel() });
 
@@ -356,15 +356,15 @@
       const grades = e.ladder ? KEYS.map(k => gradeOf(e, M, k)) : null;
       const more = `${grades ? `<p>This ladder uses ${esc(lower1(ladderLabel(e, M)))} grades: ${grades.map(esc).join(" → ")}.${grades[1].toLowerCase() === "associate" ? " At a bank, Associate is the second rung, not the first: analysts join below it." : ""}</p>` : ""}
         ${e.ladder ? `<p>Every sentence here comes from ${esc((M.meta || {}).country || "US")} postings: each is asked for by at least two employers at that level.</p>` : "<p>This ladder was written by the atlas for a skill every field shares.</p>"}
-        ${e.build.length ? `<p style="margin:8px 0 0">How to build ${esc(lower1(e.name))}, as the atlas writes it:</p><ul class="plain">${e.build.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
-        <p style="margin:8px 0 4px">Roles whose postings ask for it most</p>
+        ${e.build.length ? `<p class="m-0 mt-2">How to build ${esc(lower1(e.name))}, as the atlas writes it:</p><ul class="plain">${e.build.map(b => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}
+        <p class="m-0 mt-2 mb-1">Roles whose postings ask for it most</p>
         <div class="tags">${roles.map(r => `<a class="tag" href="#/role/${esc(r.id)}">${esc(r.label)} <span class="cl-num">${pct(r.share)}</span></a>`).join("") || '<span class="small muted">No role in the atlas asks for it yet.</span>'}</div>`;
       page(`${head()}
         <div class="cl-board">
           <section>
-            <p class="gm-measure" id="cl-verdict" tabindex="-1" aria-live="polite" style="margin-top:0">${right} of 4 on the right rung</p>
-            <p class="facts" style="margin:0 0 6px" aria-live="polite">${pts.map(p => "+" + p).join(" ")} · ${t} of 8 points</p>
-            <h3 style="margin-top:18px">What changes as you move up</h3>
+            <p class="gm-measure" id="cl-verdict" tabindex="-1" aria-live="polite">${right} of 4 on the right rung</p>
+            <p class="facts" aria-live="polite">${pts.map(p => "+" + p).join(" ")} · ${t} of 8 points</p>
+            <h3>What changes as you move up</h3>
             <div class="cl-verbs" aria-label="The first word of each rung, Entry to Lead">${e.verbs.map((v, k) => `${k ? '<i aria-hidden="true">→</i>' : ""}<span>${esc(v)}</span>`).join("")}</div>
             <p class="gm-take">${esc(verbNote(e.verbs, LABELS))} The words in bold are new at that rung.${e.climb ? " " + esc(e.climb) : ""}</p>
             <details class="disc gm-why"><summary>More</summary><div class="disc-body">${more}</div></details>

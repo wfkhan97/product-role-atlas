@@ -55,15 +55,17 @@ test("Find jobs, the launcher and Networking put their content first in the mark
 });
 
 // 2026-11-08: a posting's panel covers a phone's screen, so it is a dialog that keeps Tab inside it, through the same
-// trapTab the feedback sheet uses
-test("the posting panel is a dialog and the keydown keeps Tab in it on a phone; the feedback sheet shares trapTab", () => {
+// trapTab the feedback sheet uses. Since 2026-11-28 the panel is a native <dialog> inside the aside (the aside itself
+// carries no role): showModal() on a phone, show() on a desktop
+test("the posting panel is a native dialog, modal on a phone, and the keydown keeps Tab in it there; the feedback sheet shares trapTab", () => {
   assert.match(app, /const phoneMq = [^\n]*matchMedia\("\(max-width: 640px\)"\)/);
   assert.match(app, /function trapTab\(box, e\)/);
   assert.match(app, /const TAB_STOPS = 'button, textarea, input, select, a\[href\], \[tabindex\]:not\(\[tabindex="-1"\]\)'/);
-  assert.match(app, /aside\.setAttribute\("role", "dialog"\); aside\.setAttribute\("aria-labelledby", on\); aside\.setAttribute\("aria-modal", String\(onPhone\(\)\)\)/);
-  assert.match(app, /asideEsc = closePanel;\n\s*asideDialog\("jdetail-h"\)/, "drawPanel makes the aside a dialog named by the heading");
-  assert.match(app, /function showAside\(html\) \{\n\s*asideDialog\(null\);/, "any other use of the aside drops the dialog");
-  assert.match(app, /if \(e\.key === "Tab" && asideEsc && !aside\.hidden && !fbOpen && onPhone\(\)\) \{ trapTab\(aside, e\); return; \}/);
+  assert.match(app, /<dialog class="jdlg" id="jdetail" aria-labelledby="jdetail-h">/, "the panel is a <dialog> named by its heading");
+  assert.match(app, /if \(modal && d\.showModal\) \{ d\.showModal\(\); return; \}/, "modal on a phone");
+  assert.match(app, /if \(d\.show\) d\.show\(\);/, "non-modal elsewhere");
+  assert.doesNotMatch(app, /aside\.setAttribute\("role", "dialog"\)/, "the aside is never a hand-built dialog");
+  assert.match(app, /if \(e\.key === "Tab" && !fbOpen\) \{ const pd = postingDialog\(\); if \(isModal\(pd\)\) \{ trapTab\(pd, e\); return; \} \}/);
   assert.match(app, /if \(e\.key === "Tab"\) trapTab\(box, e\);/, "the feedback sheet's loop is trapTab");
 });
 

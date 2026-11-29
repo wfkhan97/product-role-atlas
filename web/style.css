@@ -24,7 +24,7 @@ a { text-decoration: none; }
 .facts, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--muted-foreground); }
 .small { font-size: var(--text-sm); } .muted { color: var(--muted-foreground); } .subtle { color: var(--subtle-foreground); }
 /* the small label over a group (UI.eyebrow): one look wherever a screen names a section in small capitals */
-.eyebrow, .aside .rh, #about h3, .sp-besth, .sp-endside h3, .pcard h3, .q-ship b, .q-sect h3, .q-next h3, .sp-recipe dt { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--subtle-foreground); }
+.eyebrow, .aside .rh, .tierlab, #about h3, .sp-besth, .sp-endside h3, .pcard h3, .q-ship b, .q-sect h3, .q-next h3, .sp-recipe dt { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--subtle-foreground); }
 .eyebrow { margin-bottom: 4px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 [hidden] { display: none !important; }
@@ -164,7 +164,7 @@ header.top { height: var(--topbar-height); flex: none; display: flex; align-item
 .btn.quiet:where(:not(:disabled)):hover, .btn.quiet:where(:not(:disabled)):active { background: transparent; border-color: transparent; color: var(--foreground); }
 .btn.sm { min-height: var(--control-sm); padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
 .btn.lg { min-height: var(--control-lg); padding: var(--space-2-5) var(--space-6); }
-.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.gopt:disabled, .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }   /* a game's answer button fades as a button does */
 /* the close mark of a panel, a drawer, a dialog: one size, a square a finger finds */
 button.close { display: inline-grid; place-items: center; width: var(--control-sm); height: var(--control-sm); padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); font-size: var(--text-lg); line-height: 1; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 button.close:hover { background: var(--muted); color: var(--foreground); }
@@ -229,9 +229,10 @@ button.close.back:hover { background: transparent; }
 .acts { margin: 14px 0 4px; }
 
 /* ---------- tooltips: an ⓘ opens on click, a bar or a mark explains itself on hover (owner's choices X1, X2) ---------- */
-.tip { display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--subtle-foreground); background: transparent; color: var(--subtle-foreground); font-family: var(--font-mono); font-size: 10px; line-height: 1; vertical-align: 2px; }
+.tip { display: inline-grid; place-items: center; width: 18px; height: 18px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1px solid var(--subtle-foreground); background: transparent; color: var(--subtle-foreground); font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1; vertical-align: 2px; }
 .tip:hover, .tip[aria-expanded="true"] { color: var(--foreground); border-color: var(--foreground); }
-.tipbox { position: fixed; z-index: 20; max-width: 320px; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--popover); color: var(--popover-foreground); font-size: var(--text-sm); line-height: 1.45; box-shadow: var(--shadow-pop); }
+/* the one tooltip look: the ⓘ's and a mark's box (app.js showTip), and a dot's name on the skill map (.sm-tip) */
+.tipbox, .sm-tip { position: fixed; z-index: 20; max-width: 320px; padding: var(--space-2) var(--space-2-5); border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--popover); color: var(--popover-foreground); font-size: var(--text-sm); line-height: 1.45; box-shadow: var(--shadow-pop); }
 .mark { color: var(--heading-foreground); margin-left: 5px; cursor: help; }
 
 /* ---------- the role's filters: the level as a segmented control, everything else in a drawer (owner's choice R2) ---------- */
@@ -243,6 +244,10 @@ button.close.back:hover { background: transparent; }
 .seg button:where(:not(.on)):hover { color: var(--foreground); background: var(--muted); }
 .seg button.on, .seg button[aria-pressed="true"] { background: var(--primary-tint); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); font-weight: var(--weight-medium); }
 .seg.lg button, .sp-seg button { min-height: var(--control-md); padding: var(--space-1-5) var(--space-3-5); font-size: var(--text-base); }
+/* one height in a row of controls (the role's level, the sponsor chip, Filters; Explore's view toggle beside the find
+   box): the small control height, the segmented control's tray and edge included */
+.filters .seg button { min-height: calc(var(--control-sm) - 6px); padding-block: 0; }
+.filters > .chip { min-height: var(--control-sm); }
 .filters-btn.on { border-color: var(--primary); color: var(--primary); }
 .filters-btn .n { font-family: var(--font-mono); margin-left: 6px; }
 .drawer-back { position: fixed; inset: 0; z-index: 9; background: var(--scrim); }
@@ -296,7 +301,7 @@ button.close.back:hover { background: transparent; }
 h1.eyebrow { font-weight: var(--weight-regular); line-height: inherit; }
 
 .lead .tip { vertical-align: 1px; }
-.tierlab { font-size: var(--text-sm); color: var(--subtle-foreground); margin: 12px 0 2px; }
+.tierlab { display: block; margin: var(--space-3) 0 2px; }
 .more { margin: 10px 0 2px; font-size: var(--text-sm); color: var(--muted-foreground); align-self: flex-start; }
 
 /* ---------- Explore: fields as circles sized by open postings ---------- */
@@ -309,7 +314,9 @@ h1.eyebrow { font-weight: var(--weight-regular); line-height: inherit; }
 
 /* the fields as cards (owner's choice E2): one size, sorted by open postings, example roles, one number, a bar */
 .fcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-.fcard { display: grid; gap: 4px; align-content: start; padding: 14px 16px 12px; color: inherit; }
+.fcard { display: grid; gap: var(--space-1); align-content: start; padding: var(--space-3-5) var(--space-4) var(--space-3); color: inherit; }
+button.fcard { font: inherit; text-align: left; cursor: pointer; }
+.fcard .t { transition: color var(--duration-fast) var(--ease-standard); } a.fcard:hover .t, .lf .fcard:hover .t { color: var(--primary); }
 .fcard.you { border-color: var(--primary); }
 .fcard .t { font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--heading-foreground); }
 .fcard .m { font-size: var(--text-sm); color: var(--muted-foreground); min-height: 2.6em; }
@@ -422,7 +429,6 @@ button.tag:hover { border-color: var(--input); }
 .strip a { margin-left: auto; color: var(--primary); }
 .explore-row { margin: 10px 0 0; }
 .explore-row .views { margin-left: auto; }
-.explore-row .sm-find { margin-left: 6px; }
 .opts { display: grid; gap: 8px; margin: 16px 0; }
 .opts.two { grid-template-columns: 1fr 1fr; }
 .opts.two { gap: 6px; } .opts.two .opt { padding: 8px 12px; font-size: var(--text-base); }
@@ -482,12 +488,12 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sm-n.near { fill: var(--foreground); opacity: 0.9; }
 .sm-n.sel { fill: var(--heading-foreground); opacity: 1; stroke: var(--background); stroke-width: 2px; }
 .sm-n.dim { opacity: 0.12; } .sm-n.lit { fill: var(--secondary); opacity: 1; }
-.sm-name { font-size: 11px; fill: var(--foreground); paint-order: stroke; stroke: var(--background); stroke-width: 3px; pointer-events: none; }
+.sm-name { font-size: var(--text-sm); fill: var(--foreground); paint-order: stroke; stroke: var(--background); stroke-width: 3px; pointer-events: none; }
 .sm-name.sel { fill: var(--heading-foreground); font-weight: var(--weight-medium); }
 .sm-name.quiet { fill: var(--muted-foreground); opacity: 0.7; }
 .sm-name.have { fill: var(--primary); } .sm-name.todo { fill: var(--secondary); }
 .sm-name.dim { opacity: 0.2; } .sm-name.lens { fill: var(--heading-foreground); }
-.sm-area { font-size: 10px; fill: var(--subtle-foreground); letter-spacing: 0.08em; opacity: 0.55; pointer-events: none; }
+.sm-area { font-size: var(--text-sm); fill: var(--subtle-foreground); letter-spacing: 0.08em; opacity: 0.55; pointer-events: none; }
 .swkey { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
 .swkey span, .chart-x { display: inline-flex; align-items: center; gap: 6px; }
 .sw { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; background: var(--subtle-foreground); }
@@ -498,16 +504,17 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .chart-stage .sm-n { opacity: 0.75; fill: var(--muted-foreground); } .chart-stage .sm-n.have { fill: var(--primary); opacity: 1; } .chart-stage .sm-n.todo { fill: var(--secondary); opacity: 1; } .chart-stage .sm-n.dim { opacity: 0.12; } .chart-stage .sm-n.lit { fill: var(--secondary); opacity: 1; } .chart-stage .sm-n.sel { fill: var(--heading-foreground); }
 .ch-lane { fill: none; } .ch-lane.alt { fill: var(--card); }
 .ch-grid { stroke: var(--border); stroke-dasharray: 3 3; }
-.ch-tick { font-family: var(--font-mono); font-size: 11px; fill: var(--subtle-foreground); }
+.ch-tick { font-family: var(--font-mono); font-size: var(--text-sm); fill: var(--subtle-foreground); }
+.chart-stage .ch-narrow .sm-name { font-size: 11px; }   /* a phone's field chart: twenty names do not fit at 13 px (web/skillmap.js drawChart, NARROW) */
 .chart-x { margin-top: 8px; flex-wrap: wrap; } .chart-x .mark { cursor: help; }
 @media (max-width: 1180px) { .field-split { grid-template-columns: 1fr; } .chart-stage { height: 520px; } }
 .sm-field { position: absolute; z-index: 1; padding: 8px; }
-.sm-stage .sm-field.unnamed { font-size: 0; }   /* a name that would cross another (thinNames, web/skillmap.js): the circle stays, its aria-label keeps the name */
+.sm-stage .sm-field.unnamed { font-size: 0; } .sm-stage .sm-field.unnamed .n { display: none; }   /* a name that would cross another (thinNames, web/skillmap.js): the circle stays, its aria-label keeps the name */
 .sm-field.lit { border-color: var(--secondary); }
 .sm-field.you.lit { border-color: var(--primary); }
 .sm-field.dim { opacity: 0.45; }
-.sm-find { width: 240px; }
-.sm-tip { position: fixed; z-index: 4; pointer-events: none; padding: 3px 8px; border-radius: var(--radius-sm); background: var(--card); border: 1px solid var(--border); color: var(--heading-foreground); font-size: var(--text-sm); white-space: nowrap; }
+.explore-row .sm-find { width: 240px; max-width: 100%; margin: 0; }
+.sm-tip { pointer-events: none; white-space: nowrap; max-width: none; }
 /* the route planner (PLAN.md v12, SP2-C): from a field to a role, the shortest route drawn on the map, your skills ticked */
 .sm-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; font-size: var(--text-sm); color: var(--muted-foreground); }
 .sm-plan label { display: inline-flex; align-items: center; gap: 6px; }
@@ -523,8 +530,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sm-name.route { fill: var(--primary); font-weight: var(--weight-medium); }
 .sm-name.arrive { fill: var(--secondary); }
 .sm-card { margin-top: 2px; }
-.sm-title { margin: 0 0 4px; font-size: var(--text-lg); color: var(--heading-foreground); }
-.sm-h { font-size: var(--text-sm); color: var(--subtle-foreground); margin: 14px 0 4px; }
+.sm-card .sm-h { margin: var(--space-3-5) 0 var(--space-1); }
 
 /* ---------- first visit: the games on top as one carousel row, what jobs ask for below ---------- */
 .page.start { display: grid; gap: 28px; }
@@ -561,7 +567,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .gm-best { font-size: var(--text-sm); color: var(--muted-foreground); margin: 10px 0 0; }
 .gm-best b { color: var(--primary); font-weight: var(--weight-medium); font-family: var(--font-mono); }
 /* the results template */
-.gm-result .gm-measure { font-size: var(--text-3xl); letter-spacing: var(--tracking-tighter); line-height: 1.15; color: var(--primary); font-weight: var(--weight-medium); margin: 2px 0 4px; }
+.gm .gm-measure { font-size: var(--text-3xl); letter-spacing: var(--tracking-tighter); line-height: 1.15; color: var(--primary); font-weight: var(--weight-medium); margin: 2px 0 4px; }
 .gm-measure:focus { outline: none; }
 .gm-record { font-size: var(--text-md); color: var(--muted-foreground); margin: 0 0 12px; }
 .gm-record b { color: var(--foreground); font-weight: var(--weight-medium); }
@@ -570,6 +576,22 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .gm-visual { margin: 14px 0 0; }
 .gm-link { margin: 12px 0 0; } .gm-link a { color: var(--primary); }
 .gm-why { margin-top: 12px; } .gm-why .disc-body { color: var(--muted-foreground); max-width: 680px; }
+/* the answer button (.gopt, drawn as a tile): its key, its name, one line under it. Guess the role, Spot the real ask
+   and Know the role's calls answer with it. Other controls keep their own build: a pick-many tile (.ktr-tile), a chip
+   to place or drag (.wd-chip), a card with its share and bar (.sp-card), a sentence to drag onto a rung (.cl-line). */
+.gopt { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; align-items: center; text-align: left; padding: 12px 16px; color: var(--foreground); }
+.gopt kbd { grid-row: 1 / span 2; }
+.gopt .t { font-size: var(--text-md); color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.gopt .m { font-size: var(--text-sm); color: var(--muted-foreground); }
+.gopt.on { opacity: 1; border-color: var(--heading-foreground); }
+/* the verdict: right or not, once, under the answers (Spot the real ask's line, Guess the role's round). A checked
+   sentence in Climb the ladder is the answer itself marked, in the same two looks. */
+.gm .verdict { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: baseline; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-md); font-size: var(--text-base); line-height: 1.45; }
+.gm .verdict .mk { font-family: var(--font-mono); font-size: var(--text-lg); line-height: 1; }
+.gm .verdict.ok, .cl-line.right { border: 1px solid var(--primary); background: var(--primary-tint); }
+.gm .verdict.miss, .cl-line.wrong { border: 1px dashed var(--warning); background: var(--warning-tint); }
+.gm .verdict.ok .mk { color: var(--primary); } .gm .verdict.miss .mk { color: var(--warning); }
+.gm .verdict b { color: var(--heading-foreground); font-weight: var(--weight-medium); }
 /* a ranked list with the player's calls on it: the bar is the postings' share, the name says whose call it was */
 .gm-ranked { border-top: 1px solid var(--border); }
 .gm-rr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 7px 0 8px; border-bottom: 1px solid var(--border); font-size: var(--text-base); }
@@ -606,14 +628,13 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .you-know .list .r .m { color: var(--muted-foreground); }
 
 /* ---------- game: Know the role (web/games/know-the-role.js) ----------
-   Tokens only. Green = the player's right picks and calls, blue = the postings' shares, amber = a miss. Desktop only. */
+   Tokens only. Green = the player's right picks and calls, blue = the postings' shares, amber = a miss. */
 .ktr-board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0; }
 .ktr-tile { position: relative; min-height: 78px; padding: 10px 30px 10px 12px; color: var(--heading-foreground); text-align: left; font-size: var(--text-base); font-weight: var(--weight-medium); line-height: var(--leading-snug); }
 .ktr-tile.on { border-color: var(--primary); background: var(--primary-tint); color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
 .ktr-check { position: absolute; top: 9px; right: 9px; width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--input); }
 .ktr-tile.on .ktr-check { background: var(--primary); border-color: var(--primary); }
-.ktr-calls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 560px; margin: 18px 0 14px; }
-.ktr-calls .btn { justify-content: space-between; padding: 14px 16px; font-size: var(--text-md); }
+.ktr-calls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 560px; margin: 18px 0 14px; }
 .ktr-clock { font-family: var(--font-mono); color: var(--warning); }
 .ktr .gm-result .gm-ranked { max-width: 680px; }
 .gm-rr.wrong .nm { color: var(--warning); text-decoration: line-through; }
@@ -621,7 +642,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 
 /* ---------- game: where's the demand (web/games/wheres-the-demand.js): rank the fields ---------- */
 /* Green: the player's picks. Blue: the postings' counts. Amber: a card out of place. */
-.page.wd-page { max-width: 1040px; margin: 0 auto; }
 .wd-stale { color: var(--warning); }
 .wd-prompt { text-align: center; margin: 22px 0 4px; font-size: var(--text-3xl); }
 .wd-sub { text-align: center; color: var(--muted-foreground); font-size: var(--text-base); margin-bottom: 22px; }
@@ -653,11 +673,12 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .wd-page .gm-take .num { font-family: var(--font-mono); color: var(--secondary); }
 
 /* ---------- game: climb the ladder (web/games/climb-the-ladder.js) ---------- */
-/* Tokens only. Green = the player's right rung, blue = the postings' numbers, amber = a wrong rung. Skill areas are text. Desktop only. */
-.main > .page.cl { max-width: 1160px; }
+/* Tokens only. Green = the player's right rung, blue = the postings' numbers, amber = a wrong rung. Skill areas are text. */
 .cl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .cl-head .facts b { color: var(--secondary); font-weight: var(--weight-medium); }
-.cl-board .gm-measure { font-size: var(--text-2xl); }
+.cl-board .gm-measure { font-size: var(--text-2xl); margin-top: 0; }   /* the checked screen's measure: the results' look, a step smaller beside the ladder */
+.cl-board .facts { margin: 0 0 6px; }
+.cl-board h3 { margin-top: 18px; }
 .cl-board .gm-take { font-size: var(--text-base); }
 .cl-num { color: var(--secondary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .cl-score { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--muted-foreground); text-align: right; }
@@ -669,7 +690,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .cl-pile { display: grid; gap: 10px; align-content: start; border-radius: var(--radius-md); }
 .cl-pile.over { outline: 1px dashed var(--primary); outline-offset: 6px; }
 .cl-line { display: grid; grid-template-columns: 22px 1fr; gap: 10px; align-items: start; text-align: left; width: 100%; padding: 12px 14px; color: var(--foreground); font-size: var(--text-md); line-height: 1.45; cursor: grab; touch-action: none; user-select: none; }
-.cl-line:hover { border-color: var(--input); }
+button.cl-line:hover { border-color: var(--input); }   /* a sentence to move; a checked one (a div) keeps its verdict's edge */
 .cl-line .grip { color: var(--subtle-foreground); font-family: var(--font-mono); font-size: var(--text-sm); padding-top: 2px; }
 .cl-line.sel { border-color: var(--heading-foreground); box-shadow: 0 0 0 1px var(--heading-foreground); }
 .cl-line.ghost { border-style: dashed; background: transparent; color: var(--subtle-foreground); cursor: default; }
@@ -684,15 +705,14 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .cl-rung .lv .grade { display: block; text-transform: none; letter-spacing: 0; font-family: var(--font-sans); color: var(--muted-foreground); margin-top: 2px; }
 .cl-slot { min-height: 64px; border-radius: var(--radius-md); border: 1px dashed var(--input); display: flex; align-items: center; padding: 0 14px; color: var(--subtle-foreground); font-size: var(--text-sm); }
 .cl-slot.over { border-color: var(--primary); background: var(--primary-tint); color: var(--primary); }
-.cl-slot .cl-line { border-style: solid; margin: -1px -15px; width: calc(100% + 30px); min-height: 64px; }
+.cl-slot .cl-line { margin: -1px -15px; width: calc(100% + 30px); min-height: 64px; }
 .cl-slot.filled { border: 0; padding: 0; }
 .cl-slot.filled .cl-line { margin: 0; width: 100%; }
 .cl-slot.filled.over { outline: 1px dashed var(--primary); outline-offset: 2px; }
 
 /* checked */
-.cl-line.right { border-color: var(--primary); background: var(--primary-tint); cursor: default; }
+.cl-line.right, .cl-line.wrong { cursor: default; }   /* the edge and fill: the verdict's two looks (the shell's rules) */
 .cl-line.right .grip { color: var(--primary); }
-.cl-line.wrong { border-color: var(--warning); background: var(--warning-tint); cursor: default; }
 .cl-line.wrong .grip { color: var(--warning); }
 .cl-line .verdict-l { grid-column: 2; font-size: var(--text-sm); margin-top: 2px; }
 .cl-line.right .verdict-l { color: var(--primary); }
@@ -721,7 +741,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 
 /* ---------- Skill path (web/games/skill-path.js): a row of four cards, a strip of hops, the map once at the end ---------- */
 /* Green: the route, a ticked hop, a good hop. Blue: the target's shares and the arrival skills. Amber: not yet. */
-.main > .page.sp { max-width: 1040px; }
 .sp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin: 14px 0 10px; }
 .sp-head h1 { margin: 0; }
 .sp-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -762,7 +781,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sp-svg { display: block; }
 .sp-field { fill: var(--card); stroke: var(--border); stroke-width: 1; }
 .sp-field.on { stroke: var(--input); }
-.sp-flabel { font-size: 13px; fill: var(--subtle-foreground); font-weight: var(--weight-medium); }
+.sp-flabel { font-size: var(--text-sm); fill: var(--subtle-foreground); font-weight: var(--weight-medium); }
 .sp-flabel.on { fill: var(--heading-foreground); }
 .sp-e { fill: none; stroke: var(--foreground); stroke-opacity: 0.06; stroke-width: 0.7; }
 .sp-n { fill: var(--subtle-foreground); opacity: 0.5; }
@@ -774,7 +793,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sp-you.gap { fill: var(--background); stroke: var(--warning); stroke-width: 2.5; }
 .sp-zone { fill: var(--secondary-tint); stroke: var(--secondary); stroke-width: 1.5; }
 .sp-zone-dot { fill: var(--secondary); }
-.sp-name { font-size: 13px; fill: var(--foreground); paint-order: stroke; stroke: var(--background); stroke-width: 4px; stroke-linejoin: round; }
+.sp-name { font-size: var(--text-sm); fill: var(--foreground); paint-order: stroke; stroke: var(--background); stroke-width: 4px; stroke-linejoin: round; }
 .sp-name.you { fill: var(--primary); font-weight: var(--weight-medium); }
 .sp-name.zone { fill: var(--secondary); }
 .sp-name.short { fill: var(--heading-foreground); }
@@ -801,8 +820,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .gtr .num { color: var(--secondary); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .gtr .you { color: var(--primary); }
 
-.gtr .gtr-play { max-width: 960px; margin: 0 auto; }
-
 .gtr .gtr-board { display: grid; grid-template-columns: 1fr 200px; gap: 12px; }
 .gtr .clues, .gtr .pts { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); padding: 16px 20px; }
 .gtr .clues:focus { outline: none; }   /* focus targets for assistive tech, not controls */
@@ -822,16 +839,13 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .gtr .ladder-pts li { display: grid; grid-template-columns: 40px 1fr; padding: 4px 8px; border-radius: var(--radius-sm); color: var(--muted-foreground); }
 .gtr .ladder-pts li.gone { color: var(--subtle-foreground); text-decoration: line-through; opacity: 0.6; }
 .gtr .ladder-pts li.now { background: var(--primary-tint); color: var(--primary); }
+.gtr .ladder-pts .mono { color: inherit; }   /* the points take the row's colour, not .mono's grey */
 .gtr .gtr-timer { margin: 12px 0 0; }
 .gtr .q { font-size: var(--text-lg); color: var(--heading-foreground); margin: 20px 0 10px; }
 .gtr .gtr-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gtr .gtr-choices.small4 { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
-.gtr .gopt { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; text-align: left; padding: 12px 16px; color: var(--foreground); }
 .gtr .gtr-choices:not(.small4) .gopt.wrong { opacity: 0.5; border-style: dashed; border-color: var(--warning); }
 .gtr .gtr-choices:not(.small4) .gopt.wrong .m { color: var(--warning); }
-.gtr .gopt kbd { grid-row: 1 / span 2; }
-.gtr .gopt .t { font-size: var(--text-md); color: var(--heading-foreground); font-weight: var(--weight-medium); }
-.gtr .gopt .m { font-size: var(--text-sm); color: var(--muted-foreground); }
 .gtr .small4 .gopt { padding: 9px 12px; opacity: 0.55; grid-template-columns: auto minmax(0, 1fr); }
 .gtr .small4 .gopt .t { font-size: var(--text-base); }
 .gtr .small4 .gopt .t, .gtr .small4 .gopt .m { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -847,7 +861,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .gtr .gtr-give .bar { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--muted); max-width: 480px; }
 .gtr .gtr-give .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--secondary); }
 .gtr .gtr-give .bar u { position: absolute; top: -4px; width: 2px; height: 18px; background: var(--heading-foreground); }
-.gtr .verdict-box { margin-top: 14px; max-width: 360px; }
+.gtr .fact-head > :last-child { text-align: right; }
 .gtr .fact-head { display: grid; grid-template-columns: 1fr minmax(172px, max-content) 52px; white-space: nowrap; gap: 10px; padding: 0 0 6px; border-bottom: 1px solid var(--border); }   /* the middle column grows for a long role name */
 .gtr .factlist { list-style: none; margin: 0; padding: 0; }
 .gtr .factlist li { display: grid; grid-template-columns: 22px 1fr 120px 42px 52px; gap: 10px; align-items: center; padding: 5px 0; line-height: 1.3; border-bottom: 1px solid var(--border); font-size: var(--text-base); }
@@ -860,11 +874,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .gtr .factlist .bar u { position: absolute; top: -4px; width: 2px; height: 14px; background: var(--muted-foreground); }
 .gtr .factlist .v { color: var(--secondary); text-align: right; }
 .gtr .factlist .avg { color: var(--subtle-foreground); text-align: right; }
-.gtr .verdict-box { border-radius: var(--radius-md); padding: 12px 14px; display: flex; align-items: baseline; gap: 12px; font-size: var(--text-base); }
-.gtr .verdict-box .big { font-size: var(--text-3xl); line-height: 1; }
-.gtr .verdict-box .mono { color: inherit; }
-.gtr .verdict-box.ok { border: 1px solid var(--primary); background: var(--primary-tint); color: var(--primary); }
-.gtr .verdict-box.miss { border: 1px dashed var(--warning); background: var(--warning-tint); color: var(--warning); }
 .gtr .close { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .gtr .close li { padding: 7px 0; line-height: 1.4; border-bottom: 1px solid var(--border); display: grid; gap: 1px; }
 .gtr .close .t { color: var(--heading-foreground); font-weight: var(--weight-medium); }
@@ -886,7 +895,7 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 
 /* ---------- games: spot the real ask (web/games/spot-the-real-ask.js): one line at a time ---------- */
 /* Green: the player's own calls that were right. Blue: the postings' numbers. Amber: a call that went wrong. */
-.main > .page.sra { max-width: 900px; }
+.sra .gm-body { max-width: 900px; }   /* a reading measure for the posting; the frame is every game's width */
 .sra .count, .sra .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .sra .count { color: var(--primary); }
 .sra .num { color: var(--secondary); }
@@ -895,19 +904,6 @@ ol.next .why { color: var(--muted-foreground); font-size: var(--text-sm); displa
 .sra .sra-line p { margin: 0; }
 .sra .sra-line mark.now { background: var(--card); color: var(--heading-foreground); font-weight: var(--weight-medium); border-bottom: 2px solid var(--heading-foreground); padding: 2px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .sra .sra-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.sra .gopt { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: center; text-align: left; padding: 12px 16px; color: var(--foreground); }
-.sra .gopt:disabled { opacity: 0.55; }
-.sra .gopt.on { opacity: 1; border-color: var(--heading-foreground); }
-.sra .gopt kbd { grid-row: 1 / span 2; }
-.sra .gopt .t { font-size: var(--text-md); color: var(--heading-foreground); font-weight: var(--weight-medium); }
-.sra .gopt .m { font-size: var(--text-sm); color: var(--muted-foreground); }
-.sra .verdict { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: baseline; margin-top: 14px; padding: 12px 14px; border-radius: var(--radius-md); font-size: var(--text-base); line-height: 1.45; }
-.sra .verdict .mk { font-family: var(--font-mono); font-size: var(--text-lg); line-height: 1; }
-.sra .verdict.ok { border: 1px solid var(--primary); background: var(--primary-tint); }
-.sra .verdict.ok .mk { color: var(--primary); }
-.sra .verdict.miss { border: 1px dashed var(--warning); background: var(--warning-tint); }
-.sra .verdict.miss .mk { color: var(--warning); }
-.sra .verdict b { color: var(--heading-foreground); font-weight: var(--weight-medium); }
 .sra .sra-foot { margin-top: 4px; }
 .sra .ch { border-radius: 4px; padding: 2px 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .sra .ch.found { background: var(--primary-tint); color: var(--primary); border-bottom: 2px solid var(--primary); }
@@ -1053,6 +1049,11 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .jempty p { margin: 0 0 4px; }
 .jdetail .kind { margin: 12px 0 2px; }
 .jdetail .jacts { margin: 12px 0 0; }
+/* a posting's panel is a native <dialog> inside the aside: non-modal on a desktop, where it is the aside's content as
+   before (none of the browser's own box); modal on a phone, in the top layer over the whole screen, where the aside is */
+.jdlg { position: static; inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }
+.jdlg:modal { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: inherit; background: inherit; box-shadow: inherit; }
+.jdlg::backdrop { background: var(--scrim); }
 @media (max-width: 900px) {
   .jobs-grid { grid-template-columns: 1fr; gap: 16px; }
   .jrail { position: static; }
@@ -1076,8 +1077,7 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .lf input[type="search"].lf-q { width: 100%; max-width: none; margin: 0; }
 .lf-lab { margin: 16px 0 4px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .lf .fcards.lf-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
-.lf .fcard { font: inherit; text-align: left; cursor: pointer; padding: 18px 18px 16px; gap: 6px; }
-.lf .fcard .t { line-height: 1.3; } .lf .fcard:hover .t { color: var(--primary); }
+.lf .fcard .t { line-height: 1.3; }
 .lf .fcard.on { border-color: var(--primary); background: var(--primary-tint); } .lf .fcard.on .t { color: var(--primary); }
 .lf-field { margin-top: 10px; } .lf-field h2 { margin: 0 0 2px; }   /* under "← Back to fields", where the tiles were */
 .lf .list { margin-top: 6px; }
@@ -1174,7 +1174,8 @@ a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest
    at 62%, so it darkens in dark mode and fades in light mode. Over the pick lists (30) and the tooltip (20). */
 .foot #foot-guide { margin-left: 14px; }
 .guide-hole { position: fixed; z-index: 40; pointer-events: none; border-radius: var(--radius-md); box-shadow: 0 0 0 9999px var(--scrim); outline: 2px solid var(--ring); outline-offset: 2px; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
-.guide-card { position: fixed; z-index: 41; width: min(340px, calc(100vw - 32px)); display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-4); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); }
+/* the card is a native <dialog> shown non-modal: the browser's own inset and margin go, so it opens inside the window */
+.guide-card { position: fixed; inset: var(--space-4) auto auto var(--space-4); margin: 0; z-index: 41; width: min(340px, calc(100vw - 32px)); display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-4); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); }
 .guide-card:focus { outline: none; } .guide-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .guide-card .guide-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .guide-card .eyebrow { margin: 0; }
@@ -1681,10 +1682,23 @@ h2.sp-ask:focus { outline: none; }
   .fitcols { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
   .listhead { flex-wrap: wrap; gap: var(--space-1) var(--space-3-5); } .listhead h2 { flex: 1 0 100%; }
   /* the games: a board's two columns stack, a footer's buttons keep their words on one line */
-  .cl-board, .gtr .gtr-board, .sp-cols.e { grid-template-columns: minmax(0, 1fr); }
-  .cl-rung { grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-2-5); }
+  .cl-board, .gtr .gtr-board, .sp-cols.e, .sp-two, .wd-two { grid-template-columns: minmax(0, 1fr); }
+  .cl-rung { grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-2-5); }
+  .cl-rung .lv { padding-right: var(--space-2); }
+  .sp-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-card { min-height: 0; padding: var(--space-3); }
+  .sp-head { flex-wrap: wrap; }
+  .wd-rank { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2-5); }
+  .wd-chip { padding: var(--space-2-5) var(--space-3); gap: 0 var(--space-2); }
+  .wd-slot { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 0 var(--space-2); padding: var(--space-2) var(--space-2-5); }
+  .wd-prompt { font-size: var(--text-2xl); }
+  .gtr .rounds .post { white-space: normal; overflow-wrap: anywhere; }   /* a long employer's name wraps in its cell */
+  .gtr .fact-head { grid-template-columns: minmax(0, 1fr) minmax(0, auto) 52px; white-space: normal; }   /* a long role name wraps */
+  .gtr .factlist li { grid-template-columns: 18px minmax(0, 1fr) 64px 40px 44px; gap: var(--space-2); }
   .gtr .gtr-choices.small4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gm-foot { flex-wrap: wrap; } .gm-foot .btn { white-space: nowrap; }
   /* the top bar's and the footer's links: a finger's height */
   .top-actions .toplink, .foot .footlink { display: inline-flex; align-items: center; min-height: var(--control-sm); }
+  /* the skill map: the stage as tall as the map is at a phone's width, not the window less a fixed allowance; the map
+     keeps the scale it had (web/skillmap.js draw: the width decides), only the empty bands above and below go */
+  .sm-stage { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
 }
