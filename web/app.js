@@ -1227,6 +1227,14 @@
   // everyone, a session included (mapScreen): the questions, then #/map/projects. The tree is still grounded here,
   // since the projects aim at its gaps; no page draws it.
   const skillTreeOn = () => !!(window.CONFIG || {}).SKILL_TREE_ENABLED;
+  // The picked project in three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): Overview, Build and Share, each its
+  // own address (#/map/projects/<id>, .../build, .../share). Off: the one page of 2026-11-27.
+  const partsOn = () => !!(window.CONFIG || {}).PROJECT_PARTS_ENABLED;
+  const PROJECT_PARTS = ["overview", "build", "share"];
+  const partOf = p => PROJECT_PARTS.includes(p) ? p : "overview";
+  const cardLightOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_CARD_LIGHT_ENABLED;
+  const asksOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_ASKS_ENABLED;
+  const partHref = (id, p) => "#/map/projects/" + encodeURIComponent(id) + (p && p !== "overview" ? "/" + p : "");
   // the owner's booking page for a free session (CONFIG.SESSION_URL): an http(s) address, else null and no line
   const linkedinUrl = () => { const u = (window.CONFIG || {}).LINKEDIN_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
   // the help line under the projects: the free session and, with a booking form, the paid one (the form's own page)
@@ -1288,9 +1296,10 @@
       if (!held || R0.query.role) { await openForm(held); return; }
       const has = id => (held.cards || []).some(c => c.id === id);
       const id = sub === "projects" ? R0.parts[2] || null : !sub && !R0.query.build && held.pick && has(held.pick) ? held.pick : null;
-      const want = "#/map/projects" + (id ? "/" + encodeURIComponent(id) : "");
+      const part = id && partsOn() && sub === "projects" ? partOf(R0.parts[3]) : null;
+      const want = id ? partHref(id, part) : "#/map/projects";
       if (location.hash !== want) history.replaceState(null, "", location.pathname + location.search + want);
-      await projectsScreen(held, id);
+      await projectsScreen(held, id, part);
       return;
     }
     if (!held || R0.query.build === "1") { await openForm(held); return; }
@@ -1525,11 +1534,11 @@
     clearTimeout(out._t);
     if (ok) out._t = setTimeout(() => { out.textContent = ""; }, COPIED_MS);
   }
-  async function projectsScreen(held, id) {
+  async function projectsScreen(held, id, part) {
     const O = Copy.map.open, P = O.projects;
     const [ix, kit] = await Promise.all([Atlas.index().catch(e => { console.error(e); return null; }), buildKit().catch(e => { console.error(e); return null; })]);
     if (!atProjects()) return;
-    if (id) { pickedScreen(held, id, ix, kit); return; }
+    if (id) { pickedScreen(held, id, ix, kit, part); return; }
     const role = held.map.role.label || "";
     const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0 };
     const writing = () => !!openWriting;
@@ -1539,7 +1548,13 @@
       return `${helpLine(held)}
         <p class="small muted pj-kept">${esc(P.kept)} <a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget">${esc(P.forget)}</button></p>`;
     };
-    const card = (c, i, n) => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
+    const lightTools = c => (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
+    const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
+        ${P.levelsPlain[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(P.levelsPlain[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
+        <p class="pj-ship">${esc(c.ship)}</p>
+        ${lightTools(c).length ? `<p class="pj-with small muted">${esc(fill(P.withTools, { tools: lightTools(c).join(", ") }))}</p>` : ""}
+        <p class="pj-go"><button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button></p></article>`;
+    const card = (c, i, n) => cardLightOn() ? lightCard(c, i, n) : `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
         <p class="pj-skills"><b>${esc(P.builds)}</b> ${skillNames(held, c, ix).map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>
@@ -1609,7 +1624,8 @@
     else if (openQuestsOn() && state.resume && !(held.cards || []).length && !held.why) first();
     else await draw();
   }
-  function pickedScreen(held, id, ix, kit) {
+  let partShown = null;   // "<id>/<part>" last drawn: a move between parts puts the focus on the heading
+  function pickedScreen(held, id, ix, kit, part) {
     const O = Copy.map.open, P = O.projects, K = O.picked;
     const c = (held.cards || []).find(x => x.id === id);
     if (!c || !openQuestsOn()) {
@@ -1624,7 +1640,8 @@
     const tools = (c.build_with || []).map(b => `<p><b>${esc(b.name)}</b></p><ul class="pj-tools">${(b.tools || []).map(t => `<li>${link(t.name, t.url)}${toolTag(t)}</li>`).join("")}</ul>`).join("");
     const live = (c.live_on || []).map(l => `<p><b>${link(l.name, l.url)}</b>${l.note ? `<br><span class="muted">${esc(l.note)}</span>` : ""}</p>`).join("");
     const sh = c.share;
-    page(`<div class="pj pj-one">
+    if (partsOn()) partsPage();
+    else page(`<div class="pj pj-one">
       <p class="pj-backrow"><a href="#/map/projects" id="pj-back">← ${esc(K.back)}</a></p>
       ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
       <p class="lead"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
@@ -1641,8 +1658,74 @@
       <p class="pj-foot"><a href="#/map/projects">${esc(K.back)}</a></p>
       ${helpLine(held)}
     </div>`);
+    // The three parts, from the fields the function already writes. Overview: what you make, what you practise, what
+    // you need, why. Build: the brief, the guide and the assistant brief, the steps with their ticks, the prompt.
+    // Share: where it lives, the portfolio template (ProjectGuide.portfolio), the post, the checks before the link
+    // goes out, and, once every step is ticked, what the project shows and the other two as what comes next.
+    function partsPage() {
+      const W = ProjectGuide.WORDS, at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
+      const chips = skillNames(held, c, ix).map(x => `<span class="chip">${esc(x)}</span>`).join(" ");
+      const nav = `<nav class="pj-parts" aria-label="${esc(K.partsAria)}"><ol>${PROJECT_PARTS.map((p, i) => `<li><a href="${esc(partHref(c.id, p))}" data-part="${p}"${p === at ? ` aria-current="page"` : ""}><span class="pj-num">${i + 1}</span> ${esc(K.parts[p])}${p === "build" ? ` <span class="pj-count" id="pj-count">${done()}/${n}</span>` : ""}</a></li>`).join("")}</ol></nav>`;
+      const postHtml = sh && sh.post ? `<h3>${esc(K.post)}</h3><pre class="pj-pre" id="pj-post">${esc(sh.post)}</pre>
+        <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-post" aria-label="${esc(K.copyPost)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-post-out"></span></p>` : "";
+      let body;
+      if (at === "overview") {
+        const places = (c.live_on || []).map(l => l.name).filter(Boolean).join(", ");
+        body = `<section><h2>${esc(K.make)}</h2><p>${esc(c.ship)}</p>${places ? `<p class="muted">${esc(fill(K.livesOn, { places }))}</p>` : ""}</section>
+          <section><h2>${esc(K.practise)}</h2><p class="pj-skills">${chips}</p></section>
+          <section><h2>${esc(K.need)}</h2>${tools || `<p>${esc(W.noTools)}</p>`}</section>
+          ${asksOn() ? `<section id="pj-asks" hidden></section>` : ""}
+          <div class="pj-two"><section><h2>${esc(K.whyRole)}</h2><p>${esc(c.why_role.text)}</p></section><section><h2>${esc(K.whyYou)}</h2><p>${esc(c.why_person.text)}</p></section></div>
+          <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "build"))}" id="pj-start">${esc(done() ? K.resume : K.start)}</a></p>`;
+      } else if (at === "build") {
+        body = `<section class="pj-brief"><h2>${esc(K.brief)}</h2><p>${esc(c.ship)}</p><p class="small muted">${esc(P.buildWith)}: ${(c.build_with || []).flatMap(b => (b.tools || []).map(t => link(t.name, t.url))).join(", ") || esc(W.noTools)}</p></section>
+          <section class="pj-dl"><h2>${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p>
+            <p>${esc(K.assistLead)}</p><p class="pj-dl-row"><button type="button" class="btn" id="pj-brief-copy">${esc(K.copyBrief)}</button> <button type="button" class="btn" id="pj-brief-dl">${esc(K.downloadBrief)}</button> <span class="small muted" aria-live="polite" id="pj-brief-out"></span></p></section>
+          <section><h2>${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span> ${esc(K.stepsNote)}</p><ol class="pj-steps">${c.steps.map((st, i) => `<li><label${ticks[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${ticks[i] ? " checked" : ""}> <span>${esc(st)}</span></label></li>`).join("")}</ol></section>
+          <section><h2>${esc(K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
+            <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
+          <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
+      } else {
+        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held) }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
+        const ps = xs => (xs || []).map(x => `<p>${esc(x)}</p>`).join("");
+        const ready = ticksOf(c.id + ":ready");
+        const others = (held.cards || []).filter(x => x.id !== c.id);
+        const finish = done() === n && n
+          ? `<section class="pj-finish" id="pj-finish"><h2>${esc(K.finished)}</h2><p>${esc(K.finishedLead)}</p><p class="pj-skills">${chips}</p>${others.length ? `<h3>${esc(K.another)}</h3><ul class="pj-others">${others.map(o => `<li><a href="${esc(partHref(o.id))}">${esc(o.title)}</a>${levelWord(o) ? ` <span class="pj-tag">(${esc(levelWord(o))})</span>` : ""}</li>`).join("")}</ul>` : ""}</section>`
+          : `<p class="pj-notyet muted" id="pj-notyet">${esc(fill(K.done, { n: done(), m: n }))} <a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;
+        body = `<section><h2>${esc(W.live)}</h2><p class="small muted">${esc(W.liveLead)}</p>${live}</section>
+          <section id="pj-portfolio"><h2>${esc(W.portfolio)}</h2>${ps(pf.lines)}${pf.prompt ? `<pre class="pj-pre" id="pj-site">${esc(pf.prompt)}</pre>
+            <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-site" aria-label="${esc(W.copyPortfolio)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-site-out"></span></p>${ps(pf.after)}` : ""}${pf.host && note ? `<p class="muted">${esc(fill(W.yourSite, { note }))}</p>` : ""}</section>
+          <section><h2>${esc(K.share)}</h2>${sh ? `<p><b>${link(sh.label, sh.url)}</b>: ${esc(sh.how)}</p>${postHtml}` : `<p>${esc(W.noShare)}</p>`}</section>
+          <section><h2>${esc(W.ready)}</h2><p class="small muted">${esc(W.readyLead)}</p><ul class="pj-steps pj-ready">${W.checks.map((t, i) => `<li><label${ready[i] ? ` class="done"` : ""}><input type="checkbox" data-ready="${i}"${ready[i] ? " checked" : ""}> <span>${esc(t)}</span></label></li>`).join("")}</ul></section>
+          ${finish}
+          <p class="pj-next"><a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;
+      }
+      page(`<div class="pj pj-one pj-parted" data-part="${at}" data-card="${esc(c.id)}">
+        <p class="pj-backrow"><a href="#/map/projects" id="pj-back">← ${esc(K.back)}</a></p>
+        ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
+        ${nav}${body}
+        ${helpLine(held)}
+      </div>`);
+      // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
+      if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
+        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
+        el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { n: fmt(A.n), m: fmt(A.total), role, employers: fmt(A.employers) }))}</p>
+          ${A.sectors.length ? `<p class="pj-skills">${A.sectors.map(s => `<span class="chip">${esc(s.name)}</span>`).join(" ")}</p>` : ""}
+          ${A.live.length ? `<h3>${esc(K.asksLive)}</h3><ul class="pj-others">${A.live.map(j => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(fill(K.asksAt, { title: j.title, company: j.company }))}</a></li>`).join("")}</ul>` : ""}
+          <p class="small muted">${esc(fill(K.asksMethod, { role }))}</p>`;
+        el.hidden = false;
+      }).catch(e => console.error(e));
+      const key = c.id + "/" + at;
+      if (partShown && partShown !== key && partShown.startsWith(c.id + "/")) { const h = main.querySelector(".pj-one h1"); if (h) h.focus({ preventScroll: true }); }
+      partShown = key;
+      main.querySelectorAll(".pj-ready input[data-ready]").forEach(b => b.onchange = () => { const t = ticksOf(c.id + ":ready"); t[+b.dataset.ready] = b.checked; keepTicks(c.id + ":ready", t); b.closest("label").classList.toggle("done", b.checked); });
+      if (window.Capture) Capture.cta("open_part_" + at, "shown");
+    }
     main.firstElementChild.classList.add("pj-page");
-    main.querySelectorAll(".pj-steps input[data-step]").forEach(b => b.onchange = () => { const t = ticksOf(c.id); t[+b.dataset.step] = b.checked; keepTicks(c.id, t); b.closest("label").classList.toggle("done", b.checked); });
+    main.querySelectorAll(".pj-steps input[data-step]").forEach(b => b.onchange = () => { const t = ticksOf(c.id); t[+b.dataset.step] = b.checked; keepTicks(c.id, t); b.closest("label").classList.toggle("done", b.checked);
+      // the parts: the count beside the steps and in the nav
+      const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
     const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix) });
@@ -1652,6 +1735,7 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     };
+    if (!$("#pj-download")) return;   // the parts: the guide and the brief sit on Build only
     $("#pj-download").onclick = () => {
       if (window.Capture) Capture.cta("open_download", "click");
       save(ProjectGuide.html(c, guideOpts()), "text/html;charset=utf-8", ProjectGuide.filename(c));

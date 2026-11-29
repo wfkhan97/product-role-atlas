@@ -18,7 +18,7 @@ const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const EMAIL = "ui-harness@gmail.com";
-const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, BOOKING_TALLY: "wA1b2C", SESSION_URL: null };
+const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, BOOKING_TALLY: "wA1b2C", SESSION_URL: null };
 const hashOf = page => page.evaluate(() => location.hash);
 const flags = extra => [x => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) Object.assign(c, x); } }); }, extra];
 const shot = async (page, name) => { if (process.env.OPEN_SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}-${test.info().project.name}.png`), fullPage: true }); } };
@@ -287,6 +287,113 @@ test("the download: one file named for the project, with its title and the portf
   await file.locator("input[data-tick='s0']").check();
   expect(reqs).toEqual([]);
   if (process.env.OPEN_SHOTS) await file.screenshot({ path: path.join(SHOTS, `guide-${test.info().project.name}.png`), fullPage: true });
+});
+
+test("the picked project in three parts (PROJECT_PARTS_ENABLED): Overview, Build and Share each at its own address; ticks count on Build and unlock the finish on Share", async ({ visitor }) => {
+  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, PROJECT_PARTS_ENABLED: true } });
+  await walk(page, { own: "PowerPoint", tools: ["design_decks"], host: "squarespace", note: "jordanlee.com" });
+  await cards(page).first().locator("[data-pick]").click();
+  const id = await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).cards[0].id);
+  const base = "#/map/projects/" + id;
+  // Overview: what you make, practise and need, why; no steps, no prompt, no download
+  await expect.poll(() => hashOf(page)).toBe(base);
+  const one = page.locator(".pj-one");
+  await expect(one).toHaveAttribute("data-part", "overview");
+  await expect(page.locator(".pj-parts a")).toHaveText([/Start/, /Build/, /Share/]);
+  await expect(page.locator(".pj-parts a[aria-current='page']")).toContainText(K.parts.overview);
+  for (const h of [K.make, K.practise, K.need, K.whyRole, K.whyYou]) await expect(one.locator("h2", { hasText: h })).toBeVisible();
+  await expect(one).toContainText(SET1[0].ship);
+  await expect(one).toContainText("Positioning");
+  await expect(one).toContainText(`PowerPoint (${P.yours})`);
+  await expect(page.locator(".pj-tools a").first()).toHaveAttribute("href", /^https:\/\//);
+  await expect(page.locator(".pj-steps, #pj-prompt, #pj-download, #pj-post")).toHaveCount(0);
+  await expect(page.locator("#pj-start")).toHaveText(K.start);
+  await expect(page.locator("#main")).not.toContainText(/\b(seconds?|minutes?|mission)\b/i);
+  await shot(page, "part-overview");
+  // Build: the brief, the guide, the steps and the prompt; a tick moves the count and stays through a reload
+  await page.click("#pj-start");
+  await expect.poll(() => hashOf(page)).toBe(base + "/build");
+  await expect(one).toHaveAttribute("data-part", "build");
+  await expect(page.locator(".pj-one h1")).toBeFocused();
+  await expect(page.locator(".pj-brief")).toContainText(SET1[0].ship);
+  await expect(page.locator(".pj-steps li")).toHaveCount(4);
+  await expect(page.locator("#pj-prompt")).toHaveText(SET1[0].prompt);
+  await expect(page.locator("#pj-done")).toHaveText(Copy.fill(K.done, { n: 0, m: 4 }));
+  expect(await page.evaluate(() => !!(document.querySelector("#pj-download").compareDocumentPosition(document.querySelector(".pj-steps")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await page.locator(".pj-steps input[data-step='0']").check();
+  await expect(page.locator("#pj-done")).toHaveText(Copy.fill(K.done, { n: 1, m: 4 }));
+  await expect(page.locator("#pj-count")).toHaveText("1/4");
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#pj-download")]);
+  expect(dl.suggestedFilename()).toBe("project-guide-a-positioning-teardown-of-three-freight-apps.html");
+  await page.reload();
+  await expect(one).toHaveAttribute("data-part", "build");
+  await expect(page.locator(".pj-steps input[data-step='0']")).toBeChecked();
+  await shot(page, "part-build");
+  // Share: where it lives, the portfolio template for the host named, the post, the checks; no finish yet
+  await page.click("#pj-to-share");
+  await expect.poll(() => hashOf(page)).toBe(base + "/share");
+  await expect(one).toHaveAttribute("data-part", "share");
+  await expect(page.locator("#pj-post")).toHaveText(SET1[0].share.post);
+  await expect(page.locator("#pj-portfolio")).toContainText("Open your portfolio in the Squarespace editor.");
+  await expect(page.locator("#pj-portfolio")).toContainText("Your site: jordanlee.com");
+  await expect(page.locator(".pj-ready li")).toHaveCount(5);
+  await expect(page.locator("#pj-finish")).toHaveCount(0);
+  await expect(page.locator("#pj-notyet")).toContainText(Copy.fill(K.done, { n: 1, m: 4 }));
+  await page.locator(".pj-ready input[data-ready='2']").check();
+  await shot(page, "part-share");
+  // every step ticked: the finish names the skills and the other two projects
+  await page.goBack();
+  await expect(one).toHaveAttribute("data-part", "build");
+  for (const i of [1, 2, 3]) await page.locator(`.pj-steps input[data-step='${i}']`).check();
+  await page.click("#pj-to-share");
+  await expect(page.locator("#pj-finish h2")).toHaveText(K.finished);
+  await expect(page.locator("#pj-finish")).toContainText("Positioning");
+  await expect(page.locator("#pj-finish .pj-others a")).toHaveText([SET1[1].title, SET1[2].title]);
+  await expect(page.locator(".pj-ready input[data-ready='2']")).toBeChecked();
+  await shot(page, "part-finish");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  // an address with a part no one wrote lands on the Overview; #/map comes back to the pick
+  await page.evaluate(x => { location.hash = x + "/nowhere"; }, base);
+  await expect.poll(() => hashOf(page)).toBe(base);
+  await page.locator("#pj-finish, .pj-parts").first().waitFor();
+  await page.locator(".pj-parts a[data-part='overview']").click();
+  await expect(page.locator("#pj-start")).toHaveText(K.resume);
+  expect(page.asked.length, "nothing asked again").toBe(1);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("the lighter card and Who asks for this (their flags on): the card keeps level in words, title, what you ship, the tools and Pick; the Start part counts the role's postings and links open ones", async ({ visitor }) => {
+  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, PROJECT_PARTS_ENABLED: true, PROJECT_CARD_LIGHT_ENABLED: true, PROJECT_ASKS_ENABLED: true } });
+  await walk(page, { own: "PowerPoint", tools: ["design_decks"] });
+  await expect(cards(page)).toHaveCount(3);
+  const first = cards(page).first();
+  await expect(first.locator(".pj-level")).toHaveText(P.levelsPlain.beginner);
+  await expect(cards(page).nth(2).locator(".pj-level")).toHaveText(P.levelsPlain.intermediate);
+  await expect(first.locator("h2")).toHaveText(SET1[0].title);
+  await expect(first).toContainText(SET1[0].ship);
+  await expect(first.locator(".pj-with")).toHaveText(Copy.fill(P.withTools, { tools: "Canva, Gamma, PowerPoint" }));
+  await expect(first.locator(".pj-skills, .pj-recipe")).toHaveCount(0);
+  await expect(page.locator("[data-pick]")).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  await shot(page, "cards-light");
+  await first.locator("[data-pick]").click();
+  const asks = page.locator("#pj-asks");
+  await expect(asks.locator("h2")).toHaveText(K.asks);
+  // the numbers are the role file's own: the same function over the same file
+  const Quests = require("../../web/quests.js");
+  const G = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "graph_mba.json"), "utf8"));
+  const jobs = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "graph_mba", "pmm.json"), "utf8")).jobs.map(j => ({ ...j, skills: j.skills.map(i => typeof i === "number" ? G.skill_ids[i] : i) }));
+  const A = Quests.whoAsks(jobs, SET1[0].atlas_skills);
+  await expect(asks).toContainText(`${A.n.toLocaleString()} of ${A.total.toLocaleString()}`);
+  await expect(asks.locator(".chip")).toHaveText(A.sectors.map(s => s.name));
+  await expect(asks.locator("li a")).toHaveCount(A.live.length);
+  await expect(asks.locator("li a").first()).toHaveAttribute("href", A.live[0].url);
+  await expect(asks.locator("li a").first()).toHaveAttribute("target", "_blank");
+  await expect(asks.locator("li a").first()).toContainText(A.live[0].company);
+  await expect(asks).toContainText(Copy.fill(K.asksMethod, { role: "Product Marketing Manager" }));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  await shot(page, "part-start-asks");
+  expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
 test("the function failing: the two no-model projects in the same frame, without Pick, and Try again asks once more; the session line only with an address", async ({ visitor }) => {

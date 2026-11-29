@@ -155,7 +155,11 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   request a posting costs, so a refresh reads the text of new, retitled and due postings only. `common.py` also counts
   each site's answers: a site that answers 429 to 40% of 50 requests or more refuses this address (`refused`,
   `Refused`), is not asked again in that process, and `pipeline.scrape` skips its remaining employers without writing
-  or closing anything. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
+  or closing anything. A board host that answers with its front's challenge (`is_challenge`: Cloudflare's
+  `Cf-Mitigated: challenge`) is refused alone, at once and without a retry (`challenged`); the site's other boards go on.
+  A Workday employer with a row in `data/raw/workday_fronts.json` (its own Phenom careers site, checked to link to
+  the board and to carry its requisition ids) is then read from there (`scrape.with_fronts`, `read_front`): the same
+  file, the same rows, a partial fetch that closes nothing. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
   (`WALK_UNDER`), and searches only the larger boards, the sampling set and a board narrowed by its own search text. `talnet.py` reads tal.net (Oleeo) boards from
   the public Atom feed (`…/candidate/jobboard/vacancy/<n>/feed/structured`); a firm names its boards in the config
   (`{"host": "lek.tal.net", "boards": [{"name", "path", "vacancy"}]}`); a board behind a captcha returns nothing and
@@ -235,7 +239,7 @@ and evals run the code the site runs.
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
   answers as `/api/open` takes them), `RoleFilters`; the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
-  projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
+  projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
   screen passes the step that follows to `wireResumeForm`). `route()` calls `Guide.after` once a screen draws (the feedback
   prompt waits while a tip is due or open); `topBar` draws "Show me around" beside Feedback.

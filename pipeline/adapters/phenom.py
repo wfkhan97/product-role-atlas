@@ -1,7 +1,7 @@
 import json
 import re
 import time
-from .common import get, post, strip_html, job, listing_failed, SEARCH_QUERIES
+from .common import get, post, strip_html, job, listing_failed, Refused, SEARCH_QUERIES
 
 def _ddo(html):
     """Extract the phApp.ddo JSON object with balanced-brace scanning."""
@@ -113,8 +113,11 @@ def fetch(company, cfg, title_ok, max_pages=25):
             wd = cfg["workday_detail"]
             m2 = re.search(r"myworkday(?:jobs|site)\.com/(?:recruiting/[^/]+/)?[^/]+(/job/.*?)(?:/apply)?/?$", url)
             if m2:
-                r = get(f"https://{wd['host']}/wday/cxs/{wd['tenant']}/{wd['site']}{m2.group(1)}", headers={"Accept": "application/json"})
-                if r.status_code == 200:
+                try:
+                    r = get(f"https://{wd['host']}/wday/cxs/{wd['tenant']}/{wd['site']}{m2.group(1)}", headers={"Accept": "application/json"})
+                except Refused:  # the Workday board refuses this address: the front end's own detail, below
+                    r = None
+                if r is not None and r.status_code == 200:
                     try:
                         info = r.json().get("jobPostingInfo", {})
                         desc = info.get("jobDescription") or desc

@@ -4257,6 +4257,88 @@ Three Opus subagents, one per area, each in its own worktree; the main thread re
   screens and the modal panel; `keyboard.spec.mjs` and `guide.spec.mjs` assert the `<dialog>` elements where they
   asserted hand-set roles; `ui.test.mjs` covers `map.js` and every `web/games/*.js` for fixed style attributes.
 
+## Workday answers a challenge board by board (`fix/workday-per-board-refusal`, 2026-11-28)
+
+A one-night refresh from the owner's laptop (a runner installed there, then stopped) showed what the 429s are.
+
+- **They are Cloudflare's challenge, not a rate limit and not only the address.** The 429 carries `Cf-Mitigated:
+  challenge` and a "Security Check" page. From the laptop, the same minute, `curl` got the listing from every board
+  asked and the scraper's client (requests 2.34.2, with its own User-Agent or the default) got the challenge on its
+  first request; two workers instead of six changed nothing. The run logs show nothing of ours changed: the run of
+  2026-11-15 (0.1% answered 429) and that of 2026-11-22 (nearly all) are the same commit, Python, requests, urllib3
+  and OpenSSL, from overlapping Azure regions. 429s per run before it: 10, 22, 168. Each MBA run sent about 150,000
+  requests to Workday.
+- **The challenge is per request, uneven across boards.** One listing request per board, one a second, from the
+  laptop: 73 of 304 boards answered, 231 answered the challenge. One GET of each board's published `siteMap.xml`
+  (named in its robots.txt): 202 of 308 answered, 102 the challenge, and the two sets differ (25 boards refused the
+  sitemap and answered the listing).
+- **The scraper is not made to pass the challenge** (no other client, no browser imitation, no retry against it).
+  The stop rule of 2026-11-27 counted the challenges per site, so 28 of the first 50 ended every Workday employer.
+  Now a host that answers the challenge is left alone from that request on (`common.is_challenge`, `challenged`),
+  the answer is not counted toward the site's share, and the other boards are read. A challenged board's file is as
+  it was, nothing closed.
+- **A refused board is read from the employer's own careers site.** One Phenom search page was asked of each front
+  end the discovery records and registry notes name for a Workday employer: 54 of 64 answered, and on 48 the apply
+  links point at the employer's Workday board and the front end's `jobId` is the board's requisition id, which is
+  the posting's key. `data/raw/workday_fronts.json` holds the 45 with nine in ten links on the board (41 product and
+  tech employers, 45 MBA); `scrape.with_fronts` hangs each on its registry entry as `fallback`, by board, and
+  `scrape.read_front` reads it only when the board raises `Refused`. The posting lands on its stored row, keeps the
+  board's job URL (the apply link without `/apply`) and its stored `extra`. A front end is never taken for the whole
+  board: the fetch is partial, nothing is closed, and the refused board is not asked about a missing posting. A
+  narrowed board (`keep_queries`, `facets`) takes no front end; `--no-fallback` turns it off. Phenom's own Workday
+  detail request (`workday_detail`: CVS Health, Freddie Mac, Labcorp, Franklin Resources) no longer ends the fetch
+  when the board refuses it: the front end's detail is read.
+- **Nothing hides a posting that was not confirmed**: a board that is never reached keeps its postings open.
+  19,736 of the 62,759 open US rows of 2026-11-23 are Workday employers' (product 24%, MBA 35%, tech 25%).
+
+## The picked project in three parts (`feat/project-page-three-parts`, 2026-11-28)
+
+The owner asked for an audit of Handshake's AI Skills Studio (public and signed in, one project worked on its data
+and submitted) to improve Build skills in layout, generation and guidance. What the audit found worth taking, in
+order: a check under every step that the person can verify alone; the project as three pages (overview, build,
+share); the finished example shown before any step; who asks for the skill, on the project itself; a scenario with
+a reader; a prompt per step; one step written without the tool; a reflection that becomes the post. Not taken: the
+voice instructor, counts of other people, prizes and offers, public by default, minutes, enrolling on open. Their
+projects are written by hand and built once by their author, which is why their checks hold; ours are written for
+one person. The aim is a written project as finishable as an authored one.
+
+This change is the first step and touches no model call: the picked project's page draws the fields `/api/open`
+already writes as three parts, behind `PROJECT_PARTS_ENABLED` (on since 2026-11-28, owner, in
+`feat/project-parts-on`; the specs of the one page pin it off).
+
+- **Overview** (`#/map/projects/<id>`): what you'll make and where it goes live, what you'll practise, what you
+  need (the tools, each with its free plan or "you use this"), why the role asks for it, why it suits you, and
+  "Start building" ("Go on building" once a step is ticked).
+- **Build** (`…/build`): a brief box (what you're making, the tools), the guide and the assistant brief, the steps
+  with their ticks and a count ("1 of 4 steps done.", also in the nav), the starter prompt. The guide stays above
+  the steps, as the owner asked on 2026-11-27.
+- **Share** (`…/share`): where it lives, the portfolio template for the host the person named
+  (`ProjectGuide.portfolio`, until now only in the downloaded file), the post, the five checks of the guide with
+  ticks kept here, and a finish once every step is ticked: the skills the project shows and the other two projects
+  as what to build next. Handshake's flow ends on a toast; this is where ours can be better.
+- The parts are named Start, Build and Share (the owner's answer, relayed 2026-11-28; first shipped as
+  Overview, Build, Share); the writer still never says "mission". No time shows.
+- A move between parts puts the focus on the title. An address with an unknown part lands on the Overview.
+- Not changed: the three cards, the downloaded guide and the brief (their order is still the one page's).
+
+## A lighter project card and "Who asks for this" (`feat/project-card-who-asks`, 2026-11-29)
+
+Two more steps of the plan after the Handshake audit, each behind its own flag (both on since 2026-11-29, owner,
+in `feat/card-asks-on`), neither touching the writer.
+
+- **The lighter card** (`PROJECT_CARD_LIGHT_ENABLED`): the level in words ("No experience needed", "A step
+  further"), the title, what you ship, the tools on one line, "Pick this one". The skills and where it shows are on
+  the Start part, so there is less to read before choosing. It needs `PROJECT_PARTS_ENABLED`.
+- **"Who asks for this"** (`PROJECT_ASKS_ENABLED`, `Quests.whoAsks`): on the Start part, how many of the main
+  role's postings name a skill the project builds, from how many employers, their four largest sectors, and up to
+  three open postings by title and employer, each linked to the posting. The owner's answer (relayed 2026-11-28):
+  employers and roles are named, linked when the posting is live. Every name and count is a posting's own, read
+  from the role's file in the browser; the writer's rule "never name a real employer as a client" is unchanged.
+- Known weak spot: a project's skills are often the role's core ones, so the count nears every posting (808 of 839
+  for a positioning project and Product Marketing Manager). It is true and says little. A count per skill, or only
+  the skill the person lacks, would say more. The open postings are not filtered by level, so a beginner can see
+  senior titles.
+
 ## Find jobs off the main thread (`feat/jobs-worker`, 2026-11-28)
 
 The audit of 2026-11-27 found Find jobs freezing the page: it fetched and parsed `data/jobs_open.json` (14.4 MB,
@@ -4304,6 +4386,14 @@ two scripts, and the answer crosses back), and the page takes input the whole ti
 
 ## Later
 
+- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order:
+  the writer's schema: `done_when[]`, steps as
+  `{ do, why, prompt, check }` with one step written without the tool, a brief `{ scenario, reader }`, a reflection
+  question, an artifact `kind` (three different kinds per write, or two alike when the tools allow one: the owner
+  decides), each with a validator rule, `node evals/quests.mjs` and a new baseline; the assistant brief asking for
+  each check's result; the guide and the brief in the same three parts; a shelf of example projects before the
+  questions; later, a hand-checked list of public datasets per field and a gallery of finished projects.
+
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
 One line per item; the section that explains it is named where it helps.
 
@@ -4337,9 +4427,16 @@ One line per item; the section that explains it is named where it helps.
 
 
 **The owner's items**
-- The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
-  repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
-  postings are not refreshed.
+- Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
+  home address, more from a hosted runner. 45 have a front end (`data/raw/workday_fronts.json`). For the others, in
+  the order to try: more front ends (Radancy 20 and Eightfold 7 candidates, whose ids are not the requisition id, so
+  a posting needs matching by its `/job/` path; Phenom fronts that failed the check: Chewy, Cullen/Frost, KBR and TJX
+  link to another Workday host, Danaher and Merck in part); the board's published `siteMap.xml` with the JobPosting JSON-LD on each job page (two in
+  three answer; 118 of 202 list exactly 100 pages, so it adds postings and closes none); a licensed feed whose terms
+  allow display (TheirStack: section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac
+  runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
+- A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
+  ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
   go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
