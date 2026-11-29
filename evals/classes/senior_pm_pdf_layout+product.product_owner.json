@@ -3,7 +3,7 @@
   "roles": [
     "product.product_owner"
   ],
-  "note": "Product Owner: Data Science in the Wild covers pipelines and discovery and leads, as in the study. The smart-cities class that led the default run stays out of the top 5.",
+  "note": "Product Owner: Data Science in the Wild covers pipelines and discovery and leads, as in the study. The smart-cities class that led the default run stays out of the top 5. 2026-11-29: discovery is no longer a gap of this case on the refreshed postings, so the must_cover on it is dropped as moot; the PM class now leads on relevance with Data Science in the Wild second.",
   "must_top": {
     "n": 3,
     "codes": [
@@ -21,9 +21,6 @@
     "data_modeling": [
       "CS 5304",
       "TECHIE 5356"
-    ],
-    "discovery": [
-      "CS 5304"
     ]
   }
 }

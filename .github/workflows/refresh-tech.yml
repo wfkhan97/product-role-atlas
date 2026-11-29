@@ -250,7 +250,7 @@ jobs:
         continue-on-error: true
         run: |
           set -o pipefail
-          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_pipeline.py; } 2>&1 | tail -40 | tee summary/checks.txt
+          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_pipeline.py && node evals/run_classes.mjs; } 2>&1 | tail -40 | tee summary/checks.txt
       - name: Push the log to the logs store
         if: always()
         run: python -m pipeline.store push logs --only "$PIPELINE_LOG"

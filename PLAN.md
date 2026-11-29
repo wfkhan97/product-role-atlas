@@ -4418,6 +4418,32 @@ answer with no valid project used one of a person's four writes and one of the n
 - For the session the owner sets the caps in the Vercel project (40 people, eight writes each):
   `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320, `OPEN_QUESTS_DAILY_CAP` 400, removed afterwards.
 
+## The class eval is green again and runs in CI (`fix/class-eval-drift`, 2026-11-29)
+
+**Why.** `node evals/run_classes.mjs` failed on `main` with 20 checks and one stale known failure. No workflow ran
+it, so the refreshes of November moved the gaps and the order unseen.
+
+**The rule followed.** The expectation files are the spec. No threshold, score or tag changed.
+- A check on a gap the refreshed postings no longer produce is moot and dropped, with the reason in the file's `note`:
+  financial modeling (Program Manager and General Manager), discovery (Product Owner), pricing (Product Marketing
+  Manager). NBAY 5060 for Program Manager went with its gap, since it stood on that cover alone.
+- Every other failure stays as an expectation and is listed under `known_failures` with its reason: 15 added.
+- One known failure passes now and is dropped: Financial Statement Analysis is second for Strategic Finance Manager.
+
+**What the known failures say.** 31 in all (16 before).
+- The Office suite is a gap for more cases and fifteen classes are tagged as teaching it. It makes strategic
+  sourcing a covered case and puts the PM class fourteenth there.
+- Process design is a covered gap now. AI Law and Policy and Early Adopters rise on it, past Building Agentic
+  Systems and Business Models.
+- The tags name no positioning for the PM class or Don't Sell Sand in the Desert.
+- Three tech cases repeat the tech set's shape: a core course whose tags miss the résumé's gaps.
+- Two read acceptably and are the owner's to relax or keep: Branding for Products fourth behind Customer Analytics
+  and Strategy, and Financial Statement Analysis for General Manager, which stood on the financial modeling gap.
+
+**CI.** `ci.yml` runs the eval on every pull request and on `main` (2.5 seconds). The three refresh workflows run
+it among the checks in the job, since a pull request they open gets no CI run: a refresh that moves a ranking past a
+check now opens as a draft for the owner, where it used to merge.
+
 ## Later
 
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:

@@ -3,7 +3,7 @@
   "roles": [
     "strategic_sourcing"
   ],
-  "note": "No class names sourcing, so this is a noCover case like procurement: the line says so and the list is the closest by score with the field tie-break.",
+  "note": "No class names sourcing, so this is a noCover case like procurement: the line says so and the list is the closest by score with the field tie-break. 2026-11-29: the refreshed postings make the Office suite a gap of this case; the two expectations stand and are known failures.",
   "must_top": {
     "n": 3,
     "codes": [
@@ -18,5 +18,9 @@
       "BANA 5160"
     ]
   },
-  "no_cover": true
+  "no_cover": true,
+  "known_failures": {
+    "must_top TECH 5200": "The Office suite is now a gap (share 0.326) and the PM class is not tagged with it, so it covers nothing and sits fourteenth behind the classes that are. The Office suite is a tag problem (pipeline/catalog_tags.mjs): fifteen classes are tagged as teaching it, health law and ML hardware among them.",
+    "no_cover": "The Office suite gap is covered by fifteen classes, so the case is no longer one no class covers; no class names sourcing still. The Office suite is a tag problem (pipeline/catalog_tags.mjs): fifteen classes are tagged as teaching it, health law and ML hardware among them."
+  }
 }

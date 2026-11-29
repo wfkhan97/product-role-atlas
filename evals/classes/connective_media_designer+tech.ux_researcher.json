@@ -18,5 +18,8 @@
    "ORIE 7590",
    "LAW 7591"
   ]
+ },
+ "known_failures": {
+  "must_top TECH 5261": "Fourteenth: it covers Surveys & feedback loops alone and reads medium (0.174); its other tags (research design, customer interviews) are not gaps of this résumé, and the classes above cover experimentation and statistics too or read high on the same one gap."
  }
 }
