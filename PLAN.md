@@ -4551,7 +4551,7 @@ One line per item; the section that explains it is named where it helps.
   class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
 - **Find jobs still reads and expands 14.5 MB on the main thread** before its first card. A worker for the load and
   the search means every caller of `Jobs.searchJobs` and `filterJobs` waits for an answer: a change to the whole
-  screen with its own specs, after the 2026-12-02 session.
+  screen with its own specs, after the 2026-12-07 session.
 - **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
   flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
@@ -4588,7 +4588,24 @@ One line per item; the section that explains it is named where it helps.
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- After the 2026-12-02 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
+- **Before the session on Monday 2026-12-07** (moved from 2026-12-02, owner, 2026-11-29), in this order:
+  - In the Vercel project, check the three caps are set for the room (40 people, eight writes each; "A failed
+    write no longer spends a person's count"): `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320,
+    `OPEN_QUESTS_DAILY_CAP` 400. Not read from here; the notes of 2026-11-27 had 150 and 300 with no email cap.
+  - One full run on production with a real résumé: the questions, the three projects, Start, Build and Share, the
+    guide and the brief downloaded. A sample résumé went through on 2026-11-29; the owner's own run has not.
+  - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
+    `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
+  - A spend cap on the Anthropic key: a write costs about $0.12 (eval of 2026-11-29), so 400 writes is about $48.
+  - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
+    open postings are not filtered by level. `PROJECT_ASKS_ENABLED` hides it.
+  - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
+    reload while projects are being written uses one too.
+  - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
+  - Click the three booking links on the page (the 30-minute calendar, the $40 Tally form, LinkedIn): set in
+    `web/config.js`, not clicked through since 2026-11-27.
+  - Delete the test row `prod-check@example.com` from the sign-ups (the production check of 2026-11-29).
+- After the 2026-12-07 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
   Vercel project go back to the defaults (4, 8 and 150) by removing the variables; they were raised for a room on
   one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
