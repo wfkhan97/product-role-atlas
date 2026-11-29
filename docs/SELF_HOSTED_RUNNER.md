@@ -1,7 +1,7 @@
 # A self-hosted runner on the Mac mini, for the families a hosted runner cannot reach
 
-Needed for a family blocked from GitHub's runners. Workday is one: it answers 429 to a hosted runner's first request
-and 200 to a home address. The repository variable `REFRESH_SELF_HOSTED` (Settings > Secrets and variables > Actions >
+Needed for a family blocked from GitHub's runners. Workday is one: its front answers most of a hosted runner's requests
+with a challenge, and fewer from a home address (about three boards in four on 2026-11-28; a challenged board is skipped). The repository variable `REFRESH_SELF_HOSTED` (Settings > Secrets and variables > Actions >
 Variables) names those families, comma-separated (`workday`); the gate job of each refresh workflow gives their jobs
 `"runner": ["self-hosted", "macOS"]` and everything else in the workflow stays. Set the variable only once the runner
 shows Idle: a job for a runner that does not exist waits in the queue and holds the refresh's build job with it.
@@ -35,9 +35,17 @@ mkdir -p ~/actions-runner && cd ~/actions-runner
    The service runs as the logged-in user (launchd user agent). The Mac mini must stay on; it may sleep only if
    "Wake for network access" is on and a job can wake it, so set Energy > Prevent automatic sleeping to on. Check
    on GitHub: Settings > Actions > Runners shows `mac-mini` as Idle.
-4. Python 3.12 or newer and git on the Mac (`python3 --version`); `actions/setup-python` on a self-hosted macOS runner
-   downloads its own Python into the runner's tool cache the first time and reuses it after. Node 22 is only needed
-   by the build job, which stays on `ubuntu-latest`.
+4. Python: `actions/setup-python` on a Mac looks only in `/Users/runner/hostedtoolcache` and installs there with
+   `sudo`, which a runner service cannot answer. Give it the folder and a Python 3.12 environment once:
+
+```bash
+sudo mkdir -p /Users/runner/hostedtoolcache && sudo chown -R "$USER" /Users/runner
+python3.12 -m venv /Users/runner/hostedtoolcache/Python/3.12.8/arm64   # the folder is named for `python3.12 --version`
+touch /Users/runner/hostedtoolcache/Python/3.12.8/arm64.complete
+```
+
+   The jobs' `pip install` goes into that environment. Node 22 is only needed by the build job, which stays on
+   `ubuntu-latest`.
 
 ## What the runner needs from the Mac, and what it does not
 

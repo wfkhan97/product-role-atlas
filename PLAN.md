@@ -4257,6 +4257,40 @@ Three Opus subagents, one per area, each in its own worktree; the main thread re
   screens and the modal panel; `keyboard.spec.mjs` and `guide.spec.mjs` assert the `<dialog>` elements where they
   asserted hand-set roles; `ui.test.mjs` covers `map.js` and every `web/games/*.js` for fixed style attributes.
 
+## Workday answers a challenge board by board (`fix/workday-per-board-refusal`, 2026-11-28)
+
+A one-night refresh from the owner's laptop (a runner installed there, then stopped) showed what the 429s are.
+
+- **They are Cloudflare's challenge, not a rate limit and not only the address.** The 429 carries `Cf-Mitigated:
+  challenge` and a "Security Check" page. From the laptop, the same minute, `curl` got the listing from every board
+  asked and the scraper's client (requests 2.34.2, with its own User-Agent or the default) got the challenge on its
+  first request; two workers instead of six changed nothing. The run logs show nothing of ours changed: the run of
+  2026-11-15 (0.1% answered 429) and that of 2026-11-22 (nearly all) are the same commit, Python, requests, urllib3
+  and OpenSSL, from overlapping Azure regions. 429s per run before it: 10, 22, 168. Each MBA run sent about 150,000
+  requests to Workday.
+- **The challenge is per request, uneven across boards.** One listing request per board, one a second, from the
+  laptop: 73 of 304 boards answered, 231 answered the challenge. One GET of each board's published `siteMap.xml`
+  (named in its robots.txt): 202 of 308 answered, 102 the challenge, and the two sets differ (25 boards refused the
+  sitemap and answered the listing).
+- **The scraper is not made to pass the challenge** (no other client, no browser imitation, no retry against it).
+  The stop rule of 2026-11-27 counted the challenges per site, so 28 of the first 50 ended every Workday employer.
+  Now a host that answers the challenge is left alone from that request on (`common.is_challenge`, `challenged`),
+  the answer is not counted toward the site's share, and the other boards are read. A challenged board's file is as
+  it was, nothing closed.
+- **A refused board is read from the employer's own careers site.** One Phenom search page was asked of each front
+  end the discovery records and registry notes name for a Workday employer: 54 of 64 answered, and on 48 the apply
+  links point at the employer's Workday board and the front end's `jobId` is the board's requisition id, which is
+  the posting's key. `data/raw/workday_fronts.json` holds the 45 with nine in ten links on the board (41 product and
+  tech employers, 45 MBA); `scrape.with_fronts` hangs each on its registry entry as `fallback`, by board, and
+  `scrape.read_front` reads it only when the board raises `Refused`. The posting lands on its stored row, keeps the
+  board's job URL (the apply link without `/apply`) and its stored `extra`. A front end is never taken for the whole
+  board: the fetch is partial, nothing is closed, and the refused board is not asked about a missing posting. A
+  narrowed board (`keep_queries`, `facets`) takes no front end; `--no-fallback` turns it off. Phenom's own Workday
+  detail request (`workday_detail`: CVS Health, Freddie Mac, Labcorp, Franklin Resources) no longer ends the fetch
+  when the board refuses it: the front end's detail is read.
+- **Nothing hides a posting that was not confirmed**: a board that is never reached keeps its postings open.
+  19,736 of the 62,759 open US rows of 2026-11-23 are Workday employers' (product 24%, MBA 35%, tech 25%).
+
 ## Later
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
@@ -4293,9 +4327,16 @@ One line per item; the section that explains it is named where it helps.
 
 
 **The owner's items**
-- The self-hosted Mac runner ("Workday from a home address", `docs/SELF_HOSTED_RUNNER.md`): install it, then set the
-  repository variable `REFRESH_SELF_HOSTED` to `workday`. Until then Workday is refused on the hosted runners and its
-  postings are not refreshed.
+- Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
+  home address, more from a hosted runner. 45 have a front end (`data/raw/workday_fronts.json`). For the others, in
+  the order to try: more front ends (Radancy 20 and Eightfold 7 candidates, whose ids are not the requisition id, so
+  a posting needs matching by its `/job/` path; Phenom fronts that failed the check: Chewy, Cullen/Frost, KBR and TJX
+  link to another Workday host, Danaher and Merck in part); the board's published `siteMap.xml` with the JobPosting JSON-LD on each job page (two in
+  three answer; 118 of 202 list exactly 100 pages, so it adds postings and closes none); a licensed feed whose terms
+  allow display (TheirStack: section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac
+  runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
+- A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
+  ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
   go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
