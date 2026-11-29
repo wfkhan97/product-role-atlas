@@ -4303,7 +4303,8 @@ projects are written by hand and built once by their author, which is why their 
 one person. The aim is a written project as finishable as an authored one.
 
 This change is the first step and touches no model call: the picked project's page draws the fields `/api/open`
-already writes as three parts, behind `PROJECT_PARTS_ENABLED` (off).
+already writes as three parts, behind `PROJECT_PARTS_ENABLED` (on since 2026-11-28, owner, in
+`feat/project-parts-on`; the specs of the one page pin it off).
 
 - **Overview** (`#/map/projects/<id>`): what you'll make and where it goes live, what you'll practise, what you
   need (the tools, each with its free plan or "you use this"), why the role asks for it, why it suits you, and
@@ -4321,7 +4322,7 @@ already writes as three parts, behind `PROJECT_PARTS_ENABLED` (off).
 
 ## Later
 
-- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order: flip `PROJECT_PARTS_ENABLED`;
+- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order:
   a lighter project card (title, one line, the tool, the level in words), the rest moving to the Overview; "Who
   asks for this" on the Overview (the count of the role's postings asking for the project's skills, the fields, the
   method in a caption; the owner decides whether employers are named); the writer's schema: `done_when[]`, steps as
