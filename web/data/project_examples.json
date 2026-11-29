@@ -1,0 +1,797 @@
+{
+ "_note": "Written by pipeline/project_examples.mjs from the writer eval's saved answers for the sample résumés of evals/resumes/. Model-written; `reviewed` names the person who read them and when, or null.",
+ "model": "claude-opus-5-5",
+ "reviewed": null,
+ "fields": {
+  "analytics": [
+   {
+    "title": "A metrics case for one consumer app",
+    "ship": "A case page defining success metrics, guardrails and a test plan for one app change.",
+    "level": "beginner",
+    "artifact": "sourced_list",
+    "brief": {
+     "scenario": "A product team wants to know whether one proposed app change should ship and how to measure it.",
+     "reader": "A product analytics lead at a consumer app company."
+    },
+    "done_when": [
+     "A public page on the portfolio site names the app and the change tested.",
+     "It lists success metrics and guardrails, each with a definition.",
+     "It states the hypothesis, unit, sample size and ship rule.",
+     "Every claim names its source or calculation."
+    ],
+    "steps": [
+     "Pick one consumer app; gather its public reviews and dated release notes.",
+     "Write, in your own words, the one change you would test and why.",
+     "Load the sources into Gemini Notebook; ask for success and guardrail metrics.",
+     "Draft the experiment: hypothesis, unit, sample size, and the rule to ship.",
+     "Tag every claim with the source or calculation behind it.",
+     "Publish the case as a page on your GitHub Pages site."
+    ],
+    "checks": [
+     "Each review page and release note opens and shows a date.",
+     "Your notes hold the proposed change and your reason, written before any tool.",
+     "The notebook output lists metrics, each with a definition and a cited source.",
+     "The draft has a hypothesis, a unit, a sample size and a clear ship rule.",
+     "No line on the draft is left without a source or calculation tag.",
+     "The page opens from your portfolio site in a private browser window."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "SQL answers to five questions about an online store",
+    "ship": "A published notebook answering five store business questions in SQL, each with a plain-language result.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A store's leadership wants quick answers on repeat buyers, margins and order drop-off from its sales data.",
+     "reader": "A head of e-commerce at a mid-sized retailer."
+    },
+    "done_when": [
+     "A public Hex app link opens without a login.",
+     "The title names the dataset and states five business questions.",
+     "Each question shows its SQL query, the result and a recommendation.",
+     "The portfolio site lists the project with the link."
+    ],
+    "steps": [
+     "Choose a public retail dataset with orders, customers and products from a data portal.",
+     "Write five business questions in your own words before opening any tool.",
+     "Load the data into Hex and ask its AI to draft each query.",
+     "Run each query, check row counts, and fix any join you disagree with.",
+     "Write a two-line answer and one recommendation under each query.",
+     "Publish the Hex app and add its link to your portfolio site."
+    ],
+    "checks": [
+     "The dataset page opens and shows a date and the table names.",
+     "A list of five questions sits in your notes, written before any tool.",
+     "Hex shows the tables loaded and five draft queries in separate cells.",
+     "Each query's row count matches what you expect from the raw table sizes.",
+     "Every query cell has two lines of answer and one recommendation beneath it.",
+     "The link opens in a private browser window and shows all five answers."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "One-screen KPI dashboard from public retail sales data",
+    "ship": "A dashboard of retail sales KPIs by category, built in Google Sheets from official statistics.",
+    "level": "beginner",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A retail category team wants one screen showing which product categories are growing and which are slipping.",
+     "reader": "A category manager at a mid-sized retailer."
+    },
+    "done_when": [
+     "A view-only Google Sheets link that opens to a single dashboard tab.",
+     "The dashboard title states the question it answers.",
+     "It shows three KPI tiles, a trend chart and a category breakdown, each annotated.",
+     "A LinkedIn post shows screenshots and the link."
+    ],
+    "steps": [
+     "Download a monthly retail sales table from a national statistics office website.",
+     "Write, in your own words, the one question the dashboard must answer.",
+     "Ask Gemini in Sheets to reshape the data into one tidy table.",
+     "Build three KPI tiles, a trend chart and a category breakdown.",
+     "Add a one-line note under each chart: what moved and why.",
+     "Share a view-only link and post screenshots on LinkedIn."
+    ],
+    "checks": [
+     "The downloaded file opens and shows the release date of the statistics.",
+     "Your question is written in one sentence before you open Gemini.",
+     "The tidy table has only month, category and value columns, with no totals rows.",
+     "Spot-check two values in the tiles against the original downloaded table.",
+     "Each chart has a one-line note directly beneath it.",
+     "The link opens in a private browser window without editing rights."
+    ],
+    "own_step": 1
+   }
+  ],
+  "consulting_strategy": [
+   {
+    "title": "Answer-first memo on a food maker's margin squeeze",
+    "ship": "A one-page memo recommending how a public packaged-food company should protect its gross margin.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A packaged-food company reports margin pressure and leadership wants one clear recommendation.",
+     "reader": "A chief operating officer at a mid-sized consumer goods company."
+    },
+    "done_when": [
+     "The page's title states the recommendation as one sentence.",
+     "Three supporting parts each cite a page in a named public document.",
+     "A section titled what stays uncertain lists open questions.",
+     "The memo opens from your portfolio site."
+    ],
+    "steps": [
+     "Pick a public packaged-food company's earnings release and its annual report.",
+     "Write your one-sentence recommendation in your own words before using any tool.",
+     "Load both documents into Gemini Notebook and ask for evidence for and against.",
+     "Break the margin problem into three parts and size each from the sources.",
+     "Add a short section naming what stays uncertain and why.",
+     "Publish the memo as a new case study on your portfolio site."
+    ],
+    "checks": [
+     "Both documents open and each shows a publication date on its first page.",
+     "One sentence states the action and who should take it.",
+     "The notebook's answers cite pages you can open in each document.",
+     "Each of three parts shows a figure you can find in the cited document.",
+     "The uncertainty section names at least two open questions.",
+     "The memo loads from your portfolio site in a private browser window."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Vendor scorecard and the review rhythm behind it",
+    "ship": "A live vendor scorecard with five KPIs and a one-page operating review agenda.",
+    "level": "beginner",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A plant's vendor reviews drift because no one agrees which numbers matter or what gets decided.",
+     "reader": "A head of operations at a regional food manufacturer."
+    },
+    "done_when": [
+     "The scorecard is live at a public Rows link.",
+     "It shows five KPIs, each with a written definition.",
+     "Each vendor carries a green, amber or red status.",
+     "A one-page review agenda sits beside it on your portfolio site."
+    ],
+    "steps": [
+     "Choose, in your own words, the five KPIs a vendor review should read.",
+     "Ask Rows to generate labelled synthetic data for twelve vendors on them.",
+     "Add thresholds that mark each vendor green, amber or red.",
+     "Write a one-page agenda: who attends, what is read, what gets decided.",
+     "Publish the Rows sheet and link it from your portfolio site."
+    ],
+    "checks": [
+     "Your list has five KPIs, each with one line on why it matters.",
+     "The table shows twelve vendors and is labelled as synthetic data.",
+     "Changing one threshold changes at least one vendor's colour.",
+     "The agenda names attendees, the KPIs read and the decisions taken.",
+     "The Rows link opens from your portfolio site in a private window."
+    ],
+    "own_step": 0
+   },
+   {
+    "title": "Build, buy or partner deck for a public company",
+    "ship": "A five-slide deck that answers one company's build, buy or partner question, answer first.",
+    "level": "beginner",
+    "artifact": "deck_prototype",
+    "brief": {
+     "scenario": "A public software company must decide whether to build, buy or partner for a new capability.",
+     "reader": "A chief strategy officer at a mid-size software company."
+    },
+    "done_when": [
+     "The deck has five slides, and the first slide title states the recommendation.",
+     "One slide lists risks and what stays uncertain.",
+     "Each figure names the report it came from.",
+     "The deck opens from a case study on the portfolio site."
+    ],
+    "steps": [
+     "Pick a public software company and open its latest annual report or earnings release.",
+     "Write your answer in one sentence yourself before opening any tool.",
+     "Paste the starter prompt into Gamma with your sentence and notes.",
+     "Cut to five slides: answer, three supports, risks, what stays uncertain.",
+     "Check every figure on the slides against the report you opened.",
+     "Export the deck and add it as a case study on your portfolio site."
+    ],
+    "checks": [
+     "The report opens and shows a date on its cover or first page.",
+     "One sentence names the company, the capability and the option you chose.",
+     "Gamma shows a draft deck whose first slide states your answer.",
+     "The deck has five slides, and every title is a full sentence.",
+     "Each figure on a slide matches a page in the report you opened.",
+     "The link on your site opens the deck."
+    ],
+    "own_step": 1
+   }
+  ],
+  "data_ai": [
+   {
+    "title": "Cleaning public consumer complaints data with tested Python",
+    "ship": "A published notebook app that cleans public complaint data in Python and answers one question.",
+    "level": "beginner",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A fintech team wants to learn from public complaints, but the raw export is messy.",
+     "reader": "A senior data engineer reviewing a junior candidate's Python."
+    },
+    "done_when": [
+     "The app's title states your question about consumer complaints.",
+     "Python cells show cleaning steps, each followed by an assertion.",
+     "A SQL cell and its result answer the stated question.",
+     "The app link opens from your portfolio site."
+    ],
+    "steps": [
+     "Download a consumer complaints export from a government open data portal.",
+     "Write your own question about complaints on budgeting or credit products.",
+     "Ask Hex Magic to write Python cleaning dates, product names and duplicates.",
+     "Add assertions checking row counts and nulls after each transform.",
+     "Write SQL on the cleaned table that answers your question.",
+     "Publish the Hex app and link it from your portfolio site."
+    ],
+    "checks": [
+     "The downloaded file opens and the portal page shows its export date.",
+     "Your question is written in a notebook text cell before any code.",
+     "The cleaned table shows parsed dates and no repeated complaint IDs.",
+     "Running all cells finishes with every assertion passing.",
+     "The SQL result's product names match those in the original export.",
+     "The portfolio link opens the published app in a private browser window."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Data model for a budgeting app's signup funnel",
+    "ship": "A diagram and metric sheet modeling the tables behind a budgeting app's signup funnel.",
+    "level": "beginner",
+    "artifact": "deck_prototype",
+    "brief": {
+     "scenario": "A budgeting app wants reliable signup metrics but its event data sits in one raw table.",
+     "reader": "A data engineering manager at a consumer fintech company."
+    },
+    "done_when": [
+     "The board's title names the budgeting app signup funnel data model.",
+     "Five metrics appear, each with grain and formula.",
+     "Fact and dimension tables show keys and a note on each grain.",
+     "The case study is live on your portfolio site."
+    ],
+    "steps": [
+     "Write, in your own words, five questions a product lead asks about signups.",
+     "Turn each question into a metric with its grain and formula.",
+     "Ask FigJam AI to sketch fact and dimension tables serving those metrics.",
+     "Annotate each table with why you chose its grain and keys.",
+     "Add one sample SQL query per metric beside the tables.",
+     "Export the board and publish it as a case study on your site."
+    ],
+    "checks": [
+     "Five questions sit in your notes, written before opening any tool.",
+     "Each question has a matching metric row with grain and formula filled.",
+     "The board shows at least one fact table linked to dimension tables.",
+     "Every table carries a sticky note explaining its grain and keys.",
+     "Each metric has a SQL query that names only tables on the board.",
+     "Your site shows the case study with the board image when opened privately."
+    ],
+    "own_step": 0
+   },
+   {
+    "title": "Batch or streaming for a signup funnel",
+    "ship": "A sourced brief comparing batch and streaming designs for a fintech signup funnel.",
+    "level": "beginner",
+    "artifact": "sourced_list",
+    "brief": {
+     "scenario": "An early-stage fintech must choose how to move signup events into its warehouse.",
+     "reader": "A head of data at an early-stage fintech."
+    },
+    "done_when": [
+     "The article's title asks batch or streaming for a signup funnel.",
+     "A comparison table covers storage, processing, cost and upkeep.",
+     "Every table line names its source.",
+     "A section lists what stays uncertain."
+    ],
+    "steps": [
+     "Pick public sources: official documentation pages from cloud warehouse and streaming vendors.",
+     "Write your own claim: which design suits a startup funnel, and why.",
+     "Load the sources into Gemini Notebook and ask for trade-offs.",
+     "Build a table of storage, processing, cost, upkeep, each line citing sources.",
+     "Note what stays uncertain without real data volumes.",
+     "Publish the brief as a LinkedIn article."
+    ],
+    "checks": [
+     "Each source opens and shows a published or updated date.",
+     "Your claim is written in two sentences before any tool is used.",
+     "Gemini Notebook's answer cites one of your loaded sources per point.",
+     "Every row in your table names a source you can open.",
+     "The uncertain section names at least one missing fact about volumes.",
+     "The article opens from your LinkedIn profile without signing in elsewhere."
+    ],
+    "own_step": 1
+   }
+  ],
+  "design": [
+   {
+    "title": "Timed case study deck on accessible health apps",
+    "ship": "A timed deck telling one accessibility study, ending on the guidelines hospitals adopted.",
+    "level": "beginner",
+    "artifact": "deck_prototype",
+    "brief": {
+     "scenario": "A research panel gives you a short slot to present one study and its impact.",
+     "reader": "A UX research manager hiring for a product team."
+    },
+    "done_when": [
+     "A deck of ten slides or fewer about one accessibility study.",
+     "The last slide states what the hospital partners changed.",
+     "A recording of the presentation sits beside the deck.",
+     "Both open from a project page on your portfolio site."
+    ],
+    "steps": [
+     "Write, in your own words, the one decision your study changed.",
+     "Paste the starter prompt into Gamma with your study notes.",
+     "Cut the deck to ten slides, ending on impact.",
+     "Record yourself presenting it, then trim where you run over.",
+     "Publish the deck link and recording on your portfolio site."
+    ],
+    "checks": [
+     "One sentence names the decision and who made it.",
+     "Gamma shows a draft deck with your study's question and method.",
+     "The final slide states what the hospital partners changed.",
+     "You have a recording that plays through every slide.",
+     "Your portfolio page opens the deck and recording in a fresh browser."
+    ],
+    "own_step": 0
+   },
+   {
+    "title": "What public reviews say about health app accessibility",
+    "ship": "A one-page finding on accessibility complaints in one health app's public reviews.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A health app team wants a quick read on accessibility pain before funding a study.",
+     "reader": "A product designer on a mobile health app team."
+    },
+    "done_when": [
+     "A single page titled with the app and the research question.",
+     "Each theme quotes reviews with their dates.",
+     "A section states what the reviews cannot show.",
+     "Live at a GitHub Pages link."
+    ],
+    "steps": [
+     "Pick one mobile health app and open its public app store reviews.",
+     "Write your own research question before asking any tool.",
+     "Load a sample of reviews into Gemini Notebook with the prompt.",
+     "Check each theme against the quoted reviews and fix mislabels.",
+     "Write the finding, naming what reviews cannot tell you.",
+     "Publish the page on GitHub Pages and link it from your portfolio."
+    ],
+    "checks": [
+     "The review page opens and each review you saved shows its date.",
+     "Your question is written down in one sentence before any tool runs.",
+     "Gemini Notebook returns themes, each with quoted reviews attached.",
+     "Every theme's quotes match the original reviews you saved.",
+     "The page has a section listing what stays uncertain.",
+     "The GitHub Pages link opens the finding in a fresh browser."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Accessibility survey app fielded with real users",
+    "ship": "A live survey app on screen-reader use, with its analysis of real responses.",
+    "level": "intermediate",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A health app team asks how screen-reader users cope with their app's forms.",
+     "reader": "A research lead on an accessibility team at a health tech company."
+    },
+    "done_when": [
+     "A live survey app opens at a GitHub Pages link.",
+     "A findings page states the research question and the sample's limits.",
+     "The repository holds the survey items and the R analysis."
+    ],
+    "steps": [
+     "Write your research question and survey items yourself, before any tool.",
+     "Build the survey app with Cursor, using the starter prompt.",
+     "Test it with a screen reader and fix what breaks.",
+     "Field it with a small group of real respondents you recruit.",
+     "Analyse responses in R and add a findings page with limits.",
+     "Deploy the app and findings to GitHub Pages."
+    ],
+    "checks": [
+     "A document lists the question and every item, each tied to it.",
+     "The app runs locally and saves a test response.",
+     "VoiceOver or NVDA reads every question and button label aloud.",
+     "Your response file has one row per respondent, matching your recruit list.",
+     "The findings page states what the sample does not show.",
+     "The GitHub Pages link opens the survey and findings in a fresh browser."
+    ],
+    "own_step": 0
+   }
+  ],
+  "marketing": [
+   {
+    "title": "A sales battle card for a real product",
+    "ship": "A live battle card page a seller could open during a call against two rivals.",
+    "level": "beginner",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A sales team keeps losing deals to two rivals and has no shared answer to objections.",
+     "reader": "An account executive selling mid-market software."
+    },
+    "done_when": [
+     "The page title names the product and both rivals.",
+     "It shows discovery questions, objections with replies, wins and losses.",
+     "Each claim links to a public source page.",
+     "It is live at a link on your portfolio site."
+    ],
+    "steps": [
+     "Pick a real B2B product; open its pricing page and two rivals' pages.",
+     "Write, in your own words, who it serves and why it wins.",
+     "Paste the starter prompt, your line and source links into Lovable.",
+     "Check every claim on the card against its linked source page.",
+     "Publish the page and add it as a project on your portfolio."
+    ],
+    "checks": [
+     "All three pages open and show a date or last-updated note.",
+     "Your positioning line is written down before any tool is opened.",
+     "Lovable shows a draft page with every requested section.",
+     "Each claim matches the wording on the source page you linked.",
+     "The portfolio project opens the live card from a fresh browser."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Launch plan deck for a newly announced feature",
+    "ship": "A presentable launch deck for a real feature: audience, message, channels, sequence and measures.",
+    "level": "beginner",
+    "artifact": "deck_prototype",
+    "brief": {
+     "scenario": "A company has announced a feature and needs a launch plan before it reaches customers.",
+     "reader": "A head of product marketing interviewing for a launch role."
+    },
+    "done_when": [
+     "The deck title names the feature and the product.",
+     "It has slides for audience, message, channels, sequence and measures.",
+     "It ends on one clear recommendation.",
+     "It opens from a link on your portfolio site."
+    ],
+    "steps": [
+     "Choose a real product feature; open its public release notes or announcement.",
+     "Draft the target audience and launch message in your own words first.",
+     "Paste the starter prompt and your draft into Gamma.",
+     "Add channels, a launch sequence and success measures for each channel.",
+     "Rewrite any slide you could not defend aloud to a panel.",
+     "Share the deck as a link and add it to your portfolio."
+    ],
+    "checks": [
+     "The release notes open and carry a publish date.",
+     "Your audience and message draft exists before Gamma is opened.",
+     "Gamma shows a deck with every section the prompt asked for.",
+     "Each channel slide lists at least one measure you can name aloud.",
+     "You can talk through every slide without reading it.",
+     "The portfolio link opens the deck in a browser where you are signed out."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Did that product launch land? A one-page finding",
+    "ship": "A one-page finding on a real product launch, saying what worked and what stays uncertain.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A team wants to learn from a recent public launch before planning its own.",
+     "reader": "A head of product marketing preparing a launch plan."
+    },
+    "done_when": [
+     "It is a one-page LinkedIn article.",
+     "Its title names the product and states your verdict.",
+     "Every claim names its source.",
+     "A section lists what stays uncertain."
+    ],
+    "steps": [
+     "Find a public launch announcement and later press coverage, both dated.",
+     "Write your own one-line verdict: did the launch land, and why?",
+     "Load both sources into Gemini Notebook and paste the starter prompt.",
+     "Draft one page: audience, message, channels, evidence, verdict.",
+     "Tag each claim with its source and list what stays uncertain.",
+     "Publish it as a LinkedIn article and share the link."
+    ],
+    "checks": [
+     "Both sources open and each shows a publication date.",
+     "Your verdict is written down before you open Gemini Notebook.",
+     "The notebook answer cites a source for each point it makes.",
+     "The page covers audience, message, channels, evidence and verdict.",
+     "Every claim has a source tag and an uncertain section exists.",
+     "The article opens from its link and the post links to it."
+    ],
+    "own_step": 1
+   }
+  ],
+  "operations": [
+   {
+    "title": "One-on-one prep assistant for new team leads",
+    "ship": "An assistant that turns raw 1:1 notes into an agenda, coaching question and follow-ups.",
+    "level": "beginner",
+    "artifact": "assistant",
+    "brief": {
+     "scenario": "A newly promoted team lead has six reports and no structure for one-on-ones.",
+     "reader": "A first-time manager on an operations team."
+    },
+    "done_when": [
+     "The app is live at a link on your portfolio site.",
+     "It shows agendas for two different sample notes.",
+     "Each agenda ends with one open coaching question."
+    ],
+    "steps": [
+     "Write, in your own words, the three things every good 1:1 must cover.",
+     "Paste the starter prompt into Lovable with your three things added.",
+     "Test it on two invented notes: a struggling report and a star.",
+     "Edit the output rules until both agendas sound like you.",
+     "Publish it and add the link to your portfolio site."
+    ],
+    "checks": [
+     "Your list has three items, written before opening any tool.",
+     "The app has a notes box and a button that returns an agenda.",
+     "The two test notes produce agendas that differ in tone and questions.",
+     "Each agenda covers all three items from your own list.",
+     "The portfolio link opens the app in a private browser window."
+    ],
+    "own_step": 0
+   },
+   {
+    "title": "Which city service requests wait longest to close",
+    "ship": "A one-page finding on which 311 request types close slowest, and what stays uncertain.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A city operations chief wants to know which service requests leave residents waiting longest.",
+     "reader": "A director of operations for a city services department."
+    },
+    "done_when": [
+     "The page title states which request types wait longest.",
+     "One chart and three numbered findings appear on the page.",
+     "A section lists what stays uncertain.",
+     "The page is live on GitHub Pages."
+    ],
+    "steps": [
+     "Pick a city's open data portal that publishes 311 service request records.",
+     "Write your question and expected answer in your own words first.",
+     "Upload a filtered export to Julius and compare close times by type.",
+     "Draft one page: headline, one chart, three findings, open uncertainties.",
+     "Publish the page on GitHub Pages and link it from your site."
+    ],
+    "checks": [
+     "The portal dataset page opens and shows a last-updated date.",
+     "Your question and guess are written down before any analysis.",
+     "The chart's request types match names in the export you downloaded.",
+     "The draft names at least two things the data cannot tell you.",
+     "The GitHub Pages link opens the finding in a private window."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Carrier onboarding process map with owners and handoffs",
+    "ship": "A process map of carrier onboarding showing each owner, handoff and failure point.",
+    "level": "beginner",
+    "artifact": "deck_prototype",
+    "brief": {
+     "scenario": "A carrier platform loses new carriers between signup and first load, and no one owns the gap.",
+     "reader": "A general manager running a freight marketplace's operations."
+    },
+    "done_when": [
+     "A public Miro board is linked from your portfolio site.",
+     "Its title names carrier onboarding, from signup to first load.",
+     "Every step shows one owner, and lanes show team handoffs.",
+     "Three failure points each carry a fix and a measure."
+    ],
+    "steps": [
+     "Choose the onboarding stage that breaks most, and write why yourself.",
+     "Draft the end-to-end flow in Miro from the starter prompt.",
+     "Mark one owner per step and every team handoff.",
+     "Flag three failure points, each with a fix and a measure.",
+     "Share the board publicly and link it from your portfolio site."
+    ],
+    "checks": [
+     "Your chosen stage and reason sit on the board in your words.",
+     "The board shows a flow from carrier signup to first load.",
+     "Every step carries exactly one owning team.",
+     "Three flagged points each show a fix and a measure.",
+     "The board opens from your portfolio without signing in."
+    ],
+    "own_step": 0
+   }
+  ],
+  "product": [
+   {
+    "title": "North Star and guardrails for a public AI launch",
+    "ship": "A one-page finding defining what a real AI feature launch should measure.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A company shipped an AI feature publicly, and no one outside knows how success is judged.",
+     "reader": "A group product manager hiring for an AI product team."
+    },
+    "done_when": [
+     "The page title names the AI feature and its North Star metric.",
+     "Two guardrail metrics and one team goal are defined on the page.",
+     "A section states what stays uncertain.",
+     "The page is live on your portfolio site."
+    ],
+    "steps": [
+     "Choose a company's dated product blog post announcing an AI feature.",
+     "Write your own one-line claim on what the feature should optimize.",
+     "Load the post and its public help docs into Gemini Notebook.",
+     "Draft a North Star, two guardrails and one team goal.",
+     "Add a section on what stays uncertain from public information.",
+     "Publish the finding as a page on your portfolio site."
+    ],
+    "checks": [
+     "The blog post opens and shows a publication date.",
+     "Your claim is one sentence written before any tool was opened.",
+     "The notebook lists both sources and answers cite them.",
+     "Each metric has a definition someone could turn into a query.",
+     "The uncertainty section names data that would settle each open point.",
+     "The page loads from your portfolio site in a private window."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "Ranked AI feature bets for an analytics product",
+    "ship": "A deck ranking three AI features for a real analytics tool, with cuts stated.",
+    "level": "beginner",
+    "artifact": "deck_prototype",
+    "brief": {
+     "scenario": "An analytics tool's users are asking for AI help, and leadership wants a ranked starting point.",
+     "reader": "A head of product at a B2B analytics company."
+    },
+    "done_when": [
+     "The deck title names the analytics tool and says three AI bets.",
+     "One slide ranks the bets by RICE score.",
+     "One slide lists what was cut and why.",
+     "The deck opens from a link on your portfolio site."
+    ],
+    "steps": [
+     "Pick an analytics tool and open its public app reviews page.",
+     "Write, in your own words, the user problem that matters most.",
+     "Paste the starter prompt and selected reviews into Gamma.",
+     "Score each AI bet with RICE and name what you cut.",
+     "Add one success metric and one guardrail per bet.",
+     "Export the deck and add it to your portfolio site."
+    ],
+    "checks": [
+     "The reviews page opens and each review shows a date.",
+     "Your statement names one user and one pain in one sentence.",
+     "The draft has slides for problem, three bets, ranking and cuts.",
+     "Each RICE score matches your own spreadsheet arithmetic.",
+     "Every bet slide shows one success metric and one guardrail.",
+     "The deck link opens from your portfolio site in a private window."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "App review triage tool tested with two PMs",
+    "ship": "A live app that sorts pasted app reviews into themes and scored backlog items.",
+    "level": "intermediate",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A product team drowns in app reviews and needs them turned into ranked backlog items.",
+     "reader": "A product manager on a consumer mobile app team."
+    },
+    "done_when": [
+     "The live page triages pasted reviews into a themed, scored table.",
+     "The repo README compares model themes with hand-tagging.",
+     "The README lists what the two testers changed.",
+     "The page is live on GitHub Pages."
+    ],
+    "steps": [
+     "Pick a real app's public store reviews as your test set.",
+     "Write, in your own words, the one job the tool must do.",
+     "Use Cursor to build the triage page from the starter prompt.",
+     "Compare its themes against your own hand-tagging of twenty reviews.",
+     "Watch two product managers use it and note confusions.",
+     "Ship fixes and publish the repo to GitHub Pages."
+    ],
+    "checks": [
+     "The store reviews page opens and each review shows a date.",
+     "Your one-line job is written before Cursor is opened.",
+     "Pasting reviews returns a table of themes with backlog items.",
+     "Your tag sheet and the app's themes sit side by side per review.",
+     "Your notes list each confusion in the tester's own words.",
+     "The GitHub Pages link loads the app in a private window."
+    ],
+    "own_step": 1
+   }
+  ],
+  "software": [
+   {
+    "title": "Delivery weather alert page from a public API",
+    "ship": "A live page that checks delivery cities against a public weather API's active alerts.",
+    "level": "beginner",
+    "artifact": "live_page",
+    "brief": {
+     "scenario": "A dispatcher needs to know which delivery cities face severe weather before routes go out.",
+     "reader": "An engineering manager at a logistics startup hiring a software engineer."
+    },
+    "done_when": [
+     "The page is live on GitHub Pages and accepts city names.",
+     "A results table lists each city with its alert status.",
+     "The README names each endpoint used and one corrected AI mistake."
+    ],
+    "steps": [
+     "Pick a free public weather API; open its official documentation page.",
+     "Write, in your own words, the one question your page answers.",
+     "Paste the starter prompt into Bolt with the docs link.",
+     "Read every API call it wrote against the docs; fix mismatches.",
+     "Add a README naming endpoints used and one correction you made.",
+     "Publish the repository with GitHub Pages and test the live link."
+    ],
+    "checks": [
+     "The documentation page opens and shows a date or version.",
+     "One sentence on paper states the question the page answers.",
+     "Bolt shows a page that returns results for a city you type.",
+     "Each endpoint in the code matches a path in the documentation.",
+     "The README lists the endpoints and describes the correction.",
+     "The GitHub Pages link opens in a private browser window and works."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "One-page teardown of a public cloud outage",
+    "ship": "A one-page finding on a public cloud outage, with a failure-chain diagram and open questions.",
+    "level": "beginner",
+    "artifact": "finding",
+    "brief": {
+     "scenario": "A team wants to learn from a public cloud outage before its own next release.",
+     "reader": "A senior engineer on a platform team reviewing incident write-ups."
+    },
+    "done_when": [
+     "The page title names the incident and its provider.",
+     "A failure-chain diagram sits on the page.",
+     "A section titled what stays uncertain lists open questions.",
+     "The page is live on the portfolio site."
+    ],
+    "steps": [
+     "Pick a public cloud incident report with a date from a provider's status page.",
+     "Write your own one-sentence claim about the root cause before reading commentary.",
+     "List the failure sequence from the report in your own notes.",
+     "Paste the list into Napkin and draw the failure chain.",
+     "Write one page: what happened, what you'd change, what stays uncertain.",
+     "Publish it as a case study on your portfolio site."
+    ],
+    "checks": [
+     "The incident report opens and shows a date.",
+     "Your one-sentence claim is written before you read any commentary.",
+     "Every event in your list appears in the report's own text.",
+     "Each diagram box matches an event in your list.",
+     "The page has three sections, including what stays uncertain.",
+     "The case study link opens from your site's home page."
+    ],
+    "own_step": 1
+   },
+   {
+    "title": "A sourced brief on one carrier tracking API",
+    "ship": "A brief on one public carrier tracking API, every line linked to its documentation.",
+    "level": "beginner",
+    "artifact": "sourced_list",
+    "brief": {
+     "scenario": "A shipper wants live parcel tracking in its app and must judge one carrier's API.",
+     "reader": "An engineering lead at a shipping software startup."
+    },
+    "done_when": [
+     "A LinkedIn document titled with the carrier API it covers.",
+     "It lists auth, endpoints, rate limits and errors, each with a doc link.",
+     "It opens with your question and ends with a verdict."
+    ],
+    "steps": [
+     "Pick one carrier's public tracking API documentation and save its link.",
+     "Write your own question first: could a shipper app build on this?",
+     "Load the docs into Gemini Notebook; ask for auth, endpoints, limits.",
+     "Check each answer against the docs; keep only lines with a link.",
+     "Post the brief on LinkedIn as a document with your verdict."
+    ],
+    "checks": [
+     "The docs page opens and shows a date or version number.",
+     "Your question sits at the top, written before you used any tool.",
+     "Notebook answers cover auth, endpoints and limits, each citing a doc section.",
+     "Every line in the brief links to a page in the docs.",
+     "The post shows the document and your verdict on your LinkedIn profile."
+    ],
+    "own_step": 1
+   }
+  ]
+ }
+}

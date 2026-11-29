@@ -160,7 +160,7 @@ out(`\n## Validity per rule (${projectsAsked} projects asked, ${projectsKept} ke
 out(`| rule | projects failing | share of projects |`);
 out(`|---|---|---|`);
 for (const r of Q.RULES) out(`| ${r} | ${fails[r] || 0} | ${pct(fails[r] || 0, projectsAsked)} |`);
-out(`\n(level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped and quote_dropped cut a part, never the project.)`);
+out(`\n(level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)`);
 out(`\n## The kept projects`);
 out(`- levels: ${levels.beginner} beginner, ${levels.intermediate} intermediate; with a share: ${shares} of ${projectsKept}`);
 out(`\n## Drops and cost`);

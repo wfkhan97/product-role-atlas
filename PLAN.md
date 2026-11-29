@@ -4339,6 +4339,53 @@ in `feat/card-asks-on`), neither touching the writer.
   the skill the person lacks, would say more. The open postings are not filtered by level, so a beginner can see
   senior titles.
 
+## The writer adds what makes a project finishable (`feat/writer-checks`, 2026-11-29)
+
+The audit's heaviest finding was a check under every step that the person can verify alone. The writer
+(`web/quests.js`, Claude Opus 5.5 behind `/api/open` and `/api/quests`) now writes six more parts per project, and
+the page draws them behind `PROJECT_CHECKS_ENABLED`.
+
+- **`done_when`**: two to four lines a stranger could check by opening the finished project.
+- **`checks`**: one line per step, same count and order as `steps`: what the person sees for themselves when the
+  step is done. Never a figure the writer cannot know.
+- **`own_step`**: the one step the person does in their own words before asking a tool.
+- **`brief`**: `scenario` and `reader`, a sentence each; the reader is a role, never a named employer or person.
+- **`reflect`**: one question about a decision this project forces; its answer makes the post's second paragraph.
+- **`artifact`**: one of seven kinds taken from the audited catalog (`Quests.ARTIFACTS`). Three different kinds are
+  a preference in the prompt, not a rule (owner: two of one kind are allowed).
+- A project resting on facts about the world has the person pick the public source; the first step names its type
+  and its check is that the source opens and carries a date. The writer states no figure itself.
+
+Decisions:
+
+- **Additive, not a new step shape.** `steps` stays a list of strings and the new parts ride beside it, so a
+  project kept in a browser from before draws as it did, the signed-in Quests page is untouched, and no old rule
+  moved. The plan's `{ do, why, prompt, check }` per step was not built: a prompt and a why per step would roughly
+  double a write, and the one starter prompt stays.
+- **A bad part is dropped with a note, never the project** (`done_dropped`, `checks_dropped`, `own_dropped`,
+  `brief_dropped`, `reflect_dropped`, `artifact_dropped`), as the share is. No time and no "mission" in any of them.
+- **The writer change is not behind the flag**: every new write carries the parts, and the downloaded guide and the
+  assistant brief show them (the brief's coaching rules now ask what the person sees for a step's check before the
+  next step). The flag gates the page only.
+- The eval's numbers are in `evals/quests_baseline.md` (51 cases, direct).
+
+## An example shelf under the first question (`feat/writer-checks`, 2026-11-29)
+
+Handshake shows 61 things to make before it asks anything; the open flow asked six questions first. Behind
+`PROJECT_EXAMPLES_ENABLED`, the first question now has three example projects under it: one each of three fields
+until a field is picked or browsed, then that field's three. Each opens to its situation and reader, what done
+looks like, and its steps with their checks.
+
+- **Where they come from.** `node pipeline/project_examples.mjs` reads the writer eval's saved answers for the
+  sample résumés of `evals/resumes/`, validates each as the eval does and keeps, per field, up to three whole
+  projects: a beginner one first, a different kind of artifact each, never two opening on the same two words. The
+  lines written about the person (the why, the quote, the prompt, the post) are left out. No model is called.
+- **Nobody has read them.** The plan said a person reads and fixes the examples. That did not happen: the file's
+  `reviewed` is null, and the shelf says "Our AI wrote these for sample résumés". The owner sets `reviewed` by hand
+  after a read; a rerun of the script keeps it.
+- **Placement** under the first question was the suggestion the owner did not object to; it was never decided.
+- Eight fields have examples (the ones the eval's cases cover). A field with none shows the mix.
+
 ## Find jobs off the main thread (`feat/jobs-worker`, 2026-11-28)
 
 The audit of 2026-11-27 found Find jobs freezing the page: it fetched and parsed `data/jobs_open.json` (14.4 MB,
@@ -4386,13 +4433,10 @@ two scripts, and the answer crosses back), and the page takes input the whole ti
 
 ## Later
 
-- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order:
-  the writer's schema: `done_when[]`, steps as
-  `{ do, why, prompt, check }` with one step written without the tool, a brief `{ scenario, reader }`, a reflection
-  question, an artifact `kind` (three different kinds per write, or two alike when the tools allow one: the owner
-  decides), each with a validator rule, `node evals/quests.mjs` and a new baseline; the assistant brief asking for
-  each check's result; the guide and the brief in the same three parts; a shelf of example projects before the
-  questions; later, a hand-checked list of public datasets per field and a gallery of finished projects.
+- **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
+  a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in
+  `web/data/project_examples.json`), and examples for the fields the eval's cases do not cover; "Who asks for this"
+  per skill and by level; later, a hand-checked list of public datasets per field and a gallery of finished projects.
 
 The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
 One line per item; the section that explains it is named where it helps.

@@ -42,7 +42,13 @@
     extras: 20000, resume: 40000, steps: [3, 6], stepWords: 18, titleWords: 12, shipWords: 20, promptWords: 100, whyChars: 300,
     quote: 240, skills: 3, examples: 3, projects: 3, cardsMax: 3, standards: 12000,
     ownTools: 300, ownPlaces: 200, portfolioNote: 120, feedback: 600, avoid: 6, avoidTitle: 120, shareHowWords: 24, postWords: 70,
+    // the parts of 2026-11-29 (the prompt asks for fourteen, sixteen and twenty words): what done looks like, the check
+    // under each step, the brief, the question to answer at the end
+    doneWhen: [2, 4], doneWords: 20, checkWords: 22, briefWords: 28, reflectWords: 28,
   };
+  // the kind of thing a project ships (2026-11-29, from the catalog audited in PLAN.md): a preference for three
+  // different ones rides in the prompt, never a rule (owner: two of one kind are allowed)
+  const ARTIFACTS = ["finding", "live_page", "assistant", "automation", "workspace", "sourced_list", "deck_prototype"];
   const CAP = 5;   // generations a day for one signed-in person (each one call to the model, a retry included)
   const LEVELS = ["beginner", "intermediate"];
   const MIX = { beginner: 2, intermediate: 1 };
@@ -146,6 +152,13 @@ Rules for every project:
 - "share": how to tell people about it. "place" is one id from "places allowed"; "how" is one sentence of at most twenty-four words; "post" is a short first-person draft post of at most seventy words, with no hashtags in bulk and no time words. When no share fits, give "place": "", "how": "", "post": "".
 - "why_role": one or two plain sentences, each at most twenty words: why the roles ask for this.
 - "why_person": one or two plain sentences, each at most twenty words: why this suits the person. Speak to the person as "you" ("You built…", "Your work on…"); never "they", "he", "she" or "the candidate". "resume_quote" is a short phrase copied exactly from <resume> that the project builds on, or "" when none fits. Never quote <extra>.
+- "artifact": the kind of thing shipped, one of: "finding" (a one-page finding on a real public case, saying what stays uncertain), "live_page" (a live page or small app at a link), "assistant" (a reusable assistant, shown working on two inputs), "automation" (an automation that runs on a schedule or a trigger), "workspace" (a workspace of linked records), "sourced_list" (a brief or a list where every line names its source), "deck_prototype" (a deck or a clickable prototype). Prefer three different ones; two alike is fine when the tools allow no more.
+- "brief": "scenario" is one sentence of at most twenty words that sets the situation the project answers. "reader" is one sentence of at most twenty words naming who the finished thing is for, by role ("A head of growth at a regional bank."), never a named employer or person.
+- "done_when": two to four lines, each at most fourteen words, each a thing a stranger could check by opening the finished project: its format, what its title states, what is on it, where it is live.
+- "checks": one line for each step, the same count and order as "steps", each at most sixteen words: what the person can see for themselves once that step is done ("The table has three rows, one per app."). The person verifies it alone, with no reviewer. Never a number or a fact you cannot know: a check about data says what to compare with which source the person holds.
+- "own_step": the number of the one step (1 for the first) the person does in their own words before asking any tool: the claim, the question, the choice of subject or the first draft of the headline. Write that step so it says so.
+- "reflect": one question of at most twenty words about a decision this project forces, answered after finishing. It is about this project, never about learning in general.
+- When a project rests on facts about the world (a company, a market, public data), the person picks the public source: the first step names its type (an earnings release, a city's open data portal, an app's public reviews) and that step's check is that the source opens and carries a date. Never state a figure about the world yourself.
 - Match the person's comfort with code: a person who does not code gets no project that needs code; a person who writes code may get one.
 - Never mention time: no minutes, hours, days, weeks, evenings or deadlines. Never say "mission". Never name a real employer as a client.
 - When <avoid> lists titles, the person has seen those projects and wants others: write three new ones that differ from every title there, in idea and not only in words. When <feedback> says what should be different, follow it wherever it does not break a rule above.
@@ -229,8 +242,14 @@ Answer with JSON only, in the schema given.`;
             share: { type: "object", properties: { place: S, how: S, post: S }, required: ["place", "how", "post"], additionalProperties: false },
             why_role: { type: "object", properties: { text: S }, required: ["text"], additionalProperties: false },
             why_person: { type: "object", properties: { text: S, resume_quote: S }, required: ["text", "resume_quote"], additionalProperties: false },
+            artifact: { type: "string", enum: ARTIFACTS },
+            brief: { type: "object", properties: { scenario: S, reader: S }, required: ["scenario", "reader"], additionalProperties: false },
+            done_when: { type: "array", items: S },
+            checks: { type: "array", items: S },
+            own_step: { type: "integer" },
+            reflect: S,
           },
-          required: ["level", "title", "ship", "atlas_skills", "steps", "prompt", "build_with", "live_on", "share", "why_role", "why_person"],
+          required: ["level", "title", "ship", "atlas_skills", "steps", "prompt", "build_with", "live_on", "share", "why_role", "why_person", "artifact", "brief", "done_when", "checks", "own_step", "reflect"],
           additionalProperties: false,
         },
       },
@@ -275,7 +294,7 @@ Answer with JSON only, in the schema given.`;
   const notArtifact = s => NOT_ARTIFACT.some(re => re.test(s));
   const FIRST_PERSON = /\b(?:I|I'm|I've|I'd|my|me|mine)\b/;
   const SENT = s => str(s).split(/(?<=[.?!])\s+/).filter(Boolean);
-  const RULES = ["schema", "level", "artifact_only", "skills_on_tree", "kind_in_kit", "kind_allowed", "tools_allowed", "place_in_kit", "place_allowed", "title_words", "ship_words", "steps_count", "step_words", "prompt_words", "no_duration", "no_mission", "why_voice", "avoided", "duplicate", "quote_dropped", "share_dropped", "level_mix"];
+  const RULES = ["schema", "level", "artifact_only", "skills_on_tree", "kind_in_kit", "kind_allowed", "tools_allowed", "place_in_kit", "place_allowed", "title_words", "ship_words", "steps_count", "step_words", "prompt_words", "no_duration", "no_mission", "why_voice", "avoided", "duplicate", "quote_dropped", "share_dropped", "level_mix", "done_dropped", "checks_dropped", "own_dropped", "brief_dropped", "reflect_dropped", "artifact_dropped"];
 
   // The tools a project names, matched: a kit example of its kind, or a tool the person typed. Strict (not open to
   // new tools): a kit example counts only for a kind the person tapped. { tools: [{ name, url, free, own }], fallback }
@@ -350,7 +369,24 @@ Answer with JSON only, in the schema given.`;
         && FIRST_PERSON.test(post) && !DURATION.test(`${how}\n${post}`) && !MISSION.test(`${how}\n${post}`);
       if (good) share = { place: str(sh.place), how, post }; else notes.push("share_dropped");
     }
+    // The parts of 2026-11-29. Each is kept only when it is whole and follows the rules; one that is not is dropped
+    // with a note, never the project (as the share is). An answer written before them carries none and gets no note.
+    const has = k => p[k] !== undefined && p[k] !== null, off = t => DURATION.test(t) || MISSION.test(t);
+    let done = list(p.done_when).map(str).filter(Boolean);
+    if (done.length < LIMITS.doneWhen[0] || done.length > LIMITS.doneWhen[1] || done.some(d => words(d) > LIMITS.doneWords) || off(done.join("\n"))) { if (has("done_when")) notes.push("done_dropped"); done = null; }
+    let checks = list(p.checks).map(str);
+    if (checks.length !== steps.length || !steps.length || checks.some(c => !c || words(c) > LIMITS.checkWords) || off(checks.join("\n"))) { if (has("checks")) notes.push("checks_dropped"); checks = null; }
+    let own = Number.isInteger(p.own_step) && p.own_step >= 1 && p.own_step <= steps.length ? p.own_step - 1 : null;
+    if (own === null && has("own_step")) notes.push("own_dropped");
+    const b = p.brief && typeof p.brief === "object" ? p.brief : null;
+    let brief = b ? { scenario: str(b.scenario), reader: str(b.reader) } : null;
+    if (!brief || !brief.scenario || !brief.reader || words(brief.scenario) > LIMITS.briefWords || words(brief.reader) > LIMITS.briefWords || off(`${brief.scenario}\n${brief.reader}`)) { if (has("brief")) notes.push("brief_dropped"); brief = null; }
+    let reflect = str(p.reflect);
+    if (!reflect || !/\?$/.test(reflect) || words(reflect) > LIMITS.reflectWords || off(reflect)) { if (has("reflect")) notes.push("reflect_dropped"); reflect = null; }
+    const artifact = ARTIFACTS.includes(p.artifact) ? p.artifact : null;
+    if (!artifact && has("artifact")) notes.push("artifact_dropped");
     const project = {
+      artifact, brief, done_when: done, checks, own_step: own, reflect,
       level: p.level, title, ship, atlas_skills: skills, steps, prompt,
       build_with: { kind: p.build_with.kind, examples: tools.map(t => t.name), tools },
       live_on: { place: p.live_on.place },
@@ -401,6 +437,9 @@ Answer with JSON only, in the schema given.`;
       id, kind: "side_project", source: "model", model, written: date || null, level: SIDE, project_level: project.level || null, track,
       title: project.title, ship: project.ship,
       steps: project.steps.slice(), prompt: project.prompt,
+      // the parts of 2026-11-29, null on a project written before them; own_step is an index into steps
+      artifact: project.artifact || null, brief: project.brief || null, done_when: project.done_when ? project.done_when.slice() : null,
+      checks: project.checks ? project.checks.slice() : null, own_step: Number.isInteger(project.own_step) ? project.own_step : null, reflect: project.reflect || null,
       build_with: [{ name: kind.label, note: tools.map(t => t.name).join(", "), kind: kind.id, tools }],
       live_on: [{ name: live.label, note: live.note || "", place: live.id, url: live.url || null }],
       share: project.share ? { place: project.share.place, label: sh.label, url: sh.url || null, how: project.share.how, post: project.share.post } : null,
@@ -457,5 +496,5 @@ Answer with JSON only, in the schema given.`;
     return { n: asking.length, total: all.length, employers: new Set(asking.map(x => x.j.company).filter(Boolean)).size,
       sectors: [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, sectors).map(([name, n]) => ({ name, n })), live };
   }
-  return { whoAsks, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
+  return { whoAsks, ARTIFACTS, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
 });
