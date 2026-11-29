@@ -4475,8 +4475,8 @@ What three read-only audits found (sign-in, email, host names):
 
 Set the same day, on the owner's word: the sender records in Vercel's DNS (the domain is verified at Resend), the
 Tally door forms' return address, and in the catalog project's Auth settings the Site URL, the redirect entry and
-the two code-only templates. Not done, on purpose: no flag flipped, sign-ups still off, custom SMTP not saved (its
-password is a key of the owner's), no email sent. The steps left are under Later.
+the two code-only templates, custom SMTP through Resend (the owner typed its key) and 100 emails an hour. Not done,
+on purpose: no flag flipped, sign-ups still off, no email sent by the thread. The steps left are under Later.
 
 ## Later
 
@@ -4542,9 +4542,10 @@ One line per item; the section that explains it is named where it helps.
   return-path records and a monitoring-only DMARC record in Vercel's DNS); in the catalog project's Auth settings the
   Site URL is `https://gradbuddy.dev`, `https://gradbuddy.dev/**` is on the redirect list beside the vercel.app and
   localhost entries, and the Magic Link and Confirm signup templates carry `{{ .Token }}` and no link (Outlook's Safe
-  Links opens a link first and spends the code with it; an invited person types the code too). Left, in order: custom
-  SMTP saved there (`smtp.resend.com`, 465, user `resend`, sender `no-reply@gradbuddy.dev`, a Resend key of the
-  owner's as the password), the hourly email limit raised, one real sign-in from a Cornell address, then in one
+  Links opens a link first and spends the code with it; an invited person types the code too); custom SMTP is saved
+  there (`smtp.resend.com`, 465, user `resend`, sender `no-reply@gradbuddy.dev`, the owner's Resend key) and the
+  limit is 100 emails an hour, one a minute per address. Resend's own plan caps the day's sends below that on the
+  free tier. Left, in order: one real sign-in from a Cornell address (an invited address works today), then in one
   step "Allow new users to sign up" back on (off since 2026-11-06) and the flip ("The visitor journey", step 2).
   Decide before the flip: whether a résumé still reads without an account (today the flip gates every résumé box),
   what a session keeps of the open flow (carry `open.flow` and `open.tree` into the person's folder at first sign-in,
