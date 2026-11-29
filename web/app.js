@@ -1272,7 +1272,7 @@
         let r, kit;
         try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
         finally { clearTimeout(timer); }
-        if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429 });
+        if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
         const j = await r.json(), cards = [];
         let m = { ...held.map, cards: [], worlds: [] };
         for (const p of j.projects || []) { const c = Quests.cardOf(p, m, { kit, date: todayIso(), model: j.model }); cards.push(c); m = Quests.addSide(m, c); }
@@ -1281,7 +1281,7 @@
         held.cards = cards; held.pick = null; held.ask = null; openKeep(held);
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
-      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; openKeep(held); return held.why; }
+      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : null; openKeep(held); return held.why; }
     })().finally(() => { openWriting = null; });
   }
   const loadApprentice = () => window.Apprentice ? Promise.resolve() : (apprenticeP ||= new Promise((res, rej) => {
@@ -1564,7 +1564,7 @@
     const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0 };
     const writing = () => !!openWriting;
     const cardsNow = () => openQuestsOn() ? held.cards || [] : [];
-    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? P.limited : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
+    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     const foot = () => {
       return `${helpLine(held)}
         <p class="small muted pj-kept">${esc(P.kept)} <a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget">${esc(P.forget)}</button></p>`;
