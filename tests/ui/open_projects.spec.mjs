@@ -464,6 +464,18 @@ test("the example shelf (PROJECT_EXAMPLES_ENABLED): three examples under the fir
   await expect(off.locator("#pj-shelf")).toHaveCount(0);
 });
 
+test("a 429 says which limit ran out: the network's and everyone's each have their own line", async ({ visitor }) => {
+  for (const [scope, line] of [["ip", P.limitedIp], ["day", P.limitedDay]]) {
+    const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { answer: (b, n) => n === 1 ? ok(SET1) : { status: 429, body: { error: "rate_limited", scope } } });
+    await walk(page);
+    await expect(cards(page)).toHaveCount(3);
+    await page.click("#pj-none-open"); await page.fill("#pj-fb", "Shorter."); await page.click("#pj-rewrite");
+    await expect(page.locator("#open-why")).toHaveText(line);
+    await expect(cards(page).locator("h2")).toHaveText(SET1.map(p => p.title));   // the three stay
+    await page.close();
+  }
+});
+
 test("the function failing: the two no-model projects in the same frame, without Pick, and Try again asks once more; the session line only with an address", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, SESSION_URL: "https://cal.example.com/wally/30min" }, answer: (b, n) => n === 1 ? { status: 502, body: { error: "upstream" } } : ok(SET1) });
   await walk(page);

@@ -18,6 +18,9 @@
    The hash is SHA-256, cut; the address is the email as typed, lowercased, never verified. Two requests at once can
    both pass a count: the caps bound the spend to the order of the cap, not to the unit. The key's own spend cap is
    the hard stop (PLAN.md).
+   A write that gives the person nothing (422, 502, 504) gives back the address's and the network's count, so a
+   failure never spends one of a person's four or a room's share (2026-11-29). The day's count stays: the call may
+   have cost, and that count is the one that bounds the spend.
 
      request   { email, text, roles: [role ids of one field, the first is the main role: "pmm", "product.pm",
                  "tech.software_engineer"], posting?: text,
@@ -97,6 +100,20 @@ async function count({ email, ip }, day, cap, io) {
   return { limited: null };
 }
 
+// A write that failed: the email's and the network address's counts go back down by one; the day's count stays.
+// Its own short timeout (the request's signal may be the one that ran out) and never an error of its own.
+async function refund({ email, ip }, day, io) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000), o = { ...io, signal: ctl.signal };
+  try {
+    await Promise.all([`email/${hash(email)}.json`, `ip/${hash(ip)}.json`].map(async n => {
+      const held = await readCount(n, o), k = Quests.dayCount(held, day);
+      if (k > 0) await writeCount(n, { date: day, n: k - 1 }, o);
+    }));
+    return true;
+  } catch (e) { console.error("open refund failed:", e.status || e.name); return false; }
+  finally { clearTimeout(t); }
+}
+
 async function handler(req, res, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch, cfg = deps.cfg || Tree.siteConfig();
   const key = deps.key != null ? deps.key : process.env.CATALOG_SERVICE_ROLE_KEY || "";
@@ -117,22 +134,26 @@ async function handler(req, res, deps = {}) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   const io = { fetchImpl, cfg, key, signal: ctl.signal };
   const t0 = Date.now();
+  let counted = null;
   try {
     // the map first: a request the atlas refuses (an unknown role, two fields) costs nothing and counts for nothing
     let built;
     try { built = await Tree.buildMap(input, { A: deps.A }); }
     catch (e) { if (e.code) return send(res, 400, { error: e.code }); throw e; }
-    const c = await count({ email: input.email, ip: ipOf(req) }, today(), cap, io);
+    const who = { email: input.email, ip: ipOf(req) }, day = today();
+    const c = await count(who, day, cap, io);
     if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
+    counted = { who, day };
     const out = await QuestsApi.write({ map: built.map, resume: input.text, extras: "", answers: input.answers, feedback: input.feedback, avoid: input.avoid, kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
     console.log(JSON.stringify({ fn: "open", model: out.model, stops: out.stops, calls: out.calls, usage: out.usage, kept: out.projects.length, dropped: out.dropped.map(d => d.rules), ms: Date.now() - t0 }));
-    if (!out.projects.length) return send(res, 422, { error: "no_valid" });
+    if (!out.projects.length) { await refund(counted.who, counted.day, io); return send(res, 422, { error: "no_valid" }); }
     return send(res, 200, { ok: true, projects: out.projects, model: out.model, dropped: out.dropped.map(d => d.rules) });
   } catch (e) {
     console.error("open failed:", e.name === "AbortError" ? "timeout" : e.status || e.message);   // never the request
+    if (counted) await refund(counted.who, counted.day, io);
     return send(res, e.name === "AbortError" ? 504 : 502, { error: e.name === "AbortError" ? "timeout" : "upstream" });
   } finally { clearTimeout(timer); }
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, caps, enabled, answersOf, checkInput, ipOf, hash, readCount, writeCount, count, handler });
+Object.assign(module.exports, { LIMITS, caps, enabled, answersOf, checkInput, ipOf, hash, readCount, writeCount, count, refund, handler });
