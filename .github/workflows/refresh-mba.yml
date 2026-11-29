@@ -2,8 +2,10 @@
 # job well under the six-hour limit; the Supabase backlog is the only state, each file is pushed as it is written),
 # then one job that pulls the backlog back, re-extracts, rebuilds the graph, runs the checks CI would run and opens a
 # pull request from data/mba-<date> with the changed data/processed/ and web/data/ files, which it merges itself when
-# the pipeline evals and every CI check pass (a failing run opens a draft for the owner; the repository variable
-# REFRESH_AUTO_MERGE set to "off" leaves every pull request open). No job pushes to main except through that merge.
+# the pipeline evals and the blocking checks pass (a failing run opens a draft for the owner; the repository variable
+# REFRESH_AUTO_MERGE set to "off" leaves every pull request open). The editorial checks (taxonomy eval, class picker
+# eval) say whether hand-written content still fits the postings: reported in the pull request, never a reason to
+# hold the postings (owner, 2026-11-29). No job pushes to main except through that merge.
 #
 # Sunday 03:17 New York is 07:17 UTC (Actions cron is UTC only). The scheduled run only goes ahead when the repository
 # variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables); the owner sets it
@@ -301,16 +303,28 @@ jobs:
         run: |
           set -o pipefail  # without it the step takes tee's exit status and a failing eval reads as a pass
           python evals/run_pipeline.py 2>&1 | tee summary/evals.txt
-      - name: The checks CI runs (a pull request opened by the workflow's own token gets no CI run)
+      - name: The blocking checks, from CI's list (a pull request opened by the workflow's own token gets no CI run)
         id: checks
         continue-on-error: true
         run: |
           set -o pipefail
           status=0
-          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && python evals/run_taxonomy.py && node evals/adaptive.mjs && node evals/stage.mjs && node evals/posting.mjs && node evals/run_classes.mjs; } > "$RUNNER_TEMP/checks_full.txt" 2>&1 || status=$?
+          { node --test 'tests/web/*.test.mjs' && pytest tests/python && node evals/run.mjs && node evals/adaptive.mjs && node evals/stage.mjs && node evals/posting.mjs; } > "$RUNNER_TEMP/checks_full.txt" 2>&1 || status=$?
           cat "$RUNNER_TEMP/checks_full.txt"
           # the pull request shows the end of checks.txt: it ends with the lines that failed, so a draft says which check held it
           { tail -12 "$RUNNER_TEMP/checks_full.txt"; [ "$status" = 0 ] || echo "Failing lines (first 10):"; [ "$status" = 0 ] || grep -E '^ *(FAIL|FAILED|not ok|known failures that now pass)' "$RUNNER_TEMP/checks_full.txt" | head -10 | cut -c1-300 || true; } > summary/checks.txt
+          exit $status
+      - name: Editorial checks (reported in the pull request; they never hold the postings)
+        id: editorial
+        continue-on-error: true
+        run: |
+          # whether the hand-written content still fits the refreshed postings: the carriers and field entries of the
+          # taxonomy, the class picker's expectations. A failure is a fix for a person, not a fault in the postings.
+          status=0
+          python evals/run_taxonomy.py > "$RUNNER_TEMP/editorial_full.txt" 2>&1 || status=1
+          node evals/run_classes.mjs >> "$RUNNER_TEMP/editorial_full.txt" 2>&1 || status=1
+          cat "$RUNNER_TEMP/editorial_full.txt"
+          { grep -E '^(- (shape|coverage|grounding|carriers|published): |Checks: )' "$RUNNER_TEMP/editorial_full.txt" || true; [ "$status" = 0 ] || echo "Failing lines (first 15):"; [ "$status" = 0 ] || grep -E '^ *(FAIL|known failures that now pass)' "$RUNNER_TEMP/editorial_full.txt" | head -15 | cut -c1-300 || true; } > summary/editorial.txt
           exit $status
       - name: Push the log to the logs store
         if: always()
@@ -320,6 +334,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           EVALS_OK: ${{ steps.evals.outcome }}
           CHECKS_OK: ${{ steps.checks.outcome }}
+          EDITORIAL_OK: ${{ steps.editorial.outcome }}
           ONLY: ${{ inputs.only }}
           AUTO_MERGE: ${{ vars.REFRESH_AUTO_MERGE }}
           TRIAL: ${{ inputs.trial }}
@@ -329,22 +344,23 @@ jobs:
           if [ -z "$(git status --porcelain -- data/processed web/data)" ]; then echo "nothing changed in data/processed or web/data; no pull request"; exit 0; fi
           branch="data/mba-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
-          python - "$RUN_URL" "$EVALS_OK" "$CHECKS_OK" > summary/body.md <<'PY'
+          python - "$RUN_URL" "$EVALS_OK" "$CHECKS_OK" "$EDITORIAL_OK" > summary/body.md <<'PY'
           import glob, json, os, sys
-          run_url, evals_ok, checks_ok = sys.argv[1:4]
+          run_url, evals_ok, checks_ok, editorial_ok = sys.argv[1:5]
           rows = [json.load(open(p)) for p in sorted(glob.glob("summary/*.json"))]
           lines = [f"MBA refresh of {os.environ['DATE']} by the refresh-mba workflow: [the run]({run_url}). "
                    + ("Trial run (one employer per family). " if os.environ.get("TRIAL") == "true" else "")
                    + (f"Only: {os.environ['ONLY']}. " if os.environ.get("ONLY") else "")
-                   + "Opened by the job, and merged by it when the pipeline evals and every CI check pass (the repository variable REFRESH_AUTO_MERGE set to off turns that off); otherwise a draft for the owner.", "",
+                   + "Opened by the job, and merged by it when the pipeline evals and the blocking checks pass (the repository variable REFRESH_AUTO_MERGE set to off turns that off); otherwise a draft for the owner. The editorial checks (taxonomy eval, class picker eval) are reported and never hold the postings.", "",
                    "| family | employers | fetched | kept | open | new | closed | partial | failed |", "|---|---|---|---|---|---|---|---|---|"]
           for r in rows:
               c = r["counts"]
               lines.append(f"| {r['family']} | {c.get('employers', 0)} | {c.get('postings fetched', 0)} | {c.get('kept', 0)} | {c.get('open', 0)} | {c.get('new', 0)} | {c.get('closed', 0)} | {len(r['partial'])} | {len(r['failed'])} |")
           notes = [f"- {r['family']}: partial {'; '.join(r['partial'])}" for r in rows if r["partial"]] + [f"- {r['family']}: failed {'; '.join(r['failed'])}" for r in rows if r["failed"]]
           if notes: lines += ["", "Partial fetches and failed employers:", ""] + notes
-          lines += ["", f"Pipeline evals: {evals_ok}. CI's checks in the job: {checks_ok}.", ""]
-          for name in ("evals.txt", "checks.txt"):
+          lines += ["", f"Pipeline evals: {evals_ok}. Blocking checks in the job: {checks_ok}. Editorial checks: {editorial_ok}.", ""]
+          if editorial_ok != "success": lines += ["**The editorial checks failed.** The postings are sound and merge; the hand-written content needs a fix (editorial.txt below), and CI on main fails on it until then.", ""]
+          for name in ("evals.txt", "checks.txt", "editorial.txt"):
               if os.path.exists(f"summary/{name}"):
                   tail = open(f"summary/{name}", errors="replace").read().splitlines()[-25:]
                   lines += [f"<details><summary>{name}</summary>", "", "```", *tail, "```", "", "</details>", ""]
@@ -359,9 +375,11 @@ jobs:
             gh pr create --draft --base main --head "$branch" --title "MBA refresh of $DATE (evals failed: do not merge)" --body-file summary/body.md
             exit 0
           fi
-          url=$(gh pr create --base main --head "$branch" --title "MBA refresh of $DATE" --body-file summary/body.md)
+          title="MBA refresh of $DATE"
+          [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
+          url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"
-          # every check passed in this job (a pull request opened with the workflow's own token gets no CI run), so the
+          # the evals and the blocking checks passed in this job (a pull request opened with the workflow's own token gets no CI run), so the
           # job merges it: the site's files reach main without the owner. Off when REFRESH_AUTO_MERGE is "off", or on a trial run.
           if [ "$AUTO_MERGE" = off ] || [ "$TRIAL" = true ]; then echo "left open for the owner (REFRESH_AUTO_MERGE=off or a trial)"; exit 0; fi
           # --match-head-commit: merge exactly what was checked. A merge that fails (main moved and conflicts) fails

@@ -4465,10 +4465,24 @@ it, so the refreshes of November moved the gaps and the order unseen.
   and Strategy, and Financial Statement Analysis for General Manager, which stood on the financial modeling gap.
 
 **CI.** `ci.yml` runs the eval on every pull request and on `main` (2.5 seconds). The three refresh workflows run
-it among the checks in the job, since a pull request they open gets no CI run: a refresh that moves a ranking past a
-check now opens as a draft for the owner, where it used to merge. Run on `main` before and after the last seven
-refresh merges, the eval moved by one check on two of them and by none on five; the larger drift came from taxonomy and
-tag changes, which CI now stops at their own pull request.
+it in the job, since a pull request they open gets no CI run. Run on `main` before and after the last seven refresh
+merges, the eval moved by one check on two of them and by none on five; the larger drift came from taxonomy and tag
+changes, which CI now stops at their own pull request.
+
+**The refresh gate is split (owner, 2026-11-29).** Five refreshes since 2026-11-06 opened as drafts (all four MBA
+ones, one tech). The pipeline evals passed in every one. What held them: a web unit test twice (not identified, the
+output was cut), three taxonomy coverage checks once, and one taxonomy grounding check of about 1,390 twice. Two MBA
+carriers sit at 16% against the 15% bar and five at 17 to 19%, so a weekly refresh can cross it again. The MBA
+postings of 2026-11-06 and 2026-11-23 waited 39 and 19 hours for a hand merge.
+- Blocking, as before: the pipeline evals, the unit tests, the matcher eval, and for MBA and product the adaptive,
+  stage and posting evals. They say whether the data is sound and the site reads it.
+- Editorial, reported and never blocking: `evals/run_taxonomy.py` and `evals/run_classes.mjs`. They say whether
+  hand-written content (carriers, field entries, class expectations) still fits the postings. A failure puts
+  "editorial checks to fix" in the pull request's title and the failing lines in its body, and the job merges.
+- The cost, accepted: after such a merge CI on `main` fails on that eval until the content is fixed. No threshold
+  moved; the rule "change the carrier, not the threshold" stands.
+- The taxonomy eval's shape part no longer blocks a refresh in the job; `tests/python/test_taxonomy.py` covers the
+  shape and stays blocking.
 
 **A draft says which check held it.** The refresh jobs kept the last 40 lines of the checks' output, and the pull
 request the last 25 of those, so a draft showed totals and not the failing line. The job now prints the whole output
