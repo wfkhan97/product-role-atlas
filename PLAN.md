@@ -4316,7 +4316,8 @@ already writes as three parts, behind `PROJECT_PARTS_ENABLED` (on since 2026-11-
   (`ProjectGuide.portfolio`, until now only in the downloaded file), the post, the five checks of the guide with
   ticks kept here, and a finish once every step is ticked: the skills the project shows and the other two projects
   as what to build next. Handshake's flow ends on a toast; this is where ours can be better.
-- The words are the Atlas's own (Overview, Build, Share); the writer still never says "mission". No time shows.
+- The parts are named Start, Build and Share (the owner's answer, relayed 2026-11-28; first shipped as
+  Overview, Build, Share); the writer still never says "mission". No time shows.
 - A move between parts puts the focus on the title. An address with an unknown part lands on the Overview.
 - Not changed: the three cards, the downloaded guide and the brief (their order is still the one page's).
 

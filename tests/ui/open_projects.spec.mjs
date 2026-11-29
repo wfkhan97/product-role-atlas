@@ -299,7 +299,7 @@ test("the picked project in three parts (PROJECT_PARTS_ENABLED): Overview, Build
   await expect.poll(() => hashOf(page)).toBe(base);
   const one = page.locator(".pj-one");
   await expect(one).toHaveAttribute("data-part", "overview");
-  await expect(page.locator(".pj-parts a")).toHaveText([/Overview/, /Build/, /Share/]);
+  await expect(page.locator(".pj-parts a")).toHaveText([/Start/, /Build/, /Share/]);
   await expect(page.locator(".pj-parts a[aria-current='page']")).toContainText(K.parts.overview);
   for (const h of [K.make, K.practise, K.need, K.whyRole, K.whyYou]) await expect(one.locator("h2", { hasText: h })).toBeVisible();
   await expect(one).toContainText(SET1[0].ship);
