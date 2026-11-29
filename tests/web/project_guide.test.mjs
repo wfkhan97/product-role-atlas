@@ -154,3 +154,22 @@ test("the brief: coaching rules, the project, fenced prompt and post, the portfo
   const b2 = G.brief({ ...card, share: null }, { kit, answers: {} });
   assert.ok(b2.includes(G.WORDS.none[0])); assert.ok(b2.includes(G.WORDS.noShare));
 });
+
+test("the parts of 2026-11-29: the guide and the brief carry what done looks like, the check under each step, the step in the person's own words, the reader and the question; a card without them reads as before", () => {
+  const c = card({ brief: { scenario: "A partner lead needs a plan before the quarter starts.", reader: "A head of partnerships at a software firm." }, done_when: ["One page, public.", "It names the partner and the date."],
+    checks: ["The product name is in your notes.", "The outline has five headings.", "The link opens in a private window."], own_step: 0, reflect: "Which launch risk did you leave out, and why?" });
+  const h = PG.html(c, opts("notion")), t = textOf(h);
+  for (const s of [...c.done_when, ...c.checks, c.brief.scenario, c.reflect, PG.WORDS.doneWhen, PG.WORDS.own, PG.WORDS.reflect]) assert.ok(t.includes(s), s);
+  assert.ok(t.includes(`For: ${c.brief.reader}`));
+  assert.ok(t.indexOf(c.steps[1]) < t.indexOf(c.checks[1]) && t.indexOf(c.checks[1]) < t.indexOf(c.steps[2]), "a check sits under its step");
+  const b = PG.brief(c, opts("notion"));
+  assert.match(b, /1\. Pick one partner product you know\. \(I do this one in my own words before asking a tool\.\)\n {3}- Check: The product name is in your notes\./);
+  assert.ok(b.includes("## Done when\n- One page, public."));
+  assert.ok(b.includes(c.reflect) && b.includes(c.brief.reader));
+  assert.ok(b.includes("ask me what I see for it before the next step"));
+  const plain = PG.html(card(), opts("notion")), pb = PG.brief(card(), opts("notion"));
+  for (const s of [PG.WORDS.doneWhen, PG.WORDS.own, PG.WORDS.reflect, "Check:"]) assert.ok(!textOf(plain).includes(s), s);
+  assert.ok(!pb.includes("Check:") && !pb.includes("## Done when"));
+  // a check list that is not one per step is left out, never misaligned
+  assert.ok(!textOf(PG.html(card({ checks: ["only one"] }), opts("notion"))).includes("only one"));
+});

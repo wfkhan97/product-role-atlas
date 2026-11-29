@@ -1233,6 +1233,12 @@
   const PROJECT_PARTS = ["overview", "build", "share"];
   const partOf = p => PROJECT_PARTS.includes(p) ? p : "overview";
   const cardLightOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_CARD_LIGHT_ENABLED;
+  // the parts the writer adds since 2026-11-29 (what done looks like, a check under each step, the brief, the step in
+  // the person's own words, the question at the end): drawn where a project carries them
+  const checksOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_CHECKS_ENABLED;
+  // the example shelf under the open flow's first question (CONFIG.PROJECT_EXAMPLES_ENABLED; web/data/project_examples.json)
+  const examplesOn = () => openQuestsOn() && !!(window.CONFIG || {}).PROJECT_EXAMPLES_ENABLED;
+  let examplesP = null;
   const asksOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_ASKS_ENABLED;
   const partHref = (id, p) => "#/map/projects/" + encodeURIComponent(id) + (p && p !== "overview" ? "/" + p : "");
   // the owner's booking page for a free session (CONFIG.SESSION_URL): an http(s) address, else null and no line
@@ -1329,7 +1335,7 @@
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
     const atFind = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "find"; };
     const R0 = Routes.parseRoute(location.hash);
-    const [ix, kit] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null]);
+    const [ix, kit, examples] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null]);
     if (Routes.parseRoute(location.hash).name !== "map") return;
     await Atlas.product().catch(e => console.error(e));   // the Product field's roles; without the file the field is left out
     if (Routes.parseRoute(location.hash).name !== "map") return;
@@ -1383,7 +1389,22 @@
     };
 
     // ---------- a. the roles: the main role (a search, or a field and its roles as chips), then more of its field ----------
-    function rolesHtml() {
+    // The example shelf: three projects the writer wrote for sample résumés (pipeline/project_examples.mjs), the
+    // field's once a field is set or browsed, else one each of the first three fields that have any. Each opens to
+    // what done looks like and its steps with their checks. Something to read before any question is answered.
+    function shelfHtml(fieldId) {
+      const E = O.examples, by = (examples && examples.fields) || {};
+      const own = by[fieldId] || [], xs = own.length ? own : Object.keys(by).slice(0, 3).map(k => by[k][0]).filter(Boolean);
+      if (!xs.length) return "";
+      const f = own.length ? F.find(x => x.id === fieldId) : null;
+      const card = x => `<details class="pj-ex"><summary><span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
+          ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
+          <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+          <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
+      return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2><p class="small muted">${esc(E.lead)}</p>${xs.map(card).join("")}</section>`;
+    }
+    function rolesHtml() { const f0 = field0(); return rolesFrame() + (examplesOn() ? shelfHtml(f0 || s.browse) : ""); }
+    function rolesFrame() {
       const A = S.aim, R = O.roles, f0 = field0(), full = flow.roles.length >= 4;
       const chips = flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).name)}<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(A.remove, { role: roleOf(id).name }))}">×</button></span>`).join("");
       const search = `<div class="sp-ta"><input type="search" id="sp-q" role="combobox" aria-expanded="false" aria-controls="sp-hitbox" aria-autocomplete="list" value="${esc(s.q)}" placeholder="${esc(A.search)}" aria-label="${esc(A.searchLabel)}" autocomplete="off"${full ? " disabled" : ""}><div id="sp-hits"></div></div>`;
@@ -1664,6 +1685,8 @@
     // goes out, and, once every step is ticked, what the project shows and the other two as what comes next.
     function partsPage() {
       const W = ProjectGuide.WORDS, at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
+      const CK = checksOn(), checks = CK && Array.isArray(c.checks) && c.checks.length === n ? c.checks : null;
+      const stepRow = (st, i, tk) => `<li><label${tk[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${tk[i] ? " checked" : ""}> <span>${esc(st)}${CK && c.own_step === i ? ` <small class="pj-own">${esc(K.ownTag)}</small>` : ""}${checks ? ` <small class="pj-check"><b>${esc(K.check)}</b> ${esc(checks[i])}</small>` : ""}</span></label></li>`;
       const chips = skillNames(held, c, ix).map(x => `<span class="chip">${esc(x)}</span>`).join(" ");
       const nav = `<nav class="pj-parts" aria-label="${esc(K.partsAria)}"><ol>${PROJECT_PARTS.map((p, i) => `<li><a href="${esc(partHref(c.id, p))}" data-part="${p}"${p === at ? ` aria-current="page"` : ""}><span class="pj-num">${i + 1}</span> ${esc(K.parts[p])}${p === "build" ? ` <span class="pj-count" id="pj-count">${done()}/${n}</span>` : ""}</a></li>`).join("")}</ol></nav>`;
       const postHtml = sh && sh.post ? `<h3>${esc(K.post)}</h3><pre class="pj-pre" id="pj-post">${esc(sh.post)}</pre>
@@ -1671,17 +1694,17 @@
       let body;
       if (at === "overview") {
         const places = (c.live_on || []).map(l => l.name).filter(Boolean).join(", ");
-        body = `<section><h2>${esc(K.make)}</h2><p>${esc(c.ship)}</p>${places ? `<p class="muted">${esc(fill(K.livesOn, { places }))}</p>` : ""}</section>
+        body = `<section><h2>${esc(K.make)}</h2><p>${esc(c.ship)}</p>${places ? `<p class="muted">${esc(fill(K.livesOn, { places }))}</p>` : ""}${CK && Array.isArray(c.done_when) && c.done_when.length ? `<h3>${esc(K.doneWhen)}</h3><ul class="pj-donewhen" id="pj-donewhen">${c.done_when.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}</section>
           <section><h2>${esc(K.practise)}</h2><p class="pj-skills">${chips}</p></section>
           <section><h2>${esc(K.need)}</h2>${tools || `<p>${esc(W.noTools)}</p>`}</section>
           ${asksOn() ? `<section id="pj-asks" hidden></section>` : ""}
           <div class="pj-two"><section><h2>${esc(K.whyRole)}</h2><p>${esc(c.why_role.text)}</p></section><section><h2>${esc(K.whyYou)}</h2><p>${esc(c.why_person.text)}</p></section></div>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "build"))}" id="pj-start">${esc(done() ? K.resume : K.start)}</a></p>`;
       } else if (at === "build") {
-        body = `<section class="pj-brief"><h2>${esc(K.brief)}</h2><p>${esc(c.ship)}</p><p class="small muted">${esc(P.buildWith)}: ${(c.build_with || []).flatMap(b => (b.tools || []).map(t => link(t.name, t.url))).join(", ") || esc(W.noTools)}</p></section>
+        body = `<section class="pj-brief"><h2>${esc(K.brief)}</h2>${CK && c.brief ? `<p id="pj-scenario">${esc(c.brief.scenario)}</p>` : ""}<p>${esc(c.ship)}</p>${CK && c.brief ? `<p id="pj-reader">${esc(fill(K.briefFor, { reader: c.brief.reader }))}</p>` : ""}<p class="small muted">${esc(P.buildWith)}: ${(c.build_with || []).flatMap(b => (b.tools || []).map(t => link(t.name, t.url))).join(", ") || esc(W.noTools)}</p></section>
           <section class="pj-dl"><h2>${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p>
             <p>${esc(K.assistLead)}</p><p class="pj-dl-row"><button type="button" class="btn" id="pj-brief-copy">${esc(K.copyBrief)}</button> <button type="button" class="btn" id="pj-brief-dl">${esc(K.downloadBrief)}</button> <span class="small muted" aria-live="polite" id="pj-brief-out"></span></p></section>
-          <section><h2>${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span> ${esc(K.stepsNote)}</p><ol class="pj-steps">${c.steps.map((st, i) => `<li><label${ticks[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${ticks[i] ? " checked" : ""}> <span>${esc(st)}</span></label></li>`).join("")}</ol></section>
+          <section><h2>${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span> ${esc(K.stepsNote)}</p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
           <section><h2>${esc(K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
@@ -1696,7 +1719,7 @@
         body = `<section><h2>${esc(W.live)}</h2><p class="small muted">${esc(W.liveLead)}</p>${live}</section>
           <section id="pj-portfolio"><h2>${esc(W.portfolio)}</h2>${ps(pf.lines)}${pf.prompt ? `<pre class="pj-pre" id="pj-site">${esc(pf.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-site" aria-label="${esc(W.copyPortfolio)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-site-out"></span></p>${ps(pf.after)}` : ""}${pf.host && note ? `<p class="muted">${esc(fill(W.yourSite, { note }))}</p>` : ""}</section>
-          <section><h2>${esc(K.share)}</h2>${sh ? `<p><b>${link(sh.label, sh.url)}</b>: ${esc(sh.how)}</p>${postHtml}` : `<p>${esc(W.noShare)}</p>`}</section>
+          <section><h2>${esc(K.share)}</h2>${sh ? `<p><b>${link(sh.label, sh.url)}</b>: ${esc(sh.how)}</p>${postHtml}` : `<p>${esc(W.noShare)}</p>`}${CK && c.reflect ? `<h3>${esc(K.reflect)}</h3><p id="pj-reflect"><b>${esc(c.reflect)}</b></p><p class="small muted">${esc(K.reflectLead)}</p>` : ""}</section>
           <section><h2>${esc(W.ready)}</h2><p class="small muted">${esc(W.readyLead)}</p><ul class="pj-steps pj-ready">${W.checks.map((t, i) => `<li><label${ready[i] ? ` class="done"` : ""}><input type="checkbox" data-ready="${i}"${ready[i] ? " checked" : ""}> <span>${esc(t)}</span></label></li>`).join("")}</ul></section>
           ${finish}
           <p class="pj-next"><a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;

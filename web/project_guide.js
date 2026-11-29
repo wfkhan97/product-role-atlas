@@ -45,6 +45,18 @@
     beforeLead: "Open an account on the tool you build with. These are the ones this project names.",
     yours: "you use this",
     noTools: "Use the tool you know best.",
+    doneWhen: "Done when",
+    check: "Check:",
+    own: "Yours first: do this in your own words before you ask a tool.",
+    forReader: "For: {reader}",
+    reflect: "One question before you post",
+    reflectLead: "Answer it in your own words. Your answer makes a good second paragraph for the post.",
+    briefScenario: "The situation: {text}",
+    briefReader: "Who it is for: {text}",
+    briefDone: "Done when",
+    briefCheck: "Check: {text}",
+    briefOwn: "(I do this one in my own words before asking a tool.)",
+    briefReflect: "The question I answer at the end: {text}",
     steps: "Steps",
     stepsLead: "Tick a step when you finish it. The ticks stay in this browser.",
     prompt: "Your starter prompt",
@@ -85,6 +97,7 @@
     briefRules: [
       "Start by asking what I have done so far and which tool I am using.",
       "Give me one step at a time. Wait until I say I finished it before the next one.",
+      "When a step has a check, ask me what I see for it before the next step. Never tick it for me.",
       "When I get stuck, ask what I see on my screen, then suggest one fix.",
       "The tools below are the ones I picked. I may want another tool, or the one we are talking in. Then adapt the steps and tell me what changes.",
       "Ask me for any fact about me that you need. Never make one up.",
@@ -188,7 +201,11 @@
     out.push("", `## ${W.briefTools}`);
     const tools = list(c.build_with).flatMap(b => list(b.tools).length ? list(b.tools).map(t => `- ${one(t.name)}${t.own ? ` (${W.yours})` : t.free ? ` (${one(t.free)})` : ""}${urls && safeUrl(t.url) ? `: ${safeUrl(t.url)}` : ""}`) : [`- ${one(b.name)}`]);
     out.push(...(tools.length ? tools : [`- ${W.noTools}`]));
-    out.push("", `## ${W.briefSteps}`, ...list(c.steps).map((s, i) => `${i + 1}. ${one(s)}`));
+    const ck = list(c.checks).length === list(c.steps).length ? list(c.checks) : [];
+    if (c.brief && one(c.brief.scenario)) out.push(`- ${fill(W.briefScenario, { text: one(c.brief.scenario) })}`);
+    if (c.brief && one(c.brief.reader)) out.push(`- ${fill(W.briefReader, { text: one(c.brief.reader) })}`);
+    if (list(c.done_when).length) out.push("", `## ${W.briefDone}`, ...list(c.done_when).map(d => `- ${one(d)}`));
+    out.push("", `## ${W.briefSteps}`, ...list(c.steps).flatMap((s, i) => [`${i + 1}. ${one(s)}${c.own_step === i ? ` ${W.briefOwn}` : ""}`, ...(ck[i] ? [`   - ${fill(W.briefCheck, { text: one(ck[i]) })}`] : [])]));
     if (str(c.prompt)) out.push("", `## ${W.briefPrompt}`, W.briefPromptLead, "", fence(c.prompt));
     const live = list(c.live_on).map(l => `- ${one(l.name)}${one(l.note) ? `: ${one(l.note)}` : ""}`);
     if (live.length) out.push("", `## ${W.briefLive}`, ...live);
@@ -202,6 +219,7 @@
       if (one(sh.how)) out.push(`- ${one(sh.label || sh.place)}: ${one(sh.how)}`);
       if (str(sh.post)) out.push("", W.briefPost, "", fence(sh.post));
     } else out.push(`- ${W.noShare}`);
+    if (one(c.reflect)) out.push("", `- ${fill(W.briefReflect, { text: one(c.reflect) })}`);
     out.push("", `## ${W.briefReady}`, ...W.checks.map(t => `- [ ] ${t}`), "");
     return out.join("\n");
   }
@@ -229,6 +247,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1p
 .ticks{list-style:none;padding:0}.ticks li{margin:8px 0}
 .ticks label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .ticks input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.note{margin:2px 0 0 30px;font-size:.9rem}
 .ticks input:checked+span{color:var(--muted);text-decoration:line-through}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 10px}
 button{font:inherit;min-height:40px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
@@ -276,7 +295,8 @@ ${level ? `<p class="level">${esc(level)}</p>` : ""}
 <h1>${esc(c.title)}</h1>
 
 <h2>${esc(W.ship)}</h2>
-<p>${esc(c.ship)}</p>
+${c.brief && str(c.brief.scenario) ? `<p>${esc(c.brief.scenario)}</p>` : ""}<p>${esc(c.ship)}</p>
+${c.brief && str(c.brief.reader) ? `<p>${esc(fill(W.forReader, { reader: c.brief.reader }))}</p>` : ""}${list(c.done_when).length ? `<h3>${esc(W.doneWhen)}</h3><ul>${list(c.done_when).map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
 ${sk.length ? `<p class="muted">${esc(W.builds)} ${esc(sk.join(", "))}</p>` : ""}
 
 <h2>${esc(W.coach)}</h2>
@@ -296,7 +316,7 @@ ${tools}
 
 <h2>${esc(W.steps)}</h2>
 <p class="muted">${esc(W.stepsLead)}</p>
-<ol class="ticks">${list(c.steps).map((s, i) => `<li><label><input type="checkbox" data-tick="s${i}"> <span>${esc(s)}</span></label></li>`).join("")}</ol>
+<ol class="ticks">${list(c.steps).map((s, i) => `<li><label><input type="checkbox" data-tick="s${i}"> <span>${esc(s)}</span></label>${c.own_step === i ? `<p class="muted note">${esc(W.own)}</p>` : ""}${list(c.checks).length === list(c.steps).length ? `<p class="muted note"><b>${esc(W.check)}</b> ${esc(c.checks[i])}</p>` : ""}</li>`).join("")}</ol>
 
 <h2>${esc(W.prompt)}</h2>
 <p class="muted">${esc(W.promptLead)}</p>
@@ -312,6 +332,7 @@ ${pfHtml}
 
 <h2>${esc(W.share)}</h2>
 ${shareHtml}
+${str(c.reflect) ? `<h3>${esc(W.reflect)}</h3><p><b>${esc(c.reflect)}</b></p><p class="muted">${esc(W.reflectLead)}</p>` : ""}
 
 <h2>${esc(W.ready)}</h2>
 <p class="muted">${esc(W.readyLead)}</p>
