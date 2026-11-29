@@ -4321,12 +4321,28 @@ already writes as three parts, behind `PROJECT_PARTS_ENABLED` (on since 2026-11-
 - A move between parts puts the focus on the title. An address with an unknown part lands on the Overview.
 - Not changed: the three cards, the downloaded guide and the brief (their order is still the one page's).
 
+## A lighter project card and "Who asks for this" (`feat/project-card-who-asks`, 2026-11-29)
+
+Two more steps of the plan after the Handshake audit, each behind its own flag (both off), neither touching the
+writer.
+
+- **The lighter card** (`PROJECT_CARD_LIGHT_ENABLED`): the level in words ("No experience needed", "A step
+  further"), the title, what you ship, the tools on one line, "Pick this one". The skills and where it shows are on
+  the Start part, so there is less to read before choosing. It needs `PROJECT_PARTS_ENABLED`.
+- **"Who asks for this"** (`PROJECT_ASKS_ENABLED`, `Quests.whoAsks`): on the Start part, how many of the main
+  role's postings name a skill the project builds, from how many employers, their four largest sectors, and up to
+  three open postings by title and employer, each linked to the posting. The owner's answer (relayed 2026-11-28):
+  employers and roles are named, linked when the posting is live. Every name and count is a posting's own, read
+  from the role's file in the browser; the writer's rule "never name a real employer as a client" is unchanged.
+- Known weak spot: a project's skills are often the role's core ones, so the count nears every posting (808 of 839
+  for a positioning project and Product Marketing Manager). It is true and says little. A count per skill, or only
+  the skill the person lacks, would say more. The open postings are not filtered by level, so a beginner can see
+  senior titles.
+
 ## Later
 
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). In order:
-  a lighter project card (title, one line, the tool, the level in words), the rest moving to the Overview; "Who
-  asks for this" on the Overview (the count of the role's postings asking for the project's skills, the fields, the
-  method in a caption; the owner decides whether employers are named); the writer's schema: `done_when[]`, steps as
+  flip `PROJECT_CARD_LIGHT_ENABLED` and `PROJECT_ASKS_ENABLED` (the owner's word); the writer's schema: `done_when[]`, steps as
   `{ do, why, prompt, check }` with one step written without the tool, a brief `{ scenario, reader }`, a reflection
   question, an artifact `kind` (three different kinds per write, or two alike when the tools allow one: the owner
   decides), each with a validator rule, `node evals/quests.mjs` and a new baseline; the assistant brief asking for

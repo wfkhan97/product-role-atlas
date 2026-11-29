@@ -1677,6 +1677,8 @@ h2.sp-ask:focus { outline: none; }
 .pj-finish > :last-child { margin-bottom: 0; }
 .pj-others { margin: 0; padding-left: 20px; }
 .pj-notyet { margin-top: 26px; }
+.pj-light .pj-ship { color: var(--foreground); }
+.pj-with { margin: 0; }
 @media (max-width: 640px) { .pj-parts a { padding: 8px 10px; } }
 @media print { .pj-parts, .pj-next { display: none; } }
 
