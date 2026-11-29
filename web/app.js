@@ -3562,7 +3562,11 @@
   }
   let productNames = null;
   function nameFromProduct(id) { return (productNames && productNames[id]) || id; }
-  Atlas.product().then(P => { productNames = Object.fromEntries(P.G.skills.map(s => [s.id, s.name])); }).catch(() => { });
+  // The product graph (data/graph.json, 10 MB) warms once the files the first screen waits on are in (2026-11-29).
+  // Asked for at boot beside them, it held them back on a slow line: home drew only when the graph had finished,
+  // because its counts file (data/jobs_meta.json, 480 bytes) was queued behind it. A screen that needs the product
+  // set asks for it itself and does not wait for this.
+  Promise.allSettled([Atlas.index(), openCounts()]).then(() => Atlas.product()).then(P => { productNames = Object.fromEntries(P.G.skills.map(s => [s.id, s.name])); }).catch(() => { });
 
   // ---------- 4. a role: the skill grid, the side panel, the postings ----------
   async function loadRole(id) {
