@@ -18,7 +18,7 @@ const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const EMAIL = "ui-harness@gmail.com";
-const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, BOOKING_TALLY: "wA1b2C", SESSION_URL: null };
+const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, BOOKING_TALLY: "wA1b2C", SESSION_URL: null };
 const hashOf = page => page.evaluate(() => location.hash);
 const flags = extra => [x => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) Object.assign(c, x); } }); }, extra];
 const shot = async (page, name) => { if (process.env.OPEN_SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}-${test.info().project.name}.png`), fullPage: true }); } };
@@ -299,7 +299,7 @@ test("the picked project in three parts (PROJECT_PARTS_ENABLED): Overview, Build
   await expect.poll(() => hashOf(page)).toBe(base);
   const one = page.locator(".pj-one");
   await expect(one).toHaveAttribute("data-part", "overview");
-  await expect(page.locator(".pj-parts a")).toHaveText([/Overview/, /Build/, /Share/]);
+  await expect(page.locator(".pj-parts a")).toHaveText([/Start/, /Build/, /Share/]);
   await expect(page.locator(".pj-parts a[aria-current='page']")).toContainText(K.parts.overview);
   for (const h of [K.make, K.practise, K.need, K.whyRole, K.whyYou]) await expect(one.locator("h2", { hasText: h })).toBeVisible();
   await expect(one).toContainText(SET1[0].ship);

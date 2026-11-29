@@ -4303,7 +4303,8 @@ projects are written by hand and built once by their author, which is why their 
 one person. The aim is a written project as finishable as an authored one.
 
 This change is the first step and touches no model call: the picked project's page draws the fields `/api/open`
-already writes as three parts, behind `PROJECT_PARTS_ENABLED` (off).
+already writes as three parts, behind `PROJECT_PARTS_ENABLED` (on since 2026-11-28, owner, in
+`feat/project-parts-on`; the specs of the one page pin it off).
 
 - **Overview** (`#/map/projects/<id>`): what you'll make and where it goes live, what you'll practise, what you
   need (the tools, each with its free plan or "you use this"), why the role asks for it, why it suits you, and
@@ -4315,13 +4316,14 @@ already writes as three parts, behind `PROJECT_PARTS_ENABLED` (off).
   (`ProjectGuide.portfolio`, until now only in the downloaded file), the post, the five checks of the guide with
   ticks kept here, and a finish once every step is ticked: the skills the project shows and the other two projects
   as what to build next. Handshake's flow ends on a toast; this is where ours can be better.
-- The words are the Atlas's own (Overview, Build, Share); the writer still never says "mission". No time shows.
+- The parts are named Start, Build and Share (the owner's answer, relayed 2026-11-28; first shipped as
+  Overview, Build, Share); the writer still never says "mission". No time shows.
 - A move between parts puts the focus on the title. An address with an unknown part lands on the Overview.
 - Not changed: the three cards, the downloaded guide and the brief (their order is still the one page's).
 
 ## Later
 
-- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order: flip `PROJECT_PARTS_ENABLED`;
+- **Build skills after the Handshake audit, the steps left** (2026-11-28). In order:
   a lighter project card (title, one line, the tool, the level in words), the rest moving to the Overview; "Who
   asks for this" on the Overview (the count of the role's postings asking for the project's skills, the fields, the
   method in a caption; the owner decides whether employers are named); the writer's schema: `done_when[]`, steps as

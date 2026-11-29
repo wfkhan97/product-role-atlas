@@ -1122,9 +1122,9 @@
         assistLead: "Or let an AI assistant coach you through it. Give the brief to Claude, ChatGPT, Codex or the one you use. It takes you one step at a time.",
         copyBrief: "Copy the brief for your assistant",
         downloadBrief: "Download the brief (.md)",
-        // the three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): the nav, the Overview's heads, the links between
+        // the three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): the nav (Start, Build, Share: the owner's words), the first part's heads, the links between
         // parts, the count of ticks, the finish once every step is ticked
-        parts: { overview: "Overview", build: "Build", share: "Share" },
+        parts: { overview: "Start", build: "Build", share: "Share" },
         partsAria: "Parts of this project",
         make: "What you'll make",
         livesOn: "It goes live on: {places}.",
@@ -1135,7 +1135,7 @@
         brief: "What you're making",
         done: "{n} of {m} steps done.",
         toShare: "Next: share it",
-        toOverview: "Back to the overview",
+        toOverview: "Back to the start",
         toBuild: "Back to the steps",
         finished: "You finished this one",
         finishedLead: "You ticked every step. This project shows:",
