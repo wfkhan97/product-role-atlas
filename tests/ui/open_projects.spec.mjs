@@ -362,6 +362,40 @@ test("the picked project in three parts (PROJECT_PARTS_ENABLED): Overview, Build
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
+test("the lighter card and Who asks for this (their flags on): the card keeps level in words, title, what you ship, the tools and Pick; the Start part counts the role's postings and links open ones", async ({ visitor }) => {
+  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, PROJECT_PARTS_ENABLED: true, PROJECT_CARD_LIGHT_ENABLED: true, PROJECT_ASKS_ENABLED: true } });
+  await walk(page, { own: "PowerPoint", tools: ["design_decks"] });
+  await expect(cards(page)).toHaveCount(3);
+  const first = cards(page).first();
+  await expect(first.locator(".pj-level")).toHaveText(P.levelsPlain.beginner);
+  await expect(cards(page).nth(2).locator(".pj-level")).toHaveText(P.levelsPlain.intermediate);
+  await expect(first.locator("h2")).toHaveText(SET1[0].title);
+  await expect(first).toContainText(SET1[0].ship);
+  await expect(first.locator(".pj-with")).toHaveText(Copy.fill(P.withTools, { tools: "Canva, Gamma, PowerPoint" }));
+  await expect(first.locator(".pj-skills, .pj-recipe")).toHaveCount(0);
+  await expect(page.locator("[data-pick]")).toHaveCount(3);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  await shot(page, "cards-light");
+  await first.locator("[data-pick]").click();
+  const asks = page.locator("#pj-asks");
+  await expect(asks.locator("h2")).toHaveText(K.asks);
+  // the numbers are the role file's own: the same function over the same file
+  const Quests = require("../../web/quests.js");
+  const G = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "graph_mba.json"), "utf8"));
+  const jobs = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "graph_mba", "pmm.json"), "utf8")).jobs.map(j => ({ ...j, skills: j.skills.map(i => typeof i === "number" ? G.skill_ids[i] : i) }));
+  const A = Quests.whoAsks(jobs, SET1[0].atlas_skills);
+  await expect(asks).toContainText(`${A.n.toLocaleString()} of ${A.total.toLocaleString()}`);
+  await expect(asks.locator(".chip")).toHaveText(A.sectors.map(s => s.name));
+  await expect(asks.locator("li a")).toHaveCount(A.live.length);
+  await expect(asks.locator("li a").first()).toHaveAttribute("href", A.live[0].url);
+  await expect(asks.locator("li a").first()).toHaveAttribute("target", "_blank");
+  await expect(asks.locator("li a").first()).toContainText(A.live[0].company);
+  await expect(asks).toContainText(Copy.fill(K.asksMethod, { role: "Product Marketing Manager" }));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no sideways scroll").toBe(true);
+  await shot(page, "part-start-asks");
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
 test("the function failing: the two no-model projects in the same frame, without Pick, and Try again asks once more; the session line only with an address", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, SESSION_URL: "https://cal.example.com/wally/30min" }, answer: (b, n) => n === 1 ? { status: 502, body: { error: "upstream" } } : ok(SET1) });
   await walk(page);

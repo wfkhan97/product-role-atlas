@@ -1074,6 +1074,9 @@
         next: "Next project",
         dotAria: "Show project {n}",
         levels: { beginner: "Beginner", intermediate: "Intermediate" },
+        // the lighter card (CONFIG.PROJECT_CARD_LIGHT_ENABLED, 2026-11-29): the level in words, the tools on one line
+        levelsPlain: { beginner: "No experience needed", intermediate: "A step further" },
+        withTools: "Build it with {tools}",
         youShip: "What you ship",
         builds: "Skills it builds",
         buildWith: "Build with",
@@ -1130,6 +1133,12 @@
         livesOn: "It goes live on: {places}.",
         practise: "What you'll practise",
         need: "What you need",
+        // "Who asks for this" (CONFIG.PROJECT_ASKS_ENABLED, 2026-11-29): the count, the sectors, the method, open postings
+        asks: "Who asks for this",
+        asksLine: "{n} of {m} {role} postings name a skill this project builds. They come from {employers} employers.",
+        asksMethod: "Counted in the {role} postings in the atlas, open and closed. A posting counts when it names one of the skills above.",
+        asksLive: "Open now",
+        asksAt: "{title} at {company}",
         start: "Start building",
         resume: "Go on building",
         brief: "What you're making",

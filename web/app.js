@@ -1232,6 +1232,8 @@
   const partsOn = () => !!(window.CONFIG || {}).PROJECT_PARTS_ENABLED;
   const PROJECT_PARTS = ["overview", "build", "share"];
   const partOf = p => PROJECT_PARTS.includes(p) ? p : "overview";
+  const cardLightOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_CARD_LIGHT_ENABLED;
+  const asksOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_ASKS_ENABLED;
   const partHref = (id, p) => "#/map/projects/" + encodeURIComponent(id) + (p && p !== "overview" ? "/" + p : "");
   // the owner's booking page for a free session (CONFIG.SESSION_URL): an http(s) address, else null and no line
   const linkedinUrl = () => { const u = (window.CONFIG || {}).LINKEDIN_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
@@ -1546,7 +1548,13 @@
       return `${helpLine(held)}
         <p class="small muted pj-kept">${esc(P.kept)} <a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget">${esc(P.forget)}</button></p>`;
     };
-    const card = (c, i, n) => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
+    const lightTools = c => (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
+    const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
+        ${P.levelsPlain[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(P.levelsPlain[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
+        <p class="pj-ship">${esc(c.ship)}</p>
+        ${lightTools(c).length ? `<p class="pj-with small muted">${esc(fill(P.withTools, { tools: lightTools(c).join(", ") }))}</p>` : ""}
+        <p class="pj-go"><button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button></p></article>`;
+    const card = (c, i, n) => cardLightOn() ? lightCard(c, i, n) : `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
         <p class="pj-skills"><b>${esc(P.builds)}</b> ${skillNames(held, c, ix).map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>
@@ -1666,6 +1674,7 @@
         body = `<section><h2>${esc(K.make)}</h2><p>${esc(c.ship)}</p>${places ? `<p class="muted">${esc(fill(K.livesOn, { places }))}</p>` : ""}</section>
           <section><h2>${esc(K.practise)}</h2><p class="pj-skills">${chips}</p></section>
           <section><h2>${esc(K.need)}</h2>${tools || `<p>${esc(W.noTools)}</p>`}</section>
+          ${asksOn() ? `<section id="pj-asks" hidden></section>` : ""}
           <div class="pj-two"><section><h2>${esc(K.whyRole)}</h2><p>${esc(c.why_role.text)}</p></section><section><h2>${esc(K.whyYou)}</h2><p>${esc(c.why_person.text)}</p></section></div>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "build"))}" id="pj-start">${esc(done() ? K.resume : K.start)}</a></p>`;
       } else if (at === "build") {
@@ -1692,12 +1701,21 @@
           ${finish}
           <p class="pj-next"><a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;
       }
-      page(`<div class="pj pj-one pj-parted" data-part="${at}">
+      page(`<div class="pj pj-one pj-parted" data-part="${at}" data-card="${esc(c.id)}">
         <p class="pj-backrow"><a href="#/map/projects" id="pj-back">← ${esc(K.back)}</a></p>
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
         ${nav}${body}
         ${helpLine(held)}
       </div>`);
+      // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
+      if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
+        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
+        el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { n: fmt(A.n), m: fmt(A.total), role, employers: fmt(A.employers) }))}</p>
+          ${A.sectors.length ? `<p class="pj-skills">${A.sectors.map(s => `<span class="chip">${esc(s.name)}</span>`).join(" ")}</p>` : ""}
+          ${A.live.length ? `<h3>${esc(K.asksLive)}</h3><ul class="pj-others">${A.live.map(j => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(fill(K.asksAt, { title: j.title, company: j.company }))}</a></li>`).join("")}</ul>` : ""}
+          <p class="small muted">${esc(fill(K.asksMethod, { role }))}</p>`;
+        el.hidden = false;
+      }).catch(e => console.error(e));
       const key = c.id + "/" + at;
       if (partShown && partShown !== key && partShown.startsWith(c.id + "/")) { const h = main.querySelector(".pj-one h1"); if (h) h.focus({ preventScroll: true }); }
       partShown = key;

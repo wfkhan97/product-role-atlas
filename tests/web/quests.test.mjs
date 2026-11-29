@@ -472,3 +472,24 @@ test("the why line speaks to the person: a sentence opening in the third person 
   for (const ok of ["You built an agent-facing tool.", "Your sellers log objections, and they get approved replies.", "You know what the buyer values and how they decide."]) assert.ok(!Q.THIRD.test(ok), ok);
   assert.match(Q.PROMPT, /Speak to the person as "you"/);
 });
+
+test("whoAsks: counts the postings naming a project's skill, the employers and sectors, and names open postings with an address, one per employer", () => {
+  const j = (company, title, skills, extra = {}) => ({ company, title, skills, open: true, url: `https://jobs.example.com/${company}/${title}`.replace(/\s+/g, "-"), sector: "Technology", ...extra });
+  const jobs = [
+    j("Acme", "PMM", ["positioning_messaging", "gtm"]),
+    j("Acme", "Senior PMM", ["gtm"]),
+    j("Birch", "PMM", ["gtm"], { sector: "Financials" }),
+    j("Cedar", "PMM", ["positioning_messaging"], { open: false }),
+    j("Dune", "PMM", ["gtm"], { url: "javascript:alert(1)" }),
+    j("Elm", "PMM", ["sql"]),
+  ];
+  const A = Q.whoAsks(jobs, ["positioning_messaging", "product.gtm"]);
+  assert.equal(A.n, 5); assert.equal(A.total, 6); assert.equal(A.employers, 4);
+  assert.deepEqual(A.sectors, [{ name: "Technology", n: 4 }, { name: "Financials", n: 1 }]);
+  assert.deepEqual(A.live.map(x => x.company), ["Acme", "Birch"], "open, a real address, one per employer; the one asking for both skills first");
+  assert.equal(A.live[0].title, "PMM");
+  assert.equal(Q.whoAsks(jobs, ["nothing_here"]), null, "no posting asks: no section");
+  assert.equal(Q.whoAsks([], ["gtm"]), null);
+  assert.equal(Q.whoAsks(jobs, []), null);
+  assert.equal(Q.whoAsks(jobs, ["gtm"], { max: 1 }).live.length, 1);
+});

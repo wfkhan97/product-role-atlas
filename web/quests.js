@@ -435,5 +435,27 @@ Answer with JSON only, in the schema given.`;
   const dayCount = (obj, today) => obj && obj.date === today && Number.isInteger(obj.n) ? obj.n : 0;
   const bump = (obj, today) => ({ date: today, n: dayCount(obj, today) + 1 });
 
-  return { TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
+  // "Who asks for this" on a project's Start part (2026-11-29): of a role's postings, the ones that name a skill the
+  // project builds. { n, total, employers, sectors: [{ name, n }], live: [{ company, title, url }] } or null when none
+  // asks. `live`: open postings with an http(s) address, the ones asking for more of the project's skills first, one
+  // per employer, `max` at most. Nothing here is written by a model: every name and count is a posting's own.
+  function whoAsks(jobs, skillIds, { max = 3, sectors = 4 } = {}) {
+    const want = new Set((Array.isArray(skillIds) ? skillIds : []).flatMap(id => { const s = String(id || ""); return [s, s.replace(/^[a-z]+\./, "")]; }).filter(Boolean));
+    const all = Array.isArray(jobs) ? jobs : [];
+    if (!want.size || !all.length) return null;
+    const hits = j => (Array.isArray(j.skills) ? j.skills : []).filter(s => want.has(s) || want.has(String(s).replace(/^[a-z]+\./, ""))).length;
+    const asking = all.map(j => ({ j, k: hits(j) })).filter(x => x.k > 0);
+    if (!asking.length) return null;
+    const count = new Map();
+    for (const { j } of asking) if (j.sector) count.set(j.sector, (count.get(j.sector) || 0) + 1);
+    const seen = new Set(), live = [];
+    for (const { j } of asking.filter(x => x.j.open && /^https?:\/\/[^\s"'<>]+$/i.test(String(x.j.url || "")) && x.j.company && x.j.title).sort((a, b) => b.k - a.k || String(a.j.company).localeCompare(String(b.j.company)) || String(a.j.title).localeCompare(String(b.j.title)))) {
+      if (seen.has(j.company)) continue;
+      seen.add(j.company); live.push({ company: String(j.company), title: String(j.title), url: String(j.url) });
+      if (live.length >= max) break;
+    }
+    return { n: asking.length, total: all.length, employers: new Set(asking.map(x => x.j.company).filter(Boolean)).size,
+      sectors: [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, sectors).map(([name, n]) => ({ name, n })), live };
+  }
+  return { whoAsks, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
 });

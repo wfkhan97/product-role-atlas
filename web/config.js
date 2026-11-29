@@ -61,6 +61,16 @@ window.CONFIG = {
   // one page of 2026-11-27. Needs no migration and no model change: the parts draw the fields /api/open already writes.
   // On since 2026-11-28 (owner).
   PROJECT_PARTS_ENABLED: true,
+  // The lighter project card (2026-11-29): on, each of the three cards at #/map/projects shows the level in words, the
+  // title, what you ship, the tools on one line and "Pick this one"; the skills and where it shows are on the picked
+  // project's Start part. Off, the card of 2026-11-27. Needs PROJECT_PARTS_ENABLED on, or the skills show nowhere
+  // before the pick.
+  PROJECT_CARD_LIGHT_ENABLED: false,
+  // "Who asks for this" on the Start part (2026-11-29; Quests.whoAsks): on, with PROJECT_PARTS_ENABLED, the Start part
+  // counts the main role's postings that name a skill the project builds, the employers and their sectors, and names
+  // up to three open postings (employer and title, linked). Every name and count is a posting's own, read from the
+  // role's file in this browser; no model writes any of it. Off, no section.
+  PROJECT_ASKS_ENABLED: false,
   // The "Having trouble?" line under the open flow's projects (2026-11-27): the owner's booking page for a free
   // 30-minute session, an http(s) address opened in a new tab. null or anything else: the line is not drawn. Beside
   // it, when BOOKING_TALLY holds a form id, the paid 90-minute session: that form takes the payment and then sends
