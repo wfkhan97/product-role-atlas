@@ -65,6 +65,7 @@ Browser scripts load in node the way the evals load them: each exports itself wh
 | `atlas.test.mjs`, `match.test.mjs`, `evidence_text.test.mjs`, `infer.test.mjs` | The data layer, the matcher, the sentences, the model read's merge and the function's validation. |
 | `ui.test.mjs` | The shared components (`web/ui.js`): what each helper returns, the script order and the theme set before the stylesheet in `index.html`, and `style.css` holding one rule set per component (no per-screen button size, no literal shadow, no bare `.sp`); no fixed `style` attribute in a screen's script. |
 | `tokens.test.mjs` | Every drawn token pair in `web/tokens/colors.css` (and the `style.css` overrides) holds 4.5:1 in both themes, `--input` 3:1; the light blocks agree. |
+| `build_stamp.test.mjs` | The stamp on a copy of `web/`: every tag, stylesheet import and data file carries the hash of its bytes; a changed file gets a new address and an unchanged one keeps its own; the switch, the script order and `vercel.json`'s rule. |
 | `keyboard.test.mjs`, `resume_return.test.mjs`, `fit_course.test.mjs` | The pure parts of the usability fixes: the drop zone's, the heart's and the view buttons' names; the résumé step's way back (`You.back`, `resumeHref`, `after`); the rail's and the fit screen's counts (`FitCounts`), the course screen's count (`CourseCore`), the first game card, the skill card's role count. |
 | `guide.test.mjs` | The guide: the step table against the copy and the routes, the steps a state gets, the due rule, the seen-state with bad values, the cta ids, the run, the card's place; the script order, the flag a plain boolean in `config.js`, the one hook in `app.js`. |
 | `copy.test.mjs`, `assets.test.mjs` | Every string against the writing rule; every script `index.html` names exists. |
@@ -90,7 +91,7 @@ npm run test:ui                                  # the UI specs, as a phone (390
 node tests/ui/serve.mjs                          # the server alone: http://localhost:8787, PORT overrides
 ```
 
-`serve.mjs` serves `web/` as Vercel does: the static files and each of the four functions, `web/api/<name>.js` at
+`serve.mjs` serves `web/` (or the copy `WEB_ROOT` names, with an address that carries `?v=` kept for a year, as `vercel.json` says) as Vercel does: the static files and each of the four functions, `web/api/<name>.js` at
 `/api/<name>` (`tree`, `infer`, `quests`, `open`). It reads `.env` first; `.claude/launch.json` names it `site`. Without `ANTHROPIC_API_KEY`, `POST /api/infer` answers 503 and the site reads
 the patterns alone. Without `CATALOG_SERVICE_ROLE_KEY`, `GET /api/tree` says `key: false` and the tree form says the
 build did not go through. `npm run test:ui` starts the server itself, or uses one already on the port.
@@ -101,6 +102,7 @@ build did not go through. `npm run test:ui` starts the server itself, or uses on
 | `fixtures.mjs` | `test` with the `visitor` fixture; `gotoHash`, `waitForScreen`, `axe`. |
 | `smoke.spec.mjs` | Every state reaches home (a fresh visitor: the door), with no unexpected console error; the two health lines. |
 | `door.spec.mjs` | The door's chrome passes the door as Skip does; the Tally door's own Skip; Find classes in the top bar right after the return; the step count; the product graph is asked for only after the files home waits on. |
+| `stamped.spec.mjs` | A stamped copy served by its own `serve.mjs`: every script, stylesheet and data file is asked for with its stamp, the screens draw, and a second visit takes all of them from the browser's own copy. |
 | `classes.spec.mjs` | Find classes and the campus gate: the rail's classes link, the line on home after a bounce, the lead and the dates, a résumé read with no role, focus across redraws, the detail panel, the gap names, the role list, the band tag's contrast, a professor from the Faculty tab. |
 | `games.spec.mjs` | At 375×812 only: each of the six games played to its end by keys or taps; no screen wider than the phone, every control inside it; one answer button and one verdict. |
 | `phone.spec.mjs` | At 390×844 only: no route scrolls sideways; the rail and the Filters drawer inside the screen; the prep card and the first posting within one screen; the top bar in two rows; the skill map's labels; the game board; About you's summary fits. |
