@@ -4539,7 +4539,7 @@ Monday 2026-12-07.
   `?v=` with `max-age=31536000, immutable`; the page itself and anything unstamped are checked on every visit, as
   before. New bytes mean a new address, so nothing stale is ever kept; a file that did not change keeps its address
   across deploys, so a code deploy does not make anyone download the data again.
-- **Behind `ASSET_STAMP_ENABLED`, off.** Off, the build step prints one line and changes nothing, which also proves
+- **Behind `ASSET_STAMP_ENABLED`**, off when it merged (#262) and on since 2026-11-30 (#263, the owner's word). Off, the build step prints one line and changes nothing, which also proves
   the build command itself is harmless on production before anything is stamped. The repository's `web/` is never
   stamped: a local copy, the tests and another static host serve it as it is.
 - **Why not serve the kept copy and refresh behind it** (`stale-while-revalidate`, no build step): after a data

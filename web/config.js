@@ -143,7 +143,8 @@ window.CONFIG = {
   // static file into the address it is asked for at, and vercel.json lets the browser keep a stamped file for a year,
   // so a second visit downloads and re-checks nothing but the page itself. Off, the build step does nothing and every
   // file is checked with the host on each visit, as before. Read by the build script only, never by the page.
-  ASSET_STAMP_ENABLED: false,
+  // On since 2026-11-30 (owner), after the preview's build stamped the page and a stamped file answered immutable.
+  ASSET_STAMP_ENABLED: true,
   // The model read of a resume (web/infer.js, web/api/infer.js; 2026-11-01): on, the resume text goes once per upload
   // to the site's /api/infer route, which asks a model for the skills it shows without naming them and stores nothing.
   // Off, or with no ANTHROPIC_API_KEY on the host (a 503), the resume never leaves the browser and the patterns read alone.
