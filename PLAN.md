@@ -4554,6 +4554,18 @@ Monday 2026-12-07.
 
 ## Later
 
+- **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
+  sign-in item below):
+  1. One real sign-in at `https://gradbuddy.dev/#/signin` with an invited address (sign-ups are off): the email comes
+     from `no-reply@gradbuddy.dev`, shows the six-digit code and no link, and lands in the Cornell inbox, not junk.
+     No email has gone through the new sender yet.
+  2. The Resend plan's daily send cap, against a class session's sign-ins (Supabase allows 100 an hour; the plan
+     was not checked).
+  3. Decide: does a résumé still read without an account? As built, the flip puts every résumé box behind the
+     sign-in, Find jobs and the open flow included.
+  4. Decide: what does a session keep of the open flow? Today the projects stay in the browser, so a sign-in saves
+     hearts, About you and the read, and no project.
+  Then, in one step: "Allow new users to sign up" back on in the catalog project and the one-line flip PR.
 - **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
   a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in
@@ -4567,7 +4579,7 @@ One line per item; the section that explains it is named where it helps.
   class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
 - **Find jobs still reads and expands 14.5 MB on the main thread** before its first card. A worker for the load and
   the search means every caller of `Jobs.searchJobs` and `filterJobs` waits for an answer: a change to the whole
-  screen with its own specs, after the 2026-12-02 session.
+  screen with its own specs, after the 2026-12-07 session.
 - **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
   flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
@@ -4604,7 +4616,24 @@ One line per item; the section that explains it is named where it helps.
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- After the 2026-12-02 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
+- **Before the session on Monday 2026-12-07** (moved from 2026-12-02, owner, 2026-11-29), in this order:
+  - In the Vercel project, check the three caps are set for the room (40 people, eight writes each; "A failed
+    write no longer spends a person's count"): `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320,
+    `OPEN_QUESTS_DAILY_CAP` 400. Not read from here; the notes of 2026-11-27 had 150 and 300 with no email cap.
+  - One full run on production with a real résumé: the questions, the three projects, Start, Build and Share, the
+    guide and the brief downloaded. A sample résumé went through on 2026-11-29; the owner's own run has not.
+  - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
+    `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
+  - A spend cap on the Anthropic key: a write costs about $0.12 (eval of 2026-11-29), so 400 writes is about $48.
+  - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
+    open postings are not filtered by level. `PROJECT_ASKS_ENABLED` hides it.
+  - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
+    reload while projects are being written uses one too.
+  - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
+  - Click the three booking links on the page (the 30-minute calendar, the $40 Tally form, LinkedIn): set in
+    `web/config.js`, not clicked through since 2026-11-27.
+  - Delete the test row `prod-check@example.com` from the sign-ups (the production check of 2026-11-29).
+- After the 2026-12-07 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
   Vercel project go back to the defaults (4, 8 and 150) by removing the variables; they were raised for a room on
   one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
@@ -4655,6 +4684,18 @@ One line per item; the section that explains it is named where it helps.
 - The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
   reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
   Systems, Privacy in the Digital Age), then `run_classes --baseline`.
+- The class picker's MBA and product cases: the known failures added on 2026-11-29 ("The class eval is green again
+  and runs in CI") are mostly tag problems, for the same reread of `pipeline/catalog_tags.mjs`: the Office suite on
+  fifteen classes (health law and ML hardware among them); process design, the Office suite and hardware on AI Law and
+  Policy; no positioning on the PM class (TECH 5200) or Don't Sell Sand in the Desert (TECH 5111). Then
+  `node pipeline/catalog_tags.mjs`, `run_classes --baseline`, and drop the known failures that pass.
+- Two class expectations for the owner to relax or keep, both known failures that read acceptably: Branding for
+  Products in the top 3 of `grad_student_new+all` (fourth, behind Customer Analytics and Strategy), and Financial
+  Statement Analysis in the top 2 of `staff_pm_terse+general_manager` (it stood on the financial modeling gap, which
+  the postings no longer produce).
+- The split refresh gate has not run on GitHub: read the first refresh pull request after 2026-11-29 for the
+  editorial step's lines. A web unit test failed in the MBA refreshes of 2026-11-06 and 2026-11-23 and was never
+  named (the output was cut); the next blocked refresh names its failing check.
 - The model read (`/api/infer`, set `"all"`, "The model read for the tech set"): `pivot_phd_hci`'s `real_gaps`
   `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats); push
   `data/experiments/infer/` to the caches store so `--reuse` works on another checkout.
