@@ -253,7 +253,7 @@ test("app.js runs no search or filter of its own: every question goes through th
   assert.ok(app.includes("search.query("), "the draw asks the client");
   // route() starts the guide's tips when the screen's function returns: it returns after the first answer is drawn
   assert.ok(/\n    await draw\(\);[^\n]*\n  \}\n/.test(app), "jobsScreen awaits its first draw");
-  assert.ok(/new Worker\("jobs_worker\.js"\)/.test(app) && app.includes("JOBS_WORKER_ENABLED"), "the worker starts behind its flag");
+  assert.ok(/new Worker\(assetUrl\("jobs_worker\.js"\)\)/.test(app) && app.includes("JOBS_WORKER_ENABLED"), "the worker starts behind its flag");
   assert.ok(fs.existsSync(path.join(web, "jobs_worker.js")));
   assert.ok(!fs.readFileSync(path.join(web, "index.html"), "utf8").includes("jobs_worker.js"), "the worker script is not a page script");
   const config = fs.readFileSync(path.join(web, "config.js"), "utf8");

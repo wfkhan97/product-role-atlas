@@ -220,8 +220,8 @@ and evals run the code the site runs.
   `?v=<hash>` once the host's build has stamped the table in this file. The loaders of `atlas.js` and `catalog.js`
   and `app.js`'s own fetches of a data file ask through it. Empty in the repository.
 - `build_stamp.mjs` — the host's build step (`vercel.json`), not a page script: with `ASSET_STAMP_ENABLED` on it
-  writes the hashes of `data/**/*.json` into `assets.js`, stamps the imports of `tokens/styles.css`, then every
-  local tag of `index.html`. In place on the build's checkout; never run on the repository's `web/`.
+  stamps the imports of `tokens/styles.css` and of `jobs_worker.js`, writes the hashes of `data/**/*.json` and of
+  the worker into `assets.js`, then stamps every local tag of `index.html`. In place on the build's checkout; never run on the repository's `web/`.
 - `atlas.js` — the data layer over both role sets: `Atlas.index()` (fields, roles), `Atlas.product()`, `Atlas.role(id)`
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
   it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,

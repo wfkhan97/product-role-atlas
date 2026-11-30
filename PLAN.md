@@ -4549,8 +4549,9 @@ Monday 2026-12-07.
   where production today re-checks, so production's own gain is smaller than that: the 4 s above against one round
   trip for the page. In a real browser profile a second visit took all 52 files, the 14 MB postings file among
   them, from the browser's own copy. Not measured on production: that needs the flag on.
-- **Left.** The images under `img/`, and `jobs_worker.js` with the scripts it imports once #245 is in (its
-  `new Worker(...)` should ask through `assetUrl`, and the stamp should write the worker's imports).
+- **The worker is stamped too** (`feat/jobs-worker`, 2026-11-30): the build stamps the scripts `jobs_worker.js`
+  imports and puts the worker's own hash in the table; `app.js` starts it and names the postings through `assetUrl`.
+- **Left.** The images under `img/`.
 
 ## Find jobs off the main thread (`feat/jobs-worker`, 2026-11-28)
 

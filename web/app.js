@@ -3158,8 +3158,9 @@
   // one page of rows and the counts around it. Every answer is awaited; a later question's answer wins.
   let jobsP = null, jobsC = null;
   const jobsSearch = () => jobsC ||= Jobs.client({
-    url: "data/jobs_open.json", tech: techShown, load: url => Atlas.fetchJson(url),
-    spawn: () => (window.CONFIG || {}).JOBS_WORKER_ENABLED && typeof Worker === "function" ? new Worker("jobs_worker.js") : null,
+    // both addresses stamped (web/assets.js), so the browser keeps the worker's script and the postings between visits
+    url: assetUrl("data/jobs_open.json"), tech: techShown, load: url => Atlas.fetchJson(url),
+    spawn: () => (window.CONFIG || {}).JOBS_WORKER_ENABLED && typeof Worker === "function" ? new Worker(assetUrl("jobs_worker.js")) : null,
     onFallback: e => console.warn("Find jobs: the worker failed, searching on the page", (e && e.message) || ""),
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
