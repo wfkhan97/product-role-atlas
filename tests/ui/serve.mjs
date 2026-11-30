@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const WEB = path.join(ROOT, "web");
+// WEB_ROOT serves another copy of the static files (a stamped one: web/build_stamp.mjs); the functions stay the repo's
+const STATIC = process.env.WEB_ROOT ? path.resolve(process.env.WEB_ROOT) : WEB;
 try {
   for (const line of fs.readFileSync(path.join(ROOT, ".env"), "utf8").split(/\r?\n/)) {
     const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$/.exec(line);
@@ -26,14 +28,15 @@ const server = http.createServer(async (req, res) => {
     try { return await fn(req, res); } catch (e) { console.error(url.pathname, e.message); if (!res.headersSent) { res.statusCode = 500; res.end('{"error":"server"}'); } return; }
   }
   let rel; try { rel = decodeURIComponent(url.pathname); } catch { res.statusCode = 400; return res.end("bad path"); }
-  const file = path.join(WEB, path.normalize(rel === "/" ? "/index.html" : rel));
-  if (!file.startsWith(WEB + path.sep)) { res.statusCode = 403; return res.end("forbidden"); }
+  const file = path.join(STATIC, path.normalize(rel === "/" ? "/index.html" : rel));
+  if (!file.startsWith(STATIC + path.sep)) { res.statusCode = 403; return res.end("forbidden"); }
   fs.stat(file, (err, st) => {
     const f = !err && st.isDirectory() ? path.join(file, "index.html") : file;
     fs.readFile(f, (e, buf) => {
       if (e) { res.statusCode = 404; res.setHeader("content-type", "text/plain; charset=utf-8"); return res.end("not found"); }
       res.setHeader("content-type", TYPES[path.extname(f).toLowerCase()] || "application/octet-stream");
-      res.setHeader("cache-control", "no-store");
+      // vercel.json's rule: an address stamped with ?v= is kept for a year; anything else is never kept here
+      res.setHeader("cache-control", url.searchParams.has("v") ? "public, max-age=31536000, immutable" : "no-store");
       res.end(buf);
     });
   });

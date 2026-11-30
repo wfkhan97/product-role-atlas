@@ -77,13 +77,14 @@ flips in a one-line pull request once what it needs is in place.
 | `PROJECT_PARTS_ENABLED` | on | The picked project in three parts (Start, Build, Share), each at its own address. Off, the one page. Needs no migration and no model change. |
 | `PROJECT_CARD_LIGHT_ENABLED` | on | The lighter project card at `#/map/projects`: the level in words, the title, what you ship, the tools on one line, "Pick this one". Needs `PROJECT_PARTS_ENABLED`. |
 | `PROJECT_ASKS_ENABLED` | on | "Who asks for this" on the picked project's Start part (`Quests.whoAsks`): how many of the main role's postings name a skill the project builds, the employers, their sectors, and up to three open postings by employer and title, linked. Needs `PROJECT_PARTS_ENABLED`. |
-| `PROJECT_CHECKS_ENABLED` | off | The writer's parts of 2026-11-29 on the picked project: what done looks like on Start; the scenario, the reader, a check under each step and the step to do in your own words on Build; the project's question on Share. The guide and the assistant brief carry them whatever the flag says. Needs `PROJECT_PARTS_ENABLED`. |
-| `PROJECT_EXAMPLES_ENABLED` | off | The example shelf under the open flow's first question: three example projects (`web/data/project_examples.json`, written by `node pipeline/project_examples.mjs` from the writer eval's saved answers for the sample résumés), the field's once a role is picked, each opening to its steps and checks. Model-written; the file's `reviewed` says whether a person has read them. |
+| `PROJECT_CHECKS_ENABLED` | on | The writer's parts of 2026-11-29 on the picked project: what done looks like on Start; the scenario, the reader, a check under each step and the step to do in your own words on Build; the project's question on Share. The guide and the assistant brief carry them whatever the flag says. Needs `PROJECT_PARTS_ENABLED`. |
+| `PROJECT_EXAMPLES_ENABLED` | on | The example shelf under the open flow's first question: three example projects (`web/data/project_examples.json`, written by `node pipeline/project_examples.mjs` from the writer eval's saved answers for the sample résumés), the field's once a role is picked, each opening to its steps and checks. Model-written; the file's `reviewed` says whether a person has read them. |
 | `SESSION_URL` | the owner's 30-minute calendar | The line "Having trouble or want to dive deeper? Book a 30-minute follow up or 90-minute working session with Wally." under the open flow's projects and on the picked project: an http(s) address, opened in a new tab. null or anything else: no line. Beside it, when `BOOKING_TALLY` holds a form id, the second link, "90-minute working session": the Tally form takes the payment and redirects to the owner's 90-minute calendar (the redirect is the form's own setting). | Nothing. |
 | `LINKEDIN_URL` | the owner's profile | "Connect with Wally on LinkedIn" in the feedback box. null or not an http(s) address: no line. | Nothing. |
 | `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
 | `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
 | `ACCOUNTS_ENABLED` | off | The six-digit-code sign-in for anyone, saved state, the heart's sign-in nudge. | A sender domain and its SMTP password in the catalog project's Auth settings (Supabase's own mailer sends a few an hour); "Allow new users to sign up" on there (off, only invited addresses get a session); a code email template that carries `{{ .Token }}` and no link (a mail scanner such as Outlook's Safe Links opens a link first and spends the code with it); the state migration (applied). |
+| `ASSET_STAMP_ENABLED` | on | Stamped addresses: a returning visitor's browser keeps every script, stylesheet and data file and downloads only the page (`web/build_stamp.mjs`, `web/assets.js`). Read by the host's build, not by the page. | Nothing to apply. After a deploy the page source shows `?v=` on every script; off, the build step does nothing. |
 | `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
@@ -148,8 +149,10 @@ PLAN.md, "A model read of the backlog").
 Each refresh runs on GitHub-hosted runners, except the families named in the repository variable
 `REFRESH_SELF_HOSTED` (Workday: it answers 429 to GitHub's runners), which run on the self-hosted Mac. It pulls the backlog, scrapes,
 pushes each file back as it is written, re-extracts, rebuilds the graph, runs the checks and opens a `data/` pull
-request, which it merges itself when every check passes (a failing run leaves a draft; the repository variable
-`REFRESH_AUTO_MERGE=off` leaves every pull request open).
+request, which it merges itself when the pipeline evals and the blocking checks pass (a failing run leaves a draft;
+the repository variable `REFRESH_AUTO_MERGE=off` leaves every pull request open). The editorial checks (the taxonomy
+eval and the class picker eval: whether hand-written content still fits the postings) are reported in the pull request
+and never hold it; a failure puts "editorial checks to fix" in the title and fails CI on `main` until it is fixed.
 
 | Workflow | When | Variable |
 |---|---|---|
@@ -173,9 +176,14 @@ issue listing the sources of `pipeline/standards.json` a person must re-read (un
 
 ## Hosting
 
-The site is the `web/` folder as it is: no build step, relative paths, a hash router. The host is the Vercel project
-`gradbuddy-atlas` (https://gradbuddy-atlas.vercel.app, team `wk332`), root directory `web`, framework "Other", no
-build command. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+The site is the `web/` folder as it is: relative paths, a hash router, and nothing to build before it runs (a local
+copy or any static host serves it unchanged). The host is the Vercel project `gradbuddy-atlas` (team `wk332`), root
+directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `buildCommand`, `node build_stamp.mjs`
+(with `outputDirectory` ".", or the host looks for a `public/` folder once a build command exists):
+with `ASSET_STAMP_ENABLED` on (it is) it stamps a hash of each script, stylesheet and data file into the address the page
+asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
+https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
+https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.
 
 Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:

@@ -78,12 +78,14 @@ window.CONFIG = {
   // scenario and reader, a check under each step and the step to do in your own words, and Share ends on the
   // project's question. A project written before that date carries none and draws as before. Off, the fields are
   // written and kept but not drawn. The guide and the assistant brief carry them either way.
-  PROJECT_CHECKS_ENABLED: false,
+  // On since 2026-11-29 (owner).
+  PROJECT_CHECKS_ENABLED: true,
   // The example shelf (2026-11-29; web/data/project_examples.json, written by pipeline/project_examples.mjs from the
   // writer eval's answers for the sample résumés): on, the open flow's first question shows three example projects
   // under it, the field's once a field is picked or browsed, each opening to what done looks like and its steps with
   // their checks. Model-written; the file's `reviewed` says whether a person has read them. Off, no shelf.
-  PROJECT_EXAMPLES_ENABLED: false,
+  // On since 2026-11-29 (owner). No person has read the examples yet (`reviewed` is null in the file).
+  PROJECT_EXAMPLES_ENABLED: true,
   // The "Having trouble?" line under the open flow's projects (2026-11-27): the owner's booking page for a free
   // 30-minute session, an http(s) address opened in a new tab. null or anything else: the line is not drawn. Beside
   // it, when BOOKING_TALLY holds a form id, the paid 90-minute session: that form takes the payment and then sends
@@ -143,6 +145,12 @@ window.CONFIG = {
   // owner has, in the gradbuddy-catalog project: a custom SMTP sender, sign-ups on, the magic-link email template
   // carrying {{ .Token }} (PLAN.md, "The visitor journey", step 2).
   ACCOUNTS_ENABLED: false,
+  // Stamped addresses (2026-11-29; web/build_stamp.mjs, web/assets.js): on, the host's build stamps a hash of each
+  // static file into the address it is asked for at, and vercel.json lets the browser keep a stamped file for a year,
+  // so a second visit downloads and re-checks nothing but the page itself. Off, the build step does nothing and every
+  // file is checked with the host on each visit, as before. Read by the build script only, never by the page.
+  // On since 2026-11-30 (owner), after the preview's build stamped the page and a stamped file answered immutable.
+  ASSET_STAMP_ENABLED: true,
   // The model read of a resume (web/infer.js, web/api/infer.js; 2026-11-01): on, the resume text goes once per upload
   // to the site's /api/infer route, which asks a model for the skills it shows without naming them and stores nothing.
   // Off, or with no ANTHROPIC_API_KEY on the host (a 503), the resume never leaves the browser and the patterns read alone.

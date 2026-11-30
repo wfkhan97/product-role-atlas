@@ -1272,7 +1272,7 @@
         let r, kit;
         try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
         finally { clearTimeout(timer); }
-        if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429 });
+        if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
         const j = await r.json(), cards = [];
         let m = { ...held.map, cards: [], worlds: [] };
         for (const p of j.projects || []) { const c = Quests.cardOf(p, m, { kit, date: todayIso(), model: j.model }); cards.push(c); m = Quests.addSide(m, c); }
@@ -1281,7 +1281,7 @@
         held.cards = cards; held.pick = null; held.ask = null; openKeep(held);
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
-      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; openKeep(held); return held.why; }
+      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : null; openKeep(held); return held.why; }
     })().finally(() => { openWriting = null; });
   }
   const loadApprentice = () => window.Apprentice ? Promise.resolve() : (apprenticeP ||= new Promise((res, rej) => {
@@ -1564,7 +1564,7 @@
     const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0 };
     const writing = () => !!openWriting;
     const cardsNow = () => openQuestsOn() ? held.cards || [] : [];
-    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? P.limited : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
+    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     const foot = () => {
       return `${helpLine(held)}
         <p class="small muted pj-kept">${esc(P.kept)} <a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget">${esc(P.forget)}</button></p>`;
@@ -1597,7 +1597,7 @@
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
-        try { standards = await (standardsP ||= fetch("data/standards.json").then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+        try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
         if (!atProjects()) return;
         const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
         const fb = o => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: opts.indexOf(o) + 1, m: opts.length }))}"><h2>${esc(o.title)}</h2><p class="pj-ship">${esc(o.text)}</p>${o.skills.length ? `<p class="pj-skills"><b>${esc(P.builds)}</b> ${o.skills.map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>` : ""}</article>`;
@@ -1796,7 +1796,7 @@
       if (held.why) note = `<p class="small muted" id="open-why">${esc(held.why === "limited" ? O.questsLimited : O.questsFailed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(O.retry)}</button>` : ""}</p>`;
     }
     let standards = null;
-    try { standards = await (standardsP ||= fetch("data/standards.json").then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+    try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
     if ($("#open-next") !== el) return;
     const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
     const card = o => `<article class="op-card"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p>${o.skills.length ? `<p class="small muted">${esc(fill(O.builds, { skills: o.skills.join(", ") }))}</p>` : ""}</article>`;
@@ -3158,8 +3158,9 @@
   // one page of rows and the counts around it. Every answer is awaited; a later question's answer wins.
   let jobsP = null, jobsC = null;
   const jobsSearch = () => jobsC ||= Jobs.client({
-    url: "data/jobs_open.json", tech: techShown, load: url => Atlas.fetchJson(url),
-    spawn: () => (window.CONFIG || {}).JOBS_WORKER_ENABLED && typeof Worker === "function" ? new Worker("jobs_worker.js") : null,
+    // both addresses stamped (web/assets.js), so the browser keeps the worker's script and the postings between visits
+    url: assetUrl("data/jobs_open.json"), tech: techShown, load: url => Atlas.fetchJson(url),
+    spawn: () => (window.CONFIG || {}).JOBS_WORKER_ENABLED && typeof Worker === "function" ? new Worker(assetUrl("jobs_worker.js")) : null,
     onFallback: e => console.warn("Find jobs: the worker failed, searching on the page", (e && e.message) || ""),
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
@@ -3589,7 +3590,11 @@
   }
   let productNames = null;
   function nameFromProduct(id) { return (productNames && productNames[id]) || id; }
-  Atlas.product().then(P => { productNames = Object.fromEntries(P.G.skills.map(s => [s.id, s.name])); }).catch(() => { });
+  // The product graph (data/graph.json, 10 MB) warms once the files the first screen waits on are in (2026-11-29).
+  // Asked for at boot beside them, it held them back on a slow line: home drew only when the graph had finished,
+  // because its counts file (data/jobs_meta.json, 480 bytes) was queued behind it. A screen that needs the product
+  // set asks for it itself and does not wait for this.
+  Promise.allSettled([Atlas.index(), openCounts()]).then(() => Atlas.product()).then(P => { productNames = Object.fromEntries(P.G.skills.map(s => [s.id, s.name])); }).catch(() => { });
 
   // ---------- 4. a role: the skill grid, the side panel, the postings ----------
   async function loadRole(id) {

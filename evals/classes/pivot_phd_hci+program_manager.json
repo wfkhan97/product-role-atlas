@@ -3,11 +3,10 @@
   "roles": [
     "program_manager"
   ],
-  "note": "The study rated this case worse: process design, the real ask, is a generic skill and never a covered gap, so the hardware gap of the Program Manager postings carries the chip and memory classes. A lenient spec: the two real covers, financial modeling and prioritization, sit in the top 10, and the memory class is not first or second.",
+  "note": "The study rated this case worse: process design, the real ask, is a generic skill and never a covered gap, so the hardware gap of the Program Manager postings carries the chip and memory classes. A lenient spec: the two real covers, financial modeling and prioritization, sit in the top 10, and the memory class is not first or second. 2026-11-29: financial modeling is no longer a gap of this case on the refreshed postings, so the must_cover on it and the must_top of NBAY 5060, which stood on that cover alone, are dropped as moot. Process design is now a covered gap.",
   "must_top": {
     "n": 10,
     "codes": [
-      "NBAY 5060",
       "ECE 5765"
     ]
   },
@@ -18,9 +17,6 @@
     ]
   },
   "must_cover": {
-    "financial_analysis": [
-      "NBAY 5060"
-    ],
     "prioritization": [
       "ECE 5765"
     ]

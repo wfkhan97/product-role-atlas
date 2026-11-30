@@ -4343,7 +4343,7 @@ in `feat/card-asks-on`), neither touching the writer.
 
 The audit's heaviest finding was a check under every step that the person can verify alone. The writer
 (`web/quests.js`, Claude Opus 5.5 behind `/api/open` and `/api/quests`) now writes six more parts per project, and
-the page draws them behind `PROJECT_CHECKS_ENABLED`.
+the page draws them behind `PROJECT_CHECKS_ENABLED` (on since 2026-11-29, owner, in `feat/checks-examples-on`).
 
 - **`done_when`**: two to four lines a stranger could check by opening the finished project.
 - **`checks`**: one line per step, same count and order as `steps`: what the person sees for themselves when the
@@ -4372,7 +4372,7 @@ Decisions:
 ## An example shelf under the first question (`feat/writer-checks`, 2026-11-29)
 
 Handshake shows 61 things to make before it asks anything; the open flow asked six questions first. Behind
-`PROJECT_EXAMPLES_ENABLED`, the first question now has three example projects under it: one each of three fields
+`PROJECT_EXAMPLES_ENABLED` (on since 2026-11-29, owner), the first question now has three example projects under it: one each of three fields
 until a field is picked or browsed, then that field's three. Each opens to its situation and reader, what done
 looks like, and its steps with their checks.
 
@@ -4385,6 +4385,173 @@ looks like, and its steps with their checks.
   after a read; a rerun of the script keeps it.
 - **Placement** under the first question was the suggestion the owner did not object to; it was never decided.
 - Eight fields have examples (the ones the eval's cases cover). A field with none shows the mix.
+
+## Two MBA carriers that sat on the grounding bar (`fix/mba-carriers`, 2026-11-29)
+
+The MBA refresh of 2026-11-29 (run 46225481034, PR #248) stayed a draft: its pipeline evals passed and the taxonomy
+eval failed grounding on two carriers, each a fraction under the 15% bar on the new postings.
+
+- `prioritization.risk` named `compliance_monitoring`: 14.98% of the 704 risk postings that ask for prioritization.
+  It now names `risk_mgmt` (82%), which is what the entry's own sentence says: risk-based prioritisation.
+- `exec_communication.analytics` named `analytics_requirements`: 14.57% of 563. It now names `statistics` (74%): the
+  finding of the readout, beside the chart, the recommendation and the metric the entry already names.
+- **The carrier changed, not the threshold.** Both hold on the postings of 2026-11-23 and on those of PR #248
+  (grounding 1,390 of 1,390 on each).
+- **`web/data/graph_mba.json` was edited at the two `shown_by` lists only**, not rebuilt: a local build moves `posted`
+  dates and the next `refresh-mba` rebuilds the file. `evals/taxonomy_baseline.md` also carries the tech shares of
+  2026-11-29, which the tech refresh had not regenerated.
+- PR #248 conflicts with `main` since the product and tech refreshes of the same night: close it and dispatch
+  `refresh-mba` once this is merged.
+
+## A failed write no longer spends a person's count; the limit says whose it is (`fix/open-caps-refund`, 2026-11-29)
+
+For the room on 2026-12-02. `/api/open` counted every write before the call, so a timeout, a model error or an
+answer with no valid project used one of a person's four writes and one of the network's.
+
+- **The refund.** After a 422, 502 or 504 the email's and the network address's counts go back down by one
+  (`refund` in `web/api/open.js`). The day's count stays: the call may have cost, and that count bounds the spend.
+  A refund that cannot reach storage is logged and changes nothing.
+- **The message.** The 429 already named its scope; the page now says which: the person's own rewrites, this
+  network, or everyone. The person's line says the projects on screen stay.
+- Not done: a reload during a write still asks again and spends a count (Later). It touches the write path, and
+  the session is three days away.
+- For the session the owner sets the caps in the Vercel project (40 people, eight writes each):
+  `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320, `OPEN_QUESTS_DAILY_CAP` 400, removed afterwards.
+
+## Home no longer waits behind the product graph (`fix/home-wait`, 2026-11-29)
+
+The owner saw a delay after "Skip for now" and on loading the page, and asked whether the Find jobs worker caused it.
+It did not: production does not have the worker (`JOBS_WORKER_ENABLED` is off and its PR is not merged) and shows the
+same delay.
+
+- **The cause.** At boot `web/app.js` asked for the product graph (`data/graph.json`, 10.5 MB, 1.7 MB on the wire) in
+  the same instant as the files the first screen waits on, to have the product skill names ready. Home waits on the
+  index (`graph_mba.json`) and on the counts (`jobs_meta.json`, 480 bytes). On production the counts file, asked for a
+  moment later, finished only when the graph did: in the two loads logged request by request it ended 77 and 23 ms
+  after `graph.json` (5.0 and 8.1 s after the page started), and in the second home drew 0.2 s later.
+- **The fix.** The graph still warms at boot, but after the index and the counts have settled
+  (`Promise.allSettled([Atlas.index(), openCounts()])`). A screen that needs the product set asks for it itself and
+  never waits for the warm-up.
+- **Measured** on the local server with the line slowed until the files take as long as they do from production
+  (Chromium, phone size, medians of three), "Skip for now" to home: clicked at once, 5.4 s before and 3.5 s after;
+  clicked after three seconds on the door, 2.3 s before and 0.16 s after. Not measured on production itself: that
+  needs the deploy.
+- **Not the cause, and not changed.** The worker adds about half a second to the first postings on a fast desktop
+  and nothing to the door or home (0.12 s from Skip to home locally with the flag on or off).
+- **Seen while measuring, not fixed.** From the machine that measured, Vercel delivered this site's files at 0.13 to
+  0.34 MB a second while a reference download ran at 3 MB a second, so Find jobs' 3.5 MB took 20 to 28 s. Whether
+  that is this one connection is not known.
+
+## The site has a domain: gradbuddy.dev (`chore/gradbuddy-domain`, 2026-11-29)
+
+The owner bought `gradbuddy.dev` at Vercel (registered there, DNS on Vercel's nameservers). It is attached to the
+`gradbuddy-atlas` project as the production address; `www` answers 308 to the apex, so a visitor has one origin and one
+`localStorage`. `gradbuddy-atlas.vercel.app` still serves the same deployment. Nothing was deployed for it: the
+domain aliases the build production already had, and `/api/open` and `/api/tree` answered `key: true, storage: true`
+on it the same day.
+
+What three read-only audits found (sign-in, email, host names):
+
+- **The code names no host.** Every function checks its caller with `sameOrigin` (`web/api/infer.js`): the Origin's
+  host against the request's own, no list, no CORS. The front end calls `/api/*` by relative path and
+  `Auth.redirectTo` is `location.origin`. So the code needed no change; `tests/web/infer.test.mjs` now pins the apex,
+  the forwarded host, and a refusal for `www` or the vercel.app name calling the apex. No `SITE_URL` in the config:
+  nothing would read it.
+- **Changed here**: the README's Hosting section, the `--url` examples of `evals/infer.mjs` and `evals/README.md`,
+  and a `rel="canonical"` in `web/index.html` (two addresses serve the same pages).
+- **A browser's state does not cross.** `localStorage` is per origin: on the new address a returning visitor meets
+  the door again and has no kept projects (`open.tree`, `open.flow`), hearts, résumé or theme, and an invited map
+  user signs in again. Nothing carries it; the old address is left serving, not redirected, so nobody's kept work
+  disappears. Redirecting it is a later choice.
+- **No email leaves the product today except the invited sign-in's**, sent by Supabase's own mailer. No function
+  sends mail and no key for one exists. The lines beside each email box promise a purpose (the door: "to send you
+  what we build"; the boxes: "to tell you when it is ready. Nothing else."; the open flow names none), so anything
+  past the sign-in code is the owner's decision first.
+- **What `ACCOUNTS_ENABLED` does on the day it flips**, read from the code: the code sign-in for anyone, the address
+  and Sign out in the top bar, the native door in place of Tally's, hearts, About you and the read saved to the
+  account. And one thing the Later line did not say: with no session, **every résumé box becomes the sign-in**
+  (`resumeForm`, `takeResume`), Find jobs and the open flow's included, where today a résumé is read with no account.
+  With `SKILL_TREE_ENABLED` off, a session adds nothing to Build skills: the projects stay in the browser.
+
+Set the same day, on the owner's word: the sender records in Vercel's DNS (the domain is verified at Resend), the
+Tally door forms' return address, and in the catalog project's Auth settings the Site URL, the redirect entry and
+the two code-only templates, custom SMTP through Resend (the owner typed its key) and 100 emails an hour. Not done,
+on purpose: no flag flipped, sign-ups still off, no email sent by the thread. The steps left are under Later.
+
+## The class eval is green again and runs in CI (`fix/class-eval-drift`, 2026-11-29)
+
+**Why.** `node evals/run_classes.mjs` failed on `main` with 20 checks and one stale known failure. No workflow ran
+it, so the refreshes of November moved the gaps and the order unseen.
+
+**The rule followed.** The expectation files are the spec. No threshold, score or tag changed.
+- A check on a gap the refreshed postings no longer produce is moot and dropped, with the reason in the file's `note`:
+  financial modeling (Program Manager and General Manager), discovery (Product Owner), pricing (Product Marketing
+  Manager). NBAY 5060 for Program Manager went with its gap, since it stood on that cover alone.
+- Every other failure stays as an expectation and is listed under `known_failures` with its reason: 15 added.
+- One known failure passes now and is dropped: Financial Statement Analysis is second for Strategic Finance Manager.
+
+**What the known failures say.** 31 in all (16 before).
+- The Office suite is a gap for more cases and fifteen classes are tagged as teaching it. It makes strategic
+  sourcing a covered case and puts the PM class fourteenth there.
+- Process design is a covered gap now. AI Law and Policy and Early Adopters rise on it, past Building Agentic
+  Systems and Business Models.
+- The tags name no positioning for the PM class or Don't Sell Sand in the Desert.
+- Three tech cases repeat the tech set's shape: a core course whose tags miss the résumé's gaps.
+- Two read acceptably and are the owner's to relax or keep: Branding for Products fourth behind Customer Analytics
+  and Strategy, and Financial Statement Analysis for General Manager, which stood on the financial modeling gap.
+
+**CI.** `ci.yml` runs the eval on every pull request and on `main` (2.5 seconds). The three refresh workflows run
+it in the job, since a pull request they open gets no CI run. Run on `main` before and after the last seven refresh
+merges, the eval moved by one check on two of them and by none on five; the larger drift came from taxonomy and tag
+changes, which CI now stops at their own pull request.
+
+**The refresh gate is split (owner, 2026-11-29).** Five refreshes since 2026-11-06 opened as drafts (all four MBA
+ones, one tech). The pipeline evals passed in every one. What held them: a web unit test twice (not identified, the
+output was cut), three taxonomy coverage checks once, and one taxonomy grounding check of about 1,390 twice. Two MBA
+carriers sit at 16% against the 15% bar and five at 17 to 19%, so a weekly refresh can cross it again. The MBA
+postings of 2026-11-06 and 2026-11-23 waited 39 and 19 hours for a hand merge.
+- Blocking, as before: the pipeline evals, the unit tests, the matcher eval, and for MBA and product the adaptive,
+  stage and posting evals. They say whether the data is sound and the site reads it.
+- Editorial, reported and never blocking: `evals/run_taxonomy.py` and `evals/run_classes.mjs`. They say whether
+  hand-written content (carriers, field entries, class expectations) still fits the postings. A failure puts
+  "editorial checks to fix" in the pull request's title and the failing lines in its body, and the job merges.
+- The cost, accepted: after such a merge CI on `main` fails on that eval until the content is fixed. No threshold
+  moved; the rule "change the carrier, not the threshold" stands.
+- The taxonomy eval's shape part no longer blocks a refresh in the job; `tests/python/test_taxonomy.py` covers the
+  shape and stays blocking.
+
+**A draft says which check held it.** The refresh jobs kept the last 40 lines of the checks' output, and the pull
+request the last 25 of those, so a draft showed totals and not the failing line. The job now prints the whole output
+to its log and ends `checks.txt` with the first ten failing lines.
+
+## Stamped addresses: a second visit downloads only the page (`perf/stamped-assets`, 2026-11-29)
+
+Part 3 of the speed plan. The owner chose it on 2026-11-29, once the live session had moved from 2026-12-02 to
+Monday 2026-12-07.
+
+- **What was slow.** Every file is served `max-age=0, must-revalidate`, so a returning visitor's browser checks
+  each one with the host again, level by level: the page, then its stylesheets and thirty-odd scripts, then the
+  data. On production a second and a third visit drew home in 4.1 and 4.6 s (8.4 s the first time).
+- **The change.** `web/build_stamp.mjs` runs as the host's build (`vercel.json`, `buildCommand`) and stamps a hash
+  of each file's bytes into the address it is asked for at: the imports of `tokens/styles.css`, a table of every
+  `data/**/*.json` inside `web/assets.js`, and every local tag of `index.html`. `assetUrl(path)` reads the table,
+  and the loaders of `atlas.js` and `catalog.js` ask through it. `vercel.json` answers an address that carries
+  `?v=` with `max-age=31536000, immutable`; the page itself and anything unstamped are checked on every visit, as
+  before. New bytes mean a new address, so nothing stale is ever kept; a file that did not change keeps its address
+  across deploys, so a code deploy does not make anyone download the data again.
+- **Behind `ASSET_STAMP_ENABLED`**, off when it merged (#262) and on since 2026-11-30 (#263, the owner's word). Off, the build step prints one line and changes nothing, which also proves
+  the build command itself is harmless on production before anything is stamped. The repository's `web/` is never
+  stamped: a local copy, the tests and another static host serve it as it is.
+- **Why not serve the kept copy and refresh behind it** (`stale-while-revalidate`, no build step): after a data
+  refresh a visitor could hold an old index beside a new role file, which draws wrong skills without an error.
+- **Measured** on the local server, a stamped copy beside the plain one, 400 ms added to every request (Chromium,
+  phone size): home on a second visit in 0.6 s stamped, 5.2 s unstamped. The plain local server keeps nothing at all,
+  where production today re-checks, so production's own gain is smaller than that: the 4 s above against one round
+  trip for the page. In a real browser profile a second visit took all 52 files, the 14 MB postings file among
+  them, from the browser's own copy. Not measured on production: that needs the flag on.
+- **The worker is stamped too** (`feat/jobs-worker`, 2026-11-30): the build stamps the scripts `jobs_worker.js`
+  imports and puts the worker's own hash in the table; `app.js` starts it and names the postings through `assetUrl`.
+- **Left.** The images under `img/`.
 
 ## Find jobs off the main thread (`feat/jobs-worker`, 2026-11-28)
 
@@ -4433,6 +4600,19 @@ two scripts, and the answer crosses back), and the page takes input the whole ti
 
 ## Later
 
+- **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
+  sign-in item below):
+  1. One real sign-in at `https://gradbuddy.dev/#/signin` with an invited address (sign-ups are off): the email comes
+     from `no-reply@gradbuddy.dev`, shows the six-digit code and no link, and lands in the Cornell inbox, not junk.
+     No email has gone through the new sender yet.
+  2. The Resend plan's daily send cap, against a class session's sign-ins (Supabase allows 100 an hour; the plan
+     was not checked).
+  3. Decide: does a résumé still read without an account? As built, the flip puts every résumé box behind the
+     sign-in, Find jobs and the open flow included.
+  4. Decide: what does a session keep of the open flow? Today the projects stay in the browser, so a sign-in saves
+     hearts, About you and the read, and no project.
+  Then, in one step: "Allow new users to sign up" back on in the catalog project and the one-line flip PR.
+- **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
   a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in
   `web/data/project_examples.json`), and examples for the fields the eval's cases do not cover; "Who asks for this"
@@ -4443,6 +4623,10 @@ One line per item; the section that explains it is named where it helps.
 
 - **Components, left on purpose**: most screens write a button's markup by hand and take the shared look from the
   class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
+- **Find jobs still reads and expands 14.5 MB on the main thread** before its first card. A worker for the load and
+  the search means every caller of `Jobs.searchJobs` and `filterJobs` waits for an answer: a change to the whole
+  screen with its own specs, after the 2026-12-07 session.
+
 - **Flip `JOBS_WORKER_ENABLED`** (a one-line PR) once the owner has tried Find jobs with the worker on a phone, in
   Safari and in Firefox: the UI suite runs Chromium only. Section "Find jobs off the main thread".
 - **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
@@ -4481,19 +4665,51 @@ One line per item; the section that explains it is named where it helps.
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- After the 2026-12-02 session: `OPEN_QUESTS_IP_CAP` (150) and `OPEN_QUESTS_DAILY_CAP` (300) in the Vercel project
-  go back to the defaults (8 and 150) by removing the two variables; they were raised for a room on one Wi-Fi.
+- **Before the session on Monday 2026-12-07** (moved from 2026-12-02, owner, 2026-11-29), in this order:
+  - In the Vercel project, check the three caps are set for the room (40 people, eight writes each; "A failed
+    write no longer spends a person's count"): `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320,
+    `OPEN_QUESTS_DAILY_CAP` 400. Not read from here; the notes of 2026-11-27 had 150 and 300 with no email cap.
+  - One full run on production with a real résumé: the questions, the three projects, Start, Build and Share, the
+    guide and the brief downloaded. A sample résumé went through on 2026-11-29; the owner's own run has not.
+  - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
+    `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
+  - A spend cap on the Anthropic key: a write costs about $0.12 (eval of 2026-11-29), so 400 writes is about $48.
+  - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
+    open postings are not filtered by level. `PROJECT_ASKS_ENABLED` hides it.
+  - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
+    reload while projects are being written uses one too.
+  - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
+  - Click the three booking links on the page (the 30-minute calendar, the $40 Tally form, LinkedIn): set in
+    `web/config.js`, not clicked through since 2026-11-27.
+  - Delete the test row `prod-check@example.com` from the sign-ups (the production check of 2026-11-29).
+- After the 2026-12-07 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
+  Vercel project go back to the defaults (4, 8 and 150) by removing the variables; they were raised for a room on
+  one Wi-Fi.
 - A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
   `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule on
   `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
   whether either campus limits paid services to its students.
-- The sign-in for everyone (`ACCOUNTS_ENABLED`): a sender domain verified at a mail provider and its SMTP password in
-  the catalog project's Auth settings; then "Allow new users to sign up" back on there (off since 2026-11-06, so only
-  invited addresses get a session), the rate limits, a code email template that carries `{{ .Token }}` and no link
-  (Outlook's Safe Links opens a link first and spends the code with it), and the flip ("The visitor journey", step 2).
-  With it: carry `open.tree` into the person's folder at their first sign-in and decide whether the open path stays;
-  the Tally door's duplicate submissions end with the native door form.
+- The sign-in for everyone (`ACCOUNTS_ENABLED`). Done 2026-11-29: the domain is a sender at Resend (its DKIM, SPF and
+  return-path records and a monitoring-only DMARC record in Vercel's DNS); in the catalog project's Auth settings the
+  Site URL is `https://gradbuddy.dev`, `https://gradbuddy.dev/**` is on the redirect list beside the vercel.app and
+  localhost entries, and the Magic Link and Confirm signup templates carry `{{ .Token }}` and no link (Outlook's Safe
+  Links opens a link first and spends the code with it; an invited person types the code too); custom SMTP is saved
+  there (`smtp.resend.com`, 465, user `resend`, sender `no-reply@gradbuddy.dev`, the owner's Resend key) and the
+  limit is 100 emails an hour, one a minute per address. Resend's own plan caps the day's sends below that on the
+  free tier. Left, in order: one real sign-in from a Cornell address (an invited address works today), then in one
+  step "Allow new users to sign up" back on (off since 2026-11-06) and the flip ("The visitor journey", step 2).
+  Decide before the flip: whether a résumé still reads without an account (today the flip gates every résumé box),
+  what a session keeps of the open flow (carry `open.flow` and `open.tree` into the person's folder at first sign-in,
+  or leave the projects in the browser), and whether the open path stays. The Tally door's duplicate submissions end
+  with the native door form.
+- The domain's loose ends: any printed QR code or shared link names the old address (the Tally door forms return a
+  visitor to `gradbuddy.dev` since 2026-11-29, both copies); whether
+  `gradbuddy-atlas.vercel.app` redirects to the domain one day (it strands what a browser kept there).
+- Email beyond the sign-in code, each the owner's call against the line the address was given under: a reply-from
+  address on the domain for feedback, one "it is ready" note per intake box, "your projects" sent after the open flow
+  (a function of its own behind a flag, a key in the Vercel project, caps like `/api/open`, a line in the contract's
+  privacy rule and in the open flow's email step). No digest or reminder without an opt-in line and a way out.
 - One real sign-in, then the audit of the signed-in state the usability pass could not run (the map, the tree form,
   the hearts' sync, Forget, "Get your tree", the side-project flow end to end, the feedback email from a session,
   Sign out), and `tests/ui/.session.json` for the harness.
@@ -4517,6 +4733,18 @@ One line per item; the section that explains it is named where it helps.
 - The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
   reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
   Systems, Privacy in the Digital Age), then `run_classes --baseline`.
+- The class picker's MBA and product cases: the known failures added on 2026-11-29 ("The class eval is green again
+  and runs in CI") are mostly tag problems, for the same reread of `pipeline/catalog_tags.mjs`: the Office suite on
+  fifteen classes (health law and ML hardware among them); process design, the Office suite and hardware on AI Law and
+  Policy; no positioning on the PM class (TECH 5200) or Don't Sell Sand in the Desert (TECH 5111). Then
+  `node pipeline/catalog_tags.mjs`, `run_classes --baseline`, and drop the known failures that pass.
+- Two class expectations for the owner to relax or keep, both known failures that read acceptably: Branding for
+  Products in the top 3 of `grad_student_new+all` (fourth, behind Customer Analytics and Strategy), and Financial
+  Statement Analysis in the top 2 of `staff_pm_terse+general_manager` (it stood on the financial modeling gap, which
+  the postings no longer produce).
+- The split refresh gate has not run on GitHub: read the first refresh pull request after 2026-11-29 for the
+  editorial step's lines. A web unit test failed in the MBA refreshes of 2026-11-06 and 2026-11-23 and was never
+  named (the output was cut); the next blocked refresh names its failing check.
 - The model read (`/api/infer`, set `"all"`, "The model read for the tech set"): `pivot_phd_hci`'s `real_gaps`
   `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats); push
   `data/experiments/infer/` to the caches store so `--reuse` works on another checkout.

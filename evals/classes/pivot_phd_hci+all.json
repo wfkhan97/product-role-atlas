@@ -19,5 +19,8 @@
     "codes": [
       "ECE 5748"
     ]
+  },
+  "known_failures": {
+    "must_top TECHIE 5356": "Building Agentic Systems sits fifth: AI Law and Policy (process design, the Office suite, hardware) and Early Adopters (process design, go-to-market) pass it now that process design is a covered gap. AI Law and Policy teaching process design, the Office suite and hardware is a tag problem (pipeline/catalog_tags.mjs)."
   }
 }

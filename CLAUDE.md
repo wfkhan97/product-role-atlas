@@ -4,7 +4,10 @@
   (`feat/…`, `fix/…`, `data/…`, `chore/…`) and lands through a pull request.
 - Open the PR with the GitHub CLI (`gh`, from Homebrew). Merge only when the
   user says so. The one standing exception (owner, 2026-11-01): a refresh workflow merges its own `data/` PR when
-  the pipeline evals and every CI check pass in the job; a failing refresh stays a draft for the user.
+  the pipeline evals and the blocking checks pass in the job; a failing refresh stays a draft for the user. The
+  editorial checks (owner, 2026-11-29: `evals/run_taxonomy.py`, `evals/run_classes.mjs`) are reported in the PR and
+  never hold it: when one fails the PR's title says "editorial checks to fix", CI on `main` fails on it, and the fix
+  (the carrier, the field entry, the expectation file) is the next thing done.
 - Commits end with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 - Data refreshes (`./run_all.sh`) are code-free and can land as `data/` branches.
 - Touching the matcher (`web/match.js`, `web/app.js` match panel) or the taxonomy (`pipeline/taxonomy.json`)

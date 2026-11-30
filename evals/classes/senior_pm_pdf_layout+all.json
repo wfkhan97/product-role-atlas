@@ -19,5 +19,7 @@
       "ECE 5748",
       "CEE 6800"
     ]
+  },
+  "known_failures": {
   }
 }

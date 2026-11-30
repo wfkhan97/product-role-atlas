@@ -8,7 +8,7 @@
    are static, read with deps.load (fetch in the browser, the disk in node). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/catalog.js")({ ...deps })
-  else root.Catalog = factory({ copy: root.Copy, config: () => root.CONFIG || {}, load: url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }) });
+  else root.Catalog = factory({ copy: root.Copy, config: () => root.CONFIG || {}, load: url => fetch(root.assetUrl ? root.assetUrl(url) : url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }) });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   deps = deps || {};
