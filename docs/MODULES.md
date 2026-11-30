@@ -216,6 +216,12 @@ and evals run the code the site runs.
   `.about`, `.games`, `.guide`, `.common`). `Copy.fill(template, vars)` fills `{slots}`. Checked by `evals/copy.mjs` and
   `tests/web/copy.test.mjs`: sentences of at most 20 words, active voice, no utilize, leverage, facilitate, via,
   in order to; never a percentage about a fit.
+- `assets.js` — `assetUrl(path)`: the address a static file is asked for at, the path itself or the path with
+  `?v=<hash>` once the host's build has stamped the table in this file. The loaders of `atlas.js` and `catalog.js`
+  and `app.js`'s own fetches of a data file ask through it. Empty in the repository.
+- `build_stamp.mjs` — the host's build step (`vercel.json`), not a page script: with `ASSET_STAMP_ENABLED` on it
+  writes the hashes of `data/**/*.json` into `assets.js`, stamps the imports of `tokens/styles.css`, then every
+  local tag of `index.html`. In place on the build's checkout; never run on the repository's `web/`.
 - `atlas.js` — the data layer over both role sets: `Atlas.index()` (fields, roles), `Atlas.product()`, `Atlas.role(id)`
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
   it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,
