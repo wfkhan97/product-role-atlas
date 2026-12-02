@@ -1656,6 +1656,15 @@
    ],
    "line": "Recommended walking away from a $120M target on diligence findings; the board agreed and the capital went to a $90M deal that hit plan."
   },
+  "software": {
+   "reads_as": "Getting engineers and teams that do not report to you to adopt a design, an API or a code standard, with evidence.",
+   "shown_by": [
+    "system_architecture",
+    "apis",
+    "code_quality"
+   ],
+   "line": "Persuaded 4 teams to adopt one API design with a design doc and a benchmark; 2 duplicate services were retired within a quarter."
+  },
   "data_ai": {
    "reads_as": "Moving product and engineering decisions with evidence from models and evals, not authority.",
    "shown_by": [
