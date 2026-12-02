@@ -4746,6 +4746,54 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
   tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
 
+## Explore careers filters by level and shows it on every card (`feat/explore-level-filter`, 2026-12-02)
+
+Why: a Cornell MBA student, five years a data engineer and aiming at finance at associate level, left Explore careers
+thinking manager roles were all there was. The owner's decision: visible level boxes, the résumé's levels first, the
+choice kept on the account, and the level on every role card.
+
+What level is in the data. A role is not one level. The three sets grade postings on the same eight ids (`associate`,
+`mid`, `senior`, `staff`, `group`, `director`, `vp`, `cpo`); the ladders only name them (MBA corporate: Analyst /
+associate, Manager, Senior manager, …; MBA bank: Analyst, Associate, Vice President, …; consulting: Analyst, Consultant /
+Associate, Senior Consultant / Manager, …; tech engineering: New grad / I, II, Senior, …; tech legal and bank; product:
+Associate / APM, Product Manager, …). In the 2026-12-02 data every one of the 64 MBA roles and 7 tech roles has
+postings at two or more of the four words below (Treasury: 56 analyst or associate, 116 manager, 7 lead, 31 director
+of its 210). Only 4 MBA roles have no lead postings, none lacks another level. The index (`graph_mba.json`,
+`graph_tech.json`) carries each role's `by_level` over the year's postings, open and closed (`n`: MBA 68,780, tech
+17,360); open postings per level exist only in the per-role files and `jobs_open.json` (14 MB), so Explore does not
+fetch them. The product set's `graph.json` holds open postings only, counted in the US. So no data was rebuilt:
+`Atlas.index()` and `Atlas.product()` now hand each role its `byLevel` from files the screens already load.
+
+The words: Find jobs' four (`web/jobs.js` FOUR), not a third vocabulary. `associate` → Analyst or associate; `mid` and
+`senior` → Manager; `staff` and `group` → Lead or principal; `director`, `vp`, `cpo` → Director. A tech field's boxes
+read New grad or junior, Mid-level or senior, Staff or principal, Director. One misfit stays as in Find jobs: on the
+bank ladder `mid` is "Associate", so an investment banking associate posting counts as Manager.
+
+The screens: four checkboxes in a fieldset on `#/field/<id>` and on the launcher's lists (`#/skills`, a field picked or a
+search). Every role card there, and the launcher's closest roles, shows the share of its postings at each level
+("Analyst or associate 23% · Manager 61% · …"), the unchecked levels muted. Shares, not counts: the card's number is
+open postings and the MBA and tech level counts are the year's, so counts would not add up to it; the ⓘ says which
+postings the shares count. A role with no postings at any checked level is hidden, the note says how many, and the
+rest sort by their postings at the checked levels. Nothing checked shows no role and Show all levels; Show all levels
+shows whenever a level is unchecked. The card's open count is not re-counted per level (no open counts per level in
+the index). Explore's field cards and skill map get no filter: they show no role cards, and a field's count re-counted
+by level would mix the product set's open postings with the others' year.
+
+The default, `Levels.defaultLevels`, from the rough read the screens already make (`Atlas.roughFit`: `years` is the
+résumé's dated work without internships, `isStudent` its "expected / class of"). With no résumé: all four. A student
+(the résumé says so, or About you names a program): Analyst or associate and Manager, whatever the years before the
+degree, since an MBA is hired at associate or manager in a company and at associate (`mid`) in a bank. Otherwise by
+years, each band widened by half a year each side: under 2 → associate; 2–5 → associate, manager; 5–8 → manager,
+lead; 8–12 → manager, lead, director; 12 and up → lead, director (so 1.5 also takes manager, 4.5–5.5 takes all three
+of associate, manager, lead, 7.5–8.5 and 11.5–12.5 take both neighbours). The edges are the matcher's (`levelFrom`: mid
+from 2, senior from 5; a pivoter is mid from 8) and Find jobs' years (2, 5, 8). A résumé with no dated work: all four.
+About you's `stage` is the search stage (looking, targeting, curious), not a career stage, so it is not read. The note
+says "Checked to match your résumé." while the default narrows.
+
+Saved: a change of box is the person's choice from then on, all four included, kept with `Prefs.set("explore.level",
+[ids])` (this browser's `account.prefs`; with accounts on and a session, `user_state.prefs`). Behind
+`EXPLORE_LEVELS_ENABLED`, on: it changes a screen everyone sees, so turning it off is one line.
+
 ## Later
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
