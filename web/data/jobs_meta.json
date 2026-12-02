@@ -1,24 +1,24 @@
 {
- "generated": "2026-11-29",
- "n_open": 63267,
- "n_companies": 1547,
+ "generated": "2026-12-02",
+ "n_open": 63227,
+ "n_companies": 1548,
  "by_set": {
   "product": {
-   "n_open": 6649,
-   "n_companies": 958
+   "n_open": 6622,
+   "n_companies": 955
   },
   "mba": {
-   "n_open": 42887,
+   "n_open": 42762,
    "n_companies": 1500
   },
   "tech": {
-   "n_open": 13731,
-   "n_companies": 1124
+   "n_open": 13843,
+   "n_companies": 1128
   }
  },
  "without_tech": {
-  "n_open": 49536,
-  "n_companies": 1514
+  "n_open": 49384,
+  "n_companies": 1515
  },
  "n_roles": 78
 }
