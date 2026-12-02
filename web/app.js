@@ -829,7 +829,7 @@
   const jobsMeta = () => jobsMetaP ||= Atlas.fetchJson("data/jobs_meta.json").catch(() => null);
   const techShown = () => !!(window.CONFIG || {}).TECH_ENABLED;
   const openCounts = () => jobsMeta().then(jm => { const c = jm && (techShown() || !jm.by_set || !jm.by_set.tech ? jm : jm.without_tech); return c && c.n_open > 0 && c.n_companies > 0 ? { nOpen: c.n_open, nCompanies: c.n_companies }
-    : jobsData().then(J => ({ nOpen: J.rows.length, nCompanies: J.nCompanies })).catch(() => ({ nOpen: 0, nCompanies: 0 })); });
+    : jobsData().then(J => ({ nOpen: J.nRows, nCompanies: J.nCompanies })).catch(() => ({ nOpen: 0, nCompanies: 0 })); });
   const homeCounts = (ix, n) => ({ nOpen: n.nOpen, nCompanies: n.nCompanies, nRoles: productCounted(ix) ? roleCount(ix) : 0 });
   // what the door keeps, in this browser only (door.email, door.where, door.seen); a program answer also fills About
   // you's first question when About you has no program of its own (You.fromDoor: marked whereFrom "door", so home's
@@ -3145,21 +3145,26 @@
   }
 
   // ---------- 2b. Find jobs (v19 B4): one search over every open US posting of every role set the site shows ----------
-  // The rows are web/data/jobs_open.json (pipeline.jobs_open; column-oriented, loaded once per page and expanded by
-  // Jobs.rowsOf); the logic is web/jobs.js (the owner's search_logic.md); the layout is the J4 mock. The hash is
+  // The rows are web/data/jobs_open.json (pipeline.jobs_open; column-oriented, loaded once per page); the logic is
+  // web/jobs.js (the owner's search_logic.md); the layout is the J4 mock. The hash is
   // the state (#/jobs?q=…&field=…&open=…), written with replaceState so Back is one step per screen, not per click.
   // With a résumé on file the rough read's skills (rough().shown) give each posting "N of the M skills this posting
   // asks for", never a percentage, and Fit is the default sort; without one the default is Newest. The only event sent is posting_link, through the
   // document-level [data-posting] handler above, the way the role screen sends it. With the tech set switched off
-  // (CONFIG.TECH_ENABLED) its rows and roles leave here, before anything counts them, so neither the lead nor a facet
+  // (CONFIG.TECH_ENABLED) its rows and roles leave the store, before anything counts them, so neither the lead nor a facet
   // names a set the site hides.
-  let jobsP = null;
-  const jobsData = () => jobsP ||= Promise.all([Atlas.fetchJson("data/jobs_open.json"), Atlas.index()]).then(([file, ix]) => {
-    const techBit = Object.assign({}, Jobs.FLAGS, file.flags || {}).tech;
-    const D = techShown() ? file : { ...file, rows: (file.rows || []).filter(r => !(r[6] & techBit)) };
-    const rows = Jobs.rowsOf(D), byId = new Map(rows.map(r => [r.id, r]));
-    if (!techShown()) D.roles = D.roles.filter(id => !id.startsWith("tech."));   // after rowsOf: the rows index the whole list
-    const nCompanies = new Set(rows.map(r => r.company)).size;
+  // This screen never holds the file (2026-11-28): Jobs.client keeps it in a Web Worker (web/jobs_worker.js) when
+  // CONFIG.JOBS_WORKER_ENABLED is on and the browser has one, else on the page, and answers each draw's question with
+  // one page of rows and the counts around it. Every answer is awaited; a later question's answer wins.
+  let jobsP = null, jobsC = null;
+  const jobsSearch = () => jobsC ||= Jobs.client({
+    // both addresses stamped (web/assets.js), so the browser keeps the worker's script and the postings between visits
+    url: assetUrl("data/jobs_open.json"), tech: techShown, load: url => Atlas.fetchJson(url),
+    spawn: () => (window.CONFIG || {}).JOBS_WORKER_ENABLED && typeof Worker === "function" ? new Worker(assetUrl("jobs_worker.js")) : null,
+    onFallback: e => console.warn("Find jobs: the worker failed, searching on the page", (e && e.message) || ""),
+  });
+  // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
+  const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
     const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
@@ -3173,7 +3178,9 @@
     const year = Number(String(D.generated || "").slice(0, 4)) || new Date().getFullYear();
     // roles that share a label filter as one (Jobs.roleKey): product.pm and product_manager, product.pmm and pmm
     const ctx = { roleName: r => roleLabel(r.role), skillNames: r => r.skills.map(skillName), fieldOf, fieldName, year, roleKey: Jobs.roleKey(D), roleIds: D.roles };
-    return { D, ix, rows, byId, ctx, roleLabel, fieldOf, skillName, fields, nCompanies };
+    // the same names as tables, for the store: it searches a role's name and a skill's, and filters by a role's field
+    await jobsSearch().setCtx({ roleNames: Object.fromEntries(D.rolesAll.map(id => [id, roleLabel(id)])), skillNames: D.skill_ids.map((_, i) => skillName(i)), fieldByRole: Object.fromEntries(D.rolesAll.map(id => [id, fieldOf(id)])), year });
+    return { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows: D.nRows, nCompanies: D.nCompanies, search: jobsSearch() };
   }).catch(e => { jobsP = null; throw e; });
   const JB = Copy.jobs;
   const groupLabel = g => g === "startup" ? JB.groupStartup : g === "mba_employer" ? JB.groupMBA : /^fortune(\d+)$/.test(String(g || "")) ? fill(JB.groupFortune, { n: RegExp.$1 }) : String(g || "");
@@ -3200,7 +3207,8 @@
     try { J = await jobsData(); } catch (e) { console.error(e); page(`<h1>${esc(JB.heading)}</h1><p class="lead">${esc(JB.loadFailed)}</p>`); return; }
     const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
     if (Routes.parseRoute(location.hash).name !== "jobs") return;   // the person moved on while the file loaded
-    const { D, ix, rows, byId, ctx, roleLabel, fieldOf, skillName, fields, nCompanies } = J;
+    const { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows, nCompanies, search } = J;
+    const byId = new Map();   // the rows this screen holds: the page drawn and the posting open
     const have = rg ? rg.shown : null;   // the skill ids the résumé shows, or null without one
     const fieldLabel = id => labelIn(fields, id);
     const kindLabel = k => ((ix.M.meta.kinds || {})[k] || {}).label || k;
@@ -3225,7 +3233,7 @@
       : `<a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteNoResume)}</a> ${esc(JB.noteNoResumeAfter)}`;
     const sortOptions = () => Jobs.sortChoices(have).map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
     page(`<h1>${esc(JB.heading)}</h1>
-      <p class="lead">${esc(fill(JB.lead, { n: fmt(rows.length), m: fmt(nCompanies) }))}</p>
+      <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>
       <form class="jsearch" id="jsearch" role="search"><input type="search" name="q" value="${esc(s.q)}" placeholder="${esc(JB.searchPlaceholder)}" aria-label="${esc(JB.searchAria)}"><input type="search" name="loc" value="${esc(s.loc)}" placeholder="${esc(JB.locPlaceholder)}" aria-label="${esc(JB.locAria)}"><button type="submit" class="btn primary">${esc(JB.search)}</button></form>
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
@@ -3241,7 +3249,7 @@
       const ids = r.skills, N = 6, sorted = have ? [...ids].sort((a, b) => (have.has(D.skill_ids[b]) ? 1 : 0) - (have.has(D.skill_ids[a]) ? 1 : 0)) : ids;
       return `<div class="tags jtags">${sorted.slice(0, N).map(tagOf).join("")}${ids.length > N ? `<span class="tag thin">${esc(fill(JB.moreSkills, { n: ids.length - N }))}</span>` : ""}</div>`;
     };
-    let fits = null, dupes = {}, lastSearched = [], moreCompanies = false;
+    let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
     const card = r => {
@@ -3305,28 +3313,29 @@
       return `<button type="button" class="frow${on ? " on" : ""}${dead ? " dead" : ""}"${dead ? ` title="${esc(JB.dead)}" aria-disabled="true"` : ` data-key="${key}" data-val="${esc(String(val))}"`} aria-pressed="${on}">${esc(label)}<span class="n">${fmt(n)}</span></button>`;
     };
     const group = (key, label, pairs, counts, extra, lead) => `<details data-group="${key}"${opened[key] ? " open" : ""}><summary>${esc(label)}</summary>${lead || ""}${pairs.map(([v, l]) => facetRow(key, v, l, counts[v] || 0, key === "remote" ? !!s[key] : s[key] === v)).join("")}${extra || ""}</details>`;
-    const rail = (searched, f) => {
-      // one row per key: two ids with one label are one role, its count both ids' postings (in the field, when one is on)
-      const roleIds = [...new Set((s.field ? D.roles.filter(id => fieldOf(id) === s.field) : D.roles).map(ctx.roleKey))];
-      const roles = roleIds.map(id => [id, roleLabel(id)]).sort((a, b) => a[1].localeCompare(b[1]));
-      const levels = levelsOf();
-      const count = (facet, pairs) => Jobs.facetCounts(searched, f, facet, pairs.map(([v]) => v), ctx);
-      // the companies in one pass over the rows the other filters keep: the twenty with the most postings, then all
-      const cm = {}; for (const r of Jobs.filterJobs(searched, Object.assign({}, f, { company: "" }), ctx)) cm[r.company] = (cm[r.company] || 0) + 1;
+    // one row per key: two ids with one label are one role, its count both ids' postings (in the field, when one is on)
+    const railRoles = () => [...new Set((s.field ? D.roles.filter(id => fieldOf(id) === s.field) : D.roles).map(ctx.roleKey))].map(id => [id, roleLabel(id)]).sort((a, b) => a[1].localeCompare(b[1]));
+    // the values each facet counts, sent with a draw's question (Jobs.answer counts them over the rows it searched)
+    const facetValues = () => { const ids = pairs => pairs.map(([v]) => v); return { field: ids(fields), role: ids(railRoles()), level: ids(levelsOf()), entry: Jobs.ENTRY_IDS, years: ids(Jobs.YEARS), group: ids(Jobs.EMPLOYERS), sponsor: Jobs.SPONSOR, remote: [true], noclear: [true] }; };
+    const rail = ans => {
+      const roles = railRoles(), levels = levelsOf();
+      const count = facet => ans.counts[facet] || {};
+      // the companies over the rows the other filters keep (ans.companies): the twenty with the most postings, then all
+      const cm = ans.companies;
       const all = Object.entries(cm).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       const top = all.slice(0, 20); if (s.company && cm[s.company] && !top.some(([n]) => n === s.company)) top.push([s.company, cm[s.company]]);
       const shown = moreCompanies ? all : top;
       const more = all.length > shown.length ? `<button type="button" class="frow more" data-more-companies="1">${esc(JB.more)}<span class="n">${fmt(all.length)}</span></button>` : "";
-      const work = `<details data-group="work"${opened.work ? " open" : ""}><summary>${esc(JB.facets.work)}</summary>${facetRow("remote", true, JB.remoteFacet, count("remote", [[true]])[true], s.remote)}${facetRow("noclear", true, JB.noclearFacet, count("noclear", [[true]])[true], s.noclear)}</details>`;
+      const work = `<details data-group="work"${opened.work ? " open" : ""}><summary>${esc(JB.facets.work)}</summary>${facetRow("remote", true, JB.remoteFacet, count("remote")[true], s.remote)}${facetRow("noclear", true, JB.noclearFacet, count("noclear")[true], s.noclear)}</details>`;
       // the employer's industry (companies[].sector), most postings first, over the rows the other filters keep
-      const sm = {}; for (const r of Jobs.filterJobs(searched, Object.assign({}, f, { sector: "" }), ctx)) if (r.sector) sm[r.sector] = (sm[r.sector] || 0) + 1;
+      const sm = ans.sectors;
       const sectors = Object.keys(sm).sort((a, b) => sm[b] - sm[a] || a.localeCompare(b)); if (s.sector && !sm[s.sector]) sectors.push(s.sector);
       // visa sponsorship (2026-11-08): its own group, two values of one key like Level
       const sponsors = Jobs.SPONSOR.map(v => [v, JB.sponsor[v]]), entries = Jobs.ENTRIES(ctx.year);
-      return group("field", JB.facets.field, fields, count("field", fields)) + group("role", JB.facets.role, roles, count("role", roles)) + group("level", JB.facets.level, levels, count("level", levels))
-        + group("entry", JB.facets.entry, entries, count("entry", entries)) + group("years", JB.facets.years, Jobs.YEARS, count("years", Jobs.YEARS), "", `<p class="small muted">${esc(JB.yearsNote)}</p>`)
-        + group("sector", JB.facets.sector, sectors.map(v => [v, v]), sm) + group("group", JB.facets.group, Jobs.EMPLOYERS, count("group", Jobs.EMPLOYERS))
-        + group("sponsor", JB.facets.sponsor, sponsors, count("sponsor", sponsors))
+      return group("field", JB.facets.field, fields, count("field")) + group("role", JB.facets.role, roles, count("role")) + group("level", JB.facets.level, levels, count("level"))
+        + group("entry", JB.facets.entry, entries, count("entry")) + group("years", JB.facets.years, Jobs.YEARS, count("years"), "", `<p class="small muted">${esc(JB.yearsNote)}</p>`)
+        + group("sector", JB.facets.sector, sectors.map(v => [v, v]), sm) + group("group", JB.facets.group, Jobs.EMPLOYERS, count("group"))
+        + group("sponsor", JB.facets.sponsor, sponsors, count("sponsor"))
         + group("company", JB.facets.company, shown.map(([n]) => [n, n]), cm, more) + work;
     };
     // ---- each filter that is on, as a chip an × removes: over the list (the facets but the search, which its box
@@ -3347,8 +3356,8 @@
     // ---- the quick filters under the search box (2026-11-08): the same state as their rail rows, with the same
     // data-key and data-val, so one click handler and toggleFacet serve both; each shows the count it would leave on ----
     const QUICK = [["sponsor", "yes", JB.quick.sponsor], ["entry", "grads", JB.quick.grads], ["remote", true, JB.quick.remote]];
-    const quick = (searched, f) => QUICK.map(([key, val, label]) => {
-      const on = key === "remote" ? !!s.remote : s[key] === val, n = Jobs.facetCounts(searched, f, key, [val], ctx)[val] || 0, dead = !on && !n;
+    const quick = ans => QUICK.map(([key, val, label], i) => {
+      const on = key === "remote" ? !!s.remote : s[key] === val, n = ans.quick[i] || 0, dead = !on && !n;
       return `<button type="button" class="chip${on ? " on" : ""}${dead ? " dead" : ""}"${dead ? ` title="${esc(JB.dead)}" aria-disabled="true"` : ` data-key="${key}" data-val="${esc(String(val))}"`} aria-pressed="${on}">${esc(label)}<span class="n">${fmt(n)}</span></button>`;
     }).join("");
     // ---- the lines over the list (2026-11-08): that the list matches all but one of the search's words, and the
@@ -3364,7 +3373,7 @@
     const notes = relaxed => (relaxed ? `<p class="small muted">${esc(JB.relaxed)}</p>` : "") + (hints.length ? `<p class="small jhint">${hints.map(hintHtml).join(" ")}</p>` : "");
     const useHint = h => { if (h.key === "remote") s.remote = true; else s[h.key] = h.val; s.q = Jobs.dropWords(s.q, h.at); syncInputs(); change(); };
     const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${activeChips().map(chipHtml).join("")}</div></div>`;
-    // ---- the draw: search, filter, dedupe, sort, page ----
+    // ---- the draw: ask (search, filter, dedupe, sort, page: Jobs.answer, off this thread), then show the answer ----
     // Focus after a draw (B-12): the rail, the chips and the pager are drawn anew, so the control the person used is
     // found again by its key; one that is gone hands focus to its facet's heading, the first chip or the search box
     const focusKeyOf = el => {
@@ -3384,24 +3393,43 @@
       return null;
     };
     const refocus = k => { if (!k) return; const el = pageEl.querySelector(k.sel) || (k.near && pageEl.querySelector(k.near)); if (el) el.focus({ preventScroll: true }); };
-    const draw = () => {
+    // Each draw asks once and waits. A draw asked later wins: the answer of an earlier one is dropped (search.query
+    // gives null for it, and `asked` covers a draw that came between). While an answer is on its way the list is
+    // marked busy; grey cards (UI.skel) take its place at once on the first draw and after SKEL_AFTER ms on a later
+    // one, so a quick answer does not flash them, and the list keeps its height so the filters under it on a phone stay put.
+    const SKEL_AFTER = 200;
+    let asked = 0, slow = null;
+    // still this screen: its page is in the document and the address is still Find jobs. Another screen may be
+    // loading its own data before it draws, so the page alone does not say the person has left; an answer shown then
+    // would write #/jobs back over the address they went to.
+    const here = () => pageEl.isConnected && Routes.parseRoute(location.hash).name === "jobs";
+    const settle = () => { clearTimeout(slow); const l = $("#jlist"); if (l) { l.removeAttribute("aria-busy"); l.style.minHeight = ""; } };
+    const draw = async () => {
+      const ticket = ++asked, listEl = $("#jlist");
+      const grey = () => { if (ticket !== asked || !listEl.isConnected) return; if (last) listEl.style.minHeight = listEl.offsetHeight + "px"; listEl.innerHTML = bone.repeat(4); };
+      listEl.setAttribute("aria-busy", "true"); clearTimeout(slow);
+      if (last) slow = setTimeout(grey, SKEL_AFTER); else grey();
+      let ans;
+      try { ans = await search.query({ q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) }); }
+      catch (e) { console.error(e); if (ticket === asked && here()) { settle(); listEl.innerHTML = `<p class="lead">${esc(JB.loadFailed)}</p>`; } return; }
+      if (!ans || ticket !== asked || !here()) return;   // a later draw's answer wins, or the person moved on
+      settle();
       const want = focusKeyOf(document.activeElement);
-      const f = Jobs.filterOf(s);
-      // the search, and when no posting has every word, the postings that miss one (Jobs.searchJobsRelaxed)
-      const found = Jobs.searchJobsRelaxed(rows, s.q, ctx), searched = lastSearched = found.rows;
-      const d = Jobs.dedupe(Jobs.filterJobs(searched, f, ctx)); dupes = d.dupes;
-      fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r)])) : null;
-      const list = Jobs.sortJobs(d.rows, s.sort, fits), pg = Jobs.pageOf(list, s.page); s.page = pg.page;
+      const f = Jobs.filterOf(s), pg = ans;
+      // the rows held: this page's, the open posting's, and one a person opened while this answer was on its way
+      const kept = s.open ? byId.get(s.open) : null;
+      byId.clear(); for (const r of pg.rows) byId.set(r.id, r); if (ans.open) byId.set(ans.open.id, ans.open); if (kept && !byId.has(kept.id)) byId.set(kept.id, kept);
+      last = ans; dupes = ans.dupes; fits = ans.fits ? new Map(Object.entries(ans.fits)) : null; s.page = pg.page;
       const active = !!(s.q.trim() || s.loc.trim() || Jobs.isFiltered(f));
-      const nFolded = Object.values(dupes).reduce((a, k) => a + k, 0);   // the lead counts these too (2026-11-06)
+      const nFolded = ans.folded;   // the lead counts these too (2026-11-06)
       $("#jcount").innerHTML = esc(pg.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(pg.from), to: fmt(pg.to), total: fmt(pg.total) }) : pg.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(pg.total) })) + (nFolded ? " · " + esc(nFolded === 1 ? JB.foldedOne : fill(JB.folded, { n: fmt(nFolded) })) : "") + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
       const on = pg.rows.length ? activeChips().filter(([k]) => k !== "q" && k !== "loc") : [];
       $("#jactive").innerHTML = on.map(chipHtml).join(""); $("#jactive").hidden = !on.length;
       hints = Jobs.queryHints(s.q, ctx.year).filter(h => !hintOn(h));
-      const nt = $("#jnotes"); nt.innerHTML = notes(found.relaxed && pg.rows.length > 0); nt.hidden = !nt.innerHTML;
-      $("#jlist").innerHTML = pg.rows.length ? pg.rows.map(card).join("") : emptyState();
+      const nt = $("#jnotes"); nt.innerHTML = notes(ans.relaxed && pg.rows.length > 0); nt.hidden = !nt.innerHTML;
+      listEl.innerHTML = pg.rows.length ? pg.rows.map(card).join("") : emptyState();
       $("#jpager").innerHTML = pg.pages > 1 ? `<button type="button" class="btn" data-page="-1"${pg.page === 1 ? " disabled" : ""}>${esc(fill(JB.previous, { n: Jobs.PAGE }))}</button><span>${esc(fill(JB.pageOf, { p: fmt(pg.page), n: fmt(pg.pages) }))}</span><button type="button" class="btn" data-page="1"${pg.page === pg.pages ? " disabled" : ""}>${esc(fill(JB.next, { n: Jobs.PAGE }))}</button>` : "";
-      railEl.innerHTML = rail(searched, f); $("#jquick").innerHTML = quick(searched, f);
+      railEl.innerHTML = rail(ans); $("#jquick").innerHTML = quick(ans);
       drawPanel(); writeHash(); refocus(want);
     };
     const syncInputs = () => { form.q.value = s.q; form.loc.value = s.loc; $("#jsort").value = s.sort; };
@@ -3425,14 +3453,14 @@
       if (t.closest("[data-to-filters]")) { const r = $("#jfilters"); r.scrollIntoView({ block: "start" }); r.focus({ preventScroll: true }); return; }
       if (t.closest("[data-clear]")) { const b = Jobs.blankState(); for (const k of Jobs.KEYS) if (k !== "sort" && k !== "open") s[k] = b[k]; Object.assign(opened, openedFor()); moreCompanies = false; syncInputs(); draw(); return; }
       const rm = t.closest("[data-remove]"); if (rm) { s[rm.dataset.remove] = Jobs.blankState()[rm.dataset.remove]; syncInputs(); change(); return; }
-      if (t.closest("[data-more-companies]")) { const want = focusKeyOf(document.activeElement); moreCompanies = true; opened.company = true; railEl.innerHTML = rail(lastSearched, Jobs.filterOf(s)); refocus(want); return; }
+      if (t.closest("[data-more-companies]")) { const want = focusKeyOf(document.activeElement); moreCompanies = true; opened.company = true; if (last) railEl.innerHTML = rail(last); refocus(want); return; }
       const hb = t.closest("[data-hint]"); if (hb) { const h = hints[Number(hb.dataset.hint)]; if (h) useHint(h); return; }
       const fb = t.closest("[data-key]"); if (fb) { toggleFacet(fb.dataset.key, fb.dataset.val); return; }
       const pb = t.closest("[data-page]"); if (pb) { if (pb.disabled) return; s.page += Number(pb.dataset.page); draw(); $("#jlist").scrollIntoView({ block: "start" }); return; }
       const ob = t.closest("[data-open]"); if (ob) { openPosting(ob.dataset.open); return; }
       const c = t.closest(".jcard"); if (c && !t.closest("a")) openPosting(c.dataset.id);
     });
-    draw();
+    await draw();   // the screen is drawn when its first answer is: route() starts the guide's tips after this
   }
 
   // ---------- 3. explore: fields as circles ----------

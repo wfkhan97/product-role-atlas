@@ -128,6 +128,12 @@ window.CONFIG = {
   // data/graph_tech.json and its fields join the field list, its roles open as "tech.<id>" with their own matcher. On
   // since every product eval has its tech counterpart (2026-11-06); with no graph_tech.json the site shows no tech field.
   TECH_ENABLED: true,
+  // Find jobs off the main thread (2026-11-28; web/jobs_worker.js, Jobs.client in web/jobs.js): on, a Web Worker
+  // fetches, parses and searches data/jobs_open.json (14 MB) and the page asks it by message, so the page does not
+  // freeze while the file loads or a search runs. Off, or where no worker can run or it fails: the same code runs on
+  // the page, which freezes as it did before. Needs no migration and no key. Off until the owner has tried the
+  // worker on a phone and in Safari and Firefox (the tests run Chromium only); flips in a one-line PR.
+  JOBS_WORKER_ENABLED: false,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,

@@ -67,15 +67,28 @@ test("stamped: assetUrl gives every data file its hash, and leaves anything else
   const A = require(path.join(dir, "assets.js"));
   const data = [];
   (function walk(rel) { for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) { const r = path.posix.join(rel, e.name); if (e.isDirectory()) walk(r); else if (r.endsWith(".json")) data.push(r); } })("data");
-  assert.deepEqual(Object.keys(A.HASHES).sort(), data.sort());
-  for (const f of data) assert.equal(A.assetUrl(f), `${f}?v=${sha(path.join(dir, f))}`);
+  assert.deepEqual(Object.keys(A.HASHES).sort(), [...data, "jobs_worker.js"].sort());
+  for (const f of [...data, "jobs_worker.js"]) assert.equal(A.assetUrl(f), `${f}?v=${sha(path.join(dir, f))}`);
   assert.equal(A.assetUrl("data/missing.json"), "data/missing.json");
   assert.equal(A.assetUrl("toString"), "toString", "a name on Object.prototype is not a file");
   assert.equal(A.assetUrl("api/open"), "api/open");
 });
 
+test("stamped: the worker's imports carry their files' hashes, and app.js starts it and names the postings through assetUrl", () => {
+  const dir = stamped();
+  const w = fs.readFileSync(path.join(dir, "jobs_worker.js"), "utf8");
+  const call = w.match(/importScripts\(([^)]*)\)/)[1];
+  const imports = [...call.matchAll(/"([^"?]+\.js)\?v=([0-9a-f]+)"/g)];
+  assert.deepEqual(imports.map(m => m[1]), ["copy.js", "jobs.js"]);
+  for (const [, f, v] of imports) assert.equal(v, sha(path.join(dir, f)));
+  assert.ok(!/importScripts\([^)]*"[^"?]+\.js"/.test(w), "no import is left unstamped");
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.ok(app.includes('new Worker(assetUrl("jobs_worker.js"))') && app.includes('url: assetUrl("data/jobs_open.json")'));
+  assert.ok(!/\?v=/.test(fs.readFileSync(path.join(web, "jobs_worker.js"), "utf8")), "the repository's worker is unstamped");
+});
+
 test("stamped: a second run changes nothing", () => {
-  const dir = stamped(), files = ["index.html", "tokens/styles.css", "assets.js"];
+  const dir = stamped(), files = ["index.html", "tokens/styles.css", "assets.js", "jobs_worker.js"];
   const before = files.map(f => fs.readFileSync(path.join(dir, f), "utf8"));
   run(dir, "--force");
   files.forEach((f, i) => assert.equal(fs.readFileSync(path.join(dir, f), "utf8"), before[i], f));
