@@ -1036,6 +1036,8 @@
         noResume: "Add your résumé to go on.",
       },
       noTech: "Pick the one closest to you to go on.",
+      // over the question when saved answers from an older version were out of date (Routes.OpenFlow.migrate, 2026-12-02)
+      reset: "Some saved answers were out of date, so we removed them.",
       last: {
         title: "Last, your email",
         goThere: "Go to that step",
@@ -1203,6 +1205,8 @@
       back: "← Back",
       next: "Next",
       skipStep: "Skip this",
+      // beside a Next that waits, when the step names nothing more exact (stepFrame, 2026-12-02)
+      need: "Answer this question to go on.",
       progressAria: "Your place in the questions",
       aim: {
         title: "Which roles are you aiming at?",
