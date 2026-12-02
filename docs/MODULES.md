@@ -309,10 +309,26 @@ and evals run the code the site runs.
   the route table for `#/map` (Build skills); `MapGate.signinHash` and `landing` carry the map's own address through
   the sign-in and back. `app.js` `buildBar` shows the top bar's Build skills and its home card (`Door.withBuild`) to every visitor while the tree is on; `buildOn` decides who sees the other door into the map (the fit
   screen's "See how your skills compare"): `TREE_ENABLED`, and accounts on or a session on this browser.
-- `state.js` — a signed-in person's saved state in `profiles`, `hearts` and `reads` (own rows under row-level
-  security): `State.hash(text)` (a SHA-256 of the normalized résumé, never the text), `readRows(fit)`, `saveProfile`,
-  `saveRead`, `heart`, `load`, `forget`, `merge` (the browser's answers win; hearts are a union). Runs only with
-  `CONFIG.ACCOUNTS_ENABLED` and a session.
+  For accounts (`ACCOUNTS_ENABLED`): `Auth.Gate` (`nextOf`: the in-app hash a sign-in may return to, at most 512
+  characters, never the sign-in, a token or another site; `signinHash`, `landing`, `open`: the sign-in and About need no
+  session), `verifyLink(tokenHash)` (the email's link: `POST /auth/v1/verify` with `{ type: "email", token_hash }`),
+  `rememberNext`/`takeNext` (`signin.next`, an hour), and `emailFailure` (a failed send as `limit` or `send`, logged as
+  the capture events `signin_email_limit`/`signin_email_send` through `deps.onEmailFailure`, never with the address).
+- `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`): one "Sign me in" button that
+  calls `Auth.verifyLink` only when pressed (nothing on load, so a mail scanner spends nothing), then the address kept
+  by `rememberNext`, else home (with accounts off: the invited map's `maps.next`, else `#/map`); a spent link says so
+  and links to `#/signin`. Loads `config.js`, `copy.js`, `auth.js` and nothing else; not stamped by `build_stamp.mjs`.
+- `state.js` — a signed-in person's account (own rows under row-level security): `profiles`, `hearts`, `reads`
+  (`pipeline/sql/2026-11-05_state.sql`), and `resumes` and `user_state` (`2026-12-02_accounts.sql`). `State.hash(text)`
+  (a SHA-256 of the normalized résumé), `readRows(fit)`, `saveProfile`, `saveRead`, `heart`, `saveResume` (the text,
+  name, words, hash and model read; null deletes), `saveItem(session, "flow" | "tree" | "guide" | "steps" | "prefs",
+  value)` (opaque jsonb, bounded), `savePref(session, key, value)` and `prefs()`, `load` (every item; null when any read
+  fails), `forget` (every table of `TABLES`), `merge(local, remote, { cache })` (a first sign-in: the browser's items
+  win, hearts, `guide.seen` and prefs are unions, the tree keeps the browser's projects and takes the account's marks;
+  `up` lists what goes up; with `cache` the account wins whole). Runs only with `CONFIG.ACCOUNTS_ENABLED` and a session.
+  `app.js`'s account block (`syncAccount`, `accountChanged`, `clearLocal`, `accountItem`) keeps the browser's copy as a
+  cache marked `account.uid`, pushes each change, and clears every personal key at sign-out or when another uid signs in;
+  `window.Prefs.get/set` is the page's preferences.
 - `map.js` — `MapModel`, the pure part of `#/map/quests` and `#/map/tree`: the class tree's places and layout, the
   levels and each quest's state from the file and the person's own marks (`worlds`, `ownChoice`, `questState`), the now
   quest and up next, the one-line "You ship" (`shipLine`), the read's lines, the co-asked skills; the level `side`
