@@ -1049,6 +1049,14 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .jempty p { margin: 0 0 4px; }
 .jdetail .kind { margin: 12px 0 2px; }
 .jdetail .jacts { margin: 12px 0 0; }
+/* the person's marks (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): the mark in words and New, Open role, Did you apply? */
+.jupdated { margin: -4px 0 8px; }
+.jview { margin-top: 8px; }
+.jtrack, .jdetail .jacts[data-acts] { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.jtrack { margin-top: 8px; font-size: var(--text-sm); }
+.jmark { white-space: nowrap; }
+.jmark[data-mark="applied"] { border-color: var(--primary); color: var(--primary); background: var(--primary-tint); font-weight: var(--weight-medium); }
+.jtrack .jask { min-height: var(--control-sm); padding: var(--space-1) var(--space-3); font-size: var(--text-sm); }
 /* a posting's panel is a native <dialog> inside the aside: non-modal on a desktop, where it is the aside's content as
    before (none of the browser's own box); modal on a phone, in the top layer over the whole screen, where the aside is */
 .jdlg { position: static; inset: auto; width: auto; height: auto; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: visible; }

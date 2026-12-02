@@ -4746,7 +4746,89 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
   tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
 
+## Find jobs remembers what you saw, visited and applied to (`feat/jobs-tracking`, 2026-12-02)
+
+Built on `feat/accounts-for-everyone`, behind `CONFIG.JOBS_TRACK_ENABLED` (off), which does nothing without
+`ACCOUNTS_ENABLED` and a session. With either off the screen is as before and no request is made.
+
+- **Three marks, the highest shown.** Seen: the posting's panel was opened. Visited: "Open role" was clicked, on the
+  card (a new link, with the flag on) or in the panel; the link opens as it always did and the write goes on its own
+  (`keepalive`). After a visit, "Did you apply?" sits beside the link on the card and in the panel; one press marks
+  Applied, and Undo takes it back to Visited. The card says the mark in words ("Your mark: Applied" to a screen reader),
+  never by colour alone.
+- **The key outlives a refresh; the row id does not.** `p<num>` is the index into `graph.json`'s jobs and `m<num>`,
+  `t<num>` a counter `build_graph` restarts on each build: of 50,596 postings matched between the files of 2026-11-28
+  and 2026-12-02 (same set, employer, title, place and first day), 334 kept their id. The file carries no ATS id
+  (`pipeline.scrape` keys on `external_id`, which the graphs drop), so the key is read from the URL (`Jobs.jobKey`): the
+  ATS id where the URL holds one (a Greenhouse `gh_jid` or `/jobs/<id>`, an Ashby or Lever UUID, a Workday requisition
+  within its tenant, a SmartRecruiters, Amazon or Bank of America number), else the URL with its scheme and host in
+  lower case, no `www.`, no fragment, no tracking parameter, the rest sorted, no trailing `/apply` or `/`; hashed to 16
+  hex digits (cyrb53's two lanes: no WebCrypto, so the worker and the page agree at once). Over those matched postings
+  the raw URL held for 99.03%, the key for 99.90%: the ATS ids mend Bank of America's per-visit `esomprank` suffix (200),
+  Workday's added `/apply` (about 140) and a renamed Ashby board (100). What is left is mostly different postings with
+  one title, place and day (the match is loose), plus one employer that moved its path (16). The 2026-12-02 file:
+  63,227 rows, 58,848 distinct URLs, 58,830 distinct keys (18 URLs that name one posting twice: `www.`, a repeated
+  `gh_jid`), no two postings on one key, no row without a URL. A row with an empty URL would get no key, no mark and no
+  button. Two rows with one key are one listing (the product and the MBA sets both hold some), and a mark covers both.
+- **A folded card.** `Jobs.dedupe` shows one title at one employer in one place once. A mark is on the shown row's key;
+  a twin at another URL is another listing. The Not seen and Applied filters run before the fold, so an applied twin
+  shows under Applied rather than hidden behind a card that is not.
+- **New** is a posting our scrape first saw on or after the day of the person's previous visit (`Jobs.isNew`, the day
+  in the browser's time zone). On or after: `first_seen` is a day and scrapes land at any hour, so a posting first seen
+  on the day of the visit may have come after it; a day's postings may say New twice, and none is missed. A first visit
+  shows nothing New (everything would be, which says nothing). The product set's rows have no `first_seen`, so they
+  are never New. The visit is read at the first open of a page load and then this open's time written; later opens of
+  that page load keep the day read, so badges do not vanish when the person goes to a role and back.
+- **Where the counts are worked out.** The screen holds one page of rows with the worker on, so the filter (`view` in
+  the link: All, Not seen, Applied, with Clear filters) and the counts are `Jobs.answer`'s, over every row: the query
+  carries `track: { since, view }` and the store holds the marks (`setMarks`, a fourth message, sent whole once per
+  screen open and after each change; sent again on a fallback). The count line adds "6 new · 4 applied": New over the
+  list as shown, applied as the Applied filter would count it. A mark made on screen changes its card and the panel at
+  once and the applied number when the posting is in the list (`openIn`); the list itself is asked again only at the
+  next search or filter, so a card does not vanish from Not seen the moment it is opened.
+- **"Listings updated 2 Dec."** from the file's `generated`. No next date is promised.
+- **Never lost, never a lie.** A change is kept in this browser (`jobs.marks.pending`, with the uid) until its write
+  goes through; a failed write keeps it and goes again at the next change or load, and the card keeps showing it. Each
+  write names only its column (`seen_at`, `visited_at`, `applied_at`), so a late Seen never takes back a Visited or an
+  Applied written in another tab; Undo writes `applied_at` null. **Applied is never lost**, the accounts rule followed
+  exactly: the unsent marks are unsent changes like `account.dirty`. Sign-out flushes them with the dirty list for up
+  to three seconds; whatever is left keeps its key (`clearLocal`'s keepUnsent path), with its uid, hidden from any other
+  uid (it is read only under its own uid, and another uid's sign-in clears it), and goes up at the same uid's next
+  sign-in or load (`trackResume`, from `syncAccount`), Find jobs opened or not. Forget stops the writes before it
+  deletes and, when the delete fails, puts them back (`trackRestore`), as it does the dirty list.
+- **One column per write, said explicitly.** PostgREST's upsert (`POST …?on_conflict=user_id,job_key` with
+  `Prefer: resolution=merge-duplicates`) updates, on a conflict, the columns of the payload and no others (PostgREST
+  docs, "Tables and Views" → "Upsert", and "Specifying Columns" for `columns=`:
+  https://docs.postgrest.org/en/stable/references/api/tables_views.html). Every batch `State.saveMarks` sends has the
+  same keys in every row (`user_id`, `job_key`, the one mark column, `updated_at`), and the request also names them in
+  `columns=`, so a later batch that mixed keys could not set a column it does not carry to null (PostgREST fills a
+  missing key of a bulk payload with null for the columns it inserts). `tests/web/jobs_track.test.mjs` checks the
+  `columns=` of each kind. Read from the docs, not seen against the live project: the specs stub PostgREST.
+- **Scale, and no row cap.** The marks load once per screen open, a page of 1000 rows at a time (Supabase's
+  `max-rows`), up to 50 pages (50,000 marks); writes go in batches of 500. The table has no row cap per person and no
+  trigger for one: a row is 16 hex digits and three timestamps (about 100 bytes with the key and its index entry), a
+  person marks only what they open or click, and the whole open file is 63,000 postings, so even a person who opened
+  every posting would hold about 6 MB; row-level security keeps it their own. The read stops at 50,000.
+
+**The tables** (`pipeline/sql/2026-12-02_jobs_tracking.sql`, additive, safe to run twice): `job_marks` (`user_id`,
+`job_key` 16 hex digits, `seen_at`, `visited_at`, `applied_at`; one row per person and posting) and `job_visits` (one
+row per person, `last_visit`), `on delete cascade` to `auth.users`, row-level security for every verb on
+`user_id = auth.uid()`, nothing for anon. No URL, title or employer is stored. Forget deletes both (`State.TABLES`), but
+asks them only with the flag on: before the migration a DELETE on a missing table would fail Forget.
+
+**Not done or not checked**: the key cannot follow a posting whose URL changes in a way no rule reads (the 16 at one
+employer above); the ATS id the scraper keeps (`external_id`) would be the better key, but it needs a column through
+`build_graph` and `jobs_open` and a refresh; real PostgREST was not called (the specs stub it); Safari and Firefox not
+tried.
+
+The migration is applied (2026-12-02, owner: `job_marks` and `job_visits` exist). The owner tries it signed in on a
+preview with the flag set in the console, then the one-line flip PR once `ACCOUNTS_ENABLED` is on.
+
 ## Later
+
+- **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
+  `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
+  rules cannot read).
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
   sign-in item below):

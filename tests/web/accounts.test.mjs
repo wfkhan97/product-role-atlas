@@ -252,11 +252,14 @@ test("savePref: keys by the rule, small values, one object; load hands the prefs
 
 test("Forget deletes the person's rows in every table, the résumé's included", async () => {
   const { S, calls } = makeState(async () => ({ ok: true }));
-  assert.deepEqual(S.TABLES, ["reads", "hearts", "profiles", "resumes", "user_state"]);
+  // Find jobs' two tables (2026-12-02_jobs_tracking.sql) are on the list; Forget asks them only with JOBS_TRACK_ENABLED on
+  // (tests/web/jobs_track.test.mjs), so before that migration a DELETE on a table that is not there cannot fail Forget
+  assert.deepEqual(S.TABLES, ["reads", "hearts", "profiles", "resumes", "user_state", "job_marks", "job_visits"]);
   assert.equal(await S.forget(SESSION), true);
-  assert.deepEqual(calls.map(c => [c.method, c.url]), S.TABLES.map(t => ["DELETE", `${t}?user_id=eq.${UID}`]));
-  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_accounts.sql"), "utf8") + fs.readFileSync(path.join(root, "pipeline", "sql", "2026-11-05_state.sql"), "utf8");
-  for (const t of S.TABLES) assert.match(sql, new RegExp(`create table if not exists public\\.${t} \\(`), `${t} is a table of the two migrations`);
+  const base = S.TABLES.filter(t => !S.JOB_TABLES.includes(t));
+  assert.deepEqual(calls.map(c => [c.method, c.url]), base.map(t => ["DELETE", `${t}?user_id=eq.${UID}`]));
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_accounts.sql"), "utf8") + fs.readFileSync(path.join(root, "pipeline", "sql", "2026-11-05_state.sql"), "utf8") + fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_jobs_tracking.sql"), "utf8");
+  for (const t of S.TABLES) assert.match(sql, new RegExp(`create table if not exists public\\.${t} \\(`), `${t} is a table of the three migrations`);
   const one = makeState(async url => /user_state/.test(url) ? { ok: false, status: 500 } : { ok: true });
   assert.equal(await one.S.forget(SESSION), false, "one table refused: Forget says it did not go through");
 });

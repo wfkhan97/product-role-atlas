@@ -135,6 +135,15 @@ window.CONFIG = {
   // the page, which freezes as it did before. Needs no migration and no key. Off until the owner has tried the
   // worker on a phone and in Safari and Firefox (the tests run Chromium only); flips in a one-line PR.
   JOBS_WORKER_ENABLED: false,
+  // Find jobs remembers (2026-12-02; PLAN.md, "Find jobs remembers what you saw, visited and applied to"): on, with a
+  // session, each card says Seen (its panel opened), Visited ("Open role" clicked) or Applied (the person said so, with
+  // Undo); a filter shows All, Not seen or Applied; postings our scrape first saw on or after the day of the last visit
+  // say New; the count line adds "6 new · 4 applied", and a line gives the date the listings were updated. The marks
+  // are the person's own rows, keyed by the posting's ATS id or URL (web/jobs.js jobKey), and Forget deletes them.
+  // Off, or with no session: the screen is as before and no request is made. Needs ACCOUNTS_ENABLED on and
+  // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
+  // does not ask those tables. The flip is its own one-line PR.
+  JOBS_TRACK_ENABLED: false,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,

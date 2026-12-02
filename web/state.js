@@ -1,9 +1,10 @@
 /* State: what a signed-in person keeps on the server (the visitor journey, step 3, 2026-11-05; accounts for everyone,
    2026-12-02). A classic script like auth.js, loaded after it; node requires it for tests/web/state.test.mjs and
-   tests/web/accounts.test.mjs with its dependencies passed in. Five tables of the catalog project, every row the
+   tests/web/accounts.test.mjs with its dependencies passed in. Seven tables of the catalog project, every row the
    person's own under row-level security, read and written with the person's token through PostgREST:
-   pipeline/sql/2026-11-05_state.sql (profiles, hearts, reads) and pipeline/sql/2026-12-02_accounts.sql (resumes,
-   user_state). No call is made without a session, and nothing here runs when CONFIG.ACCOUNTS_ENABLED is off (app.js
+   pipeline/sql/2026-11-05_state.sql (profiles, hearts, reads), pipeline/sql/2026-12-02_accounts.sql (resumes,
+   user_state) and pipeline/sql/2026-12-02_jobs_tracking.sql (job_marks, job_visits: Find jobs' marks, asked only with
+   CONFIG.JOBS_TRACK_ENABLED on). No call is made without a session, and nothing here runs when CONFIG.ACCOUNTS_ENABLED is off (app.js
    checks before it calls): with the flag off the résumé text stays in the browser as before.
      State.hash(text)                        a SHA-256 of the normalized résumé text, hex; the id of a résumé
      State.readRows(fit)                     pure: a match result's core and common rows as { skills: [{ id, state, line }],
@@ -21,7 +22,13 @@
      State.prefs()                           the prefs object held from the last load and savePref
      State.load(session)                     { you, campus, resume_hash, hearts, reads, resume, flow, tree, guide, steps,
                                              prefs }, or null when any read failed (the browser then keeps its copy)
-     State.forget(session)                   delete the person's rows in every table (TABLES)
+     State.forget(session)                   delete the person's rows in every table (TABLES; the two of Find jobs,
+                                             JOB_TABLES, only with CONFIG.JOBS_TRACK_ENABLED on)
+     State.loadMarks(session)                Find jobs' marks (2026-12-02_jobs_tracking.sql), { key: level }, read
+                                             1000 rows a page; null when a read failed
+     State.saveMarks(session, kind, keys, o) one kind ("seen", "visited", "applied", "unapplied") on some keys, only
+                                             that column per row, in batches of 500; o.keepalive for a link's write
+     State.loadVisit(session), saveVisit     the last visit to Find jobs: { at } (null at before the first), or null
      State.merge(local, remote, opts)        pure: what the browser holds and what the account has, as one. The first
                                              sign-in on a browser (opts.cache false): the browser's items win when set,
                                              hearts and guide.seen are unions, prefs merge key by key (the browser's
@@ -50,8 +57,14 @@
   const ITEM_BYTES = { flow: 60000, tree: 900000, guide: 8000, steps: 30000, prefs: 8000 };
   const ITEMS = { flow: "open_flow", tree: "open_tree", guide: "guide_seen", steps: "project_steps", prefs: "prefs" };
   // every table a person has rows in; Forget deletes from each (the maps bucket's <uid>/ folder is the invited users' and
-  // stays: PLAN.md, "Accounts for everyone")
-  const TABLES = ["reads", "hearts", "profiles", "resumes", "user_state"];
+  // stays: PLAN.md, "Accounts for everyone"). The two of Find jobs' marks (pipeline/sql/2026-12-02_jobs_tracking.sql)
+  // are asked only with CONFIG.JOBS_TRACK_ENABLED on: before that migration a DELETE on them would fail, and Forget with it.
+  const JOB_TABLES = ["job_marks", "job_visits"];
+  const TABLES = ["reads", "hearts", "profiles", "resumes", "user_state", ...JOB_TABLES];
+  const tablesNow = () => TABLES.filter(t => cfg().JOBS_TRACK_ENABLED || !JOB_TABLES.includes(t));
+  // Find jobs' marks (2026-12-02): a key per posting (web/jobs.js jobKey), and when it was first seen, visited, applied to
+  const KEY_RE = /^[0-9a-f]{16}$/, MARK_COLS = { seen: "seen_at", visited: "visited_at", applied: "applied_at" };
+  const MARKS_PAGE = 1000, MARKS_PAGES = 50, MARKS_BATCH = 500;
   // the matcher's status of a row as one of the map's four states (web/map.js lineState, pipeline/apprentice/ground.mjs STATE)
   const STATE = { evidenced: "shows", through: "shows", transferable: "shows in other words", thin: "must evidence better", presumed: "must evidence better", gap: "must build" };
   const STATES = new Set(Object.values(STATE));
@@ -155,9 +168,11 @@
 
   // ---------- the requests ----------
   const headers = (s, extra) => Object.assign({ apikey: pk(), Authorization: "Bearer " + s.access_token, "Content-Type": "application/json" }, extra || {});
-  function call(s, method, path, body, prefer) {
+  function call(s, method, path, body, prefer, keepalive) {
     if (!ok(s)) return Promise.resolve(null);
-    return Promise.resolve().then(() => deps.fetch(base() + path, { method, headers: headers(s, prefer ? { Prefer: prefer } : null), body: body == null ? undefined : JSON.stringify(body) }))
+    const init = { method, headers: headers(s, prefer ? { Prefer: prefer } : null), body: body == null ? undefined : JSON.stringify(body) };
+    if (keepalive) init.keepalive = true;   // a write sent as a link opens: it outlives the page if it has to
+    return Promise.resolve().then(() => deps.fetch(base() + path, init))
       .then(r => r && r.ok ? (method === "GET" ? r.json() : true) : (method === "GET" ? null : false)).catch(() => (method === "GET" ? null : false));
   }
   const upsert = (s, table, keys, row) => call(s, "POST", `${table}?on_conflict=${keys}`, row, "resolution=merge-duplicates,return=minimal").then(v => v === true);
@@ -231,12 +246,60 @@
       flow: isObj(st.open_flow) ? st.open_flow : null, tree: treeSet(st.open_tree) ? st.open_tree : null,
       guide: cleanSeen(st.guide_seen), steps: cleanSteps(st.project_steps), prefs: prefs() };
   }
+  // ---------- Find jobs' marks (2026-12-02; CONFIG.JOBS_TRACK_ENABLED, app.js) ----------
+  // A mark's level from its row: the highest of the three times set (1 seen, 2 visited, 3 applied); 0 for none
+  const levelOfRow = r => !r ? 0 : r.applied_at ? 3 : r.visited_at ? 2 : r.seen_at ? 1 : 0;
+  // every mark of the person, { key: level }, read a page of MARKS_PAGE rows at a time (PostgREST answers at most its
+  // max-rows, 1000 on Supabase, per request), up to MARKS_PAGES pages; null when a read failed
+  async function loadMarks(s) {
+    if (!ok(s)) return null;
+    const uid = encodeURIComponent(s.uid), out = {};
+    for (let p = 0; p < MARKS_PAGES; p++) {
+      const rows = await call(s, "GET", `job_marks?select=job_key,seen_at,visited_at,applied_at&user_id=eq.${uid}&order=job_key.asc&limit=${MARKS_PAGE}&offset=${p * MARKS_PAGE}`);
+      if (!Array.isArray(rows)) return null;
+      for (const r of rows) { const l = levelOfRow(r); if (r && KEY_RE.test(String(r.job_key)) && l) out[r.job_key] = l; }
+      if (rows.length < MARKS_PAGE) break;
+    }
+    return out;
+  }
+  // One kind of mark on some keys: `kind` is "seen", "visited" or "applied" (the time is now) or "unapplied" (Undo:
+  // applied_at back to null, the visit kept). Each upsert names only its own column, so a Seen sent late never takes
+  // back a Visited or an Applied another tab or device wrote. opts.keepalive for the write sent as a link opens.
+  // Resolves true when every batch went through.
+  async function saveMarks(s, kind, keys, opts) {
+    const col = kind === "unapplied" ? "applied_at" : MARK_COLS[kind];
+    const ks = [...new Set((keys || []).filter(k => KEY_RE.test(String(k))))];
+    if (!ok(s) || !col) return false;
+    if (!ks.length) return true;
+    const at = new Date().toISOString();
+    for (let i = 0; i < ks.length; i += MARKS_BATCH) {
+      const rows = ks.slice(i, i + MARKS_BATCH).map(k => ({ user_id: s.uid, job_key: k, [col]: kind === "unapplied" ? null : at, updated_at: at }));
+      // keepalive bodies are capped at 64 KB: a small batch only (a backlog sent after an outage goes without it)
+      // every row has exactly these keys, and `columns=` names them, so an upsert sets these columns and no other
+      // (PostgREST: merge-duplicates updates the payload's columns; a key a bulk payload lacks would insert null)
+      const done = await call(s, "POST", `job_marks?on_conflict=user_id,job_key&columns=user_id,job_key,${col},updated_at`, rows, "resolution=merge-duplicates,return=minimal", !!(opts && opts.keepalive) && rows.length <= 100);
+      if (done !== true) return false;
+    }
+    return true;
+  }
+  // the person's last visit to Find jobs: { at } (an ISO time, or null before the first), or null when the read failed
+  async function loadVisit(s) {
+    if (!ok(s)) return null;
+    const rows = await call(s, "GET", `job_visits?select=last_visit&user_id=eq.${encodeURIComponent(s.uid)}`);
+    if (!Array.isArray(rows)) return null;
+    return { at: rows[0] && rows[0].last_visit ? String(rows[0].last_visit) : null };
+  }
+  function saveVisit(s, at) {
+    const d = new Date(at || Date.now());
+    if (!ok(s) || isNaN(d)) return Promise.resolve(false);
+    return upsert(s, "job_visits", "user_id", { user_id: s.uid, last_visit: d.toISOString(), updated_at: new Date().toISOString() });
+  }
   async function forget(s) {
     if (!ok(s)) return false;
     const uid = encodeURIComponent(s.uid);
-    const done = await Promise.all(TABLES.map(t => call(s, "DELETE", `${t}?user_id=eq.${uid}`, null, "return=minimal")));
+    const done = await Promise.all(tablesNow().map(t => call(s, "DELETE", `${t}?user_id=eq.${uid}`, null, "return=minimal")));
     if (done.every(v => v === true)) heldPrefs = {};
     return done.every(v => v === true);
   }
-  return { STATE, TABLES, ITEMS, PREF_RE, TEXT_MAX, normalize, hash, readRows, resumeOf, cleanPrefs, merge, saveProfile, saveRead, heart, saveResume, saveItem, savePref, prefs, load, forget, LINE_MAX, SKILLS_MAX, HEARTS_MAX };
+  return { STATE, TABLES, JOB_TABLES, ITEMS, loadMarks, saveMarks, loadVisit, saveVisit, levelOfRow, PREF_RE, TEXT_MAX, normalize, hash, readRows, resumeOf, cleanPrefs, merge, saveProfile, saveRead, heart, saveResume, saveItem, savePref, prefs, load, forget, LINE_MAX, SKILLS_MAX, HEARTS_MAX };
 });
