@@ -54,7 +54,9 @@ const res = () => ({ headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(
 const post = (body, headers = {}) => ({ method: "POST", headers: { host: "h", "x-real-ip": "203.0.113.7", ...headers }, body });
 const BODY = { email: "Someone@School.edu", text: RESUME, roles: ["pmm"], tech: "no_code" };
 function deps(s, extra = {}) {
-  const d = { fetchImpl: s.fetchImpl, cfg, key: "svc", apiKey: "ak", enabled: true, kit: KIT, A, standards: null, caps: { email: 4, ip: 8, day: 150 }, asked: [], ...extra };
+  // accounts: false, stated rather than read from web/config.js: these are the no-session path's tests (the email, the
+  // network address and the day), whatever the flag ships as; tests/web/accounts.test.mjs has the per-person path
+  const d = { fetchImpl: s.fetchImpl, cfg, key: "svc", apiKey: "ak", enabled: true, accounts: false, kit: KIT, A, standards: null, caps: { email: 4, ip: 8, day: 150 }, asked: [], ...extra };
   d.call = extra.call || (async input => { d.asked.push(input); return { answer: { projects: [good(), good({ title: "A launch brief for a partner program" })] }, model: "claude-opus-5-5", usage: { input_tokens: 9000, output_tokens: 3000 }, stop: "end_turn" }; });
   return d;
 }

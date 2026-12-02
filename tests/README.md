@@ -102,7 +102,7 @@ build did not go through. `npm run test:ui` starts the server itself, or uses on
 | File | What it holds |
 |---|---|
 | `playwright.config.mjs` | The server, the two viewports, the output in `test-results/` (gitignored). |
-| `fixtures.mjs` | `test` with the `visitor` fixture; `gotoHash`, `waitForScreen`, `axe`. |
+| `fixtures.mjs` | `test` with the `visitor` fixture; `gotoHash`, `waitForScreen`, `axe`; `accountsOff`: every page gets `config.js` with `ACCOUNTS_ENABLED` false, whatever the file holds, so a spec states the flag it tests (`accounts.spec.mjs` sets it on in the page; `stamped.spec.mjs` sets it off in its copy). |
 | `smoke.spec.mjs` | Every state reaches home (a fresh visitor: the door), with no unexpected console error; the two health lines. |
 | `door.spec.mjs` | The door's chrome passes the door as Skip does; the Tally door's own Skip; Find classes in the top bar right after the return; the step count; the product graph is asked for only after the files home waits on. |
 | `first_paint.spec.mjs` | Every preloaded file is fetched once and none goes unused; the token styles still apply. |
