@@ -668,9 +668,10 @@
       writeLocal(m);
       try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }
       syncedUid = s.uid;
-      reloadMemory();
+      const changed = JSON.stringify(localCopy()) !== before;
+      if (changed) reloadMemory();   // a screen mid-draw keeps its objects when nothing changed
       if (pending.size) { clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 50); }
-      return JSON.stringify(localCopy()) !== before;
+      return changed;
     })().catch(e => { console.error(e); return false; }).finally(() => { syncing = null; });
   }
   // a key the account keeps changed here: it goes up a moment later (several changes, one request per item)
