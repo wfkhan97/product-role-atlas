@@ -143,7 +143,7 @@ window.CONFIG = {
   // Off, or with no session: the screen is as before and no request is made. Needs ACCOUNTS_ENABLED on and
   // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
   // does not ask those tables. The flip is its own one-line PR.
-  JOBS_TRACK_ENABLED: false,
+  JOBS_TRACK_ENABLED: true,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,
