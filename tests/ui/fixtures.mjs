@@ -51,12 +51,25 @@ export async function axe(page, name) {
 export const EXPECTED_CONSOLE = [/\/api\/(infer|tree)/, /status of (503|404)/, /net::ERR_(BLOCKED|FAILED|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|CONNECTION)/, /tally\.so|cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com/];
 export const unexpected = errors => errors.filter(e => !EXPECTED_CONSOLE.some(re => re.test(e.text) || re.test(e.url)));
 
+// Every spec states the accounts flag it tests (2026-12-02): web/config.js is served to the page with
+// ACCOUNTS_ENABLED false, whatever the file holds, so the flip of that one line changes no spec written for the open
+// site; a spec of the signed-in site sets it on in the page (tests/ui/accounts.spec.mjs: an init script, which runs
+// after config.js assigns CONFIG and wins over this). The functions behind /api/* still read the real file.
+export async function accountsOff(context) {
+  await context.route(/\/config\.js(\?[^#]*)?$/, async route => {
+    const r = await route.fetch();
+    const body = (await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,");
+    return route.fulfill({ response: r, body });
+  });
+}
+
 export const test = base.extend({
   visitor: async ({ browser, baseURL }, use, info) => {
     const contexts = [];
     const open = async ({ storage = {} } = {}) => {
       const context = await browser.newContext({ ...info.project.use, baseURL });
       contexts.push(context);
+      await accountsOff(context);
       await context.route(/\.supabase\.co\/rest\/v1\//, route => route.request().method() === "POST" ? route.fulfill({ status: 201, body: "" }) : route.continue());
       await context.addInitScript(kv => {
         if (sessionStorage.getItem("ui-harness.seeded")) return;   // once per tab: a reload keeps what the site wrote

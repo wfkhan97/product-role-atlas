@@ -362,7 +362,18 @@ test("/api/infer with accounts on: 401 without a session, the model never asked;
   assert.deepEqual([(await run({}, d)).statusCode, (await run({ authorization: "Bearer bad" }, d)).statusCode], [401, 401]);
   assert.ok(seen.every(u => /auth\/v1\/user$/.test(u)), "GoTrue alone: no model call");
   assert.equal((await run({}, { ...d, accounts: false, apiKey: "" })).statusCode, 503, "off: as before (no key here)");
-  assert.equal(InferApi.accountsOn(), false, "web/config.js ships it off");
+  // the functions read the flag from the config file they are given (web/config.js by default): both values, from a
+  // copy of the real file with the one line set, so the flip PR changes no test
+  const Tree = require(path.join(web, "api", "tree.js"));
+  const real = fs.readFileSync(path.join(web, "config.js"), "utf8"), dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "acc-"));
+  assert.match(real, /^\s*ACCOUNTS_ENABLED: (true|false),$/m, "config.js names the flag as a plain boolean");
+  for (const v of [true, false]) {
+    const f = path.join(dir, `config-${v}.js`);
+    fs.writeFileSync(f, real.replace(/^(\s*)ACCOUNTS_ENABLED: (true|false),$/m, `$1ACCOUNTS_ENABLED: ${v},`));
+    assert.equal(InferApi.accountsOn(f), v, `infer reads ${v}`);
+    assert.equal(Tree.accountsOn(f), v, `open (through tree.js) reads ${v}`);
+  }
+  assert.equal(InferApi.accountsOn(path.join(dir, "missing.js")), false, "no file: off");
 });
 
 test("signed in, the open flow has no email step, and its steps, missing and firstMissing agree; off, as before", () => {
@@ -396,7 +407,16 @@ test("the accounts lines replace every promise that the résumé is never stored
   const read = (C, p) => p.split(".").reduce((o, k) => o[k], C);
   for (const p of keys) assert.ok(!/not store|never does|stays here|this browser only|We keep neither/i.test(read(CopyOn, p)), p);
   assert.throws(() => Copy.withAccounts({ signin: {} }), /no line at/, "a renamed line fails here");
-  assert.match(fs.readFileSync(path.join(web, "config.js"), "utf8"), /^\s*ACCOUNTS_ENABLED: false,$/m, "the flag ships off");
+  // the browser's loader, run for each state with its own CONFIG (never the real config.js): on applies every line,
+  // off applies none
+  const vm = require("vm"), src = fs.readFileSync(path.join(web, "copy.js"), "utf8");
+  const browserCopy = on => { const self = { CONFIG: { ACCOUNTS_ENABLED: on } }; vm.runInNewContext(src, { self }); return self.Copy; };
+  const on = browserCopy(true), off = browserCopy(false);
+  for (const p of keys) {
+    assert.equal(read(on, p), Copy.accounts.over[p], `on: ${p}`);
+    assert.equal(read(off, p), read(Copy, p), `off: ${p} as the table has it`);
+  }
+  assert.match(off.about.privacyEmail, /We do not store the text/);
 });
 
 test("app.js: the gate in route() runs before any screen, the account's copy goes through the browser's own reader, sign-out and Forget clear", () => {
