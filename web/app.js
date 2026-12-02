@@ -2742,15 +2742,20 @@
     return data.professors.map(p => { const mine = Catalog.instructorCards(cards, { slug: p.slug, name: p.name }); return { slug: p.slug, name: p.name, title: p.title, affiliation: p.affiliation, codes: [...new Set(mine.flatMap(c => c.codes))], gaps: gaps ? Catalog.instructorGaps(mine, covered).map(g => ({ id: g.id, name: g.name })) : [] }; })
       .filter(p => p.codes.length).sort((a, b) => b.gaps.length - a.gaps.length || a.name.localeCompare(b.name));
   }
-  // the role to open with: the one chosen elsewhere, else the top role of the field the answers and résumé point to,
-  // else of the biggest field
-  async function defaultRole(ix) {
-    const ff = (state.you || state.resume) ? await fitFields().catch(() => null) : null;
-    const first = ff && [...ff.fields][0];
-    const g = ix.groups.find(x => x.id === first) || ix.groups.filter(x => x.nOpen != null).sort((a, b) => b.nOpen - a.nOpen)[0] || ix.groups[0];
-    const roles = g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen);
-    return roles.length ? roles[0].id : Object.keys(ix.roles)[0];
+  // the role to open with when the address names none (Network.defaultRole, 2026-12-02): a role the person saved (the
+  // Build skills plan's roles, the hearts, most recent first, the class picker's, the role opened last), else the top
+  // role of the field last used in Find jobs or Explore careers, else of a field picked in About you, else none
+  const savedRoleIds = () => {
+    const plan = ((openTree() || {}).roles) || ((store.get(OPEN_FLOW_KEY) || {}).roles) || [];
+    return [...(Array.isArray(plan) ? plan : []), ...hearts().slice().reverse(), ...(store.get("classes.roles") || []), state.roleId].filter(x => typeof x === "string" && x);
+  };
+  function defaultRole(ix) {
+    const ok = id => !!(id && ix.roles[id]), norm = id => ok(id) ? id : Atlas.productKey(id);
+    const topOf = f => { const g = ix.groups.find(x => x.id === f); const rs = g ? g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen) : []; return rs.length ? rs[0].id : null; };
+    return Network.defaultRole({ saved: savedRoleIds().map(norm), lastField: Network.lastFieldOf(store.get(Network.LAST_FIELD_KEY)), youFields: (state.you || {}).fields || [], roleOk: ok, topOf });
   }
+  // Find jobs' field filter and Explore careers' field page remember the field for the rung above
+  const rememberField = id => { if (typeof id === "string" && id) store.set(Network.LAST_FIELD_KEY, { id, at: todayIso() }); };
   // whether any About you question has an answer: the shell's AtlasUI.youAnswered when it is there, else the same
   // read of state.you (where, stage or a field)
   const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || y.stage || (y.fields || []).length))(state.you || {});
@@ -2779,7 +2784,7 @@
     // alumni searches carry the flag's school filter (Network.SCHOOLS)
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
     const s = { role: q.role, type: q.type, key: q.target || null };
-    if (!roleOk(s.role)) s.role = roleOk(chosen) ? chosen : await defaultRole(ix);
+    if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the Role choices: every role, field by field, the biggest roles first; the field is the hint the search reads too
     // about and lean: what Pick.closest reads when nothing matches (the usability pass of 2026-11-06: "data" and
@@ -2870,6 +2875,17 @@
     };
     const redraw = () => keepScroll(draw);
     const reload = () => load().then(r => { if (r && here()) { X = r; redraw(); } }).catch(fail);
+    // no role to go on: the Role box empty with its placeholder and one line asking for a role; nothing is searched
+    // until one is picked, and the guide (ready on #nw-prep) waits for the prep card
+    const drawNone = () => {
+      if (location.hash !== "#/network") history.replaceState(null, "", location.pathname + location.search + "#/network");
+      page(`<p class="eyebrow">${esc(C.crumb)}</p><h1>${esc(C.heading)}</h1>
+        <div class="nw-head"><div class="dlabel nw-role"><span>${esc(C.role)}</span><div id="nw-role"></div></div></div>
+        <p class="lead nw-none" id="nw-none">${esc(C.pickRole)}</p>`);
+      main.firstElementChild.classList.add("wide", "nw-page");
+      picks.push(Pick.mount($("#nw-role"), { options: roleOptions, value: null, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } }));
+    };
+    if (!s.role) { drawNone(); return; }
     X = await load(); if (X && here()) draw();
   }
   // a game: its own screen once built; until then, what it will be. A built game is web/games/<slug>.js, loaded
@@ -3527,6 +3543,7 @@
       else if (key === "field") { s.field = s.field === val ? "" : val; if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = ""; }
       else if (key === "role") { s.role = s.role === val ? "" : val; if (s.role && !(s.field && Jobs.roleInField(s.role, s.field, ctx))) s.field = fieldOf(s.role); }
       else s[key] = s[key] === val ? "" : val;
+      if ((key === "field" || key === "role") && s.field) rememberField(s.field);   // Networking's default role (both draw paths: s is this page's)
       change();
     };
     // ---- the wiring: one listener on the page, gone with it ----
@@ -3626,6 +3643,7 @@
     const ix = await Atlas.index();
     const g = ix.groups.find(x => x.id === id);
     if (!g) return explore();
+    rememberField(g.id);   // Explore careers' field page: Networking opens on its top role when nothing is saved
     if (g.set === "product") await Atlas.product();
     const FD = Copy.explore.field;
     crumbs([[Copy.explore.crumb, "#/explore"], [g.label, null]]); showAside(null);
@@ -4405,8 +4423,9 @@
     const ix = await Atlas.index(); const g = ix.groups.find(x => x.id === gid);
     const GENERIC = await Atlas.genericSkills();
     if (!g) return explore();
+    rememberField(g.id);
     if (g.set === "product") await Atlas.product();
-    const kind = (location.hash.split("?")[1] || "networking").split("&")[0];
+    const kind =(location.hash.split("?")[1] || "networking").split("&")[0];
     crumbs([[Copy.explore.crumb, "#/explore"], [g.label, "#/field/" + g.id], [EV.crumb, null]]); showAside(null);
     const roles = g.roles.map(r => ix.roles[r]).sort((a, b) => b.nOpen - a.nOpen);
     const nameOf = id => (ix.skillById[id] || (productNames ? { name: productNames[id] } : null) || { name: id }).name;

@@ -682,6 +682,8 @@
     gateLead: "Answer a few questions first. They pick the role to plan your chats for.",
     role: "Role",
     rolePlaceholder: "Type a role",
+    // no role saved, no field used, none picked in About you (2026-12-02): the screen asks instead of guessing one
+    pickRole: "Pick a role to see who to meet and how to ask.",
     // the Role box when nothing matches (usability pass 2026-11-06): the closest roles, the fields, what comes later
     roleNoMatch: "No role has that name.", roleClosest: "These roles come closest:",
     roleFields: "The list has business and product roles in these fields: {fields}.",
