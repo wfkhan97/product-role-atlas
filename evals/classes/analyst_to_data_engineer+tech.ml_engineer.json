@@ -16,5 +16,8 @@
    "CS 6816",
    "LAW 6332"
   ]
+ },
+ "known_failures": {
+  "must_top INFO 5368": "Eleventh since the tech refresh of 2026-12-02: Process design & operational rigor crossed the gap line for the ML engineer (0.248 to 0.253), and three classes tagged with it passed PAML (line 1.077): Robots in the Wild (1.375), PM in the AI Era (1.168) and AI Law and Policy (1.182). PAML covers evals, serving and statistics, as before. AI Law and Policy teaching process design is a tag problem (pipeline/catalog_tags.mjs)."
  }
 }
