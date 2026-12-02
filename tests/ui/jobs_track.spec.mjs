@@ -18,6 +18,8 @@ const Copy = (() => { const p = require.resolve("../../web/copy.js"), held = req
 
 const UID = "11111111-aaaa-4aaa-8aaa-111111111111";
 const SESSION = JSON.stringify({ access_token: "tok-one", refresh_token: "r-one", expires_at: Math.floor(Date.now() / 1000) + 86400, uid: UID, email: "one@cornell.edu" });
+const UID2 = "22222222-bbbb-4bbb-8bbb-222222222222";
+const SESSION2 = JSON.stringify({ access_token: "tok-two", refresh_token: "r-two", expires_at: Math.floor(Date.now() / 1000) + 86400, uid: UID2, email: "two@cornell.edu" });
 const GUIDE_SEEN = JSON.stringify(Object.fromEntries(["home", "you", "jobs", "skills", "role", "fit", "network", "explore", "field", "classes", "map"].map(k => [k, 99])));
 const flags = ([track, worker, accounts]) => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.ACCOUNTS_ENABLED = accounts; c.JOBS_TRACK_ENABLED = track; c.JOBS_WORKER_ENABLED = worker; c.GUIDE_ENABLED = false; c.FEEDBACK_ENABLED = false; } } }); };
 
@@ -37,13 +39,16 @@ async function world(visitor, { worker, track = true, accounts = true, db = {}, 
     const req = r.request(), url = new URL(req.url()), table = url.pathname.split("/").pop(), m = req.method();
     if (["events", "waitlist", "feedback"].includes(table)) return r.fulfill({ status: 201, body: "" });
     page.calls.push(`${m} ${table}`);
-    if ((req.headers()["authorization"] || "") !== "Bearer tok-one") return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
-    const rows = (db[table] ||= []);
+    // tok-one is the person of `db`; tok-two a second person with rows of their own (page.db2)
+    const auth = req.headers()["authorization"] || "", mine = auth === "Bearer tok-one" ? db : auth === "Bearer tok-two" ? (page.db2 ||= {}) : null;
+    if (!mine) return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
+    if (mine !== db) page.calls.push(`two: ${m} ${table}`);
+    const rows = (mine[table] ||= []);
     if (m === "GET") {
       const off = Number(url.searchParams.get("offset") || 0), lim = Number(url.searchParams.get("limit") || 1000);
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows.slice(off, off + Math.min(lim, 1000))) });
     }
-    if (m === "DELETE") { db[table] = []; return r.fulfill({ status: 204, body: "" }); }
+    if (m === "DELETE") { mine[table] = []; return r.fulfill({ status: 204, body: "" }); }
     const body = req.postDataJSON(), list = Array.isArray(body) ? body : [body];
     page.calls.push(`POST ${table} ${JSON.stringify(list.map(x => Object.keys(x).filter(k => /_at$|last_visit/.test(k)).map(k => k + "=" + (x[k] === null ? "null" : "set")).join(",")))}`);
     for (const row of list) {
@@ -117,6 +122,9 @@ for (const worker of [false, true]) {
     await dlg.locator(".jacts a[data-visit]").click();
     await (await tab2).close();
     await expect.poll(() => levelOf(mark(page, k2))).toBe(2);
+    // the panel's own link is the click-through, and "Did you apply?" sits beside it in the same row
+    await expect(dlg.locator(".jacts > *").nth(0)).toHaveText(/^Open the posting at /);
+    await expect(dlg.locator(".jacts > *").nth(1)).toHaveText("Did you apply?");
     await expect(dlg.locator("[data-apply]")).toHaveText("Did you apply?");
     await expect(c2.locator("[data-apply]")).toHaveCount(1);
     await dlg.locator("[data-apply]").click();
@@ -256,6 +264,75 @@ test("a write that fails stays marked here and goes up at the next load; Applied
   await expect(page.locator(`.jcard[data-id="${id}"] .jmark`)).toHaveText("Your mark: Applied");
   await expect.poll(() => levelOf(mark(page, keys[id]))).toBe(3);
   await expect.poll(() => page.evaluate(() => localStorage.getItem("jobs.marks.pending"))).toBeNull();
+});
+
+// ---------- Applied is never lost: sign-out and Forget follow the dirty list's rule (accounts for everyone) ----------
+const pending = page => page.evaluate(() => JSON.parse(localStorage.getItem("jobs.marks.pending") || "null"));
+// a card visited and applied to while the marks cannot be written; the key of that card
+async function appliedOffline(page) {
+  const keys = await keysOf(page), c = page.locator("#jlist .jcard").first(), id = await c.getAttribute("data-id");
+  await page.route(/\.supabase\.co\/rest\/v1\/job_marks/, r => r.request().method() === "POST" ? r.abort("internetdisconnected") : r.fallback());
+  const tab = page.context().waitForEvent("page");
+  await c.locator("[data-visit]").click(); await (await tab).close();
+  await c.locator("[data-apply]").click();
+  await expect.poll(() => pending(page)).toEqual({ uid: UID, ops: { [keys[id]]: { v: 1, a: true } } });
+  return { key: keys[id], id };
+}
+const signOut = async page => {
+  await page.locator("[data-signout]").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("maps.session"))).toBeNull();
+};
+// a session kept on this browser again (the code sign-in itself is tests/ui/accounts.spec.mjs), then a load of home
+const signInAgain = async (page, session) => {
+  await page.evaluate(s => localStorage.setItem("maps.session", s), session);
+  await page.goto("/#/home"); await page.reload();
+  await page.locator("#main .home-page").waitFor({ timeout: 60_000 });
+};
+
+test("sign-out with an Applied unsent keeps it, with its uid, and the same person's next sign-in sends it", async ({ visitor }) => {
+  test.setTimeout(180_000);
+  const db = {}, page = await open(await world(visitor, { worker: false, db }));
+  const { key } = await appliedOffline(page);
+  await signOut(page);
+  expect(await pending(page)).toEqual({ uid: UID, ops: { [key]: { v: 1, a: true } } });
+  expect(await page.evaluate(() => localStorage.getItem("account.uid")), "the uid mark stays with it").toBe(UID);
+  expect(db.job_marks || []).toEqual([]);
+  // back online, the same person: sent at the load, Find jobs not even opened
+  await page.unroute(/\.supabase\.co\/rest\/v1\/job_marks/);
+  await signInAgain(page, SESSION);
+  await expect.poll(() => levelOf(mark(page, key))).toBe(3);
+  await expect.poll(() => pending(page)).toBeNull();
+});
+
+test("an Applied left unsent at sign-out never reaches, nor shows to, the next person who signs in here", async ({ visitor }) => {
+  test.setTimeout(180_000);
+  const db = {}, page = await open(await world(visitor, { worker: false, db }));
+  await appliedOffline(page);
+  await signOut(page);
+  await page.unroute(/\.supabase\.co\/rest\/v1\/job_marks/);
+  await signInAgain(page, SESSION2);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("account.uid"))).toBe(UID2);
+  expect(await pending(page)).toBeNull();
+  await page.evaluate(() => { location.hash = "#/jobs"; }); await page.locator("#jlist .jcard").first().waitFor({ timeout: 60_000 });
+  await expect(page.locator("#jlist .jmark")).toHaveCount(0);
+  expect((page.db2 || {}).job_marks || []).toEqual([]); expect(db.job_marks || []).toEqual([]);
+});
+
+test("Forget whose delete fails puts the unsent marks back; one that goes through drops them", async ({ visitor }) => {
+  test.setTimeout(180_000);
+  const db = { profiles: [{ you: { where: "business", stage: "looking", fields: ["marketing"] }, campus: null, resume_hash: null }] };
+  const page = await open(await world(visitor, { worker: false, db }));
+  const { key } = await appliedOffline(page);
+  await page.route(/\.supabase\.co\/rest\/v1\/job_marks/, r => r.request().method() === "DELETE" ? r.fulfill({ status: 500, body: "" }) : r.fallback());
+  await page.goto("/#/you");
+  await page.locator("#you-forget").click();
+  await expect(page.locator("#you-forget-out")).toHaveText(Copy.you.forgetFailed, { timeout: 30_000 });
+  expect(await pending(page)).toEqual({ uid: UID, ops: { [key]: { v: 1, a: true } } });
+  await page.unroute(/\.supabase\.co\/rest\/v1\/job_marks/);
+  await page.locator("#you-forget").click();
+  await expect(page.locator("#you-forget-out")).toHaveText(Copy.you.forgotten, { timeout: 30_000 });
+  expect(await pending(page)).toBeNull();
+  expect(db.job_marks || []).toEqual([]);
 });
 
 for (const [what, opts] of [["the flag off", { track: false }], ["accounts off", { accounts: false, session: false }]]) {

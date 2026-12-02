@@ -396,8 +396,10 @@ test("app.js: unsent changes are a dirty list kept across reloads, cleared item 
   assert.match(src, /const DIRTY_KEY = "account\.dirty"/);
   assert.match(src, /if \(cache\) keepDirty\(m\);/, "cache mode keeps this browser's value for every dirty item");
   assert.match(src, /items\.forEach\(\(i, n\) => \{ if \(done\[n\] === true && \(dirtySeq\[i\] \|\| 0\) === seq\[i\]\) cleanDirty\(i\); \}\);/, "only a true save clears, and not a change made meanwhile");
-  assert.match(src, /if \(!keepUnsent\) \{ rawDrop\(ACCOUNT_UID_KEY\); rawDrop\(DIRTY_KEY\); \}/, "clearLocal(true) clears the list unless a sign-out keeps unsent changes");
-  assert.match(src, /await Promise\.race\(\[pushAccount\(\)\.catch\(\(\) => false\), new Promise\(r => setTimeout\(\(\) => r\(false\), FLUSH_MS\)\)\]\)/, "sign-out flushes first, bounded");
+  // (Find jobs' unsent marks, jobs.marks.pending, go with the list: tests/web/jobs_track.test.mjs)
+  assert.match(src, /if \(!keepUnsent\) \{ rawDrop\(ACCOUNT_UID_KEY\); rawDrop\(DIRTY_KEY\);[^}]*\}/, "clearLocal(true) clears the list unless a sign-out keeps unsent changes");
+  // (with Find jobs' unsent marks flushed in the same race: flushes holds pushAccount and trackResume)
+  assert.match(src, /flushes\.push\(pushAccount\(\)\.catch\(\(\) => false\)\);[\s\S]{0,200}await Promise\.race\(\[Promise\.all\(flushes\), new Promise\(r => setTimeout\(\(\) => r\(false\), FLUSH_MS\)\)\]\)/, "sign-out flushes first, bounded");
 });
 
 // ---------- the copy and the flag ----------
@@ -428,6 +430,6 @@ test("app.js: the gate in route() runs before any screen, the account's copy goe
   assert.ok(gate > r && gate < go, "the gate comes before the screen table");
   assert.match(src, /const accountItem = \(item, v\) => item === "flow" \? \(v && typeof v === "object" \? \{ \.\.\.Routes\.OpenFlow\.clean\(v\)/, "the seam for OpenFlow.migrate");
   assert.match(src, /async function signOutAll\(\) \{[\s\S]*?clearLocal\(true\)/);
-  assert.match(src, /State\.forget\(s\)[\s\S]{0,200}clearLocal\(true\)/);
+  assert.match(src, /State\.forget\(s\)[\s\S]{0,300}clearLocal\(true\)/);   // (a failed delete puts back the dirty list and Find jobs' unsent marks first)
   assert.ok(!/Auth\.signOut\(\); location\.hash = "#\/skills"/.test(src), "every sign-out goes through signOutAll");
 });
