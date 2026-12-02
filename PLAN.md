@@ -4672,10 +4672,10 @@ changes: the copy, the routes, `/api/open` and `/api/infer` behave as before and
   takes the account's marks and pick for the same cards and the union of the titles shown. Only once every upload went
   through are the anonymous copies cleared and the merged copy written back as the account's cache, marked with the uid
   (`account.uid`); a failed upload leaves the browser as it was and the next load tries again. After that the account
-  is the source of truth (`merge(…, { cache: true })`: the account wins whole, an item changed during the load keeps
-  this browser's value and goes up). Each change goes up about half a second later (`accountChanged`, from `store.set`,
-  the ticks and the guide). Another uid on the browser, and every sign-out, clear the account's keys and the other
-  personal keys first, so a second person never sees the first's.
+  is the source of truth (`merge(…, { cache: true })`: the account wins whole, but for the items still dirty, below).
+  Each change goes up about half a second later (`accountChanged`, from `store.set`, the hearts, the ticks and the
+  guide). Another uid on the browser, and every sign-out, clear the account's keys and the other personal keys first,
+  so a second person never sees the first's.
 - **The email limits.** Resend's free plan sends 100 emails a day and 3,000 a month; Supabase sends 100 auth emails an
   hour. A rate answer from GoTrue, or a 5xx (the SMTP sender or GoTrue), shows "We can't send sign-in emails right now.
   Try again in an hour." and logs one `events` row, `signin_email_limit` or `signin_email_send`, with the screen and no
@@ -4687,6 +4687,17 @@ changes: the copy, the routes, `/api/open` and `/api/infer` behave as before and
   beside the day's cap; a failed write gives the person's count back. The limit line says the count is the person's.
   `/api/infer` answers 401 without a session (its own check, so its bundle does not take the atlas; `config.js` is
   bundled now). Off, both are as before.
+- **An unsent change is never lost** (the review of the same day). A change is written to a dirty list in the browser
+  (`account.dirty`: the item, or `heart:<role id>`) at once, and an item leaves it only when its save answered true and
+  it did not change again meanwhile. A load with this account's cache lays this browser's value of every dirty item
+  over the account's and sends it; so a change made on bad Wi-Fi survives the next page load. A heart goes through the
+  same list with a refreshed token (it used the stored one, which fails quietly once expired, and the next load then
+  removed the heart). Sign-out sends what is dirty first, for at most three seconds; with something still unsent it
+  keeps the account's copy, its uid mark and the list (every screen is the sign-in, so nothing shows), the same
+  person's next sign-in sends it, and another person's sign-in clears it first. Forget and a full clear drop the list.
+- **No email step when signed in.** The open flow's steps drop `email` with a session (`Routes.OpenFlow.steps(quests,
+  signedIn)`): the step before it reads "Find my projects", the counter says "Step 5 of 5", and the session's address
+  is the flow's (the waitlist row, the held tree, the request). Without a session the flow is as before.
 
 **The tables** (`pipeline/sql/2026-12-02_accounts.sql`, additive, safe to run twice): `resumes` and `user_state`
 (`open_flow`, `open_tree`, `guide_seen`, `project_steps`, `prefs`), one row per person, `on delete cascade` to
@@ -4699,8 +4710,8 @@ users' files (the map and the quest marks), out of this change; the owner delete
 **Not done or not checked**: no real GoTrue was called (the tests stub it), so the templates, the `type: "email"`
 lookup for a new user's confirmation and the 403 for a spent link are read from GoTrue's source and Supabase's docs,
 not seen; the model read's whole-set baseline was not rerun (the change to `web/infer.js` and `web/api/infer.js` adds
-the token and the 401 only; prompt, model and validation are untouched); a heart toggled with an expired token fails
-quietly, as before, and the next sign-in's cache load does not mend it.
+the token and the 401 only; prompt, model and validation are untouched); a résumé whose text is over 100,000
+characters is kept in the browser and stays dirty, since the table refuses it.
 
 The owner still: applies the migration, pastes the two templates (Authentication → Emails: Magic link and Confirm
 signup), turns "Allow new users to sign up" on, signs in once for real, then the one-line flip PR `chore/accounts-on`.

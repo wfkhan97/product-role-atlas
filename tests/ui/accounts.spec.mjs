@@ -28,7 +28,12 @@ async function world(visitor, { storage = {}, db = {}, otp = () => ({ status: 20
   page.calls = []; page.events = [];
   const ctx = page.context();
   await ctx.addInitScript(ON);
-  await page.route("**/api/**", r => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ inferred: [] }) }));
+  page.opened = [];   // the /api/open requests: { auth, body }; page.openAnswer is the reply
+  await page.route("**/api/**", r => {
+    const req = r.request();
+    if (new URL(req.url()).pathname === "/api/open") { page.opened.push({ auth: req.headers()["authorization"] || null, body: req.postDataJSON() }); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(page.openAnswer || { ok: true, projects: [], model: "m", dropped: [] }) }); }
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ inferred: [] }) });
+  });
   await page.route(/\.supabase\.co\/auth\/v1\//, async r => {
     const req = r.request(), url = new URL(req.url()), p = url.pathname.replace(/^\/auth\/v1\//, "");
     page.calls.push(`${req.method()} auth/${p}`);
@@ -44,13 +49,14 @@ async function world(visitor, { storage = {}, db = {}, otp = () => ({ status: 20
   });
   await page.route(/\.supabase\.co\/rest\/v1\//, async r => {
     const req = r.request(), url = new URL(req.url()), table = url.pathname.split("/").pop(), m = req.method();
-    if (["events", "waitlist", "feedback"].includes(table)) { if (table === "events") page.events.push(req.postDataJSON()); return r.fulfill({ status: 201, body: "" }); }
+    if (["events", "waitlist", "feedback"].includes(table)) { if (table === "events") page.events.push(req.postDataJSON()); if (table === "waitlist") (page.waitlist ||= []).push(req.postDataJSON()); return r.fulfill({ status: 201, body: "" }); }
     const tok = /Bearer (\S+)/.exec(req.headers()["authorization"] || "")[1], who = Object.values(PEOPLE).find(u => u.token === tok);
     page.calls.push(`${m} ${table}`);
+    if (page.failRest && page.failRest(table, m)) return r.fulfill({ status: 500, contentType: "application/json", body: "{}" });   // bad Wi-Fi, or the account refusing
     if (!who) return r.fulfill({ status: 401, contentType: "application/json", body: "{}" });
     const rows = ((db[who.id] ||= {})[table] ||= []);
     if (m === "GET") return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
-    if (m === "DELETE") { db[who.id][table] = []; return r.fulfill({ status: 204, body: "" }); }
+    if (m === "DELETE") { const role = /role_id=eq\.([^&]+)/.exec(url.search); db[who.id][table] = role ? rows.filter(x => x.role_id !== decodeURIComponent(role[1])) : []; return r.fulfill({ status: 204, body: "" }); }
     const row = req.postDataJSON(), key = table === "hearts" ? x => x.role_id === row.role_id : table === "reads" ? x => x.role_id === row.role_id && x.resume_hash === row.resume_hash : () => true;
     const at = rows.findIndex(key);
     if (at >= 0) rows[at] = { ...rows[at], ...row }; else rows.push(row);
@@ -59,6 +65,9 @@ async function world(visitor, { storage = {}, db = {}, otp = () => ({ status: 20
   return page;
 }
 const hash = page => page.evaluate(() => location.hash);
+// The return after a sign-in is read from the hashchange events (e.newURL), not location.hash: a screen may rewrite its
+// own address with replaceState once drawn. The event of the sign-in's own address can arrive after the listener is
+// set, so the return is the first hash that is not the sign-in's.
 async function codeSignin(page, email) {
   await expect(page.locator("#main #si-email")).toBeVisible({ timeout: 20_000 });
   await page.locator("#si-email").fill(email);
@@ -87,7 +96,7 @@ for (const [i, part] of [ROUTES.slice(0, 9), ROUTES.slice(9)].entries()) {
       await expect(page.locator("#verbs a.toplink")).toHaveCount(0);
       await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(new URL(e.newURL).hash)); });
       await codeSignin(page, "one@cornell.edu");
-      await expect.poll(() => page.evaluate(() => window.__hashes[0] || null), { message: target }).toBe(target);
+      await expect.poll(() => page.evaluate(() => window.__hashes.find(h => !h.startsWith("#/signin")) || null), { message: target }).toBe(target);
       await expect(page.locator(".who")).toContainText("one@cornell.edu");
       await expect(page.locator("[data-signout]")).toBeVisible();
     }
@@ -104,9 +113,11 @@ test("the gate: the door is the sign-in and then home; About and the sign-in nee
   await page.goto("/#/signin");
   await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(new URL(e.newURL).hash)); });
   await codeSignin(page, "one@cornell.edu");
-  await expect.poll(() => page.evaluate(() => window.__hashes[0] || null)).toBe("#/home");
+  await expect.poll(() => page.evaluate(() => window.__hashes.find(h => !h.startsWith("#/signin")) || null)).toBe("#/home");
   await page.goto("/#/");
   await expect.poll(() => hash(page)).toBe("#/home");
+  await page.goto("/#/about");   // away from home first, so the next poll sees the sign-in's own redirect
+  await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
   await page.goto("/#/signin?next=" + encodeURIComponent("https://evil.example/"));
   await expect.poll(() => hash(page)).toBe("#/home");
 });
@@ -116,7 +127,8 @@ test("a returning session: kept while the refresh cannot reach GoTrue; a refused
   const offline = await world(visitor, { storage: { "maps.session": old }, refresh: r => r.abort("internetdisconnected") });
   await offline.goto("/#/jobs");
   await expect(offline.locator("#main h1")).toBeVisible({ timeout: 20_000 });
-  await offline.waitForTimeout(800);
+  await expect.poll(() => offline.calls.includes("POST auth/token")).toBe(true);   // the refresh was tried and could not reach GoTrue
+  await offline.waitForTimeout(500);   // a quiet moment: nothing may send the page to the sign-in now
   expect(await hash(offline)).toBe("#/jobs");
   const refused = await world(visitor, { storage: { "maps.session": old }, refresh: r => r.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error_code: "refresh_token_not_found" }) }) });
   await refused.goto("/#/jobs");
@@ -193,11 +205,11 @@ test("the first sign-in carries this browser's copy up, then the copy here is th
 
 test("a first sign-in whose upload fails keeps this browser's copy as it was, unmarked", async ({ visitor }) => {
   const page = await world(visitor, { storage: seeded() });
-  await page.route(/\.supabase\.co\/rest\/v1\/resumes/, r => r.request().method() === "POST" ? r.fulfill({ status: 500, body: "" }) : r.fallback());
+  await page.route(/\.supabase\.co\/rest\/v1\/resumes/, r => { if (r.request().method() !== "POST") return r.fallback(); page.refused = (page.refused || 0) + 1; return r.fulfill({ status: 500, body: "" }); });
   await page.goto("/#/signin");
   await codeSignin(page, "one@cornell.edu");
   await expect(page.locator(".who")).toContainText("one@cornell.edu");
-  await page.waitForTimeout(800);
+  await expect.poll(() => page.refused || 0).toBeGreaterThan(0);   // the upload was tried and refused (codeSignin awaits the sync before it leaves)
   expect(await page.evaluate(() => localStorage.getItem("account.uid"))).toBeNull();
   const kept = await local(page, SYNCED);
   for (const k of SYNCED) expect(kept[k], k).not.toBeNull();
@@ -232,3 +244,168 @@ for (const [what, status, body, kind] of [["the email limit", 429, { code: 429, 
     expect(JSON.stringify(row)).not.toContain("one@cornell.edu");
   });
 }
+
+// ---------- changes that have not reached the account (the review of 2026-12-02) ----------
+const ONE = PEOPLE["one@cornell.edu"];
+const dirty = page => page.evaluate(() => JSON.parse(localStorage.getItem("account.dirty") || "[]"));
+const signedInAs = async (page, email) => { await page.goto("/#/signin"); await codeSignin(page, email); await expect.poll(() => page.evaluate(() => localStorage.getItem("account.uid"))).toBe(PEOPLE[email].id); };
+
+test("a heart and a preference that fail to save stay here across reloads, and go up once the account answers", async ({ visitor }) => {
+  test.setTimeout(120_000);
+  const db = {};
+  const page = await world(visitor, { db });
+  await signedInAs(page, "one@cornell.edu");
+  page.failRest = (t, m) => m === "POST" && (t === "hearts" || t === "user_state");
+  await page.goto("/#/role/pmm");
+  await page.locator('[data-heart="pmm"]').first().click();
+  await page.evaluate(() => window.Prefs.set("explore.level", "senior"));
+  await expect.poll(() => dirty(page)).toEqual(expect.arrayContaining(["heart:pmm", "prefs"]));
+  await expect.poll(() => page.calls.filter(c => c === "POST hearts").length).toBeGreaterThan(0);
+  // a reload with the account still refusing: the account (no heart, no prefs) does not win over the unsent change
+  const loads = page.calls.filter(c => c === "GET user_state").length;
+  await page.reload();
+  await expect.poll(() => page.calls.filter(c => c === "GET user_state").length).toBeGreaterThan(loads);   // the reload's load ran
+  await expect.poll(() => page.calls.filter(c => c === "POST hearts").length).toBeGreaterThan(1);   // and the retry was sent
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("hearts")))).toContain("pmm");
+  expect(await page.evaluate(() => window.Prefs.get("explore.level"))).toBe("senior");
+  expect(await dirty(page)).toEqual(expect.arrayContaining(["heart:pmm", "prefs"]));
+  expect((db[ONE.id].hearts || []).length).toBe(0);
+  // the account answers again: the next load sends both and the list empties
+  page.failRest = null;
+  await page.reload();
+  await expect.poll(() => dirty(page)).toEqual([]);
+  expect(db[ONE.id].hearts.map(h => h.role_id)).toEqual(["pmm"]);
+  expect(Object.assign({}, ...db[ONE.id].user_state).prefs).toEqual({ "explore.level": "senior" });
+});
+
+test("a heart pressed after the stored token expired is sent with a refreshed one", async ({ visitor }) => {
+  const db = {};
+  const page = await world(visitor, { db });
+  await signedInAs(page, "one@cornell.edu");
+  await page.goto("/#/role/pmm");
+  await expect(page.locator('[data-heart="pmm"]').first()).toBeVisible({ timeout: 20_000 });
+  // an hour later: the token on file is spent (PostgREST refuses it); the refresh gives tok-one again
+  await page.evaluate(uid => localStorage.setItem("maps.session", JSON.stringify({ access_token: "tok-spent", refresh_token: "r", expires_at: Math.floor(Date.now() / 1000) - 10, uid, email: "one@cornell.edu" })), ONE.id);
+  await page.locator('[data-heart="pmm"]').first().click();
+  await expect.poll(() => (db[ONE.id].hearts || []).map(h => h.role_id)).toEqual(["pmm"]);
+  expect(page.calls).toContain("POST auth/token");
+  await expect.poll(() => dirty(page)).toEqual([]);
+});
+
+test("sign-out sends what changed a moment ago before it clears this browser", async ({ visitor }) => {
+  const db = {};
+  const page = await world(visitor, { db });
+  await signedInAs(page, "one@cornell.edu");
+  await page.evaluate(() => window.Prefs.set("explore.level", "entry"));
+  await page.locator("[data-signout]").click();   // within the 600 ms the push would wait
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("account.uid"))).toBeNull();
+  expect(Object.assign({}, ...db[ONE.id].user_state).prefs).toEqual({ "explore.level": "entry" });
+  expect(await local(page, ["account.prefs", "account.dirty"])).toEqual({ "account.prefs": null, "account.dirty": null });
+});
+
+test("sign-out with a change the account refused keeps it for the same person and sends it at their next sign-in", async ({ visitor }) => {
+  test.setTimeout(120_000);
+  const db = {};
+  const page = await world(visitor, { db });
+  await signedInAs(page, "one@cornell.edu");
+  page.failRest = (t, m) => m === "POST" && t === "user_state";
+  await page.evaluate(() => window.Prefs.set("explore.level", "lead"));
+  await page.locator("[data-signout]").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("maps.session"))).toBeNull();
+  await expect.poll(() => hash(page)).toMatch(/^#\/signin/);   // every route is the sign-in: nothing of it shows
+  // kept, marked with its uid
+  expect(await local(page, ["account.uid", "account.dirty"])).toEqual({ "account.uid": ONE.id, "account.dirty": JSON.stringify(["prefs"]) });
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("account.prefs")))).toEqual({ "explore.level": "lead" });
+  // the same person signs in again and the account answers: the change goes up and the list empties
+  page.failRest = null;
+  await codeSignin(page, "one@cornell.edu");
+  await expect.poll(() => dirty(page)).toEqual([]);
+  expect(Object.assign({}, ...db[ONE.id].user_state).prefs).toEqual({ "explore.level": "lead" });
+});
+
+test("a refused change left at sign-out never reaches the next person who signs in here", async ({ visitor }) => {
+  const db = {};
+  const page = await world(visitor, { db });
+  await signedInAs(page, "one@cornell.edu");
+  page.failRest = (t, m) => m === "POST" && t === "user_state";
+  await page.evaluate(() => window.Prefs.set("explore.level", "lead"));
+  await page.locator("[data-signout]").click();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("maps.session"))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem("account.dirty"))).toBe(JSON.stringify(["prefs"]));
+  page.failRest = null;
+  await codeSignin(page, "two@cornell.edu");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("account.uid"))).toBe(PEOPLE["two@cornell.edu"].id);
+  expect(await local(page, ["account.prefs", "account.dirty"])).toEqual({ "account.prefs": null, "account.dirty": null });
+  expect(await page.evaluate(() => window.Prefs.get("explore.level"))).toBeNull();
+  expect(((db[PEOPLE["two@cornell.edu"].id] || {}).user_state || []).some(r => r.prefs && r.prefs["explore.level"])).toBe(false);
+  expect(((db[ONE.id] || {}).user_state || []).some(r => r.prefs && r.prefs["explore.level"])).toBe(false);
+});
+
+// ---------- the open flow signed in: no email step ----------
+const PROJECTS = [1, 2, 3].map(i => ({ id: `p${i}`, level: i < 3 ? "beginner" : "intermediate", title: `A positioning teardown number ${i}`, ship: "A public page that compares how three freight apps pitch their product.",
+  atlas_skills: ["positioning_messaging"], steps: ["Pick three apps.", "Copy each headline.", "Compare them in a table.", "Publish the page."], prompt: "Help me write a positioning teardown of three freight software products.",
+  build_with: { kind: "writing", examples: [], tools: [] }, live_on: { place: "linkedin" }, share: { place: "linkedin", how: "Post the page.", post: "I compared three apps." },
+  why_role: { text: "Product marketers own positioning.", posting_quote: null }, why_person: { text: "You sold logistics software.", resume_quote: null } }));
+test("signed in, the open flow asks no email: five steps, the last finds the projects with the session's address", async ({ visitor }) => {
+  test.setTimeout(120_000);
+  const page = await world(visitor, { storage: { resume: JSON.stringify(RESUME) } });
+  page.openAnswer = { ok: true, projects: PROJECTS, model: "claude-opus-5-5", dropped: [] };
+  await signedInAs(page, "one@cornell.edu");
+  await page.goto("/#/map?build=1&role=pmm");
+  const at = async name => { await expect.poll(() => hash(page)).toBe("#/map/find/" + name); await page.locator(".sp-ask").waitFor(); };
+  const counter = n => expect(page.locator(".sp-nav .small")).toHaveText(Copy.fill(Copy.map.flow.stepOf, { n, m: 5 }));
+  await at("roles"); await counter(1); await page.click("#sp-go");
+  await at("resume"); await counter(2); await page.click("#sp-go");
+  await at("tech"); await counter(3); await page.click('[data-tech="no_code"]');
+  await at("tools"); await counter(4); await page.click("#sp-go");
+  await at("share"); await counter(5);
+  await expect(page.locator("#sp-go")).toHaveText(Copy.map.open.find);
+  await expect(page.locator("#sp-email")).toHaveCount(0);
+  await page.click("#sp-go");
+  await expect.poll(() => hash(page)).toMatch(/^#\/map\/projects/);
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3, { timeout: 30_000 });
+  expect(page.opened[0].auth).toBe("Bearer " + ONE.token);
+  expect(page.opened[0].body.email).toBe("one@cornell.edu");
+  expect((page.waitlist || []).map(w => w.email)).toContain("one@cornell.edu");
+  // the email step's address is no step: it lands on one of the five
+  await page.goto("/#/map/find/email");
+  await expect.poll(() => hash(page)).not.toBe("#/map/find/email");
+});
+
+test("a résumé dropped while signed in goes to the account, and a second device shows it and the picked project after sign-in, with no reload", async ({ visitor }) => {
+  test.setTimeout(150_000);
+  const db = {};
+  const a = await world(visitor, { db });
+  a.openAnswer = { ok: true, projects: PROJECTS, model: "claude-opus-5-5", dropped: [] };
+  await signedInAs(a, "one@cornell.edu");
+  // the drop: takeResumeNow's store.set("resume") marks it dirty; pushAccount sends State.saveResume
+  await a.goto("/#/you?step=3");
+  await a.setInputFiles("#file", { name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from(TEXT) });
+  await expect.poll(() => ((db[ONE.id].resumes || [])[0] || {}).text, { timeout: 20_000 }).toBe(TEXT);
+  expect(db[ONE.id].resumes[0].name).toBe("cv.txt");
+  // the flow, and a project picked
+  await a.goto("/#/map?build=1&role=pmm");
+  const at = async name => { await expect.poll(() => hash(a)).toBe("#/map/find/" + name); await a.locator(".sp-ask").waitFor(); };
+  await at("roles"); await a.click("#sp-go");
+  await at("resume"); await a.click("#sp-go");
+  await at("tech"); await a.click('[data-tech="no_code"]');
+  await at("tools"); await a.click("#sp-go");
+  await at("share"); await a.click("#sp-go");
+  await expect(a.locator("#pj-row .pj-card")).toHaveCount(3, { timeout: 30_000 });
+  await a.locator("#pj-row .pj-card").nth(1).locator("[data-pick]").click();
+  await expect.poll(() => hash(a)).toMatch(/^#\/map\/projects\/./);
+  const picked = await a.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).pick);
+  await expect.poll(() => (Object.assign({}, ...(db[ONE.id].user_state || [])).open_tree || {}).pick, { timeout: 20_000 }).toBe(picked);
+  // a second device: nothing here; the sign-in alone brings the account's copy, drawn without a reload
+  const b = await world(visitor, { db });
+  await b.goto("/#/you");
+  await expect(b.locator("#main #si-email")).toBeVisible({ timeout: 20_000 });
+  await b.evaluate(() => { window.__samePage = true; });   // gone if anything reloads the page
+  await codeSignin(b, "one@cornell.edu");
+  await expect.poll(() => hash(b)).toMatch(/^#\/you/);
+  await expect(b.locator("#main")).toContainText("cv.txt", { timeout: 20_000 });
+  await b.evaluate(() => { location.hash = "#/map"; });
+  await expect.poll(() => hash(b)).toMatch(new RegExp("^#/map/projects/" + picked));
+  await expect(b.locator("#main h1").first()).toContainText(PROJECTS[1].title);
+  expect(await b.evaluate(() => window.__samePage === true)).toBe(true);   // the same page throughout: no reload
+});

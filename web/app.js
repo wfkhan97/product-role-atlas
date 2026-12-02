@@ -274,7 +274,8 @@
   // a visitor with no session (and, with SKILL_TREE_ENABLED off, for everyone). The answers kept in this browser
   // (open.flow), what each step still lacks, the role the fit screen's link names, the roles' type-ahead, the places a
   // field shows work on and the answers as POST /api/open takes them (web/quests.js cleanAnswers).
-  //   steps(quests)            the steps in order; without the build quests, tech, tools and share are left out
+  //   steps(quests, signedIn)  the steps in order; without the build quests, tech, tools and share are left out; signed
+  //                            in (accounts on), no email step
   //   step(id)                 a step's id from an address: the old "accounts" is "share"
   //   clean(v)                 a stored value as the form reads it (anything else dropped)
   //   missing(step, c)         what the step lacks for c = { roles, resume, tech, email }, or null; tools and share
@@ -294,7 +295,9 @@
   const OpenFlow = {
     STEPS: ["roles", "resume", "tech", "tools", "share", "email"],
     LIM,
-    steps: quests => quests ? [...OpenFlow.STEPS] : ["roles", "resume", "email"],
+    // `signedIn` (accounts for everyone, 2026-12-02): the session's address stands in, so the email step goes and the
+    // step before it ends the flow
+    steps: (quests, signedIn) => (quests ? [...OpenFlow.STEPS] : ["roles", "resume", "email"]).filter(s => !(signedIn && s === "email")),
     step: id => id === "accounts" ? "share" : id,
     emailOk: e => { const t = String(e == null ? "" : e).trim(); return t.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t); },
     clean(v) {
@@ -561,7 +564,9 @@
     if (window.Capture) Capture.cta("heart", "click", { role_id: id });
     keepHearts(on ? [...hearts(), id] : hearts().filter(x => x !== id));
     if (on && window.Capture) Capture.cta("heart", "done", { role_id: id });
-    if (stateOn()) State.heart(Auth.stored(), id, on);   // the token the last refresh kept (syncAccount and every push refresh it)
+    // with a fresh token (pushAccount asks Auth.session()), and in the dirty list until the account took it: a heart
+    // whose save failed is kept here and sent again, never dropped by the next load
+    if (stateOn()) accountChanged("heart:" + id, true);
     paintHearts(document);
   }
   // every heart of that id on the page follows the list; the note under the open role too
@@ -623,13 +628,36 @@
     for (const k of stepKeys()) rawDrop(k);
     for (const [id, v] of Object.entries(m.steps || {})) rawPut(STEPS_PREFIX + id, v);
   }
-  // the copies the account keeps (after their upload, or at sign-out), and with `all` every personal key too
-  function clearLocal(all) {
-    for (const k of SYNCED_KEYS) rawDrop(k);
-    for (const k of stepKeys()) rawDrop(k);
+  // The dirty list (account.dirty): the items changed here that the account has not taken yet, kept across a reload so
+  // a change made on bad Wi-Fi is never lost to the next load. An item is "you", "resume", "flow", "tree", "guide",
+  // "steps", "prefs" or "heart:<role id>" (that heart as this browser holds it, on or off). Written when an item
+  // changes, cleared item by item when its save answers true; `dirtySeq` holds the change count so a change made while
+  // its save was in flight stays dirty.
+  const DIRTY_KEY = "account.dirty";
+  const dirtyList = () => { const v = rawGet(DIRTY_KEY); return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; };
+  const dirtySeq = {};
+  function markDirty(item) { dirtySeq[item] = (dirtySeq[item] || 0) + 1; const d = dirtyList(); if (!d.includes(item)) rawPut(DIRTY_KEY, [...d, item]); }
+  function cleanDirty(item) { const d = dirtyList().filter(x => x !== item); rawPut(DIRTY_KEY, d.length ? d : null); }
+  // this browser's value of every dirty item laid over `m` (the account's copy in cache mode)
+  function keepDirty(m) {
+    const here = localCopy();
+    for (const k of dirtyList()) {
+      if (k.startsWith("heart:")) { const id = k.slice(6), on = here.hearts.includes(id); m.hearts = on ? [...new Set([...(m.hearts || []), id])] : (m.hearts || []).filter(x => x !== id); }
+      else if (k in here) m[k] = here[k];
+    }
+    return m;
+  }
+  // the copies the account keeps (after their upload, or at sign-out), and with `all` every personal key too. A
+  // sign-out with unsent changes passes `keepUnsent`: the account's copy, its uid mark and the dirty list stay (the same
+  // uid's next sign-in sends them; another uid's clears them first), the other personal keys go.
+  function clearLocal(all, keepUnsent) {
+    if (!keepUnsent) {
+      for (const k of SYNCED_KEYS) rawDrop(k);
+      for (const k of stepKeys()) rawDrop(k);
+    }
     if (!all) return;
     for (const k of PERSONAL_KEYS) rawDrop(k);
-    rawDrop(ACCOUNT_UID_KEY);
+    if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); }
     try { sessionStorage.removeItem("quests.extras"); } catch { }
     if (window.Infer) Infer.forget();
   }
@@ -641,7 +669,6 @@
     openHeld = null; wiz = null; mapHeld = null; mapUi = null;
   }
   let syncing = null, syncedUid = null, pushTimer = null;
-  const pending = new Set();
   // one sync at a time; resolves true when the copy here changed (the screen draws again), false otherwise
   function syncAccount() {
     if (!accountsOn() || !window.State) return Promise.resolve(false);
@@ -653,7 +680,7 @@
       if (!remote) return false;   // offline or refused: this browser's copy stays as it is
       const cache = owner === s.uid, before = JSON.stringify(localCopy());
       const m = State.merge(cache ? {} : localCopy(), remote, { cache });
-      if (cache) { const here = localCopy(); for (const k of pending) if (k in here) m[k] = here[k]; }   // changed while the load ran
+      if (cache) keepDirty(m);   // what changed here and has not reached the account keeps this browser's value
       else {
         const up = m.up, hash = ((m.resume || {}).hash) || null;
         const ups = [];
@@ -664,29 +691,39 @@
         const done = await Promise.all(ups);
         if (!done.every(Boolean)) return false;   // the anonymous copy stays; the next load carries it up again
         clearLocal(false);   // the anonymous copies, now that the account holds them
+        rawDrop(DIRTY_KEY);   // all of it went up with the merge
       }
       writeLocal(m);
       try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }
       syncedUid = s.uid;
       const changed = JSON.stringify(localCopy()) !== before;
       if (changed) reloadMemory();   // a screen mid-draw keeps its objects when nothing changed
-      if (pending.size) { clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 50); }
+      if (dirtyList().length) { clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 50); }
       return changed;
     })().catch(e => { console.error(e); return false; }).finally(() => { syncing = null; });
   }
-  // a key the account keeps changed here: it goes up a moment later (several changes, one request per item)
-  function accountChanged(item) {
+  // a key the account keeps changed here: it is marked dirty at once and goes up a moment later (several changes, one
+  // request per item); `now` sends without the wait (a heart)
+  function accountChanged(item, now) {
     try { if (!accountsOn() || !window.State || !Auth.stored()) return; } catch { return; }
-    pending.add(item); clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 600);
+    markDirty(item); clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, now ? 0 : 600);
   }
+  // Every dirty item, with a fresh token; an item leaves the list only when its save answered true and it did not
+  // change again meanwhile. Resolves true when nothing is left dirty.
   async function pushAccount() {
+    clearTimeout(pushTimer);
     if (syncing) { await syncing; }
-    const s = await Auth.session(); if (!s) return;
-    if (syncedUid !== s.uid) { await syncAccount(); return; }   // the first sync carries this browser's copy up whole
-    const items = [...pending]; pending.clear();
-    const c = localCopy();
-    await Promise.all(items.map(i => i === "you" ? State.saveProfile(s, c.you, { resume_hash: (c.resume || {}).hash || null })
-      : i === "resume" ? State.saveResume(s, c.resume) : State.saveItem(s, i, c[i]))).catch(e => console.error(e));
+    const s = await Auth.session(); if (!s) return false;
+    if (syncedUid !== s.uid) { await syncAccount(); return !dirtyList().length; }   // the first sync carries this browser's copy up whole
+    const items = dirtyList(); if (!items.length) return true;
+    const seq = Object.fromEntries(items.map(i => [i, dirtySeq[i] || 0])), c = localCopy();
+    const save = i => i === "you" ? State.saveProfile(s, c.you, { resume_hash: (c.resume || {}).hash || null })
+      : i === "resume" ? State.saveResume(s, c.resume)
+      : i.startsWith("heart:") ? State.heart(s, i.slice(6), c.hearts.includes(i.slice(6)))
+      : State.saveItem(s, i, c[i]);
+    const done = await Promise.all(items.map(i => Promise.resolve().then(() => save(i)).catch(e => { console.error(e); return false; })));
+    items.forEach((i, n) => { if (done[n] === true && (dirtySeq[i] || 0) === seq[i]) cleanDirty(i); });
+    return !dirtyList().length;
   }
   window.addEventListener("gradbuddy:stored", e => { if (e.detail === "guide.seen") accountChanged("guide"); });
   // A small preference kept with the account (for "the Explore careers level choice" and the like): this browser's copy
@@ -701,11 +738,18 @@
   }
   window.Prefs = { get: pref, set: setPref };
   // Sign out, from the top bar or the map: the session goes, and with accounts on every copy of the person's too
+  // With accounts on it first sends what is still dirty (one push, at most three seconds). If something is left unsent
+  // the person still signs out, but this browser keeps the account's copy, its uid mark and the dirty list, so the same
+  // person's next sign-in sends them; another person's sign-in clears them first (syncAccount). Every screen is the
+  // sign-in meanwhile, so nothing of it shows.
+  const FLUSH_MS = 3000;
   async function signOutAll() {
     mapHeld = null; mapUi = null;
-    clearTimeout(pushTimer); pending.clear();
+    clearTimeout(pushTimer);
+    if (accountsOn() && dirtyList().length) await Promise.race([pushAccount().catch(() => false), new Promise(r => setTimeout(() => r(false), FLUSH_MS))]);
+    clearTimeout(pushTimer);
     await Auth.signOut();
-    if (accountsOn()) { clearLocal(true); syncedUid = null; reloadMemory(); }
+    if (accountsOn()) { clearLocal(true, dirtyList().length > 0); syncedUid = null; reloadMemory(); }
   }
   let restoredOnce = false;   // the page load's restore runs from route(), once every definition below exists
   const waitCtx = () => ({ role_id: state.roleId, stage: (state.you || {}).stage, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
@@ -1484,12 +1528,17 @@
     if (Routes.parseRoute(location.hash).name !== "map") return;
     const F = treeRoles(ix, true), roles = OF.named(roleIndex(F, ix));
     const roleOf = id => roles.find(r => r.id === id) || null;
-    const steps = OF.steps(openQuestsOn());
+    // signed in with accounts on (2026-12-02): no email step; the session's address is the flow's (the waitlist row, the
+    // held tree, the request)
+    const sess = accountsOn() ? Auth.stored() : null, signed = !!(sess && sess.email);
+    const steps = OF.steps(openQuestsOn(), signed);
     // the answers: this browser's, else the tree held here (a rebuild starts from it); unknown roles dropped
     const saved = store.get(OPEN_FLOW_KEY);
     const flow = OF.clean(saved || (held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: held.posting } : null));
     flow.roles = flow.roles.filter(roleOf);
+    if (signed) flow.email = sess.email;
     if (!flow.email) flow.email = (held || {}).email || doorKept().email || "";
+    const lastStep = steps[steps.length - 1], ends = step => step === lastStep;   // the step whose Next finds the projects
     const picked = R0.query.role;   // the fit screen's link names the role
     if (picked && roleOf(picked)) flow.roles = OF.preselect(flow.roles, picked, id => (roleOf(id) || {}).field);
     const save = () => store.set(OPEN_FLOW_KEY, flow);
@@ -1522,8 +1571,13 @@
       const back = $("#sp-back"); if (back) back.onclick = () => go(steps[steps.indexOf(step) - 1]);
       const fix = $("#sp-fix"); if (fix) fix.onclick = () => go(s.errStep);
       const nx = $("#sp-go");
+      // with no email step, the last step's button is "Find my projects" and says where the search is
+      if (nx && ends(step) && step !== "email") {
+        nx.textContent = s.busy ? O.finding : O.find; nx.disabled = s.busy;
+        if (!$("#sp-status")) nx.insertAdjacentHTML("afterend", `<span class="small muted" id="sp-status" aria-live="polite"></span>`);
+      }
       if (nx) nx.onclick = () => {
-        if (step === "email") { find(); return; }
+        if (step === "email" || ends(step)) { find(); return; }
         const m = OF.missing(step, ctx());
         if (m) { s.err = missLine(m); s.errStep = step; draw(); const b = $("#sp-go"); if (b) b.focus(); return; }
         go(steps[steps.indexOf(step) + 1]);
@@ -1657,7 +1711,7 @@
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
         openHeld = { email, map, roles: [...flow.roles], posting: (flow.posting || "").slice(0, 20000), flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
-      } catch (e) { console.error(e); s.busy = false; if (atFind()) { s.err = O.failed; s.errStep = "email"; draw(); } return; }
+      } catch (e) { console.error(e); s.busy = false; if (atFind()) { s.err = O.failed; s.errStep = lastStep; draw(); } return; }
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
       s.busy = false;
       if (!atFind()) return;
@@ -3111,9 +3165,10 @@
     // and the other personal keys; the session stays, so the account goes on, empty
     const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
       const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
-      clearTimeout(pushTimer); pending.clear();   // nothing queued may put a row back
+      const unsent = dirtyList();
+      clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
       const s = await Auth.session(), done = s ? await State.forget(s) : false;
-      if (!done) { out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
+      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
       clearLocal(true); reloadMemory();
       try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
       syncedUid = s.uid;

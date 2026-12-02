@@ -327,7 +327,10 @@ and evals run the code the site runs.
   win, hearts, `guide.seen` and prefs are unions, the tree keeps the browser's projects and takes the account's marks;
   `up` lists what goes up; with `cache` the account wins whole). Runs only with `CONFIG.ACCOUNTS_ENABLED` and a session.
   `app.js`'s account block (`syncAccount`, `accountChanged`, `clearLocal`, `accountItem`) keeps the browser's copy as a
-  cache marked `account.uid`, pushes each change, and clears every personal key at sign-out or when another uid signs in;
+  cache marked `account.uid`, pushes each change through a dirty list kept across reloads (`account.dirty`, cleared
+  per item on a true save, laid over the account's copy at a load; hearts too, with a refreshed token), flushes it for
+  up to three seconds at sign-out (what is left stays, with the cache and the uid mark, for the same uid), and clears
+  every personal key at sign-out or when another uid signs in;
   `window.Prefs.get/set` is the page's preferences.
 - `map.js` — `MapModel`, the pure part of `#/map/quests` and `#/map/tree`: the class tree's places and layout, the
   levels and each quest's state from the file and the person's own marks (`worlds`, `ownChoice`, `questState`), the now

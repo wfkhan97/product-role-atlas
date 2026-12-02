@@ -337,6 +337,27 @@ test("/api/infer with accounts on: 401 without a session, the model never asked;
   assert.equal(InferApi.accountsOn(), false, "web/config.js ships it off");
 });
 
+test("signed in, the open flow has no email step, and its steps, missing and firstMissing agree; off, as before", () => {
+  const { OpenFlow } = require(path.join(web, "app.js"));
+  assert.deepEqual(OpenFlow.steps(true, true), ["roles", "resume", "tech", "tools", "share"]);
+  assert.deepEqual(OpenFlow.steps(false, true), ["roles", "resume"]);
+  assert.deepEqual(OpenFlow.steps(true), ["roles", "resume", "tech", "tools", "share", "email"], "no session: unchanged");
+  assert.deepEqual(OpenFlow.steps(false, false), ["roles", "resume", "email"]);
+  const done = { roles: ["pmm"], resume: true, tech: "no_code", email: "" };
+  assert.equal(OpenFlow.firstMissing(OpenFlow.steps(true, true), done), null, "no email asked when signed in");
+  assert.equal(OpenFlow.firstMissing(OpenFlow.steps(true, false), done), "email", "the email still asked without a session");
+  assert.equal(OpenFlow.firstMissing(OpenFlow.steps(true, true), { ...done, tech: null }), "tech");
+});
+
+test("app.js: unsent changes are a dirty list kept across reloads, cleared item by item on a true save, laid over the account's copy", () => {
+  const src = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(src, /const DIRTY_KEY = "account\.dirty"/);
+  assert.match(src, /if \(cache\) keepDirty\(m\);/, "cache mode keeps this browser's value for every dirty item");
+  assert.match(src, /items\.forEach\(\(i, n\) => \{ if \(done\[n\] === true && \(dirtySeq\[i\] \|\| 0\) === seq\[i\]\) cleanDirty\(i\); \}\);/, "only a true save clears, and not a change made meanwhile");
+  assert.match(src, /if \(!keepUnsent\) \{ rawDrop\(ACCOUNT_UID_KEY\); rawDrop\(DIRTY_KEY\); \}/, "clearLocal(true) clears the list unless a sign-out keeps unsent changes");
+  assert.match(src, /await Promise\.race\(\[pushAccount\(\)\.catch\(\(\) => false\), new Promise\(r => setTimeout\(\(\) => r\(false\), FLUSH_MS\)\)\]\)/, "sign-out flushes first, bounded");
+});
+
 // ---------- the copy and the flag ----------
 test("the accounts lines replace every promise that the résumé is never stored, only with the flag on", () => {
   const keys = Object.keys(Copy.accounts.over);
