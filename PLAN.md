@@ -4552,6 +4552,28 @@ Monday 2026-12-07.
 - **Left.** The images under `img/`, and `jobs_worker.js` with the scripts it imports once #245 is in (its
   `new Worker(...)` should ask through `assetUrl`, and the stamp should write the worker's imports).
 
+## The first paint asks for its files at once (`perf/first-paint`, 2026-11-29)
+
+Part 2 of the speed plan the owner approved on 2026-11-29. The plan said: load the résumé readers (pdf.js, mammoth)
+and the six games only when they are needed. Measured first, that changes nothing: with those eight script tags
+taken out, the door drew no sooner, locally or from production, at normal speed or with the CPU slowed four times.
+So it was not built.
+
+- **What holds the door back** is round trips in a row, on a line where each one costs most of a second.
+  `tokens/styles.css` imports six token files, `tokens/fonts.css` imports the Google Fonts sheet, and only then
+  can the page paint: three trips, one after another. Then `app.js` runs and asks for the campus list, which the
+  door waits on: a fourth. On production's cold load of 2026-11-29 the first paint came 3.5 s after the page itself
+  had arrived, and the door 0.9 s after that.
+- **The change** is fifteen lines in the head of `web/index.html` and no script: preload hints for the six token
+  files, the Google Fonts sheet, `data/sp27_campus.json` and `data/jobs_meta.json`, plus a preconnect to the font
+  host. The browser asks for all of them beside the page; the stylesheets and scripts then use those responses.
+  No cascade changes, since the files still apply where their imports say.
+- **The large index is not preloaded.** Tried first: asked for beside the scripts, `graph_mba.json` held them back
+  and the door drew later on a slow line. `tests/web/index_preload.test.mjs` keeps the data hints to those two
+  small files.
+- **Measured** on the local server with 400 ms added to every request (Chromium, phone size, median of five, two
+  rounds): the door at 3.73 s before and 3.23 s after. Not measured on production: that needs the deploy.
+
 ## Later
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the

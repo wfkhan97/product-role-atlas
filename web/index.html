@@ -9,6 +9,21 @@
 <!-- the theme the person chose, set before the first paint: app.js runs last, after the scripts from a CDN -->
 <script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { }</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Asked for at once, beside the page, instead of one after another (2026-11-29). tokens/styles.css imports the six
+     token files and fonts.css imports the Google Fonts sheet: three round trips in a row before the first paint. The
+     two data files are small ones the door and home wait on, which app.js asked for only after every script had
+     run; the large index is left to app.js, because asked for here it holds the scripts back on a slow line. Each
+     address is the one the stylesheet or the script asks for, to the letter, so the browser uses the same response. -->
+<link rel="preload" as="style" href="tokens/fonts.css">
+<link rel="preload" as="style" href="tokens/colors.css">
+<link rel="preload" as="style" href="tokens/typography.css">
+<link rel="preload" as="style" href="tokens/spacing.css">
+<link rel="preload" as="style" href="tokens/motion.css">
+<link rel="preload" as="style" href="tokens/base.css">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap">
+<link rel="preload" as="fetch" crossorigin href="data/sp27_campus.json">
+<link rel="preload" as="fetch" crossorigin href="data/jobs_meta.json">
 <link rel="stylesheet" href="tokens/styles.css">
 <link rel="stylesheet" href="style.css">
 </head>
