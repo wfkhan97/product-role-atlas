@@ -4640,6 +4640,23 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
   tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
 
+## A refresh's editorial failure stays off other pull requests (`chore/ci-editorial-scope`, 2026-12-02)
+
+Over the 400 CI runs since 2026-10-31, 39 failed and three were a pull request's own tests. The repeating cause: a
+refresh merges with editorial checks failing (the rule of 2026-11-29), its token's merge starts no CI on `main`, and
+the failure first shows on the next unrelated pull request, then on every one until the fix (2026-11-30, 2026-12-02).
+
+- `evals/editorial_ci.sh` wraps the two editorial steps of `ci.yml`. On `main` the eval's exit code stands. On a pull
+  request a failing eval is run again on the base branch: passing there, the pull request broke it and fails;
+  failing there too, it is a warning and the step passes. A path filter was the other choice and was dropped: the
+  class picker eval runs the web code, so most pull requests would still have been held.
+- Each refresh workflow starts `ci.yml` on `main` after its merge (`workflow_dispatch`, `actions: write`), so `main`
+  is red at the refresh, not at the next pull request.
+- Not changed: the CI run GitHub opens on a `data/` pull request made by the workflow's token ends as failed with no
+  jobs once the job merges it (15 of the 39). It runs nothing; a filter in `ci.yml` cannot reach it.
+- A pull request that adds a second editorial failure while its base has one of the same eval passes with the
+  warning: the comparison is per eval, not per line.
+
 ## Later
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
