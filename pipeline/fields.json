@@ -1656,6 +1656,15 @@
    ],
    "line": "Recommended walking away from a $120M target on diligence findings; the board agreed and the capital went to a $90M deal that hit plan."
   },
+  "software": {
+   "reads_as": "Bringing other engineers and teams round to a technical direction with design docs, reviews and working code, without authority over them.",
+   "shown_by": [
+    "system_architecture",
+    "code_quality",
+    "apis"
+   ],
+   "line": "Wrote the design doc that moved 5 teams off a shared database onto versioned APIs; the proposal passed architecture review and cut cross-team incidents 40%."
+  },
   "data_ai": {
    "reads_as": "Moving product and engineering decisions with evidence from models and evals, not authority.",
    "shown_by": [

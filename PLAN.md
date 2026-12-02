@@ -4620,6 +4620,25 @@ So it was not built.
 - **Measured** on the local server with 400 ms added to every request (Chromium, phone size, median of five, two
   rounds): the door at 3.73 s before and 3.23 s after. Not measured on production: that needs the deploy.
 
+## Two editorial checks after the tech refresh of 2026-12-02 (`fix/ci-editorial-checks`, 2026-12-02)
+
+The tech refresh of 2026-12-02 (PR #268) merged itself with "editorial checks to fix" in its title, as the standing
+rule allows, and CI on `main` stayed red on the taxonomy eval; the class eval behind it was failing too.
+
+- **`influence` has a `software` entry.** On the new postings the software field asks for influence in 25% of
+  postings, a fifth tech field, so the coverage check wanted an entry. It names `system_architecture` (61% of the
+  software postings that ask for influence), `code_quality` (52%) and `apis` (65%): the three skills with the highest
+  lift there. No threshold changed.
+- **`web/data/graph_tech.json` was edited at that one entry only**, not rebuilt: a local build moves `posted` dates
+  and `generated`, and the next `refresh-tech` rebuilds the file.
+- **INFO 5368 for the analyst eyeing ML is a known failure.** The refresh put process design among the ML engineer's
+  common gaps (share 0.25, a 24th gap). TECH 5200, Robots in the Wild and AI Law and Policy are tagged with it and
+  passed the practical ML course (rank 8 to 11); its own covered gaps did not move. It is under-tagged: its
+  description names training models and deep learning and it has no `model_training` tag. The expectation stays; the
+  fix is the tag reread under "Later".
+- **CS 5744 for the ML master's student is no longer a known failure**: the same new gap moved it from rank 21 to 10
+  of 10, so the entry is dropped as the eval asks. It sits on the edge and may come back on a later refresh.
+
 ## Later
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
@@ -4754,7 +4773,8 @@ One line per item; the section that explains it is named where it helps.
   engineer read as ML) wait for new labelled rows.
 - The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
   reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
-  Systems, Privacy in the Digital Age), then `run_classes --baseline`.
+  Systems, Privacy in the Digital Age; `model_training` on Practical Applications in ML, INFO 5368), then
+  `run_classes --baseline`.
 - The class picker's MBA and product cases: the known failures added on 2026-11-29 ("The class eval is green again
   and runs in CI") are mostly tag problems, for the same reread of `pipeline/catalog_tags.mjs`: the Office suite on
   fifteen classes (health law and ML hardware among them); process design, the Office suite and hardware on AI Law and

@@ -16,5 +16,8 @@
    "CS 6816",
    "LAW 6332"
   ]
+ },
+ "known_failures": {
+  "must_top INFO 5368": "The tech refresh of 2026-12-02 put Process design & operational rigor among the ML engineer's common gaps (share 0.25, a 24th gap). TECH 5200, Robots in the Wild and AI Law and Policy are tagged with it and passed the practical ML course, whose covered gaps did not change (evals, serving, statistics: 1.08), so it fell from rank 8 to 11. Under-tagged: its description names training models and deep learning, yet it carries no model_training tag, which alone would put it back in the top 10. The fix is in pipeline/catalog_tags.mjs, not the sort."
  }
 }
