@@ -62,7 +62,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 1243
+   "n": 1344
   },
   {
    "id": "ux_researcher",
@@ -78,7 +78,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 71
+   "n": 77
   },
   {
    "id": "product_designer",
@@ -96,7 +96,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 974
+   "n": 1042
   },
   {
    "id": "security_engineer",
@@ -112,7 +112,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 2088
+   "n": 2252
   },
   {
    "id": "ml_engineer",
@@ -128,7 +128,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 2696
+   "n": 2905
   },
   {
    "id": "data_engineer",
@@ -144,7 +144,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 1060
+   "n": 1149
   },
   {
    "id": "software_engineer",
@@ -162,7 +162,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 7997
+   "n": 8591
   }
  ],
  "bare_titles": {
@@ -484,7 +484,7 @@
   "UX researcher",
   "counsel"
  ],
- "generated": "2026-11-29",
+ "generated": "2026-12-02",
  "employers": {
   "Bank of America": {
    "industry": "Commercial Banks"
@@ -569,6 +569,9 @@
   },
   "Wells Fargo": {
    "industry": "Commercial Banks"
+  },
+  "Apollo Global Management": {
+   "industry": "Securities"
   },
   "Jones Financial (Edward Jones)": {
    "industry": "Securities"
