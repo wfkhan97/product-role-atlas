@@ -3,17 +3,22 @@
    session on file). No Supabase library: GoTrue and Storage are plain fetch calls against CONFIG.SUPABASE_URL with the
    publishable key, and the session's own token where a policy needs the person (storage.objects, owner's migration
    pipeline/sql/2026-11-03_maps.sql).
-     Auth.sendLink(email)                     a magic link to an invited address only ({ create_user: false }); resolves
+     Auth.sendLink(email)                     the email to an invited address only ({ create_user: false }); resolves
                                               { ok: true } or { ok: false, message } (the refused copy or the plain
                                               failure copy), never rejects
      Auth.sendCode(email)                     the visitor journey's sign-in (step 2, 2026-11-05): a six-digit code by
                                               email to any address ({ create_user: true }; GoTrue's email OTP, the
                                               template carrying {{ .Token }}); the same answers as sendLink
+                                              Both send redirect_to=<this origin and directory>/signin.html (redirectTo,
+                                              2026-12-02): the template's link is {{ .RedirectTo }}?token_hash=…, so the
+                                              email opens the link page of the site that asked (a preview's, too)
      Auth.verifyCode(email, code)             the code typed on the page (/auth/v1/verify, type "email"): keeps the
                                               session and resolves { ok: true, session }, or { ok: false, message }
-     Auth.takeHash(hash)                      the link's landing (#access_token=…, the implicit flow, also after #/map):
-                                              stores the session and says "session"; an expired or used link says
-                                              "error"; anything else null. route() calls it before it parses the hash
+     Auth.takeHash(hash)                      an old link's landing (#access_token=…, the implicit flow of the template
+                                              before 2026-12-02, which sent {{ .ConfirmationURL }} to #/map): stores the
+                                              session and says "session"; an expired or used link says "error"; anything
+                                              else null. route() calls it before it parses the hash. No email sent after
+                                              the new template lands here; kept for a link already in an inbox
      Auth.stored()                            the session on file (localStorage maps.session), no request
      Auth.session()                           the same, refreshed first when it ends within five minutes; null when none
      Auth.readMap(session)                    maps/<uid>/map.json, or null when there is none yet; rejects on any other error
@@ -97,7 +102,13 @@
     return { error: p.get("error"), code: p.get("error_code") || "", description: p.get("error_description") || "" };
   }
   // where the link lands: the site's own address, its query and hash dropped, then #/map
-  const redirectTo = loc => `${loc.origin}${loc.pathname}#/map`;
+  // (2026-12-02) The email's link page on the origin that asked: <origin><the page's directory>signin.html, no query
+  // and no hash. sendCode and sendLink send it as redirect_to on /auth/v1/otp, and the template's link is
+  // {{ .RedirectTo }}?token_hash={{ .TokenHash }}, so a preview's email opens the preview's own page. GoTrue keeps it
+  // only when it is allowed (same host as the Site URL, or the Redirect URLs list); otherwise {{ .RedirectTo }} is the
+  // request's Referer when allowed, else the Site URL, and index.html forwards ?token_hash= to signin.html. It carries
+  // no query or hash: the template appends "?token_hash=…", and the list is matched with the hash cut off.
+  const redirectTo = loc => `${loc.origin}${String(loc.pathname || "/").replace(/[^/]*$/, "")}signin.html`;
   // the object path of one card's feedback
   function feedbackPath(uid, cardId) {
     if (!UID_RE.test(String(uid || ""))) throw new Error("No user id");
@@ -236,7 +247,9 @@
     const e = String(email || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 320) return { ok: false, message: S.invalid };
     try {
-      const r = await deps.fetch(`${base()}/auth/v1/otp`, { method: "POST", headers: headers(null, { "Content-Type": "application/json" }), body: JSON.stringify({ email: e, create_user: true }) });
+      const loc = deps.location ? deps.location() : (typeof location !== "undefined" ? location : null);
+      const q = loc ? "?redirect_to=" + encodeURIComponent(redirectTo(loc)) : "";   // the email's link (redirectTo above)
+      const r = await deps.fetch(`${base()}/auth/v1/otp${q}`, { method: "POST", headers: headers(null, { "Content-Type": "application/json" }), body: JSON.stringify({ email: e, create_user: true }) });
       if (r && r.ok) return { ok: true };
       const b = r ? await bodyOf(r) : "", kind = emailFailure(r && r.status, b);
       if (kind) failed(kind);

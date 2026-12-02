@@ -38,7 +38,7 @@ async function world(visitor, { storage = {}, db = {}, otp = () => ({ status: 20
     const req = r.request(), url = new URL(req.url()), p = url.pathname.replace(/^\/auth\/v1\//, "");
     page.calls.push(`${req.method()} auth/${p}`);
     const session = email => { const u = PEOPLE[email]; return { access_token: u.token, refresh_token: "r-" + u.token, expires_in: 3600, token_type: "bearer", user: { id: u.id, email } }; };
-    if (p === "otp") { const a = otp(req.postDataJSON()); return r.fulfill({ status: a.status, contentType: "application/json", body: JSON.stringify(a.body) }); }
+    if (p === "otp") { (page.otpRedirects ||= []).push(url.searchParams.get("redirect_to")); const a = otp(req.postDataJSON()); return r.fulfill({ status: a.status, contentType: "application/json", body: JSON.stringify(a.body) }); }
     if (p === "verify") {
       const b = req.postDataJSON();
       if (b.token_hash) return linkUsed ? r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ code: 403, error_code: "otp_expired", msg: "Email link is invalid or has expired" }) }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(session("one@cornell.edu")) });
@@ -408,4 +408,31 @@ test("a résumé dropped while signed in goes to the account, and a second devic
   await expect.poll(() => hash(b)).toMatch(new RegExp("^#/map/projects/" + picked));
   await expect(b.locator("#main h1").first()).toContainText(PROJECTS[1].title);
   expect(await b.evaluate(() => window.__samePage === true)).toBe(true);   // the same page throughout: no reload
+});
+
+// ---------- the link opens the page of the origin that asked (2026-12-02, for previews) ----------
+test("the email asks for this origin's own link page, and the link page reached on this origin signs in here", async ({ visitor, baseURL }) => {
+  const page = await world(visitor);
+  await page.goto("/#/jobs");   // the gate: the sign-in, with #/jobs kept as the address to come back to
+  await expect.poll(() => hash(page)).toBe("#/signin?next=" + encodeURIComponent("#/jobs"));
+  await page.locator("#si-email").fill("one@cornell.edu");
+  await page.locator("#si-send").click();
+  await expect(page.locator("#main #si-code")).toBeVisible();
+  expect(page.otpRedirects).toEqual([new URL("/signin.html", baseURL).href]);
+  // the link as the template builds it: {{ .RedirectTo }}?token_hash=…
+  await page.goto(page.otpRedirects[0] + "?token_hash=0123456789abcdef0123456789abcdef");
+  await page.locator("#sl-go").click();
+  await page.waitForURL(u => u.origin === new URL(baseURL).origin && u.pathname === "/" && u.hash === "#/jobs", { timeout: 20_000 });
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("maps.session"))).email).toBe("one@cornell.edu");
+});
+
+test("the fallback: a link that lands on the site's address with ?token_hash= is forwarded to the link page, which verifies only on the press", async ({ visitor }) => {
+  const page = await world(visitor);
+  await page.goto("/?token_hash=0123456789abcdef0123456789abcdef");
+  await page.waitForURL(u => u.pathname === "/signin.html" && u.searchParams.get("token_hash") === "0123456789abcdef0123456789abcdef", { timeout: 20_000 });
+  await page.waitForLoadState("networkidle");
+  expect(page.calls.filter(c => c === "POST auth/verify")).toHaveLength(0);
+  await page.locator("#sl-go").click();
+  await page.waitForURL(u => u.pathname === "/" && u.hash === "#/home", { timeout: 20_000 });
+  expect(page.calls.filter(c => c === "POST auth/verify")).toHaveLength(1);
 });
