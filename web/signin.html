@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The sign-in email's link lands here (accounts for everyone, 2026-12-02; web/signin.js). A mail scanner such as
+     Outlook's Safe Links opens the link, and may run this page, before the person does: nothing here calls GoTrue on
+     load. The token is verified only when the person presses the button. The token's hash rides in the query, so no
+     referrer leaves the page and no search engine keeps it. -->
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Sign in · GradBuddy</title>
+<script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { }</script>
+<link rel="stylesheet" href="tokens/styles.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./#/home"><span class="mark" aria-hidden="true"></span><span class="wordmark">GradBuddy</span></a>
+</header>
+<div class="shell">
+  <main id="main" class="main">
+    <div class="page narrow">
+      <h1 id="sl-h">Finish signing in</h1>
+      <p class="lead" id="sl-lead">Press the button to sign in on this browser.</p>
+      <p><button type="button" class="btn primary" id="sl-go">Sign me in</button></p>
+      <p class="small muted" id="sl-why"></p>
+      <div id="sl-out" aria-live="polite"></div>
+      <noscript><p>This page needs JavaScript to sign you in.</p></noscript>
+    </div>
+  </main>
+</div>
+<script src="config.js"></script>
+<script src="copy.js"></script>
+<script src="auth.js"></script>
+<script src="signin.js"></script>
+</body>
+</html>

@@ -3,8 +3,9 @@
    no screen opens a database client. The Supabase URL and publishable key serve web/capture.js, which posts funnel
    events with them, and web/auth.js, the magic link and the private maps bucket (MAPS_ENABLED); the key is safe for
    browsers (row-level security: anonymous insert on the capture tables, a person's own folder in `maps`).
-   AUTH_ENABLED stays off: nothing behind the picker is private. The apprentice maps are the one private thing, and
-   their sign-in is MAPS_ENABLED's, not this switch's. */
+   AUTH_ENABLED stays off: nothing behind the picker is private. The apprentice maps are private, and their sign-in is
+   MAPS_ENABLED's, not this switch's; the sign-in for everyone, and the account that keeps a person's résumé text and
+   work, is ACCOUNTS_ENABLED's (off: nothing of a person's is stored but what the maps and the capture tables say). */
 window.CONFIG = {
   SUPABASE_URL: "https://qqkzbzwmpkrmlicoxijy.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_3wfHOcJvv4MxXeEzd-wsNA_tLKjpqzc",
@@ -140,10 +141,17 @@ window.CONFIG = {
   // the visitor journey's logging (PLAN.md, "The visitor journey", step 1): the visitor id, the screen on every event,
   // the heartbeat and the cta rows. On since 2026-11-05, when pipeline/sql/2026-11-05_journey.sql was applied.
   JOURNEY_ENABLED: true,
-  // the visitor journey's sign-in (step 2): email plus a six-digit code for anyone, at the first personal act (the
-  // résumé read), the address and Sign out in the top bar, the door's own form instead of Tally's. Off until the
-  // owner has, in the gradbuddy-catalog project: a custom SMTP sender, sign-ups on, the magic-link email template
-  // carrying {{ .Token }} (PLAN.md, "The visitor journey", step 2).
+  // Accounts for everyone (2026-12-02; PLAN.md, "Accounts for everyone"): on, every route but the sign-in, About and
+  // web/signin.html shows the sign-in and comes back to the address asked for (Auth.Gate); the door and its Tally form
+  // give way to it. Anyone signs in with an email: a six-digit code or the email's link, which opens web/signin.html
+  // and signs in only on a press. The account keeps About you, the hearts, the reads, the résumé's text, the open
+  // flow's answers and projects with their marks and ticks, the guide's seen screens and a preferences object
+  // (web/state.js), until Forget on About you; a first sign-in carries this browser's copy up. /api/open and
+  // /api/infer answer 401 without a session and /api/open counts writes per person. The copy that promised the résumé
+  // is never stored is replaced (Copy.withAccounts). Off: everything as before 2026-12-02, nothing of that stored.
+  // Needs, in the gradbuddy-catalog project: pipeline/sql/2026-12-02_accounts.sql applied (list_tables shows resumes
+  // and user_state), the Magic Link and Confirm signup templates of the PR (both a code and the link to signin.html),
+  // and "Allow new users to sign up" on. The flip is its own one-line PR.
   ACCOUNTS_ENABLED: false,
   // Stamped addresses (2026-11-29; web/build_stamp.mjs, web/assets.js): on, the host's build stamps a hash of each
   // static file into the address it is asked for at, and vercel.json lets the browser keep a stamped file for a year,

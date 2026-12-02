@@ -515,7 +515,17 @@
   const POSTINGS = false;
   // what the person told us and the resume they dropped stay in this browser; the resume text alone leaves it, once
   // per upload, for the model read (inferResume below, web/infer.js), and the route stores nothing
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+  // With accounts on (2026-12-02) a write of a key the account keeps (ACCOUNT_ITEM) also goes up, a moment later
+  // (accountChanged, below); with the flag off the hook does nothing.
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } if (ACCOUNT_ITEM[k]) accountChanged(ACCOUNT_ITEM[k]); } };
+  // the browser's keys the account keeps, by the item web/state.js names (hearts go up one by one, State.heart; the
+  // step ticks, map.steps.<card>, are the item "steps")
+  const PREFS_KEY = "account.prefs", ACCOUNT_UID_KEY = "account.uid";
+  const ACCOUNT_ITEM = { you: "you", resume: "resume", "open.flow": "flow", "open.tree": "tree", "guide.seen": "guide", [PREFS_KEY]: "prefs" };
+  const SYNCED_KEYS = ["you", "resume", "hearts", "open.flow", "open.tree", "guide.seen", PREFS_KEY];
+  // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
+  // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
+  const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the stage and the program group, a role or field id.
@@ -551,7 +561,7 @@
     if (window.Capture) Capture.cta("heart", "click", { role_id: id });
     keepHearts(on ? [...hearts(), id] : hearts().filter(x => x !== id));
     if (on && window.Capture) Capture.cta("heart", "done", { role_id: id });
-    if (stateOn()) State.heart(Auth.stored(), id, on);
+    if (stateOn()) State.heart(Auth.stored(), id, on);   // the token the last refresh kept (syncAccount and every push refresh it)
     paintHearts(document);
   }
   // every heart of that id on the page follows the list; the note under the open role too
@@ -567,26 +577,134 @@
   // a role row with its heart beside it (the heart is no part of the row's link)
   const heartRow = (id, label, rowHtml) => `<div class="rw">${rowHtml}${heartHtml(id, { label })}</div>`;
   const hashOf = r => r.hash ? Promise.resolve(r.hash) : State.hash(r.text).then(h => { if (h && state.resume === r) { r.hash = h; store.set("resume", r); } return h; });
-  const syncProfile = () => { if (!stateOn()) return; State.saveProfile(Auth.stored(), state.you, { resume_hash: (state.resume || {}).hash || null }); };
+  const syncProfile = () => { if (stateOn()) accountChanged("you"); };   // the answers and the résumé's hash, a moment later
   async function saveReadFor(m, r) {
     if (!stateOn() || !m || !m.r || !r) return;
     try {
       const h = await hashOf(r); if (!h || state.resume !== r) return;
       const { skills, gaps } = State.readRows(m.r);
-      await State.saveRead(Auth.stored(), { resume_hash: h, role_id: m.roleId, band: m.band, skills, gaps, inferred: r.inferred || [] });
+      const s = await Auth.session(); if (!s) return;
+      await State.saveRead(s, { resume_hash: h, role_id: m.roleId, band: m.band, skills, gaps, inferred: r.inferred || [] });
       syncProfile();
     } catch (e) { console.error(e); }
   }
-  async function restoreState(s) {
-    if (!accountsOn() || !window.State || !s) return;
-    try {
+  // ---------- the account (accounts for everyone, 2026-12-02; web/state.js, pipeline/sql/2026-12-02_accounts.sql) ----------
+  // With CONFIG.ACCOUNTS_ENABLED on, the account keeps what a person does (About you, the hearts, the reads, the
+  // résumé's text, the open flow's answers and projects, the step ticks, the guide's seen screens, the preferences),
+  // and this browser's copy is a cache of it, marked with the uid it belongs to (account.uid).
+  //   The first sign-in on a browser that holds anything (no account.uid): State.merge carries this browser's copy up
+  //   (its items win where set; hearts, guide.seen and prefs are unions), and only once every upload went through are
+  //   the anonymous copies cleared and the merged copy written back as this account's cache. A failed upload leaves
+  //   everything as it was, and the next page load tries again.
+  //   A browser that holds this account's cache: the account wins whole (another device may have changed it); an item
+  //   changed here while the load was in flight keeps this browser's value and goes up after.
+  //   Another person's cache (account.uid differs), and every sign-out: the account's keys and the other personal ones
+  //   (PERSONAL_KEYS) are cleared first, so nobody sees the previous person's.
+  //   An offline or refused load changes nothing here. Every change after goes up a moment later (accountChanged).
+  const rawGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const rawPut = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+  const rawDrop = k => { try { localStorage.removeItem(k); } catch { } };
+  const STEPS_PREFIX = "map.steps.";
+  const stepKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(STEPS_PREFIX)) out.push(k); } } catch { } return out; };
+  const accountOwner = () => { try { return localStorage.getItem(ACCOUNT_UID_KEY); } catch { return null; } };
+  // An item as the account hands it back, through the same reader the browser's own copy goes through (the seam: when
+  // Routes.OpenFlow.migrate lands, the flow and the tree pass through it here, the one line below, exactly as the
+  // localStorage copies do where they are read).
+  const accountItem = (item, v) => item === "flow" ? (v && typeof v === "object" ? { ...Routes.OpenFlow.clean(v), ...(v.v != null ? { v: v.v } : {}) } : null) : item === "tree" ? (v && v.map && v.map.role && v.map.tree && Array.isArray(v.map.tree.nodes) ? v : null) : v;
+  function localCopy() {
+    const steps = {};
+    for (const k of stepKeys()) { const v = rawGet(k); if (Array.isArray(v)) steps[k.slice(STEPS_PREFIX.length)] = v; }
+    return { you: rawGet("you"), hearts: hearts(), resume: rawGet("resume"), flow: rawGet("open.flow"), tree: rawGet("open.tree"), guide: rawGet("guide.seen") || {}, steps, prefs: rawGet(PREFS_KEY) || {} };
+  }
+  function writeLocal(m) {
+    rawPut("you", m.you); rawPut("hearts", m.hearts && m.hearts.length ? m.hearts : null); rawPut("resume", m.resume);
+    rawPut("open.flow", accountItem("flow", m.flow)); rawPut("open.tree", accountItem("tree", m.tree));
+    rawPut("guide.seen", m.guide && Object.keys(m.guide).length ? m.guide : null); rawPut(PREFS_KEY, m.prefs && Object.keys(m.prefs).length ? m.prefs : null);
+    for (const k of stepKeys()) rawDrop(k);
+    for (const [id, v] of Object.entries(m.steps || {})) rawPut(STEPS_PREFIX + id, v);
+  }
+  // the copies the account keeps (after their upload, or at sign-out), and with `all` every personal key too
+  function clearLocal(all) {
+    for (const k of SYNCED_KEYS) rawDrop(k);
+    for (const k of stepKeys()) rawDrop(k);
+    if (!all) return;
+    for (const k of PERSONAL_KEYS) rawDrop(k);
+    rawDrop(ACCOUNT_UID_KEY);
+    try { sessionStorage.removeItem("quests.extras"); } catch { }
+    if (window.Infer) Infer.forget();
+  }
+  // what the screens hold in memory, read again from this browser's copy
+  function reloadMemory() {
+    state.you = store.get("you"); state.resume = store.get("resume");
+    Atlas.useInferred(state.resume ? state.resume.text : null, (state.resume && state.resume.inferred) || []);
+    state.rough = null; state.match = null; state.fit = null; matchCache.clear(); for (const k of Object.keys(gapsCache)) delete gapsCache[k];
+    openHeld = null; wiz = null; mapHeld = null; mapUi = null;
+  }
+  let syncing = null, syncedUid = null, pushTimer = null;
+  const pending = new Set();
+  // one sync at a time; resolves true when the copy here changed (the screen draws again), false otherwise
+  function syncAccount() {
+    if (!accountsOn() || !window.State) return Promise.resolve(false);
+    return syncing ||= (async () => {
+      const s = await Auth.session(); if (!s) return false;
+      let owner = accountOwner();
+      if (owner && owner !== s.uid) { clearLocal(true); reloadMemory(); owner = null; }   // another person's copy
       const remote = await State.load(s);
-      const m = State.merge({ you: state.you, hearts: hearts() }, remote || {});
-      if (m.you && !(state.you && (state.you.where || state.you.stage || (state.you.fields || []).length))) { state.you = m.you; store.set("you", m.you); }
-      keepHearts(m.hearts);
-      if (m.up.you) State.saveProfile(s, m.up.you, { resume_hash: (state.resume || {}).hash || null });
-      for (const id of m.up.hearts) State.heart(s, id, true);
-    } catch (e) { console.error(e); }
+      if (!remote) return false;   // offline or refused: this browser's copy stays as it is
+      const cache = owner === s.uid, before = JSON.stringify(localCopy());
+      const m = State.merge(cache ? {} : localCopy(), remote, { cache });
+      if (cache) { const here = localCopy(); for (const k of pending) if (k in here) m[k] = here[k]; }   // changed while the load ran
+      else {
+        const up = m.up, hash = ((m.resume || {}).hash) || null;
+        const ups = [];
+        if (up.you) ups.push(State.saveProfile(s, up.you, { resume_hash: hash }));
+        for (const id of up.hearts) ups.push(State.heart(s, id, true));
+        if (up.resume) ups.push(State.saveResume(s, up.resume));
+        for (const k of ["flow", "tree", "guide", "steps", "prefs"]) if (up[k]) ups.push(State.saveItem(s, k, up[k]));
+        const done = await Promise.all(ups);
+        if (!done.every(Boolean)) return false;   // the anonymous copy stays; the next load carries it up again
+        clearLocal(false);   // the anonymous copies, now that the account holds them
+      }
+      writeLocal(m);
+      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }
+      syncedUid = s.uid;
+      reloadMemory();
+      if (pending.size) { clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 50); }
+      return JSON.stringify(localCopy()) !== before;
+    })().catch(e => { console.error(e); return false; }).finally(() => { syncing = null; });
+  }
+  // a key the account keeps changed here: it goes up a moment later (several changes, one request per item)
+  function accountChanged(item) {
+    try { if (!accountsOn() || !window.State || !Auth.stored()) return; } catch { return; }
+    pending.add(item); clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 600);
+  }
+  async function pushAccount() {
+    if (syncing) { await syncing; }
+    const s = await Auth.session(); if (!s) return;
+    if (syncedUid !== s.uid) { await syncAccount(); return; }   // the first sync carries this browser's copy up whole
+    const items = [...pending]; pending.clear();
+    const c = localCopy();
+    await Promise.all(items.map(i => i === "you" ? State.saveProfile(s, c.you, { resume_hash: (c.resume || {}).hash || null })
+      : i === "resume" ? State.saveResume(s, c.resume) : State.saveItem(s, i, c[i]))).catch(e => console.error(e));
+  }
+  window.addEventListener("gradbuddy:stored", e => { if (e.detail === "guide.seen") accountChanged("guide"); });
+  // A small preference kept with the account (for "the Explore careers level choice" and the like): this browser's copy
+  // at once, the account's with a session. Keys as web/state.js PREF_RE takes them ("explore.level").
+  const pref = key => { const p = store.get(PREFS_KEY); return p && typeof p === "object" && Object.hasOwn(p, key) ? p[key] : null; };
+  function setPref(key, value) {
+    if (!window.State || !State.PREF_RE.test(String(key || ""))) return false;
+    const p = { ...(store.get(PREFS_KEY) || {}) };
+    if (value == null) delete p[key]; else p[key] = value;
+    store.set(PREFS_KEY, Object.keys(p).length ? p : null);
+    return true;
+  }
+  window.Prefs = { get: pref, set: setPref };
+  // Sign out, from the top bar or the map: the session goes, and with accounts on every copy of the person's too
+  async function signOutAll() {
+    mapHeld = null; mapUi = null;
+    clearTimeout(pushTimer); pending.clear();
+    await Auth.signOut();
+    if (accountsOn()) { clearLocal(true); syncedUid = null; reloadMemory(); }
   }
   let restoredOnce = false;   // the page load's restore runs from route(), once every definition below exists
   const waitCtx = () => ({ role_id: state.roleId, stage: (state.you || {}).stage, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
@@ -617,7 +735,8 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
-    const verbs = Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
+    // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
+    const verbs = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
     el.innerHTML = verbs.map(v => `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(Door.COPY.bar[v.key] || v.title)}</a>`).join("") + feedbackLink(name) + guideLink(name) + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
     const out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
@@ -635,9 +754,9 @@
     if (!accountsOn()) return "";
     const S = Copy.signin, s = Auth.stored();
     if (s) return `<span class="who" title="${esc(s.email || "")}">${esc(s.email || S.signedIn)}<button type="button" class="linkish link" data-signout>${esc(S.signOut)}</button></span>`;
-    return name === "signin" || name === "door" ? "" : `<span class="who"><a class="toplink" href="#/signin?next=${encodeURIComponent(location.hash || "#/home")}">${esc(S.signIn)}</a></span>`;
+    return name === "signin" || name === "door" ? "" : `<span class="who"><a class="toplink" href="${esc(Gate.signinHash(location.hash))}">${esc(S.signIn)}</a></span>`;
   }
-  async function signOutNow() { mapHeld = null; mapUi = null; await Auth.signOut(); if (Routes.parseRoute(location.hash).name === "map") location.hash = "#/skills"; else route(); }
+  async function signOutNow() { await signOutAll(); if (Routes.parseRoute(location.hash).name === "map") location.hash = "#/skills"; else route(); }
   // the Tally forms on screen (web/doors.js handles): dropped when the route changes, so no clock or listener outlives
   // its screen
   const mounts = new Set();
@@ -765,9 +884,7 @@
   const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") });
   const guideLink = name => guideShown(name) ? `<button type="button" class="toplink linkish" data-guide title="${esc(Copy.guide.relaunchAria)}">${esc(Copy.guide.relaunch)}</button>` : "";
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
-  // where the sign-in returns to: a hash of this site, never the sign-in itself
-  const nextHash = q => Routes.You.back(q) || "#/home";   // the same rule as the résumé step's `next` (Routes.You.back)
-  const signinHref = () => `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
+  const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
   let screenNow = null;   // the screen route() drew last (the door's chrome reads it)
   let bouncedFrom = null; // the roster screen route() just sent home (Door.reach): home says why, once
@@ -779,11 +896,25 @@
     // the map's own address the sign-in was asked from (maps.next, kept by signinScreen) comes back after the link
     if (landed) { let back = "#/map"; if (landed === "session") { try { back = MapGate.landing(localStorage.getItem("maps.next")); localStorage.removeItem("maps.next"); } catch { } } history.replaceState(null, "", location.pathname + location.search + (landed === "session" ? back : "#/signin?expired=1")); if (landed === "session") noteSignedIn(); }
     const parsed = Routes.parseRoute(location.hash);
-    if (!restoredOnce) { restoredOnce = true; if (stateOn()) restoreState(Auth.stored()); }   // step 3: the server's copy, once per page
+    // Accounts for everyone (2026-12-02): with no session on file every route but the sign-in and About is the
+    // sign-in, which comes back to this exact address (Gate.signinHash validates it; Gate.landing after the code or the
+    // link). A session on file is enough to pass, so a returning person is never sent away while its refresh is in
+    // flight or the network is down; a refresh GoTrue refuses forgets it (web/auth.js session), and the page goes to
+    // the sign-in then (below). With a session the door is home: the sign-in replaced it.
+    if (accountsOn() && !Auth.stored() && !Gate.open(parsed.name)) { unmount(true); toHash(Gate.signinHash(location.hash)); return; }
+    if (accountsOn() && parsed.name === "door") { toHash("#/home"); return; }
+    if (!restoredOnce) {   // the account's copy, once per page (step 3; 2026-12-02 the whole account)
+      restoredOnce = true;
+      if (stateOn()) syncAccount().then(changed => {
+        if (!Auth.stored()) { if (!Gate.open(Routes.parseRoute(location.hash).name)) toHash(Gate.signinHash(location.hash)); return; }   // the refresh was refused
+        if (changed && !document.querySelector("#main input:focus, #main textarea:focus")) route();   // the account's copy differs: draw again
+      });
+    }
     unmount(true);
     // a deep link bounces to the door once (v19 B2): the hash stays, the door draws over it, and Continue or Skip
     // (Door.next) lands on the hash. The sign-in and the map never bounce: an invited person comes from the email.
-    const invited = mapsOn() && (parsed.name === "signin" || parsed.name === "map");
+    // With accounts on there is no door to bounce to.
+    const invited = accountsOn() || (mapsOn() && (parsed.name === "signin" || parsed.name === "map"));
     // #/classes and #/professor/<slug> are home for a visitor whose address opens no roster (Door.reach, 2026-11-04):
     // the URL is rewritten too, so the address bar never says a screen the person cannot reach
     const name0 = !invited && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
@@ -1107,8 +1238,11 @@
   }
   // the code flow (step 2): the email, then the six-digit code, then back to where the person came from (?next=);
   // a session on file goes there at once. The verified address is kept as the door's, so the campus rule reads it.
+  // With accounts for everyone (2026-12-02) the page is the way into every route: `next` is the address asked for
+  // (Gate.landing: an in-app hash, else home), kept in this browser as the email goes out (Auth.rememberNext), so the
+  // email's link (web/signin.html) comes back to it too. A failed send says why; web/auth.js logs it (capture).
   function codeSignin() {
-    const S = Copy.signin, next = nextHash(Routes.parseRoute(location.hash).query.next);
+    const S = Copy.signin, next = Gate.landing(Routes.parseRoute(location.hash).query.next);
     if (Auth.stored()) { toHash(next); return; }
     if (window.Capture) Capture.cta("signin", "shown");
     let email = doorKept().email || "";
@@ -1126,6 +1260,7 @@
         $("#si").onsubmit = async e => {
           e.preventDefault(); email = $("#si-email").value.trim();
           send.disabled = true; out.innerHTML = `<p class="small muted">${esc(S.sending)}</p>`;
+          Auth.rememberNext(next);
           const r = await Auth.sendCode(email);
           if (!here()) return;
           if (r.ok) { if (window.Capture) Capture.cta("signin", "click"); draw("code"); } else draw("email", r.message || S.failed);
@@ -1141,7 +1276,8 @@
           try { localStorage.setItem("door.email", r.session.email || email); localStorage.setItem("door.seen", "1"); } catch { }
           if (window.Capture) Capture.cta("signin", "done");
           noteSignedIn();
-          await restoreState(r.session);   // the server's copy fills this browser; this browser's answers go up
+          try { localStorage.removeItem(Auth.NEXT_KEY); } catch { }   // the code lands here; no link will read it
+          await syncAccount();   // this browser's copy goes up at a first sign-in, else the account's comes down
           out.innerHTML = `<p class="small">${esc(fill(S.done, { email: r.session.email || email }))}</p>`;
           toHash(next); if (location.hash === next) route();
         };
@@ -1196,7 +1332,7 @@
       page(`<h1>${esc(MC.heading)}</h1><p class="lead">${esc(g.gate === "failed" ? MC.failed : MC.waiting)}</p><p class="small muted">${out}</p>`, true);
       main.firstElementChild.classList.add("roomy");
     }
-    $("#map-out").onclick = async () => { mapHeld = null; mapUi = null; await Auth.signOut(); location.hash = "#/skills"; };
+    $("#map-out").onclick = async () => { await signOutAll(); location.hash = "#/skills"; };
   }
   // ---------- the self-serve tree (the visitor journey, step 4, 2026-11-05) ----------
   // A signed-in person with no map builds one here: the résumé on file (or the drop zone), a field, the role the tree
@@ -1269,9 +1405,15 @@
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
         // the function stops at 80 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
+        // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
+        const sess = accountsOn() ? await Auth.session() : null;
+        const headers = sess ? { "content-type": "application/json", authorization: "Bearer " + sess.access_token } : { "content-type": "application/json" };
         let r, kit;
-        try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
+        try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
         finally { clearTimeout(timer); }
+        // a token GoTrue no longer takes: this browser's session goes (its copy stays the account's cache) and the
+        // sign-in comes back here
+        if (r.status === 401 && accountsOn()) { await Auth.signOut(); setTimeout(() => toHash(Gate.signinHash(location.hash)), 0); }
         if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
         const j = await r.json(), cards = [];
         let m = { ...held.map, cards: [], worlds: [] };
@@ -1990,7 +2132,7 @@
       const html = ({ aim: aimHtml, bring: bringHtml, tech: techHtml, tools: toolsHtml, share: shareHtml, pick: pickHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page");
-      const o = $("#map-out"); if (o) o.onclick = async () => { mapHeld = null; mapUi = null; await Auth.signOut(); location.hash = "#/skills"; };
+      const o = $("#map-out"); if (o) o.onclick = async () => { await signOutAll(); location.hash = "#/skills"; };
       const back = $("#sp-back"); if (back) back.onclick = () => go(START_STEPS[START_STEPS.indexOf(step) - 1]);
       const nx = $("#sp-go"); if (nx) nx.onclick = () => { if (step === "bring" && !state.resume) { s.err = S.bring.noResume; draw(); return; } go(START_STEPS[START_STEPS.indexOf(step) + 1]); };
       ({ aim: wireAim, bring: wireBring, tech: wireTech, tools: wireTools, share: wireShare, pick: wirePick })[step]();
@@ -2205,7 +2347,7 @@
   // the steps ticked on a card, kept in this browser only (a convenience; nothing goes up)
   const stepsKey = id => "map.steps." + id;
   const ticksOf = id => { try { const v = JSON.parse(localStorage.getItem(stepsKey(id))); return Array.isArray(v) ? v : []; } catch { return []; } };
-  const keepTicks = (id, v) => { try { localStorage.setItem(stepsKey(id), JSON.stringify(v)); } catch { } };
+  const keepTicks = (id, v) => { try { localStorage.setItem(stepsKey(id), JSON.stringify(v)); } catch { } accountChanged("steps"); };
 
   // The person's own marks, one feedback file per card, read once per page load and kept beside the map (mapHeld)
   async function readMine(map) {
@@ -2964,7 +3106,19 @@
       <div class="confirm-row" id="so-ask" role="group" aria-labelledby="so-q" hidden><p id="so-q">${esc(YOU.startOverAsk)}</p><button type="button" class="btn primary" id="so-yes">${esc(YOU.startOverYes)}</button><button type="button" class="btn quiet" id="so-keep">${esc(YOU.startOverKeep)}</button></div>`);
     wireHearts(main);
     // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
-    const fg = $("#you-forget"); if (fg) fg.onclick = async () => { const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting; const done = await State.forget(Auth.stored()); out.textContent = done ? YOU.forgotten : YOU.forgetFailed; fg.disabled = !done; if (done) keepHearts([]); };
+    // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
+    // and the other personal keys; the session stays, so the account goes on, empty
+    const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
+      const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
+      clearTimeout(pushTimer); pending.clear();   // nothing queued may put a row back
+      const s = await Auth.session(), done = s ? await State.forget(s) : false;
+      if (!done) { out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
+      clearLocal(true); reloadMemory();
+      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
+      syncedUid = s.uid;
+      await you();
+      const o = $("#you-forget-out"); if (o) o.textContent = YOU.forgotten;
+    };
     // Start over asks once (2026-11-06): Keep changes nothing and gives focus back to the button
     const so = $("#start-over"), ask = $("#so-ask");
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };

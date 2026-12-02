@@ -11,7 +11,7 @@
    The pure tables Door.COPY (app.js), Intake (app.js), Launcher.COPY and Network.COPY are views over this table. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.Copy = factory();
+  else { root.Copy = factory(); if (root.CONFIG && root.CONFIG.ACCOUNTS_ENABLED) root.Copy.withAccounts(root.Copy); }   // config.js loads first
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
@@ -903,6 +903,9 @@
     rateLimited: "Too many emails sent. Try again in an hour.",
     rateWait: "Too many emails in a short time. Try again in {n} seconds.",
     serviceFailed: "The email service did not send it. Try again in a few minutes.",
+    // a 5xx on a send (the SMTP sender or GoTrue failed, 2026-12-02): the service line's words; the accounts overlay
+    // below says it as the owner asked
+    sendDown: "The email service did not send it. Try again in a few minutes.",
     invalid: "Enter the email address on your invite.",
     expired: "That link no longer works. Send yourself a new code.",
     note: "The code signs you in on this browser. Nothing else here needs a sign-in.",
@@ -929,6 +932,17 @@
     gateHeading: "Sign in to read your résumé",
     gateLine: "A six-digit code goes to your email. No password.",
     gateButton: "Sign in →",
+    // the email's link (2026-12-02, web/signin.html): a page with one button, since a mail scanner opens links first
+    linkTitle: "Sign in · GradBuddy",
+    linkHeading: "Finish signing in",
+    linkLead: "Press the button to sign in on this browser.",
+    linkWhy: "We ask for a press because some email apps open links on their own.",
+    linkButton: "Sign me in",
+    linkWorking: "Signing you in…",
+    linkDone: "Done. Taking you back now.",
+    linkUsed: "This link no longer works. Each link works once, for an hour.",
+    linkNew: "Send yourself a new email →",
+    linkOpen: "Open GradBuddy →",
   };
 
   // ---------- feedback (step 6, 2026-11-05): the link, the box, the prompt's two leads ----------
@@ -1575,5 +1589,49 @@
     },
   };
 
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, skills, network, classes, signin, heart, feedback, map, about, games, guide };
+  // ---------- accounts for everyone (2026-12-02, CONFIG.ACCOUNTS_ENABLED) ----------
+  // With the flag on, every screen sits behind the sign-in and the account keeps the résumé's text, the answers and the
+  // projects until Forget. The lines that promised otherwise are replaced, path by path, when the page loads with the
+  // flag on (withAccounts, called by the browser's loader below); off, the table is as it was and nothing here shows.
+  const accounts = {
+    over: {
+      "signin.rateLimited": "We can't send sign-in emails right now. Try again in an hour.",
+      "signin.sendDown": "We can't send sign-in emails right now. Try again in an hour.",
+      "signin.codeLead": "Sign in to use GradBuddy. We email you a six-digit code and a link. No password.",
+      "signin.codeSent": "We sent a code and a link to {email}. Use either one, once.",
+      "signin.codeNote": "The code signs you in on this browser. Your résumé, answers and projects save to your account.",
+      "door.privacy": "We keep your email and your résumé text in your account until you press Forget.",
+      "you.resumeLead": "We read it in your browser to find the roles that fit. We keep its text in your account until you press Forget.",
+      "you.savedLine": "Your answers, your résumé, the roles you heart, your reads and your projects save to your account.",
+      "you.forgetLine": "Deletes all of it from your account, your résumé text too. This browser forgets it too.",
+      "you.startOverAsk": "Start over? This forgets your answers and your résumé, here and in your account.",
+      "role.rail.dropLead": "Drop your résumé and this panel reads it against these postings. We keep its text in your account until you press Forget.",
+      "fit.addLead": "We read it against what {role} postings ask for. We keep its text in your account until you press Forget.",
+      "skills.resume.privacy": "We read it against what each role's postings ask for. We keep its text in your account until you press Forget.",
+      "heart.kept": "Kept in your account.",
+      "map.open.keeps": "Your skills and projects save to your account.",
+      "map.open.keepsQuests": "Our AI reads your résumé to write your projects. Your projects save to your account.",
+      "map.open.kept": "This comparison saves to your account.",
+      "map.open.keptQuests": "Your projects and this comparison save to your account.",
+      "map.open.projects.kept": "Your projects save to your account.",
+      "map.open.projects.limited": "You have used today's new projects for your account. The projects above stay here. Come back tomorrow for new ones.",
+      "map.open.picked.stepsNote": "Your ticks save to your account.",
+      "map.open.picked.gone": "That project is not in your account any more.",
+      "about.privacyEmail": "We keep the email you sign in with. Your résumé text goes to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We keep the text in your account until you press Forget. No syllabus or pasted posting leaves your browser.",
+      "about.privacySaved": "Your account keeps your answers, your résumé text, the roles you heart, your reads, your projects and their ticks. A button on About you forgets it all.",
+    },
+  };
+  // the table with the accounts lines in place (mutates and returns it); a path that names no string throws, so a
+  // renamed line fails the tests (tests/web/accounts.test.mjs) instead of showing the old promise
+  function withAccounts(table) {
+    for (const [p, line] of Object.entries(accounts.over)) {
+      const ks = p.split("."), last = ks.pop(); let o = table;
+      for (const k of ks) { o = o && o[k]; }
+      if (!o || typeof o[last] !== "string") throw new Error(`copy.js accounts: no line at ${p}`);
+      o[last] = line;
+    }
+    return table;
+  }
+
+  return { fill, common, door, home, intake, you, explore, role, fit, jobs, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
 });
