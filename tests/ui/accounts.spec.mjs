@@ -76,13 +76,16 @@ for (const [i, part] of [ROUTES.slice(0, 9), ROUTES.slice(9)].entries()) {
   test(`the gate, part ${i + 1}: with no session each route is the sign-in, and a code sign-in comes back to that exact route`, async ({ visitor }) => {
     test.setTimeout(240_000);
     const page = await world(visitor);
+    await page.goto("/#/signin");
     for (const target of part) {
-      await page.evaluate(() => { localStorage.removeItem("maps.session"); localStorage.removeItem("account.uid"); });
+      // signed out by hand, on About (public), so the next address is always a change the router sees
+      await page.evaluate(() => { localStorage.removeItem("maps.session"); localStorage.removeItem("account.uid"); location.hash = "#/about"; });
+      await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
       // record every hash the page is sent to, so a screen that rewrites its own address after drawing still shows the return
       await page.goto("/" + target);
       await expect.poll(() => hash(page)).toBe("#/signin?next=" + encodeURIComponent(target));
       await expect(page.locator("#verbs a.toplink")).toHaveCount(0);
-      await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", () => window.__hashes.push(location.hash)); });
+      await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(new URL(e.newURL).hash)); });
       await codeSignin(page, "one@cornell.edu");
       await expect.poll(() => page.evaluate(() => window.__hashes[0] || null), { message: target }).toBe(target);
       await expect(page.locator(".who")).toContainText("one@cornell.edu");
@@ -99,7 +102,7 @@ test("the gate: the door is the sign-in and then home; About and the sign-in nee
   await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
   await expect(page.locator("#main")).toContainText(Copy.about.privacySaved);
   await page.goto("/#/signin");
-  await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", () => window.__hashes.push(location.hash)); });
+  await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(new URL(e.newURL).hash)); });
   await codeSignin(page, "one@cornell.edu");
   await expect.poll(() => page.evaluate(() => window.__hashes[0] || null)).toBe("#/home");
   await page.goto("/#/");

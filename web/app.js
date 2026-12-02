@@ -3116,8 +3116,9 @@
       clearLocal(true); reloadMemory();
       try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
       syncedUid = s.uid;
-      await you();
-      const o = $("#you-forget-out"); if (o) o.textContent = YOU.forgotten;
+      await you();   // nothing answered now: About you opens on its first question, under the line that says it is done
+      const box = main.querySelector(".page") || main;
+      box.insertAdjacentHTML("afterbegin", `<p class="notice" role="status" id="you-forget-out">${esc(YOU.forgotten)}</p>`);
     };
     // Start over asks once (2026-11-06): Keep changes nothing and gives focus back to the button
     const so = $("#start-over"), ask = $("#so-ask");
