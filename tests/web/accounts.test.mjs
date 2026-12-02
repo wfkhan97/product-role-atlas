@@ -84,6 +84,34 @@ test("verifyLink posts the token hash with type email, keeps the session, and re
   assert.equal((await makeAuth(async () => { throw new TypeError("offline"); }).A.verifyLink("0123456789abcdef0123456789abcdef")).message, CopyOn.signin.failed);
 });
 
+test("both sends ask for the link page of the origin that asked: a preview's email opens the preview", async () => {
+  const PREVIEW = { origin: "https://gradbuddy-atlas-git-feat-accounts-wk332.vercel.app", pathname: "/", search: "?x=1", hash: "#/signin?next=%23%2Fjobs" };
+  const calls = [];
+  const A = authFactory({ fetch: async (url, init) => { calls.push({ url, body: JSON.parse(init.body) }); return reply(200, {}); }, config: () => CFG, storage: () => memStorage(), now: () => NOW, copy: () => CopyOn, location: () => PREVIEW });
+  await A.sendCode("a@b.co"); await A.sendLink("a@b.co");
+  for (const c of calls) {
+    const u = new URL(c.url);
+    assert.equal(u.origin + u.pathname, "https://x.supabase.co/auth/v1/otp");
+    assert.equal(u.searchParams.get("redirect_to"), "https://gradbuddy-atlas-git-feat-accounts-wk332.vercel.app/signin.html", "no query and no hash: the template appends ?token_hash=");
+  }
+  assert.deepEqual(calls.map(c => c.body.create_user), [true, false], "the invited send keeps create_user false");
+  assert.equal(A.redirectTo({ origin: "https://gradbuddy.dev", pathname: "/" }), "https://gradbuddy.dev/signin.html");
+  assert.equal(A.redirectTo({ origin: "http://localhost:8787", pathname: "/sub/index.html" }), "http://localhost:8787/sub/signin.html");
+});
+
+test("index.html forwards a ?token_hash= landing (GoTrue fell back to the site's address) to signin.html and verifies nothing", () => {
+  const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+  const s = html.match(/<script>([^<]*token_hash[^<]*)<\/script>/);
+  assert.ok(s, "the forward is an inline script of index.html");
+  assert.ok(html.indexOf(s[0]) < html.indexOf("<script src="), "before any other script");
+  assert.ok(!/fetch|verify|Auth\./.test(s[1]), "nothing but the forward");
+  // run it against a fake location
+  const run = search => { let to = null; new Function("location", s[1])({ search, replace: u => { to = u; } }); return to; };
+  assert.equal(run("?token_hash=abc123abc123abc123"), "signin.html?token_hash=abc123abc123abc123");
+  assert.equal(run("?x=1&token_hash=abc"), "signin.html?x=1&token_hash=abc");
+  assert.equal(run(""), null); assert.equal(run("?next=x"), null);
+});
+
 test("the link page calls nothing on load: verifyLink runs only in the button's handler", () => {
   const src = fs.readFileSync(path.join(web, "signin.js"), "utf8");
   const handler = src.indexOf("btn.onclick = async () => {"), call = src.indexOf("Auth.verifyLink(");

@@ -4637,8 +4637,18 @@ changes: the copy, the routes, `/api/open` and `/api/infer` behave as before and
   (4xx); the first sync of a page then sends the person to the sign-in with the route kept.
 - **Sign-ups are open** to any address (`create_user: true`, as `Auth.sendCode` already sent).
 - **The email carries a code and a link, one single-use token.** The link is never GoTrue's `{{ .ConfirmationURL }}`,
-  which verifies on open (Outlook's Safe Links opens it first). It is `{{ .SiteURL }}/signin.html?token_hash=…`, a
-  static page (`web/signin.html`, `web/signin.js`) with one button that calls `Auth.verifyLink` (`POST /auth/v1/verify`
+  which verifies on open (Outlook's Safe Links opens it first). It is `{{ .RedirectTo }}?token_hash=…`: `sendCode` and
+  `sendLink` send `redirect_to=<origin and directory>/signin.html` (`Auth.redirectTo`, no query and no hash), so the
+  email opens the link page of the site that asked, a Vercel preview's included, where the session belongs (a link to
+  production, `{{ .SiteURL }}`, would sign a preview's tester in on another origin). GoTrue (`GetReferrer`) keeps that
+  address only when it is allowed: on the Site URL's host, or matching the Redirect URLs list, where the owner adds
+  `https://gradbuddy-atlas-*-wk332.vercel.app/**` for the previews; otherwise it puts the request's Referer when that
+  is allowed (the origin alone), else the Site URL. Then the link is `https://<host>/?token_hash=…`, and `index.html`
+  forwards any `?token_hash=` to `signin.html` with it, verifying nothing: a fallback with no template conditional,
+  which no setting can break. The invited send (`sendLink`, accounts off, `create_user: false`) asks for the same page,
+  since its email uses the same "Magic link" template; the page then lands on the invited map's `maps.next` or `#/map`,
+  as the old link did. `Auth.takeHash` (the implicit flow of the old template) stays for a link already in an inbox.
+  The link page is a static page (`web/signin.html`, `web/signin.js`) with one button that calls `Auth.verifyLink` (`POST /auth/v1/verify`
   with `{ type: "email", token_hash }`) only when pressed: a scanner that fetches it, or runs its scripts, spends
   nothing. A static page with the hash in the query, rather than an in-app `#/` route, because a query survives a
   mail rewriter where a fragment may not, the scanner loads four small files instead of the app, and the page loads

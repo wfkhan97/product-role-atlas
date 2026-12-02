@@ -1,247 +1,247 @@
-# Product Job Map
-
-The job atlas is GradBuddy's grounding layer. A pipeline scrapes live job postings (the Fortune 500, venture-backed
-startups, the employers MBA students target), tags them against one skill taxonomy and builds role graphs. A static
-site reads those graphs: what each role asks for, how a résumé fits, which Spring 2027 classes cover the gaps, who to
-meet, and three portfolio projects for a chosen role, written for the person's résumé.
-
-Three documents: this one (what exists, how to run it), [docs/MODULES.md](docs/MODULES.md) (what each module does,
-its inputs and outputs) and [PLAN.md](PLAN.md) (the decisions and why, dated). [docs/GRADBUDDY_CONTRACT.md](docs/GRADBUDDY_CONTRACT.md)
-says what another program may read from the atlas. [CLAUDE.md](CLAUDE.md) is the working agreements.
-
-## The site
-
-Four verbs behind a door, on a hash router, plus Build skills (the apprentice map) in the top bar and as a home card for
-every visitor while `TREE_ENABLED` is on. With `SKILL_TREE_ENABLED` off (as shipped) `#/map` is the open flow for
-everyone, a session included; on, it is the skill tree for a person with a session (invited addresses only while `ACCOUNTS_ENABLED` is off) and the open tree
-for a visitor. Every route is in `web/app.js` unless named.
-
-| Route | What it is | Code |
-|---|---|---|
-| `#/` | The door: an email and what you study. Everyone can skip it. A campus address opens Find classes. | `Door` in `app.js`, `web/doors.js` |
-| `#/home` | The four verbs as cards, About you inline. | `app.js` |
-| `#/jobs` | Find jobs: one search over every open US posting of the three role sets (the tech set while `TECH_ENABLED`), counted facets (visa sponsorship, new graduates and remote also as quick filters under the search box), the posting in a side panel. | `web/jobs.js` |
-| `#/skills` | Explore careers: the launcher by field or search, the résumé's match beside it. | `web/launcher.js` |
-| `#/explore`, `#/field/<id>` | The fields and their skills (crumb "All fields"): the fields as cards or a skill map; one field's roles with its skills on lanes. | `web/skillmap.js` |
-| `#/role/<id>` | A role: its skills by area, filters, the fit rail, the heart. | `app.js` |
-| `#/role/<id>/fit` | The fit screen: what the résumé shows and what needs evidence, a pasted posting, "See how your skills compare". | `web/match.js`, `web/evidence_text.js` |
-| `#/role/<id>/course` | Drop a syllabus: what it teaches against what postings ask. | `web/atlas.js` |
-| `#/classes`, `#/professor/<slug>` | Find classes: the Spring 2027 picker on public files, matched to the roles chosen. | `web/classes.js`, `web/catalog.js` |
-| `#/network`, `#/field/<id>/event` | Networking: who to meet for a role, where, what to say, a prep card per chat; Prepare for an event (a networking event, a roundtable, a hackathon) for one field. | `web/network.js`; the events in `app.js` |
-| `#/you` | About you: three questions, the résumé, the saved roles. | `app.js` |
-| `#/play/<slug>` | The games, from the role pages. | `web/games/`, `web/gameshell.js` |
-| `#/map`, `#/map/find/<roles\|resume\|tech\|tools\|share\|email>`, behind `OPEN_TREE_ENABLED` | The open flow, "Find projects for your portfolio", one question per screen: the roles (the main role by type-ahead, ranked by the label typed, or from a field's chips; then up to three more of its field; every field of the three sets, tech included; two roles with one label carry their field), the résumé (a posting optional, folded), with `OPEN_QUESTS_ENABLED` how technical, the tools (what they already use, typed; the kit's kinds for the field to tap; open to a new tool, yes or no), where they would show the work (the field's places, LinkedIn tapped until another tap; other places typed; a portfolio site and its host), then the email and "Find my projects". The old `accounts` address lands on `share`. Back and a reload keep the step and the answers (`open.flow`); `?role=` puts a role first. The tree is grounded in the browser and kept in `localStorage` (`open.tree`), since the projects aim at its gaps; with `SKILL_TREE_ENABLED` off no page draws it. | `app.js` (`openScreen`, `openForm`, `Routes.OpenFlow`), `apprentice.js` |
-| `#/map/projects`, `#/map/projects/<card id>`, with `SKILL_TREE_ENABLED` off | Three projects Claude Opus 5.5 writes (`/api/open`; two beginner, one intermediate): the level, the title, what you ship, the skills it builds, what to build with (a tool marked free plan, free trial or "you use this"), where it shows, and "Pick this one". On a phone the cards are one row that snaps, with dots and Previous and Next; on a desktop, three columns. "None of these" asks what should be different and writes three new ones. When the function refuses or fails, the two no-model projects of `preview.js` show without Pick. Under them, the "Having trouble?" line with `SESSION_URL` set. The picked project's page: on top, "Download your project guide" (one HTML file) and the brief for an AI assistant (copied, or saved as Markdown); then why it fits, the steps (ticks kept here), the starter prompt and the draft post with Copy. With `PROJECT_PARTS_ENABLED` on, that page is three parts with a nav under the title: Start (`#/map/projects/<id>`: what you make, practise and need, why), Build (`…/build`: the brief, the guide, the steps with a count of ticks, the prompt) and Share (`…/share`: where it lives, the portfolio template, the post, the checks before the link goes out, and, once every step is ticked, what the project shows and the other two projects). `#/map`, `#/map/tree`, `#/map/quests`, `#/map/start` and `?build=1` land here while projects are held, a bare `#/map` on the one picked; else on the first question. | `app.js` (`projectsScreen`, `pickedScreen`, `writeOpen`), `api/open.js`, `preview.js`, `project_guide.js` |
-| `#/signin`, `#/map/quests`, `#/map/tree`, with `SKILL_TREE_ENABLED` on | The sign-in and Build skills, the apprentice map's section: `#/map` walks through what is missing (the sign-in, then the tree form for the résumé and roles, then the map) and opens Quests (one quest at a time, the path, the person's own Start, Mark shipped and Skip); Your skills (how the skills compare) has the tree or its list and How you work. Crumbs: "Build skills / Quests". | `web/auth.js`, `web/map.js`, `web/state.js` |
-| `#/map/tree`, `#/map/quests` with no session, with `SKILL_TREE_ENABLED` on | The open tree, after the open flow: the projects first (with `OPEN_QUESTS_ENABLED`, Opus's three as the cards of a Quests page with Start, Mark shipped and Skip, the marks in `open.tree`; the two from `preview.js` when the quests are off or the function refuses), then the booking card with `BOOKING_TALLY` set, then the tree. `?build=1` reopens the form over it; the quest pages and `#/map/start` come back to the tree. | `app.js` (`writeOpen`, `drawOpenNext`), `api/open.js`, `preview.js` |
-| `#/map/start/<step>` | Start a side project, behind `QUESTS_ENABLED` and `SKILL_TREE_ENABLED`: one question per screen (the roles, the résumé and its band with optional extra files, how technical, the tools, where the work shows), then three side projects Claude Opus 5.5 writes; the one picked joins Quests as the now card under "Your side project". A person with no map starts here, and the flow builds the tree first. Off: no entry point, and the address lands on Quests. | `web/quests.js`, `web/api/quests.js`, `web/data/build_kit.json` |
-| `#/about` | About GradBuddy (the footer's link): the counts, the data, privacy. | `app.js` |
-
-Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.mjs`. The tips per screen are
-`web/guide.js`; their strings are `Copy.guide`.
-
-### What leaves the browser
-
-- **A résumé's text**, with `ACCOUNTS_ENABLED` on, is kept in the person's account (`resumes`) until Forget on About
-  you; off, it is stored nowhere. It goes to `/api/infer` once per upload (the model read, stored nowhere) and to `/api/tree` once per
-  build (grounded and dropped). With `QUESTS_ENABLED`, it goes with the answers and any extra files' text (cut at
-  20,000 characters) to `/api/quests` once per "write three", sent to the model and kept by neither the function nor
-  its log. With `OPEN_QUESTS_ENABLED`, the open flow sends it with the email, the roles, the answers and a pasted
-  posting to `/api/open` once per write ("None of these" adds what should be different and the titles shown); the
-  function keeps three hashed counts and nothing else. A syllabus never leaves; a pasted posting leaves only with a
-  tree build or a write.
-- **Counts**, never text: `web/capture.js` posts screens, calls to action and a heartbeat to `events` with a random
-  session id and a random per-browser id; a stage, a program, a role or field id; the signed-in id when there is one.
-  The guide's tips send `cta` events like the other calls to action, with the screen and never any text.
-- **What a person typed on purpose**: an email into the door or an intake box (`waitlist`); the feedback sentence
-  and, if typed, an email (`feedback`). The owner reads the sentences in the catalog project's SQL editor.
-- **With a sign-in** (`ACCOUNTS_ENABLED`, off): the About-you answers, the hearts, and each read as the band, the skill
-  ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); with the flag on also the résumé's
-  text, file name and model read (`resumes`), the open flow's answers and projects with their marks, the step ticks,
-  the guide's seen screens and a preferences object (`user_state`); a self-serve map in `maps/<uid>/`. A button on
-  About you forgets every row (not the `maps/` files). With the flag off the résumé's text is stored nowhere.
-
-### The switches
-
-`web/config.js` holds the flags. A merge to `main` deploys to production, so a feature ships dark behind its flag and
-flips in a one-line pull request once what it needs is in place.
-
-| Flag | State | What it gates | What it needs |
-|---|---|---|---|
-| `CAPTURE_ENABLED`, `JOURNEY_ENABLED` | on | Events, calls to action, the heartbeat into the `events` table. | The capture and journey migrations (applied). |
-| `INFER_ENABLED` | on | The model read of a résumé (`/api/infer`). | `ANTHROPIC_API_KEY` in the Vercel project. |
-| `MAPS_ENABLED` | on | `#/map`, the invited magic-link sign-in, the private `maps` bucket. | The maps migration (applied). |
-| `TREE_ENABLED` | on | The self-serve tree form on `#/map` and "See how your skills compare" on the fit screen (`/api/tree`). | `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (set); `GET /api/tree` must answer `storage: true`. |
-| `QUESTS_ENABLED` | on | "Start a side project" (`#/map/start`, `/api/quests`): the Quests page's button and empty state, the flow, and the first step for a person with no map; none of it draws while `SKILL_TREE_ENABLED` is off. The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project; a spend cap and a rate limit on the key; a recorded `evals/quests.mjs` baseline. |
-| `OPEN_TREE_ENABLED` | on | The open flow: `#/map` without a sign-in, the two no-model projects, and the home card open to every visitor. With `SKILL_TREE_ENABLED` on, also the booking card under the open tree (`BOOKING_TALLY`, the owner's Tally form; null: no card) and the fit screen's "See how your skills compare". | Nothing: no migration, no key. The owner's Tally booking form for the card. |
-| `OPEN_QUESTS_ENABLED` | on | The open flow's projects (`/api/open`): Opus writes three portfolio projects, and three new ones on "None of these". The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both set); a spend cap on the key. Caps: `OPEN_QUESTS_EMAIL_CAP` 4, `OPEN_QUESTS_IP_CAP` 8, `OPEN_QUESTS_DAILY_CAP` 150 a day. |
-| `JOBS_WORKER_ENABLED` | off | Find jobs' file and search in a Web Worker (`web/jobs_worker.js`), so the page does not freeze while 14 MB loads or a search runs. Off, the same code runs on the page. | Nothing to apply. The owner tries it on a phone, in Safari and in Firefox first (the UI suite runs Chromium only). |
-| `SKILL_TREE_ENABLED` | off | The skill tree and its pages: the tree page, the Quests page, `#/map/start`, the map's nav for a session, the open tree's page and booking card, the fit screen's "See how your skills compare". Off, `#/map` is the open flow for everyone and those addresses land on the projects or the first question; saved maps stay as they are in storage, and `/api/quests` stays live. | The owner's call. |
-| `PROJECT_PARTS_ENABLED` | on | The picked project in three parts (Start, Build, Share), each at its own address. Off, the one page. Needs no migration and no model change. |
-| `PROJECT_CARD_LIGHT_ENABLED` | on | The lighter project card at `#/map/projects`: the level in words, the title, what you ship, the tools on one line, "Pick this one". Needs `PROJECT_PARTS_ENABLED`. |
-| `PROJECT_ASKS_ENABLED` | on | "Who asks for this" on the picked project's Start part (`Quests.whoAsks`): how many of the main role's postings name a skill the project builds, the employers, their sectors, and up to three open postings by employer and title, linked. Needs `PROJECT_PARTS_ENABLED`. |
-| `PROJECT_CHECKS_ENABLED` | on | The writer's parts of 2026-11-29 on the picked project: what done looks like on Start; the scenario, the reader, a check under each step and the step to do in your own words on Build; the project's question on Share. The guide and the assistant brief carry them whatever the flag says. Needs `PROJECT_PARTS_ENABLED`. |
-| `PROJECT_EXAMPLES_ENABLED` | on | The example shelf under the open flow's first question: three example projects (`web/data/project_examples.json`, written by `node pipeline/project_examples.mjs` from the writer eval's saved answers for the sample résumés), the field's once a role is picked, each opening to its steps and checks. Model-written; the file's `reviewed` says whether a person has read them. |
-| `SESSION_URL` | the owner's 30-minute calendar | The line "Having trouble or want to dive deeper? Book a 30-minute follow up or 90-minute working session with Wally." under the open flow's projects and on the picked project: an http(s) address, opened in a new tab. null or anything else: no line. Beside it, when `BOOKING_TALLY` holds a form id, the second link, "90-minute working session": the Tally form takes the payment and redirects to the owner's 90-minute calendar (the redirect is the form's own setting). | Nothing. |
-| `LINKEDIN_URL` | the owner's profile | "Connect with Wally on LinkedIn" in the feedback box. null or not an http(s) address: no line. | Nothing. |
-| `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
-| `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
-| `ACCOUNTS_ENABLED` | off | Every route but `#/signin`, `#/about` and `signin.html` behind the sign-in (back to the address asked for); the sign-in for anyone by a six-digit code or the email's link (`web/signin.html`, verified only on a press); the account keeps the résumé's text, About you, hearts, reads, the open flow, ticks, the guide's seen screens and prefs; `/api/open` and `/api/infer` need a session and `/api/open` counts per person. | The SMTP sender (set); `pipeline/sql/2026-12-02_accounts.sql` applied; the Magic link and Confirm signup templates carrying `{{ .Token }}` and the link to `{{ .SiteURL }}/signin.html?token_hash={{ .TokenHash }}` (never `{{ .ConfirmationURL }}`: Outlook's Safe Links opens it first); "Allow new users to sign up" on. |
-| `ASSET_STAMP_ENABLED` | on | Stamped addresses: a returning visitor's browser keeps every script, stylesheet and data file and downloads only the page (`web/build_stamp.mjs`, `web/assets.js`). Read by the host's build, not by the page. | Nothing to apply. After a deploy the page source shows `?v=` on every script; off, the build step does nothing. |
-| `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
-| `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
-| `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
-
-## Run it
-
-```bash
-cd web && python3 -m http.server 8000        # the site at http://localhost:8000; no /api locally, so the model read reads patterns alone and the tree form says the build did not go through
-node --test 'tests/web/*.test.mjs'           # the browser code (quote the glob: node reads a bare directory as a file)
-.venv/bin/python -m pytest tests/python      # the pipeline (pip install -r requirements-dev.txt once)
-node evals/run.mjs                           # the matcher against the sample résumés; evals/README.md lists every runner
-node tests/ui/serve.mjs                      # the site and its four functions at http://localhost:8787 (reads .env; npm install once; the "site" entry of .claude/launch.json)
-npm run test:ui                              # the UI harness: Playwright on a phone and a desktop (tests/README.md, "The UI harness")
-```
-
-CI (`.github/workflows/ci.yml`) runs both suites and the eval runners it lists on every pull request and on `main`.
-Both suites finish in a few seconds and never touch the network.
-
-A fresh machine:
-
-```bash
-git clone git@github.com:wfkhan97/product-role-atlas.git && cd product-role-atlas
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
-cp .env.example .env                              # fill in what you need; each comment names the command that reads it
-.venv/bin/python -m pipeline.store bootstrap      # the raw postings backlog, the sample résumés, the model caches
-```
-
-Without the keys every store command says so and exits 0, so a checkout without secrets still runs the tests and
-the evals. `store push` creates the private `atlas-store` bucket in a project that has none; the other commands stop
-with a message at a missing bucket. Links and files over 50 MB stay local.
-
-## The pipeline
-
-```bash
-.venv/bin/python -m pipeline.backlog pull                   # the raw postings from the Supabase backlog -> data/raw/jobs*/ (always before extract or a scrape)
-./run_all.sh [--refresh]                                    # product set: merge registry, scrape, extract, build graph, jobs_open, artifact; log in logs/
-.venv/bin/python -m pipeline.scrape --roles mba --refresh   # the MBA backlog (hours; --ats workday or --only "Name" narrows; --reread-days 0 reads every text again)
-.venv/bin/python -m pipeline.extract --roles mba            # tag the postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
-.venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
-.venv/bin/python -m pipeline.jobs_open                      # every open US posting of the three sets -> web/data/jobs_open.json + jobs_meta.json
-.venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
-.venv/bin/python evals/run_pipeline.py [--roles tech]       # titles, levels, countries, golden postings, graph integrity
-.venv/bin/python -m pipeline.catalog_export                 # the Spring 2027 catalog -> web/data/catalog/cornell_tech.json
-node pipeline/catalog_tags.mjs                              # skill tags per class -> cornell_tech_tags.json (rerun after a taxonomy change)
-.venv/bin/python -m pipeline.funnel --from 2026-11-01       # screens reached, calls to action, returns, visible time, feedback counts
-.venv/bin/python -m pipeline.experiments.postings_read status   # the model read of the backlog: batches and spend (cache in data/experiments/postings_read/)
-.venv/bin/python -m pipeline.standards verify               # the standards index: fetch every source, flag what a person must re-read (about 15 minutes; --no-fetch for the date rules alone)
-node pipeline/standards_publish.mjs                         # after a change to the standards index: the copy the quest writer reads (web/data/standards.json)
-.venv/bin/python -m pipeline.runs --last 20                 # the last recorded runs of every stage
-```
-
-Three stages per role set (`--roles product|mba|tech`): `scrape` (one adapter per ATS, cached per employer),
-`extract` (title rules, cleaning, dedupe, skill tagging), `build_graph` (shares, levels, the role files). The raw
-files are a backlog: a refresh merges and never drops a posting (`CLAUDE.md`). The apprentice map generator is
-`pipeline/apprentice/` (its own README); the skill depth and taxonomy tooling are in `docs/MODULES.md`. A model read
-of every posting (skills with required or nice-to-have, years, degree, audience, sponsorship, start date, remote,
-level) sits in `data/experiments/postings_read/` as a cache no stage reads yet (`pipeline/experiments/postings_read.py`;
-PLAN.md, "A model read of the backlog").
-
-### Scheduled jobs
-
-Each refresh runs on GitHub-hosted runners, except the families named in the repository variable
-`REFRESH_SELF_HOSTED` (Workday: it answers 429 to GitHub's runners), which run on the self-hosted Mac. It pulls the backlog, scrapes,
-pushes each file back as it is written, re-extracts, rebuilds the graph, runs the checks and opens a `data/` pull
-request, which it merges itself when the pipeline evals and the blocking checks pass (a failing run leaves a draft;
-the repository variable `REFRESH_AUTO_MERGE=off` leaves every pull request open). The editorial checks (the taxonomy
-eval and the class picker eval: whether hand-written content still fits the postings) are reported in the pull request
-and never hold it; a failure puts "editorial checks to fix" in the title and fails CI on `main` until it is fixed.
-
-| Workflow | When | Variable |
-|---|---|---|
-| `refresh-mba.yml` | Sunday 03:17 New York | `REFRESH_MBA_SCHEDULE=on` |
-| `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
-| `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
-| `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
-| `ci.yml` | every pull request and push to `main` | |
-
-By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
-that blocks GitHub's runners runs on a self-hosted runner: install it (`docs/SELF_HOSTED_RUNNER.md`), then set
-`REFRESH_SELF_HOSTED=workday` (comma-separated families). Without it a scrape job stops asking a site that refuses
-its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
-its front's challenge page is left alone after that one request and the other boards are read; an employer listed in
-`data/raw/workday_fronts.json` is then read from its own careers site, which adds and refreshes postings and closes none. Every stage run writes
-one row to the `runs` table (`pipeline/log.py`, `PIPELINE_RUNS=off` turns it off).
-
-`verify-standards.yml` is not a refresh: it runs `pipeline.standards verify` and the standards eval, and opens an
-issue listing the sources of `pipeline/standards.json` a person must re-read (unreachable, changed, read more than
-12 months ago, programs not re-read since 1 August). It reads no secret, commits nothing and merges nothing.
-
-## Hosting
-
-The site is the `web/` folder as it is: relative paths, a hash router, and nothing to build before it runs (a local
-copy or any static host serves it unchanged). The host is the Vercel project `gradbuddy-atlas` (team `wk332`), root
-directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `buildCommand`, `node build_stamp.mjs`
-(with `outputDirectory` ".", or the host looks for a `public/` folder once a build command exists):
-with `ASSET_STAMP_ENABLED` on (it is) it stamps a hash of each script, stylesheet and data file into the address the page
-asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
-https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
-https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
-`web/data/local/` (gitignored) is never hosted.
-
-Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:
-
-| Function | What it does | Needs | Health |
-|---|---|---|---|
-| `infer.js` (`POST /api/infer`) | Sends a résumé's text once to Claude Haiku 5.5 for the skills it shows without naming them. Stores nothing. With `ACCOUNTS_ENABLED` on, 401 without a session's bearer token. | `ANTHROPIC_API_KEY` | `GET /api/infer` → `{ ok, key }` |
-| `tree.js` (`POST /api/tree`) | Builds a signed-in person's map from their résumé and one to four roles of one field, no model, and writes `maps/<uid>/map.json`. Refuses to overwrite a map written by hand; a rebuild keeps the side projects picked. | `CATALOG_SERVICE_ROLE_KEY` (a new-style `sb_secret_` key goes in `apikey` alone) | `GET /api/tree` → `{ ok, key, storage }` |
-| `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). With `ACCOUNTS_ENABLED` on: 401 without a session, the address from the session, and a count per person (`OPEN_QUESTS_USER_CAP`, default the email cap) beside the day's. Stores no project, résumé, feedback, email or address. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP`, `OPEN_QUESTS_USER_CAP` | `GET /api/open` says whether it is on, the key is set and the bucket opens |
-| `quests.js` (`POST /api/quests`) | Behind `QUESTS_ENABLED`. `write`: asks Claude Opus 5.5 (effort medium, structured outputs, the server-side refusal fallback) for three portfolio projects (two beginner, one intermediate) from the person's map, résumé, extras and answers (and, for a rewrite, `feedback` and `avoid`), checks each in code, keeps them in `maps/<uid>/quests/pending.json`; five writes a day per person (`quests/count.json`). `pick`: adds one to the map as a card. Logs the usage and rule counts, never text. 90 s at most. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `QUESTS_MODEL`, `QUESTS_DAILY_CAP` | `GET /api/quests` → `{ ok, enabled, key, storage }` |
-
-The local python server has no `/api`, so a local run reads the patterns alone and the tree form says the build
-did not go through.
-
-## Data and secrets
-
-Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline's state: the raw postings backlog
-(`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`) and the `runs` table.
-**gradbuddy-catalog** (`qqkzbzwmpkrmlicoxijy`) is what the site talks to: the class catalog, `events`, `waitlist`,
-`feedback`, the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
-`pipeline/sql/*.sql`, applied through the Supabase connector or the SQL editor, never by a browser.
-
-| Path git ignores | Where its contents live | Fetch |
-|---|---|---|
-| `.env` | The owner's password manager; each repository's Actions secrets for the jobs. | `cp .env.example .env`, fill in by hand |
-| `data/raw/jobs*/` | The backlog tables, plus dated snapshots in the `backlog` bucket. | `pipeline.backlog pull [--roles mba]` |
-| `evals/resumes/external/`, `evals/resumes/private/` | `atlas-store`, store `evals` (published samples; real résumés). | `pipeline.store pull evals` |
-| `data/experiments/` (except `scratch/`, `_trash/`) | `atlas-store`, store `caches` (model answers that cost money). | `pipeline.store pull caches` |
-| `logs/` | `atlas-store`, store `logs`. | `pipeline.store pull logs` |
-| `data/apprentice/students/` | Nowhere: one folder per real student, this machine only. | |
-| `data/experiments/scratch/`, `_trash/` | Nowhere: interim work, swept by `./sweep_scratch.sh --go`. | |
-
-`.env.example` names every key a command needs and the command that needs it. Values live in three places: the
-owner's password manager (copied into `.env` by hand), each repository's GitHub Actions secrets (the jobs), and the
-Vercel project's environment (`ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`, for the four functions; the optional
-`INFER_MODEL`, `INFER_PROVIDER`, `QUESTS_MODEL`, `QUESTS_DAILY_CAP` and the three `OPEN_QUESTS_*_CAP`). Never in a
-commit, a doc, a log (`pipeline/log.py` masks them) or a chat. `push` never deletes a remote file; `pull` never
-overwrites a newer local one.
-
-## Layout
-
-| Folder | What is in it |
-|---|---|
-| `pipeline/` | The stages, the role sets (`roles.py`, `roles_mba.py`, `roles_tech.py`), the taxonomy (`taxonomy.json`, `evidence.json`, `fields.json`, `tax.py`), the depth (`depth/`, `depth_gen.py`, `build_steps.py`, `depth_publish.py`), the standards index (`standards.json`, `standards.py`), the stores (`backlog.py`, `store.py`), the adapters (`adapters/`), the catalog export, the funnel, the apprentice generator (`apprentice/`), the migrations (`sql/`), taxonomy tooling (`experiments/`). |
-| `web/` | The site. `index.html` is the shell; `app.js` the screens; one module per concern (table above); `data/` the published graphs, bands, catalog and jobs files; `api/` the four functions; `tokens/` the design tokens; `ui.js` the shared components, one rule set each in `style.css` (no component library: `docs/MODULES.md`). |
-| `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`), `raw/` (the Fortune list, funds, portfolios, employer lists; the postings backlog is not in git), `processed/` (the tagged postings). |
-| `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
-| `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
-| `games/` | The rules of each game, one README per game (`games/README.md`). |
-| `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
-| `.github/workflows/` | CI, the three refresh jobs and the monthly check of the standards index. |
-| `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
-
-## Writing and scratch
-
-What lasts goes in the documents named at the top. Interim work (plans under review, mockups, audits, scratch
-scripts) lives in `data/experiments/scratch/<topic>/` or the session scratchpad and is swept with
-`./sweep_scratch.sh --go` when the thread ends. The rule is in `CLAUDE.md`.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |# Product Job Map
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |The job atlas is GradBuddy's grounding layer. A pipeline scrapes live job postings (the Fortune 500, venture-backed
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |startups, the employers MBA students target), tags them against one skill taxonomy and builds role graphs. A static
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |site reads those graphs: what each role asks for, how a résumé fits, which Spring 2027 classes cover the gaps, who to
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |meet, and three portfolio projects for a chosen role, written for the person's résumé.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Three documents: this one (what exists, how to run it), [docs/MODULES.md](docs/MODULES.md) (what each module does,
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |its inputs and outputs) and [PLAN.md](PLAN.md) (the decisions and why, dated). [docs/GRADBUDDY_CONTRACT.md](docs/GRADBUDDY_CONTRACT.md)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |says what another program may read from the atlas. [CLAUDE.md](CLAUDE.md) is the working agreements.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## The site
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Four verbs behind a door, on a hash router, plus Build skills (the apprentice map) in the top bar and as a home card for
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |every visitor while `TREE_ENABLED` is on. With `SKILL_TREE_ENABLED` off (as shipped) `#/map` is the open flow for
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |everyone, a session included; on, it is the skill tree for a person with a session (invited addresses only while `ACCOUNTS_ENABLED` is off) and the open tree
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |for a visitor. Every route is in `web/app.js` unless named.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || Route | What it is | Code |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. ||---|---|---|
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/` | The door: an email and what you study. Everyone can skip it. A campus address opens Find classes. | `Door` in `app.js`, `web/doors.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/home` | The four verbs as cards, About you inline. | `app.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/jobs` | Find jobs: one search over every open US posting of the three role sets (the tech set while `TECH_ENABLED`), counted facets (visa sponsorship, new graduates and remote also as quick filters under the search box), the posting in a side panel. | `web/jobs.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/skills` | Explore careers: the launcher by field or search, the résumé's match beside it. | `web/launcher.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/explore`, `#/field/<id>` | The fields and their skills (crumb "All fields"): the fields as cards or a skill map; one field's roles with its skills on lanes. | `web/skillmap.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/role/<id>` | A role: its skills by area, filters, the fit rail, the heart. | `app.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/role/<id>/fit` | The fit screen: what the résumé shows and what needs evidence, a pasted posting, "See how your skills compare". | `web/match.js`, `web/evidence_text.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/role/<id>/course` | Drop a syllabus: what it teaches against what postings ask. | `web/atlas.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/classes`, `#/professor/<slug>` | Find classes: the Spring 2027 picker on public files, matched to the roles chosen. | `web/classes.js`, `web/catalog.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/network`, `#/field/<id>/event` | Networking: who to meet for a role, where, what to say, a prep card per chat; Prepare for an event (a networking event, a roundtable, a hackathon) for one field. | `web/network.js`; the events in `app.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/you` | About you: three questions, the résumé, the saved roles. | `app.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/play/<slug>` | The games, from the role pages. | `web/games/`, `web/gameshell.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/map`, `#/map/find/<roles\|resume\|tech\|tools\|share\|email>`, behind `OPEN_TREE_ENABLED` | The open flow, "Find projects for your portfolio", one question per screen: the roles (the main role by type-ahead, ranked by the label typed, or from a field's chips; then up to three more of its field; every field of the three sets, tech included; two roles with one label carry their field), the résumé (a posting optional, folded), with `OPEN_QUESTS_ENABLED` how technical, the tools (what they already use, typed; the kit's kinds for the field to tap; open to a new tool, yes or no), where they would show the work (the field's places, LinkedIn tapped until another tap; other places typed; a portfolio site and its host), then the email and "Find my projects". The old `accounts` address lands on `share`. Back and a reload keep the step and the answers (`open.flow`); `?role=` puts a role first. The tree is grounded in the browser and kept in `localStorage` (`open.tree`), since the projects aim at its gaps; with `SKILL_TREE_ENABLED` off no page draws it. | `app.js` (`openScreen`, `openForm`, `Routes.OpenFlow`), `apprentice.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/map/projects`, `#/map/projects/<card id>`, with `SKILL_TREE_ENABLED` off | Three projects Claude Opus 5.5 writes (`/api/open`; two beginner, one intermediate): the level, the title, what you ship, the skills it builds, what to build with (a tool marked free plan, free trial or "you use this"), where it shows, and "Pick this one". On a phone the cards are one row that snaps, with dots and Previous and Next; on a desktop, three columns. "None of these" asks what should be different and writes three new ones. When the function refuses or fails, the two no-model projects of `preview.js` show without Pick. Under them, the "Having trouble?" line with `SESSION_URL` set. The picked project's page: on top, "Download your project guide" (one HTML file) and the brief for an AI assistant (copied, or saved as Markdown); then why it fits, the steps (ticks kept here), the starter prompt and the draft post with Copy. With `PROJECT_PARTS_ENABLED` on, that page is three parts with a nav under the title: Start (`#/map/projects/<id>`: what you make, practise and need, why), Build (`…/build`: the brief, the guide, the steps with a count of ticks, the prompt) and Share (`…/share`: where it lives, the portfolio template, the post, the checks before the link goes out, and, once every step is ticked, what the project shows and the other two projects). `#/map`, `#/map/tree`, `#/map/quests`, `#/map/start` and `?build=1` land here while projects are held, a bare `#/map` on the one picked; else on the first question. | `app.js` (`projectsScreen`, `pickedScreen`, `writeOpen`), `api/open.js`, `preview.js`, `project_guide.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/signin`, `#/map/quests`, `#/map/tree`, with `SKILL_TREE_ENABLED` on | The sign-in and Build skills, the apprentice map's section: `#/map` walks through what is missing (the sign-in, then the tree form for the résumé and roles, then the map) and opens Quests (one quest at a time, the path, the person's own Start, Mark shipped and Skip); Your skills (how the skills compare) has the tree or its list and How you work. Crumbs: "Build skills / Quests". | `web/auth.js`, `web/map.js`, `web/state.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/map/tree`, `#/map/quests` with no session, with `SKILL_TREE_ENABLED` on | The open tree, after the open flow: the projects first (with `OPEN_QUESTS_ENABLED`, Opus's three as the cards of a Quests page with Start, Mark shipped and Skip, the marks in `open.tree`; the two from `preview.js` when the quests are off or the function refuses), then the booking card with `BOOKING_TALLY` set, then the tree. `?build=1` reopens the form over it; the quest pages and `#/map/start` come back to the tree. | `app.js` (`writeOpen`, `drawOpenNext`), `api/open.js`, `preview.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/map/start/<step>` | Start a side project, behind `QUESTS_ENABLED` and `SKILL_TREE_ENABLED`: one question per screen (the roles, the résumé and its band with optional extra files, how technical, the tools, where the work shows), then three side projects Claude Opus 5.5 writes; the one picked joins Quests as the now card under "Your side project". A person with no map starts here, and the flow builds the tree first. Off: no entry point, and the address lands on Quests. | `web/quests.js`, `web/api/quests.js`, `web/data/build_kit.json` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `#/about` | About GradBuddy (the footer's link): the counts, the data, privacy. | `app.js` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.mjs`. The tips per screen are
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`web/guide.js`; their strings are `Copy.guide`.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |### What leaves the browser
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |- **A résumé's text**, with `ACCOUNTS_ENABLED` on, is kept in the person's account (`resumes`) until Forget on About
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  you; off, it is stored nowhere. It goes to `/api/infer` once per upload (the model read, stored nowhere) and to `/api/tree` once per
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  build (grounded and dropped). With `QUESTS_ENABLED`, it goes with the answers and any extra files' text (cut at
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  20,000 characters) to `/api/quests` once per "write three", sent to the model and kept by neither the function nor
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  its log. With `OPEN_QUESTS_ENABLED`, the open flow sends it with the email, the roles, the answers and a pasted
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  posting to `/api/open` once per write ("None of these" adds what should be different and the titles shown); the
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  function keeps three hashed counts and nothing else. A syllabus never leaves; a pasted posting leaves only with a
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  tree build or a write.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |- **Counts**, never text: `web/capture.js` posts screens, calls to action and a heartbeat to `events` with a random
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  session id and a random per-browser id; a stage, a program, a role or field id; the signed-in id when there is one.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  The guide's tips send `cta` events like the other calls to action, with the screen and never any text.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |- **What a person typed on purpose**: an email into the door or an intake box (`waitlist`); the feedback sentence
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  and, if typed, an email (`feedback`). The owner reads the sentences in the catalog project's SQL editor.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |- **With a sign-in** (`ACCOUNTS_ENABLED`, off): the About-you answers, the hearts, and each read as the band, the skill
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); with the flag on also the résumé's
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  text, file name and model read (`resumes`), the open flow's answers and projects with their marks, the step ticks,
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  the guide's seen screens and a preferences object (`user_state`); a self-serve map in `maps/<uid>/`. A button on
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |  About you forgets every row (not the `maps/` files). With the flag off the résumé's text is stored nowhere.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |### The switches
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`web/config.js` holds the flags. A merge to `main` deploys to production, so a feature ships dark behind its flag and
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |flips in a one-line pull request once what it needs is in place.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || Flag | State | What it gates | What it needs |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. ||---|---|---|---|
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `CAPTURE_ENABLED`, `JOURNEY_ENABLED` | on | Events, calls to action, the heartbeat into the `events` table. | The capture and journey migrations (applied). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `INFER_ENABLED` | on | The model read of a résumé (`/api/infer`). | `ANTHROPIC_API_KEY` in the Vercel project. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `MAPS_ENABLED` | on | `#/map`, the invited magic-link sign-in, the private `maps` bucket. | The maps migration (applied). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `TREE_ENABLED` | on | The self-serve tree form on `#/map` and "See how your skills compare" on the fit screen (`/api/tree`). | `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (set); `GET /api/tree` must answer `storage: true`. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `QUESTS_ENABLED` | on | "Start a side project" (`#/map/start`, `/api/quests`): the Quests page's button and empty state, the flow, and the first step for a person with no map; none of it draws while `SKILL_TREE_ENABLED` is off. The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project; a spend cap and a rate limit on the key; a recorded `evals/quests.mjs` baseline. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `OPEN_TREE_ENABLED` | on | The open flow: `#/map` without a sign-in, the two no-model projects, and the home card open to every visitor. With `SKILL_TREE_ENABLED` on, also the booking card under the open tree (`BOOKING_TALLY`, the owner's Tally form; null: no card) and the fit screen's "See how your skills compare". | Nothing: no migration, no key. The owner's Tally booking form for the card. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `OPEN_QUESTS_ENABLED` | on | The open flow's projects (`/api/open`): Opus writes three portfolio projects, and three new ones on "None of these". The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both set); a spend cap on the key. Caps: `OPEN_QUESTS_EMAIL_CAP` 4, `OPEN_QUESTS_IP_CAP` 8, `OPEN_QUESTS_DAILY_CAP` 150 a day. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `JOBS_WORKER_ENABLED` | off | Find jobs' file and search in a Web Worker (`web/jobs_worker.js`), so the page does not freeze while 14 MB loads or a search runs. Off, the same code runs on the page. | Nothing to apply. The owner tries it on a phone, in Safari and in Firefox first (the UI suite runs Chromium only). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `SKILL_TREE_ENABLED` | off | The skill tree and its pages: the tree page, the Quests page, `#/map/start`, the map's nav for a session, the open tree's page and booking card, the fit screen's "See how your skills compare". Off, `#/map` is the open flow for everyone and those addresses land on the projects or the first question; saved maps stay as they are in storage, and `/api/quests` stays live. | The owner's call. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `PROJECT_PARTS_ENABLED` | on | The picked project in three parts (Start, Build, Share), each at its own address. Off, the one page. Needs no migration and no model change. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `PROJECT_CARD_LIGHT_ENABLED` | on | The lighter project card at `#/map/projects`: the level in words, the title, what you ship, the tools on one line, "Pick this one". Needs `PROJECT_PARTS_ENABLED`. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `PROJECT_ASKS_ENABLED` | on | "Who asks for this" on the picked project's Start part (`Quests.whoAsks`): how many of the main role's postings name a skill the project builds, the employers, their sectors, and up to three open postings by employer and title, linked. Needs `PROJECT_PARTS_ENABLED`. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `PROJECT_CHECKS_ENABLED` | on | The writer's parts of 2026-11-29 on the picked project: what done looks like on Start; the scenario, the reader, a check under each step and the step to do in your own words on Build; the project's question on Share. The guide and the assistant brief carry them whatever the flag says. Needs `PROJECT_PARTS_ENABLED`. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `PROJECT_EXAMPLES_ENABLED` | on | The example shelf under the open flow's first question: three example projects (`web/data/project_examples.json`, written by `node pipeline/project_examples.mjs` from the writer eval's saved answers for the sample résumés), the field's once a role is picked, each opening to its steps and checks. Model-written; the file's `reviewed` says whether a person has read them. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `SESSION_URL` | the owner's 30-minute calendar | The line "Having trouble or want to dive deeper? Book a 30-minute follow up or 90-minute working session with Wally." under the open flow's projects and on the picked project: an http(s) address, opened in a new tab. null or anything else: no line. Beside it, when `BOOKING_TALLY` holds a form id, the second link, "90-minute working session": the Tally form takes the payment and redirects to the owner's 90-minute calendar (the redirect is the form's own setting). | Nothing. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `LINKEDIN_URL` | the owner's profile | "Connect with Wally on LinkedIn" in the feedback box. null or not an http(s) address: no line. | Nothing. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `ACCOUNTS_ENABLED` | off | Every route but `#/signin`, `#/about` and `signin.html` behind the sign-in (back to the address asked for); the sign-in for anyone by a six-digit code or the email's link (`web/signin.html`, verified only on a press); the account keeps the résumé's text, About you, hearts, reads, the open flow, ticks, the guide's seen screens and prefs; `/api/open` and `/api/infer` need a session and `/api/open` counts per person. | The SMTP sender (set); `pipeline/sql/2026-12-02_accounts.sql` applied; the Magic link and Confirm signup templates carrying `{{ .Token }}` and the link `{{ .RedirectTo }}?token_hash={{ .TokenHash }}` (the site sends its own `<origin>/signin.html` as `redirect_to`, so a preview's email opens the preview; never `{{ .ConfirmationURL }}`: Outlook's Safe Links opens it first); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `ASSET_STAMP_ENABLED` | on | Stamped addresses: a returning visitor's browser keeps every script, stylesheet and data file and downloads only the page (`web/build_stamp.mjs`, `web/assets.js`). Read by the host's build, not by the page. | Nothing to apply. After a deploy the page source shows `?v=` on every script; off, the build step does nothing. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## Run it
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |```bash
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |cd web && python3 -m http.server 8000        # the site at http://localhost:8000; no /api locally, so the model read reads patterns alone and the tree form says the build did not go through
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |node --test 'tests/web/*.test.mjs'           # the browser code (quote the glob: node reads a bare directory as a file)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pytest tests/python      # the pipeline (pip install -r requirements-dev.txt once)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |node evals/run.mjs                           # the matcher against the sample résumés; evals/README.md lists every runner
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |node tests/ui/serve.mjs                      # the site and its four functions at http://localhost:8787 (reads .env; npm install once; the "site" entry of .claude/launch.json)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |npm run test:ui                              # the UI harness: Playwright on a phone and a desktop (tests/README.md, "The UI harness")
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |```
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |CI (`.github/workflows/ci.yml`) runs both suites and the eval runners it lists on every pull request and on `main`.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Both suites finish in a few seconds and never touch the network.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |A fresh machine:
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |```bash
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |git clone git@github.com:wfkhan97/product-role-atlas.git && cd product-role-atlas
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |python3 -m venv .venv && .venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |cp .env.example .env                              # fill in what you need; each comment names the command that reads it
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.store bootstrap      # the raw postings backlog, the sample résumés, the model caches
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |```
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Without the keys every store command says so and exits 0, so a checkout without secrets still runs the tests and
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |the evals. `store push` creates the private `atlas-store` bucket in a project that has none; the other commands stop
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |with a message at a missing bucket. Links and files over 50 MB stay local.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## The pipeline
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |```bash
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.backlog pull                   # the raw postings from the Supabase backlog -> data/raw/jobs*/ (always before extract or a scrape)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |./run_all.sh [--refresh]                                    # product set: merge registry, scrape, extract, build graph, jobs_open, artifact; log in logs/
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.scrape --roles mba --refresh   # the MBA backlog (hours; --ats workday or --only "Name" narrows; --reread-days 0 reads every text again)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.extract --roles mba            # tag the postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.jobs_open                      # every open US posting of the three sets -> web/data/jobs_open.json + jobs_meta.json
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python evals/run_pipeline.py [--roles tech]       # titles, levels, countries, golden postings, graph integrity
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.catalog_export                 # the Spring 2027 catalog -> web/data/catalog/cornell_tech.json
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |node pipeline/catalog_tags.mjs                              # skill tags per class -> cornell_tech_tags.json (rerun after a taxonomy change)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.funnel --from 2026-11-01       # screens reached, calls to action, returns, visible time, feedback counts
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.experiments.postings_read status   # the model read of the backlog: batches and spend (cache in data/experiments/postings_read/)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.standards verify               # the standards index: fetch every source, flag what a person must re-read (about 15 minutes; --no-fetch for the date rules alone)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |node pipeline/standards_publish.mjs                         # after a change to the standards index: the copy the quest writer reads (web/data/standards.json)
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |.venv/bin/python -m pipeline.runs --last 20                 # the last recorded runs of every stage
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |```
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Three stages per role set (`--roles product|mba|tech`): `scrape` (one adapter per ATS, cached per employer),
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`extract` (title rules, cleaning, dedupe, skill tagging), `build_graph` (shares, levels, the role files). The raw
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |files are a backlog: a refresh merges and never drops a posting (`CLAUDE.md`). The apprentice map generator is
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`pipeline/apprentice/` (its own README); the skill depth and taxonomy tooling are in `docs/MODULES.md`. A model read
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |of every posting (skills with required or nice-to-have, years, degree, audience, sponsorship, start date, remote,
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |level) sits in `data/experiments/postings_read/` as a cache no stage reads yet (`pipeline/experiments/postings_read.py`;
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |PLAN.md, "A model read of the backlog").
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |### Scheduled jobs
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Each refresh runs on GitHub-hosted runners, except the families named in the repository variable
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`REFRESH_SELF_HOSTED` (Workday: it answers 429 to GitHub's runners), which run on the self-hosted Mac. It pulls the backlog, scrapes,
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |pushes each file back as it is written, re-extracts, rebuilds the graph, runs the checks and opens a `data/` pull
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |request, which it merges itself when the pipeline evals and the blocking checks pass (a failing run leaves a draft;
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |the repository variable `REFRESH_AUTO_MERGE=off` leaves every pull request open). The editorial checks (the taxonomy
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |eval and the class picker eval: whether hand-written content still fits the postings) are reported in the pull request
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |and never hold it; a failure puts "editorial checks to fix" in the title and fails CI on `main` until it is fixed.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || Workflow | When | Variable |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. ||---|---|---|
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `refresh-mba.yml` | Sunday 03:17 New York | `REFRESH_MBA_SCHEDULE=on` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `ci.yml` | every pull request and push to `main` | |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |that blocks GitHub's runners runs on a self-hosted runner: install it (`docs/SELF_HOSTED_RUNNER.md`), then set
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`REFRESH_SELF_HOSTED=workday` (comma-separated families). Without it a scrape job stops asking a site that refuses
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |its front's challenge page is left alone after that one request and the other boards are read; an employer listed in
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`data/raw/workday_fronts.json` is then read from its own careers site, which adds and refreshes postings and closes none. Every stage run writes
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |one row to the `runs` table (`pipeline/log.py`, `PIPELINE_RUNS=off` turns it off).
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`verify-standards.yml` is not a refresh: it runs `pipeline.standards verify` and the standards eval, and opens an
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |issue listing the sources of `pipeline/standards.json` a person must re-read (unreachable, changed, read more than
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |12 months ago, programs not re-read since 1 August). It reads no secret, commits nothing and merges nothing.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## Hosting
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |The site is the `web/` folder as it is: relative paths, a hash router, and nothing to build before it runs (a local
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |copy or any static host serves it unchanged). The host is the Vercel project `gradbuddy-atlas` (team `wk332`), root
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `buildCommand`, `node build_stamp.mjs`
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |(with `outputDirectory` ".", or the host looks for a `public/` folder once a build command exists):
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |with `ASSET_STAMP_ENABLED` on (it is) it stamps a hash of each script, stylesheet and data file into the address the page
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`web/data/local/` (gitignored) is never hosted.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || Function | What it does | Needs | Health |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. ||---|---|---|---|
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `infer.js` (`POST /api/infer`) | Sends a résumé's text once to Claude Haiku 5.5 for the skills it shows without naming them. Stores nothing. With `ACCOUNTS_ENABLED` on, 401 without a session's bearer token. | `ANTHROPIC_API_KEY` | `GET /api/infer` → `{ ok, key }` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `tree.js` (`POST /api/tree`) | Builds a signed-in person's map from their résumé and one to four roles of one field, no model, and writes `maps/<uid>/map.json`. Refuses to overwrite a map written by hand; a rebuild keeps the side projects picked. | `CATALOG_SERVICE_ROLE_KEY` (a new-style `sb_secret_` key goes in `apikey` alone) | `GET /api/tree` → `{ ok, key, storage }` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). With `ACCOUNTS_ENABLED` on: 401 without a session, the address from the session, and a count per person (`OPEN_QUESTS_USER_CAP`, default the email cap) beside the day's. Stores no project, résumé, feedback, email or address. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP`, `OPEN_QUESTS_USER_CAP` | `GET /api/open` says whether it is on, the key is set and the bucket opens |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `quests.js` (`POST /api/quests`) | Behind `QUESTS_ENABLED`. `write`: asks Claude Opus 5.5 (effort medium, structured outputs, the server-side refusal fallback) for three portfolio projects (two beginner, one intermediate) from the person's map, résumé, extras and answers (and, for a rewrite, `feedback` and `avoid`), checks each in code, keeps them in `maps/<uid>/quests/pending.json`; five writes a day per person (`quests/count.json`). `pick`: adds one to the map as a card. Logs the usage and rule counts, never text. 90 s at most. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `QUESTS_MODEL`, `QUESTS_DAILY_CAP` | `GET /api/quests` → `{ ok, enabled, key, storage }` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |The local python server has no `/api`, so a local run reads the patterns alone and the tree form says the build
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |did not go through.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## Data and secrets
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline's state: the raw postings backlog
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |(`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`) and the `runs` table.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |**gradbuddy-catalog** (`qqkzbzwmpkrmlicoxijy`) is what the site talks to: the class catalog, `events`, `waitlist`,
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`feedback`, the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`pipeline/sql/*.sql`, applied through the Supabase connector or the SQL editor, never by a browser.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || Path git ignores | Where its contents live | Fetch |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. ||---|---|---|
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `.env` | The owner's password manager; each repository's Actions secrets for the jobs. | `cp .env.example .env`, fill in by hand |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `data/raw/jobs*/` | The backlog tables, plus dated snapshots in the `backlog` bucket. | `pipeline.backlog pull [--roles mba]` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `evals/resumes/external/`, `evals/resumes/private/` | `atlas-store`, store `evals` (published samples; real résumés). | `pipeline.store pull evals` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `data/experiments/` (except `scratch/`, `_trash/`) | `atlas-store`, store `caches` (model answers that cost money). | `pipeline.store pull caches` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `logs/` | `atlas-store`, store `logs`. | `pipeline.store pull logs` |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `data/apprentice/students/` | Nowhere: one folder per real student, this machine only. | |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `data/experiments/scratch/`, `_trash/` | Nowhere: interim work, swept by `./sweep_scratch.sh --go`. | |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`.env.example` names every key a command needs and the command that needs it. Values live in three places: the
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |owner's password manager (copied into `.env` by hand), each repository's GitHub Actions secrets (the jobs), and the
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |Vercel project's environment (`ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`, for the four functions; the optional
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`INFER_MODEL`, `INFER_PROVIDER`, `QUESTS_MODEL`, `QUESTS_DAILY_CAP` and the three `OPEN_QUESTS_*_CAP`). Never in a
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |commit, a doc, a log (`pipeline/log.py` masks them) or a chat. `push` never deletes a remote file; `pull` never
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |overwrites a newer local one.
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## Layout
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || Folder | What is in it |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. ||---|---|
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `pipeline/` | The stages, the role sets (`roles.py`, `roles_mba.py`, `roles_tech.py`), the taxonomy (`taxonomy.json`, `evidence.json`, `fields.json`, `tax.py`), the depth (`depth/`, `depth_gen.py`, `build_steps.py`, `depth_publish.py`), the standards index (`standards.json`, `standards.py`), the stores (`backlog.py`, `store.py`), the adapters (`adapters/`), the catalog export, the funnel, the apprentice generator (`apprentice/`), the migrations (`sql/`), taxonomy tooling (`experiments/`). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `web/` | The site. `index.html` is the shell; `app.js` the screens; one module per concern (table above); `data/` the published graphs, bands, catalog and jobs files; `api/` the four functions; `tokens/` the design tokens; `ui.js` the shared components, one rule set each in `style.css` (no component library: `docs/MODULES.md`). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`), `raw/` (the Fortune list, funds, portfolios, employer lists; the postings backlog is not in git), `processed/` (the tagged postings). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `games/` | The rules of each game, one README per game (`games/README.md`). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `.github/workflows/` | CI, the three refresh jobs and the monthly check of the standards index. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. || `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |## Writing and scratch
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |What lasts goes in the documents named at the top. Interim work (plans under review, mockups, audits, scratch
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |scripts) lives in `data/experiments/scratch/<topic>/` or the session scratchpad and is swept with
+the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |`./sweep_scratch.sh --go` when the thread ends. The rule is in `CLAUDE.md`.

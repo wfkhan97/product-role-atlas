@@ -304,7 +304,7 @@ and evals run the code the site runs.
   focus moves in, Tab stays among its buttons, Esc skips. Off with `CONFIG.GUIDE_ENABLED`: nothing draws.
 - `auth.js` — the sign-in with no library: `Auth.sendLink(email)` (an invited address only, `create_user: false`; the email carries a code and a link, and the invited page takes the code with `verifyCode`),
   `Auth.sendCode` and `verifyCode` (the six-digit code for anyone; `create_user: true`, so the catalog project's
-  "Allow new users to sign up" must be on), `takeHash` (a magic link's landing), `stored`, `session` (refreshes),
+  "Allow new users to sign up" must be on), `redirectTo(location)` (`<origin and directory>/signin.html`, sent as `redirect_to` by both sends, so the template's `{{ .RedirectTo }}?token_hash=…` opens the asking site's link page), `takeHash` (an old implicit-flow link's landing, kept for links already sent), `stored`, `session` (refreshes),
   `readMap`, `readFeedback`, `writeFeedback` (the person's own mark on a quest: `feedbackObject`, `cleanLink`), `signOut`. The session lives in `localStorage` under `maps.session`. `MapGate.next` is
   the route table for `#/map` (Build skills); `MapGate.signinHash` and `landing` carry the map's own address through
   the sign-in and back. `app.js` `buildBar` shows the top bar's Build skills and its home card (`Door.withBuild`) to every visitor while the tree is on; `buildOn` decides who sees the other door into the map (the fit
@@ -314,7 +314,7 @@ and evals run the code the site runs.
   session), `verifyLink(tokenHash)` (the email's link: `POST /auth/v1/verify` with `{ type: "email", token_hash }`),
   `rememberNext`/`takeNext` (`signin.next`, an hour), and `emailFailure` (a failed send as `limit` or `send`, logged as
   the capture events `signin_email_limit`/`signin_email_send` through `deps.onEmailFailure`, never with the address).
-- `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`): one "Sign me in" button that
+- `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`), reached directly or through `index.html`, which forwards a `?token_hash=` landing (GoTrue fell back to the site's address) to it without verifying: one "Sign me in" button that
   calls `Auth.verifyLink` only when pressed (nothing on load, so a mail scanner spends nothing), then the address kept
   by `rememberNext`, else home (with accounts off: the invited map's `maps.next`, else `#/map`); a spent link says so
   and links to `#/signin`. Loads `config.js`, `copy.js`, `auth.js` and nothing else; not stamped by `build_stamp.mjs`.
