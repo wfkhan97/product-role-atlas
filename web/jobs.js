@@ -7,7 +7,9 @@
    The query is words, read the same way every time, with no model: every word must hit a row (AND), a whole word
    scoring more than the start of one, weighted by the field it hits. A short form in ALIASES ("mle", "pm", "swe")
    also hits by the words it stands for; when nothing has every word of a longer query, searchJobsRelaxed gives the
-   rows that miss one; queryHints names the filters a query's words ask for ("new grad", "remote", "visa"). */
+   rows that miss one; queryHints names the filters a query's words ask for ("new grad", "remote", "visa").
+   The screen does not call the search itself: it asks through client(), which keeps the file in a Web Worker
+   (web/jobs_worker.js loads this script and copy.js) or, without one, on the page; the last section has the messages. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));   // node: require("web/jobs.js")
   else root.Jobs = factory(root.Copy);
@@ -435,5 +437,145 @@
   // the filter object of a state (the hash says loc; the filter says location)
   const filterOf = s => ({ field: s.field || "", role: s.role || "", level: s.level || "", entry: s.entry || "", years: s.years || "", sector: s.sector || "", location: s.loc || "", remote: !!s.remote, sponsor: SPONSOR.includes(s.sponsor) ? s.sponsor : "", noclear: !!s.noclear, group: s.group || "", company: s.company || "" });
 
-  return { PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, dateOf, dayLabel, dateLine, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  // ---------- the search off the main thread: one answer per question (2026-11-28) ----------
+  // The screen never holds the file. A store holds it (openStore), in a Web Worker (web/jobs_worker.js) or, when a
+  // worker cannot run, on the page; the screen asks through client() and gets, per question, one page of rows and the
+  // numbers around it. Three messages, each { type, id, … } and answered { id, ok, … } or { id, ok: false, error }:
+  //   load   { url, tech }   fetch and expand the file; the answer's meta is the file without its postings
+  //                          ({ generated, skill_ids, roles, rolesAll, role_labels, nRows, nCompanies })
+  //   ctx    { tables }      the names the file does not carry, as tables (tableCtx): the screen reads them from the
+  //                          graph index, which stays on the page
+  //   query  { query }       the answer of answer(), or { stale: true } when a later query was waiting already
+  // The store without the tech set's rows and roles when the site hides that set (CONFIG.TECH_ENABLED), before
+  // anything counts them. rolesAll keeps every role id of the file: the rows index that list.
+  function openStore(file, tech) {
+    const techBit = Object.assign({}, FLAGS, file.flags || {}).tech, rolesAll = file.roles || [];
+    const D = tech ? file : Object.assign({}, file, { rows: (file.rows || []).filter(r => !(r[6] & techBit)) });
+    const rows = rowsOf(D), byId = new Map(rows.map(r => [r.id, r]));
+    const meta = {
+      generated: file.generated, skill_ids: file.skill_ids || [], roles: tech ? rolesAll : rolesAll.filter(id => !id.startsWith("tech.")), rolesAll,
+      role_labels: file.role_labels || {}, nRows: rows.length, nCompanies: new Set(rows.map(r => r.company)).size,
+    };
+    return { rows, byId, meta, ctx: {} };
+  }
+  // the ctx of a store from tables: { roleNames: { roleId: name }, skillNames: [name, by the file's skill index],
+  // fieldByRole: { roleId: fieldId }, year }. Functions do not cross to a worker; these do.
+  function tableCtx(meta, tables) {
+    const t = tables || {}, roleNames = t.roleNames || {}, names = t.skillNames || [], fieldBy = t.fieldByRole || {};
+    const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+    return {
+      roleName: r => own(roleNames, r.role) ? roleNames[r.role] : "", skillNames: r => (r.skills || []).map(i => names[i]),
+      fieldOf: id => own(fieldBy, id) ? fieldBy[id] : fieldOfRole(id), year: t.year, roleKey: roleKey(meta), roleIds: meta.roles,
+    };
+  }
+  // One question, whole: the search (with the all-but-one pass), the filters, the dedupe, the fit, the order and the
+  // page, then the numbers the rail and the quick filters show beside it.
+  // query = { q, filter (filterOf), sort, page, open (a posting id or ""), have (the résumé's skill ids, or null),
+  //           facets: { facet: [values] } (facetCounts for each), quick: [[key, value]] }
+  // answer = { rows, from, to, total, pages, page (pageOf of the list), relaxed, folded (postings folded as copies),
+  //            dupes and fits (for the page's rows and the open posting; fits null without a résumé), open (that row
+  //            or null), counts: { facet: { value: n } }, companies and sectors ({ name: n } over the rows the other
+  //            filters keep), quick: [n] }
+  function answer(store, query) {
+    const ctx = store.ctx, q = query || {}, f = q.filter || {}, have = q.have ? new Set(q.have) : null;
+    const found = searchJobsRelaxed(store.rows, q.q || "", ctx), searched = found.rows;
+    const d = dedupe(filterJobs(searched, f, ctx));
+    const fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r, have, store.meta.skill_ids)])) : null;
+    const pg = pageOf(sortJobs(d.rows, q.sort, fits), q.page);
+    const open = q.open ? store.byId.get(q.open) || null : null;
+    const shown = pg.rows.map(r => r.id).concat(open ? [open.id] : []), dupes = {}, pageFits = fits ? {} : null;
+    for (const id of shown) { if (d.dupes[id]) dupes[id] = d.dupes[id]; if (fits && fits.has(id)) pageFits[id] = fits.get(id); }
+    let folded = 0; for (const id in d.dupes) folded += d.dupes[id];
+    const counts = {}; for (const facet of Object.keys(q.facets || {})) counts[facet] = facetCounts(searched, f, facet, q.facets[facet], ctx);
+    const companies = {}; for (const r of filterJobs(searched, Object.assign({}, f, { company: "" }), ctx)) companies[r.company] = (companies[r.company] || 0) + 1;
+    const sectors = {}; for (const r of filterJobs(searched, Object.assign({}, f, { sector: "" }), ctx)) if (r.sector) sectors[r.sector] = (sectors[r.sector] || 0) + 1;
+    const quick = (q.quick || []).map(([key, val]) => facetCounts(searched, f, key, [val], ctx)[val] || 0);
+    return { rows: pg.rows, from: pg.from, to: pg.to, total: pg.total, pages: pg.pages, page: pg.page, relaxed: found.relaxed, folded, dupes, fits: pageFits, open, counts, companies, sectors, quick };
+  }
+  // The store's side of the messages: host(load, post) gives the function a message goes to. load(url) resolves to the
+  // parsed file; post(message) sends an answer. Messages that come while the file loads wait for it. A query is
+  // answered on the next turn (`later`, a zero timer), so of the queries that queued up behind a slow one only the
+  // last is worked out: the others are answered { stale: true } at once.
+  function host(load, post, later) {
+    let store = null, loading = null, waiting = null, due = false;
+    const soon = later || (fn => setTimeout(fn, 0));
+    const fail = (id, e) => post({ id, ok: false, error: String((e && e.message) || e) });
+    const run = () => {
+      const m = waiting; waiting = null; due = false;
+      if (!m) return;
+      try { post({ id: m.id, ok: true, answer: answer(store, m.query) }); } catch (e) { fail(m.id, e); }
+    };
+    return function onMessage(m) {
+      if (!m || typeof m !== "object") return;
+      if (m.type === "load") {
+        const p = loading = Promise.resolve().then(() => load(m.url)).then(file => { store = openStore(file, m.tech); post({ id: m.id, ok: true, meta: store.meta }); })
+          .catch(e => fail(m.id, e)).then(() => { if (loading === p) loading = null; });
+        return p;
+      }
+      if (loading) return loading.then(() => onMessage(m));
+      if (!store) return fail(m.id, "the postings are not loaded");
+      if (m.type === "ctx") { store.ctx = tableCtx(store.meta, m.tables); return post({ id: m.id, ok: true }); }
+      if (m.type === "query") {
+        if (waiting) post({ id: waiting.id, ok: true, stale: true });
+        waiting = m;
+        if (!due) { due = true; soon(run); }
+        return;
+      }
+      fail(m.id, "unknown message");
+    };
+  }
+  // The screen's side: client({ url, tech, spawn, load, onFallback }) gives { load, setCtx, query, mode }, each a
+  // promise. spawn() returns a Worker running web/jobs_worker.js, or null (or throws) where none can run; load(url) is
+  // how the page itself reads the file. With a worker the file is fetched, parsed and searched there. Without one, or
+  // when the worker reports an error (its script did not load, a message did not arrive), the same host runs on the
+  // page: the client ends the worker, tells onFallback, and sends again what was not answered, so the screen works as
+  // it did before there was a worker.
+  // The stale rule: a later query wins. query() resolves to the answer, or to null when another query was asked
+  // before this one's answer came; an answer that arrives for a query no longer waited for is dropped.
+  function client(opts) {
+    const o = opts || {}, pending = new Map(), sent = {};
+    let seq = 0, port = null, mode = null, loadP = null, asked = 0;
+    const settle = m => {
+      const p = m && pending.get(m.id); if (!p) return;
+      pending.delete(m.id);
+      if (m.ok) p.resolve(m); else p.reject(new Error(m.error || "the postings worker failed"));
+    };
+    const local = () => { const h = host(o.load, settle); mode = "page"; port = { post: m => { h(m); }, end() {} }; };
+    const fallback = e => {
+      if (mode !== "worker") return;
+      try { port.end(); } catch (x) { /* ended already */ }
+      local();
+      if (o.onFallback) o.onFallback(e);
+      for (const type of ["load", "ctx", "query"]) { const m = sent[type]; if (m && (type !== "query" || pending.has(m.id))) port.post(m); }
+    };
+    const start = () => {
+      if (port) return;
+      let w = null;
+      try { w = o.spawn ? o.spawn() : null; } catch (e) { w = null; }
+      if (!w) return local();
+      mode = "worker";
+      w.onmessage = e => settle(e.data);
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); fallback(e); };
+      w.onmessageerror = fallback;
+      port = { post: m => w.postMessage(m), end: () => w.terminate() };
+    };
+    const send = m => new Promise((resolve, reject) => {
+      start();
+      m.id = ++seq; sent[m.type] = m; pending.set(m.id, { resolve, reject });
+      try { port.post(m); } catch (e) { if (mode === "worker") fallback(e); else { pending.delete(m.id); reject(e); } }
+    });
+    return {
+      load: () => loadP || (loadP = send({ type: "load", url: o.url, tech: !!(typeof o.tech === "function" ? o.tech() : o.tech) }).then(m => m.meta).catch(e => { loadP = null; throw e; })),
+      setCtx: tables => send({ type: "ctx", tables }).then(() => true),
+      query: query => {
+        const before = pending.get(asked);
+        if (before) { pending.delete(asked); before.resolve({ stale: true }); }
+        const p = send({ type: "query", query }); asked = seq;
+        return p.then(m => m.stale ? null : m.answer);
+      },
+      mode: () => mode,
+    };
+  }
+
+  return { openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, dateOf, dayLabel, dateLine, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

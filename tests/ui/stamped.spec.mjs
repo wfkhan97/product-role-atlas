@@ -67,3 +67,19 @@ test("stamped: a second visit takes every stamped file from the browser's own co
     expect(stamped.some(([u]) => u.startsWith("/data/jobs_open.json?v=")), "the 14 MB postings file among them").toBe(true);
   } finally { await ctx.close(); fs.rmSync(profile, { recursive: true, force: true }); }
 });
+
+// the worker asks for its own files (its script, the scripts it imports, the postings): none shows in the page's own
+// resource list, so the requests are counted as the browser sends them
+test("stamped, the Find jobs worker on: the worker's script, its imports and the postings carry their stamps", async ({ browser }, info) => {
+  const ctx = await browser.newContext({ ...info.project.use, baseURL: base }); await ctx.addInitScript(init, seen);
+  await ctx.addInitScript(() => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) c.JOBS_WORKER_ENABLED = true; } }); });
+  const page = await ctx.newPage(); const asked = []; const errors = [];
+  page.on("request", r => { const u = r.url(); if (u.startsWith(base) && /\.(js|css|json)(\?|$)/.test(u)) asked.push(u.slice(base.length)); });
+  page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (/worker failed/.test(m.text())) errors.push(m.text()); });
+  await page.goto("/#/jobs");
+  await expect(page.locator("#jlist .jcard").first()).toBeVisible({ timeout: 30_000 });
+  for (const f of ["/jobs_worker.js", "/copy.js", "/jobs.js", "/data/jobs_open.json"]) expect(asked.filter(u => u.startsWith(f + "?v=")).length, `${f} asked for with a stamp`).toBeGreaterThan(0);
+  expect(asked.filter(u => !/\?v=[0-9a-f]{12}$/.test(u)), "asked for without a stamp").toEqual([]);
+  expect(errors, "the worker ran: no fallback to the page").toEqual([]);
+  await ctx.close();
+});

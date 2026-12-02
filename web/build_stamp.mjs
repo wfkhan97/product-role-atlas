@@ -5,8 +5,9 @@
 //   node build_stamp.mjs [dir] [--force]
 // What it rewrites, in this order (a file is hashed only after everything it names has been stamped into it):
 //   1. tokens/styles.css: each @import "./x.css" gets ?v=<hash of x.css>
-//   2. assets.js: the table of data/**/*.json hashes that assetUrl() reads
-//   3. index.html: every local <script src>, <link href> (stylesheets and preload hints) gets ?v=<hash>
+//   2. jobs_worker.js: each script it imports gets ?v=<hash>
+//   3. assets.js: the table assetUrl() reads, the hashes of data/**/*.json and of jobs_worker.js
+//   4. index.html: every local <script src>, <link href> (stylesheets and preload hints) gets ?v=<hash>
 // Running it twice changes nothing more: an address that already carries ?v= is left alone.
 import fs from "node:fs";
 import path from "node:path";
@@ -40,19 +41,24 @@ function main() {
   const styles = text("tokens/styles.css").replace(/@import\s+"\.\/([^"?]+\.css)"/g, (m, f) => { n++; return `@import "./${f}?v=${hash("tokens/" + f)}"`; });
   write("tokens/styles.css", styles);
 
-  // 2. the data files' table
+  // 2. the worker's own imports (a worker's importScripts are asked for by the worker, not by a tag of the page)
+  let w = 0;
+  const WORKERS = ["jobs_worker.js"].filter(f => fs.existsSync(path.join(dir, f)));
+  for (const f of WORKERS) write(f, text(f).replace(/importScripts\(([^)]*)\)/g, (m, list) => `importScripts(${list.replace(/"([^"?]+\.js)"/g, (q, js) => { w++; return `"${js}?v=${hash(js)}"`; })})`));
+
+  // 3. the table: every data file, and the workers (app.js starts one by its address)
   const data = walk("data").filter(f => f.endsWith(".json")).sort();
-  const table = Object.fromEntries(data.map(f => [f, hash(f)]));
+  const table = Object.fromEntries([...data, ...WORKERS].map(f => [f, hash(f)]));
   write("assets.js", text("assets.js").replace(MARK, (m, pad) => `${pad}const HASHES = ${JSON.stringify(table)}; // stamp:hashes`));
 
-  // 3. the page's own tags
+  // 4. the page's own tags
   let tags = 0;
   const html = text("index.html").replace(/\b(src|href)="([^":?#]+\.(?:js|css|json))"/g, (m, attr, f) => {
     if (!fs.existsSync(path.join(dir, f))) return m;
     tags++; return `${attr}="${f}?v=${hash(f)}"`;
   });
   write("index.html", html);
-  console.log(`build_stamp: ${n} stylesheet imports, ${data.length} data files, ${tags} tags in index.html`);
+  console.log(`build_stamp: ${n} stylesheet imports, ${w} worker imports, ${data.length} data files, ${tags} tags in index.html`);
 }
 
 // run as a script (the real paths, since a temp or build folder is often reached through a link), not when imported

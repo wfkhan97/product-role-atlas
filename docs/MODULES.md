@@ -220,8 +220,8 @@ and evals run the code the site runs.
   `?v=<hash>` once the host's build has stamped the table in this file. The loaders of `atlas.js` and `catalog.js`
   and `app.js`'s own fetches of a data file ask through it. Empty in the repository.
 - `build_stamp.mjs` — the host's build step (`vercel.json`), not a page script: with `ASSET_STAMP_ENABLED` on it
-  writes the hashes of `data/**/*.json` into `assets.js`, stamps the imports of `tokens/styles.css`, then every
-  local tag of `index.html`. In place on the build's checkout; never run on the repository's `web/`.
+  stamps the imports of `tokens/styles.css` and of `jobs_worker.js`, writes the hashes of `data/**/*.json` and of
+  the worker into `assets.js`, then stamps every local tag of `index.html`. In place on the build's checkout; never run on the repository's `web/`.
 - `atlas.js` — the data layer over both role sets: `Atlas.index()` (fields, roles), `Atlas.product()`, `Atlas.role(id)`
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
   it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,
@@ -249,6 +249,16 @@ and evals run the code the site runs.
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
   screen passes the step that follows to `wireResumeForm`). `route()` calls `Guide.after` once a screen draws (the feedback
   prompt waits while a tip is due or open); `topBar` draws "Show me around" beside Feedback.
+- `jobs_worker.js` — Find jobs' Web Worker, a classic script the page starts with `new Worker` (it is not a script of
+  `index.html`): it loads `copy.js` and `jobs.js` and hands every message to `Jobs.host`, so `data/jobs_open.json` is
+  fetched, parsed and searched off the page's thread. The messages and both ends are in `jobs.js`: `openStore` (the
+  file, less the tech set while it is hidden), `tableCtx` (the role and skill names the page sends as tables),
+  `answer` (one question whole: search, filters, dedupe, fit, order, one page, the rail's and the quick filters'
+  counts, the open posting's row), `host` (load, ctx, query; queued queries are answered `stale` but the last) and
+  `client` (`load`, `setCtx`, `query`, each a promise; a later query wins and the earlier one resolves to null). With
+  `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
+  the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
+  `tests/web/jobs_worker.test.mjs` fails if it does.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
   (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by
