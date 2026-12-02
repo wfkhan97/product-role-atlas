@@ -4635,6 +4635,10 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   the role files and `subskills_tech.json` it also rewrote were reverted, since field entries live only in the index
   and a local build is never committed wholesale. The product and MBA indexes carry no software field, so they were
   not rebuilt.
+- **The class eval drifted with the same refresh.** Process design crossed the ML engineer's gap line (0.248 to
+  0.253), so three classes tagged with it (AI Law and Policy among them, a tag problem) passed PAML, now eleventh for
+  `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
+  tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
 
 ## Later
 
