@@ -1,7 +1,9 @@
 /* Explore careers' level filter (2026-12-02; PLAN.md "Explore careers filters by level"): the pure parts. A role is
    not one level: its postings run from analyst to director, and a role card shows the share of them at each level.
    The four level words are Find jobs' (web/jobs.js LEVEL_WORDS: the eight level ids of the three sets folded to
-   associate, mid, staff, director; the tech set has its own words for the same ids), so the site has one vocabulary.
+   associate, mid, staff, director; the tech set has its own words for the same ids): the filter's groups and the
+   saved choice. What a person reads is the role's own ladder's words for each group (ladderWord), so a bank's
+   Associate never reads as Manager; the boxes take a ladder's words when every role on screen shares it (boxWords).
    The checked levels hide the roles with no postings at any of them. The first choice is the default (defaultLevels:
    a résumé read for its years, or a student's two levels; all four without one); a person's own choice wins from then
    on and is kept with Prefs under PREF. No DOM, no fetch: loads as a classic script after jobs.js (window.Levels) and
@@ -24,6 +26,42 @@
     return out;
   }
   const countsOf = role => fold(role && role.byLevel, role && role.set);
+
+  // ---------- a ladder's own words for the four groups ----------
+  // The words a person reads on a role are its own ladder's (graph*.json ladders.<id>.levels; the product set's
+  // level_labels), so a bank's Associate never reads as Manager. The rule, once: the labels of the group's level ids on
+  // the ladder, in ladder order, cut at " / " into parts; "Vice President" shortened to "VP"; a part already there (in
+  // any case) dropped; the first two parts joined by " / ", or the first alone when that is over LABEL_MAX characters
+  // (it then fits a 390 px card on one line beside its share); the first letter capitalized. A group with no level id
+  // on the ladder has no word (null), and the shared word stands in (ladderWords).
+  const ORDER = ["associate", "mid", "senior", "staff", "group", "director", "vp", "cpo"];
+  const LABEL_MAX = 24;
+  const ABBR = [[/\bVice President\b/g, "VP"]];
+  function ladderWord(levels, group) {
+    const parts = [];
+    for (const id of ORDER) {
+      if (wordOf("mba", id) !== group || !levels || !levels[id]) continue;
+      const label = ABBR.reduce((t, [re, to]) => t.replace(re, to), String(levels[id]));
+      for (const p of label.split("/").map(x => x.trim()).filter(Boolean)) if (!parts.some(x => x.toLowerCase() === p.toLowerCase())) parts.push(p);
+    }
+    if (!parts.length) return null;
+    const two = parts.slice(0, 2).join(" / "), w = two.length > LABEL_MAX ? parts[0] : two;
+    return w[0].toUpperCase() + w.slice(1);
+  }
+  // { group: word } for a ladder's labels, the set's shared word where the ladder has none
+  function ladderWords(levels, set) {
+    const shared = labels(set);
+    return Object.fromEntries(IDS.map(id => [id, ladderWord(levels, id) || shared[id]]));
+  }
+  // a role's words: its own ladder's (Atlas.index() ladderLevels), else the set's shared words
+  const roleWords = role => role && role.ladderLevels ? ladderWords(role.ladderLevels, role.set) : labels(role && role.set);
+  // the boxes' words for the roles on a screen: their ladder's when they all share one (Atlas ladderKey), else the
+  // shared words (the set's when they share a set, the business words otherwise). { words, ladder: key or null }
+  function boxWords(roles) {
+    const rs = (roles || []).filter(Boolean), keys = new Set(rs.map(r => r.ladderKey || null)), sets = new Set(rs.map(r => r.set));
+    if (rs.length && keys.size === 1 && rs[0].ladderKey && rs[0].ladderLevels) return { words: roleWords(rs[0]), ladder: rs[0].ladderKey };
+    return { words: labels(sets.size === 1 ? rs[0].set : "mba"), ladder: null };
+  }
   const atLevels = (counts, checked) => (checked || []).reduce((a, id) => a + (counts[id] || 0), 0);
 
   // ---------- a role card's level line ----------
@@ -86,5 +124,5 @@
     return s ? { levels: s, why: "saved" } : defaultLevels({ read, program });
   }
 
-  return { IDS, PREF, BANDS, EDGE, STUDENT, wordOf, labels, fold, countsOf, atLevels, pct, cardLevels, filterRoles, forYears, defaultLevels, clean, choose };
+  return { IDS, PREF, BANDS, EDGE, STUDENT, LABEL_MAX, wordOf, labels, ladderWord, ladderWords, roleWords, boxWords, fold, countsOf, atLevels, pct, cardLevels, filterRoles, forYears, defaultLevels, clean, choose };
 });

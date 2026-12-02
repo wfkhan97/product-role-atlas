@@ -296,7 +296,7 @@
     // Find jobs' (Copy.jobs.levels, levelsTech)
     levels: {
       legend: "Levels",
-      measure: "Each role card shows the share of its postings at each level. Product roles count open postings. The other roles count a year of postings, open and closed.",
+      measure: "Each role card shows the share of its postings at each level, in the names its own ladder uses. Product roles count open postings. The other roles count a year of postings, open and closed.",
       fromResume: "Checked to match your résumé.",
       hidden: "{n} roles have no postings at these levels.", hiddenOne: "1 role has no postings at these levels.",
       showAll: "Show all levels",

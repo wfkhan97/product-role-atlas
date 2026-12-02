@@ -1172,24 +1172,24 @@
     const writeHash = () => { const p = new URLSearchParams(); if (s.q.trim()) p.set("q", s.q.trim()); if (s.field) p.set("field", s.field); const next = "#/skills" + (p.toString() ? "?" + p : ""); if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
     // ---- the left two thirds: the search, the tiles, a field's roles ----
     // a row carries its role's postings by level (the index's role) for the level line and the filter
-    const ixr = r => ({ ...r, set: (ix.roles[r.id] || {}).set, byLevel: (ix.roles[r.id] || {}).byLevel });
+    const ixr = r => { const x = ix.roles[r.id] || {}; return { ...r, set: x.set, byLevel: x.byLevel, ladderKey: x.ladderKey, ladderLevels: x.ladderLevels }; };
     const row = (r, withField) => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(Launcher.fill(C.open, { open: fmt(r.nOpen) }))}</span>${levelLine(ixr(r), ch)}<span class="m">${withField && r.field ? esc(r.field.label) + " · " : ""}${r.asks.length ? esc(Launcher.fill(C.asks, { asks: r.asks.join(", ") })) : ""}</span></a>`;
     const tiles = on => `<div class="fcards lf-tiles">${F.map(f => `<button type="button" class="fcard${on === f.id ? " on" : ""}" data-field="${esc(f.id)}" aria-pressed="${on === f.id}"><span class="t">${esc(f.label)}</span><span class="n">${esc(Launcher.fill(f.roles.length === 1 ? C.tileOne : C.tile, { roles: f.roles.length, open: fmt(f.nOpen) }))}</span></button>`).join("")}</div>`;
     // the rows a list shows: every one, or with the level filter those with postings at a checked level (3a')
     const byOpen = (a, b) => b.nOpen - a.nOpen;
     let listed = null;   // { rows, withField } of the list on screen, for a change of box
     const rowsHtml = () => { const f = levelRoles(listed.rows.map(ixr), ch, byOpen); return { html: f.shown.map(r => row(r, listed.withField)).join(""), f }; };
-    const list = (rows, withField, set) => {
+    const list = (rows, withField) => {
       listed = { rows, withField };
       if (!ch) return `<div class="list">${rows.map(r => row(r, withField)).join("")}</div>`;
-      return `${levelBox(set, ch)}<div class="list" id="lf-list"></div>`;   // drawList fills it
+      return `${levelBox(rows.map(ixr), ch)}<div class="list" id="lf-list"></div>`;   // drawList fills it
     };
     const left = () => {
       listed = null;
-      if (s.q.trim()) { const hits = Launcher.searchRoles(ix, s.q); return hits.length ? `<p class="lf-lab">${esc(Launcher.hitsLine(hits.length))}</p>${list(hits, true, "mba")}` : `<p class="lf-lab">${esc(C.noHit)}</p>${tiles(null)}`; }
+      if (s.q.trim()) { const hits = Launcher.searchRoles(ix, s.q); return hits.length ? `<p class="lf-lab">${esc(Launcher.hitsLine(hits.length))}</p>${list(hits, true)}` : `<p class="lf-lab">${esc(C.noHit)}</p>${tiles(null)}`; }
       // a picked field's roles take the tiles' place (owner, 2026-11-01), with the way back to the tiles above them
       const f = F.find(x => x.id === s.field);
-      if (f) return `<p class="lf-lab"><button type="button" class="linkish link lf-back" id="lf-back">${esc(C.backToFields)}</button></p><section class="lf-field"><h2>${esc(f.label)}</h2><p class="small muted">${esc(Launcher.fill(f.roles.length === 1 ? C.fieldLineOne : C.fieldLine, { roles: f.roles.length, open: fmt(f.nOpen) }))}</p>${list(f.roles, false, (ix.groups.find(g => g.id === f.id) || {}).set)}</section>`;
+      if (f) return `<p class="lf-lab"><button type="button" class="linkish link lf-back" id="lf-back">${esc(C.backToFields)}</button></p><section class="lf-field"><h2>${esc(f.label)}</h2><p class="small muted">${esc(Launcher.fill(f.roles.length === 1 ? C.fieldLineOne : C.fieldLine, { roles: f.roles.length, open: fmt(f.nOpen) }))}</p>${list(f.roles, false)}</section>`;
       return `<p class="lf-lab">${esc(C.pickField)}</p>${tiles(null)}`;
     };
     // a change of box draws the rows and the note again; the boxes stay, and the focus with them
@@ -3770,10 +3770,11 @@
     const read = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
     return Levels.choose({ saved: window.Prefs ? Prefs.get(Levels.PREF) : null, read, program: !!(state.you && WHERE[state.you.where]) });
   }
-  // the boxes, in the words of `set` ("tech" on a tech field, else the business words), and the note under them
-  const levelBox = (set, ch) => {
-    const L = Levels.labels(set), LV = Copy.explore.levels;
-    return `<fieldset class="lvf" id="lvf"><legend>${esc(LV.legend)}</legend><div class="lvf-boxes">${Levels.IDS.map(id => `<label><input type="checkbox" name="lv" value="${esc(id)}"${ch.levels.includes(id) ? " checked" : ""}> ${esc(L[id])}</label>`).join("")}</div><p class="small muted lvf-note" id="lvf-note"></p></fieldset>`;
+  // the boxes, in the words of the roles' one ladder when they share one, else the shared words (Levels.boxWords), and
+  // the note under them
+  const levelBox = (roles, ch) => {
+    const { words: L, ladder } = Levels.boxWords(roles), LV = Copy.explore.levels;
+    return `<fieldset class="lvf" id="lvf" data-ladder="${esc(ladder || "mixed")}"><legend>${esc(LV.legend)}</legend><div class="lvf-boxes">${Levels.IDS.map(id => `<label><input type="checkbox" name="lv" value="${esc(id)}"${ch.levels.includes(id) ? " checked" : ""}> ${esc(L[id])}</label>`).join("")}</div><p class="small muted lvf-note" id="lvf-note"></p></fieldset>`;
   };
   // the note: why these boxes are checked, how many roles they hide, or that none is checked, with the way back to all
   function levelNote(ch, f) {
@@ -3787,10 +3788,11 @@
     if (!f.all) parts.push(`<button type="button" class="linkish link" data-lv-all>${esc(LV.showAll)}</button>`);
     return `${parts.join(" ")} ${tip(LV.measure)}`;
   }
-  // a role card's levels: each level it has postings at, with its share; muted when its box is unchecked
+  // a role card's levels in its own ladder's words: each level it has postings at, with its share; muted when its box
+  // is unchecked
   const levelLine = (r, ch) => {
     if (!levelsOn()) return "";
-    const L = Levels.labels(r.set), xs = Levels.cardLevels(Levels.countsOf(r), ch ? ch.levels : Levels.IDS);
+    const L = Levels.roleWords(r), xs = Levels.cardLevels(Levels.countsOf(r), ch ? ch.levels : Levels.IDS);
     return xs.length ? `<span class="lv">${xs.map(x => `<span${x.on ? "" : ` class="off"`}>${esc(L[x.id])} ${esc(x.share)}</span>`).join(" · ")}</span>` : "";
   };
   // the roles a choice shows, biggest at the checked levels first when not every level is checked (byOpen otherwise)
@@ -3840,7 +3842,7 @@
     page(`<div class="field-split"><div>
       <h1>${esc(g.label)}</h1>
       <p class="lead">${esc(roles.length === 1 ? FD.role : fill(FD.roles, { n: fmt(roles.length) }))} · <span data-measure="${when}">${esc(fill(FD.openPostings, { n: fmt(roles.reduce((a, r) => a + r.nOpen, 0)) }))}</span>. ${esc(FD.biggestFirst)}${anyMark ? " " + esc(FD.green) : ""}${charted ? ` <a href="#/explore?field=${esc(g.id)}" data-map>${esc(fill(FD.map, { field: g.label }))}</a>` : ""}</p>
-      ${ch ? levelBox(g.set, ch) : ""}<div class="list" id="fd-roles">${ch ? "" : roles.map(card).join("")}</div>
+      ${ch ? levelBox(roles, ch) : ""}<div class="list" id="fd-roles">${ch ? "" : roles.map(card).join("")}</div>
       ${charted ? `<p class="mt-3 small muted">${esc(FD.hover)}</p>` : ""}
       </div><div${charted ? "" : " hidden"}>
       <div class="chart-stage" id="chart"></div>

@@ -37,12 +37,61 @@ test("every level id of the three sets and of every ladder maps to one of the fo
   assert.equal(L.wordOf("mba", "nonsense"), null);
 });
 
+test("a ladder's own words: every ladder of the three sets has a short word per group, and a bank's Associate is never Manager", () => {
+  const ladders = [...Object.entries(M.ladders).map(([k, v]) => ["mba", k, v.levels]), ...Object.entries(T.ladders).map(([k, v]) => ["tech", k, v.levels]), ["product", "product", G.level_labels]];
+  assert.ok(ladders.length >= 7, `${ladders.length} ladders`);
+  for (const [set, name, levels] of ladders) {
+    const w = L.ladderWords(levels, set);
+    for (const id of L.IDS) {
+      assert.ok(w[id] && w[id].length <= L.LABEL_MAX, `${set}:${name} ${id}: "${w[id]}" fits a phone card`);
+      assert.equal(w[id][0], w[id][0].toUpperCase(), `${set}:${name} ${id} starts with a capital`);
+      const own = L.ladderWord(levels, id);
+      const ids = Object.keys(FOLD).filter(x => FOLD[x] === id && levels[x]);
+      if (ids.length) assert.ok(own && levels[ids[0]].replace(/Vice President/g, "VP").toLowerCase().startsWith(own.split(" / ")[0].toLowerCase()), `${set}:${name} ${id}: "${own}" starts with the ladder's own first label`);
+      else { assert.equal(own, null, `${set}:${name} ${id}: no level on the ladder`); assert.equal(w[id], L.labels(set)[id], "the shared word stands in"); }
+    }
+  }
+  // the words the owner's case turns on, from the real files
+  assert.equal(L.ladderWord(M.ladders.bank.levels, "mid"), "Associate / VP");
+  assert.equal(L.ladderWord(M.ladders.bank.levels, "associate"), "Analyst");
+  assert.equal(L.ladderWord(M.ladders.corporate.levels, "mid"), "Manager / Senior manager");
+  assert.equal(L.ladderWord(M.ladders.corporate.levels, "associate"), "Analyst / associate");
+  assert.equal(L.ladderWord(M.ladders.consulting.levels, "mid"), "Consultant / Associate");
+  assert.equal(L.ladderWord(T.ladders.bank.levels, "mid"), "Associate / AVP");
+  // the rule on its own: parts deduplicated in any case, the first alone when two are too long
+  assert.equal(L.ladderWord({ mid: "Manager / manager", senior: "Senior manager" }, "mid"), "Manager / Senior manager");
+  assert.equal(L.ladderWord({ associate: "analyst / A very long second part here" }, "associate"), "Analyst");
+  assert.equal(L.ladderWord({}, "mid"), null);
+});
+
+test("the boxes take the ladder's words when every role on screen shares it, the shared words otherwise", async () => {
+  const A = atlas(), ix = await A.index();
+  const field = id => ix.groups.find(g => g.id === id).roles.map(r => ix.roles[r]);
+  const fin = L.boxWords(field("finance"));
+  assert.equal(fin.ladder, "mba:corporate"); assert.equal(fin.words.mid, "Manager / Senior manager");
+  const bank = L.boxWords(field("banking_investing"));
+  assert.equal(bank.ladder, null, "banks and corporate roles: mixed"); assert.deepEqual(bank.words, Copy.jobs.levels);
+  // on that mixed field each card still reads its own ladder: the banking associate is Associate, not Manager
+  assert.equal(L.roleWords(ix.roles.ib_associate).mid, "Associate / VP");
+  assert.equal(L.roleWords(ix.roles.treasury).mid, "Manager / Senior manager");
+  const legal = L.boxWords(field("legal"));
+  assert.equal(legal.ladder, "tech:legal"); assert.equal(legal.words.associate, "Associate counsel");
+  assert.deepEqual(L.boxWords([ix.roles.ib_associate, ix.roles["tech.software_engineer"]]).words, Copy.jobs.levels, "mixed sets: the business words");
+  assert.deepEqual(L.boxWords([]).words, Copy.jobs.levels);
+  // the count the PLAN gives: 8 of the 11 MBA fields and the 5 tech fields are one ladder
+  const single = ix.groups.filter(g => g.set !== "product").filter(g => L.boxWords(field(g.id)).ladder);
+  assert.equal(single.length, 13, single.map(g => g.id).join(", "));
+  await A.product();
+  assert.equal(L.boxWords(field("product")).ladder, "product:product");
+});
+
 test("the index carries each role's postings by level: the MBA and tech sets' by_level (the year's postings), the product set's open US postings", async () => {
   const A = atlas(), ix = await A.index();
   let nm = 0, nt = 0;
   // the MBA set's own Product field is not in the index (the product set stands for it, web/atlas.js)
   for (const [f, r] of Object.entries(M.roles).filter(([f]) => ix.roles[f])) {
     const x = ix.roles[f]; assert.deepEqual(x.byLevel, r.by_level, f);
+    assert.deepEqual(x.ladderLevels, M.ladders[r.ladder].levels, `${f}: its own ladder's labels`); assert.equal(x.ladderKey, "mba:" + r.ladder);
     const c = L.countsOf(x), want = Object.fromEntries(L.IDS.map(id => [id, 0]));
     for (const [lv, n] of Object.entries(r.by_level)) want[FOLD[lv]] += n;
     assert.deepEqual(c, want, `${f}: folded`);

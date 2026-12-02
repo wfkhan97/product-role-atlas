@@ -26,6 +26,10 @@ const FOLD = { associate: "associate", mid: "mid", senior: "mid", staff: "staff"
 const at = (f, levels) => Object.entries(M.roles[f].by_level).reduce((a, [l, n]) => a + (levels.includes(FOLD[l]) ? n : 0), 0);
 const HIDE = M.groups.map(g => ({ id: g.id, families: g.families, hidden: g.families.filter(f => !at(f, ["staff"])) })).find(g => g.id !== "product" && g.hidden.length);
 const FIELD = "finance", NROLES = M.groups.find(g => g.id === FIELD).families.length;
+// the words web/levels.js gives the corporate ladder (graph_mba.json ladders.corporate), which every finance role is on;
+// tests/web/levels.test.mjs checks the rule against every ladder
+const CORP = { associate: "Analyst / associate", mid: "Manager / Senior manager", staff: "Lead / principal", director: "Director / VP" };
+const box = (page, id) => page.locator(`#lvf input[name="lv"][value="${id}"]`);
 
 const GUIDE_SEEN = JSON.stringify(Object.fromEntries(["home", "classes", "jobs", "skills", "role", "fit", "explore", "field", "network", "you", "about", "course", "play", "professor", "event"].map(k => [k, 99])));
 const resume = text => JSON.stringify({ name: "cv.txt", text, words: text.split(/\s+/).filter(Boolean).length, inferred: [], aiRead: false });
@@ -63,14 +67,16 @@ test("no résumé: four labelled boxes in a fieldset, all checked, and every rol
   await openField(page);
   await expect(page.locator("#lvf legend")).toHaveText(LV.legend);
   await expect(boxes(page)).toHaveCount(4);
-  for (const id of IDS) await expect(page.getByRole("checkbox", { name: WORDS[id], exact: true })).toBeChecked();
+  // one ladder on the screen: the boxes carry its words
+  await expect(page.locator("#lvf")).toHaveAttribute("data-ladder", "mba:corporate");
+  for (const id of IDS) await expect(page.getByRole("checkbox", { name: CORP[id], exact: true })).toBeChecked();
   await expect(page.getByRole("group", { name: LV.legend })).toBeVisible();
   await expect(page.locator("#lvf-note")).not.toContainText(LV.fromResume);
   const cards = page.locator("#fd-roles a.r");
   await expect(cards).toHaveCount(NROLES);
-  for (const c of await cards.all()) await expect(c.locator(".lv")).toHaveText(/(Analyst or associate|Manager|Lead or principal|Director) (<1|\d+)%/);
+  for (const c of await cards.all()) await expect(c.locator(".lv")).toHaveText(/(Analyst \/ associate|Manager \/ Senior manager|Lead \/ principal|Director \/ VP) (<1|\d+)%/);
   // a manager role is never the only level on a card: the owner's case, Treasury, shows four
-  await expect(page.locator('#fd-roles a.r[data-role="treasury"] .lv')).toContainText(WORDS.associate);
+  await expect(page.locator('#fd-roles a.r[data-role="treasury"] .lv')).toContainText(CORP.associate);
   await expect(page.locator('#fd-roles a.r[data-role="treasury"] .lv > span')).toHaveCount(4);
   // the launcher's lists (Explore careers, #/skills): the same boxes and a level line on every row
   await page.goto(`/#/skills?field=${FIELD}`);
@@ -83,6 +89,26 @@ test("no résumé: four labelled boxes in a fieldset, all checked, and every rol
   // a search's hits carry it too
   await page.locator("#lf-q").fill("treasury");
   await expect(page.locator("#lf-list a.r .lv").first()).toBeVisible();
+});
+
+test("a bank's Associate is never Manager: on a mixed field the boxes keep the shared words and each card its own ladder's", async ({ visitor }) => {
+  const page = await visit(visitor);
+  await openField(page, "banking_investing");
+  await expect(page.locator("#lvf")).toHaveAttribute("data-ladder", "mixed");
+  for (const id of IDS) await expect(page.getByRole("checkbox", { name: WORDS[id], exact: true })).toBeVisible();
+  const ib = page.locator('#fd-roles a.r[data-role="ib_associate"] .lv');
+  await expect(ib).toContainText("Analyst ");
+  await expect(ib).toContainText("Associate / VP ");
+  await expect(ib).not.toContainText("Manager");
+  // a corporate role on the same field reads its own ladder
+  const corp = Object.keys(M.roles).find(f => M.roles[f].group === "banking_investing" && M.roles[f].ladder === "corporate");
+  if (corp) await expect(page.locator(`#fd-roles a.r[data-role="${corp}"] .lv`)).toContainText(CORP.mid);
+  // a search mixes the ladders too: the shared words on the boxes, the ladder's on each row
+  await page.goto("/#/skills?q=associate");
+  await expect(page.locator("#lf-list a.r").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#lvf")).toHaveAttribute("data-ladder", "mixed");
+  await expect(page.getByRole("checkbox", { name: WORDS.mid, exact: true })).toBeVisible();
+  await expect(page.locator('#lf-list a.r[href="#/role/ib_associate"] .lv')).toContainText("Associate / VP");
 });
 
 test("a student's résumé checks Analyst or associate and Manager, and says why; a senior one checks the levels above", async ({ visitor }) => {
@@ -102,7 +128,7 @@ test("a choice is the person's: kept in account.prefs, it wins over the résumé
   const page = await visit(visitor, { resume: STUDENT });
   await openField(page);
   await expect.poll(() => checked(page)).toEqual(["associate", "mid"]);
-  const mid = page.getByRole("checkbox", { name: WORDS.mid, exact: true });
+  const mid = page.getByRole("checkbox", { name: CORP.mid, exact: true });
   await mid.focus();
   await page.keyboard.press("Space");
   await expect(mid).not.toBeChecked();
@@ -136,7 +162,7 @@ test("a level hides the roles with no postings at it, says how many, and nothing
   const lead = f => at(f, ["staff"]);
   for (let i = 1; i < leads.length; i++) expect(lead(leads[i - 1])).toBeGreaterThanOrEqual(lead(leads[i]));
   // nothing checked: no card, the line that says so and Show all levels
-  await page.getByRole("checkbox", { name: WORDS.staff, exact: true }).uncheck();
+  await box(page, "staff").uncheck();
   await expect(page.locator("#fd-roles a.r")).toHaveCount(0);
   await expect(page.locator("#lvf-note")).toContainText(LV.none);
   await page.locator("[data-lv-all]").click();
@@ -154,6 +180,9 @@ test("axe finds no fault in the boxes or the cards, and the boxes wrap inside a 
   const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, win: innerWidth, box: document.querySelector("#lvf").scrollWidth, boxW: document.querySelector("#lvf").clientWidth }));
   expect(w.doc).toBeLessThanOrEqual(w.win);
   expect(w.box).toBeLessThanOrEqual(w.boxW + 1);
+  // every level word with its share sits whole inside its card (a word never breaks: white-space nowrap)
+  const out = await page.locator("#fd-roles a.r").evaluateAll(as => as.flatMap(a => { const r = a.getBoundingClientRect(); return [...a.querySelectorAll(".lv > span")].filter(s => { const b = s.getBoundingClientRect(); return b.right > r.right + 0.5 || b.height > 1.6 * (parseFloat(getComputedStyle(s).lineHeight) || 1.4 * parseFloat(getComputedStyle(s).fontSize)); }).map(s => s.textContent); }));
+  expect(out).toEqual([]);
 });
 
 // ---------- with accounts on: the choice goes to the account's user_state.prefs, once ----------
@@ -192,7 +221,7 @@ test("with accounts on and a session, a change of box sends one user_state upser
   await page.waitForTimeout(1000);   // the first sync's writes are in
   const before = posts.length;
   await openField(page);
-  await page.getByRole("checkbox", { name: WORDS.director, exact: true }).uncheck();
+  await box(page, "director").uncheck();
   const want = ["associate", "mid", "staff"];
   await expect.poll(() => posts.slice(before).filter(p => p.prefs && p.prefs["explore.level"]).length, { timeout: 10_000 }).toBe(1);
   await page.waitForTimeout(1200);   // and no second one after the push's debounce
