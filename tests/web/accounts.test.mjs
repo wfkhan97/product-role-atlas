@@ -45,7 +45,7 @@ test("Gate.nextOf takes an in-app hash of any route, bounded, and nothing else; 
     "#/x?q=<script>", "#//evil.example", "#/home\nx", "#/" + "a".repeat(600), "/#/home", "#/home?x=\"y\""]) {
     assert.equal(G.nextOf(h), null, JSON.stringify(h));
     assert.equal(G.signinHash(h), "#/signin");
-    assert.equal(G.landing(h), "#/home");
+    assert.equal(G.landing(h), "#/jobs");
   }
   assert.equal(G.nextOf("#/" + "a".repeat(510)), "#/" + "a".repeat(510), "512 characters at most");
   assert.ok(G.open("signin") && G.open("about") && !G.open("home") && !G.open("map") && !G.open("door"));

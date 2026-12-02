@@ -4746,6 +4746,18 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
   tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
 
+## A sign-in lands on Find jobs (`feat/signin-lands-on-jobs`, 2026-12-02)
+
+The owner, after the experience audit of 2026-12-02: an email is all a person gives, and then they see jobs. No
+questions follow the sign-in. On top of "Accounts for everyone", behind the same flag:
+
+- `Gate.landing` goes to `Gate.FIRST` (`#/jobs`) when the sign-in has no address to return to; it was `#/home`. The
+  link page (`web/signin.js`) reads the same rule. A deep link still returns to its own address, and `#/` with a
+  session is still home.
+- The sign-in's lead says what the email is for: "Enter your email to see jobs." (`Copy.accounts.over`).
+- The code sign-in no longer draws "Explore careers without one →": with every route behind the session that link
+  came straight back to the sign-in.
+
 ## Later
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the

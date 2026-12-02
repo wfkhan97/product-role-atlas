@@ -16,13 +16,13 @@
   document.title = S.linkTitle || document.title;
   set("sl-h", S.linkHeading); set("sl-lead", S.linkLead); set("sl-go", S.linkButton); set("sl-why", S.linkWhy);
   const btn = $("sl-go"), out = $("sl-out");
-  // where the sign-in goes after it: the page it was asked from, else home (accounts) or the invited map
+  // where the sign-in goes after it: the page it was asked from, else Find jobs (accounts, Gate.FIRST) or the invited map
   function landing() {
     const kept = window.Auth ? Auth.takeNext() : null;
     let map = null;
     try { map = localStorage.getItem("maps.next"); localStorage.removeItem("maps.next"); } catch { }
     if (kept) return kept;
-    return accounts ? "#/home" : Auth.MapGate.landing(map);
+    return accounts ? Auth.Gate.landing(null) : Auth.MapGate.landing(map);
   }
   const usedHtml = () => `<p class="si-no">${esc(S.linkUsed)}</p><p><a class="btn" href="./#/signin" id="sl-new">${esc(S.linkNew)}</a></p>`;
   if (!token || !window.Auth) { btn.hidden = true; out.innerHTML = usedHtml(); return; }
