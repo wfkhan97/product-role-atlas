@@ -4620,6 +4620,22 @@ So it was not built.
 - **Measured** on the local server with 400 ms added to every request (Chromium, phone size, median of five, two
   rounds): the door at 3.73 s before and 3.23 s after. Not measured on production: that needs the deploy.
 
+## Influence gets its software reading (`fix/influence-software-field`, 2026-12-02)
+
+The tech refresh of 2026-12-02 (PR #268) made the software field ask for influence: 25% of its US postings, so five
+tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 pass, 1 fail).
+
+- **`influence.software`** reads as getting engineers and teams that do not report to you to adopt a design, an API
+  or a code standard. Its carriers are `system_architecture` (61% of the 2,150 software postings that ask for
+  influence), `apis` (65%) and `code_quality` (52%): the three the postings rank highest by share times lift, beside
+  `devops_sdlc`, which the other software entries already lean on. The top sub-skill in those postings is
+  negotiation (37%).
+- **Checks**: coverage 498 of 498, grounding 1,393 of 1,393, published 1,333 of 1,333.
+- **`web/data/graph_tech.json` was edited at `influence.fields` only**, taken from a local `build_graph --roles tech`;
+  the role files and `subskills_tech.json` it also rewrote were reverted, since field entries live only in the index
+  and a local build is never committed wholesale. The product and MBA indexes carry no software field, so they were
+  not rebuilt.
+
 ## Later
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
