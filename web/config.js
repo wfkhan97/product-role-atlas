@@ -152,7 +152,7 @@ window.CONFIG = {
   // Needs, in the gradbuddy-catalog project: pipeline/sql/2026-12-02_accounts.sql applied (list_tables shows resumes
   // and user_state), the Magic Link and Confirm signup templates of the PR (both a code and the link to signin.html),
   // and "Allow new users to sign up" on. The flip is its own one-line PR.
-  ACCOUNTS_ENABLED: false,
+  ACCOUNTS_ENABLED: true,
   // Stamped addresses (2026-11-29; web/build_stamp.mjs, web/assets.js): on, the host's build stamps a hash of each
   // static file into the address it is asked for at, and vercel.json lets the browser keep a stamped file for a year,
   // so a second visit downloads and re-checks nothing but the page itself. Off, the build step does nothing and every
