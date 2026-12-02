@@ -1144,6 +1144,16 @@ a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest
 .op-book { padding: 18px 20px; }
 .op-book p { margin: 0 0 12px; } .op-book p:last-child { margin-bottom: 0; }
 @media print { .op-prev, .op-book { display: none; } }
+/* Explore careers' level filter (web/levels.js): four boxes that wrap on a phone, a note, and each role card's levels */
+.lvf { border: 0; padding: 0; margin: var(--space-3) 0 var(--space-2); min-width: 0; }
+.lvf legend { font-size: var(--text-sm); color: var(--muted-foreground); padding: 0; margin-bottom: 4px; }
+.lvf-boxes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.lvf-boxes label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.lvf-note { margin: 4px 0 0; }
+.lvf-note:empty { display: none; }
+.list .r .lv { grid-column: 1; grid-row: 2; font-size: var(--text-sm); color: var(--foreground); }
+.list .r .lv .off { color: var(--muted-foreground); }
+.list .r .lv ~ .m { grid-row: 3; }
 .tr-also { border: 0; padding: 0; margin: 10px 0 0; } .tr-also legend { font-size: var(--text-sm); color: var(--muted-foreground); padding: 0; margin-bottom: 4px; }
 .tr-also label { display: block; padding: 2px 0; }
 .tr-out { min-height: 1.4em; } .map-self { margin-top: 4px; } .map-self a { color: var(--primary); }

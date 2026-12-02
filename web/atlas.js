@@ -89,6 +89,9 @@
   }
 
   // ---------- the index: groups and roles of both sets ----------
+  // A role's `byLevel` is its postings by level id (the sets' eight ids, web/levels.js folds them to four words): for
+  // the MBA and tech sets the index's by_level, every posting of the role's year, open and closed (graph*.json `n`);
+  // for the product set its open postings in the MBA set's country (`nOpen`), counted in product() below.
   let indexP = null;
   function index() {
     // one sentence per role on what the job is (web/data/role_blurbs.json), optional: an index without it still loads
@@ -102,7 +105,7 @@
         groups.push({ id: g.id, label: g.label, set: "mba", roles: g.families, nOpen: g.families.reduce((a, f) => a + M.roles[f].n_open, 0), country: M.meta.country, generated: M.meta.generated });
         for (const f of g.families) {
           const r = M.roles[f];
-          roles[f] = { id: f, family: f, set: "mba", group: g.id, label: r.label, blurb: BLURBS[f] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
+          roles[f] = { id: f, family: f, set: "mba", group: g.id, label: r.label, blurb: BLURBS[f] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null, byLevel: r.by_level || {} };
         }
       }
       groups.push({ ...PRODUCT_GROUP, roles: [], nOpen: null, country: M.meta.country, generated: null });
@@ -112,7 +115,7 @@
           groups.push({ id: g.id, label: g.label, set: "tech", roles: g.families.map(techKey), nOpen: g.families.reduce((a, f) => a + T.roles[f].n_open, 0), country: T.meta.country, generated: T.meta.generated });
           for (const f of g.families) {
             const r = T.roles[f];
-            roles[techKey(f)] = { id: techKey(f), family: f, set: "tech", group: g.id, label: r.label, blurb: BLURBS[techKey(f)] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
+            roles[techKey(f)] = { id: techKey(f), family: f, set: "tech", group: g.id, label: r.label, blurb: BLURBS[techKey(f)] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null, byLevel: r.by_level || {} };
           }
         }
       }
@@ -158,7 +161,7 @@
         const definingList = top.filter(a => a.share >= minShare && ix.baseline[a.id] > 0 && a.share >= minLift * ix.baseline[a.id]).map(a => ({ id: a.id, share: a.share, elsewhere: ix.baseline[a.id] }));
         // visa sponsorship as the postings state it (v16 step 8), counted here for the product set
         const sponsorship = jobs.some(j => j.sponsorship != null) ? jobs.reduce((c, j) => { c[j.sponsorship === "yes" ? "yes" : j.sponsorship === "no" ? "no" : "silent"]++; return c; }, { yes: 0, no: 0, silent: 0 }) : null;
-        ix.roles[productKey(f)] = { id: productKey(f), family: f, set: "product", group: "product", label: G.families[f], blurb: (ix.BLURBS || {})[productKey(f)] || "", nOpen: jobs.filter(inCountry).length, nWorld: jobs.length, n: jobs.length, nCompanies: new Set(jobs.map(j => j.company)).size, ladder: "product", defining: new Set(definingList.map(d => d.id)), definingList, asks: top.filter(a => !definingList.some(d => d.id === a.id)), credentials: [], small: false, jobs, sponsorship };
+        ix.roles[productKey(f)] = { id: productKey(f), family: f, set: "product", group: "product", label: G.families[f], blurb: (ix.BLURBS || {})[productKey(f)] || "", nOpen: jobs.filter(inCountry).length, nWorld: jobs.length, n: jobs.length, nCompanies: new Set(jobs.map(j => j.company)).size, ladder: "product", defining: new Set(definingList.map(d => d.id)), definingList, asks: top.filter(a => !definingList.some(d => d.id === a.id)), credentials: [], small: false, jobs, sponsorship, byLevel: jobs.filter(inCountry).reduce((c, j) => { c[j.level] = (c[j.level] || 0) + 1; return c; }, {}) };
       }
       return { G, SUBS, skillById: Object.fromEntries(G.skills.map(s => [s.id, s])) };
     }), () => { productP = null; });
