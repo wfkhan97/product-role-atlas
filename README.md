@@ -21,8 +21,8 @@ for a visitor. Every route is in `web/app.js` unless named.
 | `#/` | The door: an email and what you study. Everyone can skip it. A campus address opens Find classes. | `Door` in `app.js`, `web/doors.js` |
 | `#/home` | The four verbs as cards, About you inline. | `app.js` |
 | `#/jobs` | Find jobs: one search over every open US posting of the three role sets (the tech set while `TECH_ENABLED`), counted facets (visa sponsorship, new graduates and remote also as quick filters under the search box), the posting in a side panel. | `web/jobs.js` |
-| `#/skills` | Explore careers: the launcher by field or search, the résumé's match beside it. | `web/launcher.js` |
-| `#/explore`, `#/field/<id>` | The fields and their skills (crumb "All fields"): the fields as cards or a skill map; one field's roles with its skills on lanes. | `web/skillmap.js` |
+| `#/skills` | Explore careers: the launcher by field or search, the résumé's match beside it; a level filter on its role lists, each role's share of postings per level. | `web/launcher.js`, `web/levels.js` |
+| `#/explore`, `#/field/<id>` | The fields and their skills (crumb "All fields"): the fields as cards or a skill map; one field's roles, with the level filter and each role's levels, and its skills on lanes. | `web/skillmap.js`, `web/levels.js` |
 | `#/role/<id>` | A role: its skills by area, filters, the fit rail, the heart. | `app.js` |
 | `#/role/<id>/fit` | The fit screen: what the résumé shows and what needs evidence, a pasted posting, "See how your skills compare". | `web/match.js`, `web/evidence_text.js` |
 | `#/role/<id>/course` | Drop a syllabus: what it teaches against what postings ask. | `web/atlas.js` |
@@ -92,6 +92,7 @@ flips in a one-line pull request once what it needs is in place.
 | `ACCOUNTS_ENABLED` | off | Every route but `#/signin`, `#/about` and `signin.html` behind the sign-in (back to the address asked for); the sign-in for anyone by a six-digit code or the email's link (`web/signin.html`, verified only on a press); the account keeps the résumé's text, About you, hearts, reads, the open flow, ticks, the guide's seen screens and prefs; `/api/open` and `/api/infer` need a session and `/api/open` counts per person. | The SMTP sender (set); `pipeline/sql/2026-12-02_accounts.sql` applied; the Magic link and Confirm signup templates carrying `{{ .Token }}` and the link `{{ .RedirectTo }}?token_hash={{ .TokenHash }}` (the site sends its own `<origin>/signin.html` as `redirect_to`, so a preview's email opens the preview; `index.html` forwards a `?token_hash=` landing to `signin.html` when GoTrue fell back to the Site URL; never `{{ .ConfirmationURL }}`: Outlook's Safe Links opens it first); the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
 | `ASSET_STAMP_ENABLED` | on | Stamped addresses: a returning visitor's browser keeps every script, stylesheet and data file and downloads only the page (`web/build_stamp.mjs`, `web/assets.js`). Read by the host's build, not by the page. | Nothing to apply. After a deploy the page source shows `?v=` on every script; off, the build step does nothing. |
 | `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
+| `EXPLORE_LEVELS_ENABLED` | on | Four level boxes on a field's roles and on Explore careers' role lists (the résumé's levels first, else all; a person's choice kept as the pref `explore.level`), and every role card's share of postings per level. | Nothing: no migration (the choice is a pref, on the account only with `ACCOUNTS_ENABLED`). |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
 
@@ -103,7 +104,7 @@ node --test 'tests/web/*.test.mjs'           # the browser code (quote the glob:
 .venv/bin/python -m pytest tests/python      # the pipeline (pip install -r requirements-dev.txt once)
 node evals/run.mjs                           # the matcher against the sample résumés; evals/README.md lists every runner
 node tests/ui/serve.mjs                      # the site and its four functions at http://localhost:8787 (reads .env; npm install once; the "site" entry of .claude/launch.json)
-npm run test:ui                              # the UI harness: Playwright on a phone and a desktop (tests/README.md, "The UI harness")
+npm run test:ui                              # the UI harness: Playwright on a phone and a desktop, the @webkit tests in WebKit too (tests/README.md, "The UI harness")
 ```
 
 CI (`.github/workflows/ci.yml`) runs both suites and the eval runners it lists on every pull request and on `main`.
@@ -189,7 +190,9 @@ directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `b
 with `ASSET_STAMP_ENABLED` on (it is) it stamps a hash of each script, stylesheet and data file into the address the page
 asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
 https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
-https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+https://gradbuddy-atlas.vercel.app answers 308 to it with the path and query kept, `/api/*` included (`vercel.json`'s one
+redirect, scoped to that host, so previews and the domain are untouched). What a browser kept under the old host
+(`localStorage`: projects, hearts, résumé, theme) stays there; the owner accepts that. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.
 
 Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:

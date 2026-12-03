@@ -1152,6 +1152,16 @@ a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest
 .op-book { padding: 18px 20px; }
 .op-book p { margin: 0 0 12px; } .op-book p:last-child { margin-bottom: 0; }
 @media print { .op-prev, .op-book { display: none; } }
+/* Explore careers' level filter (web/levels.js): four boxes that wrap on a phone, a note, and each role card's levels */
+.lvf { border: 0; padding: 0; margin: var(--space-3) 0 var(--space-2); min-width: 0; }
+.lvf legend { font-size: var(--text-sm); color: var(--muted-foreground); padding: 0; margin-bottom: 4px; }
+.lvf-boxes { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.lvf-boxes label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.lvf-note { margin: 4px 0 0; }
+.lvf-note:empty { display: none; }
+.list .r .lv { grid-column: 1; grid-row: 2; font-size: var(--text-sm); color: var(--foreground); }
+.list .r .lv > span { white-space: nowrap; } .list .r .lv .off { color: var(--muted-foreground); }
+.list .r .lv ~ .m { grid-row: 3; }
 .tr-also { border: 0; padding: 0; margin: 10px 0 0; } .tr-also legend { font-size: var(--text-sm); color: var(--muted-foreground); padding: 0; margin-bottom: 4px; }
 .tr-also label { display: block; padding: 2px 0; }
 .tr-out { min-height: 1.4em; } .map-self { margin-top: 4px; } .map-self a { color: var(--primary); }
@@ -1183,7 +1193,10 @@ a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest
 .foot #foot-guide { margin-left: 14px; }
 .guide-hole { position: fixed; z-index: 40; pointer-events: none; border-radius: var(--radius-md); box-shadow: 0 0 0 9999px var(--scrim); outline: 2px solid var(--ring); outline-offset: 2px; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
 /* the card is a native <dialog> shown non-modal: the browser's own inset and margin go, so it opens inside the window */
-.guide-card { position: fixed; inset: var(--space-4) auto auto var(--space-4); margin: 0; z-index: 41; width: min(340px, calc(100vw - 32px)); display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-4); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); }
+/* height: auto replaces the browser's own height: fit-content for a dialog, which Safari 26 resolved to the window's
+   height on this grid (2026-12-02): the rows then spread down the whole window. align-content: start keeps the rows at
+   their own height whatever height is imposed; a card taller than the window scrolls. */
+.guide-card { position: fixed; inset: var(--space-4) auto auto var(--space-4); margin: 0; z-index: 41; width: min(340px, calc(100vw - 32px)); height: auto; min-height: 0; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: var(--space-2); padding: var(--space-4) var(--space-5) var(--space-4); background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); }
 .guide-card:focus { outline: none; } .guide-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .guide-card .guide-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); }
 .guide-card .eyebrow { margin: 0; }
@@ -1193,7 +1206,7 @@ a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest
 .guide-f .guide-nav { display: flex; gap: var(--space-2); align-items: center; }
 .guide-f .linkish { color: var(--muted-foreground); font-size: var(--text-sm); }
 .guide-none { left: 50%; top: 50%; transform: translate(-50%, -50%); }
-.guide-sheet { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 45vh; overflow-y: auto; transform: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px color-mix(in oklch, var(--neutral-950) 22%, transparent); }
+.guide-sheet { left: 0; right: 0; top: auto; bottom: 0; width: auto; height: auto; max-height: 45vh; overflow-y: auto; transform: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px color-mix(in oklch, var(--neutral-950) 22%, transparent); }
 body.guide-room { padding-bottom: 50vh; }
 .guide-ring { outline: 2px solid var(--ring) !important; outline-offset: 3px; border-radius: var(--radius-md); }
 @media (prefers-reduced-motion: reduce) { .guide-hole { transition: none; } }

@@ -422,3 +422,59 @@ for (const [screen, hash, resume] of [["home", "#/home", false], ["jobs", "#/job
     expect(open.filter(k => /guide/.test(k)), "none on the guide's own nodes").toEqual([]);
   });
 }
+
+// ---------- the card's size and place (2026-12-02, @webkit: the desktop-webkit project runs these too) ----------
+// Seen in Safari 26 at about 1190 px on Networking: the card as tall as the window, its rows spread down it, put
+// beside the Role box at the window's top over the top bar. The card's height is its content's; it never covers its
+// target or the top bar and stays in the window. SAFARI26 stands in for Safari 26's own height for a dialog (it
+// resolved to the window's; neither Playwright engine does it): a rule on `dialog` alone, which the card's own rules
+// must override.
+const SAFARI26 = "dialog { height: calc(100vh - 16px); }";
+async function measure(page) {
+  return page.evaluate(() => {
+    const c = document.querySelector(".guide-card"), cr = c.getBoundingClientRect(), cs = getComputedStyle(c);
+    // the content: each row's own text and buttons, stacked with the grid's gap and the rows' margins (a stretched
+    // row is taller than what it holds, so the rows' own boxes are not read)
+    const own = row => {
+      let top = Infinity, bottom = -Infinity;
+      for (const el of [row, ...row.querySelectorAll("*")]) {
+        if (el.closest("[hidden]") || el.children.length) continue;
+        let r = el.getBoundingClientRect();
+        if (el.tagName !== "BUTTON" && el.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(el); r = g.getBoundingClientRect(); }
+        if (r.height) { top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom); }
+      }
+      return bottom > top ? bottom - top : 0;
+    };
+    const rows = [...c.children].filter(r => getComputedStyle(r).display !== "none"), px = (el, k) => parseFloat(getComputedStyle(el)[k]) || 0;
+    const stacked = rows.reduce((a, r) => a + own(r) + px(r, "marginTop") + px(r, "marginBottom"), 0) + px(c, "rowGap") * (rows.length - 1);
+    const pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    const hole = document.querySelector(".guide-hole").getBoundingClientRect();
+    const t = { left: hole.left + 4, top: hole.top + 4, right: hole.right - 4, bottom: hole.bottom - 4 };
+    const bar = document.querySelector("header.top").getBoundingClientRect();
+    return { h: cr.height, content: stacked + pad, rows: rows.length, title: document.querySelector("#guide-t").textContent,
+      hitsTarget: cr.left < t.right && t.left < cr.right && cr.top < t.bottom && t.top < cr.bottom,
+      hitsBar: bar.bottom > 0 && cr.top < bar.bottom, inside: cr.left >= 15 && cr.top >= 15 && cr.right <= innerWidth - 15 && cr.bottom <= innerHeight - 15 };
+  });
+}
+for (const ua of [false, true]) {
+  test(`@webkit network at 1190 px${ua ? ", with a dialog height as Safari 26 sets it" : ""}: each tip's card is as tall as its content, off its target and the top bar, inside the window`, async ({ visitor }, info) => {
+    test.skip(isPhone(info), "a desktop width");
+    const page = await visit(visitor, { hash: `#/network?role=${ROLE}` });
+    await page.setViewportSize({ width: 1190, height: 800 });
+    if (ua) await page.addStyleTag({ content: SAFARI26 });
+    await expect(card(page)).toBeVisible({ timeout: 15_000 });
+    const n = (await expectedSteps(page, "network", C(false))).length;
+    expect(n).toBe(4);
+    for (let i = 1; i <= n; i++) {
+      await expect(page.locator("#guide-n")).toHaveText(Copy.fill(G.count, { i, n }));
+      await page.waitForTimeout(400);   // the smooth scroll and the place after it
+      const m = await measure(page);
+      expect(m.h, `${m.title}: the card's height is its content's (${m.content.toFixed(1)} px)`).toBeLessThanOrEqual(m.content + 2 * m.rows);   // a text's glyphs sit up to 2 px inside its line
+      expect(m.hitsTarget, `${m.title}: off its target`).toBe(false);
+      expect(m.hitsBar, `${m.title}: off the top bar`).toBe(false);
+      expect(m.inside, `${m.title}: inside the window`).toBe(true);
+      await page.locator('.guide-card [data-g="next"]').click();
+    }
+    await expect(card(page)).toHaveCount(0);
+  });
+}
