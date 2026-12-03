@@ -83,10 +83,9 @@
   `data/experiments/_trash/<date>/` (without `--go` it only lists; a sweep deletes trash older than 14 days). Nothing interim survives in the tree, the scratchpad
   or `data/experiments/scratch/` after the thread. Pipeline caches under `data/experiments/` (model answers, corpora)
   are not scratch and are never swept.
-- The catalog rows in `web/data/catalog/cornell_tech.json` and `ithaca.json` change only by rerunning `.venv/bin/python -m pipeline.catalog_export`
-  (`--campus ithaca` for Ithaca) from the research folder, never by hand. A change to any taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`, `web/data/taxonomy_tech.json`)
-  also means `node pipeline/catalog_tags.mjs` (it reads every campus whose local file the export wrote on this machine)
-  and committing `web/data/catalog/cornell_tech_tags.json` and `ithaca_tags.json`.
+- The catalog rows in `web/data/catalog/cornell_tech.json` change only by rerunning `.venv/bin/python -m pipeline.catalog_export`
+  from the research folder, never by hand. A change to any taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`, `web/data/taxonomy_tech.json`)
+  also means `node pipeline/catalog_tags.mjs` and committing `web/data/catalog/cornell_tech_tags.json`.
 - Touching the project writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, `web/data/build_kit.json`) means
   `node evals/quests.mjs --baseline` (`--reuse` rescores a rule change from the saved answers without a call) and
   committing `evals/quests_baseline.md`.
