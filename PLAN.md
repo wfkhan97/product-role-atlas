@@ -4889,12 +4889,6 @@ tried.
 The migration is applied (2026-12-02, owner: `job_marks` and `job_visits` exist). The owner tries it signed in on a
 preview with the flag set in the console, then the one-line flip PR once `ACCOUNTS_ENABLED` is on.
 
-## Later
-
-- **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
-  `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
-  rules cannot read).
-
 ## Explore careers filters by level and shows it on every card (`feat/explore-level-filter`, 2026-12-02)
 
 Why: a Cornell MBA student, five years a data engineer and aiming at finance at associate level, left Explore careers
@@ -4981,6 +4975,9 @@ questions follow the sign-in. On top of "Accounts for everyone", behind the same
 
 ## Later
 
+- **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
+  `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
+  rules cannot read).
 - **Find jobs' level filter has the bank-ladder misfit** (2026-12-02, seen while building the Explore level filter):
   its four words fold each set's `mid` into "Manager", so a banking Associate files under Manager and a bank VP
   (`senior`) too. In the 2026-12-02 files 2,489 open MBA postings sit on the bank ladder at `mid` (Associate) and
