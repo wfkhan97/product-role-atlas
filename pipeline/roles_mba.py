@@ -230,6 +230,10 @@ CONSULTANT_RE = re.compile(r"\bconsult(ant|ing)\b", re.I)
 CONSULTANT_EXCLUDE_RE = re.compile(r"\b(sap|oracle|workday|salesforce|servicenow|implementation|software|technical|tech|technology|cyber\w*|cloud|tax|audit\w*|payroll|benefits|application|recruit\w*|talent|engineer\w*|developer|assistant|counsel|legal|epic|billing|data|marketing|communications|events?)\b", re.I)
 # Banks in the Fortune list have no employer category; "Analyst, Technology M&A" there is a banker, not corporate development.
 BANKS = roles.BANK_TITLE_COMPANIES
+# Firms with no bank category or Fortune industry that title every job on a bank's grades (Analyst, Associate, AVP, VP,
+# SVP; "Associate / Assistant Vice President"): their titles read on the bank ladder, and nothing else changes for them.
+# Read by ladder() only (2026-12-02; evals/titles_mba.json set levels-2026-12-02).
+BANK_GRADE_FIRMS = {"icapital", "cross river bank"}
 
 
 HOUSE_RANK_RE = re.compile(rf"^\W*{CAMPUS}(senior\s+)?(associate|business\s+analyst|analyst|consultant|principal|partner|project\s+leader|case\s+team\s+leader)\b", re.I)
@@ -349,42 +353,74 @@ SEARCH_QUERIES_3 = [
 BATCH_QUERIES = {1: SEARCH_QUERIES, 2: SEARCH_QUERIES_2, 3: SEARCH_QUERIES_3}
 SEARCH_QUERIES = SEARCH_QUERIES + SEARCH_QUERIES_2 + SEARCH_QUERIES_3
 
-# In the order of the source list.
+# In the order of the source list. A role is named by its function ("FP&A", not "FP&A Manager": a student below the
+# grade in a name reads the role as not for them; experience audit of 2026-12-02). A name that is the job's title at
+# every level stays (Product Manager, Chief of Staff, Recruiter; Sales Manager and General Manager, which have no
+# entry grade; Asset Manager). "General Marketing" and "Corporate Finance", not "Marketing" and "Finance", which name
+# fields.
 FAMILY_LABELS = {
-    "management_consultant": "Management Consultant", "strategy_manager": "Strategy Manager",
-    "corp_strategy_analyst": "Corporate Strategy Analyst or Associate", "transformation": "Transformation Manager",
-    "fpa": "FP&A Manager", "strategic_finance": "Strategic Finance Manager", "treasury": "Treasury Manager",
-    "financial_manager": "Financial Manager", "ib_associate": "Investment Banking Associate",
-    "commercial_banking_rm": "Commercial Banking Relationship Manager", "corporate_banking": "Corporate Banking Associate",
-    "investment_manager": "Investment Manager", "pe_associate": "Private Equity Associate",
-    "vc_associate": "Venture Capital Associate", "corp_dev": "Corporate Development Manager",
-    "ma_integration": "M&A Integration Manager", "bizops": "Business Operations Manager",
+    "management_consultant": "Management Consultant", "strategy_manager": "Strategy",
+    "corp_strategy_analyst": "Corporate Strategy", "transformation": "Transformation",
+    "fpa": "FP&A", "strategic_finance": "Strategic Finance", "treasury": "Treasury",
+    "financial_manager": "Corporate Finance", "ib_associate": "Investment Banking",
+    "commercial_banking_rm": "Commercial Banking Relationship Manager", "corporate_banking": "Corporate Banking",
+    "investment_manager": "Investment Management", "pe_associate": "Private Equity",
+    "vc_associate": "Venture Capital", "corp_dev": "Corporate Development",
+    "ma_integration": "M&A Integration", "bizops": "Business Operations",
     "general_manager": "General Manager", "chief_of_staff": "Chief of Staff", "program_manager": "Program Manager",
-    "operations_manager": "Operations Manager", "opex": "Operational Excellence Manager",
-    "product_manager": "Product Manager", "product_strategy": "Product Strategy Manager",
-    "tech_strategy": "Technology Strategy Manager",
-    "digital_transformation": "Digital Transformation Manager", "business_analytics": "Business Analytics Manager",
-    "business_intelligence": "Business Intelligence Manager", "marketing_manager": "Marketing Manager",
-    "brand_manager": "Brand Manager", "pmm": "Product Marketing Manager", "growth_manager": "Growth Manager",
-    "sales_manager": "Sales Manager", "bizdev": "Business Development Manager",
-    "partnerships": "Strategic Partnerships Manager", "customer_success": "Customer Success Leader",
-    "supply_chain": "Supply Chain Manager", "procurement": "Procurement Manager",
-    "strategic_sourcing": "Strategic Sourcing Manager", "category_manager": "Category Manager",
+    "operations_manager": "Operations", "opex": "Operational Excellence",
+    "product_manager": "Product Manager", "product_strategy": "Product Strategy",
+    "tech_strategy": "Technology Strategy",
+    "digital_transformation": "Digital Transformation", "business_analytics": "Business Analytics",
+    "business_intelligence": "Business Intelligence", "marketing_manager": "General Marketing",
+    "brand_manager": "Brand Manager", "pmm": "Product Marketing Manager", "growth_manager": "Growth",
+    "sales_manager": "Sales Manager", "bizdev": "Business Development",
+    "partnerships": "Strategic Partnerships", "customer_success": "Customer Success",
+    "supply_chain": "Supply Chain", "procurement": "Procurement",
+    "strategic_sourcing": "Strategic Sourcing", "category_manager": "Category Manager",
+    "hr_manager": "Human Resources", "org_dev": "Organizational Development",
+    "comp_benefits": "Compensation and Benefits", "enterprise_risk": "Enterprise Risk",
+    "compliance": "Compliance", "governance": "Governance",
+    "re_acquisitions": "Real Estate Acquisitions", "re_development": "Real Estate Development",
+    "re_asset_manager": "Asset Manager", "ldp": "Leadership Development Program",
+    # outside the 50 (2026-10-30): the AI transformation role, until then folded into transformation
+    "ai_transformation": "AI Transformation",
+    # outside the 50 (2026-11-05): the business roles Cornell Tech and IE graduates take that the 50 left out
+    "account_executive": "Account Executive or SDR", "solutions_engineer": "Solutions Engineer",
+    "data_scientist": "Data Scientist", "data_analyst": "Data or Business Analyst", "project_manager": "Project Manager",
+    "recruiter": "Recruiter", "implementation": "Implementation and Customer Experience",
+    "communications": "Communications", "demand_gen": "Demand Generation",
+    "market_research": "Market Research and Insights", "sustainability": "Sustainability and ESG",
+    "public_policy": "Public Policy", "fraud_risk": "Fraud and Credit Risk",
+}
+# The title people hold, where it is not the name: what a role search also finds ("Treasury Manager" finds Treasury)
+# and what a LinkedIn search quotes. The labels the roles had until 2026-12-02.
+FAMILY_TITLES = {
+    "strategy_manager": "Strategy Manager", "corp_strategy_analyst": "Corporate Strategy Analyst or Associate",
+    "transformation": "Transformation Manager", "fpa": "FP&A Manager", "strategic_finance": "Strategic Finance Manager",
+    "treasury": "Treasury Manager", "financial_manager": "Financial Manager", "ib_associate": "Investment Banking Associate",
+    "corporate_banking": "Corporate Banking Associate", "investment_manager": "Investment Manager",
+    "pe_associate": "Private Equity Associate", "vc_associate": "Venture Capital Associate",
+    "corp_dev": "Corporate Development Manager", "ma_integration": "M&A Integration Manager",
+    "bizops": "Business Operations Manager", "operations_manager": "Operations Manager",
+    "opex": "Operational Excellence Manager", "product_strategy": "Product Strategy Manager",
+    "tech_strategy": "Technology Strategy Manager", "digital_transformation": "Digital Transformation Manager",
+    "business_analytics": "Business Analytics Manager", "business_intelligence": "Business Intelligence Manager",
+    "marketing_manager": "Marketing Manager", "growth_manager": "Growth Manager",
+    "bizdev": "Business Development Manager", "partnerships": "Strategic Partnerships Manager",
+    "customer_success": "Customer Success Leader", "supply_chain": "Supply Chain Manager",
+    "procurement": "Procurement Manager", "strategic_sourcing": "Strategic Sourcing Manager",
     "hr_manager": "Human Resources Manager", "org_dev": "Organizational Development Manager",
     "comp_benefits": "Compensation and Benefits Manager", "enterprise_risk": "Enterprise Risk Manager",
     "compliance": "Compliance Manager", "governance": "Governance Manager",
     "re_acquisitions": "Real Estate Acquisitions Associate", "re_development": "Real Estate Development Manager",
-    "re_asset_manager": "Asset Manager", "ldp": "Leadership Development Program Associate",
-    # outside the 50 (2026-10-30): the AI transformation role, until then folded into transformation
-    "ai_transformation": "AI Transformation Manager",
-    # outside the 50 (2026-11-05): the business roles Cornell Tech and IE graduates take that the 50 left out
-    "account_executive": "Account Executive or SDR", "solutions_engineer": "Solutions Engineer",
-    "data_scientist": "Data Scientist", "data_analyst": "Data or Business Analyst", "project_manager": "Project Manager",
-    "recruiter": "Recruiter", "implementation": "Implementation and Customer Experience Manager",
-    "communications": "Communications Manager", "demand_gen": "Demand Generation Manager",
-    "market_research": "Market Research and Insights Manager", "sustainability": "Sustainability and ESG Manager",
-    "public_policy": "Public Policy Manager", "fraud_risk": "Fraud and Credit Risk Analyst",
+    "ldp": "Leadership Development Program Associate", "ai_transformation": "AI Transformation Manager",
+    "implementation": "Implementation and Customer Experience Manager", "communications": "Communications Manager",
+    "demand_gen": "Demand Generation Manager", "market_research": "Market Research and Insights Manager",
+    "sustainability": "Sustainability and ESG Manager", "public_policy": "Public Policy Manager",
+    "fraud_risk": "Fraud and Credit Risk Analyst",
 }
+assert set(FAMILY_TITLES) <= set(FAMILY_LABELS) and all(FAMILY_TITLES[f] != FAMILY_LABELS[f] for f in FAMILY_TITLES)
 # The day a role joined the rules, for roles added after the first 50. A role with no postings that joined after the
 # last scrape waits for one (evals/run_pipeline.py reports it); still empty after a scrape, it fails.
 ADDED = {"ai_transformation": "2026-10-30",
@@ -415,10 +451,14 @@ CONSULTING_GRADES = [
     ("associate", r"\b(business\s+analyst|analyst|associate\s+consultant)\b"),
     ("mid", r"\b(consultant|associate)\b"),
 ]
+# A chief officer, not the chief of staff and not a team named after a chief's office ("Chief Data Office",
+# "Office of the Chief Data Officer"): office, not officer, within four words of "chief".
+CHIEF = r"(?<!office\sof\sthe\s)\bchief\b(?!\s+of\s+staff)(?!(\s+[\w&/]+){1,4}\s+office\b)"
 BANK_GRADES = [
-    ("cpo", r"\bchief\b(?!\s+of\s+staff)"),
+    ("cpo", CHIEF),
     ("associate", r"\bintern(ship)?s?\b|\bsummer\s+(analyst|associate)\b"),
-    ("vp", r"\bmanaging\s+director\b|\b(general|managing)\s+partner\b|(?<!business\s)(?<!people\s)\bpartner\b(?!\s+(manager|sales|success|marketing))"),
+    # "Partner Card" is a product and "Strategic Partner Group" a team, not a partner
+    ("vp", r"\bmanaging\s+director\b|\b(general|managing)\s+partner\b|(?<!business\s)(?<!people\s)(?<!strategic\s)\bpartner\b(?!\s+(manager|sales|success|marketing|card|group))"),
     ("director", r"\bexecutive\s+director\b|\bdirector\b|\bsenior\s+vice\s+president\b|\bSVP\b|\bprincipal\b(?!\s+(associate|invest))"),
     ("mid", r"\b(assistant|associate)\s+vice\s+president\b|\bAVP\b"),
     ("senior", r"\bvice\s+president\b|\bVP\b|\b(senior|sr\.?)\s+associate\b"),
@@ -428,24 +468,28 @@ BANK_GRADES = [
 ]
 # Corporate titles. A word that lowers a grade is read first ("Associate Director", "Assistant Brand Manager").
 CORPORATE_GRADES = [
-    ("cpo", r"\bchief\b"),
+    ("cpo", CHIEF),
     ("associate", r"\bintern(ship)?s?\b|\bco-?op\b|\btrainee\b|\bapprentice\b|\brotational\b"),
     ("director", r"\bassistant\s+treasurer\b"),
-    ("group", r"\bassociate\s+director\b|\bgroup\s+(product\s+|program\s+|brand\s+|marketing\s+)?manager\b"),
-    ("director", r"\b(assistant|associate)\s+vice\s+president\b|\bAVP\b"),
+    # "Associate Finance Director" is an associate director with the function inside the name
+    ("group", r"\bassociate\s+(\w+\s+){0,2}director\b|\bgroup\s+(product\s+|program\s+|brand\s+|marketing\s+)?manager\b"),
+    ("director", r"\b(assistant|associate)\s+(vice\s+president|vp)\b|\bAVP\b"),
     ("vp", r"\b(vp|vice\s+president|svp|evp|head\s+of|managing\s+director)\b|\bhead,"),
     ("director", r"\bdirector\b"),
     ("associate", r"\b(assistant|associate|junior|jr\.?)\s+(\w+\s+){0,2}(manager|mgr)\b"),
     ("staff", r"\b(staff|principal|lead|distinguished|fellow)\b"),
-    ("mid", r"\b(senior|sr\.?)\s+(\S+\s+){0,3}(analyst|associate|specialist|coordinator)\b(?!.*\b(manager|mgr)\b)|\b(analyst|associate|specialist),?\s+(senior|sr\.?)\b"),
+    # Boeing's "Experienced" analyst or specialist is the grade below Senior: a senior analyst's grade
+    ("mid", r"\b(senior|sr\.?|experienced)\s+(\S+\s+){0,3}(analyst|associate|specialist|coordinator)\b(?!.*\b(manager|mgr)\b)|\b(analyst|associate|specialist),?\s+(senior|sr\.?)\b"),
     ("senior", r"\b(senior|sr\.?|experienced|ii|iii|iv)\b"),
     ("associate", r"^(?!.*\b(manager|mgr)\b).*\b(analyst|associate|assistant|specialist|supervisor|junior|jr\.?|entry|graduate|rotational|coordinator|early\s+career|new\s+grad|representative|SDR|BDR)\b|\bI$"),
 ]
 CONSULTING_RE = [(l, re.compile(p, re.I)) for l, p in CONSULTING_GRADES]
 BANK_RE = [(l, re.compile(p, re.I)) for l, p in BANK_GRADES]
 CORPORATE_RE = [(l, re.compile(p, re.I)) for l, p in CORPORATE_GRADES]
-# "Chief of Staff to the Head of Sales" is one job at one grade: the office it serves is not its level
-COS_RE = re.compile(r"\b(deputy\s+)?chief\s+of\s+staff\b(\s*(,|to|-|–|for)\s+.*)?$", re.I)
+# "Chief of Staff to the Head of Sales" is one job at one grade: the office it serves is not its level. Inside a
+# title ("Associate Director, Chief of Staff - People", "Chief of Staff & Director, Strategy") the phrase alone goes,
+# so its "staff" is not read as a staff grade and the grade around it decides (2026-12-02).
+COS_RE = re.compile(r"\b(deputy\s+)?chief\s+of\s+staff\b(\s*(,|to|-|–|for)\s+.*$)?", re.I)
 # "MBA Investment Director Program": the grade word names the programme, not the participant's grade
 MBA_RE = re.compile(r"\bMBA\b", re.I)
 PROGRAM_GRADE_RE = re.compile(r"\b(director|manager|lead|leader)\s+(development\s+)?program(me)?\b", re.I)
@@ -467,7 +511,7 @@ LEVEL_LABELS = LADDERS["corporate"]["levels"]
 
 def ladder(title, company=None, category=None, industry=None, fam=None):
     """Which grade names the employer uses for this job: "bank", "consulting" or "corporate"."""
-    if category in BANK_CATEGORIES or industry in BANK_INDUSTRIES or (company and company.lower() in BANKS):
+    if category in BANK_CATEGORIES or industry in BANK_INDUSTRIES or (company and company.lower() in BANKS | BANK_GRADE_FIRMS):
         return "bank"
     if category in CONSULTING_CATEGORIES and (fam or family(title, category, company)) == "management_consultant":
         return "consulting"
@@ -640,7 +684,8 @@ def export():
         ],
         "flags": "i",
         "groups": [{"id": g, "label": label, "families": fs} for g, (label, fs) in GROUPS.items()],
-        "families": [{"id": f, "label": FAMILY_LABELS[f], "group": GROUP_OF[f], "patterns": [p], "exclude": [EXCLUDE[f]] if f in EXCLUDE else [],
+        "families": [{"id": f, "label": FAMILY_LABELS[f], **({"title": FAMILY_TITLES[f]} if f in FAMILY_TITLES else {}),
+                      "group": GROUP_OF[f], "patterns": [p], "exclude": [EXCLUDE[f]] if f in EXCLUDE else [],
                       "covers": COVERS.get(f, []), "covered_by": covered_by.get(f, []),
                       **({"product_gate": IN_PRODUCT_SCRAPE[f]} if f in IN_PRODUCT_SCRAPE else {})} for f, p in FAMILY_PATTERNS],
         "covers_status": "confirmed",
@@ -666,7 +711,7 @@ def export():
         "entry": ENTRY,
         "chief_of_staff": COS_RE.pattern, "ldp_staff": r"\b(director|manager|lead|head|vp|vice\s+president)\b",
         "ladders": {
-            "bank": {**LADDERS["bank"], "applies": {"categories": sorted(BANK_CATEGORIES), "industries": sorted(BANK_INDUSTRIES), "companies": sorted(BANKS)},
+            "bank": {**LADDERS["bank"], "applies": {"categories": sorted(BANK_CATEGORIES), "industries": sorted(BANK_INDUSTRIES), "companies": sorted(BANKS | BANK_GRADE_FIRMS)},
                      "grades": [{"level": l, "pattern": p} for l, p in BANK_GRADES]},
             "consulting": {**LADDERS["consulting"], "applies": {"categories": sorted(CONSULTING_CATEGORIES), "families": ["management_consultant"]},
                            "grades": [{"level": l, "pattern": p} for l, p in CONSULTING_GRADES]},

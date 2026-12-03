@@ -119,12 +119,14 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `start` the year 2026 to 2029 a graduate title names) and `jobs_meta.json` (the counts, per set and without the tech set). A row's skills leave out credentials and
   the industries that do not define its MBA or tech role. No snippet, no sub-skills. Runs after `build_graph` of any
   set, no network; refresh-product, refresh-mba and refresh-tech all run it.
-- `pipeline/catalog_export.py`, `catalog_tags.mjs` — the Spring 2027 catalog as public files. `catalog_export` runs
-  the course catalog's loader dry and writes `web/data/catalog/cornell_tech.json` (committed) and
-  `web/data/local/catalog_full.json` (this machine; the only copy with the syllabus digest). `catalog_tags` reads the
-  local file, runs `Atlas.readCourse` per class twice (the MBA taxonomy into `tags`, the tech set's into `tags_tech`) and
-  writes `cornell_tech_tags.json` with the three taxonomy files' hashes; the picker joins the two readings when a tech
-  role is chosen (`Catalog.tagsFor`);
+- `pipeline/catalog_export.py`, `catalog_tags.mjs` — the Spring 2027 catalog as public files, one pair per campus.
+  `catalog_export` runs the course catalog's loader dry and writes `web/data/catalog/cornell_tech.json` (committed) and
+  `web/data/local/catalog_full.json` (this machine; the only copy with the syllabus digest); `--campus ithaca` reads the
+  newest public-roster snapshot of the same research folder instead and writes `ithaca.json` (Johnson's graduate
+  classes, career GM, with their Ithaca sections; roster facts only) and `catalog_full_ithaca.json`. `catalog_tags`
+  reads each local file (or the campus named), runs `Atlas.readCourse` per class twice (the MBA taxonomy into `tags`,
+  the tech set's into `tags_tech`) and writes `<campus>_tags.json` with the three taxonomy files' hashes; the picker
+  joins the two readings when a tech role is chosen (`Catalog.tagsFor`);
   `tests/web/catalog_files.test.mjs` fails when a hash is stale.
 - `pipeline/funnel.py` — the funnel from the catalog project's tables for a date range: sessions and the share
   reaching each event, applications by source, the door funnel, drop-off by day and screen, calls to action
@@ -226,7 +228,7 @@ and evals run the code the site runs.
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
   it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,
   `Atlas.carriers`, `Atlas.genericSkills`, `Atlas.us(text)` (American spelling at load, `web/data/spelling_us.json`,
-  never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text). In the browser only (`displayNames`), `Atlas.ROLE_NAMES_MBA` and `Atlas.roleName` give 47 MBA roles their function as a name; the source label stays as `label0`.
+  never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text). Each MBA role carries `label0`, the title people hold (the index's `title`, `pipeline/roles_mba.py` `FAMILY_TITLES`: "FP&A Manager" for FP&A), else its label: role searches match it and Who to meet's LinkedIn searches quote it.
 - `match.js` — the résumé matcher, pure: per-line evidence with strength, tiered requirements, persona and level,
   transfer vocabulary, skills presumed from a role held. A behaviour is credited through its carriers (`pickCarriers`),
   status `through`. `createMatcher({ behaviours })` is `"show"` or `"score"` as the bands files record. The model
@@ -285,7 +287,9 @@ and evals run the code the site runs.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
   (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept; `Network.defaultRole`:
   a saved role, else the field last used in Find jobs or Explore careers (`localStorage["last.field"]`), else a field
-  picked in About you, else none), Find jobs
+  picked in About you, else none; `Network.SECTORS`, `sectorsOf`, `targetsOf(type, C, sector)`: the Company box's
+  sectors, each a rule over the role's postings' `sector`, `industry` and `category` with the words that find it, offered
+  as Pick group options that narrow the box to their companies), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by
   their own word or the words they stand for, `searchJobsRelaxed` gives the rows that match all but one word when none
   match every word, and `queryHints` names the filters a query's words ask for ("new grad", "remote", "visa"); `fitOf`,
@@ -304,13 +308,17 @@ and evals run the code the site runs.
   after the day of the previous visit), `visitDay`, `marksOf`),
   the role picker (`Pick.distinct` names two roles with one title apart by field; `Pick.closest` offers the nearest
   roles when nothing matches), and the skill map (the fields on a ring, skills near the fields that ask for them,
-  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links; the fit and the project carry the posting as `?job=<id>&key=<jobKey>`, read back by `Jobs.jobRef`; `Jobs.pageHref`, the job page's address `#/job/<id>?key=<jobKey>`, for Jobs first) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label).
+  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links; the fit and the project carry the posting as `?job=<id>&key=<jobKey>`, read back by `Jobs.jobRef`; `Jobs.pageHref`, the job page's address `#/job/<id>?key=<jobKey>`, for Jobs first) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label), and `group: true` (an option that stands for many, such as a sector: listed only once something is typed, found when each typed word starts a word of its label or alias, two letters at least, and listed first).
 - `catalog.js`, `classes.js`, `data/sp27_campus.json` — the class picker. `catalog.js` is the reads and the pure
   functions (cross-list collapsing, eligibility, the relevance score and band, the gaps a class covers,
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the
   screens. Every campus-specific string is data in
   `sp27_campus.json`, one entry per campus: a new campus is a new entry, never a code change. `enabled_by` names the
-  flag that lists a campus; `catalog_file` and `tags_file` the two public files. No sign-in; the picker reads the
+  flag that lists a campus, `catalog_enabled_by` the flag that shows its roster (off, it reads as a campus with no
+  roster); `catalog_file` and `tags_file` the two public files. Campuses can share a door flag (cornell: Cornell Tech
+  and Ithaca): `Catalog.campusFor` keeps the stored campus when it is the flag's, "change campus" shows whenever
+  `campusChoices` holds two, and a campus with no roster offers the others' (`otherRosters`) as a look for the page's
+  life, under a line that says whose classes they are. No sign-in; the picker reads the
   person's gaps for the chosen roles and says which each class covers. `evals/run_classes.mjs` checks the matching. `Catalog.datesLine(campus, today)` drops a window or roster line whose date has passed (`roster_updates_closes`).
 - `doors.js` — the door and the intake boxes as Tally forms with the native form as the fallback: `Doors.mount(el,
   kind, opts)` (a light and a dark form per kind in `CONFIG.TALLY`, swapped on a theme change), `returnQuery`,
@@ -382,7 +390,9 @@ and evals run the code the site runs.
   `openScreen`, `drawOpenNext` with `SKILL_TREE_ENABLED` on; behind `OPEN_TREE_ENABLED`): `pick(map, { standards,
   skillById })` gives up to two projects, a title and a line each, from the role's shows in `data/standards.json`
   ranked by the tree's unshown skills, then from the tree's own artifact skills; `hasDuration` keeps out any line that
-  states a length of time; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
+  states a length of time; `work(standards, roleIds, n)` names what a role's hiring asks to see (the first artifact of
+  each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
+  files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
   model, no network.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
@@ -412,7 +422,9 @@ and evals run the code the site runs.
   project as Markdown for an AI assistant, coaching rules first (the page copies it or saves it as `.md`, and the
   guide carries it); `filename(card, ext)`; `portfolio` writes
   "Add it to your portfolio" from the host's template in `HOSTS` (code, builder, other; a code host gets a prompt),
-  never from a model; `WORDS` holds every fixed sentence; `esc` and `safeUrl` guard every value. Pure, no network.
+  never from a model; `WORDS` holds every fixed sentence; `files: true` (a role whose field has no code kind in the
+  kit, `Routes.OpenFlow.codeField`) takes `WORDS.files` through `wordsFor`: a PDF, LinkedIn and a coffee chat where a
+  code role reads a public link; `esc` and `safeUrl` guard every value. Pure, no network.
 - `infer.js` — the browser side of the model read: `Infer.read(text, found, set)` calls `/api/infer`, keeps the answer per
   résumé text and set, `Infer.forget()`. The set is `"both"`, or `"all"` with `TECH_ENABLED` on: the route's list then
   adds the tech set's own skills, and `found` adds what the tech patterns found (`Atlas.roughFit`'s `shownT`).

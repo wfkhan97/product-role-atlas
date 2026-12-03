@@ -173,3 +173,17 @@ test("the parts of 2026-11-29: the guide and the brief carry what done looks lik
   // a check list that is not one per step is left out, never misaligned
   assert.ok(!textOf(PG.html(card({ checks: ["only one"] }), opts("notion"))).includes("only one"));
 });
+
+test("work made as files: the Share words say PDF, LinkedIn and coffee chat; the brief's last rule follows; the code words stay the default", () => {
+  const F = PG.WORDS.files, W = PG.wordsFor(true);
+  assert.equal(PG.wordsFor(false), PG.WORDS);
+  assert.deepEqual(W.checks, F.checks); assert.equal(W.liveLead, F.liveLead); assert.deepEqual(W.none, F.none);
+  const h = textOf(PG.html(card(), { ...opts(null), files: true }));
+  for (const s of [F.liveLead, ...F.none, ...F.checks]) assert.ok(h.includes(s), s);
+  assert.ok(!h.includes(PG.WORDS.liveLead) && !h.includes(PG.WORDS.checks[0]), "no public-link-only words");
+  const b = PG.brief(card({ share: null }), { ...opts(null), files: true });
+  assert.ok(b.includes(`- ${F.finalRule}`) && b.includes(F.noShare) && b.includes(F.none[1]));
+  assert.ok(!b.includes("put it live, add it to my portfolio"));
+  assert.ok(PG.brief(card(), opts(null)).includes("put it live, add it to my portfolio"), "a code role keeps its rule");
+  for (const s of [F.liveLead, F.noShare, F.finalRule, ...F.none, ...F.checks]) assert.ok(!/\b\d+\s*(minute|hour|day|week)/i.test(s), s);
+});

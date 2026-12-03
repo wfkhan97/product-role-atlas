@@ -28,8 +28,8 @@ screen offers every field as a chip. A coachmark on the first board of a first g
 
 - **The reveal.** "3 of 5 in place"; the real order as the role list's own bars (`GameShell.ranked`), each card
   marked "in place" or "you had it 4th", with the date of the counts; one takeaway, the gap line (`takeaway`): the
-  card the player put furthest from its place against the card that sits there ("You had Treasury Manager 2nd; it is
-  5th. FP&A Manager has 6× the open postings of Treasury Manager: … against …, from … and … employers."). The why
+  card the player put furthest from its place against the card that sits there ("You had Treasury 2nd; it is
+  5th. FP&A has 6× the open postings of Treasury: … against …, from … and … employers."). The why
   is the employer count for roles and the role count for fields. With everything in place, the top two cards. One
   link: the card of the takeaway.
 - **The end.** "7 of 10 in place", the change since last time and the best, one takeaway (the open US postings and

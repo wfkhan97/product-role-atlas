@@ -291,6 +291,7 @@
   //   hits(roles, picked, q, field)   the type-ahead by name (web/rolesearch.js hits, without the posting titles): the
   //                            label typed in full first, then a label starting with what was typed, then one starting
   //                            with its first word, then the rest; roles of another field than `field` left out; six at most
+  //   codeField(kit, field)    whether the field's work is code (a kit kind marked code serves it); true with no field
   //   fieldPlaces(kit, field)  the kit's places of type social or page for the field, in file order
   //   shownPlaces(flow, kit, field)  the places tapped, or the kit's default ones (LinkedIn) before any tap
   //   fieldKinds(kit, field, tech)   the kit's kinds for the field (web/quests.js fieldKinds)
@@ -410,6 +411,10 @@
     // the kit's kinds for the field, in file order; a code kind only for a person who reads or writes code (the same
     // rule as web/quests.js fieldKinds, which the browser uses; repeated here so this table loads in node alone)
     fieldKinds: (kit, field, tech) => ((kit && kit.kinds) || []).filter(k => (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field))) && (!k.code || tech === "read_code" || tech === "write_code")).map(k => k.id),
+    // whether a field's work is code (2026-12-02): a kit kind marked `code` serves it (software, data and AI, security,
+    // analytics, product). The tech and share steps and the project's Share part word the rest for work made as files.
+    // No field or no kit: true, the wording of before.
+    codeField: (kit, field) => !field || !kit || ((kit.kinds) || []).some(k => k.code && (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field)))),
     fieldPlaces: (kit, field) => ((kit && kit.places) || []).filter(p => (p.type === "social" || p.type === "page") && (p.fields === "all" || (Array.isArray(p.fields) && p.fields.includes(field)))),
     shownPlaces(flow, kit, field) {
       const ids = OpenFlow.fieldPlaces(kit, field).map(p => p.id);
@@ -1687,6 +1692,8 @@
   };
   const sessionUrl = () => { const u = (window.CONFIG || {}).SESSION_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
   let openHeld = null, apprenticeP = null, standardsP = null, openWriting = null;
+  // the standards index as published (web/data/standards.json), once per page; null when it fails
+  const standardsFile = () => (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)).catch(e => { console.error(e); standardsP = null; return null; });
   const openKeep = held => { if (openHeld === held) store.set(OPEN_KEY, held); };   // never a tree the visitor forgot
   const openMap = held => { let m = { ...held.map, cards: [], worlds: [] }; for (const c of (openQuestsOn() && held.cards) || []) m = Quests.addSide(m, c); return m; };
   // the answers as /api/open takes them: the ones kept with the tree (2026-11-27), else a tree kept before (tech alone)
@@ -1789,7 +1796,7 @@
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
     const atFind = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "find"; };
     const R0 = Routes.parseRoute(location.hash);
-    const [ix, kit, examples] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null]);
+    const [ix, kit, examples, standards] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null, openQuestsOn() ? standardsFile() : null]);
     if (Routes.parseRoute(location.hash).name !== "map") return;
     await Atlas.product().catch(e => console.error(e));   // the Product field's roles; without the file the field is left out
     if (Routes.parseRoute(location.hash).name !== "map") return;
@@ -1853,8 +1860,8 @@
       if (!atFind()) return;
       const step = stepNow();
       crumbs([[O.heading, null]]); showAside(null);
-      const f = field0(), fl = fieldLabel(f);
-      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2"), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2"), err: errHtml() }), email: emailHtml })[step]();
+      const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
+      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2", w), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
@@ -1882,7 +1889,11 @@
     // what done looks like and its steps with their checks. Something to read before any question is answered.
     function shelfHtml(fieldId) {
       const E = O.examples, by = (examples && examples.fields) || {};
-      const own = by[fieldId] || [], xs = own.length ? own : Object.keys(by).slice(0, 3).map(k => by[k][0]).filter(Boolean);
+      // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
+      // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
+      const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
+      const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
+      const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
       if (!xs.length) return "";
       const f = own.length ? F.find(x => x.id === fieldId) : null;
       const card = x => `<details class="pj-ex"><summary><span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
@@ -2062,7 +2073,7 @@
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
-        try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+        standards = await standardsFile();
         if (!atProjects()) return;
         const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
         const fb = o => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: opts.indexOf(o) + 1, m: opts.length }))}"><h2>${esc(o.title)}</h2><p class="pj-ship">${esc(o.text)}</p>${o.skills.length ? `<p class="pj-skills"><b>${esc(P.builds)}</b> ${o.skills.map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>` : ""}</article>`;
@@ -2122,6 +2133,9 @@
     if (held.pick !== id) { held.pick = id; openKeep(held); }
     crumbs([[P.heading, "#/map/projects"], [c.title, null]]); showAside(null);
     const ticks = ticksOf(c.id), role = held.map.role.label || "";
+    // a role whose work is files (Routes.OpenFlow.codeField, 2026-12-02): the Share part and the guide say PDF, LinkedIn
+    // and coffee chat where a code role reads "a public link"
+    const files = !!ix && !Routes.OpenFlow.codeField(kit, ((ix.roles || {})[held.map.role.id] || {}).group);
     const link = (name, url) => /^https?:\/\//i.test(String(url || "")) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
     const tools = (c.build_with || []).map(b => `<p><b>${esc(b.name)}</b></p><ul class="pj-tools">${(b.tools || []).map(t => `<li>${link(t.name, t.url)}${toolTag(t)}</li>`).join("")}</ul>`).join("");
     const live = (c.live_on || []).map(l => `<p><b>${link(l.name, l.url)}</b>${l.note ? `<br><span class="muted">${esc(l.note)}</span>` : ""}</p>`).join("");
@@ -2149,7 +2163,7 @@
     // Share: where it lives, the portfolio template (ProjectGuide.portfolio), the post, the checks before the link
     // goes out, and, once every step is ticked, what the project shows and the other two as what comes next.
     function partsPage() {
-      const W = ProjectGuide.WORDS, at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
+      const W = ProjectGuide.wordsFor(files), at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
       const CK = checksOn(), checks = CK && Array.isArray(c.checks) && c.checks.length === n ? c.checks : null;
       const stepRow = (st, i, tk) => `<li><label${tk[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${tk[i] ? " checked" : ""}> <span>${esc(st)}${CK && c.own_step === i ? ` <small class="pj-own">${esc(K.ownTag)}</small>` : ""}${checks ? ` <small class="pj-check"><b>${esc(K.check)}</b> ${esc(checks[i])}</small>` : ""}</span></label></li>`;
       const chips = skillNames(held, c, ix).map(x => `<span class="chip">${esc(x)}</span>`).join(" ");
@@ -2174,7 +2188,7 @@
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else {
-        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held) }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
+        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held), files }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
         const ps = xs => (xs || []).map(x => `<p>${esc(x)}</p>`).join("");
         const ready = ticksOf(c.id + ":ready");
         const others = (held.cards || []).filter(x => x.id !== c.id);
@@ -2216,7 +2230,7 @@
       const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
-    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix) });
+    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files });
     const save = (text, type, name) => {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement("a"); a.href = url; a.download = name; a.hidden = true;
@@ -2261,7 +2275,7 @@
       if (held.why) note = `<p class="small muted" id="open-why">${esc(held.why === "limited" ? O.questsLimited : O.questsFailed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(O.retry)}</button>` : ""}</p>`;
     }
     let standards = null;
-    try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+    standards = await standardsFile();
     if ($("#open-next") !== el) return;
     const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
     const card = o => `<article class="op-card"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p>${o.skills.length ? `<p class="small muted">${esc(fill(O.builds, { skills: o.skills.join(", ") }))}</p>` : ""}</article>`;
@@ -2375,9 +2389,20 @@
         <div class="sp-nav">${back}<span class="small muted">${esc(fill(S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
   const askTag = (h, text, cls = "") => `<${h}${h === "h1" ? "" : ` class="sp-ask${cls}" tabindex="-1"`}>${esc(text)}</${h}>`;
-  function techStep(flow, h = "h1") {
-    const C = Copy.map.flow.tech;
-    return `${askTag(h, C.title)}<div class="sp-opts" role="radiogroup" aria-label="${esc(C.title)}">${Quests.TECH.map(t => `<button type="button" role="radio" class="sp-opt radio${flow.tech === t ? " on" : ""}" aria-checked="${flow.tech === t}" data-tech="${t}"><span class="box" aria-hidden="true"></span><b>${esc(C.options[t])}</b></button>`).join("")}</div>`;
+  // `w` (the open form, 2026-12-02; workWords): { files, role, work } for a field whose work is files, so steps c and e
+  // ask in its words; the answers' values stay the same (Quests.TECH, the kit's places, the site answer)
+  function techStep(flow, h = "h1", w = null) {
+    const T = Copy.map.flow.tech, C = w && w.files ? T.files : T;
+    const lead = w && w.files ? `<p class="sp-hint" id="sp-tech-lead">${esc(w.work ? fill(C.lead, { role: w.role, work: w.work }) : C.leadPlain)}</p>` : "";
+    return `${askTag(h, C.title)}${lead}<div class="sp-opts" role="radiogroup" aria-label="${esc(C.title)}">${Quests.TECH.map(t => `<button type="button" role="radio" class="sp-opt radio${flow.tech === t ? " on" : ""}" aria-checked="${flow.tech === t}" data-tech="${t}"><span class="box" aria-hidden="true"></span><b>${esc(C.options[t])}</b></button>`).join("")}</div>`;
+  }
+  // the words of `w` for the open form: the field's kind and what the picked roles' hiring asks to see (Preview.work:
+  // `work`, two artifacts joined by ", or", for the tech step; `one`, the first, for the share step; the role named is
+  // the first picked role with a standards entry)
+  function workWords(kit, field, roleIds, standards, nameOf) {
+    if (Routes.OpenFlow.codeField(kit, field)) return null;
+    const got = Preview.work(standards, roleIds, 2);
+    return { files: true, role: got ? nameOf(got.role) : "", work: got ? got.items.join(", or ") : "", one: got ? got.items[0] : "" };
   }
   const wireTechStep = (flow, picked) => main.querySelectorAll("[data-tech]").forEach(b => b.onclick = () => { flow.tech = b.dataset.tech; picked(); });
   // d. the tools (2026-11-27): what the person already uses, typed; the kit's kinds for the field as taps (a code kind
@@ -2399,13 +2424,14 @@
   }
   // e. where the work shows (2026-11-27, in the accounts step's place): the kit's places for the field as taps, LinkedIn
   // tapped until the person taps something; other places typed; a portfolio site and where it lives, with a note
-  function shareStep(flow, kit, field, h = "h1") {
+  function shareStep(flow, kit, field, h = "h1", w = null) {
     const C = Copy.map.flow.share, OF = Routes.OpenFlow, on = new Set(OF.shownPlaces(flow, kit, field)), pf = flow.portfolio || {};
+    const Fw = w && w.files ? C.files : null;
     const yn = (attr, cur) => [[true, C.yes], [false, C.no]].map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${cur === v}"${cur === v ? ` class="on"` : ""}>${esc(l)}</button>`).join("");
-    return `${askTag(h, C.title)}<p class="sp-hint">${esc(C.lead)}</p>
+    return `${askTag(h, C.title)}${Fw ? `<p class="sp-hint" id="sp-where">${esc(w.one ? fill(Fw.where, { work: w.one }) : Fw.wherePlain)}</p>` : ""}<p class="sp-hint">${esc(Fw ? Fw.lead : C.lead)}</p>
       <div class="sp-quick" role="group" aria-label="${esc(C.placesAria)}">${OF.fieldPlaces(kit, field).map(p => `<button type="button" class="chip" data-place="${esc(p.id)}" aria-pressed="${on.has(p.id)}" title="${esc(p.note || "")}">${esc(p.label)}</button>`).join("")}</div>
-      <label class="tr-lab sp-lab">${esc(C.own)}<input type="text" id="sp-own-places" maxlength="${OF.LIM.ownPlaces}" placeholder="${esc(C.ownHint)}" value="${esc(flow.own_places)}"></label>
-      <h3 class="sp-sub" id="sp-pf-h">${esc(C.portfolio)}</h3>
+      <label class="tr-lab sp-lab">${esc(C.own)}<input type="text" id="sp-own-places" maxlength="${OF.LIM.ownPlaces}" placeholder="${esc(Fw ? Fw.ownHint : C.ownHint)}" value="${esc(flow.own_places)}"></label>
+      <h3 class="sp-sub" id="sp-pf-h">${esc(Fw ? Fw.portfolio : C.portfolio)}</h3>${Fw ? `<p class="sp-hint small" id="sp-pf-lead">${esc(Fw.portfolioLead)}</p>` : ""}
       <div class="seg sp-seg sp-yn" role="group" aria-labelledby="sp-pf-h">${yn("pf", pf.has)}</div>
       ${pf.has === true ? `<p class="sp-or" id="sp-host-h">${esc(C.host)}</p><div class="sp-quick" role="group" aria-labelledby="sp-host-h">${(kit.portfolio_hosts || []).map(x => `<button type="button" class="chip" data-host="${esc(x.id)}" aria-pressed="${pf.host === x.id}">${esc(x.label)}</button>`).join("")}</div>
         <label class="tr-lab sp-lab">${esc(C.note)}<input type="text" id="sp-pf-note" maxlength="${OF.LIM.note}" placeholder="${esc(C.noteHint)}" value="${esc(pf.note || "")}"></label>` : ""}`;
@@ -3164,7 +3190,7 @@
     // the campus gate: the alum type for any campus flag, Faculty on campus for a flag with a loaded roster; the
     // alumni searches carry the flag's school filter (Network.SCHOOLS)
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
-    const s = { role: q.role, type: q.type, key: q.target || null };
+    const s = { role: q.role, type: q.type, key: q.target || null, sector: q.sector || null };
     if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the Role choices: every role, field by field, the biggest roles first; the field is the hint the search reads too
@@ -3175,7 +3201,7 @@
     const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen).map(r => { const cs = coreSkills(r); return { value: r.id, label: r.label, hint: g.label, alias: r.label0 !== r.label ? r.label0 : "", about: [r.blurb || "", ...cs.filter(x => !["behaviour", "credential", "tool"].includes(x.kind) && x.cluster !== "credentials").map(x => x.name)], lean: cs.filter(x => x.kind === "technical").length }; }));
     // the note that the tech set comes later goes once the set is shown (TECH_ENABLED)
     const roleHelp = { closest: 3, lead: C.roleClosest, notes: [fill(C.roleFields, { fields: ix.groups.map(g => g.label).join(", ") }), ...(techShown() ? [] : [C.roleLater])] };
-    const writeHash = () => { const p = new URLSearchParams({ role: s.role, type: s.type }); if (s.key) p.set("target", s.key); const next = "#/network?" + p; if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
+    const writeHash = () => { const p = new URLSearchParams({ role: s.role, type: s.type }); if (s.sector) p.set("sector", s.sector); if (s.key) p.set("target", s.key); const next = "#/network?" + p; if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
     let token = 0;
     // the context for the role on: the role file, the field's postings, the fit, the professors, the skills generic
     // to the role set (no question names one) and the evidence sentences of the skills the questions may name
@@ -3197,18 +3223,26 @@
     const draw = () => {
       picks.forEach(p => p.destroy()); picks = [];   // a Pick listens on the document; the old ones go with the old page
       const { R, K, rosterFailed } = X, role = R.role, type = Network.typeOf(s.type);
-      const targets = Network.targetsOf(s.type, K);
-      if (targets.length && !targets.some(t => t.key === s.key)) s.key = targets[0].key;
-      if (!targets.length) s.key = null;
-      const target = targets.length ? targets.find(t => t.key === s.key).row : null;
+      // a sector (2026-12-02): typed in the Company box, it narrows the companies to its own; one the role has no
+      // employer in is dropped. The prep card stays on one company: the sector's first, until another is picked
+      const sectors = s.type === "faculty" ? [] : Network.sectorsOf(K), sector = sectors.find(x => x.id === s.sector) || null;
+      if (!sector) s.sector = null;
+      const targets = Network.targetsOf(s.type, K, s.sector), people = targets.filter(t => !t.group);
+      if (people.length && !people.some(t => t.key === s.key)) s.key = people[0].key;
+      if (!people.length) s.key = null;
+      const target = people.length ? people.find(t => t.key === s.key).row : null;
       writeHash();
       const W = Network.who(s.type, K), outs = Network.where(s.type, K, target), S = Network.say(s.type, K, target);
       // the types are tabs (usability pass 2026-11-06, the Networking tabs): one Tab stop (the type chosen), the arrow
       // keys, Home and End move and choose; the page under them is the tab panel
       const tabs = `<div class="tabs nw-tabs" role="tablist" aria-label="${esc(C.typesAria)}">${types.map(t => `<button type="button" role="tab" id="nw-tab-${esc(t.id)}" aria-controls="nw-panel" tabindex="${t.id === s.type ? 0 : -1}" class="${t.id === s.type ? "on" : ""}" aria-selected="${t.id === s.type}" data-type="${esc(t.id)}">${esc(t.label)}</button>`).join("")}</div>`;
-      // who to look for: one line per level, the five employers with the most open postings of the role and the way
-      // to the rest in Find jobs, or the professors
-      const lv = W.levels.length ? `<ul class="plain nw-lv">${W.levels.map(l => `<li><b>${esc(l.label)}</b> · ${l.titles.map(x => `${esc(x.title)} <span class="muted">(${esc(x.company)})</span>`).join(" · ")}</li>`).join("")}</ul>` : "";
+      // who to look for: one line per level with its first title, the other titles behind "more" (the audit of
+      // 2026-12-02, finding 23: a wall of senior titles), the five employers with the most open postings of the role and
+      // the way to the rest in Find jobs, or the professors
+      const lvRow = (l, xs) => `<li><b>${esc(l.label)}</b> · ${xs.map(x => `${esc(x.title)} <span class="muted">(${esc(x.company)})</span>`).join(" · ")}</li>`;
+      const rest = W.levels.filter(l => l.titles.length > 1), nRest = rest.reduce((n, l) => n + l.titles.length - 1, 0);
+      const lvMore = nRest ? `<details class="nw-lv-more"${s.lvMore ? " open" : ""}><summary>${esc(fill(nRest === 1 ? C.moreTitle : C.moreTitles, { n: fmt(nRest) }))}</summary><ul class="plain nw-lv-rest">${rest.map(l => lvRow(l, l.titles.slice(1))).join("")}</ul></details>` : "";
+      const lv = W.levels.length ? `<ul class="plain nw-lv">${W.levels.map(l => lvRow(l, l.titles.slice(0, 1))).join("")}</ul>${lvMore}` : "";
       const emps = W.employers.length ? `<div class="list nw-emps">${W.employers.map(e => `<div class="r"><span class="t">${esc(e.company)}</span><span class="n">${esc(fill(CM.nOpen, { n: fmt(e.nOpen) }))}</span><span class="m">${esc(e.roles.slice(0, 4).join(", "))}</span></div>`).join("")}</div><p class="nw-more"><a href="${esc(Network.jobsHref(K))}">${esc(C.moreJobs)}</a></p>` : "";
       // with a résumé, the gaps a professor's classes cover; without one, the role's core asks they teach
       // the skill names as the middle of a sentence says them (W.profs names: Network.inText, the usability pass of 2026-11-06)
@@ -3219,7 +3253,13 @@
       const eventLink = fieldG ? `<p class="nw-more nw-event"><a href="#/field/${encodeURIComponent(fieldG.id)}/event">${esc(fill(C.eventPrep, { field: fieldG.label }))}</a></p>` : "";
       const who = `<section class="nw-sec"><h2>${esc(C.who)}</h2>${W.lead ? `<p>${esc(W.lead)}</p>` : ""}${lv}${emps}${profs}${eventLink}</section>`;
       // the prep card: the company or the professor, where to find them, the suggested approach and its Copy button
-      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>` : "";
+      // with a sector: one line with its count, its first companies as buttons (the one prepped pressed) and the way
+      // back to every company; the rest of its companies are in the Company box
+      const SHOWN_COS = 8;
+      const sectorHtml = sector ? `<div class="nw-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
+        <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => `<button type="button" class="chip" data-sector-co="${esc(co)}" aria-pressed="${co === s.key}">${esc(co)}</button>`).join("")}</div>
+        <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}<button type="button" class="linkish link" data-sector-all>${esc(C.sectorAll)}</button></p></div>` : "";
+      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>${sectorHtml}` : "";
       // where to find them: the links alone (owner's feedback 2026-11-01); faculty have none, the professor's name
       // under the Pick links to the card
       const where = s.type === "faculty" ? (target ? `<p class="nw-prof"><a href="#/professor/${encodeURIComponent(target.slug)}">${esc(target.name)} →</a></p>` : "")
@@ -3235,10 +3275,17 @@
       main.firstElementChild.classList.add("wide", "nw-page");
       // ---- the wiring ----
       wireWait(main, redraw);
+      const lvd = main.querySelector(".nw-lv-more"); if (lvd) lvd.ontoggle = () => { s.lvMore = lvd.open; };
       const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } });
       picks.push(rolePick);
-      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint })), value: s.key, placeholder: s.type === "faculty" ? C.professorPlaceholder : C.companyPlaceholder, label: s.type === "faculty" ? C.professor : C.company, onChange: v => { if (v) { s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } } }) : null;
+      // a sector option picked: the sector, its first company prepped; a company: that company
+      const faculty = s.type === "faculty";
+      const companyHelp = faculty ? null : { closest: 3, lead: C.companyClosest, notes: [C.companySectors] };
+      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
+      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
+      const allCos = main.querySelector("[data-sector-all]");
+      if (allCos) allCos.onclick = () => { s.sector = null; s.focusNext = "target"; redraw(); };
       const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = null; s.focusNext = "type"; redraw(); };
       main.querySelectorAll("[data-type]").forEach(b => b.onclick = () => choose(b.dataset.type));
       main.querySelector(".nw-tabs").onkeydown = e => {
@@ -3250,6 +3297,7 @@
       const next = s.focusNext; s.focusNext = null;
       if (next === "type") { const b = main.querySelector(`[data-type="${CSS.escape(s.type)}"]`); if (b) b.focus({ preventScroll: true }); }
       else if (next === "target") (targetPick || rolePick).focus();
+      else if (next === "sector") { const b = main.querySelector(`[data-sector-co="${CSS.escape(s.key || "")}"]`); if (b) b.focus({ preventScroll: true }); else (targetPick || rolePick).focus(); }
       else if (next === "role") rolePick.focus();
       // Copy: the plain text of the approach (a head line, lead with, the ask, the questions), for an AI helper or notes
       const ok = $("#nw-copied");
@@ -3654,8 +3702,8 @@
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
   const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
-    // the file's label through the MBA display names (Atlas.roleName), as the index gives it to every other screen
-    const roleLabel = id => Atlas.us(Atlas.roleName(id, (D.role_labels || {})[id] || (ix.roles[id] || {}).label || id));
+    // the file's role label (the MBA roles by their function since 2026-12-02), as the index gives it to every other screen
+    const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
     const fieldOf = Jobs.fieldLookup(ix);
@@ -4606,8 +4654,9 @@
   function renderRole() {
     const R = state.R, role = R.role, slice = sliceOf();
     const { areas, stats } = Atlas.areas(R, slice);
-    // every area starts closed; the person opens what they want, or "Expand all" (owner's feedback 2026-11-01)
-    if (state.areaOpen == null) state.areaOpen = new Set();
+    // the first area starts open, the rest closed; the person opens what they want, or "Expand all" (owner's feedback
+    // 2026-11-01: closed; the audit of 2026-12-02, finding 16: a first view of headings alone, so the first opens)
+    if (state.areaOpen == null) state.areaOpen = new Set(areas.length ? [areas[0].cluster] : []);
     const open = slice.filter(j => j.open);
     const nClosed = R.jobs.length - R.jobs.filter(j => j.open).length;
     const countBy = (jobs, fn) => { const m = {}; for (const j of jobs) { const k = fn(j); if (k != null) m[k] = (m[k] || 0) + 1; } return m; };
@@ -4989,7 +5038,7 @@
       const body = Stage.railBlocks(null, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
       return legend + `<section class="rs"><h3 class="rh">${esc(RR.forYou)}</h3>${strip}${body}</section>` + cta;
     }
-    if (!fit) return legend + `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
+    if (!fit) return legend + `<section class="rs"><h3 class="rh">${fill(esc(RR.yourFit), { name: `<span class="fname">${esc(state.resume.name)}</span>` })}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
     // the resume is read: the band, one sentence, every gap among the skills most postings ask for
     const { band, bandNext, core, coreHave, coreGaps, bands, group } = fit;
     const scale = band ? `<div class="band">${BANDS.map(([k], i) => `<i class="${k === band ? "on" : i < BANDS.findIndex(b => b[0] === band) ? "past" : ""}"></i>`).join("")}</div><div class="bandl">${BANDS.map(([k, l]) => `<span class="${k === band ? "on" : ""}">${l}</span>`).join("")}</div>` : `<p class="small muted">${esc((bands.no_bands || {})[group] ? RR.smallSample : RR.noBands)}</p>`;
@@ -5020,7 +5069,7 @@
     const allShown = core.length && !coreGaps.length ? `<p class="small muted">${esc(fill(RR.nothingMissing, { m: core.length }))}</p>` : "";
     const n = fit.evid.length + fit.trans.length + (fit.inferred || []).length;
     // "change" goes to the résumé step and back to this role (Routes.You.resumeHref; the wizard honours &next=)
-    const you = `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))} · <a href="${esc(resumeHref())}">${esc(CM.change)}</a></h3>${scale}${postingLine}${line}${allShown}${counts}${infLine}${gapsHtml}<p class="mt-3"><a href="#/role/${esc(role.id)}/fit">${esc(n === 1 ? RR.seeAllOne : fill(RR.seeAll, { n }))}</a></p></section>`;
+    const you = `<section class="rs"><h3 class="rh">${fill(esc(RR.yourFit), { name: `<span class="fname">${esc(state.resume.name)}</span>` })} · <a href="${esc(resumeHref())}">${esc(CM.change)}</a></h3>${scale}${postingLine}${line}${allShown}${counts}${infLine}${gapsHtml}<p class="mt-3"><a href="#/role/${esc(role.id)}/fit">${esc(n === 1 ? RR.seeAllOne : fill(RR.seeAll, { n }))}</a></p></section>`;
     return legend + you + cta;
   }
   function wireRail() {

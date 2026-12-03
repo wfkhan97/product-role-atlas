@@ -73,6 +73,8 @@ async function checkTip(page, info, screen, i, n, step) {
     await expect(page.locator(".guide-hole")).toHaveCount(0);
     await expect(page.locator(step.sel).first()).toHaveClass(/guide-ring/);
     await expect.poll(() => page.evaluate(sel => document.querySelector(sel).getBoundingClientRect().top < document.querySelector(".guide-card").getBoundingClientRect().top, step.sel), { message: `${step.sel} starts above the sheet` }).toBe(true);
+    // the sheet never hides the target when the target fits above it (the audit of 2026-12-02, finding 18)
+    await expect.poll(() => page.evaluate(sel => { const t = document.querySelector(sel).getBoundingClientRect(), top = document.querySelector(".guide-card").getBoundingClientRect().top; return t.height > top - 16 || t.bottom <= top; }, step.sel), { message: `${step.sel} whole above the sheet when it fits` }).toBe(true);
   } else {
     await expect(page.locator(".guide-hole")).toHaveCount(1);
     await expect.poll(() => page.evaluate(sel => { const t = document.querySelector(sel).getBoundingClientRect(), h = document.querySelector(".guide-hole").getBoundingClientRect(); return Math.abs(t.left - 4 - h.left) < 2 && Math.abs(t.top - 4 - h.top) < 2 && Math.abs(t.width + 8 - h.width) < 2; }, step.sel), { message: `the hole sits on ${step.sel}` }).toBe(true);
@@ -119,6 +121,23 @@ for (const [label, email] of [["general", GENERAL_EMAIL], ["campus", CAMPUS_EMAI
     expect(steps[2].sel).toBe("#foot-guide");
   });
 }
+
+// the audit of 2026-12-02, finding 18: on a phone (390 px) the first tip covered the first view and the scroll hid the
+// heading. Now the page scrolls only as far as shows the target whole above the sheet: none for a target in view.
+test("a phone's first tip keeps the first view: the target whole above the sheet, the heading in view", async ({ visitor }, info) => {
+  test.skip(!isPhone(info), "the sheet is a phone's");
+  for (const [hash, h] of [["#/home", "#main h1"], ["#/jobs", "#main h1"]]) {
+    const page = await visit(visitor, { hash });
+    await expect(card(page)).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".guide-ring")).toHaveCount(1);
+    const m = await page.evaluate(h => { const t = document.querySelector(".guide-ring").getBoundingClientRect(), c = document.querySelector(".guide-card").getBoundingClientRect(), hd = document.querySelector(h).getBoundingClientRect(); return { innerWidth, t: [t.top, t.bottom], sheet: c.top, head: [hd.top, hd.bottom] }; }, h);
+    expect(m.innerWidth).toBe(390);
+    expect(m.t[0], `${hash}: the target's top in view`).toBeGreaterThanOrEqual(0);
+    expect(m.t[1], `${hash}: the target ends above the sheet ${JSON.stringify(m)}`).toBeLessThanOrEqual(m.sheet);
+    expect(m.head[0], `${hash}: the heading in view ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(0);
+    await page.close();
+  }
+});
 
 test("home (general, every question answered): no About you tip on the summary box", async ({ visitor }, info) => {
   const page = await visit(visitor, { storage: { you: JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] }) } });
