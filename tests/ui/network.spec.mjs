@@ -118,6 +118,66 @@ test("the Company box: the list shows each count as a hint, and a pick leaves th
   await expect(page.locator("#main #nw-target input")).toHaveValue(name);
 });
 
+const NC0 = Copy.network;
+// a sector in the Company box (2026-12-02: a finance-pivot MBA typed "fintech" and found nothing): the sector leads the
+// list with its count; picked, it names its companies as buttons, preps the first, and the box lists them alone; a
+// company button preps that one, "Show all companies" goes back; by keyboard alone; nothing wider than the screen
+test("the Company box: \"fintech\" finds the Fintech sector and its companies; a company picked from it is prepped", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=strategic_finance&type=recruiter");
+  const box = page.locator("#main #nw-target input");
+  await expect(box).toHaveAttribute("placeholder", NC0.companyPlaceholder);
+  await box.click(); await box.fill("fintech");
+  const first = page.locator("#main #nw-target li[role=option]").first();
+  await expect(first).toContainText("Fintech");
+  await expect(first.locator(".pick-hint")).toHaveText(/^\d+ companies hiring this role$/);
+  const n = +(await first.locator(".pick-hint").textContent()).split(" ")[0];
+  await box.press("ArrowDown"); await box.press("Enter");
+  const sec = page.locator("#main #nw-sector");
+  await expect(sec).toContainText(`Fintech: ${n} companies hiring Strategic Finance.`);
+  await expect(page).toHaveURL(/sector=fintech/);
+  const cos = sec.locator("[data-sector-co]");
+  expect(await cos.count()).toBe(Math.min(n, 8));
+  const names = await cos.allTextContents();
+  await expect(cos.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(box).toHaveValue(names[0]);
+  await expect(page.locator("#main #nw-prep h3").first()).toBeVisible();
+  // the box now lists the sector's companies alone
+  await box.click(); await box.fill("");
+  const listed = await page.locator("#main #nw-target li[role=option]").evaluateAll(lis => lis.map(li => li.firstChild.textContent.trim()));
+  expect(listed.length).toBe(n);
+  for (const x of names) expect(listed).toContain(x);
+  await box.press("Escape");
+  if (names.length > 1) {
+    // a company button, by keyboard: prepped, pressed, focus kept on it
+    await cos.nth(1).focus(); await page.keyboard.press("Enter");
+    await expect(page.locator("#main #nw-target input")).toHaveValue(names[1]);
+    await expect(page.locator(`#main [data-sector-co="${names[1]}"]`)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(`#main [data-sector-co="${names[1]}"]`)).toBeFocused();
+    await expect(page.locator("#main .nw-outs a").first()).toContainText(names[1]);
+  }
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(wide, "nothing wider than the screen").toBe(false);
+  await page.locator("#main [data-sector-all]").click();
+  await expect(page.locator("#main #nw-sector")).toHaveCount(0);
+  await expect(page).not.toHaveURL(/sector=/);
+});
+test("the Company box: a company name still finds the company, and a word no company or sector holds says how to search", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=strategic_finance&type=hm");
+  const box = page.locator("#main #nw-target input");
+  await box.click();
+  const name = await page.locator("#main #nw-target li[role=option]").nth(2).evaluate(li => li.firstChild.textContent.trim());
+  await box.fill(name);
+  const first = page.locator("#main #nw-target li[role=option]").first();
+  await expect(first).not.toHaveClass(/pick-group/);
+  expect(await first.evaluate(li => li.firstChild.textContent.trim())).toBe(name);
+  await box.press("Enter");
+  await expect(page.locator("#main #nw-target input")).toHaveValue(name);
+  await expect(page.locator("#main #nw-sector")).toHaveCount(0);
+  await box.click(); await box.fill("zzqx");
+  await expect(page.locator("#main #nw-target .pick-list")).toContainText(NC0.companyNoMatch);
+  await expect(page.locator("#main #nw-target .pick-list")).toContainText(NC0.companySectors);
+});
+
 // ---------- the role the screen opens on (2026-12-02, @webkit: the desktop-webkit project runs these too) ----------
 // A finance student who answered the questions but picked no field opened on "Account Executive or SDR", the biggest
 // field's top role. The order now: a saved role, the field last used in Find jobs or Explore careers, a field picked in

@@ -272,7 +272,9 @@ and evals run the code the site runs.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
   (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept; `Network.defaultRole`:
   a saved role, else the field last used in Find jobs or Explore careers (`localStorage["last.field"]`), else a field
-  picked in About you, else none), Find jobs
+  picked in About you, else none; `Network.SECTORS`, `sectorsOf`, `targetsOf(type, C, sector)`: the Company box's
+  sectors, each a rule over the role's postings' `sector`, `industry` and `category` with the words that find it, offered
+  as Pick group options that narrow the box to their companies), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by
   their own word or the words they stand for, `searchJobsRelaxed` gives the rows that match all but one word when none
   match every word, and `queryHints` names the filters a query's words ask for ("new grad", "remote", "visa"); `fitOf`,
@@ -291,7 +293,7 @@ and evals run the code the site runs.
   after the day of the previous visit), `visitDay`, `marksOf`),
   the role picker (`Pick.distinct` names two roles with one title apart by field; `Pick.closest` offers the nearest
   roles when nothing matches), and the skill map (the fields on a ring, skills near the fields that ask for them,
-  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label).
+  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label), and `group: true` (an option that stands for many, such as a sector: listed only once something is typed, found when each typed word starts a word of its label or alias, two letters at least, and listed first).
 - `catalog.js`, `classes.js`, `data/sp27_campus.json` — the class picker. `catalog.js` is the reads and the pure
   functions (cross-list collapsing, eligibility, the relevance score and band, the gaps a class covers,
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the

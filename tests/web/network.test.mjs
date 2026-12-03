@@ -134,6 +134,62 @@ test("targetsOf: the employers by open postings for the employer types, the name
   assert.equal(f[0].hint, "covers 1 of your gaps"); assert.equal(f[1].hint, "TEST 3030");
 });
 
+// ---------- sectors (2026-12-02: a finance-pivot MBA typed "fintech" in the Company box and found nothing) ----------
+// the employers' sector, industry and MBA category from their postings; a startup the registry put in Financials is a
+// fintech, a company in a Fintech industry too
+const RS = {
+  ...R, jobs: [
+    job(11, "Stripe", "Strategic Finance Manager", "mid", { group: "startup", sector: "Financials", industry: "Fintech;Growth" }),
+    job(12, "Stripe", "Strategic Finance Lead", "staff", { group: "startup", sector: "Financials", industry: "Fintech;Growth" }),
+    job(13, "Goldman Sachs Group", "Associate, Strategy", "associate", { group: "fortune50", sector: "Financials", industry: "Commercial Banks" }),
+    job(14, "McKinsey & Company", "Associate", "associate", { group: "mba_employer", sector: null, category: "Strategy consulting" }),
+    job(15, "Pfizer", "FP&A Manager", "mid", { group: "fortune100", sector: "Health Care", industry: "Pharmaceuticals" }),
+    job(16, "Plaid", "Finance Manager", "mid", { group: "startup", sector: "Technology", industry: "Fintech" }),
+    job(17, "Closedco", "FP&A Manager", "mid", { group: "startup", sector: "Financials", open: false }),
+  ],
+};
+test("sectorsOf: the sectors with an employer hiring the role, most companies first, each company in the employers' order", () => {
+  const C = N.ctx(IX, RS, null, O());
+  const g = Object.fromEntries(N.sectorsOf(C).map(x => [x.id, x.companies]));
+  assert.deepEqual(g.fintech, ["Stripe", "Plaid"], "a Financials startup and a Fintech industry; a closed posting counts for nothing");
+  assert.deepEqual(g.banking, ["Goldman Sachs Group"]);
+  assert.deepEqual(g.finance, ["Stripe", "Goldman Sachs Group"]);
+  assert.deepEqual(g.consulting, ["McKinsey & Company"]); assert.deepEqual(g.strategy_consulting, ["McKinsey & Company"]);
+  assert.deepEqual(g.health, ["Pfizer"]); assert.deepEqual(g.tech, ["Plaid"]);
+  assert.ok(!("insurance" in g), "a sector with no employer is not offered");
+  assert.equal(N.sectorsOf(C)[0].id, "fintech", "the most companies first"); assert.equal(N.sectorsOf(C)[0].label, "Fintech");
+  for (const s of N.SECTORS) assert.ok(N.COPY.sectors[s.id], `${s.id} has a name in Copy.network.sectors`);
+});
+test("targetsOf with sectors: the companies, then one group option per sector; a sector narrows the companies; faculty has none", () => {
+  const C = N.ctx(IX, RS, null, O({ flag: "cornell", roster: true, profs: PROFS }));
+  const all = N.targetsOf("hm", C);
+  assert.deepEqual(all.filter(t => !t.group).map(t => t.key), ["Stripe", "Goldman Sachs Group", "McKinsey & Company", "Pfizer", "Plaid"]);
+  const fin = all.find(t => t.key === "sector:fintech");
+  assert.deepEqual([fin.label, fin.hint, fin.group, fin.row], ["Fintech", "2 companies hiring this role", true, null]);
+  assert.equal(all.find(t => t.key === "sector:banking").hint, "1 company hiring this role");
+  assert.equal(N.sectorOfKey(fin.key), "fintech"); assert.equal(N.sectorOfKey("Stripe"), null);
+  assert.deepEqual(N.targetsOf("recruiter", C, "fintech").filter(t => !t.group).map(t => t.key), ["Stripe", "Plaid"]);
+  assert.ok(N.targetsOf("recruiter", C, "fintech").some(t => t.key === "sector:banking"), "the other sectors stay in the box");
+  assert.equal(N.targetsOf("recruiter", C, "insurance").filter(t => !t.group).length, 5, "a sector with no employer narrows nothing");
+  assert.ok(!N.targetsOf("faculty", C, "fintech").some(t => t.group));
+});
+test("on the real Strategic Finance: \"fintech\" in the Company box finds the Fintech sector first, with its companies; a company name still finds the company", async () => {
+  const Pick = require(path.join(web, "pick.js"));
+  const Atlas = realAtlas(); const ix = await Atlas.index();
+  const RM = await Atlas.role("strategic_finance"), C = N.ctx(ix, RM, null, {});
+  const opts = N.targetsOf("recruiter", C).map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) }));
+  const hit = Pick.filter(opts, "fintech");
+  assert.equal(hit[0].value, "sector:fintech"); assert.match(hit[0].hint, /^\d+ companies hiring this role$/);
+  const fin = N.sectorsOf(C).find(g => g.id === "fintech");
+  assert.ok(fin.n >= 3, "fintechs hire the role"); assert.equal(+hit[0].hint.split(" ")[0], fin.n);
+  for (const [q, id] of [["bank", "banking"], ["consulting", "consulting"], ["healthcare", "health"], ["health care", "health"]]) {
+    const h = Pick.filter(opts, q); if (N.sectorsOf(C).some(g => g.id === id)) assert.equal(h[0].value, "sector:" + id, q);
+  }
+  const top = C.employers[0].company;
+  assert.equal(Pick.filter(opts, top)[0].value, top, "a company typed in full is still first");
+  assert.ok(N.targetsOf("recruiter", C, "fintech").filter(t => !t.group).every(t => fin.companies.includes(t.key)));
+});
+
 test("with no résumé, the professors sort by the role's core asks their classes teach, then name, and say so", () => {
   assert.deepEqual(N.askRows(IX, R, 0.5).map(a => [a.id, a.tier]), [["a", "core"], ["col", "core"], ["b", "core"], ["c", "core"], ["d", "core"]], "the core asks, the credential left out");
   // the roster read against the asks: Zed teaches two asks, Pat one, Sam none

@@ -1160,6 +1160,10 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .pcard h2 { margin: 0 0 6px; font-size: var(--text-lg); }
 .pcard h3 { margin: 10px 0 3px; }
 .pcard .dlabel { margin-top: 4px; } .pcard .nw-target .pick { width: 100%; }
+/* a sector picked in the Company box: its count, its first companies as chips (they wrap at 390 px), the way back */
+.pcard .nw-sector { margin-top: 8px; } .pcard .nw-sector p { margin: 0 0 6px; }
+.pcard .nw-sector-cos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .pcard .nw-sector-cos .chip { max-width: 100%; overflow-wrap: anywhere; }
+.pick-list li.pick-group { font-weight: var(--weight-medium); }
 .pcard .nw-ap { margin-top: 6px; padding: 8px 12px; background: var(--background); border-radius: var(--radius-sm); }
 .pcard .nw-ap p { margin: 0 0 6px; } .pcard .nw-ap p.nw-k { margin: 8px 0 2px; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--heading-foreground); }
 .pcard .nw-ap p.nw-k:first-child { margin-top: 0; } .pcard .nw-ap a { color: var(--primary); }
