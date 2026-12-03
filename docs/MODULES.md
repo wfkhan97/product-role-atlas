@@ -259,6 +259,12 @@ and evals run the code the site runs.
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
   `tests/web/jobs_worker.test.mjs` fails if it does.
+- `levels.js` — the level filter of Explore careers (`window.Levels`, loads after `jobs.js`): a role's postings by
+  level id (`Atlas.index()` `byLevel`) folded to Find jobs' four words (`fold`, `countsOf`), a card's shares per level
+  (`cardLevels`) in the role's own ladder's words (`ladderWord`, `roleWords`; the boxes' `boxWords`: a shared ladder's,
+  else the shared words), the roles a choice shows (`filterRoles`), the default from the résumé's years or a student's two
+  levels (`forYears`, `defaultLevels`) and the kept choice under the pref `explore.level` (`clean`, `choose`).
+  `app.js` draws it (`levelBox`, `levelNote`, `levelLine`, `wireLevelBox`) on `#/field/<id>` and the launcher's lists.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
   (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept; `Network.defaultRole`:
   a saved role, else the field last used in Find jobs or Explore careers (`localStorage["last.field"]`), else a field
