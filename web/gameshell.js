@@ -140,14 +140,18 @@
   }
 
   // ---------- the default role (PLAN.md v12, "Play first"): the role the player came from (?role= in the hash), else
-  // the profile's first field's largest role (store "you", fields[]), else Product Manager. Pure: ix is Atlas.index()
+  // a role the player saved (opts.saved: the plan's roles, the hearts, the class picker's; 2026-12-02), else the
+  // largest role of the field last used in Find jobs or Explore careers (opts.lastField), else the profile's first
+  // field's largest role (store "you", fields[]), else Product Manager: a game needs a board to play first, and its
+  // start screen names the role with "Change role" beside it. Pure: ix is Atlas.index()
   // with the product set loaded; roles = the ids a game can play (a Set or a predicate), or null for any.
   // A tech role is offered only by a game that deals the tech set (opts.tech; its eval covers it).
   function pickDefault(ix, you, roleParam, roles, opts = {}) {
     const ok = id => !!ix.roles[id] && (ix.roles[id].set !== "tech" || !!opts.tech) && (!roles || (typeof roles === "function" ? roles(id) : roles.has(id)));
     if (roleParam && ok(roleParam)) return roleParam;
     if (roleParam && ok("product." + roleParam)) return "product." + roleParam;
-    const fields = you && Array.isArray(you.fields) ? you.fields : [];
+    for (const id of opts.saved || []) { if (typeof id !== "string") continue; if (ok(id)) return id; if (ok("product." + id)) return "product." + id; }
+    const fields = [...(opts.lastField ? [opts.lastField] : []), ...(you && Array.isArray(you.fields) ? you.fields : [])];
     for (const f of fields) {
       const g = ix.groups.find(x => x.id === f); if (!g) continue;
       const best = (g.roles || []).filter(ok).sort((a, b) => (ix.roles[b].nOpen || 0) - (ix.roles[a].nOpen || 0))[0];
@@ -211,7 +215,11 @@
     const ix = await Atlas.index(); await Atlas.product().catch(() => { });
     let you = null; try { you = JSON.parse(localStorage.getItem("you")); } catch { }
     const q = new URLSearchParams((location.hash.split("?")[1] || "")).get("role");
-    return pickDefault(ix, you, q, roles, opts);
+    const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, list = x => Array.isArray(x) ? x : [];
+    const plan = list((read("open.tree") || {}).roles).length ? list(read("open.tree").roles) : list((read("open.flow") || {}).roles);
+    const saved = [...plan, ...list(read("hearts")).slice().reverse(), ...list(read("classes.roles"))];
+    const lf = read("last.field"), lastField = lf && typeof lf.id === "string" ? lf.id : null;
+    return pickDefault(ix, you, q, roles, { saved, lastField, ...opts });
   }
   // the one start screen (G1): the title, one sentence, Play on the default role, "Change role" and ⓘ after that
   function start(F, { title, lead, role, play, change, extra, playLabel }) {

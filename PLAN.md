@@ -4620,6 +4620,52 @@ So it was not built.
 - **Measured** on the local server with 400 ms added to every request (Chromium, phone size, median of five, two
   rounds): the door at 3.73 s before and 3.23 s after. Not measured on production: that needs the deploy.
 
+## Three bugs from the call of 2026-12-02 (`fix/dec2-feedback-bugs`, 2026-12-02)
+
+Three things went wrong for people on a call. Each was checked in WebKit and Chromium before any fix.
+
+- **The tip card filled the window** (Safari, about 1190 px wide, Networking, "Pick the role"). It came back in real
+  Safari 26.6 on the local site. Neither Playwright engine (WebKit 27.2, Chromium 158) does it. The card is a native
+  `<dialog>`, and its rules never set a height, so the browser's own `height: fit-content` applied. In Safari 26 that
+  came out as the window's height, and `display: grid` spread the four rows down it. `place()` then measured that
+  height, found no side that held it, and put the card at the window's top, over the top bar. The card now sets
+  `height: auto`, `min-height: 0`, `align-content: start` and a `max-height` of the window less 32 px, with its own
+  scroll. `place()` keeps it off its target and off the top bar. A side with room for the whole card comes first;
+  else the first side with 160 px holds it at a capped height. Only when no side has 160 px, for a target as big as
+  the window, does it sit in the bottom right corner over the target (side "over"). A sweep of every screen's tips
+  at 1440, 1190, 1024, 768 and 390 px, in both engines: no card taller than its content, none over the top bar, none
+  outside the window, the phone sheet within 45vh. Cards still sit over a target in the "over" case: the Find jobs
+  rail and the prep card at 768, Explore's field cards, a field's roles and chart at 1024 and 768, and home's About
+  you box at 1024 and 768. A target taller than the window less 160 px leaves no free side. Safari 26 itself was
+  only looked at, not driven, so the fix is not yet seen there.
+- **Build skills would not move past the tools step** (gradbuddy-atlas.vercel.app, a browser that had used the site
+  before). Not reproduced. Every shape `open.flow` and `open.tree` have had walks every step to the projects in both
+  engines with no page error. Production sends `max-age=0, must-revalidate` for the page and every unstamped file,
+  and stamped files have their own addresses, so an old script with new copy is unlikely. No cause was guessed at.
+  The owner asked for these anyway. The saved answers carry a version (`Routes.OpenFlow.VERSION`). The pure
+  `OpenFlow.migrate(raw)` gives `{ flow, reset }`: it keeps what is valid and names each answer it reset. The
+  `use`/`learn` tools and the `accounts` step of 2026-11-12 are reset; the shape of 2026-11-27 is kept whole.
+  `migrateTree` does the same for `open.tree`: the old tree's tech and the tools in use move into `flow`. The form
+  says "Some saved answers were out of date, so we removed them." over the question until the person moves on. A
+  server copy of this state (the accounts work) goes through the same function. A Next that waits (the side-project
+  flow's roles, résumé and how technical) now says what it waits for beside it, as its description too.
+- **Networking opened on "Account Executive or SDR" for a finance student.** Reproduced: the About you answers
+  "Business, management or finance" with no field picked, no résumé. With nothing to go on, the default role was the
+  biggest field's top role: Sales & partnerships, 13,259 open postings. Now, in this order: a saved role (the Build
+  skills plan's roles, the hearts with the most recent first, the class picker's, the role opened last); else the
+  top role of the field last used in Find jobs (its field and role filters) or Explore careers (a field page and its
+  event page), kept in `last.field`; else of a field picked in About you; else no role. With none the screen draws
+  the Role box empty, one line asking for a role, and no search. The About you rung is kept, against the order the
+  owner wrote, because the gate's questions say they pick the role. The résumé's guess is gone from this default.
+- **The other pickers.** The games' default role, Skill path's pairing, Where's the demand's field and the skill
+  map's route planner read the saved roles and the last field first now. Their example (Product Manager, Marketing,
+  the largest field) stays the last resort: each needs a board to draw, and each names it beside a way to change it.
+  Left as they are: Networking's first tab, the role page's level and ladder tabs, the event kinds, a map's own roles,
+  and Find jobs' and the class picker's roles (only what the person chose).
+- **WebKit in the harness**: the `desktop-webkit` project runs only the tests tagged `@webkit` (the guide's size and
+  place, the open flow from old state, Networking's default role). The rest of the suite was written against
+  Chromium and is not run there.
+
 ## The old host redirects to gradbuddy.dev (`chore/vercel-app-redirect`, 2026-12-02)
 
 The domain section of 2026-11-29 left `gradbuddy-atlas.vercel.app` serving so nobody's kept work disappeared, and put
@@ -4673,6 +4719,13 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   4. Decide: what does a session keep of the open flow? Today the projects stay in the browser, so a sign-in saves
      hearts, About you and the read, and no project.
   Then, in one step: "Allow new users to sign up" back on in the catalog project and the one-line flip PR.
+- **The guide card in Safari 26, once deployed** (2026-12-02): open `https://gradbuddy.dev/#/network` in Safari at
+  about 1190 px with the tips not yet seen (a private window), and check the card is as tall as its words and sits
+  below the Role box. Neither Playwright engine shows the bug, so only a real Safari can confirm the fix. Also left:
+  a card still covers a target that leaves no free side (the Find jobs rail at 768 px, Explore's field cards); a
+  narrower card or a tip on a part of the target would fix those.
+- **Build skills past the tools step** (2026-12-02): not reproduced. If it comes back, ask for the browser, the
+  address and a screenshot, and read `open.flow` from that browser before it is changed.
 - **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
   a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in

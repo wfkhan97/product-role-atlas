@@ -319,9 +319,50 @@ test("place: over random targets, the card never leaves the view and never cover
     const c = { width: 200 + rnd() * 200, height: 100 + rnd() * 200 };
     const p = G.place(t, c, V);
     assert.ok(p.left >= 16 && p.left + c.width <= V.width - 16 + 1e-9, `x ${k}`);
-    assert.ok(p.top >= 16 && p.top + c.height <= V.height - 16 + 1e-9, `y ${k}`);
+    assert.ok(p.top >= 16 && p.top + Math.min(c.height, p.maxHeight || Infinity) <= V.height - 16 + 1e-9, `y ${k}`);   // a capped card scrolls
     const room = t.top + h + 12 + c.height <= V.height - 16 || t.top - 12 - c.height >= 16 || t.left + w + 12 + c.width <= V.width - 16 || t.left - 12 - c.width >= 16;
-    if (room) assert.ok(!overlaps({ left: p.left, top: p.top, ...c }, t), `overlap ${k} ${p.side}`);
+    if (room) assert.ok(!overlaps({ left: p.left, top: p.top, width: c.width, height: Math.min(c.height, p.maxHeight || Infinity) }, t), `overlap ${k} ${p.side}`);
+  }
+});
+
+// 2026-12-02: the Networking role box at 1190 px, the card as Safari 26 measured it (as tall as the window). place put
+// it right of the box at the window's top, over the top bar; now it goes below with its height capped
+const inside = (p, c, v, top = 0) => p.left >= 16 && p.left + c.width <= v.width - 16 + 1e-9 && p.top >= Math.max(16, top + 12) && p.top + Math.min(c.height, p.maxHeight || Infinity) <= v.height - 16 + 1e-9;
+const box = (p, c) => ({ left: p.left, top: p.top, width: c.width, height: Math.min(c.height, p.maxHeight || Infinity) });
+test("place: a card taller than any free side goes on the first side with room, its height capped there; never on the target or the top bar", () => {
+  const V2 = { width: 1190, height: 800, top: 52 }, role = rect(32, 173, 420, 40), tall = { width: 340, height: 784 };
+  const p = G.place(role, tall, V2);
+  assert.deepEqual(p, { side: "below", left: 32, top: 225, maxHeight: 800 - 16 - 225 });
+  assert.ok(!overlaps(box(p, tall), role) && inside(p, tall, V2, 52));
+  // no room below or above for 160 px: beside it, as tall as the free window
+  const wide = rect(16, 120, 600, 600), q = G.place(wide, tall, V2);
+  assert.equal(q.side, "right"); assert.equal(q.maxHeight, 800 - 16 - 64);
+  assert.ok(!overlaps(box(q, tall), wide) && inside(q, tall, V2, 52));
+});
+test("place: a target in the top bar gets the card under the bar, not on it", () => {
+  const V2 = { width: 1440, height: 800, top: 52 }, link = rect(1260, 16, 110, 20);
+  const p = G.place(link, CARD, V2);
+  assert.equal(p.side, "below"); assert.equal(p.top, 64);
+  assert.ok(p.left + CARD.width <= 1440 - 16);
+});
+test("place: a target as big as the window: the card sits in the bottom right corner (side over), inside the window", () => {
+  const p = G.place(rect(0, 0, 1280, 800), CARD, V);
+  assert.deepEqual(p, { side: "over", left: 1280 - 16 - 340, top: 800 - 16 - 200 });
+  const big = G.place(rect(0, 0, 1280, 800), { width: 340, height: 900 }, V);
+  assert.equal(big.maxHeight, 800 - 32); assert.equal(big.top, 16);
+});
+test("place: over random targets, cards and top bars, the card never covers the target or the bar when any side has room for 160 px, and stays 16 px inside", () => {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 3000; k++) {
+    const v = { width: 360 + rnd() * 1200, height: 500 + rnd() * 500, top: rnd() < 0.5 ? 0 : 52 };
+    const w = 10 + rnd() * (v.width - 20), h = 10 + rnd() * (v.height - 20), t = rect(rnd() * (v.width - w), rnd() * (v.height - h), w, h);
+    const c = { width: Math.min(340, v.width - 32), height: 100 + rnd() * 900 };
+    const p = G.place(t, c, v), b = box(p, c);
+    assert.ok(inside(p, c, v, v.top), `inside ${k} ${JSON.stringify({ v, t, c, p })}`);
+    const y0 = Math.max(16, v.top + 12), y1 = v.height - 16;
+    const room = Math.max(y1 - Math.max(y0, t.top + h + 12), t.top - 12 - y0, t.left + w + 12 + c.width <= v.width - 16 || t.left - 12 - c.width >= 16 ? y1 - y0 : 0);
+    if (room >= Math.min(c.height, 160)) assert.ok(!overlaps(b, t), `overlap ${k} ${p.side} ${JSON.stringify({ v, t, c, p })}`);
+    else assert.equal(p.side, "over");
   }
 });
 

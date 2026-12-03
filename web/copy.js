@@ -682,6 +682,8 @@
     gateLead: "Answer a few questions first. They pick the role to plan your chats for.",
     role: "Role",
     rolePlaceholder: "Type a role",
+    // no role saved, no field used, none picked in About you (2026-12-02): the screen asks instead of guessing one
+    pickRole: "Pick a role to see who to meet and how to ask.",
     // the Role box when nothing matches (usability pass 2026-11-06): the closest roles, the fields, what comes later
     roleNoMatch: "No role has that name.", roleClosest: "These roles come closest:",
     roleFields: "The list has business and product roles in these fields: {fields}.",
@@ -1036,6 +1038,8 @@
         noResume: "Add your résumé to go on.",
       },
       noTech: "Pick the one closest to you to go on.",
+      // over the question when saved answers from an older version were out of date (Routes.OpenFlow.migrate, 2026-12-02)
+      reset: "Some saved answers were out of date, so we removed them.",
       last: {
         title: "Last, your email",
         goThere: "Go to that step",
@@ -1203,6 +1207,8 @@
       back: "← Back",
       next: "Next",
       skipStep: "Skip this",
+      // beside a Next that waits, when the step names nothing more exact (stepFrame, 2026-12-02)
+      need: "Answer this question to go on.",
       progressAria: "Your place in the questions",
       aim: {
         title: "Which roles are you aiming at?",
