@@ -63,6 +63,25 @@ test("Who to look for: each level row's titles come from the employers listed un
   expect(led.length, JSON.stringify(rows)).toBeGreaterThanOrEqual(rows.length - 1);
 });
 
+test("Who to look for: one title a level first, the rest behind \"more\" (the audit of 2026-12-02, finding 23)", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=product.pm&type=hm");
+  const rows = page.locator("#main .nw-lv li");
+  await rows.first().waitFor();
+  for (const li of await rows.all()) await expect(li.locator(".muted")).toHaveCount(1);
+  const more = page.locator("#main details.nw-lv-more");
+  await expect(more).toHaveCount(1);
+  await expect(more.locator("summary")).toHaveText(/^\d+ more titles?$/);
+  const rest = more.locator(".nw-lv-rest li");
+  await expect(rest.first()).toBeHidden();
+  await more.locator("summary").click();
+  await expect(rest.first()).toBeVisible();
+  const n = Number((await more.locator("summary").textContent()).match(/\d+/)[0]);
+  expect(await rest.locator(".muted").count()).toBe(n);
+  // the LinkedIn searches still quote the title people hold
+  const hrefs = await page.locator("#main .nw-outs a").evaluateAll(as => as.map(a => decodeURIComponent(a.href)));
+  expect(hrefs.some(h => /linkedin\.com.*"Product Manager"/.test(h)), hrefs.join("\n")).toBe(true);
+});
+
 test("the recruiter's posting links are entry-level postings, not senior ones", async ({ visitor }) => {
   const page = await visit(visitor, "#/network?role=product.pm&type=recruiter");
   const labels = await page.locator("#main .nw-outs a").evaluateAll(as => as.filter(a => !/linkedin\.com|joinhandshake\.com/.test(a.href)).map(a => a.textContent.replace(/\s*↗\s*$/, "")));

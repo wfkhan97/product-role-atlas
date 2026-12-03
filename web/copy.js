@@ -16,6 +16,11 @@
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
 
+  // the one privacy line for a box that reads a file (the audit of 2026-12-02, finding 21: Explore's résumé box and the
+  // fit screen's posting box said it two ways); the accounts table has its own (accounts.over)
+  const READ_HERE = "We read it in your browser. Only a résumé's text leaves it, once, for our AI reader. We do not store it.";
+  const READ_HERE_ACCOUNT = "We read it in your browser. Only a résumé's text leaves it. Your account keeps that text until you press Forget.";
+
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
     title: "Role atlas · GradBuddy",
@@ -121,7 +126,7 @@
       skills: { title: "Recommended for you", line: "Explore {roles} roles and see how your experience and skills match up.", lineAll: "Explore every role and see how your experience and skills match up." },
       // the map's card (owner, 2026-11-11), after Explore careers while the tree is on; `invite` follows the line for a
       // visitor with no session while accounts are off, who meets the invited sign-in on a click
-      build: { title: "Projects", line: "Plan portfolio projects that build the skills your target roles ask for. Share what you ship to network and get referrals.", invite: "It opens by invite today." },
+      build: { title: "Projects", line: "Find portfolio projects that build the skills your target roles ask for. Share what you ship to get referrals.", invite: "It opens by invite today." },
       classes: { title: "Classes", line: "Pick Spring 2027 classes that are relevant to the job you want." },
       network: { title: "Who to meet", line: "Find the hiring managers, recruiters, alumni and faculty to meet for a role, and what to say." },
     },
@@ -497,7 +502,7 @@
     postingLineOne: "{name}: this posting asks for 1 skill of this role; {n} are on your résumé. Those come first below, marked.",
     pasteAnother: "Paste another", forgetPosting: "Forget it",
     havePosting: "Have a posting? Paste it.",
-    postingLead: "We read it in your browser, like a syllabus. The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's. Nothing leaves your browser.",
+    postingLead: READ_HERE + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
     readPosting: "Read the posting →",
     dropPosting: "Drop the posting (PDF, DOCX or TXT)",
     pastePosting: "Or paste the posting's text:", postingAria: "Posting text",
@@ -648,8 +653,9 @@
     hintWhat: { grads: "jobs for new graduates", intern: "internships", later: "jobs that start in {year} or later", remote: "remote jobs", sponsor: "jobs that sponsor a visa" },
     empty: "No posting matches all of this.", removeOne: "Remove one:", remove: "Remove {label}",
     showing: "Showing {from}–{to} of {total} postings", posting: "1 posting", postings: "{n} postings",
-    // beside the count (2026-11-06): the lead counts every posting, the list shows a repeated title at one employer once
-    folded: "{n} repeats shown once", foldedOne: "1 repeat shown once",
+    // beside the count (2026-11-06): the list shows a repeated title at one employer once, and this line counts the
+    // copies it leaves out (plain words: the audit of 2026-12-02, finding 22)
+    folded: "{n} more are copies of a job listed here", foldedOne: "1 more is a copy of a job listed here",
     clearFilters: "Clear filters",
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
     // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
@@ -717,7 +723,7 @@
     rolesAria: "Roles",
     resume: {
       heading: "Your résumé",
-      privacy: "We read it in your browser against what each role's postings ask for. Its text goes once to our AI reader, and we do not store it.",
+      privacy: READ_HERE,
       onFile: "read in your browser and once by our AI reader",
       onFileLocal: "read in your browser",   // when the AI reader did not answer
       inferred: "{n} of them inferred from your experience; your fit shows the lines that suggested them.",
@@ -750,6 +756,8 @@
     roleFields: "The list has business and product roles in these fields: {fields}.",
     roleLater: "Engineering, design and legal roles come later.",
     who: "Who to look for",
+    // under the level rows, which show one title each: the rest of the titles, folded (the audit of 2026-12-02)
+    moreTitles: "{n} more titles", moreTitle: "1 more title",
     moreJobs: "See more companies in Browse jobs →",
     // the way into the event prep screen (#/field/<id>/event), which no screen linked to (the audit of 2026-12-02)
     eventPrep: "Going to an event? Prepare for one in {field} →",
@@ -1677,7 +1685,8 @@
       "you.startOverAsk": "Start over? This forgets your answers and your résumé, here and in your account.",
       "role.rail.dropLead": "Drop your résumé and this panel reads it against these postings. We keep its text in your account until you press Forget.",
       "fit.addLead": "We read it against what {role} postings ask for. We keep its text in your account until you press Forget.",
-      "skills.resume.privacy": "We read it against what each role's postings ask for. We keep its text in your account until you press Forget.",
+      "skills.resume.privacy": READ_HERE_ACCOUNT,
+      "fit.postingLead": READ_HERE_ACCOUNT + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
       "heart.kept": "Kept in your account.",
       "map.open.keeps": "Your skills and projects save to your account.",
       "map.open.keepsQuests": "Our AI reads your résumé to write your projects. Your projects save to your account.",
