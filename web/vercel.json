@@ -1,6 +1,14 @@
 {
   "buildCommand": "node build_stamp.mjs",
   "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gradbuddy-atlas\\.vercel\\.app" }],
+      "destination": "https://gradbuddy.dev/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/((?!api/).*)",
