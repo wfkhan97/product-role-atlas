@@ -5031,6 +5031,24 @@ writer's cards, the saved skill tree and `standards.json` still say "FP&A Manage
 role search matches `label0`. Who to meet's LinkedIn searches quote `label0`, the title people hold. Four templates
 were reworded so a function name reads ("You have {role} experience", "to get {aRole} job").
 
+## The audit's polish (`fix/audit-polish`, 2026-12-02)
+
+Seven small findings of the experience audit (18, 20 to 23, 16, 25), each the smallest change that resolves it.
+- Tips on a phone (`web/guide.js`): the sheet scrolls the page only as far as shows the target whole above it, and not
+  at all when the target is already there; a target taller than the room above the sheet starts at the top. The
+  first view (the heading, the first content) stays. The home tip on the cards stays (its words are the home
+  thread's); a run still opens on a first visit to each screen.
+- The rail's "Your fit · <file>" shows the file name as the person named it, broken anywhere so it stays in the rail.
+- One privacy line for a box that reads a file (`READ_HERE` in `web/copy.js`): Explore's résumé box and the fit
+  screen's posting box both say a résumé's text is the only thing that leaves the browser; the accounts table has its
+  own for both.
+- Find jobs' count says "N more are copies of a job listed here" for the repeats it folds.
+- Who to meet's level rows show one title each; the other titles fold under "N more titles". The LinkedIn searches are
+  unchanged (they quote `label0`).
+- The role page opens its first area; the rest start closed (the owner's 2026-11-01 rule was every area closed).
+- The Projects home card: "Find portfolio projects that build the skills your target roles ask for. Share what you
+  ship to get referrals." (the open flow's words, "find projects").
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
@@ -5056,9 +5074,6 @@ were reworded so a function name reads ("You have {role} experience", "to get {a
     `build_graph`); classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
     and a campus read: a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster today); portfolio guidance for
     finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
-  - Polish left from the report: tips cover the first view on a phone; the résumé's file name in capitals; two
-    privacy lines that disagree in tone; "repeats shown once"; Who to meet's wall of senior titles; a role page that
-    opens with every area closed; the Projects home card's line.
 - **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
   `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
   rules cannot read).
