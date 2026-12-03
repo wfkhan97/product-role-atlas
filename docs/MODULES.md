@@ -226,7 +226,7 @@ and evals run the code the site runs.
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
   it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,
   `Atlas.carriers`, `Atlas.genericSkills`, `Atlas.us(text)` (American spelling at load, `web/data/spelling_us.json`,
-  never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text).
+  never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text). In the browser only (`displayNames`), `Atlas.ROLE_NAMES_MBA` and `Atlas.roleName` give 47 MBA roles their function as a name; the source label stays as `label0`.
 - `match.js` — the résumé matcher, pure: per-line evidence with strength, tiered requirements, persona and level,
   transfer vocabulary, skills presumed from a role held. A behaviour is credited through its carriers (`pickCarriers`),
   status `through`. `createMatcher({ behaviours })` is `"show"` or `"score"` as the bands files record. The model
@@ -289,14 +289,14 @@ and evals run the code the site runs.
   after the day of the previous visit), `visitDay`, `marksOf`),
   the role picker (`Pick.distinct` names two roles with one title apart by field; `Pick.closest` offers the nearest
   roles when nothing matches), and the skill map (the fields on a ring, skills near the fields that ask for them,
-  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner).
+  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label).
 - `catalog.js`, `classes.js`, `data/sp27_campus.json` — the class picker. `catalog.js` is the reads and the pure
   functions (cross-list collapsing, eligibility, the relevance score and band, the gaps a class covers,
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the
   screens. Every campus-specific string is data in
   `sp27_campus.json`, one entry per campus: a new campus is a new entry, never a code change. `enabled_by` names the
   flag that lists a campus; `catalog_file` and `tags_file` the two public files. No sign-in; the picker reads the
-  person's gaps for the chosen roles and says which each class covers. `evals/run_classes.mjs` checks the matching.
+  person's gaps for the chosen roles and says which each class covers. `evals/run_classes.mjs` checks the matching. `Catalog.datesLine(campus, today)` drops a window or roster line whose date has passed (`roster_updates_closes`).
 - `doors.js` — the door and the intake boxes as Tally forms with the native form as the fallback: `Doors.mount(el,
   kind, opts)` (a light and a dark form per kind in `CONFIG.TALLY`, swapped on a theme change), `returnQuery`,
   `nativeSubmit` (through `Capture.waitlist`).
@@ -305,7 +305,7 @@ and evals run the code the site runs.
   the publishable key; `Capture.waitlist(email, source, ctx)` one application row; `screen(name)`, `cta(id, step)`
   (`cta_shown`, `cta_click`, `cta_done`), `action()` (a count in localStorage), `visible()` (visible milliseconds,
   summed from the heartbeats), `watch()` (the heartbeat every thirty seconds of visible, active time). Never a
-  résumé, a posting, a skill id or a file name. `CONFIG.CAPTURE_ENABLED` off makes every call a no-op.
+  résumé, a posting, a skill id or a file name. `CONFIG.CAPTURE_ENABLED` off makes every call a no-op. The `stage` field is always null since 2026-12-02 (the question is gone; the columns stay).
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
@@ -355,7 +355,7 @@ and evals run the code the site runs.
   visit once per page load, then this one written), each change shown at once, sent to the store and kept in
   `jobs.marks.pending` (with the uid) until its write goes through. They are unsent changes like the dirty list:
   sign-out flushes them in the same three seconds and keeps what is left for the same uid (sent at its next sign-in or
-  load, `trackResume`), another uid's sign-in clears them, and Forget puts them back if its delete fails.
+  load, `trackResume`), another uid's sign-in clears them, and Forget puts them back if its delete fails. `State.cleanYou` keeps `level` (one of `LEVELS`) and `aim` (up to `AIM_MAX` role ids) beside the program and the fields.
 - `map.js` — `MapModel`, the pure part of `#/map/quests` and `#/map/tree`: the class tree's places and layout, the
   levels and each quest's state from the file and the person's own marks (`worlds`, `ownChoice`, `questState`), the now
   quest and up next, the one-line "You ship" (`shipLine`), the read's lines, the co-asked skills; the level `side`
