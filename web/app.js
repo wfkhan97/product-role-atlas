@@ -1349,7 +1349,7 @@
   // the code flow (step 2): the email, then the six-digit code, then back to where the person came from (?next=);
   // a session on file goes there at once. The verified address is kept as the door's, so the campus rule reads it.
   // With accounts for everyone (2026-12-02) the page is the way into every route: `next` is the address asked for
-  // (Gate.landing: an in-app hash, else home), kept in this browser as the email goes out (Auth.rememberNext), so the
+  // (Gate.landing: an in-app hash, else Find jobs), kept in this browser as the email goes out (Auth.rememberNext), so the
   // email's link (web/signin.html) comes back to it too. A failed send says why; web/auth.js logs it (capture).
   function codeSignin() {
     const S = Copy.signin, next = Gate.landing(Routes.parseRoute(location.hash).query.next);
@@ -1363,7 +1363,7 @@
              <form class="si" id="si" novalidate><input type="text" id="si-code" class="si-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="${esc(S.codePlaceholder)}" aria-label="${esc(S.code)}"><button class="btn primary" type="submit" id="si-send">${esc(S.verify)}</button></form>
              <p class="si-again"><button type="button" class="linkish link" id="si-again">${esc(S.another)}</button><button type="button" class="linkish link" id="si-change">${esc(S.changeEmail)}</button></p>`}
         <div class="si-out" id="si-out" aria-live="polite"></div>
-        <p class="small muted si-note">${esc(S.codeNote)} <a href="#/skills">${esc(S.explore)}</a></p>`, true);
+        <p class="small muted si-note">${esc(S.codeNote)}</p>`, true);   // no "without one" link: every route needs the session
       const here = () => Routes.parseRoute(location.hash).name === "signin";
       const send = $("#si-send"), out = $("#si-out");
       if (step === "email") {
