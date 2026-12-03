@@ -131,7 +131,10 @@ header.top { height: var(--topbar-height); flex: none; display: flex; align-item
 .plinks { color: var(--muted-foreground); font-size: var(--text-sm); } .plinks a { color: var(--primary); }
 .plinks-row { margin: -4px 0 6px 12px; }
 .ptag { margin-left: 6px; vertical-align: middle; }
-.posting-box { margin: 10px 0 4px; max-width: 720px; } .posting-box .disc > summary { font-size: var(--text-sm); color: var(--primary); cursor: pointer; }
+.posting-box { margin: 10px 0 4px; max-width: 720px; }
+/* a job carried from Find jobs (app.js fitScreen, 2026-12-02): which job the read is for */
+.fit-job { margin-bottom: 14px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); } .fit-job .eyebrow { margin: 0; } .fit-job-t { margin: 2px 0 4px; font-size: var(--text-lg); overflow-wrap: anywhere; } .fit-job p { margin: 4px 0; } .fit-job .jmark { margin-left: 6px; }
+.sp-job { margin: -8px 0 18px; overflow-wrap: anywhere; } .posting-box .disc > summary { font-size: var(--text-sm); color: var(--primary); cursor: pointer; }
 .lead-rail.posting { margin-bottom: 4px; }
 .rail-tab { display: none; position: fixed; right: 0; top: 50%; z-index: 9; transform: rotate(-90deg) translate(50%, 0); transform-origin: right bottom; border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--card); color: var(--foreground); padding: 6px 14px; font-size: var(--text-sm); }
 @media (max-width: 1180px) {
@@ -952,6 +955,8 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .verb .d { color: var(--muted-foreground); display: block; }
 /* About you on home (app.js youInline, 2026-11-01): the questions inline under the cards, or the one-line summary */
 .home-you { margin-top: 32px; max-width: 760px; } .home-you h2 { margin: 0 0 4px; } .home-you h3 { margin: 4px 0 0; }
+/* what the person has in hand (app.js inHand, 2026-12-02): over the cards, one link a line */
+.home-hand { margin-top: 16px; max-width: 760px; } .home-hand h2 { margin: 0 0 8px; font-size: var(--text-lg); }
 .home-you .steps { margin: 12px 0 14px; } .home-you .yi-nav { margin-top: 12px; } .home-you .strip { margin-top: 8px; }
 @media (max-width: 640px) { .verbs { grid-template-columns: 1fr; } .door { margin-top: 0; } }
 .choices.one { grid-template-columns: 1fr; margin-top: 12px; }

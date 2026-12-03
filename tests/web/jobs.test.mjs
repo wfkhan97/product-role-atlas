@@ -642,3 +642,39 @@ test("onward: the fit, a project and who to meet for a posting's role, in that o
   assert.deepEqual(J.onward(row("c", { role: null }), { project: true }), [], "no role: no link, each is about the role");
   assert.deepEqual(J.onward(null), []);
 });
+
+// ---------- the job in hand (2026-12-02): the fit and the project carry the posting by id and key, never its text ----------
+test("onward carries a posting's id and key to the fit and the project, and nothing of its text; who to meet stays the role's", () => {
+  const r = row("m42", { role: "product.pm", title: "Senior PM, Payments", company: "Toast", url: "https://boards.greenhouse.io/toast/jobs/123456" }), key = J.jobKey(r.url);
+  assert.match(key, J.KEY_RE);
+  const [fit, project, people] = J.onward(r, { project: true });
+  assert.equal(fit.href, `#/role/product.pm/fit?job=m42&key=${key}`);
+  assert.equal(project.href, `#/map?role=product.pm&job=m42&key=${key}`);
+  assert.equal(people.href, "#/network?role=product.pm&type=hm&target=Toast");
+  assert.equal(J.onward(r, { project: true, tree: true })[1].href, `#/map?build=1&role=product.pm&job=m42&key=${key}`);
+  for (const l of [fit, project]) assert.ok(!/Payments|Toast|greenhouse/i.test(l.href), "no title, employer or URL in the link: " + l.href);
+  assert.equal(J.onward(r, { key: "00000000000000ff" })[0].href, "#/role/product.pm/fit?job=m42&key=00000000000000ff", "the screen's own key when it holds one");
+  assert.equal(J.onward(r, { key: "" })[0].href, "#/role/product.pm/fit?job=m42", "a row with no key carries its id alone");
+  assert.equal(J.onward(row("x9", { role: "product.pm" }), {})[0].href, "#/role/product.pm/fit", "an id that is not a file id carries nothing");
+});
+
+test("jobRef reads { job, key } from a link's query and nothing malformed", () => {
+  assert.deepEqual(J.jobRef({ job: "t17", key: "0123456789abcdef", role: "x" }), { job: "t17", key: "0123456789abcdef" });
+  assert.deepEqual(J.jobRef({ job: "p3", key: "nothex" }), { job: "p3" }, "a malformed key is dropped, the id kept");
+  for (const q of [{}, { job: "" }, { job: "q1" }, { job: "m1x" }, { job: "<b>" }, { key: "0123456789abcdef" }, null]) assert.equal(J.jobRef(q), null, JSON.stringify(q));
+  // a ref round-trips through a link
+  const r = row("m7", { role: "product.pm" }), href = J.onward(r, {})[0].href;
+  assert.deepEqual(J.jobRef(Object.fromEntries(new URLSearchParams(href.split("?")[1]))), J.jobRefOf(r));
+});
+
+test("findRow: the row of the id when its key agrees, else the row of the key (ids move at a build), else null", () => {
+  const file = { skill_ids: SKILLS, roles: ["product.pm"], companies: [{ name: "A" }, { name: "B" }], locations: ["NY"], titles: ["PM", "Analyst"], levels: {}, rows: [[1, 0, 0, 0, 0, 0, 1, [0], "https://a.test/jobs/1"], [2, 1, 0, 1, 0, 0, 1, [1], "https://b.test/jobs/2"], [3, 1, 0, 1, 0, 0, 1, [1], ""]] };
+  const S = J.openStore(file, true), k1 = J.jobKey("https://a.test/jobs/1"), k2 = J.jobKey("https://b.test/jobs/2");
+  assert.equal(J.findRow(S, { job: "m1", key: k1 }).company, "A");
+  assert.equal(J.findRow(S, { job: "m1" }).company, "A", "no key: the id alone");
+  assert.equal(J.findRow(S, { job: "m1", key: k2 }).id, "m2", "the id now names another posting: the key finds the one the link meant");
+  assert.equal(J.findRow(S, { job: "m9", key: k2 }).id, "m2", "the id is gone: the key finds it");
+  assert.equal(J.findRow(S, { job: "m1", key: "ffffffffffffffff" }), null, "neither: no row, never the wrong one");
+  assert.equal(J.findRow(S, { job: "m9" }), null);
+  assert.equal(J.findRow(S, null), null);
+});
