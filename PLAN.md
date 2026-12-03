@@ -5201,12 +5201,47 @@ description), so it is approximate (100ms, a health care startup, is in Media, t
 Financials startup counts as a fintech. Browse jobs keeps its own sector filter on the registry's sectors; it does
 not take these groups.
 
+## The job in hand (`feat/job-in-hand`, 2026-12-02)
+
+The audit's findings 1 (the M part) and 14: a job's links passed only its role, and home did not know what the person
+had. Browser-side only; no model call, nothing new sent anywhere, `web/match.js` untouched.
+
+- **A link carries the posting by reference.** `Jobs.onward` adds `job=<row id>&key=<jobKey>` to the fit and the project
+  links (who to meet stays the role's); never the title, employer or text. The id is quick and moves at every build;
+  the key ("Find jobs remembers") outlives one. `Jobs.findRow` takes the id when its key agrees, else the key, else
+  nothing, so a stale link never shows another posting. The store answers a fifth message, `find`; the screen loads
+  the postings file as Browse jobs does (already loaded for a person who came from it).
+- **The fit screen, with a job:** a box over the read says "Your fit for this job", the title, employer and place, the
+  person's mark when Browse jobs read the marks this page load, "This job asks for M skills of this role; N are on your
+  résumé", a link back to the posting's panel in Browse jobs and one to the role's own read. The job's skills that are
+  this role's (credentials out) come first in both lists, tagged "this job asks for it", as a pasted posting's do, and
+  replace the paste box while the job is shown. The band and the counts stay the role's: the band is calibrated on
+  the role, and a fit on one posting would need a matcher change and its eval. A job that names none of the role's
+  skills reads as the role, said in one line. A posting today's file does not hold, or one of another role, is one
+  notice and the screen is the role's. The level is not set from the posting's (judgment call: the level select stays
+  the person's, shared with other screens). The fit's project button carries the job on.
+- **The project flow:** the role is picked as before; the job is kept apart (`open.job`, this browser, cleared at
+  sign-out, never in `open.flow` and so never synced or sent to `/api/open`) and the first question says "For this job:
+  <title> at <employer>", with the way back and "Not for this job". A role link without a job forgets it, as does
+  dropping its role. Nothing the writer reads changed: there is no company question in the flow, and the map's
+  `company` is null for a self-serve map; filling either would change the request or the projects page (Later).
+- **Home:** "What you have so far" over the cards, once anything is kept: the résumé (on file, or "None yet" with the
+  way to add it), with the marks on the jobs applied to and opened ("1 applied · 2 opened, not applied", to the
+  Applied view), the saved roles (the hearts; one goes to its role, more to About you), the project picked or the
+  projects found. Nothing kept: home as before. The marks line is drawn only with `JOBS_TRACK_ENABLED`, accounts and a
+  session; home reads the marks without reading or writing the visit, so New on Browse jobs still counts from the
+  last time Browse jobs was open. No durations, no required question.
+- "Your fit for this role →" on the panel is now "Your fit for this job →".
+
+Not done: the job's text to the writer (Later). The home block's project line has no spec (the open tree's stored
+shape is long to fake).
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
-  - A job carried into the fit screen and the project flow (today the links pass the role, not the posting's text),
-    and a home that shows what the person has in hand; both read the marks of "Find jobs remembers". This replaces
-    "Saved jobs feeding the side-project flow's first step".
+  - The carried job's text to the project writer (the posting's skills or title in `/api/open`'s request), and its
+    employer as the map's company: needs the project-writer eval (`node evals/quests.mjs --baseline`) and model calls.
+    Built on "The job in hand" below, which carries the posting to the screens only.
   - A control for `you.aim` on Recommended for you, with one role search for it, the open flow and the signed-in
     start screen (`aimHtml`, which has no arrow keys); the search finds a role by its posting titles ("financial
     analyst" finds FP&A), the first use of the vocabulary step of "Semantic search on Find jobs".

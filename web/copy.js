@@ -135,6 +135,14 @@
     classesOnly: "Classes is for {schools} email addresses today.",
     classesClosed: "Classes is not open yet.",
     changeEmail: "Change your email →",
+    // what the person has in hand (2026-12-02), over the cards once anything is kept; each line is a link
+    hand: {
+      heading: "What you have so far",
+      resume: "Your résumé", resumeOn: "{name} is on file. Every screen reads it.", resumeOff: "None yet. Add it and every screen sorts by your fit.",
+      jobs: "Your jobs", applied: "{n} applied", appliedOne: "1 applied", opened: "{n} opened, not applied", openedOne: "1 opened, not applied",
+      roles: "Roles you saved", roleOne: "A role you saved", moreRoles: "and {n} more",
+      project: "Your project", projects: "Your projects", projectsN: "{n} projects to pick from", projectsOne: "1 project to open",
+    },
   };
 
   // ---------- the intake box (v19 B5): the one call to action ----------
@@ -501,6 +509,17 @@
     postingLine: "{name}: this posting asks for {m} skills of this role; {n} are on your résumé. Those come first below, marked.",
     postingLineOne: "{name}: this posting asks for 1 skill of this role; {n} are on your résumé. Those come first below, marked.",
     pasteAnother: "Paste another", forgetPosting: "Forget it",
+    // a job a link from Find jobs carries (2026-12-02): which job, what it asks of this role, the ways back
+    job: {
+      forJob: "Your fit for this job",
+      finding: "Finding the job…",
+      gone: "We could not find that job in today's listings. This is your fit for every {role} posting.",
+      asks: "This job asks for {m} skills of this role; {n} are on your résumé. Those come first below, marked.",
+      asksOne: "This job asks for 1 skill of this role; {n} are on your résumé. It comes first below, marked.",
+      asksNone: "This job names none of the skills we read for {role}, so the lists below read every {role} posting.",
+      asksIt: "This job asks for {name}.", tag: "this job asks for it",
+      back: "See the job in Browse jobs →", everyPosting: "Your fit for every {role} posting →",
+    },
     havePosting: "Have a posting? Paste it.",
     postingLead: READ_HERE + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
     readPosting: "Read the posting →",
@@ -622,9 +641,10 @@
     remote: "remote",
     addResume: "Add your résumé", addResumeAfter: "and this line counts the skills you show.",
     openAt: "Open the posting at {company} ↗",
-    // a posting's ways onward (the audit of 2026-12-02): three on the panel, one on the card, each for the posting's role
+    // a posting's ways onward (the audit of 2026-12-02): three on the panel, one on the card, each for the posting's role;
+    // the fit and the project carry the posting itself
     onwardAria: "Next for this job",
-    onward: { fit: "Your fit for this role →", project: "A project for this job →", people: "Who to meet →" },
+    onward: { fit: "Your fit for this job →", project: "A project for this job →", people: "Who to meet →" },
     cardFit: "Your fit →",
     // the visa flag on a card and the panel: what the posting says, and nothing when it says nothing (owner: strict)
     visa: { yes: "Sponsors a visa", no: "Does not sponsor" },
@@ -1137,6 +1157,11 @@
         browseAria: "Fields",
         fieldRoles: "Roles in {field}",
         noRole: "Pick a role to go on.",
+      },
+      // a job a link from Find jobs or the fit screen carries (2026-12-02), under the lead of the first question
+      job: {
+        forJob: "For this job: {title} at {company}.", finding: "Finding the job…",
+        gone: "We could not find that job in today's listings.", back: "See the job →", drop: "Not for this job",
       },
       resume: {
         title: "Your résumé",

@@ -257,7 +257,8 @@ and evals run the code the site runs.
   file, less the tech set while it is hidden), `tableCtx` (the role and skill names the page sends as tables),
   `answer` (one question whole: search, filters, dedupe, fit, order, one page, the rail's and the quick filters'
   counts, the open posting's row; with `query.track`, the filter over the person's marks before the dedupe, each shown
-  row's key, `nNew`, `nApplied` and `openIn`), `host` (load, ctx, marks, query; queued queries are answered `stale` but
+  row's key, `nNew`, `nApplied` and `openIn`), `findRow` (the row a link's `{ job, key }` names: the id when its key
+  agrees, else the key, else none), `host` (load, ctx, marks, query, find; queued queries are answered `stale` but
   the last) and `client` (`load`, `setCtx`, `setMarks`, `query`, each a promise; a later query wins and the earlier one
   resolves to null; a fallback sends the last marks again). With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
@@ -293,7 +294,7 @@ and evals run the code the site runs.
   after the day of the previous visit), `visitDay`, `marksOf`),
   the role picker (`Pick.distinct` names two roles with one title apart by field; `Pick.closest` offers the nearest
   roles when nothing matches), and the skill map (the fields on a ring, skills near the fields that ask for them,
-  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label), and `group: true` (an option that stands for many, such as a sector: listed only once something is typed, found when each typed word starts a word of its label or alias, two letters at least, and listed first).
+  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links; the fit and the project carry the posting as `?job=<id>&key=<jobKey>`, read back by `Jobs.jobRef`) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label), and `group: true` (an option that stands for many, such as a sector: listed only once something is typed, found when each typed word starts a word of its label or alias, two letters at least, and listed first).
 - `catalog.js`, `classes.js`, `data/sp27_campus.json` — the class picker. `catalog.js` is the reads and the pure
   functions (cross-list collapsing, eligibility, the relevance score and band, the gaps a class covers,
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the
