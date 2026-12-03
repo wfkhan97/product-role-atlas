@@ -283,7 +283,7 @@ and evals run the code the site runs.
   postings when places are left (`titles` from `Jobs.titleCounts`, at least `TITLE_MIN` postings); `mount(el, opts)`
   draws the combobox (↓ ↑ wrap, Enter adds the marked role, Escape empties, `aria-activedescendant`, options that
   cannot be added are `aria-disabled` and skipped). `app.js` `roleSearch` mounts it on Recommended for you ("Roles
-  you're aiming for", `you.aim`), the open flow's roles step and the start screen's first step, with the titles asked
+  you're aiming for", `you.aim`) and the start screen's first step (the open flow's roles step has none: its box searches jobs), with the titles asked
   through `jobsSearch().titles(q)` (the `titles` message) only when the names leave places. `Routes.OpenFlow.hits` is
   its by-name part.
   `app.js` draws it (`levelBox`, `levelNote`, `levelLine`, `wireLevelBox`) on `#/field/<id>` and the launcher's lists.

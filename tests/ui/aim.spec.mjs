@@ -130,22 +130,14 @@ test("a level chip sends level_set only with LEVEL_EVENT_ENABLED on, with the le
   }
 });
 
-test("the open flow's roles step: the same search, its keys and a role found by its postings' titles", async ({ visitor }) => {
-  test.setTimeout(90_000);
+test("the open flow's roles step has no role search (2026-12-02): a role is a field and a chip, and the box that follows searches jobs", async ({ visitor }) => {
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", "guide.seen": GUIDE_SEEN } });
   await page.goto("/#/map");
   await page.locator(".sp-ask").waitFor();
-  const q = page.locator("#sp-q");
-  await expect(q).toHaveAttribute("role", "combobox");
-  await q.fill("financial analyst");
-  await expect(page.locator('#sp-search [role="option"][data-add="fpa"]')).toBeVisible({ timeout: 60_000 });
-  const first = await page.locator('#sp-search [role="option"][aria-selected="true"]').getAttribute("id");
-  await q.press("ArrowDown");
-  await expect(q).not.toHaveAttribute("aria-activedescendant", first);
-  await q.press("ArrowUp");
-  await expect(q).toHaveAttribute("aria-activedescendant", first);
-  const id = await page.locator(`#${first}`).getAttribute("data-add");
-  await q.press("Enter");
-  await expect(page.locator(`[data-drop="${id}"]`)).toBeVisible();
-  expect((await page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")))).roles).toEqual([id]);
+  await expect(page.locator("#sp-q")).toHaveCount(0);
+  await page.click(".sp-fields [data-browse='marketing']");
+  await page.click("#sp-browse [data-toggle='pmm']");
+  await expect(page.locator('[data-drop="pmm"]')).toBeVisible();
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")))).roles).toEqual(["pmm"]);
+  await expect(page.locator("#sp-jq")).toHaveAttribute("role", "combobox");
 });
