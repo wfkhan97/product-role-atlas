@@ -5072,14 +5072,31 @@ Not a rule error, left as it is: a corporate Senior Associate or Senior Analyst 
 `mid` into "Manager", so the card still says Manager. 1,604 US postings on the corporate ladder at `mid` are senior
 analyst or associate titles. That is the word, recorded with the bank-ladder item under Later.
 
+## Role names at the source (`feat/mba-levels-and-names`, 2026-12-02)
+
+The display map of "Role names on screen" moved into the data: `FAMILY_LABELS` (`pipeline/roles_mba.py`) carries
+the 47 function names the map had, unchanged (the owner's read of the 64 names, which the Later item asked for
+first, had not happened; the judgment calls are the same: Strategy, Operations, Growth, Corporate Finance, General
+Marketing, Investment Management, Enterprise Risk; Sales Manager and Asset Manager kept). The old labels became
+`FAMILY_TITLES`, the title people hold, exported as `title` on the role in `graph_mba.json` (`roles.<id>.title`) and
+`roles_mba.json` (`families[].title`) where it differs from the name; ids never change. `Atlas.index()` keeps it as
+`label0` (else the label), so every role search still finds "Treasury Manager" and Who to meet's LinkedIn searches
+still quote it. `Atlas.ROLE_NAMES_MBA`, `Atlas.roleName` and the factory's `displayNames` are gone: Node (the
+site's functions, the project writer's prompt, the apprentice scripts, the evals) now reads the same names as the
+browser.
+
+What followed: `web/data/graph_mba.json` (47 labels, 47 titles), the 47 role files of the renamed roles (their
+`label`), `roles_mba.json`, `jobs_open.json` (`role_labels` only), `pipeline/standards.json` (29 MBA roles' `label`,
+no `date_read` moved: no page was re-read) and `web/data/standards.json`, `web/data/game_passages.json` (46 labels in
+its roles line, patched: a rerun of `pipeline.game_passages` would draw from today's postings), the class eval's
+baseline (labels only). No taxonomy file changed, so `catalog_tags` did not run. Not regenerated: the project
+writer's baseline (its saved answers cover 12 of 51 cases with or without this change, so `--reuse` cannot rescore
+the MBA cases; the next paid run sends the new names) and `extraction_baseline_mba.md` (from 2026-11-07, labels
+included; the next `role_coverage --roles mba` writes the new ones with a month of data).
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
-  - Role names at the source: `FAMILY_LABELS` in `pipeline/roles_mba.py` to the names of `Atlas.ROLE_NAMES_MBA`, then
-    `build_graph --roles mba`, `run_pipeline --baseline`, `web/data/*mba*`, `standards.json` and its published copy,
-    `catalog_tags`, the project-writer eval and the contract; then drop the map. The owner reads the 64 names once
-    first (the judgment calls: Strategy, Operations, Growth, Corporate Finance, General Marketing, Investment
-    Management, Enterprise Risk; Sales Manager and Asset Manager kept).
   - A job carried into the fit screen and the project flow (today the links pass the role, not the posting's text),
     and a home that shows what the person has in hand; both read the marks of "Find jobs remembers". This replaces
     "Saved jobs feeding the side-project flow's first step".

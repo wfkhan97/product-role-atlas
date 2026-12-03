@@ -353,42 +353,74 @@ SEARCH_QUERIES_3 = [
 BATCH_QUERIES = {1: SEARCH_QUERIES, 2: SEARCH_QUERIES_2, 3: SEARCH_QUERIES_3}
 SEARCH_QUERIES = SEARCH_QUERIES + SEARCH_QUERIES_2 + SEARCH_QUERIES_3
 
-# In the order of the source list.
+# In the order of the source list. A role is named by its function ("FP&A", not "FP&A Manager": a student below the
+# grade in a name reads the role as not for them; experience audit of 2026-12-02). A name that is the job's title at
+# every level stays (Product Manager, Chief of Staff, Recruiter; Sales Manager and General Manager, which have no
+# entry grade; Asset Manager). "General Marketing" and "Corporate Finance", not "Marketing" and "Finance", which name
+# fields.
 FAMILY_LABELS = {
-    "management_consultant": "Management Consultant", "strategy_manager": "Strategy Manager",
-    "corp_strategy_analyst": "Corporate Strategy Analyst or Associate", "transformation": "Transformation Manager",
-    "fpa": "FP&A Manager", "strategic_finance": "Strategic Finance Manager", "treasury": "Treasury Manager",
-    "financial_manager": "Financial Manager", "ib_associate": "Investment Banking Associate",
-    "commercial_banking_rm": "Commercial Banking Relationship Manager", "corporate_banking": "Corporate Banking Associate",
-    "investment_manager": "Investment Manager", "pe_associate": "Private Equity Associate",
-    "vc_associate": "Venture Capital Associate", "corp_dev": "Corporate Development Manager",
-    "ma_integration": "M&A Integration Manager", "bizops": "Business Operations Manager",
+    "management_consultant": "Management Consultant", "strategy_manager": "Strategy",
+    "corp_strategy_analyst": "Corporate Strategy", "transformation": "Transformation",
+    "fpa": "FP&A", "strategic_finance": "Strategic Finance", "treasury": "Treasury",
+    "financial_manager": "Corporate Finance", "ib_associate": "Investment Banking",
+    "commercial_banking_rm": "Commercial Banking Relationship Manager", "corporate_banking": "Corporate Banking",
+    "investment_manager": "Investment Management", "pe_associate": "Private Equity",
+    "vc_associate": "Venture Capital", "corp_dev": "Corporate Development",
+    "ma_integration": "M&A Integration", "bizops": "Business Operations",
     "general_manager": "General Manager", "chief_of_staff": "Chief of Staff", "program_manager": "Program Manager",
-    "operations_manager": "Operations Manager", "opex": "Operational Excellence Manager",
-    "product_manager": "Product Manager", "product_strategy": "Product Strategy Manager",
-    "tech_strategy": "Technology Strategy Manager",
-    "digital_transformation": "Digital Transformation Manager", "business_analytics": "Business Analytics Manager",
-    "business_intelligence": "Business Intelligence Manager", "marketing_manager": "Marketing Manager",
-    "brand_manager": "Brand Manager", "pmm": "Product Marketing Manager", "growth_manager": "Growth Manager",
-    "sales_manager": "Sales Manager", "bizdev": "Business Development Manager",
-    "partnerships": "Strategic Partnerships Manager", "customer_success": "Customer Success Leader",
-    "supply_chain": "Supply Chain Manager", "procurement": "Procurement Manager",
-    "strategic_sourcing": "Strategic Sourcing Manager", "category_manager": "Category Manager",
+    "operations_manager": "Operations", "opex": "Operational Excellence",
+    "product_manager": "Product Manager", "product_strategy": "Product Strategy",
+    "tech_strategy": "Technology Strategy",
+    "digital_transformation": "Digital Transformation", "business_analytics": "Business Analytics",
+    "business_intelligence": "Business Intelligence", "marketing_manager": "General Marketing",
+    "brand_manager": "Brand Manager", "pmm": "Product Marketing Manager", "growth_manager": "Growth",
+    "sales_manager": "Sales Manager", "bizdev": "Business Development",
+    "partnerships": "Strategic Partnerships", "customer_success": "Customer Success",
+    "supply_chain": "Supply Chain", "procurement": "Procurement",
+    "strategic_sourcing": "Strategic Sourcing", "category_manager": "Category Manager",
+    "hr_manager": "Human Resources", "org_dev": "Organizational Development",
+    "comp_benefits": "Compensation and Benefits", "enterprise_risk": "Enterprise Risk",
+    "compliance": "Compliance", "governance": "Governance",
+    "re_acquisitions": "Real Estate Acquisitions", "re_development": "Real Estate Development",
+    "re_asset_manager": "Asset Manager", "ldp": "Leadership Development Program",
+    # outside the 50 (2026-10-30): the AI transformation role, until then folded into transformation
+    "ai_transformation": "AI Transformation",
+    # outside the 50 (2026-11-05): the business roles Cornell Tech and IE graduates take that the 50 left out
+    "account_executive": "Account Executive or SDR", "solutions_engineer": "Solutions Engineer",
+    "data_scientist": "Data Scientist", "data_analyst": "Data or Business Analyst", "project_manager": "Project Manager",
+    "recruiter": "Recruiter", "implementation": "Implementation and Customer Experience",
+    "communications": "Communications", "demand_gen": "Demand Generation",
+    "market_research": "Market Research and Insights", "sustainability": "Sustainability and ESG",
+    "public_policy": "Public Policy", "fraud_risk": "Fraud and Credit Risk",
+}
+# The title people hold, where it is not the name: what a role search also finds ("Treasury Manager" finds Treasury)
+# and what a LinkedIn search quotes. The labels the roles had until 2026-12-02.
+FAMILY_TITLES = {
+    "strategy_manager": "Strategy Manager", "corp_strategy_analyst": "Corporate Strategy Analyst or Associate",
+    "transformation": "Transformation Manager", "fpa": "FP&A Manager", "strategic_finance": "Strategic Finance Manager",
+    "treasury": "Treasury Manager", "financial_manager": "Financial Manager", "ib_associate": "Investment Banking Associate",
+    "corporate_banking": "Corporate Banking Associate", "investment_manager": "Investment Manager",
+    "pe_associate": "Private Equity Associate", "vc_associate": "Venture Capital Associate",
+    "corp_dev": "Corporate Development Manager", "ma_integration": "M&A Integration Manager",
+    "bizops": "Business Operations Manager", "operations_manager": "Operations Manager",
+    "opex": "Operational Excellence Manager", "product_strategy": "Product Strategy Manager",
+    "tech_strategy": "Technology Strategy Manager", "digital_transformation": "Digital Transformation Manager",
+    "business_analytics": "Business Analytics Manager", "business_intelligence": "Business Intelligence Manager",
+    "marketing_manager": "Marketing Manager", "growth_manager": "Growth Manager",
+    "bizdev": "Business Development Manager", "partnerships": "Strategic Partnerships Manager",
+    "customer_success": "Customer Success Leader", "supply_chain": "Supply Chain Manager",
+    "procurement": "Procurement Manager", "strategic_sourcing": "Strategic Sourcing Manager",
     "hr_manager": "Human Resources Manager", "org_dev": "Organizational Development Manager",
     "comp_benefits": "Compensation and Benefits Manager", "enterprise_risk": "Enterprise Risk Manager",
     "compliance": "Compliance Manager", "governance": "Governance Manager",
     "re_acquisitions": "Real Estate Acquisitions Associate", "re_development": "Real Estate Development Manager",
-    "re_asset_manager": "Asset Manager", "ldp": "Leadership Development Program Associate",
-    # outside the 50 (2026-10-30): the AI transformation role, until then folded into transformation
-    "ai_transformation": "AI Transformation Manager",
-    # outside the 50 (2026-11-05): the business roles Cornell Tech and IE graduates take that the 50 left out
-    "account_executive": "Account Executive or SDR", "solutions_engineer": "Solutions Engineer",
-    "data_scientist": "Data Scientist", "data_analyst": "Data or Business Analyst", "project_manager": "Project Manager",
-    "recruiter": "Recruiter", "implementation": "Implementation and Customer Experience Manager",
-    "communications": "Communications Manager", "demand_gen": "Demand Generation Manager",
-    "market_research": "Market Research and Insights Manager", "sustainability": "Sustainability and ESG Manager",
-    "public_policy": "Public Policy Manager", "fraud_risk": "Fraud and Credit Risk Analyst",
+    "ldp": "Leadership Development Program Associate", "ai_transformation": "AI Transformation Manager",
+    "implementation": "Implementation and Customer Experience Manager", "communications": "Communications Manager",
+    "demand_gen": "Demand Generation Manager", "market_research": "Market Research and Insights Manager",
+    "sustainability": "Sustainability and ESG Manager", "public_policy": "Public Policy Manager",
+    "fraud_risk": "Fraud and Credit Risk Analyst",
 }
+assert set(FAMILY_TITLES) <= set(FAMILY_LABELS) and all(FAMILY_TITLES[f] != FAMILY_LABELS[f] for f in FAMILY_TITLES)
 # The day a role joined the rules, for roles added after the first 50. A role with no postings that joined after the
 # last scrape waits for one (evals/run_pipeline.py reports it); still empty after a scrape, it fails.
 ADDED = {"ai_transformation": "2026-10-30",
@@ -652,7 +684,8 @@ def export():
         ],
         "flags": "i",
         "groups": [{"id": g, "label": label, "families": fs} for g, (label, fs) in GROUPS.items()],
-        "families": [{"id": f, "label": FAMILY_LABELS[f], "group": GROUP_OF[f], "patterns": [p], "exclude": [EXCLUDE[f]] if f in EXCLUDE else [],
+        "families": [{"id": f, "label": FAMILY_LABELS[f], **({"title": FAMILY_TITLES[f]} if f in FAMILY_TITLES else {}),
+                      "group": GROUP_OF[f], "patterns": [p], "exclude": [EXCLUDE[f]] if f in EXCLUDE else [],
                       "covers": COVERS.get(f, []), "covered_by": covered_by.get(f, []),
                       **({"product_gate": IN_PRODUCT_SCRAPE[f]} if f in IN_PRODUCT_SCRAPE else {})} for f, p in FAMILY_PATTERNS],
         "covers_status": "confirmed",
