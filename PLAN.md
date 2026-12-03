@@ -5094,6 +5094,23 @@ writer's baseline (its saved answers cover 12 of 51 cases with or without this c
 the MBA cases; the next paid run sends the new names) and `extraction_baseline_mba.md` (from 2026-11-07, labels
 included; the next `role_coverage --roles mba` writes the new ones with a month of data).
 
+## A refresh's editorial failure stays off other pull requests (`chore/ci-editorial-scope`, 2026-12-02)
+
+Over the 400 CI runs since 2026-10-31, 39 failed and three were a pull request's own tests. The repeating cause: a
+refresh merges with editorial checks failing (the rule of 2026-11-29), its token's merge starts no CI on `main`, and
+the failure first shows on the next unrelated pull request, then on every one until the fix (2026-11-30, 2026-12-02).
+
+- `evals/editorial_ci.sh` wraps the two editorial steps of `ci.yml`. On `main` the eval's exit code stands. On a pull
+  request a failing eval is run again on the base branch: passing there, the pull request broke it and fails;
+  failing there too, it is a warning and the step passes. A path filter was the other choice and was dropped: the
+  class picker eval runs the web code, so most pull requests would still have been held.
+- Each refresh workflow starts `ci.yml` on `main` after its merge (`workflow_dispatch`, `actions: write`), so `main`
+  is red at the refresh, not at the next pull request.
+- Not changed: the CI run GitHub opens on a `data/` pull request made by the workflow's token ends as failed with no
+  jobs once the job merges it (15 of the 39). It runs nothing; a filter in `ci.yml` cannot reach it.
+- A pull request that adds a second editorial failure while its base has one of the same eval passes with the
+  warning: the comparison is per eval, not per line.
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):

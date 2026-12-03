@@ -33,6 +33,7 @@ concurrency:
 permissions:
   contents: write
   pull-requests: write
+  actions: write   # to start ci.yml on main after the merge
 
 env:
   PIPELINE_JOB: refresh-product
@@ -353,3 +354,5 @@ jobs:
             exit 1
           fi
           git push origin --delete "$branch" || echo "merged; the branch $branch is left behind"
+          # This token's merge starts no workflow, so main would stay unchecked until the next pull request.
+          gh workflow run ci.yml --ref main || echo "::warning::could not start ci.yml on main"
