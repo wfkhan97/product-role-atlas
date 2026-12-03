@@ -72,7 +72,7 @@ export function createRoles(rules) {
   }
   function ladder(title, who = {}, fam) {
     const b = rules.ladders.bank.applies;
-    if (b.categories.includes(who.category) || b.industries.includes(who.industry) || (who.company && banks.has(who.company.toLowerCase()))) return "bank";
+    if (b.categories.includes(who.category) || b.industries.includes(who.industry) || (who.company && b.companies.includes(who.company.toLowerCase()))) return "bank";
     if (consulting.has(who.category) && (fam === undefined ? family(title, who) : fam) === "management_consultant") return "consulting";
     return "corporate";
   }

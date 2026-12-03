@@ -1549,7 +1549,7 @@
    "undergrad": "\\bbachelor|\\bundergraduate|\\bB\\.?[AS]\\b\\.?"
   }
  },
- "chief_of_staff": "\\b(deputy\\s+)?chief\\s+of\\s+staff\\b(\\s*(,|to|-|–|for)\\s+.*)?$",
+ "chief_of_staff": "\\b(deputy\\s+)?chief\\s+of\\s+staff\\b(\\s*(,|to|-|–|for)\\s+.*$)?",
  "ldp_staff": "\\b(director|manager|lead|head|vp|vice\\s+president)\\b",
  "ladders": {
   "bank": {
@@ -1577,7 +1577,9 @@
     "companies": [
      "bank of america",
      "citigroup",
+     "cross river bank",
      "goldman sachs group",
+     "icapital",
      "jpmorgan chase",
      "morgan stanley",
      "stonex group",
@@ -1587,7 +1589,7 @@
    "grades": [
     {
      "level": "cpo",
-     "pattern": "\\bchief\\b(?!\\s+of\\s+staff)"
+     "pattern": "(?<!office\\sof\\sthe\\s)\\bchief\\b(?!\\s+of\\s+staff)(?!(\\s+[\\w&/]+){1,4}\\s+office\\b)"
     },
     {
      "level": "associate",
@@ -1595,7 +1597,7 @@
     },
     {
      "level": "vp",
-     "pattern": "\\bmanaging\\s+director\\b|\\b(general|managing)\\s+partner\\b|(?<!business\\s)(?<!people\\s)\\bpartner\\b(?!\\s+(manager|sales|success|marketing))"
+     "pattern": "\\bmanaging\\s+director\\b|\\b(general|managing)\\s+partner\\b|(?<!business\\s)(?<!people\\s)(?<!strategic\\s)\\bpartner\\b(?!\\s+(manager|sales|success|marketing|card|group))"
     },
     {
      "level": "director",
@@ -1690,7 +1692,7 @@
    "grades": [
     {
      "level": "cpo",
-     "pattern": "\\bchief\\b"
+     "pattern": "(?<!office\\sof\\sthe\\s)\\bchief\\b(?!\\s+of\\s+staff)(?!(\\s+[\\w&/]+){1,4}\\s+office\\b)"
     },
     {
      "level": "associate",
@@ -1702,11 +1704,11 @@
     },
     {
      "level": "group",
-     "pattern": "\\bassociate\\s+director\\b|\\bgroup\\s+(product\\s+|program\\s+|brand\\s+|marketing\\s+)?manager\\b"
+     "pattern": "\\bassociate\\s+(\\w+\\s+){0,2}director\\b|\\bgroup\\s+(product\\s+|program\\s+|brand\\s+|marketing\\s+)?manager\\b"
     },
     {
      "level": "director",
-     "pattern": "\\b(assistant|associate)\\s+vice\\s+president\\b|\\bAVP\\b"
+     "pattern": "\\b(assistant|associate)\\s+(vice\\s+president|vp)\\b|\\bAVP\\b"
     },
     {
      "level": "vp",
@@ -1726,7 +1728,7 @@
     },
     {
      "level": "mid",
-     "pattern": "\\b(senior|sr\\.?)\\s+(\\S+\\s+){0,3}(analyst|associate|specialist|coordinator)\\b(?!.*\\b(manager|mgr)\\b)|\\b(analyst|associate|specialist),?\\s+(senior|sr\\.?)\\b"
+     "pattern": "\\b(senior|sr\\.?|experienced)\\s+(\\S+\\s+){0,3}(analyst|associate|specialist|coordinator)\\b(?!.*\\b(manager|mgr)\\b)|\\b(analyst|associate|specialist),?\\s+(senior|sr\\.?)\\b"
     },
     {
      "level": "senior",
