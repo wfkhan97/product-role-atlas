@@ -6,8 +6,9 @@
   user says so. The one standing exception (owner, 2026-11-01): a refresh workflow merges its own `data/` PR when
   the pipeline evals and the blocking checks pass in the job; a failing refresh stays a draft for the user. The
   editorial checks (owner, 2026-11-29: `evals/run_taxonomy.py`, `evals/run_classes.mjs`) are reported in the PR and
-  never hold it: when one fails the PR's title says "editorial checks to fix", CI on `main` fails on it, and the fix
-  (the carrier, the field entry, the expectation file) is the next thing done.
+  never hold it: when one fails the PR's title says "editorial checks to fix", CI on `main` fails on it (the refresh starts
+  that run), and the fix (the carrier, the field entry, the expectation file) is the next thing done. Other pull requests
+  are not held to a failure their base already has (owner, 2026-12-02: `evals/editorial_ci.sh`).
 - Commits end with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
 - Data refreshes (`./run_all.sh`) are code-free and can land as `data/` branches.
 - Touching the matcher (`web/match.js`, `web/app.js` match panel) or the taxonomy (`pipeline/taxonomy.json`)

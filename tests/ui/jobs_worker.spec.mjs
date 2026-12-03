@@ -42,7 +42,7 @@ const fetchedByPage = page => page.evaluate(() => performance.getEntriesByType("
 const expected = (page, q, sort) => page.evaluate(async ([q, sort]) => {
   const J = window.Jobs, file = await (await fetch("data/jobs_open.json")).json(), rows = J.rowsOf(file), ix = await window.Atlas.index();
   const skill = i => { const id = file.skill_ids[i], sk = ix.skillById[id] || ix.techSkillById[id]; return sk ? sk.name : id; };
-  const ctx = { roleName: r => window.Atlas.us(window.Atlas.roleName(r.role, (file.role_labels || {})[r.role] || (ix.roles[r.role] || {}).label || r.role)), skillNames: r => r.skills.map(skill) };
+  const ctx = { roleName: r => window.Atlas.us((file.role_labels || {})[r.role] || (ix.roles[r.role] || {}).label || r.role), skillNames: r => r.skills.map(skill) };
   const d = J.dedupe(J.searchJobsRelaxed(rows, q, ctx).rows), pg = J.pageOf(J.sortJobs(d.rows, sort), 1);
   return { total: pg.total, ids: pg.rows.map(r => r.id) };
 }, [q, sort]);

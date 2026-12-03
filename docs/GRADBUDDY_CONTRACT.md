@@ -29,7 +29,7 @@ files). US postings only; a closed posting stays in the statistics for a year an
   words), `shares` (how the shares are balanced: `balanced`, `cap`, `small`, `defining_share`, `defining_lift`,
   `note`), `seniority_ticks`, `seniority_range`.
 - `groups`: the fields, `{ id, label, families: [role ids] }`. The field named `product` opens the product set.
-- `roles.<role id>`: `label`, `group`, `n`, `n_open`, `n_companies`, `small`, `file` (the role file's path), `bytes`
+- `roles.<role id>`: `label` (an MBA role's function: "FP&A"), `title` (MBA only, where it differs: the title people hold, "FP&A Manager"), `group`, `n`, `n_open`, `n_companies`, `small`, `file` (the role file's path), `bytes`
   (its size), `skills_per_posting`, `ladder`
   (`corporate` · `bank` · `consulting`), `by_level`, `by_ladder`, `defining` (`[{ id, share, elsewhere }]`: on most of
   the role's postings and rare elsewhere), `asks` (`[{ id, share }]`, the rest, most asked first, credentials apart),
@@ -297,7 +297,7 @@ The ratings, the roles chosen and the campus stay in the browser.
 The apprentice map generator (`pipeline/apprentice/`) is a consumer inside this repository; it reads the files below.
 They are the files any outside reader of the role sets needs:
 
-- `web/data/roles_mba.json`: the MBA roles (`families`) with their labels, groups, title rules and ladders, to
+- `web/data/roles_mba.json`: the MBA roles (`families`) with their labels (and `title`, the title people hold, where it differs), groups, title rules and ladders, to
   name the role and its grades. `roles_tech.json` is the tech set's.
 - `web/data/taxonomy_mba.json`: the skills the postings are tagged with (id, name, area, kind, patterns), the
   vocabulary every level of the ladder is written in.

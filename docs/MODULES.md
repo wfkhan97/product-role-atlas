@@ -228,7 +228,7 @@ and evals run the code the site runs.
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
   it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,
   `Atlas.carriers`, `Atlas.genericSkills`, `Atlas.us(text)` (American spelling at load, `web/data/spelling_us.json`,
-  never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text). In the browser only (`displayNames`), `Atlas.ROLE_NAMES_MBA` and `Atlas.roleName` give 47 MBA roles their function as a name; the source label stays as `label0`.
+  never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text). Each MBA role carries `label0`, the title people hold (the index's `title`, `pipeline/roles_mba.py` `FAMILY_TITLES`: "FP&A Manager" for FP&A), else its label: role searches match it and Who to meet's LinkedIn searches quote it.
 - `match.js` — the résumé matcher, pure: per-line evidence with strength, tiered requirements, persona and level,
   transfer vocabulary, skills presumed from a role held. A behaviour is credited through its carriers (`pickCarriers`),
   status `through`. `createMatcher({ behaviours })` is `"show"` or `"score"` as the bands files record. The model

@@ -3120,9 +3120,13 @@
       // the types are tabs (usability pass 2026-11-06, the Networking tabs): one Tab stop (the type chosen), the arrow
       // keys, Home and End move and choose; the page under them is the tab panel
       const tabs = `<div class="tabs nw-tabs" role="tablist" aria-label="${esc(C.typesAria)}">${types.map(t => `<button type="button" role="tab" id="nw-tab-${esc(t.id)}" aria-controls="nw-panel" tabindex="${t.id === s.type ? 0 : -1}" class="${t.id === s.type ? "on" : ""}" aria-selected="${t.id === s.type}" data-type="${esc(t.id)}">${esc(t.label)}</button>`).join("")}</div>`;
-      // who to look for: one line per level, the five employers with the most open postings of the role and the way
-      // to the rest in Find jobs, or the professors
-      const lv = W.levels.length ? `<ul class="plain nw-lv">${W.levels.map(l => `<li><b>${esc(l.label)}</b> · ${l.titles.map(x => `${esc(x.title)} <span class="muted">(${esc(x.company)})</span>`).join(" · ")}</li>`).join("")}</ul>` : "";
+      // who to look for: one line per level with its first title, the other titles behind "more" (the audit of
+      // 2026-12-02, finding 23: a wall of senior titles), the five employers with the most open postings of the role and
+      // the way to the rest in Find jobs, or the professors
+      const lvRow = (l, xs) => `<li><b>${esc(l.label)}</b> · ${xs.map(x => `${esc(x.title)} <span class="muted">(${esc(x.company)})</span>`).join(" · ")}</li>`;
+      const rest = W.levels.filter(l => l.titles.length > 1), nRest = rest.reduce((n, l) => n + l.titles.length - 1, 0);
+      const lvMore = nRest ? `<details class="nw-lv-more"${s.lvMore ? " open" : ""}><summary>${esc(fill(nRest === 1 ? C.moreTitle : C.moreTitles, { n: fmt(nRest) }))}</summary><ul class="plain nw-lv-rest">${rest.map(l => lvRow(l, l.titles.slice(1))).join("")}</ul></details>` : "";
+      const lv = W.levels.length ? `<ul class="plain nw-lv">${W.levels.map(l => lvRow(l, l.titles.slice(0, 1))).join("")}</ul>${lvMore}` : "";
       const emps = W.employers.length ? `<div class="list nw-emps">${W.employers.map(e => `<div class="r"><span class="t">${esc(e.company)}</span><span class="n">${esc(fill(CM.nOpen, { n: fmt(e.nOpen) }))}</span><span class="m">${esc(e.roles.slice(0, 4).join(", "))}</span></div>`).join("")}</div><p class="nw-more"><a href="${esc(Network.jobsHref(K))}">${esc(C.moreJobs)}</a></p>` : "";
       // with a résumé, the gaps a professor's classes cover; without one, the role's core asks they teach
       // the skill names as the middle of a sentence says them (W.profs names: Network.inText, the usability pass of 2026-11-06)
@@ -3149,6 +3153,7 @@
       main.firstElementChild.classList.add("wide", "nw-page");
       // ---- the wiring ----
       wireWait(main, redraw);
+      const lvd = main.querySelector(".nw-lv-more"); if (lvd) lvd.ontoggle = () => { s.lvMore = lvd.open; };
       const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } });
       picks.push(rolePick);
       const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint })), value: s.key, placeholder: s.type === "faculty" ? C.professorPlaceholder : C.companyPlaceholder, label: s.type === "faculty" ? C.professor : C.company, onChange: v => { if (v) { s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } } }) : null;
@@ -3568,8 +3573,8 @@
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
   const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
-    // the file's label through the MBA display names (Atlas.roleName), as the index gives it to every other screen
-    const roleLabel = id => Atlas.us(Atlas.roleName(id, (D.role_labels || {})[id] || (ix.roles[id] || {}).label || id));
+    // the file's role label (the MBA roles by their function since 2026-12-02), as the index gives it to every other screen
+    const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
     const fieldOf = Jobs.fieldLookup(ix);
@@ -4384,8 +4389,9 @@
   function renderRole() {
     const R = state.R, role = R.role, slice = sliceOf();
     const { areas, stats } = Atlas.areas(R, slice);
-    // every area starts closed; the person opens what they want, or "Expand all" (owner's feedback 2026-11-01)
-    if (state.areaOpen == null) state.areaOpen = new Set();
+    // the first area starts open, the rest closed; the person opens what they want, or "Expand all" (owner's feedback
+    // 2026-11-01: closed; the audit of 2026-12-02, finding 16: a first view of headings alone, so the first opens)
+    if (state.areaOpen == null) state.areaOpen = new Set(areas.length ? [areas[0].cluster] : []);
     const open = slice.filter(j => j.open);
     const nClosed = R.jobs.length - R.jobs.filter(j => j.open).length;
     const countBy = (jobs, fn) => { const m = {}; for (const j of jobs) { const k = fn(j); if (k != null) m[k] = (m[k] || 0) + 1; } return m; };
@@ -4763,7 +4769,7 @@
       const body = Stage.railBlocks(null, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
       return legend + `<section class="rs"><h3 class="rh">${esc(RR.forYou)}</h3>${strip}${body}</section>` + cta;
     }
-    if (!fit) return legend + `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
+    if (!fit) return legend + `<section class="rs"><h3 class="rh">${fill(esc(RR.yourFit), { name: `<span class="fname">${esc(state.resume.name)}</span>` })}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
     // the resume is read: the band, one sentence, every gap among the skills most postings ask for
     const { band, bandNext, core, coreHave, coreGaps, bands, group } = fit;
     const scale = band ? `<div class="band">${BANDS.map(([k], i) => `<i class="${k === band ? "on" : i < BANDS.findIndex(b => b[0] === band) ? "past" : ""}"></i>`).join("")}</div><div class="bandl">${BANDS.map(([k, l]) => `<span class="${k === band ? "on" : ""}">${l}</span>`).join("")}</div>` : `<p class="small muted">${esc((bands.no_bands || {})[group] ? RR.smallSample : RR.noBands)}</p>`;
@@ -4794,7 +4800,7 @@
     const allShown = core.length && !coreGaps.length ? `<p class="small muted">${esc(fill(RR.nothingMissing, { m: core.length }))}</p>` : "";
     const n = fit.evid.length + fit.trans.length + (fit.inferred || []).length;
     // "change" goes to the résumé step and back to this role (Routes.You.resumeHref; the wizard honours &next=)
-    const you = `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))} · <a href="${esc(resumeHref())}">${esc(CM.change)}</a></h3>${scale}${postingLine}${line}${allShown}${counts}${infLine}${gapsHtml}<p class="mt-3"><a href="#/role/${esc(role.id)}/fit">${esc(n === 1 ? RR.seeAllOne : fill(RR.seeAll, { n }))}</a></p></section>`;
+    const you = `<section class="rs"><h3 class="rh">${fill(esc(RR.yourFit), { name: `<span class="fname">${esc(state.resume.name)}</span>` })} · <a href="${esc(resumeHref())}">${esc(CM.change)}</a></h3>${scale}${postingLine}${line}${allShown}${counts}${infLine}${gapsHtml}<p class="mt-3"><a href="#/role/${esc(role.id)}/fit">${esc(n === 1 ? RR.seeAllOne : fill(RR.seeAll, { n }))}</a></p></section>`;
     return legend + you + cta;
   }
   function wireRail() {

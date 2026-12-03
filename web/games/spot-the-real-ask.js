@@ -122,8 +122,8 @@
   }
 
   // ---------- helpers on the data ----------
-  // the file's label through the MBA display names (Atlas.roleName: "FP&A", not "FP&A Manager"), as the index shows it
-  const roleOf = (S, p) => { const r = S.data.roles[p.role]; return r ? (p.set === "product" || !S.Atlas.roleName ? r : { ...r, label: S.Atlas.roleName(p.role, r.label) }) : { label: p.role, n_open: null }; };
+  // the file's label: the MBA roles by their function ("FP&A", not "FP&A Manager") since 2026-12-02, as the index shows it
+  const roleOf = (S, p) => S.data.roles[p.role] || { label: p.role, n_open: null };
   const skillName = (S, p, id) => ((S.names[p.set] || {})[id] || {}).name || id;
   const saved = S => Object.assign({ best: null, runs: [], seen: [], lastRead: null }, S.GS.record.game(SLUG));
   const roleHref = (S, p) => `#/role/${S.esc(p.set === "product" ? S.Atlas.productKey(p.role) : p.role)}`;
