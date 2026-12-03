@@ -883,6 +883,9 @@
     rosterLink: "{term} roster →", rosterNotLoaded: "Roster not loaded yet",
     campusStays: "Your campus stays in this browser; change it any time from the classes screen.",
     changeCampus: "change campus",
+    // a campus with no roster offers the ones that are here; looking at one says whose classes they are
+    seeAnyway: "See {campus}'s classes anyway",
+    peekLine: "These are {campus}'s classes, not {mine}'s.", peekBack: "Back to {mine}",
     rosterClosed: "The roster has not loaded yet.",
     rosterFailed: "We could not read the roster: {message}.",
     rosterEmpty: "The roster is empty right now. Check back after the next refresh.",

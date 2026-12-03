@@ -135,7 +135,8 @@ with a message at a missing bucket. Links and files over 50 MB stay local.
 .venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
 .venv/bin/python evals/run_pipeline.py [--roles tech]       # titles, levels, countries, golden postings, graph integrity
 .venv/bin/python -m pipeline.catalog_export                 # the Spring 2027 catalog -> web/data/catalog/cornell_tech.json
-node pipeline/catalog_tags.mjs                              # skill tags per class -> cornell_tech_tags.json (rerun after a taxonomy change)
+.venv/bin/python -m pipeline.catalog_export --campus ithaca # Johnson's graduate classes in Ithaca, from the newest roster snapshot -> ithaca.json
+node pipeline/catalog_tags.mjs                              # skill tags per class, every campus exported here -> <campus>_tags.json (rerun after a taxonomy change)
 .venv/bin/python -m pipeline.funnel --from 2026-11-01       # screens reached, calls to action, returns, visible time, feedback counts
 .venv/bin/python -m pipeline.experiments.postings_read status   # the model read of the backlog: batches and spend (cache in data/experiments/postings_read/)
 .venv/bin/python -m pipeline.standards verify               # the standards index: fetch every source, flag what a person must re-read (about 15 minutes; --no-fetch for the date rules alone)

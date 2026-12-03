@@ -5,7 +5,11 @@
    here opens a client or asks for a session: the roster reads for everyone. Two localStorage keys: classes.campus and
    classes.roles (the roles the cards are matched to, a list); the own-rating column and its classes.own key are gone
    (owner feedback 2026-11-01), and a key left from before is dropped on load. The person's campus is inferred from
-   the v15 program group they answered when it belongs to one campus, else asked once on the classes screen. */
+   the door's flag and the campus stored (Catalog.campusFor), else from the v15 program group they answered when it
+   belongs to one campus, else asked once on the classes screen. One email domain can be several campuses
+   (cornell.edu: Cornell Tech and Ithaca), so "change campus" shows whenever the person has more than one to pick
+   from. A campus with no roster says so and offers the rosters that are here ("see Cornell Tech's classes anyway"),
+   a look kept for the page's life only, never stored as the person's campus. */
 (function () {
   "use strict";
   if (typeof document === "undefined") return;
@@ -19,7 +23,7 @@
   store.set("classes.own", null);   // the own ratings of a browser from before 2026-11-01: nothing reads them now
   // the screen's state: the facets hold lists of chosen values (days, credits, eligibility categories) and `open` the
   // facets the person has unfolded (all folded at first); sort is "relevance" or "gaps", and only counts with a role chosen
-  const S = { flag: null, campus: store.get("classes.campus"), roles: storedRoles(), subject: null, q: "", selected: null, why: new Set(), token: 0, coversGap: false, sort: "relevance", instructor: null, days: [], credits: [], elig: [], open: new Set() };
+  const S = { flag: null, campus: store.get("classes.campus"), choosing: false, peek: null, roles: storedRoles(), subject: null, q: "", selected: null, why: new Set(), token: 0, coversGap: false, sort: "relevance", instructor: null, days: [], credits: [], elig: [], open: new Set() };
   // the searchable drop-downs (web/pick.js) of the last draw, across calls of classes(); each holds a document
   // listener, so every draw drops the last draw's first
   let picks = [];
@@ -47,7 +51,11 @@
   }
   // the campus whose roster a read goes to: the person's, else the first with a catalog file
   const readCampus = ({ list, cm }) => cm || list.find(c => c.catalog_file) || list[0] || null;
-  const setCampus = id => { S.campus = id; store.set("classes.campus", id); };
+  // the other campus whose roster the person chose to look at while their own has none (S.peek), else null
+  const peekOf = ({ list, cm }) => cm && !cm.catalog && S.peek ? Catalog.otherRosters(list, cm, S.flag).find(c => c.id === S.peek) || null : null;
+  // the campus a screen shows: the one looked at, else the person's (readCampus)
+  const viewCampus = at => peekOf(at) || readCampus(at);
+  const setCampus = id => { S.campus = id; S.peek = null; store.set("classes.campus", id); };
   const setRoles = list => { S.roles = [...new Set(list)]; store.set("classes.roles", S.roles); };
   // the product's rows for a role, kept in memory
   const rowsFor = id => rowsP[id] ||= Atlas.role(id).then(R => Catalog.rowsOf(Atlas.grid(R, R.jobs))).catch(e => { delete rowsP[id]; throw e; });
@@ -88,26 +96,43 @@
     S.flag = ctx.flag ? ctx.flag() : null;   // the door's campus flag (app.js): its campus comes first
     const token = ++S.token;
     const again0 = !!(opts && opts.again);
-    if (!again0) { S.selected = null; closeAside = null; }
+    if (!again0) { S.selected = null; closeAside = null; S.choosing = false; }   // a route never opens on the campus question left open
     crumbs([[CL.crumb, null]]); showAside(null);
-    const { list, cm } = await campusCtx();
-    // no campus known and more than one to choose from: ask once, as two cards, and keep the answer in this browser
-    if (!cm) {
-      if (!list.length) { page(`<h1>${esc(CL.heading)}</h1><div class="notice">${esc(CL.noCampus)}</div>`, true); return; }
-      page(`<h1>${esc(CL.heading)}</h1><p class="lead">${esc(CL.whichCampus)}</p><div class="choices">${list.map(c => `<a class="choice" href="#/classes" data-campus="${esc(c.id)}"><div class="t">${esc(c.label)}</div><div class="d">${esc((c.start_card || {}).detail || "")}</div><span class="tag">${esc(c.catalog ? fill(CL.rosterLink, { term: c.term_label || "" }) : CL.rosterNotLoaded)}</span></a>`).join("")}</div><p class="small muted">${esc(CL.campusStays)}</p>`, true);
-      document.querySelectorAll("[data-campus]").forEach(a => a.onclick = e => { e.preventDefault(); setCampus(a.dataset.campus); classes(ctx); });
+    const at = await campusCtx(), { list } = at, mine = at.cm;
+    // the campuses this person picks between: the door flag's (cornell.edu: Cornell Tech and Ithaca), else every one
+    const choices = Catalog.campusChoices(list, S.flag);
+    // no campus known and more than one to choose from, or "change campus" pressed: ask, as one card per campus, and
+    // keep the answer in this browser
+    if (!mine || S.choosing) {
+      const pickFrom = choices.length ? choices : list;
+      if (!pickFrom.length) { page(`<h1>${esc(CL.heading)}</h1><div class="notice">${esc(CL.noCampus)}</div>`, true); return; }
+      page(`<h1>${esc(CL.heading)}</h1><p class="lead">${esc(CL.whichCampus)}</p><div class="choices">${pickFrom.map(c => `<a class="choice" href="#/classes" data-campus="${esc(c.id)}"><div class="t">${esc(c.label)}</div><div class="d">${esc((c.start_card || {}).detail || "")}</div><span class="tag">${esc(c.catalog ? fill(CL.rosterLink, { term: c.term_label || "" }) : CL.rosterNotLoaded)}</span></a>`).join("")}</div><p class="small muted">${esc(CL.campusStays)}</p>`, true);
+      document.querySelectorAll("[data-campus]").forEach(a => a.onclick = e => { e.preventDefault(); S.choosing = false; setCampus(a.dataset.campus); classes(ctx); });
       return;
     }
+    // the roster on screen: the person's campus, or the one they chose to look at while theirs has none (S.peek)
+    const peek = peekOf(at), cm = peek || mine;
     const termLabel = cm.term_label || CFG().CATALOG_TERM || "";
-    // the door's flag settles the campus (Catalog.campusFor), so a flagged visitor has nothing to change
-    const change = list.length > 1 && !(S.flag && cm.flag === S.flag) ? ` · <button type="button" class="linkish link" id="cls-campus">${esc(CL.changeCampus)}</button>` : "";
+    // "change campus" whenever there is another campus to pick (one email domain can be two campuses)
+    const change = choices.length > 1 ? ` · <button type="button" class="linkish link" id="cls-campus">${esc(CL.changeCampus)}</button>` : "";
     // the pre-enrollment dates under the heading, read from the campus entry (never written here)
     const dates = Catalog.datesLine(cm);
-    const head = `<p class="eyebrow">${esc(termLabel)} · ${esc(cm.label || "")}${change}</p><h1>${esc(CL.heading)}</h1>${dates ? `<p class="small cls-dates">${esc(dates)}</p>` : ""}`;
+    // looking at another campus's roster: one line says whose classes these are, with the way back
+    const peekLine = peek ? `<p class="small cls-peek" id="cls-peek">${esc(fill(CL.peekLine, { campus: peek.label, mine: mine.label }))} <button type="button" class="linkish link" id="cls-peek-back">${esc(fill(CL.peekBack, { mine: mine.label }))}</button></p>` : "";
+    const head = `<p class="eyebrow">${esc(termLabel)} · ${esc(cm.label || "")}${change}</p><h1>${esc(CL.heading)}</h1>${peekLine}${dates ? `<p class="small cls-dates">${esc(dates)}</p>` : ""}`;
     const privacy = cm.privacy_line ? `<p class="small muted">${esc(cm.privacy_line)}</p>` : "";
-    const wireCampus = () => { const b = $("#cls-campus"); if (b) b.onclick = () => { setCampus(null); classes(ctx); }; };
-    // a campus with no roster loaded says so and stops
-    if (!cm.catalog || !cm.catalog_file) { page(`${head}<p class="lead">${esc(cm.closed_notice || CL.rosterClosed)}</p>${privacy}`, true); wireCampus(); return; }
+    const wireCampus = () => {
+      const b = $("#cls-campus"); if (b) b.onclick = () => { S.choosing = true; classes(ctx, { again: true }); };
+      const back = $("#cls-peek-back"); if (back) back.onclick = () => { S.peek = null; classes(ctx); };
+    };
+    // a campus with no roster loaded says so, offers the rosters that are here, and stops
+    if (!cm.catalog || !cm.catalog_file) {
+      const others = Catalog.otherRosters(list, cm, S.flag);
+      const anyway = others.length ? `<p class="cls-anyway">${others.map(o => `<button type="button" class="btn" data-peek="${esc(o.id)}">${esc(fill(CL.seeAnyway, { campus: o.label }))}</button>`).join(" ")}</p>` : "";
+      page(`${head}<p class="lead" id="cls-closed">${esc(cm.closed_notice || CL.rosterClosed)}</p>${anyway}${privacy}`, true); wireCampus();
+      document.querySelectorAll("[data-peek]").forEach(b => b.onclick = () => { S.peek = b.dataset.peek; classes(ctx); });
+      return;
+    }
     let data;
     try { data = await Catalog.loadCatalog(cm); }
     catch (e) { console.error(e); page(`${head}<div class="notice">${esc(fill(CL.rosterFailed, { message: e.message }))}</div>${privacy}`, true); wireCampus(); return; }
@@ -309,7 +334,7 @@
     const first = fromNet ? [Copy.common.bar.network, fromHash] : [CL.crumb, "#/classes"];
     crumbs([first, [CL.professor, null]]); showAside(null);
     if (!slug) { page(`<h1>${esc(CL.professor)}</h1><p class="lead">${esc(CL.noProfessor)} ${back}</p>`, true); return; }
-    const at = readCampus(await campusCtx());
+    const at = viewCampus(await campusCtx());
     if (!at || !at.catalog_file) { page(`<h1>${esc(CL.professor)}</h1><p class="lead">${esc((at && at.closed_notice) || CL.rosterClosedHere)} ${back}</p>`, true); return; }
     let r;
     try { r = await Catalog.loadProfessor(slug, at); }
