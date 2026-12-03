@@ -42,7 +42,8 @@ Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.m
 
 ### What leaves the browser
 
-- **A résumé's text** goes to `/api/infer` once per upload (the model read, stored nowhere) and to `/api/tree` once per
+- **A résumé's text**, with `ACCOUNTS_ENABLED` on, is kept in the person's account (`resumes`) until Forget on About
+  you; off, it is stored nowhere. It goes to `/api/infer` once per upload (the model read, stored nowhere) and to `/api/tree` once per
   build (grounded and dropped). With `QUESTS_ENABLED`, it goes with the answers and any extra files' text (cut at
   20,000 characters) to `/api/quests` once per "write three", sent to the model and kept by neither the function nor
   its log. With `OPEN_QUESTS_ENABLED`, the open flow sends it with the email, the roles, the answers and a pasted
@@ -54,9 +55,11 @@ Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.m
   The guide's tips send `cta` events like the other calls to action, with the screen and never any text.
 - **What a person typed on purpose**: an email into the door or an intake box (`waitlist`); the feedback sentence
   and, if typed, an email (`feedback`). The owner reads the sentences in the catalog project's SQL editor.
-- **With a sign-in** (`ACCOUNTS_ENABLED`): the About-you answers, the hearts, and each read as the band, the skill
-  ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); a self-serve map in `maps/<uid>/`.
-  A button on About you forgets it all.
+- **With a sign-in** (`ACCOUNTS_ENABLED`, off): the About-you answers, the hearts, and each read as the band, the skill
+  ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); with the flag on also the résumé's
+  text, file name and model read (`resumes`), the open flow's answers and projects with their marks, the step ticks,
+  the guide's seen screens and a preferences object (`user_state`); a self-serve map in `maps/<uid>/`. A button on
+  About you forgets every row (not the `maps/` files). With the flag off the résumé's text is stored nowhere.
 
 ### The switches
 
@@ -83,7 +86,7 @@ flips in a one-line pull request once what it needs is in place.
 | `LINKEDIN_URL` | the owner's profile | "Connect with Wally on LinkedIn" in the feedback box. null or not an http(s) address: no line. | Nothing. |
 | `FEEDBACK_ENABLED` | on | The feedback link, box and prompt. | The feedback migration (applied). |
 | `GUIDE_ENABLED` | on | The tips per screen on a first visit, and the "Show me around" link in the top bar and the footer. | Nothing: no migration (its rows are the journey's `cta` rows). |
-| `ACCOUNTS_ENABLED` | off | The six-digit-code sign-in for anyone, saved state, the heart's sign-in nudge. | A sender domain and its SMTP password in the catalog project's Auth settings (Supabase's own mailer sends a few an hour); "Allow new users to sign up" on there (off, only invited addresses get a session); a code email template that carries `{{ .Token }}` and no link (a mail scanner such as Outlook's Safe Links opens a link first and spends the code with it); the state migration (applied). |
+| `ACCOUNTS_ENABLED` | off | Every route but `#/signin`, `#/about` and `signin.html` behind the sign-in (back to the address asked for); the sign-in for anyone by a six-digit code or the email's link (`web/signin.html`, verified only on a press); the account keeps the résumé's text, About you, hearts, reads, the open flow, ticks, the guide's seen screens and prefs; `/api/open` and `/api/infer` need a session and `/api/open` counts per person. | The SMTP sender (set); `pipeline/sql/2026-12-02_accounts.sql` applied; the Magic link and Confirm signup templates carrying `{{ .Token }}` and the link `{{ .RedirectTo }}?token_hash={{ .TokenHash }}` (the site sends its own `<origin>/signin.html` as `redirect_to`, so a preview's email opens the preview; `index.html` forwards a `?token_hash=` landing to `signin.html` when GoTrue fell back to the Site URL; never `{{ .ConfirmationURL }}`: Outlook's Safe Links opens it first); the preview hosts on the Redirect URLs list (`https://gradbuddy-atlas-*-wk332.vercel.app/**`); "Allow new users to sign up" on. |
 | `ASSET_STAMP_ENABLED` | on | Stamped addresses: a returning visitor's browser keeps every script, stylesheet and data file and downloads only the page (`web/build_stamp.mjs`, `web/assets.js`). Read by the host's build, not by the page. | Nothing to apply. After a deploy the page source shows `?v=` on every script; off, the build step does nothing. |
 | `TECH_ENABLED` | on | The engineering, design and legal role set in the interface. | `web/data/graph_tech.json`; without it the site shows no tech field. |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
@@ -192,9 +195,9 @@ Four serverless functions ride along under `web/api/`, bundled with the data fil
 
 | Function | What it does | Needs | Health |
 |---|---|---|---|
-| `infer.js` (`POST /api/infer`) | Sends a résumé's text once to Claude Haiku 5.5 for the skills it shows without naming them. Stores nothing. | `ANTHROPIC_API_KEY` | `GET /api/infer` → `{ ok, key }` |
+| `infer.js` (`POST /api/infer`) | Sends a résumé's text once to Claude Haiku 5.5 for the skills it shows without naming them. Stores nothing. With `ACCOUNTS_ENABLED` on, 401 without a session's bearer token. | `ANTHROPIC_API_KEY` | `GET /api/infer` → `{ ok, key }` |
 | `tree.js` (`POST /api/tree`) | Builds a signed-in person's map from their résumé and one to four roles of one field, no model, and writes `maps/<uid>/map.json`. Refuses to overwrite a map written by hand; a rebuild keeps the side projects picked. | `CATALOG_SERVICE_ROLE_KEY` (a new-style `sb_secret_` key goes in `apikey` alone) | `GET /api/tree` → `{ ok, key, storage }` |
-| `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). Stores no project, résumé, feedback, email or address. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP` | `GET /api/open` says whether it is on, the key is set and the bucket opens |
+| `open.js` (`POST /api/open`) | Behind `OPEN_QUESTS_ENABLED` and `OPEN_TREE_ENABLED`, no session. Takes an email, the résumé text, one to four roles of one field (MBA ids, `product.<family>` or `tech.<family>`; its bundle holds the three sets), the flow's answers (`answers: { tech, tools, own_tools, try_new, places, own_places, portfolio }`, cleaned as `/api/quests` cleans them; a bare `tech` from an older page is still taken) and, for "None of these", `feedback` and `avoid`; builds the map as `tree.js` does (nothing written; the kit's field is the map's, never the request's), asks Claude Opus 5.5 through `quests.js`'s `write` and returns the projects that pass its rules. Three daily counts under `open/` in the `maps` bucket cap it per email (4), per network address (8) and in all (150) (429 with the scope). With `ACCOUNTS_ENABLED` on: 401 without a session, the address from the session, and a count per person (`OPEN_QUESTS_USER_CAP`, default the email cap) beside the day's. Stores no project, résumé, feedback, email or address. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP`, `OPEN_QUESTS_USER_CAP` | `GET /api/open` says whether it is on, the key is set and the bucket opens |
 | `quests.js` (`POST /api/quests`) | Behind `QUESTS_ENABLED`. `write`: asks Claude Opus 5.5 (effort medium, structured outputs, the server-side refusal fallback) for three portfolio projects (two beginner, one intermediate) from the person's map, résumé, extras and answers (and, for a rewrite, `feedback` and `avoid`), checks each in code, keeps them in `maps/<uid>/quests/pending.json`; five writes a day per person (`quests/count.json`). `pick`: adds one to the map as a card. Logs the usage and rule counts, never text. 90 s at most. | `ANTHROPIC_API_KEY`, `CATALOG_SERVICE_ROLE_KEY`; optional `QUESTS_MODEL`, `QUESTS_DAILY_CAP` | `GET /api/quests` → `{ ok, enabled, key, storage }` |
 
 The local python server has no `/api`, so a local run reads the patterns alone and the tree form says the build

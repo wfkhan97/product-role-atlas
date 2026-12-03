@@ -25,7 +25,7 @@
    (guide_<screen> shown, click, done; guide_skip done; guide_relaunch click), each with the screen. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/guide.js")({ config, local, copy, capture })
-  else root.Guide = factory({ config: () => root.CONFIG || {}, local: () => root.localStorage, copy: () => root.Copy, capture: () => root.Capture, win: root });
+  else root.Guide = factory({ config: () => root.CONFIG || {}, local: () => root.localStorage, copy: () => root.Copy, capture: () => root.Capture, win: root, changed: key => { try { root.dispatchEvent(new CustomEvent("gradbuddy:stored", { detail: key })); } catch { } } });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   deps = deps || {};
@@ -224,7 +224,8 @@
   // ---------- the seen-state in this browser ----------
   const store = () => { try { return (deps.local && deps.local()) || null; } catch { return null; } };
   function seen() { try { const s = store(); return readSeen(s ? s.getItem(KEY) : null); } catch { return {}; } }
-  function mark(screen) { try { const s = store(); if (s && known(screen)) s.setItem(KEY, writeSeen(markSeen(seen(), screen, SCREENS[screen].version))); } catch { } }
+  // a screen marked seen; deps.changed tells the page, which carries guide.seen to the account (2026-12-02)
+  function mark(screen) { try { const s = store(); if (s && known(screen)) { s.setItem(KEY, writeSeen(markSeen(seen(), screen, SCREENS[screen].version))); if (deps.changed) deps.changed(KEY); } } catch { } }
   const send = rows => { try { const C = deps.capture && deps.capture(); if (C && C.cta) for (const [id, st, ctx] of rows) if (id) C.cta(id, st, ctx); } catch { } };
 
   const api = { KEY, PHONE_MAX, SCREENS, STEPS, has, stepsFor, due, readSeen, markSeen, writeSeen, seen, mark, mode, ctaId, start, step, place, enabled };

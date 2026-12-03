@@ -41,6 +41,11 @@ function siteConfig(file = path.join(WEB, "config.js")) {
   const val = k => (text.match(new RegExp(`${k}:\\s*"([^"]+)"`)) || [])[1] || "";
   return { url: val("SUPABASE_URL").replace(/\/$/, ""), key: val("SUPABASE_PUBLISHABLE_KEY") };
 }
+// CONFIG.ACCOUNTS_ENABLED, read from web/config.js like the address (2026-12-02): on, /api/open and /api/infer answer
+// 401 without a session (sessionUser below)
+function accountsOn(file = path.join(WEB, "config.js")) {
+  try { return /^\s*ACCOUNTS_ENABLED:\s*true\b/m.test(fs.readFileSync(file, "utf8")); } catch { return false; }
+}
 const serviceKey = () => process.env.CATALOG_SERVICE_ROLE_KEY || "";
 // The service key's headers (2026-11-06): a new-style secret key (sb_secret_…) is no JWT, so it goes in `apikey` alone
 // and the Authorization header stays empty (Supabase, "Migrating to publishable and secret API keys"); the legacy
@@ -80,6 +85,12 @@ async function userOf(token, { fetchImpl = fetch, cfg = siteConfig(), signal } =
   if (!r.ok) throw Object.assign(new Error(`gotrue ${r.status}`), { status: r.status });
   const u = await r.json();
   return u && typeof u.id === "string" && /^[0-9a-f-]{36}$/i.test(u.id) ? { uid: u.id, email: u.email || null } : null;
+}
+// the caller as GoTrue knows them, from the request's bearer token: { uid, email }, or null (no token, or one GoTrue
+// refuses); a GoTrue failure throws (the caller answers 502)
+async function sessionUser(req, io = {}) {
+  const token = bearer(req);
+  return token ? userOf(token, io) : null;
 }
 async function readMap(uid, { fetchImpl = fetch, cfg = siteConfig(), key = serviceKey(), signal } = {}) {
   const r = await fetchImpl(`${cfg.url}/storage/v1/object/${BUCKET}/${uid}/map.json`, { headers: serviceHeaders(key), signal });
@@ -141,4 +152,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, ROLE_RE, theAtlas, siteConfig, serviceHeaders, checkInput, bearer, userOf, readMap, probeStorage, writeMap, buildMap, summary, handler });
+Object.assign(module.exports, { LIMITS, ROLE_RE, theAtlas, siteConfig, accountsOn, sessionUser, serviceHeaders, checkInput, bearer, userOf, readMap, probeStorage, writeMap, buildMap, summary, handler });
