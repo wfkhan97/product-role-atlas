@@ -3,6 +3,7 @@
    require("web/preview.js"), the way map.js does.
      pick(map, { standards, skillById })   up to two { id, title, text, skills: [names], from: "standards" | "tree" }
      bookingHref(formId, { email, role })  the Tally form's address, or null when the id is not one
+     work(standards, roleIds, n)           { role, items: [up to n artifacts] } a role's hiring asks to see, or null
      hasDuration(text)                     whether a text states a length of time
    Where an option comes from. First the standards index as published (web/data/standards.json: per role, what its
    hiring loop asks a person to show): the shows of the tree's role, ranked by how much of what the tree says the
@@ -74,6 +75,20 @@
     }
     return out.map(({ id, title, text, skills: names, from }) => ({ id, title, text, skills: names, from }));
   }
+  // What a role's hiring asks a person to show, in words a question can carry (the open flow's tech and share steps,
+  // 2026-12-02): for the first of `roleIds` with an entry, the first artifact of each show, `build` shows before
+  // `foundation` ones, then the file's order; none that states a length of time; at most `n`; each cut at its first
+  // colon, semicolon or comma. The first letter is lowered unless the first word is an acronym ("A variance table"
+  // reads "a variance table" in a sentence, "SQL" stays). No entry: null.
+  function work(standards, roleIds, n = 2) {
+    for (const id of roleIds || []) {
+      const e = entryFor(standards, id); if (!e) continue;
+      const rows = (e.shows || []).map((s, i) => ({ a: (s.artifacts || []).find(a => a && !hasDuration(a)), b: s.stage === "build" ? 0 : 1, i })).filter(r => r.a);
+      const items = rows.sort((x, y) => x.b - y.b || x.i - y.i).slice(0, n).map(r => { const a = r.a.split(/[;:,]/)[0].trim(); return /^[A-Z][a-z ]/.test(a) ? a[0].toLowerCase() + a.slice(1) : a; });
+      if (items.length) return { role: id, items };
+    }
+    return null;
+  }
   // The booking form (CONFIG.BOOKING_TALLY, null until the owner makes it): Tally's own page, with the hidden fields the
   // other forms carry (web/doors.js HIDDEN). No id, or a string that is not one: null, and the card is not drawn.
   function bookingHref(formId, { email = "", role = "" } = {}) {
@@ -83,5 +98,5 @@
     if (email) q.set("email", String(email).slice(0, 320));
     return `https://tally.so/r/${formId}?${q}`;
   }
-  return { pick, bookingHref, hasDuration, entryFor, MAX };
+  return { pick, work, bookingHref, hasDuration, entryFor, MAX };
 });

@@ -1357,6 +1357,15 @@
       tech: {
         title: "How technical do you feel?",
         options: { no_code: "I don't code", ai_tools: "I build with AI tools", read_code: "I can read and edit code", write_code: "I write code" },
+        // a field whose work is files (no code kind in the kit for it, Routes.OpenFlow.codeField; 2026-12-02): the same
+        // four answers, in words for work made in spreadsheets, documents and decks; {work} is what the role's hiring
+        // asks to see (web/data/standards.json shows, Preview.work)
+        files: {
+          title: "Do you use code in your work?",
+          lead: "{role} hiring asks to see work like {work}. Your answer helps us suggest tools you can use.",
+          leadPlain: "Your answer helps us suggest tools you can use.",
+          options: { no_code: "No, I don't code", ai_tools: "I make things with AI tools", read_code: "I can read and change a little code", write_code: "I write code, such as Python or SQL" },
+        },
       },
       // the tools step (2026-11-27): what the person names first, then the kit's kinds for their field as taps, then one
       // yes or no; nothing is required
@@ -1385,6 +1394,16 @@
         host: "Where do you host it?",
         note: "Its address or a note (optional)",
         noteHint: "yourname.com",
+        // a field whose work is files (as tech.files): where such work goes, the places as the second thing, a website
+        // as optional. Nothing here is an input the request lacks; the taps and the site answer are the same.
+        files: {
+          where: "Work like {work} can also go out as a file. Send it as a PDF or a short deck, feature it on LinkedIn, or bring it to a coffee chat.",
+          wherePlain: "Your work can also go out as a file. Send it as a PDF or a short deck, feature it on LinkedIn, or bring it to a coffee chat.",
+          lead: "Tap any place you would also post it. We tapped LinkedIn for you.",
+          ownHint: "A club newsletter, a group chat…",
+          portfolio: "Do you have a personal website?",
+          portfolioLead: "Optional. Your projects work without one.",
+        },
       },
       pick: {
         title: "Your side projects",

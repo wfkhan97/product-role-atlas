@@ -287,6 +287,7 @@
   //   hits(roles, picked, q, field)   the type-ahead by name (web/rolesearch.js hits, without the posting titles): the
   //                            label typed in full first, then a label starting with what was typed, then one starting
   //                            with its first word, then the rest; roles of another field than `field` left out; six at most
+  //   codeField(kit, field)    whether the field's work is code (a kit kind marked code serves it); true with no field
   //   fieldPlaces(kit, field)  the kit's places of type social or page for the field, in file order
   //   shownPlaces(flow, kit, field)  the places tapped, or the kit's default ones (LinkedIn) before any tap
   //   fieldKinds(kit, field, tech)   the kit's kinds for the field (web/quests.js fieldKinds)
@@ -406,6 +407,10 @@
     // the kit's kinds for the field, in file order; a code kind only for a person who reads or writes code (the same
     // rule as web/quests.js fieldKinds, which the browser uses; repeated here so this table loads in node alone)
     fieldKinds: (kit, field, tech) => ((kit && kit.kinds) || []).filter(k => (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field))) && (!k.code || tech === "read_code" || tech === "write_code")).map(k => k.id),
+    // whether a field's work is code (2026-12-02): a kit kind marked `code` serves it (software, data and AI, security,
+    // analytics, product). The tech and share steps and the project's Share part word the rest for work made as files.
+    // No field or no kit: true, the wording of before.
+    codeField: (kit, field) => !field || !kit || ((kit.kinds) || []).some(k => k.code && (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field)))),
     fieldPlaces: (kit, field) => ((kit && kit.places) || []).filter(p => (p.type === "social" || p.type === "page") && (p.fields === "all" || (Array.isArray(p.fields) && p.fields.includes(field)))),
     shownPlaces(flow, kit, field) {
       const ids = OpenFlow.fieldPlaces(kit, field).map(p => p.id);
@@ -1655,6 +1660,8 @@
   };
   const sessionUrl = () => { const u = (window.CONFIG || {}).SESSION_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
   let openHeld = null, apprenticeP = null, standardsP = null, openWriting = null;
+  // the standards index as published (web/data/standards.json), once per page; null when it fails
+  const standardsFile = () => (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)).catch(e => { console.error(e); standardsP = null; return null; });
   const openKeep = held => { if (openHeld === held) store.set(OPEN_KEY, held); };   // never a tree the visitor forgot
   const openMap = held => { let m = { ...held.map, cards: [], worlds: [] }; for (const c of (openQuestsOn() && held.cards) || []) m = Quests.addSide(m, c); return m; };
   // the answers as /api/open takes them: the ones kept with the tree (2026-11-27), else a tree kept before (tech alone)
@@ -1757,7 +1764,7 @@
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
     const atFind = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "find"; };
     const R0 = Routes.parseRoute(location.hash);
-    const [ix, kit, examples] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null]);
+    const [ix, kit, examples, standards] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null, openQuestsOn() ? standardsFile() : null]);
     if (Routes.parseRoute(location.hash).name !== "map") return;
     await Atlas.product().catch(e => console.error(e));   // the Product field's roles; without the file the field is left out
     if (Routes.parseRoute(location.hash).name !== "map") return;
@@ -1821,8 +1828,8 @@
       if (!atFind()) return;
       const step = stepNow();
       crumbs([[O.heading, null]]); showAside(null);
-      const f = field0(), fl = fieldLabel(f);
-      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2"), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2"), err: errHtml() }), email: emailHtml })[step]();
+      const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
+      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2", w), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
@@ -1850,7 +1857,11 @@
     // what done looks like and its steps with their checks. Something to read before any question is answered.
     function shelfHtml(fieldId) {
       const E = O.examples, by = (examples && examples.fields) || {};
-      const own = by[fieldId] || [], xs = own.length ? own : Object.keys(by).slice(0, 3).map(k => by[k][0]).filter(Boolean);
+      // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
+      // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
+      const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
+      const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
+      const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
       if (!xs.length) return "";
       const f = own.length ? F.find(x => x.id === fieldId) : null;
       const card = x => `<details class="pj-ex"><summary><span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
@@ -2030,7 +2041,7 @@
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
-        try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+        standards = await standardsFile();
         if (!atProjects()) return;
         const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
         const fb = o => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: opts.indexOf(o) + 1, m: opts.length }))}"><h2>${esc(o.title)}</h2><p class="pj-ship">${esc(o.text)}</p>${o.skills.length ? `<p class="pj-skills"><b>${esc(P.builds)}</b> ${o.skills.map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>` : ""}</article>`;
@@ -2090,6 +2101,9 @@
     if (held.pick !== id) { held.pick = id; openKeep(held); }
     crumbs([[P.heading, "#/map/projects"], [c.title, null]]); showAside(null);
     const ticks = ticksOf(c.id), role = held.map.role.label || "";
+    // a role whose work is files (Routes.OpenFlow.codeField, 2026-12-02): the Share part and the guide say PDF, LinkedIn
+    // and coffee chat where a code role reads "a public link"
+    const files = !!ix && !Routes.OpenFlow.codeField(kit, ((ix.roles || {})[held.map.role.id] || {}).group);
     const link = (name, url) => /^https?:\/\//i.test(String(url || "")) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
     const tools = (c.build_with || []).map(b => `<p><b>${esc(b.name)}</b></p><ul class="pj-tools">${(b.tools || []).map(t => `<li>${link(t.name, t.url)}${toolTag(t)}</li>`).join("")}</ul>`).join("");
     const live = (c.live_on || []).map(l => `<p><b>${link(l.name, l.url)}</b>${l.note ? `<br><span class="muted">${esc(l.note)}</span>` : ""}</p>`).join("");
@@ -2117,7 +2131,7 @@
     // Share: where it lives, the portfolio template (ProjectGuide.portfolio), the post, the checks before the link
     // goes out, and, once every step is ticked, what the project shows and the other two as what comes next.
     function partsPage() {
-      const W = ProjectGuide.WORDS, at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
+      const W = ProjectGuide.wordsFor(files), at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
       const CK = checksOn(), checks = CK && Array.isArray(c.checks) && c.checks.length === n ? c.checks : null;
       const stepRow = (st, i, tk) => `<li><label${tk[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${tk[i] ? " checked" : ""}> <span>${esc(st)}${CK && c.own_step === i ? ` <small class="pj-own">${esc(K.ownTag)}</small>` : ""}${checks ? ` <small class="pj-check"><b>${esc(K.check)}</b> ${esc(checks[i])}</small>` : ""}</span></label></li>`;
       const chips = skillNames(held, c, ix).map(x => `<span class="chip">${esc(x)}</span>`).join(" ");
@@ -2142,7 +2156,7 @@
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else {
-        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held) }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
+        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held), files }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
         const ps = xs => (xs || []).map(x => `<p>${esc(x)}</p>`).join("");
         const ready = ticksOf(c.id + ":ready");
         const others = (held.cards || []).filter(x => x.id !== c.id);
@@ -2184,7 +2198,7 @@
       const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
-    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix) });
+    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files });
     const save = (text, type, name) => {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement("a"); a.href = url; a.download = name; a.hidden = true;
@@ -2229,7 +2243,7 @@
       if (held.why) note = `<p class="small muted" id="open-why">${esc(held.why === "limited" ? O.questsLimited : O.questsFailed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(O.retry)}</button>` : ""}</p>`;
     }
     let standards = null;
-    try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+    standards = await standardsFile();
     if ($("#open-next") !== el) return;
     const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
     const card = o => `<article class="op-card"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p>${o.skills.length ? `<p class="small muted">${esc(fill(O.builds, { skills: o.skills.join(", ") }))}</p>` : ""}</article>`;
@@ -2343,9 +2357,20 @@
         <div class="sp-nav">${back}<span class="small muted">${esc(fill(S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
   const askTag = (h, text, cls = "") => `<${h}${h === "h1" ? "" : ` class="sp-ask${cls}" tabindex="-1"`}>${esc(text)}</${h}>`;
-  function techStep(flow, h = "h1") {
-    const C = Copy.map.flow.tech;
-    return `${askTag(h, C.title)}<div class="sp-opts" role="radiogroup" aria-label="${esc(C.title)}">${Quests.TECH.map(t => `<button type="button" role="radio" class="sp-opt radio${flow.tech === t ? " on" : ""}" aria-checked="${flow.tech === t}" data-tech="${t}"><span class="box" aria-hidden="true"></span><b>${esc(C.options[t])}</b></button>`).join("")}</div>`;
+  // `w` (the open form, 2026-12-02; workWords): { files, role, work } for a field whose work is files, so steps c and e
+  // ask in its words; the answers' values stay the same (Quests.TECH, the kit's places, the site answer)
+  function techStep(flow, h = "h1", w = null) {
+    const T = Copy.map.flow.tech, C = w && w.files ? T.files : T;
+    const lead = w && w.files ? `<p class="sp-hint" id="sp-tech-lead">${esc(w.work ? fill(C.lead, { role: w.role, work: w.work }) : C.leadPlain)}</p>` : "";
+    return `${askTag(h, C.title)}${lead}<div class="sp-opts" role="radiogroup" aria-label="${esc(C.title)}">${Quests.TECH.map(t => `<button type="button" role="radio" class="sp-opt radio${flow.tech === t ? " on" : ""}" aria-checked="${flow.tech === t}" data-tech="${t}"><span class="box" aria-hidden="true"></span><b>${esc(C.options[t])}</b></button>`).join("")}</div>`;
+  }
+  // the words of `w` for the open form: the field's kind and what the picked roles' hiring asks to see (Preview.work:
+  // `work`, two artifacts joined by ", or", for the tech step; `one`, the first, for the share step; the role named is
+  // the first picked role with a standards entry)
+  function workWords(kit, field, roleIds, standards, nameOf) {
+    if (Routes.OpenFlow.codeField(kit, field)) return null;
+    const got = Preview.work(standards, roleIds, 2);
+    return { files: true, role: got ? nameOf(got.role) : "", work: got ? got.items.join(", or ") : "", one: got ? got.items[0] : "" };
   }
   const wireTechStep = (flow, picked) => main.querySelectorAll("[data-tech]").forEach(b => b.onclick = () => { flow.tech = b.dataset.tech; picked(); });
   // d. the tools (2026-11-27): what the person already uses, typed; the kit's kinds for the field as taps (a code kind
@@ -2367,13 +2392,14 @@
   }
   // e. where the work shows (2026-11-27, in the accounts step's place): the kit's places for the field as taps, LinkedIn
   // tapped until the person taps something; other places typed; a portfolio site and where it lives, with a note
-  function shareStep(flow, kit, field, h = "h1") {
+  function shareStep(flow, kit, field, h = "h1", w = null) {
     const C = Copy.map.flow.share, OF = Routes.OpenFlow, on = new Set(OF.shownPlaces(flow, kit, field)), pf = flow.portfolio || {};
+    const Fw = w && w.files ? C.files : null;
     const yn = (attr, cur) => [[true, C.yes], [false, C.no]].map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${cur === v}"${cur === v ? ` class="on"` : ""}>${esc(l)}</button>`).join("");
-    return `${askTag(h, C.title)}<p class="sp-hint">${esc(C.lead)}</p>
+    return `${askTag(h, C.title)}${Fw ? `<p class="sp-hint" id="sp-where">${esc(w.one ? fill(Fw.where, { work: w.one }) : Fw.wherePlain)}</p>` : ""}<p class="sp-hint">${esc(Fw ? Fw.lead : C.lead)}</p>
       <div class="sp-quick" role="group" aria-label="${esc(C.placesAria)}">${OF.fieldPlaces(kit, field).map(p => `<button type="button" class="chip" data-place="${esc(p.id)}" aria-pressed="${on.has(p.id)}" title="${esc(p.note || "")}">${esc(p.label)}</button>`).join("")}</div>
-      <label class="tr-lab sp-lab">${esc(C.own)}<input type="text" id="sp-own-places" maxlength="${OF.LIM.ownPlaces}" placeholder="${esc(C.ownHint)}" value="${esc(flow.own_places)}"></label>
-      <h3 class="sp-sub" id="sp-pf-h">${esc(C.portfolio)}</h3>
+      <label class="tr-lab sp-lab">${esc(C.own)}<input type="text" id="sp-own-places" maxlength="${OF.LIM.ownPlaces}" placeholder="${esc(Fw ? Fw.ownHint : C.ownHint)}" value="${esc(flow.own_places)}"></label>
+      <h3 class="sp-sub" id="sp-pf-h">${esc(Fw ? Fw.portfolio : C.portfolio)}</h3>${Fw ? `<p class="sp-hint small" id="sp-pf-lead">${esc(Fw.portfolioLead)}</p>` : ""}
       <div class="seg sp-seg sp-yn" role="group" aria-labelledby="sp-pf-h">${yn("pf", pf.has)}</div>
       ${pf.has === true ? `<p class="sp-or" id="sp-host-h">${esc(C.host)}</p><div class="sp-quick" role="group" aria-labelledby="sp-host-h">${(kit.portfolio_hosts || []).map(x => `<button type="button" class="chip" data-host="${esc(x.id)}" aria-pressed="${pf.host === x.id}">${esc(x.label)}</button>`).join("")}</div>
         <label class="tr-lab sp-lab">${esc(C.note)}<input type="text" id="sp-pf-note" maxlength="${OF.LIM.note}" placeholder="${esc(C.noteHint)}" value="${esc(pf.note || "")}"></label>` : ""}`;
