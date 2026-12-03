@@ -128,7 +128,7 @@
    ]
   },
   "bizops": {
-   "label": "Business Operations Manager",
+   "label": "Business Operations",
    "also_serves": [],
    "summary": "BizOps and Strategy & Operations loops centre on a take-home: a dataset, a day or two, then slides or a memo defended live. Startups add a paid work trial. Big tech companies do not publish their loops; the detail comes from two startups' own pages, DoorDash's careers blog and practitioners.",
    "shows": [
@@ -297,7 +297,7 @@
    ]
   },
   "business_analytics": {
-   "label": "Business Analytics Manager",
+   "label": "Business Analytics",
    "also_serves": [],
    "summary": "Analytics loops test SQL and a product-metrics case: define the metrics, plan the experiment, read the result. Meta publishes its first screen and P&G describes its analytics function; no source read names a dashboard or report as the work sample.",
    "shows": [
@@ -366,7 +366,7 @@
    ]
   },
   "business_intelligence": {
-   "label": "Business Intelligence Manager",
+   "label": "Business Intelligence",
    "also_serves": [],
    "summary": "No employer publishes a BI loop. Job-posting snippets and two paid prep sites point to SQL and a take-home analysis that ends in a recommendation. No source read names a dashboard as the work sample.",
    "shows": [
@@ -460,7 +460,7 @@
    ]
   },
   "comp_benefits": {
-   "label": "Compensation and Benefits Manager",
+   "label": "Compensation and Benefits",
    "also_serves": [],
    "summary": "No employer source says what a compensation candidate must show. The compensation credential's outline does say what the work is: price jobs against the market, build a base pay structure, design variable pay.",
    "shows": [
@@ -516,7 +516,7 @@
    ]
   },
   "compliance": {
-   "label": "Compliance Manager",
+   "label": "Compliance",
    "also_serves": [],
    "summary": "No employer program or loop was found for compliance. Four credential outlines name the work: program design, due diligence and investigations, and testing controls. Two of the four were read only from search results.",
    "shows": [
@@ -570,7 +570,7 @@
    ]
   },
   "corp_dev": {
-   "label": "Corporate Development Manager",
+   "label": "Corporate Development",
    "also_serves": [],
    "summary": "No corporate development loop is published. A valuation textbook covers the models and a venture firm's published memos show the written recommendation; neither is a hiring source.",
    "shows": [
@@ -627,7 +627,7 @@
    ]
   },
   "corp_strategy_analyst": {
-   "label": "Corporate Strategy Analyst or Associate",
+   "label": "Corporate Strategy",
    "also_serves": [],
    "summary": "No employer publishes a loop for this role. A job posting names the work, a vendor guide describes the case and a book covers the writing.",
    "shows": [
@@ -680,7 +680,7 @@
    ]
   },
   "corporate_banking": {
-   "label": "Corporate Banking Associate",
+   "label": "Corporate Banking",
    "also_serves": [
     "commercial_banking_rm"
    ],
@@ -720,7 +720,7 @@
    ]
   },
   "customer_success": {
-   "label": "Customer Success Leader",
+   "label": "Customer Success",
    "also_serves": [],
    "summary": "No source read describes a customer success loop: Salesforce's hiring page is general and names no step for this role. One book defines the work, so both items rest on it alone.",
    "shows": [
@@ -909,7 +909,7 @@
    ]
   },
   "digital_transformation": {
-   "label": "Digital Transformation Manager",
+   "label": "Digital Transformation",
    "also_serves": [],
    "summary": "No employer source describes this loop. Two credentials describe the work: a change plan for a live project and a record of projects led. Both items are thin.",
    "shows": [
@@ -949,7 +949,7 @@
    ]
   },
   "enterprise_risk": {
-   "label": "Enterprise Risk Manager",
+   "label": "Enterprise Risk",
    "also_serves": [],
    "summary": "No employer program or loop was found for enterprise risk. Three credential outlines say what the work is: assess an organization's risks from its business model, measure financial risk, and review controls.",
    "shows": [
@@ -1005,7 +1005,7 @@
    ]
   },
   "fpa": {
-   "label": "FP&A Manager",
+   "label": "FP&A",
    "also_serves": [],
    "summary": "No employer source describes an FP&A loop. The profession's own exam outline names the work: build a model, project revenue, explain variances, test sensitivities. A practitioner newsletter supplies the metrics and planning formats.",
    "shows": [
@@ -1046,7 +1046,7 @@
    ]
   },
   "fraud_risk": {
-   "label": "Fraud and Credit Risk Analyst",
+   "label": "Fraud and Credit Risk",
    "also_serves": [],
    "summary": "The only sources are two credential outlines, and they cover the investigation side: fraud schemes, investigations and prevention. No credential or published loop was found for fraud analytics roles at fintechs.",
    "shows": [
@@ -1100,7 +1100,7 @@
    ]
   },
   "growth_manager": {
-   "label": "Growth Manager",
+   "label": "Growth",
    "also_serves": [],
    "summary": "No company publishes a growth manager loop. Practitioners say the same thing: show applied growth work on real products.",
    "shows": [
@@ -1181,7 +1181,7 @@
    ]
   },
   "hr_manager": {
-   "label": "Human Resources Manager",
+   "label": "Human Resources",
    "also_serves": [],
    "summary": "The HR leadership programs publish their rotations but not how they select. What the work is comes from two credential outlines, which weigh employee relations, engagement and pay most and test judgment in workplace situations.",
    "shows": [
@@ -1221,7 +1221,7 @@
    ]
   },
   "ib_associate": {
-   "label": "Investment Banking Associate",
+   "label": "Investment Banking",
    "also_serves": [],
    "summary": "The banks' program pages give eligibility and format and say nothing about interviews. The one usable source is the standard valuation textbook, so every item rests on it alone.",
    "shows": [
@@ -1278,7 +1278,7 @@
    ]
   },
   "investment_manager": {
-   "label": "Investment Manager",
+   "label": "Investment Management",
    "also_serves": [],
    "summary": "No investment firm's hiring page was found. The closest published form is a student competition run by the CFA Institute: an equity research report on one listed company and a short presentation to judges.",
    "shows": [
@@ -1400,7 +1400,7 @@
    ]
   },
   "market_research": {
-   "label": "Market Research and Insights Manager",
+   "label": "Market Research and Insights",
    "also_serves": [],
    "summary": "The one employer source, P&G's consumer insights page, describes the work: purchase data joined with qualitative research to find what drives a business. It does not publish a research work sample, and the only credential found is weak.",
    "shows": [
@@ -1456,7 +1456,7 @@
    ]
   },
   "marketing_manager": {
-   "label": "Marketing Manager",
+   "label": "General Marketing",
    "also_serves": [],
    "summary": "The sources for marketing managers are the brand ones: a short marketing case, a plan built in a fixed order, and behavioral interviews. Employers describe their process but not a marketing work sample, so the detail comes from student accounts, a course and practitioner writing.",
    "shows": [
@@ -1615,7 +1615,7 @@
    ]
   },
   "operations_manager": {
-   "label": "Operations Manager",
+   "label": "Operations",
    "also_serves": [],
    "summary": "One employer program says it screens on leadership judgment and problem solving. The rest comes from candidate reports and a credential's project requirement, so every item is thin.",
    "shows": [
@@ -1671,7 +1671,7 @@
    ]
   },
   "pe_associate": {
-   "label": "Private Equity Associate",
+   "label": "Private Equity",
    "also_serves": [],
    "summary": "No private equity firm's hiring page was found. A valuation textbook covers the models and one venture firm's published memos show what an investment recommendation looks like.",
    "shows": [
@@ -2137,7 +2137,7 @@
    ]
   },
   "re_acquisitions": {
-   "label": "Real Estate Acquisitions Associate",
+   "label": "Real Estate Acquisitions",
    "also_serves": [],
    "summary": "No real estate employer's hiring page was found. A software certification, a modelling site and a student competition all point at the same work: a property cash-flow model and a proposal with financials that hold up.",
    "shows": [
@@ -2177,7 +2177,7 @@
    ]
   },
   "re_development": {
-   "label": "Real Estate Development Manager",
+   "label": "Real Estate Development",
    "also_serves": [],
    "summary": "No developer's hiring page was found. A graduate student competition sets the clearest standard: a development proposal for a real site with financials that hold up, presented to a jury. A modelling site and a software certification cover the pro forma.",
    "shows": [
@@ -2476,7 +2476,7 @@
    ]
   },
   "strategic_finance": {
-   "label": "Strategic Finance Manager",
+   "label": "Strategic Finance",
    "also_serves": [],
    "summary": "No source describes a strategic finance loop. An exam outline names the modelling work and a practitioner newsletter supplies the metrics, benchmarks and planning formats; neither says what an interview asks.",
    "shows": [
@@ -2515,7 +2515,7 @@
    ]
   },
   "strategy_manager": {
-   "label": "Strategy Manager",
+   "label": "Strategy",
    "also_serves": [],
    "summary": "In-house strategy teams do not publish their loops. A job posting, a vendor guide and candidate reports point to a case on the company's own problem and a take-home analysis that you present.",
    "shows": [
@@ -2569,7 +2569,7 @@
    ]
   },
   "supply_chain": {
-   "label": "Supply Chain Manager",
+   "label": "Supply Chain",
    "also_serves": [],
    "summary": "Employer programs here test leadership judgment and behavioral examples, not supply chain technique. The technique comes from the supply chain credentials' outlines: forecasting, sales and operations planning, inventory, logistics and risk.",
    "shows": [
@@ -2639,7 +2639,7 @@
    ]
   },
   "sustainability": {
-   "label": "Sustainability and ESG Manager",
+   "label": "Sustainability and ESG",
    "also_serves": [],
    "summary": "No employer program or loop was found for sustainability. The standard-setters' own pages say what the work is: a greenhouse gas inventory, a materiality assessment and a link from sustainability issues to the financial statements.",
    "shows": [
@@ -2765,7 +2765,7 @@
    ]
   },
   "transformation": {
-   "label": "Transformation Manager",
+   "label": "Transformation",
    "also_serves": [],
    "summary": "No employer publishes a transformation loop. One consulting firm's interview page lists this role, and three credentials describe the work: a change plan, an improvement project and a record of projects led.",
    "shows": [
@@ -2918,7 +2918,7 @@
    ]
   },
   "vc_associate": {
-   "label": "Venture Capital Associate",
+   "label": "Venture Capital",
    "also_serves": [],
    "summary": "No venture firm's hiring page was found. One firm publishes its investment memos and one book covers how deals are put together, so both items are thin.",
    "shows": [

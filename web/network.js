@@ -208,8 +208,8 @@
   const schoolOf = flag => (flag && (COPY.schools || {})[flag]) || "";
   // the level words of the two nearest senior levels with open postings, as LinkedIn keywords ("Lead" OR "principal")
   const levelWords = C => [...new Set(C.senior.slice(0, 2).flatMap(l => l.label.split(" / ")))].slice(0, 4);
-  // a search quotes the role's source label, the title people hold ("Treasury Manager"), not the name the screens
-  // show for it ("Treasury", Atlas ROLE_NAMES_MBA); the link's own text shows the screen's name
+  // a search quotes the title people hold ("Treasury Manager"), not the name the screens
+  // show for it ("Treasury", the role's label; label0 is the index's title); the link's own text shows the screen's name
   const titleOf = C => C.role.label0 || C.role.label;
   const seniorQuery = (C, company) => { const w = levelWords(C); return `${company} ${w.length ? "(" + w.map(x => `"${x}"`).join(" OR ") + ") " : ""}"${titleOf(C)}"`; };
   const out = (label, href) => ({ label, href });

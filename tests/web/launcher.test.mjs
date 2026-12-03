@@ -163,11 +163,11 @@ test("every sentence of every launcher string is at most 20 words", () => {
 });
 
 // ---------- the real index ----------
-test("on the real index: prod man finds Product Manager, fp&a finds FP&A Manager, the fields sum to the memberships", async () => {
+test("on the real index: prod man finds Product Manager, fp&a finds FP&A (FP&A Manager until 2026-12-02), the fields sum to the memberships", async () => {
   const Atlas = realAtlas();
   const ix = await Atlas.index(); await Atlas.product();
   assert.ok(L.searchRoles(ix, "prod man").some(h => h.label === "Product Manager"), "prod man finds Product Manager");
-  assert.ok(L.searchRoles(ix, "fp&a").some(h => h.label === "FP&A Manager"), "fp&a finds FP&A Manager");
+  assert.ok(L.searchRoles(ix, "fp&a").some(h => h.label === "FP&A"), "fp&a finds FP&A");
   assert.deepEqual(L.searchRoles(ix, "qqqq"), []);
   const F = L.fields(ix);
   const memberships = ix.groups.reduce((a, g) => a + g.roles.length, 0);

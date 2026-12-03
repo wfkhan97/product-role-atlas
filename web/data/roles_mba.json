@@ -152,7 +152,8 @@
  "families": [
   {
    "id": "ldp",
-   "label": "Leadership Development Program Associate",
+   "label": "Leadership Development Program",
+   "title": "Leadership Development Program Associate",
    "group": "operations",
    "patterns": [
     "\\bleadership\\s+development\\s+(program|associate|intern\\w*|analyst|rotation\\w*)|\\b[A-Z]{0,2}LDP\\b|\\brotational\\s+(leadership\\s+|development\\s+|management\\s+)?(program|associate|analyst)\\b|\\bmanagement\\s+(development|trainee|associate)\\s+program\\b|\\bgeneral\\s+management\\s+(development\\s+)?program\\b"
@@ -192,7 +193,8 @@
   },
   {
    "id": "ib_associate",
-   "label": "Investment Banking Associate",
+   "label": "Investment Banking",
+   "title": "Investment Banking Associate",
    "group": "banking_investing",
    "patterns": [
     "\\binvestment\\s+bank(ing|er)\\b|\\binvestment\\s*(&|and)\\s*corporate\\s+banking\\b"
@@ -206,7 +208,8 @@
   },
   {
    "id": "ma_integration",
-   "label": "M&A Integration Manager",
+   "label": "M&A Integration",
+   "title": "M&A Integration Manager",
    "group": "finance",
    "patterns": [
     "\\b(m\\s*&\\s*a|mergers?|acquisitions?|post[- ]merger)\\b.*\\bintegration\\b|\\bintegration\\b.*\\b(m\\s*&\\s*a|mergers?|acquisitions?)\\b|\\bintegration\\s+management\\s+office\\b"
@@ -218,7 +221,8 @@
   },
   {
    "id": "corp_dev",
-   "label": "Corporate Development Manager",
+   "label": "Corporate Development",
+   "title": "Corporate Development Manager",
    "group": "finance",
    "patterns": [
     "\\bcorporate\\s+development\\b|\\bcorp\\.?\\s+dev\\b|\\bmergers\\s*(&|and)\\s*acquisitions\\b|\\bm\\s*&\\s*a\\b"
@@ -232,7 +236,8 @@
   },
   {
    "id": "strategic_finance",
-   "label": "Strategic Finance Manager",
+   "label": "Strategic Finance",
+   "title": "Strategic Finance Manager",
    "group": "finance",
    "patterns": [
     "\\bstrategic\\s+finance\\b"
@@ -246,7 +251,8 @@
   },
   {
    "id": "fpa",
-   "label": "FP&A Manager",
+   "label": "FP&A",
+   "title": "FP&A Manager",
    "group": "finance",
    "patterns": [
     "\\bfp\\s*&\\s*a\\b|\\bfinancial\\s+planning\\s*(&|and)\\s*analysis\\b"
@@ -261,7 +267,8 @@
   },
   {
    "id": "treasury",
-   "label": "Treasury Manager",
+   "label": "Treasury",
+   "title": "Treasury Manager",
    "group": "finance",
    "patterns": [
     "\\btreasury\\s+(senior\\s+)?(manager|analyst|associate|director|lead|operations)\\b|\\b(manager|analyst|director|head|vp|vice\\s+president|lead),?\\s+(of\\s+)?(corporate\\s+|global\\s+)?treasury\\b|\\b(assistant\\s+)?treasurer\\b"
@@ -287,7 +294,8 @@
   },
   {
    "id": "corporate_banking",
-   "label": "Corporate Banking Associate",
+   "label": "Corporate Banking",
+   "title": "Corporate Banking Associate",
    "group": "banking_investing",
    "patterns": [
     "\\bcorporate\\s+bank(ing|er)\\b"
@@ -301,7 +309,8 @@
   },
   {
    "id": "re_acquisitions",
-   "label": "Real Estate Acquisitions Associate",
+   "label": "Real Estate Acquisitions",
+   "title": "Real Estate Acquisitions Associate",
    "group": "banking_investing",
    "patterns": [
     "\\breal\\s+estate\\b.*\\bacquisitions?\\b|\\bacquisitions?\\b.*\\b(real\\s+estate|multifamily|industrial|properties)\\b|\\breal\\s+estate\\s+(investments?|private\\s+equity)\\s+(senior\\s+)?(analyst|associate)\\b|\\bland\\s+acquisitions?\\b"
@@ -315,7 +324,8 @@
   },
   {
    "id": "re_development",
-   "label": "Real Estate Development Manager",
+   "label": "Real Estate Development",
+   "title": "Real Estate Development Manager",
    "group": "banking_investing",
    "patterns": [
     "\\breal\\s+estate\\s+development\\b|\\bdevelopment\\s+(manager|director|associate|analyst)\\b.*\\b(real\\s+estate|multifamily|residential|industrial|mixed[- ]use)\\b|\\b(real\\s+estate|multifamily|residential|industrial|mixed[- ]use)\\b.*\\bdevelopment\\s+(manager|director|associate|analyst)\\b|\\bland\\s+development\\s+(manager|director)\\b"
@@ -341,7 +351,8 @@
   },
   {
    "id": "pe_associate",
-   "label": "Private Equity Associate",
+   "label": "Private Equity",
+   "title": "Private Equity Associate",
    "group": "banking_investing",
    "patterns": [
     "\\bprivate\\s+equity\\b.*\\b(associate|analyst|principal|vice\\s+president|vp|invest(or|ment|ing)s?)\\b|\\b(associate|analyst|principal|vice\\s+president|vp|invest(or|ment|ing)s?)\\b.*\\bprivate\\s+equity\\b"
@@ -355,7 +366,8 @@
   },
   {
    "id": "vc_associate",
-   "label": "Venture Capital Associate",
+   "label": "Venture Capital",
+   "title": "Venture Capital Associate",
    "group": "banking_investing",
    "patterns": [
     "\\bventure\\s+capital\\b|\\bventures?\\s+(associate|analyst|principal|investor|partner)\\b|\\b(associate|analyst|principal|investor),?\\s+ventures\\b"
@@ -369,7 +381,8 @@
   },
   {
    "id": "investment_manager",
-   "label": "Investment Manager",
+   "label": "Investment Management",
+   "title": "Investment Manager",
    "group": "banking_investing",
    "patterns": [
     "\\binvestment\\s+(manager|management\\s+(associate|analyst)|officer|analyst|associate|director|strategist)\\b|\\b(equity|equities|fixed\\s+income|credit|multi[- ]asset|investment)\\s+portfolio\\s+manager\\b|\\bportfolio\\s+manager\\b.*\\b(equit|fixed\\s+income|invest|asset\\s+management|wealth)"
@@ -409,7 +422,8 @@
   },
   {
    "id": "sustainability",
-   "label": "Sustainability and ESG Manager",
+   "label": "Sustainability and ESG",
+   "title": "Sustainability and ESG Manager",
    "group": "impact",
    "patterns": [
     "\\bsustainab(ility|le)\\b|\\bESG\\b(?!-)|\\bclimate\\s+(strategy|program(me)?|risk|action|impact|lead|manager|analyst|associate|director)\\b|\\bdecarboni[sz]ation\\b|\\bnet[- ]zero\\b|\\b(social|environmental)\\s+impact\\b|\\bcorporate\\s+(social\\s+)?responsibility\\b|\\benergy\\s+transition\\b"
@@ -423,7 +437,8 @@
   },
   {
    "id": "tech_strategy",
-   "label": "Technology Strategy Manager",
+   "label": "Technology Strategy",
+   "title": "Technology Strategy Manager",
    "group": "consulting_strategy",
    "patterns": [
     "\\b(technology|tech|it|ai)\\s+strateg(y|ist)\\b"
@@ -437,7 +452,8 @@
   },
   {
    "id": "product_strategy",
-   "label": "Product Strategy Manager",
+   "label": "Product Strategy",
+   "title": "Product Strategy Manager",
    "group": "product",
    "patterns": [
     "\\bproduct\\s+strateg(y|ist)\\b"
@@ -481,7 +497,8 @@
   },
   {
    "id": "fraud_risk",
-   "label": "Fraud and Credit Risk Analyst",
+   "label": "Fraud and Credit Risk",
+   "title": "Fraud and Credit Risk Analyst",
    "group": "risk",
    "patterns": [
     "\\bfraud\\b|\\bfinancial\\s+crimes?\\b|\\bfin\\s*crime\\b|\\banti[- ]money\\s+laundering\\b|\\bAML\\b|\\bKYC\\b|\\bsanctions\\b|\\bcredit\\s+risk\\b|\\btransaction\\s+monitoring\\b"
@@ -495,7 +512,8 @@
   },
   {
    "id": "implementation",
-   "label": "Implementation and Customer Experience Manager",
+   "label": "Implementation and Customer Experience",
+   "title": "Implementation and Customer Experience Manager",
    "group": "sales",
    "patterns": [
     "\\bimplementations?\\s+(senior\\s+)?(manager|consultant|specialist|lead|leader|director|analyst|associate|engineer|project\\s+manager|product\\s+specialist)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(implementation|onboarding)\\b|\\b(customer|client|partner)\\s+(onboarding|implementation)\\b|\\bonboarding\\s+(manager|specialist|lead|consultant|associate|director)\\b|\\b(customer|client)\\s+experience\\s+(senior\\s+)?(manager|lead|director|strategist|analyst)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(customer|client)\\s+experience\\b|\\bCX\\s+(manager|lead|director|strategist|analyst)\\b|\\bhead\\s+of\\s+CX\\b"
@@ -509,7 +527,8 @@
   },
   {
    "id": "bizops",
-   "label": "Business Operations Manager",
+   "label": "Business Operations",
+   "title": "Business Operations Manager",
    "group": "consulting_strategy",
    "patterns": [
     "\\bbusiness\\s+operations\\b|\\bbiz\\s*ops\\b|\\bstrategy\\s*(&|and)\\s*operations\\b|\\bstrategy\\s*(&|and)\\s*ops\\b"
@@ -521,7 +540,8 @@
   },
   {
    "id": "corp_strategy_analyst",
-   "label": "Corporate Strategy Analyst or Associate",
+   "label": "Corporate Strategy",
+   "title": "Corporate Strategy Analyst or Associate",
    "group": "consulting_strategy",
    "patterns": [
     "\\bstrategy\\s+(senior\\s+)?(analyst|associate)\\b|\\b(analyst|associate),?\\s+(corporate\\s+|business\\s+)?strategy\\b(?!\\s+(senior\\s+)?(manager|lead|leader|director))|\\bstrategic\\s+planning\\s+(senior\\s+)?(analyst|associate)\\b|\\b(analyst|associate),?\\s+strategic\\s+planning\\b"
@@ -535,7 +555,8 @@
   },
   {
    "id": "strategy_manager",
-   "label": "Strategy Manager",
+   "label": "Strategy",
+   "title": "Strategy Manager",
    "group": "consulting_strategy",
    "patterns": [
     "\\bstrategy\\s+(senior\\s+)?(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(corporate\\s+|business\\s+|global\\s+|enterprise\\s+)?strategy\\b|\\b(corporate|business|enterprise)\\s+strategy\\b|\\bstrategic\\s+planning\\b|\\bstrategy\\s*(&|and)\\s*planning\\b"
@@ -551,7 +572,8 @@
   },
   {
    "id": "ai_transformation",
-   "label": "AI Transformation Manager",
+   "label": "AI Transformation",
+   "title": "AI Transformation Manager",
    "group": "consulting_strategy",
    "patterns": [
     "\\b(gen(erative)?\\s*ai|ai|artificial\\s+intelligence)\\s*(&|and|,|/)?\\s*(data\\s+|product\\s+|digital\\s+|process\\s+|content\\s+|sdlc\\s+|work(force)?\\s+|business\\s+|agentic\\s+)?(&\\s+|and\\s+)?(agentic\\s+|process\\s+|digital\\s+|data\\s+)?transformation\\b|\\b(gen(erative)?\\s*ai|ai)\\s+(enablement|adoption|change\\s+management|center\\s+of\\s+excellence|centre\\s+of\\s+excellence|coe)\\b|\\bhead\\s+of\\s+(gen(erative)?\\s*)?ai\\b|\\bchief\\s+ai\\s+officer\\b|\\bai\\s+transformation\\s+office\\b"
@@ -567,7 +589,8 @@
   },
   {
    "id": "digital_transformation",
-   "label": "Digital Transformation Manager",
+   "label": "Digital Transformation",
+   "title": "Digital Transformation Manager",
    "group": "consulting_strategy",
    "patterns": [
     "\\bdigital\\s+transformation\\b"
@@ -581,7 +604,8 @@
   },
   {
    "id": "opex",
-   "label": "Operational Excellence Manager",
+   "label": "Operational Excellence",
+   "title": "Operational Excellence Manager",
    "group": "operations",
    "patterns": [
     "\\boperational\\s+excellence\\b|\\bcontinuous\\s+improvement\\b|\\bbusiness\\s+excellence\\b|\\blean\\s+(manager|leader|lead|six)\\b|\\bsix\\s+sigma\\b|\\bprocess\\s+improvement\\s+(manager|lead|leader|director)\\b"
@@ -595,7 +619,8 @@
   },
   {
    "id": "transformation",
-   "label": "Transformation Manager",
+   "label": "Transformation",
+   "title": "Transformation Manager",
    "group": "consulting_strategy",
    "patterns": [
     "\\btransformation\\s+(analyst|associate)\\b|\\btransformation\\s+(office|program|senior\\s+)?\\s*(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(business\\s+|enterprise\\s+|finance\\s+|operations\\s+)?transformation\\b|\\b(business|enterprise)\\s+transformation\\b|\\btransformation\\s+office\\b"
@@ -626,7 +651,8 @@
   },
   {
    "id": "financial_manager",
-   "label": "Financial Manager",
+   "label": "Corporate Finance",
+   "title": "Financial Manager",
    "group": "finance",
    "patterns": [
     "\\b(financial|finance)\\s+(analyst|associate)\\b|\\b(finance|financial)\\s+(senior\\s+)?(manager|director)\\b|\\b(manager|director|head|vp|vice\\s+president),?\\s+(of\\s+)?finance\\b|\\bfinance\\s+lead\\b|\\bfinancial\\s+controller\\b"
@@ -695,7 +721,8 @@
   },
   {
    "id": "growth_manager",
-   "label": "Growth Manager",
+   "label": "Growth",
+   "title": "Growth Manager",
    "group": "marketing",
    "patterns": [
     "\\bgrowth\\s+(associate|analyst)\\b|\\bgrowth\\s+(marketing\\s+|strategy\\s+|operations\\s+)?(manager|lead|director)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?growth\\b|\\bgrowth\\s+(marketing|strategy)\\b"
@@ -709,7 +736,8 @@
   },
   {
    "id": "customer_success",
-   "label": "Customer Success Leader",
+   "label": "Customer Success",
+   "title": "Customer Success Leader",
    "group": "sales",
    "patterns": [
     "\\bcustomer\\s+success\\b|\\bclient\\s+success\\b"
@@ -723,7 +751,8 @@
   },
   {
    "id": "partnerships",
-   "label": "Strategic Partnerships Manager",
+   "label": "Strategic Partnerships",
+   "title": "Strategic Partnerships Manager",
    "group": "sales",
    "patterns": [
     "\\bpartnerships?\\s+(associate|analyst)\\b|\\b(strategic\\s+)?partnerships?\\s+(senior\\s+)?(manager|director|lead)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(strategic\\s+|global\\s+|business\\s+)?partnerships\\b|\\bstrategic\\s+(partnerships?|alliances?)\\b|\\balliances?\\s+(manager|director|lead)\\b|\\bpartner\\s+manager\\b|^\\W*(strategic\\s+)?partnerships\\b"
@@ -735,7 +764,8 @@
   },
   {
    "id": "bizdev",
-   "label": "Business Development Manager",
+   "label": "Business Development",
+   "title": "Business Development Manager",
    "group": "sales",
    "patterns": [
     "\\bbusiness\\s+development\\b|\\bbiz\\s*dev\\b"
@@ -749,7 +779,8 @@
   },
   {
    "id": "business_analytics",
-   "label": "Business Analytics Manager",
+   "label": "Business Analytics",
+   "title": "Business Analytics Manager",
    "group": "analytics",
    "patterns": [
     "\\banalytics\\s+(senior\\s+)?(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(business\\s+|data\\s+|commercial\\s+|marketing\\s+|customer\\s+|advanced\\s+)?analytics\\b|\\bbusiness\\s+analytics\\b"
@@ -765,7 +796,8 @@
   },
   {
    "id": "business_intelligence",
-   "label": "Business Intelligence Manager",
+   "label": "Business Intelligence",
+   "title": "Business Intelligence Manager",
    "group": "analytics",
    "patterns": [
     "\\bbusiness\\s+intelligence\\b|\\bBI\\s+(manager|lead|director|analyst)\\b"
@@ -795,7 +827,8 @@
   },
   {
    "id": "strategic_sourcing",
-   "label": "Strategic Sourcing Manager",
+   "label": "Strategic Sourcing",
+   "title": "Strategic Sourcing Manager",
    "group": "supply_chain",
    "patterns": [
     "\\b(strategic|global|indirect|direct)\\s+sourcing\\b|\\bsourcing\\s+(senior\\s+)?(manager|director|lead|analyst|associate|specialist)\\b"
@@ -823,7 +856,8 @@
   },
   {
    "id": "procurement",
-   "label": "Procurement Manager",
+   "label": "Procurement",
+   "title": "Procurement Manager",
    "group": "supply_chain",
    "patterns": [
     "\\bprocurement\\s+(senior\\s+)?(analyst|associate|specialist)\\b|\\b(analyst|associate|specialist),?\\s+procurement\\b|\\bprocurement\\b.*\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b.*\\bprocurement\\b|\\bpurchasing\\s+(manager|director)\\b"
@@ -837,7 +871,8 @@
   },
   {
    "id": "supply_chain",
-   "label": "Supply Chain Manager",
+   "label": "Supply Chain",
+   "title": "Supply Chain Manager",
    "group": "supply_chain",
    "patterns": [
     "\\bsupply\\s+chain\\s+(senior\\s+)?(analyst|associate|specialist)\\b|\\b(analyst|associate|specialist),?\\s+supply\\s+chain\\b|\\bsupply\\s+chain\\b.*\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal)\\b.*\\bsupply\\s+chain\\b"
@@ -865,7 +900,8 @@
   },
   {
    "id": "comp_benefits",
-   "label": "Compensation and Benefits Manager",
+   "label": "Compensation and Benefits",
+   "title": "Compensation and Benefits Manager",
    "group": "people",
    "patterns": [
     "\\bcompensation\\b|\\btotal\\s+rewards\\b|\\bbenefits\\s+(senior\\s+)?(manager|director|analyst|lead|partner)\\b"
@@ -879,7 +915,8 @@
   },
   {
    "id": "org_dev",
-   "label": "Organizational Development Manager",
+   "label": "Organizational Development",
+   "title": "Organizational Development Manager",
    "group": "people",
    "patterns": [
     "\\borgani[sz]ation(al)?\\s+(development|effectiveness|design)\\b|\\b(talent|leadership)\\s+development\\b|\\blearning\\s*(&|and)\\s*(organi[sz]ation(al)?\\s+)?development\\b|\\bchange\\s+management\\s+(manager|lead|director)\\b"
@@ -893,7 +930,8 @@
   },
   {
    "id": "hr_manager",
-   "label": "Human Resources Manager",
+   "label": "Human Resources",
+   "title": "Human Resources Manager",
    "group": "people",
    "patterns": [
     "\\b(hr|human\\s+resources?)\\s+(senior\\s+)?(analyst|associate|specialist)\\b|\\b(hr|human\\s+resources?|people)\\s+(senior\\s+)?(manager|director|business\\s+partner|generalist|lead|operations)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(hr|human\\s+resources|people)\\b|\\bHRBP\\b|\\bpeople\\s+partner\\b"
@@ -907,7 +945,8 @@
   },
   {
    "id": "enterprise_risk",
-   "label": "Enterprise Risk Manager",
+   "label": "Enterprise Risk",
+   "title": "Enterprise Risk Manager",
    "group": "risk",
    "patterns": [
     "\\b(enterprise|operational|business)\\s+risk\\s+(analyst|associate)\\b|^\\W*(senior\\s+|sr\\.?\\s+)?risk\\s+(analyst|associate)\\b|\\benterprise\\s+risk\\b|\\b(operational|business)\\s+risk\\s+(senior\\s+)?(manager|director|lead|officer)\\b|\\brisk\\s+manage(r|ment)\\s*(manager|director|lead|officer)?\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(enterprise\\s+)?risk\\b"
@@ -921,7 +960,8 @@
   },
   {
    "id": "compliance",
-   "label": "Compliance Manager",
+   "label": "Compliance",
+   "title": "Compliance Manager",
    "group": "risk",
    "patterns": [
     "\\bcompliance\\s+(senior\\s+)?(manager|director|officer|lead|analyst|associate|specialist)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(regulatory\\s+|corporate\\s+)?compliance\\b"
@@ -933,7 +973,8 @@
   },
   {
    "id": "governance",
-   "label": "Governance Manager",
+   "label": "Governance",
+   "title": "Governance Manager",
    "group": "risk",
    "patterns": [
     "\\bgovernance\\s+(senior\\s+)?(manager|director|lead|officer|analyst|associate)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(corporate\\s+|data\\s+|it\\s+|ai\\s+)?governance\\b|\\bcorporate\\s+governance\\b|\\bGRC\\b"
@@ -961,7 +1002,8 @@
   },
   {
    "id": "demand_gen",
-   "label": "Demand Generation Manager",
+   "label": "Demand Generation",
+   "title": "Demand Generation Manager",
    "group": "marketing",
    "patterns": [
     "\\bdemand\\s+gen(eration)?\\b|\\bperformance\\s+marketing\\b|\\bpaid\\s+(media|search|social|acquisition|marketing)\\b|\\b(SEO|SEM|AEO|PPC)\\b|\\bsearch\\s+engine\\s+(optimi[sz]ation|marketing)\\b|\\bdigital\\s+marketing\\s+(senior\\s+)?(manager|specialist|lead|director|analyst|associate|coordinator|strategist)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(digital|performance)\\s+marketing\\b|\\bemail\\s+marketing\\b|\\b(user|customer)\\s+acquisition\\s+(manager|lead|director|specialist)\\b"
@@ -975,7 +1017,8 @@
   },
   {
    "id": "market_research",
-   "label": "Market Research and Insights Manager",
+   "label": "Market Research and Insights",
+   "title": "Market Research and Insights Manager",
    "group": "marketing",
    "patterns": [
     "\\bmarket(ing)?\\s+research\\w*\\b|\\b(consumer|customer|marketing|market|commercial|shopper|audience|brand)\\s+insights?\\b|\\binsights\\s+(senior\\s+)?(manager|analyst|lead|director|strategist|associate|specialist)\\b|\\bhead\\s+of\\s+insights\\b|\\b(competitive|market)\\s+intelligence\\b"
@@ -989,7 +1032,8 @@
   },
   {
    "id": "marketing_manager",
-   "label": "Marketing Manager",
+   "label": "General Marketing",
+   "title": "Marketing Manager",
    "group": "marketing",
    "patterns": [
     "\\bmarketing\\s+(associate|analyst|specialist)\\b|\\bmarketing\\s+(senior\\s+)?(manager|director|lead)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?marketing\\b"
@@ -1001,7 +1045,8 @@
   },
   {
    "id": "communications",
-   "label": "Communications Manager",
+   "label": "Communications",
+   "title": "Communications Manager",
    "group": "marketing",
    "patterns": [
     "\\bcommunications?\\s+(senior\\s+)?(manager|director|lead|specialist|associate|coordinator|strategist|partner|officer|analyst|executive|advisor|intern)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(\\w+\\s+){0,2}communications\\b|\\b(corporate|internal|external|strategic|executive|employee|marketing|brand|product|crisis)\\s+communications\\b|\\bpublic\\s+relations\\b|\\bPR\\s+(manager|director|lead|specialist|associate|coordinator|executive)\\b|\\bmedia\\s+relations\\b|\\bpress\\s+(officer|secretary)\\b|\\bsocial\\s+media\\s+(manager|marketer|specialist|coordinator|strategist|lead|director|associate|content\\s+creator)\\b|\\bcontent\\s+(manager|strategist|writer|editor|lead|director|creator)\\b|\\b(copy|managing)\\s+editor\\b|\\bcopywriter\\b|\\beditorial\\s+(manager|director|lead|associate)\\b"
@@ -1015,7 +1060,8 @@
   },
   {
    "id": "public_policy",
-   "label": "Public Policy Manager",
+   "label": "Public Policy",
+   "title": "Public Policy Manager",
    "group": "impact",
    "patterns": [
     "\\bpublic\\s+(policy|affairs)\\b|\\bgovernment(al)?\\s+(affairs|relations)\\b|\\bpolicy\\s+(\\w+\\s+)?(senior\\s+)?(manager|director|lead|analyst|advisor|adviser|associate|specialist|officer|strategist|advocacy)\\b|\\bpolicy,?\\s+(senior\\s+)?(manager|director|lead)\\b|\\b(manager|lead|leader|director|head|vp|vice\\s+president|principal),?\\s+(of\\s+)?(\\w+\\s+){0,2}policy\\b|\\blegislative\\s+(affairs|analyst|director|manager)\\b"
@@ -1029,7 +1075,8 @@
   },
   {
    "id": "operations_manager",
-   "label": "Operations Manager",
+   "label": "Operations",
+   "title": "Operations Manager",
    "group": "operations",
    "patterns": [
     "\\boperations\\s+(analyst|supervisor)\\b|\\boperations\\s+(senior\\s+)?(manager|director|lead)\\b|\\b(manager|director|head|vp|vice\\s+president),?\\s+(of\\s+)?operations\\b|\\bops\\s+manager\\b"
@@ -1549,7 +1596,7 @@
    "undergrad": "\\bbachelor|\\bundergraduate|\\bB\\.?[AS]\\b\\.?"
   }
  },
- "chief_of_staff": "\\b(deputy\\s+)?chief\\s+of\\s+staff\\b(\\s*(,|to|-|–|for)\\s+.*)?$",
+ "chief_of_staff": "\\b(deputy\\s+)?chief\\s+of\\s+staff\\b(\\s*(,|to|-|–|for)\\s+.*$)?",
  "ldp_staff": "\\b(director|manager|lead|head|vp|vice\\s+president)\\b",
  "ladders": {
   "bank": {
@@ -1577,7 +1624,9 @@
     "companies": [
      "bank of america",
      "citigroup",
+     "cross river bank",
      "goldman sachs group",
+     "icapital",
      "jpmorgan chase",
      "morgan stanley",
      "stonex group",
@@ -1587,7 +1636,7 @@
    "grades": [
     {
      "level": "cpo",
-     "pattern": "\\bchief\\b(?!\\s+of\\s+staff)"
+     "pattern": "(?<!office\\sof\\sthe\\s)\\bchief\\b(?!\\s+of\\s+staff)(?!(\\s+[\\w&/]+){1,4}\\s+office\\b)"
     },
     {
      "level": "associate",
@@ -1595,7 +1644,7 @@
     },
     {
      "level": "vp",
-     "pattern": "\\bmanaging\\s+director\\b|\\b(general|managing)\\s+partner\\b|(?<!business\\s)(?<!people\\s)\\bpartner\\b(?!\\s+(manager|sales|success|marketing))"
+     "pattern": "\\bmanaging\\s+director\\b|\\b(general|managing)\\s+partner\\b|(?<!business\\s)(?<!people\\s)(?<!strategic\\s)\\bpartner\\b(?!\\s+(manager|sales|success|marketing|card|group))"
     },
     {
      "level": "director",
@@ -1690,7 +1739,7 @@
    "grades": [
     {
      "level": "cpo",
-     "pattern": "\\bchief\\b"
+     "pattern": "(?<!office\\sof\\sthe\\s)\\bchief\\b(?!\\s+of\\s+staff)(?!(\\s+[\\w&/]+){1,4}\\s+office\\b)"
     },
     {
      "level": "associate",
@@ -1702,11 +1751,11 @@
     },
     {
      "level": "group",
-     "pattern": "\\bassociate\\s+director\\b|\\bgroup\\s+(product\\s+|program\\s+|brand\\s+|marketing\\s+)?manager\\b"
+     "pattern": "\\bassociate\\s+(\\w+\\s+){0,2}director\\b|\\bgroup\\s+(product\\s+|program\\s+|brand\\s+|marketing\\s+)?manager\\b"
     },
     {
      "level": "director",
-     "pattern": "\\b(assistant|associate)\\s+vice\\s+president\\b|\\bAVP\\b"
+     "pattern": "\\b(assistant|associate)\\s+(vice\\s+president|vp)\\b|\\bAVP\\b"
     },
     {
      "level": "vp",
@@ -1726,7 +1775,7 @@
     },
     {
      "level": "mid",
-     "pattern": "\\b(senior|sr\\.?)\\s+(\\S+\\s+){0,3}(analyst|associate|specialist|coordinator)\\b(?!.*\\b(manager|mgr)\\b)|\\b(analyst|associate|specialist),?\\s+(senior|sr\\.?)\\b"
+     "pattern": "\\b(senior|sr\\.?|experienced)\\s+(\\S+\\s+){0,3}(analyst|associate|specialist|coordinator)\\b(?!.*\\b(manager|mgr)\\b)|\\b(analyst|associate|specialist),?\\s+(senior|sr\\.?)\\b"
     },
     {
      "level": "senior",
