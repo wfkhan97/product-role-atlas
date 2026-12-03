@@ -270,12 +270,15 @@ test("a role outside the standards file still gets two projects, from the tree",
   await expect(page.locator("#open-preview .op-card")).toHaveCount(2);
 });
 
-test("as config.js ships: Build skills in the top bar opens the form, and no sign-in shows on it, the launcher, home or the door; #/signin still opens", async ({ visitor }) => {
+test("as config.js ships: home's Projects card opens the form, and no sign-in shows on it, the launcher, home or the door; #/signin still opens", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/skills", null);
   await page.locator("#lf-body").waitFor();
   await expect(page.locator("#main .lf-slot")).toHaveCount(0);
   await expect(page.locator('#main a[href^="#/signin"]')).toHaveCount(0);
-  await page.click("#verbs a[href='#/map']");
+  // Jobs first (on since 2026-12-03): the top bar has no Projects; home's card is the way in
+  await expect(page.locator("#verbs a[href='#/map']")).toHaveCount(0);
+  await page.goto("/#/home");
+  await page.click("#main .verbs a[href='#/map']");
   await at(page, "roles");
   await expect(page.locator("#main h1")).toHaveText(O.heading);
   await expect(page.locator('#main a[href^="#/signin"]')).toHaveCount(0);

@@ -370,7 +370,9 @@
     ui.card.querySelector('[data-g="next"]').textContent = i >= n ? C.done : C.next;
     if (phone()) {
       el.classList.add("guide-ring");
-      if (quiet) return;
+      // a quiet redraw (the screen drew again under the tip) keeps the scroll, unless the new node sits under the sheet
+      // (2026-12-03: the role page's block of three, Jobs first, draws with the fit read and pushes the level down)
+      if (quiet) { const q = el.getBoundingClientRect(); if (!(q.top > 0 && q.bottom > ui.card.getBoundingClientRect().top - GAP)) return; }
       // as little scroll as shows the target whole above the sheet, so the screen's first view stays when it can (the
       // audit of 2026-12-02, finding 18: the sheet hid the page and the scroll hid the heading); a target taller than
       // the room above the sheet starts at the top

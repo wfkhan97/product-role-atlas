@@ -14,9 +14,9 @@ const KEY = "0123456789abcdef";
 // parseRoute reads the flag from the page's CONFIG (self.CONFIG); node has none unless a test sets it
 const withFlag = (on, fn) => { const had = Object.hasOwn(globalThis, "self"), was = globalThis.self; globalThis.self = { CONFIG: { JOBS_FIRST_ENABLED: on } }; try { return fn(); } finally { if (had) globalThis.self = was; else delete globalThis.self; } };
 
-test("web/config.js ships the flag off, as a plain boolean", () => {
+test("web/config.js ships the flag on (turned on 2026-12-03), as a plain boolean", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*JOBS_FIRST_ENABLED: false,$/m);
+  assert.match(cfg, /^\s*JOBS_FIRST_ENABLED: true,$/m);
 });
 
 test("#/job/<id> is the job page only with the flag on; off (or in node with no CONFIG) it is home, as before", () => {

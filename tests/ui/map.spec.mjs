@@ -22,14 +22,15 @@ const hashOf = page => page.evaluate(() => location.hash);
 
 // `map` null: no map file yet (a 404 from the bucket). `ready`: what the screen draws when it is done. `extra`: more
 // localStorage keys (a résumé on file).
-async function signedIn(visitor, hash = "#/map", map = EXAMPLE, { ready = "#map-body > *", extra = {} } = {}) {
+async function signedIn(visitor, hash = "#/map", map = EXAMPLE, { ready = "#map-body > *", extra = {}, jobsFirst = true } = {}) {
   const page = await visitor.open({ storage: { "maps.session": JSON.stringify(SESSION), "door.email": SESSION.email, "door.where": "", "door.seen": "1", ...extra } });
   page.files = {}; page.writes = [];
   // the map's two pages without "Start a side project" (QUESTS_ENABLED is on in web/config.js since 2026-11-11;
   // tests/ui/quests.spec.mjs has the flow): the flag is off in the page
   // tests/ui/quests.spec.mjs has the flow): the flag is off in the page; the skill tree is on (SKILL_TREE_ENABLED, off in
   // web/config.js since 2026-11-27, when #/map is the open flow for a session too: open_projects.spec.mjs)
-  await page.context().addInitScript(() => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.QUESTS_ENABLED = false; c.SKILL_TREE_ENABLED = true; } } }); });
+  // jobsFirst: false sets JOBS_FIRST_ENABLED off in the page, for the cases on the five-section bar (on as shipped)
+  await page.context().addInitScript(jf => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.QUESTS_ENABLED = false; c.SKILL_TREE_ENABLED = true; c.JOBS_FIRST_ENABLED = jf; } } }); }, jobsFirst);
   await page.context().route(/\.supabase\.co\//, route => {
     const req = route.request(), url = new URL(req.url());
     const m = /\/storage\/v1\/object\/(?:authenticated\/)?maps\/(.+)$/.exec(url.pathname);
@@ -210,8 +211,10 @@ const BAR = Copy.common.bar;
 const crumbsOf = page => page.locator("#crumbs a, #crumbs .here").allInnerTexts();
 const barShot = async (page, name, info) => { if (!process.env.MAP_SHOTS) return; fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${info.project.name}-${name}.png`), clip: { x: 0, y: 0, width: page.viewportSize().width, height: 140 } }); };
 
-test("Build skills: the top bar shows it after Explore careers for a session, marked on the map, with the crumbs Build skills / Quests and / Skill tree", async ({ visitor }, info) => {
-  const page = await signedIn(visitor);
+// Jobs first (on since 2026-12-03) takes Build skills out of the top bar (Projects stays a home card): the two bar cases
+// below keep the five-section bar with the flag off in the page
+test("Build skills (Jobs first off): the top bar shows it after Explore careers for a session, marked on the map, with the crumbs Build skills / Quests and / Skill tree", async ({ visitor }, info) => {
+  const page = await signedIn(visitor, "#/map", EXAMPLE, { jobsFirst: false });
   const verbs = page.locator("#verbs a.toplink[data-verb]");
   await expect(verbs).toHaveText([BAR.jobs, BAR.skills, BAR.build, BAR.classes, BAR.network]);
   const build = page.locator("#verbs a[data-verb='build']");
@@ -234,9 +237,10 @@ test("Build skills: the top bar shows it after Explore careers for a session, ma
 // The invited path, with the open tree off in the page (2026-11-11: OPEN_TREE_ENABLED is on in web/config.js, and with
 // it #/map with no session is the open tree's form, tests/ui/open_tree.spec.mjs). These three keep the flag-off rule.
 const OPEN_OFF = () => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) c.OPEN_TREE_ENABLED = false; } }); };
-test("Build skills: a visitor with no session sees Build skills in the top bar; it leads to the sign-in, and the launcher draws no sign-in line", async ({ visitor }) => {
+const OPEN_OFF_FIVE = () => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.OPEN_TREE_ENABLED = false; c.JOBS_FIRST_ENABLED = false; } } }); };
+test("Build skills (Jobs first off): a visitor with no session sees Build skills in the top bar; it leads to the sign-in, and the launcher draws no sign-in line", async ({ visitor }) => {
   const page = await visitor.open({ storage: { "door.email": "someone@example.com", "door.where": "", "door.seen": "1" } });
-  await page.context().addInitScript(OPEN_OFF);
+  await page.context().addInitScript(OPEN_OFF_FIVE);
   await page.goto("/#/skills");
   await page.locator("#lf-body").waitFor();
   await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveText([BAR.jobs, BAR.skills, BAR.build, BAR.network]);
@@ -280,11 +284,13 @@ test("Build skills: a session with no map lands on the tree form as the first st
   await expect(page.locator("#main h1")).toHaveText(MC.tree.firstHeading);
   await expect(page.locator("#main .lead")).toHaveText(MC.tree.firstLead);
   await expect.poll(() => crumbsOf(page)).toEqual([BAR.build]);
-  await expect(page.locator("#verbs [aria-current='page']")).toHaveText(BAR.build);
+  // the bar of three (Jobs first) has no Projects, so it marks nothing here
+  await expect(page.locator("#verbs a.toplink[data-verb]").first()).toBeVisible();
+  await expect(page.locator("#verbs [aria-current='page']")).toHaveCount(0);
   await expect(page.locator(".tr-form")).toContainText(Copy.fill(MC.tree.onFile, { name: resume.name }));
   await expect(page.locator(".tr-form #drop")).toHaveCount(0);
   await expect(page.locator("#tr-field")).toBeVisible();
-  await expect(page.locator("#main a[href^='#/skills']"), "no link to the launcher: the top bar has it").toHaveCount(0);
+  await expect(page.locator("#main a[href^='#/skills']"), "no link to the launcher: the top bar has Recommended for you").toHaveCount(0);
   await shot(page, "first-step-form", info);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });

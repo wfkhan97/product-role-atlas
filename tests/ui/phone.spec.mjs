@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL } from "./fixtures.mjs";
 
 const Copy = createRequire(import.meta.url)("../../web/copy.js");
 
@@ -251,15 +251,18 @@ for (const worker of [false, true]) test(`Find jobs fits 390 px with a résumé,
 });
 
 // ---------- the top bar ----------
-for (const hash of ["#/classes", "#/network?role=product.pm"]) {
-  test(`top bar: two rows at most on ${hash}, with every verb on it`, async ({ visitor }) => {
+// Jobs first (on since 2026-12-03): a campus visitor's bar holds three items, Browse jobs, Recommended for you and
+// Classes; the five sections of the flag off (with Projects and Who to meet) are kept as one case, the flag off in the page
+for (const [hash, off] of [["#/classes", false], ["#/network?role=product.pm", false], ["#/network?role=product.pm", true]]) {
+  test(`top bar: two rows at most on ${hash}, with every item on it${off ? " (Jobs first off: the five sections)" : ""}`, async ({ visitor }) => {
     const page = await visitor.campus();
+    if (off) { await setFlags(page.context(), { JOBS_FIRST_ENABLED: false }); await page.reload(); await waitForScreen(page, "home"); }
     await gotoHash(page, hash);
     await page.locator("#main h1").first().waitFor();
     const top = await box(page, ".top");
     expect(top.h, `the bar's height (two rows: ${TWO_ROWS} px)`).toBeLessThanOrEqual(TWO_ROWS);
     const verbs = page.locator("#verbs a.toplink[href^='#/']:not([href^='#/signin'])");
-    await expect(verbs).toHaveCount(5);   // with Projects, shown to every visitor since 2026-11-11
+    await expect.poll(() => verbs.evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(off ? ["jobs", "skills", "build", "classes", "network"] : ["jobs", "skills", "classes"]);
     for (const v of await verbs.all()) await expect(v).toBeVisible();
     // since 2026-12-02 (the audit, finding 17): nothing to swipe to and nothing cut. Every section sits inside the
     // window, the row never scrolls sideways, Feedback and Show me around are the footer's, and "Recommended for you"

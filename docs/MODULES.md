@@ -245,8 +245,8 @@ and evals run the code the site runs.
   `CourseCore`, `Crumbs` (one breadcrumb rule: the section as the top bar names it, then the screen; Build skills is
   the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
-  answers as `/api/open` takes them), `RoleFilters`, `JobsFirst` (with `JOBS_FIRST_ENABLED`: `bar`, the top bar's three
-  sections; `split`, a fit read on one job's skills as the fit screen's two columns read it; `#/job/<id>` parses as
+  answers as `/api/open` takes them), `RoleFilters`, `JobsFirst` (with `JOBS_FIRST_ENABLED`, on as shipped: `bar`, the top bar's three
+  items; `split`, a fit read on one job's skills as the fit screen's two columns read it; `#/job/<id>` parses as
   `job` only while the flag is on); the job page (`jobScreen`) and the block of three ways onward it shares with the
   role page (`nextBlock`: Your fit, A project, Who to meet from `Network.where`); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
@@ -342,7 +342,8 @@ and evals run the code the site runs.
   the top bar (a capped height when only a smaller card fits). The seen-state is `localStorage["guide.seen"]`
   (screen → version). A run is due when the flag is on, nothing else is open and the screen is unseen or its version
   is higher. Calls to action: `guide_<screen>` shown, click, done; `guide_skip` done; `guide_relaunch` click. On a
-  phone (640 px and under) the card is a bottom sheet and the target gets a ring. The card is a non-modal dialog:
+  phone (640 px and under) the card is a bottom sheet and the target gets a ring; a screen that draws again with
+  the target under the sheet scrolls it back above. The card is a non-modal dialog:
   focus moves in, Tab stays among its buttons, Esc skips. Off with `CONFIG.GUIDE_ENABLED`: nothing draws.
 - `auth.js` — the sign-in with no library: `Auth.sendLink(email)` (an invited address only, `create_user: false`; the email carries a code and a link, and the invited page takes the code with `verifyCode`),
   `Auth.sendCode` and `verifyCode` (the six-digit code for anyone; `create_user: true`, so the catalog project's

@@ -115,7 +115,7 @@ async function seen(visitor, extra = {}) {
   return page;
 }
 
-test("a posting's panel leads onward: the fit for its role, a project for it, who to meet there; the card has Your fit", async ({ visitor }) => {
+test("a posting's panel leads onward: the job's own page, the fit for its role, a project for it, who to meet there; the card links to the page", async ({ visitor }) => {
   const page = await seen(visitor);
   await gotoHash(page, "#/jobs?role=product.pm");
   const first = page.locator("#jlist .jcard").first();
@@ -124,16 +124,21 @@ test("a posting's panel leads onward: the fit for its role, a project for it, wh
   const row = await page.evaluate(async id => { const rows = window.Jobs.rowsOf(await (await fetch("data/jobs_open.json")).json()); const r = rows.find(x => String(x.id) === id); return { role: r.role, company: r.company, key: window.Jobs.jobKey(r.url) }; }, id);
   // the fit and the project carry the posting by id and key (2026-12-02, the job in hand: job_in_hand.spec.mjs)
   const carry = `job=${id}&key=${row.key}`;
-  await expect(first.locator("a.jfit-link")).toHaveText(JB.cardFit);
-  await expect(first.locator("a.jfit-link")).toHaveAttribute("href", `#/role/${row.role}/fit?${carry}`);
+  // Jobs first (on since 2026-12-03): the card's one link is the job's own page (its "Your fit" with the flag off:
+  // tests/ui/jobs_first.spec.mjs), and the panel puts that page first
+  const pageHref = `#/job/${id}?key=${row.key}`;
+  await expect(first.locator("a.jpage-link")).toHaveText(JB.toPage);
+  await expect(first.locator("a.jpage-link")).toHaveAttribute("href", pageHref);
+  await expect(first.locator("a.jfit-link")).toHaveCount(0);
   await first.locator("[data-open]").click();
   const next = page.locator("#jdetail .jnext a");
-  await expect(next).toHaveText([JB.onward.fit, JB.onward.project, JB.onward.people]);
-  await expect(next.nth(0)).toHaveAttribute("href", `#/role/${row.role}/fit?${carry}`);
-  await expect(next.nth(1)).toHaveAttribute("href", `#/map?role=${row.role}&${carry}`);
-  await expect(next.nth(2)).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: row.role, type: "hm", target: row.company }));
+  await expect(next).toHaveText([JB.toPage, JB.onward.fit, JB.onward.project, JB.onward.people]);
+  await expect(next.nth(0)).toHaveAttribute("href", pageHref);
+  await expect(next.nth(1)).toHaveAttribute("href", `#/role/${row.role}/fit?${carry}`);
+  await expect(next.nth(2)).toHaveAttribute("href", `#/map?role=${row.role}&${carry}`);
+  await expect(next.nth(3)).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: row.role, type: "hm", target: row.company }));
   // a press goes there and tells the funnel which link, with the role
-  await next.nth(2).click();
+  await next.nth(3).click();
   await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/network\?role=/);
   await page.locator("#main #nw-prep").waitFor();
   await expect.poll(() => page.rows.filter(r => r.name === "cta_click" && r.cta === "job_people").map(r => r.role_id)).toEqual([row.role]);

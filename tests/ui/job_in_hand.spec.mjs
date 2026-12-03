@@ -2,7 +2,7 @@
 // key in the link, never its text), and home's block of what the person has in hand. The Supabase REST calls are
 // stubbed (fixtures.mjs; here also an in-memory job_marks for the marks-on case), /api/* answers without a model call,
 // and no project is asked for: the flow's first step is only read.
-//   - a posting's "Your fit" link opens the fit screen for that job: its title, employer, the way back to it in Browse
+//   - a posting's "Your fit" link (the panel's, and the job page's) opens the fit screen for that job: its title, employer, the way back to it in Browse
 //     jobs, its own skills marked first, and a project link that carries it on
 //   - a link to a posting today's file does not hold says so in one line and the screen is the role's
 //   - the project flow's first step names the job, picks its role, keeps the job out of the answers, and forgets it
@@ -39,12 +39,18 @@ async function firstJob(page, role = "product.pm") {
 test("a posting's fit link carries the job: the fit screen names it, marks its skills first and links back to it", async ({ visitor }) => {
   const page = await visit(visitor, { resume: true });
   const { card, row } = await firstJob(page);
-  const fit = card.locator("a.jfit-link");
-  await expect(fit).toHaveAttribute("href", `#/role/${row.role}/fit?job=${row.id}&key=${row.key}`);
+  const fitHref = `#/role/${row.role}/fit?job=${row.id}&key=${row.key}`;
+  // Jobs first (on since 2026-12-03): the card links to the job's own page; the panel and the job page carry the job
+  // to the fit screen (the card's own fit link with the flag off: tests/ui/jobs_first.spec.mjs)
+  await expect(card.locator("a.jpage-link")).toHaveAttribute("href", `#/job/${row.id}?key=${row.key}`);
+  await gotoHash(page, `#/job/${row.id}?key=${row.key}`);
+  await expect(page.locator("#main [data-next-fit]")).toHaveAttribute("href", fitHref, { timeout: 60_000 });
+  await gotoHash(page, `#/jobs?role=${row.role}`);
   await card.locator("[data-open]").click();
-  await expect(page.locator("#jdetail .jnext a").first()).toHaveText(JB.onward.fit);
-  await expect(page.locator("#jdetail .jnext a").nth(1)).toHaveAttribute("href", `#/map?role=${row.role}&job=${row.id}&key=${row.key}`);
-  await page.keyboard.press("Escape");
+  const fit = page.locator("#jdetail .jnext a[data-onward='job_fit']");
+  await expect(fit).toHaveText(JB.onward.fit);
+  await expect(fit).toHaveAttribute("href", fitHref);
+  await expect(page.locator("#jdetail .jnext a[data-onward='job_project']")).toHaveAttribute("href", `#/map?role=${row.role}&job=${row.id}&key=${row.key}`);
   await fit.click();
   const box = page.locator(`#main [data-fit-job="${row.id}"]`);
   await expect(box).toBeVisible();
