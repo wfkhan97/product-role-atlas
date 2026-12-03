@@ -1,5 +1,5 @@
 {
- "about": "Job titles with the role and the level each must get (role null: the title is none of the 50 roles). Labelled by reading, before the rules were run on them (2026-10-12): 470 titles drawn from the scraped postings by plain keyword and at random, 159 written to probe the edges. Rows with sure=false are reported, not counted. Checked by evals/run_pipeline.py. Rows with set \"entry-2026-10-13\" (148) were added when campus titles, sector bankers and the entry-level grades of manager roles were brought in; they were labelled from the rules of that decision, before the patterns were written. \"category_before\" marks a row whose employer got a category after it was labelled (Fortune banks and investors). Set entry-mark-2026-10-13: 6 real titles that show two level rules were wrong (\"Sr.\" not read as \"Senior\" on the bank and consulting ladders; a grade word inside the name of an MBA programme). Set ai-transformation-2026-10-30 (16): the AI transformation role, added on 2026-10-30 from titles the backlog holds and 2026 postings found by search (Head of AI Transformation, AI Enablement Lead); the written rows pin its edges (engineers and research labs are not the role, AI strategy stays tech_strategy, a consultant at a consulting firm stays management_consultant). Set business-roles-2026-11-05 (113): the 13 business roles of the 2026-11-05 role-coverage audit (account executive and SDR, solutions engineer, data scientist, data or business analyst, project manager, recruiter, implementation and customer experience, communications, demand generation, market research, sustainability, public policy, fraud and credit risk), labelled from census titles of 2026-11-04 and written edges before the patterns were written; 17 older null rows took one of the new roles (marked \"relabelled\", the reason in the note). Set noise-2026-11-06 (7): titles the skills pass of 2026-11-06 found landing in the new roles by a word that means something else there (CSR as customer service, ESG as a business-unit code, Climate Solutions as a segment name, implementation as chip or network build, janitorial project managers); each note says why.",
+ "about": "Job titles with the role and the level each must get (role null: the title is none of the 50 roles). Labelled by reading, before the rules were run on them (2026-10-12): 470 titles drawn from the scraped postings by plain keyword and at random, 159 written to probe the edges. Rows with sure=false are reported, not counted. Checked by evals/run_pipeline.py. Rows with set \"entry-2026-10-13\" (148) were added when campus titles, sector bankers and the entry-level grades of manager roles were brought in; they were labelled from the rules of that decision, before the patterns were written. \"category_before\" marks a row whose employer got a category after it was labelled (Fortune banks and investors). Set entry-mark-2026-10-13: 6 real titles that show two level rules were wrong (\"Sr.\" not read as \"Senior\" on the bank and consulting ladders; a grade word inside the name of an MBA programme). Set ai-transformation-2026-10-30 (16): the AI transformation role, added on 2026-10-30 from titles the backlog holds and 2026 postings found by search (Head of AI Transformation, AI Enablement Lead); the written rows pin its edges (engineers and research labs are not the role, AI strategy stays tech_strategy, a consultant at a consulting firm stays management_consultant). Set business-roles-2026-11-05 (113): the 13 business roles of the 2026-11-05 role-coverage audit (account executive and SDR, solutions engineer, data scientist, data or business analyst, project manager, recruiter, implementation and customer experience, communications, demand generation, market research, sustainability, public policy, fraud and credit risk), labelled from census titles of 2026-11-04 and written edges before the patterns were written; 17 older null rows took one of the new roles (marked \"relabelled\", the reason in the note). Set noise-2026-11-06 (7): titles the skills pass of 2026-11-06 found landing in the new roles by a word that means something else there (CSR as customer service, ESG as a business-unit code, Climate Solutions as a segment name, implementation as chip or network build, janitorial project managers); each note says why. Set levels-2026-12-02 (22, two older rows relabelled, \"relabelled\" with the reason in the note): level tags the experience audit of 2026-12-02 and a read of every posting's level against its title found at odds: a firm that titles on bank grades read on the corporate ladder (iCapital, Cross River Bank), a team named after a chief's office or a partner read as a chief officer or a partner, chief of staff read as a chief officer on the corporate ladder, \"Associate Finance Director\" and \"Associate VP\", Boeing's \"Experienced\" grade; one row pins that a corporate Senior Associate stays mid. Labelled from the titles and the firms' grade ladders while the rules were being changed, so these rows measure the change, not the rules' honesty.",
  "rows": [
   {
    "title": "Manufacturing Strategy Associate",
@@ -907,9 +907,9 @@
    "industry": null,
    "role": "strategic_finance",
    "level": "mid",
-   "ladder": "corporate",
-   "sure": false,
-   "note": "Bank-style grades (Associate / AVP) at a firm on the corporate ladder"
+   "ladder": "bank",
+   "note": "relabelled 2026-12-02 (was mid on the corporate ladder, not sure): iCapital titles every job on a bank's grades (Analyst, Associate, Assistant Vice President, Vice President, Senior Vice President, often two offered side by side), so its titles read on the bank ladder; Associate and AVP are both the bank's mid grade. The experience audit of 2026-12-02 saw it tagged Director.",
+   "relabelled": "2026-12-02"
   },
   {
    "title": "Executive Director, Corporate Banking",
@@ -8847,10 +8847,11 @@
    "category": null,
    "industry": null,
    "role": "project_manager",
-   "level": "director",
-   "ladder": "corporate",
+   "level": "mid",
+   "ladder": "bank",
    "set": "business-roles-2026-11-05",
-   "note": "census title, 2026-11-04"
+   "note": "relabelled 2026-12-02 (was director on the corporate ladder): iCapital titles every job on a bank's grades (Analyst, Associate, Assistant Vice President, Vice President, Senior Vice President, often two offered side by side), so its titles read on the bank ladder; a bank's AVP is the grade after Associate, not a director.",
+   "relabelled": "2026-12-02"
   },
   {
    "title": "Project Coordinator",
@@ -9787,6 +9788,248 @@
    "ladder": "corporate",
    "set": "noise-2026-11-06",
    "note": "facilities site supervisor for cleaning crews; not a project management role"
+  },
+  {
+   "title": "Business Analyst, Data - Associate / Assistant Vice President",
+   "company": "iCapital",
+   "category": null,
+   "industry": null,
+   "role": "data_analyst",
+   "level": "mid",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "iCapital titles every job on a bank's grades (Analyst, Associate, Assistant Vice President, Vice President, Senior Vice President, often two offered side by side), so its titles read on the bank ladder. The audit's title: two grades offered, both mid on the bank ladder; the corporate ladder read AVP as director."
+  },
+  {
+   "title": "Corporate Finance, Strategic Finance - Vice President",
+   "company": "iCapital",
+   "category": null,
+   "industry": null,
+   "role": "strategic_finance",
+   "level": "senior",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "iCapital titles every job on a bank's grades (Analyst, Associate, Assistant Vice President, Vice President, Senior Vice President, often two offered side by side), so its titles read on the bank ladder. A bank Vice President is senior; the corporate ladder read it as a VP / head of function."
+  },
+  {
+   "title": "Corporate Finance, FP&A - Associate",
+   "company": "iCapital",
+   "category": null,
+   "industry": null,
+   "role": "fpa",
+   "level": "mid",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "iCapital titles every job on a bank's grades (Analyst, Associate, Assistant Vice President, Vice President, Senior Vice President, often two offered side by side), so its titles read on the bank ladder. Its Associate is the grade after Analyst, as at a bank."
+  },
+  {
+   "title": "Sales and Account Manager- Analyst",
+   "company": "iCapital",
+   "category": null,
+   "industry": null,
+   "role": "account_executive",
+   "level": "associate",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "iCapital titles every job on a bank's grades (Analyst, Associate, Assistant Vice President, Vice President, Senior Vice President, often two offered side by side), so its titles read on the bank ladder. The grade after the dash is Analyst; \"Manager\" here is part of the job's name."
+  },
+  {
+   "title": "AVP, Product Manager, Payments",
+   "company": "Cross River Bank",
+   "category": null,
+   "industry": "Fintech;Growth",
+   "role": "product_manager",
+   "level": "mid",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "Cross River Bank is a bank (no employer category, no Fortune industry) and titles on bank grades (AVP, VP, SVP): its AVP is the bank's mid grade."
+  },
+  {
+   "title": "SVP, Head of FP&A",
+   "company": "Cross River Bank",
+   "category": null,
+   "industry": "Fintech;Growth",
+   "role": "fpa",
+   "level": "director",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "Cross River Bank titles on bank grades: a bank's Senior Vice President is director."
+  },
+  {
+   "title": "Assistant Vice President of Strategy",
+   "company": "New York Life Insurance",
+   "category": null,
+   "industry": "Insurance: Life, Health (Mutual)",
+   "role": "strategy_manager",
+   "level": "director",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "An insurer's Assistant Vice President is an officer grade above the managers: corporate AVP stays director. Only firms that title on bank grades read AVP as mid."
+  },
+  {
+   "title": "Strategy Senior Associate - Chief Administrative Office Data Strategy",
+   "company": "JPMorgan Chase",
+   "category": "Investment banking",
+   "industry": "Commercial Banks",
+   "role": "corp_strategy_analyst",
+   "level": "senior",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "\"Chief Administrative Office\" names the team, not the grade; the grade is Senior Associate (senior at a bank). It was read as a chief officer."
+  },
+  {
+   "title": "Senior Data Analyst - Office of the Chief Data Officer, Central Analytics",
+   "company": "Capital One Financial",
+   "category": null,
+   "industry": "Commercial Banks",
+   "role": "data_analyst",
+   "level": "associate",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "\"Office of the Chief Data Officer\" names the team; the grade is Senior Analyst, an analyst grade at a bank. It was read as a chief officer."
+  },
+  {
+   "title": "Wholesale Credit Risk Controllers - Chief Financial Office - Vice President",
+   "company": "JPMorgan Chase",
+   "category": "Investment banking",
+   "industry": "Commercial Banks",
+   "role": "fraud_risk",
+   "level": "senior",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "\"Chief Financial Office\" (office, not officer) names the division; the grade is Vice President. It was read as a chief officer."
+  },
+  {
+   "title": "Senior Product Manager,  Chief Accounting Office",
+   "company": "Adobe",
+   "category": null,
+   "industry": "Computer Software",
+   "role": "product_manager",
+   "level": "senior",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "\"Chief Accounting Office\" names the team the product manager serves; the grade is Senior. It was read as a chief officer."
+  },
+  {
+   "title": "Sr. Program Manager, Chief Innovation Office (CIO), (Neurodegenerative Disease, Innovation)",
+   "company": "Danaher",
+   "category": null,
+   "industry": "Medical Products and Equipment",
+   "role": "program_manager",
+   "level": "senior",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "\"Chief Innovation Office\" names the team; the grade is Senior. It was read as a chief officer."
+  },
+  {
+   "title": "Associate Director, Strategy and Operations (Chief of Staff) Irvine, CA",
+   "company": "AbbVie",
+   "category": null,
+   "industry": "Pharmaceuticals",
+   "role": "chief_of_staff",
+   "level": "group",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "The grade is Associate Director; \"Chief of Staff\" is the job, never a chief officer (the bank ladder already said so). It was read as a chief officer."
+  },
+  {
+   "title": "Chief of Staff & Business Operations Lead, Global Network Delivery",
+   "company": "Amazon",
+   "category": null,
+   "industry": "Internet Services and Retailing",
+   "role": "chief_of_staff",
+   "level": "staff",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "\"Chief of Staff\" is the job; the grade word is Lead. It was read as a chief officer."
+  },
+  {
+   "title": "Director, Special Projects (Chief of Staff)",
+   "company": "DaVita",
+   "category": null,
+   "industry": "Health Care: Medical Facilities",
+   "role": "chief_of_staff",
+   "level": "director",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "The grade is Director; \"Chief of Staff\" in brackets is the job. It was read as a chief officer."
+  },
+  {
+   "title": "Senior Associate - Branded Card & Partner Card Copywriter",
+   "company": "JPMorgan Chase",
+   "category": "Investment banking",
+   "industry": "Commercial Banks",
+   "role": "communications",
+   "level": "senior",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "\"Partner Card\" is a product, not a partner grade; the grade is Senior Associate (senior at a bank). It was read as a managing director / partner."
+  },
+  {
+   "title": "Senior Associate, Strategic Partner Group",
+   "company": "Hamilton Lane",
+   "category": "Private equity",
+   "industry": null,
+   "role": "pe_associate",
+   "level": "senior",
+   "ladder": "bank",
+   "set": "levels-2026-12-02",
+   "note": "\"Strategic Partner Group\" names the team; the grade is Senior Associate. It was read as a managing director / partner."
+  },
+  {
+   "title": "Associate Finance Director, Planning & Growth Finance",
+   "company": "Kraft Heinz",
+   "category": null,
+   "industry": "Food Consumer Products",
+   "role": "financial_manager",
+   "level": "group",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "An Associate Finance Director is an associate director with the function inside the name: the same grade as \"Associate Director, Finance\" (group). It was read as director."
+  },
+  {
+   "title": "Associate Business Development Director",
+   "company": "IQVIA Holdings",
+   "category": null,
+   "industry": "Health Care: Pharmacy and Other Services",
+   "role": "bizdev",
+   "level": "group",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "An associate director with the function inside the name (group). It was read as director."
+  },
+  {
+   "title": "Associate VP, IT Procurement & Supplier Management",
+   "company": "Humana",
+   "category": null,
+   "industry": "Health Care: Insurance and Managed Care",
+   "role": "procurement",
+   "level": "director",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "\"Associate VP\" is \"Associate Vice President\" abbreviated: director on the corporate ladder like the spelled-out grade. It was read as VP."
+  },
+  {
+   "title": "Experienced Business Operations Specialist",
+   "company": "Boeing",
+   "category": null,
+   "industry": "Aerospace & Defense",
+   "role": "bizops",
+   "level": "mid",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "Boeing's \"Experienced\" is the grade below Senior on its specialist and analyst ladder: the same grade as a senior analyst (mid). It was read as senior (a senior manager)."
+  },
+  {
+   "title": "Senior Associate, Strategic Finance (International)",
+   "company": "Toast",
+   "category": null,
+   "industry": null,
+   "role": "strategic_finance",
+   "level": "mid",
+   "ladder": "corporate",
+   "set": "levels-2026-12-02",
+   "note": "Pins a decision, no rule change: a corporate Senior Associate is mid (two to five years, like a senior analyst; the rows above say so). The experience audit of 2026-12-02 read its tag \"Manager\" as wrong: that is the word Find jobs and the corporate ladder give mid, recorded in PLAN.md Later."
   }
  ]
 }

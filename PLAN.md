@@ -5031,6 +5031,69 @@ writer's cards, the saved skill tree and `standards.json` still say "FP&A Manage
 role search matches `label0`. Who to meet's LinkedIn searches quote `label0`, the title people hold. Four templates
 were reworded so a function name reads ("You have {role} experience", "to get {aRole} job").
 
+## Level tags that contradicted a title (`feat/mba-levels-and-names`, 2026-12-02)
+
+The experience audit of 2026-12-02 saw "Associate / Assistant Vice President" tagged Director and "Senior Associate,
+Strategic Finance" tagged Manager. A read of every MBA posting's level against its title found the first kind of
+error in a few families; the rules now read them (`pipeline/roles_mba.py`), labelled first in `evals/titles_mba.json`
+(set `levels-2026-12-02`, 22 rows; two older iCapital rows relabelled with the reason in their note):
+
+- **Firms on bank grades with no bank category** (`BANK_GRADE_FIRMS`: iCapital, Cross River Bank) read on the bank
+  ladder: "Associate / Assistant Vice President" is mid there, "Vice President" senior, "SVP" director. An insurer's or
+  a company's AVP stays director on the corporate ladder (New York Life, Synchrony, L'Oréal: an officer grade). The
+  exported rules carry the firms in `ladders.bank.applies.companies`, which both JavaScript readers now read
+  (`web/match.js`, `evals/roles_mba.mjs`) instead of `banks` (still the corp_dev rule's list).
+- **A chief's office is not a chief officer**: "Chief Data Office", "Office of the Chief Data Officer", "Chief
+  Accounting Office" name a team (`CHIEF`: office, not officer, within four words). The corporate ladder no longer
+  reads "Chief of Staff" as a chief officer (the bank ladder already did not), and the phrase is taken out inside a
+  title too ("Associate Director, Chief of Staff – People" is group), so its "staff" is never a staff grade; a bare
+  chief of staff stays mid.
+- **"Partner Card" and "Strategic Partner Group"** are a product and a team, not a partner grade, on the bank ladder.
+- **"Associate Finance Director"** is an associate director (group) like "Associate Director, Finance"; **"Associate
+  VP"** is director like the spelled-out AVP; **Boeing's "Experienced" analyst or specialist** is the grade below
+  Senior, a senior analyst's grade (mid).
+
+What moved: 170 of 121,818 processed postings, 125 of the 68,780 US ones (78 open) in 37 roles, 50 of them from the
+corporate to the bank ladder; most from director, VP or chief officer down (20 iCapital AVPs director → mid, 16
+associate directors director → group, 40 chief-of-staff or office titles off chief officer). No posting changed role;
+no entry mark changed (the index's entry counts per ladder move with the 50 that changed ladder). The committed data was patched, not rebuilt from a scrape: the levels and ladders of the 170 in
+`data/processed/jobs_mba.json.gz` from the new rules (the entry mark read again with the posting's text from the
+2026-11-29 backlog snapshot and the product scrape's of 2026-11-30; the four postings neither holds, three of them
+closed US ones, keep theirs), then
+`pipeline.build_graph --roles mba` on that file with the UTC clock and the build's own date (2026-11-30), which
+reproduces the committed files exactly before the change, and `pipeline.jobs_open` (71 open rows change level). The
+index's per-skill level shares and seniority move with the postings (the chief officer level fell under the 20
+postings the seniority axis needs). Left for the next MBA refresh: 17 example sentences in
+`data/processed/evidence_mba.json` are filed under the level group of their posting's old level (extraction files
+them; a refresh re-extracts).
+
+Not a rule error, left as it is: a corporate Senior Associate or Senior Analyst is `mid`, the grade the labels gave it
+(two to five years, the same grade as a bank Associate); the corporate ladder calls `mid` "Manager" and Find jobs folds
+`mid` into "Manager", so the card still says Manager. 1,604 US postings on the corporate ladder at `mid` are senior
+analyst or associate titles. That is the word, recorded with the bank-ladder item under Later.
+
+## Role names at the source (`feat/mba-levels-and-names`, 2026-12-02)
+
+The display map of "Role names on screen" moved into the data: `FAMILY_LABELS` (`pipeline/roles_mba.py`) carries
+the 47 function names the map had, unchanged (the owner's read of the 64 names, which the Later item asked for
+first, had not happened; the judgment calls are the same: Strategy, Operations, Growth, Corporate Finance, General
+Marketing, Investment Management, Enterprise Risk; Sales Manager and Asset Manager kept). The old labels became
+`FAMILY_TITLES`, the title people hold, exported as `title` on the role in `graph_mba.json` (`roles.<id>.title`) and
+`roles_mba.json` (`families[].title`) where it differs from the name; ids never change. `Atlas.index()` keeps it as
+`label0` (else the label), so every role search still finds "Treasury Manager" and Who to meet's LinkedIn searches
+still quote it. `Atlas.ROLE_NAMES_MBA`, `Atlas.roleName` and the factory's `displayNames` are gone: Node (the
+site's functions, the project writer's prompt, the apprentice scripts, the evals) now reads the same names as the
+browser.
+
+What followed: `web/data/graph_mba.json` (47 labels, 47 titles), the 47 role files of the renamed roles (their
+`label`), `roles_mba.json`, `jobs_open.json` (`role_labels` only), `pipeline/standards.json` (29 MBA roles' `label`,
+no `date_read` moved: no page was re-read) and `web/data/standards.json`, `web/data/game_passages.json` (46 labels in
+its roles line, patched: a rerun of `pipeline.game_passages` would draw from today's postings), the class eval's
+baseline (labels only). No taxonomy file changed, so `catalog_tags` did not run. Not regenerated: the project
+writer's baseline (its saved answers cover 12 of 51 cases with or without this change, so `--reuse` cannot rescore
+the MBA cases; the next paid run sends the new names) and `extraction_baseline_mba.md` (from 2026-11-07, labels
+included; the next `role_coverage --roles mba` writes the new ones with a month of data).
+
 ## A refresh's editorial failure stays off other pull requests (`chore/ci-editorial-scope`, 2026-12-02)
 
 Over the 400 CI runs since 2026-10-31, 39 failed and three were a pull request's own tests. The repeating cause: a
@@ -5051,14 +5114,6 @@ the failure first shows on the next unrelated pull request, then on every one un
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
-  - Role names at the source: `FAMILY_LABELS` in `pipeline/roles_mba.py` to the names of `Atlas.ROLE_NAMES_MBA`, then
-    `build_graph --roles mba`, `run_pipeline --baseline`, `web/data/*mba*`, `standards.json` and its published copy,
-    `catalog_tags`, the project-writer eval and the contract; then drop the map. The owner reads the 64 names once
-    first (the judgment calls: Strategy, Operations, Growth, Corporate Finance, General Marketing, Investment
-    Management, Enterprise Risk; Sales Manager and Asset Manager kept).
-  - Level tags that contradict a title ("Senior Associate, Strategic Finance" tagged Manager; "Associate / Assistant
-    Vice President" tagged Director): the grade lists of `pipeline/roles_mba.py`, labelled rows in
-    `evals/titles_mba.json` first, then the MBA title-rule chain. The bank-ladder item below is the same family.
   - A job carried into the fit screen and the project flow (today the links pass the role, not the posting's text),
     and a home that shows what the person has in hand; both read the marks of "Find jobs remembers". This replaces
     "Saved jobs feeding the side-project flow's first step".
@@ -5084,7 +5139,11 @@ the failure first shows on the next unrelated pull request, then on every one un
   (`senior`) too. In the 2026-12-02 files 2,489 open MBA postings sit on the bank ladder at `mid` (Associate) and
   1,477 at `senior` (Vice President), of 5,390 open bank-ladder MBA postings; the tech set's bank ladder has 74 at
   `mid` (Associate / AVP) and 126 at `senior`. Explore careers now reads each role's own ladder (`Levels.ladderWord`);
-  Find jobs could do the same per card.
+  Find jobs could do the same per card. The same word misleads on the corporate ladder (2026-12-02, "Level tags that
+  contradicted a title"): a Senior Associate or Senior Analyst is `mid`, which the ladder and Find jobs call
+  "Manager" (1,604 US postings), and a consulting "Experienced Associate" (`mid`, "Consultant / Associate") reads
+  Manager too. The rules are right; a word for `mid` that holds a senior analyst ("Senior analyst / manager") is the
+  owner's call, for both screens.
 - **Exact open postings per level on Explore's cards** need a `by_level_open` per role in the index
   (`pipeline/build_graph.py`), then `build_graph` for every role set and the pipeline baselines; until then the cards
   show shares of the year's postings (MBA, tech) and the open count stays the role's total.

@@ -3568,8 +3568,8 @@
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
   const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
-    // the file's label through the MBA display names (Atlas.roleName), as the index gives it to every other screen
-    const roleLabel = id => Atlas.us(Atlas.roleName(id, (D.role_labels || {})[id] || (ix.roles[id] || {}).label || id));
+    // the file's role label (the MBA roles by their function since 2026-12-02), as the index gives it to every other screen
+    const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
     const fieldOf = Jobs.fieldLookup(ix);
