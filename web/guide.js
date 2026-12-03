@@ -13,7 +13,8 @@
      Guide.mode(width)                 pure: "sheet" on a phone (640 px and under), else "spotlight"
      Guide.ctaId(screen)               pure: the call to action's id, guide_<screen>
      Guide.start / step(run, action)   pure: the run as a reducer: the next index, the end, the cta rows to send
-     Guide.place(target, card, view)   pure: where the card goes beside the target (below, above, right, left)
+     Guide.place(target, card, view)   pure: where the card goes beside the target (below, above, right, left), never
+                                       over it or the top bar; a cap on its height when only a smaller card fits
      Guide.after(name, ctx)            app.js's one hook, after a screen draws: true when a run is due (the feedback
                                        prompt then waits); the run starts once the screen is still
      Guide.relaunch(name, ctx)         "Show me around": the screen's steps again, from the first
@@ -187,17 +188,37 @@
       default: return out(null);
     }
   }
-  // rectangles { left, top, width, height }; view { width, height }: the card below the target, else above, else
-  // right, else left, never closer than 16 px to the window's edge
+  // rectangles { left, top, width, height }; view { width, height, top }: `top` is where the free window starts (the
+  // bottom of the top bar while it shows, else 0). The card goes below the target, else above, else right, else left,
+  // never over the target, the top bar or closer than 16 px to the window's edge. When no side holds the whole card,
+  // the first side with room for MIN_H px holds it with `maxHeight` (the card scrolls). When no side has even that
+  // (a target as big as the window), the card sits in the bottom right corner over it: side "over".
+  const MIN_H = 160;
   function place(target, card, view) {
     const t = { left: +target.left || 0, top: +target.top || 0, width: +target.width || 0, height: +target.height || 0 };
     t.right = t.left + t.width; t.bottom = t.top + t.height;
     const cw = +card.width || 0, ch = +card.height || 0, vw = +view.width || 0, vh = +view.height || 0;
-    const clampX = x => Math.max(MARGIN, Math.min(x, vw - MARGIN - cw)), clampY = y => Math.max(MARGIN, Math.min(y, vh - MARGIN - ch));
-    if (t.bottom + GAP + ch <= vh - MARGIN) return { side: "below", left: clampX(t.left), top: Math.max(MARGIN, t.bottom + GAP) };
-    if (t.top - GAP - ch >= MARGIN) return { side: "above", left: clampX(t.left), top: t.top - GAP - ch };
-    if (t.right + GAP + cw <= vw - MARGIN) return { side: "right", left: Math.max(MARGIN, t.right + GAP), top: clampY(t.top) };
-    return { side: "left", left: clampX(t.left - GAP - cw), top: clampY(t.top) };
+    const y0 = Math.max(MARGIN, (+view.top || 0) + GAP), y1 = vh - MARGIN, x0 = MARGIN, x1 = vw - MARGIN;
+    const clampX = x => Math.max(x0, Math.min(x, x1 - cw));
+    const sideY = h => Math.max(y0, Math.min(t.top, y1 - h));
+    const belowTop = Math.max(y0, t.bottom + GAP);
+    // the height each side has room for (0: none), in the order tried
+    const room = {
+      below: y1 - belowTop,
+      above: t.top - GAP - y0,
+      right: t.right + GAP + cw <= x1 ? y1 - y0 : 0,
+      left: t.left - GAP - cw >= x0 ? y1 - y0 : 0,
+    };
+    const at = (side, h) => side === "below" ? { side, left: clampX(t.left), top: belowTop }
+      : side === "above" ? { side, left: clampX(t.left), top: t.top - GAP - h }
+      : side === "right" ? { side, left: t.right + GAP, top: sideY(h) }
+      : { side, left: t.left - GAP - cw, top: sideY(h) };
+    const order = ["below", "above", "right", "left"];
+    for (const s of order) if (room[s] >= ch) return at(s, ch);
+    const need = Math.min(ch, MIN_H);
+    for (const s of order) if (room[s] >= need) { const h = Math.floor(room[s]); return { ...at(s, h), maxHeight: h }; }
+    const h = Math.min(ch, y1 - y0);
+    return { side: "over", left: Math.max(x0, x1 - cw), top: y1 - h, ...(h < ch ? { maxHeight: h } : {}) };
   }
 
   // ---------- the seen-state in this browser ----------
@@ -353,7 +374,15 @@
       const top = el.getBoundingClientRect().top + win.scrollY - MARGIN;
       win.scrollTo({ top: Math.max(0, top), behavior: reduced() ? "auto" : "instant" });
     } else {
-      if (!quiet) try { el.scrollIntoView({ block: "center", inline: "nearest", behavior: reduced() ? "auto" : "smooth" }); } catch { el.scrollIntoView(); }
+      // centred, unless target and card do not both fit: then the target's top just under the top bar, so the card
+      // has the room below it (a target taller than the window still gets the card in a corner, place's "over")
+      if (!quiet) {
+        const r = el.getBoundingClientRect(), ch = ui.card.getBoundingClientRect().height, bar = $("header.top");
+        const barBottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0, room = win.innerHeight - Math.max(MARGIN, barBottom + GAP) - MARGIN;
+        const behavior = reduced() ? "auto" : "smooth";
+        if (r.height + GAP + ch > room) win.scrollTo({ top: Math.max(0, win.scrollY + r.top - Math.max(MARGIN, barBottom + GAP) - 4), behavior });
+        else try { el.scrollIntoView({ block: "center", inline: "nearest", behavior }); } catch { el.scrollIntoView(); }
+      }
       position();
     }
     if (!quiet) ui.card.focus({ preventScroll: true });
@@ -364,8 +393,12 @@
     Object.assign(ui.hole.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px" });
     const vw = doc.documentElement.clientWidth || win.innerWidth, vh = win.innerHeight;
     const vis = { left: r.left, top: Math.max(r.top, 0), width: r.width, height: Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) };
-    const cr = ui.card.getBoundingClientRect(), p = place(vis, { width: cr.width, height: cr.height }, { width: vw, height: vh });
+    // the card's own height (no cap from the last place), and the top bar's bottom while it shows: the card never covers it
+    ui.card.style.maxHeight = "";
+    const bar = $("header.top"), barBottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
+    const cr = ui.card.getBoundingClientRect(), p = place(vis, { width: cr.width, height: cr.height }, { width: vw, height: vh, top: barBottom });
     ui.card.style.left = p.left + "px"; ui.card.style.top = p.top + "px"; ui.card.dataset.side = p.side;
+    if (p.maxHeight) ui.card.style.maxHeight = p.maxHeight + "px";
   }
   function follow() { if (!cur || cur.raf) return; cur.raf = win.requestAnimationFrame(() => { if (cur) { cur.raf = 0; position(); } }); }
   function redraw() {

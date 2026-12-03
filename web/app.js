@@ -278,6 +278,8 @@
   //                            in (accounts on), no email step
   //   step(id)                 a step's id from an address: the old "accounts" is "share"
   //   clean(v)                 a stored value as the form reads it (anything else dropped)
+  //   VERSION, migrate(raw)    the saved answers of any older shape: { flow (with v), reset: [names of what was reset] }
+  //   migrateTree(raw)         the same for open.tree: { tree (null when no map is left), reset }
   //   missing(step, c)         what the step lacks for c = { roles, resume, tech, email }, or null; tools and share
   //                            can be skipped
   //   firstMissing(steps, c, before)  the first step that lacks something (only those before `before` when given)
@@ -313,6 +315,69 @@
       const try_new = o.try_new === true || o.try_new === false ? o.try_new : null;
       return { roles, tech, tools, own_tools: text(o.own_tools, LIM.ownTools), try_new, places, own_places: text(o.own_places, LIM.ownPlaces), portfolio,
         email: typeof o.email === "string" ? o.email.slice(0, 320) : "", posting: typeof o.posting === "string" ? o.posting.slice(0, 20000) : "" };
+    },
+    // The saved state's version (2026-12-02). Stored answers carry `v`; none before this date did. Two shapes came
+    // before it: the one of 2026-11-12 (tools "use" or "learn", an `accounts` step) and the one of 2026-11-27 (tools
+    // "use", try_new, places, own_places, portfolio). migrate keeps what is valid and resets only what is not, naming
+    // each reset answer; it is pure, so a copy kept on a server goes through the same function.
+    VERSION: 1,
+    migrate(raw) {
+      let o = raw;
+      if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = undefined; } }
+      if (o == null) return { flow: { ...OpenFlow.clean(null), v: OpenFlow.VERSION }, reset: raw == null ? [] : ["all"] };
+      if (typeof o !== "object" || Array.isArray(o)) return { flow: { ...OpenFlow.clean(null), v: OpenFlow.VERSION }, reset: ["all"] };
+      const f = OpenFlow.clean(o), reset = [], has = k => Object.hasOwn(o, k) && o[k] != null;
+      const isStr = x => typeof x === "string", arrOk = (x, n) => Array.isArray(x) && x.every(y => isStr(y) && y) && new Set(x).size === x.length && x.length <= n;
+      if (has("roles") && !arrOk(o.roles, 4)) reset.push("roles");
+      if (has("tech") && f.tech !== o.tech) reset.push("tech");
+      if (has("tools") && (typeof o.tools !== "object" || Array.isArray(o.tools) || Object.keys(o.tools).length !== Object.keys(f.tools).length)) reset.push("tools");
+      if (has("accounts")) reset.push("accounts");   // the step of 2026-11-12; "share" asks it now
+      for (const k of ["own_tools", "own_places", "email", "posting"]) if (has(k) && !isStr(o[k])) reset.push(k);
+      if (has("try_new") && typeof o.try_new !== "boolean") reset.push("try_new");
+      if (has("places") && !arrOk(o.places, 20)) reset.push("places");
+      if (has("portfolio")) {
+        const p = o.portfolio, ok = typeof p === "object" && !Array.isArray(p)
+          && (p.has == null || typeof p.has === "boolean") && (p.host == null || (isStr(p.host) && p.host)) && (p.note == null || isStr(p.note));
+        if (!ok) reset.push("portfolio");
+      }
+      return { flow: { ...f, v: OpenFlow.VERSION }, reset };
+    },
+    // the tree kept in this browser (open.tree): kept when its map has a role and a tree of nodes, else reset whole;
+    // within it, the parts the screens read are checked and the bad ones reset. Older trees kept tech, tools and
+    // accounts beside the map (2026-11-11, 2026-11-12): tech and the "use" tools move into `flow`, accounts goes.
+    migrateTree(raw) {
+      let o = raw;
+      if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = undefined; } }
+      if (o == null && raw == null) return { tree: null, reset: [] };
+      const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+      if (!obj(o) || !obj(o.map) || !obj(o.map.role) || !o.map.role.id || !obj(o.map.tree) || !Array.isArray(o.map.tree.nodes)) return { tree: null, reset: ["tree"] };
+      const t = { ...o }, reset = [], isStr = x => typeof x === "string";
+      if (!isStr(t.email)) { if (t.email != null) reset.push("email"); t.email = ""; }
+      if (!(Array.isArray(t.roles) && t.roles.length && t.roles.every(x => isStr(x) && x))) { if (t.roles != null) reset.push("roles"); t.roles = [t.map.role.id]; }
+      if (!isStr(t.posting)) { if (t.posting != null) reset.push("posting"); t.posting = ""; }
+      const old = {};
+      if (t.tech != null) old.tech = t.tech;
+      if (t.tools != null) old.tools = t.tools;
+      if (t.flow != null || Object.keys(old).length) {
+        const m = OpenFlow.migrate(obj(t.flow) ? { ...old, ...t.flow } : t.flow != null ? t.flow : old);
+        for (const k of m.reset) if (k !== "accounts") reset.push("flow." + k);
+        t.flow = { ...m.flow }; for (const k of ["roles", "email", "posting", "v"]) delete t.flow[k];   // the tree keeps its own
+      }
+      if (t.accounts != null) reset.push("accounts");
+      delete t.tools; delete t.accounts;
+      if (t.answers != null && !obj(t.answers)) { reset.push("answers"); t.answers = null; }
+      if (t.cards != null) {
+        const ok = Array.isArray(t.cards) ? t.cards.filter(c => obj(c) && isStr(c.id) && c.id && isStr(c.title)) : [];
+        if (!Array.isArray(t.cards) || ok.length !== t.cards.length) reset.push("cards");
+        t.cards = ok.length ? ok : null;
+      }
+      if (t.pick != null && !(t.cards || []).some(c => c.id === t.pick)) { reset.push("pick"); t.pick = null; }
+      if (t.mine != null && !obj(t.mine)) { reset.push("mine"); t.mine = {}; }
+      if (t.seen != null && !(Array.isArray(t.seen) && t.seen.every(isStr))) { reset.push("seen"); t.seen = []; }
+      if (t.why != null && !["limited", "failed"].includes(t.why)) { reset.push("why"); t.why = null; }
+      if (t.asked != null && !isStr(t.asked)) { reset.push("asked"); t.asked = null; }
+      t.v = OpenFlow.VERSION;
+      return { tree: t, reset };
     },
     missing(step, c) {
       const x = c || {};
@@ -612,10 +677,10 @@
   const STEPS_PREFIX = "map.steps.";
   const stepKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(STEPS_PREFIX)) out.push(k); } } catch { } return out; };
   const accountOwner = () => { try { return localStorage.getItem(ACCOUNT_UID_KEY); } catch { return null; } };
-  // An item as the account hands it back, through the same reader the browser's own copy goes through (the seam: when
-  // Routes.OpenFlow.migrate lands, the flow and the tree pass through it here, the one line below, exactly as the
-  // localStorage copies do where they are read).
-  const accountItem = (item, v) => item === "flow" ? (v && typeof v === "object" ? { ...Routes.OpenFlow.clean(v), ...(v.v != null ? { v: v.v } : {}) } : null) : item === "tree" ? (v && v.map && v.map.role && v.map.tree && Array.isArray(v.map.tree.nodes) ? v : null) : v;
+  // An item as the account hands it back, through the same reader the browser's own copy goes through: the flow and
+  // the tree pass through Routes.OpenFlow.migrate and migrateTree, exactly as the localStorage copies do where they are
+  // read, so an account's copy in an older shape keeps what is valid.
+  const accountItem = (item, v) => item === "flow" ? (v && typeof v === "object" ? Routes.OpenFlow.migrate(v).flow : null) : item === "tree" ? (v && typeof v === "object" ? Routes.OpenFlow.migrateTree(v).tree : null) : v;
   function localCopy() {
     const steps = {};
     for (const k of stepKeys()) { const v = rawGet(k); if (Array.isArray(v)) steps[k.slice(STEPS_PREFIX.length)] = v; }
@@ -1476,7 +1541,18 @@
     el.onerror = () => { apprenticeP = null; el.remove(); rej(new Error("apprentice.js did not load")); };
     document.head.appendChild(el);
   }));
-  const openTree = () => { const h = openHeld || (openHeld = store.get(OPEN_KEY)); return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null; };
+  // the tree kept here, through Routes.OpenFlow.migrateTree once per page: an older or broken copy is mended and saved
+  // back, and what was reset is noted for the flow's one line (openResetNote)
+  let openResetNote = false;
+  const openTree = () => {
+    if (!openHeld) {
+      const m = Routes.OpenFlow.migrateTree(store.get(OPEN_KEY));
+      if (m.reset.length) { openResetNote = true; store.set(OPEN_KEY, m.tree); }
+      openHeld = m.tree;
+    }
+    const h = openHeld;
+    return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null;
+  };
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
   // (2026-11-27): #/map/projects and #/map/projects/<id> while projects are held here; every other address of the map
   // (#/map, #/map/tree, #/map/quests, #/map/start, ?build=1) lands on them, a bare #/map on the one picked; with
@@ -1533,9 +1609,15 @@
     const sess = accountsOn() ? Auth.stored() : null, signed = !!(sess && sess.email);
     const steps = OF.steps(openQuestsOn(), signed);
     // the answers: this browser's, else the tree held here (a rebuild starts from it); unknown roles dropped
+    // through OF.migrate: an older shape keeps what is valid, and anything reset (or a role the site no longer has)
+    // is said in one line above the question until the person moves on
     const saved = store.get(OPEN_FLOW_KEY);
-    const flow = OF.clean(saved || (held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: held.posting } : null));
-    flow.roles = flow.roles.filter(roleOf);
+    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: held.posting } : null);
+    const flow = mig.flow;
+    const known = flow.roles.filter(roleOf);
+    if (known.length !== flow.roles.length) mig.reset.push("roles");
+    flow.roles = known;
+    if (mig.reset.length) openResetNote = true;
     if (signed) flow.email = sess.email;
     if (!flow.email) flow.email = (held || {}).email || doorKept().email || "";
     const lastStep = steps[steps.length - 1], ends = step => step === lastStep;   // the step whose Next finds the projects
@@ -1552,9 +1634,9 @@
     { const want = atFind() ? stepNow() : steps[0], reach = OF.firstMissing(steps, ctx(), want) || want;
       if (!atFind() || location.hash !== "#/map/find/" + reach) history.replaceState(null, "", to(reach)); }
     const focusAsk = () => { const h = main.querySelector(".sp-ask"); if (h) h.focus({ preventScroll: true }); };
-    const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; draw(); window.scrollTo(0, 0); focusAsk(); };
+    const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
     const missLine = k => ({ roles: O.roles.noRole, resume: O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
-    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>` : ""}`;
+    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>` : ""}`;
     const ask = (text, lead) => `<h2 class="sp-ask" tabindex="-1">${esc(text)}</h2>${lead ? `<p class="sp-hint">${esc(lead)}</p>` : ""}`;
     const errHtml = () => s.err ? esc(s.err) + (s.errStep && s.errStep !== stepNow() ? ` <button type="button" class="linkish link" id="sp-fix">${esc(O.last.goThere)}</button>` : "") : "";
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
@@ -2095,10 +2177,14 @@
   // draw steps c to e from the answers `flow` (Routes.OpenFlow.clean); `h` is the question's heading tag (the open
   // form has its own h1 above it). Their wire functions set the answer and call back (`saved` for typed text, which
   // never redraws, `changed` for a tap, which does).
-  function stepFrame({ steps, step, inner, nextOk = true, nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false }) {
+  // A Next held back (nextOk false) always says what it waits for (`need`, plain text) beside it, and names that line
+  // as its description, so a screen reader hears it too (2026-12-02).
+  function stepFrame({ steps, step, inner, nextOk = true, need = "", nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false }) {
     const S = Copy.map.flow, i = steps.indexOf(step), m = steps.length;
     const back = i > 0 ? `<button type="button" class="linkish link" id="sp-back">${esc(S.back)}</button>` : "<span></span>";
-    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}>${esc(nextLabel)}</button>${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
+    const held = !nextOk && !err;
+    need = need || S.need;
+    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}${held ? ` aria-describedby="sp-need"` : ""}>${esc(nextLabel)}</button>${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${held ? `<span class="small muted sp-need" id="sp-need">${esc(need)}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
     return `<div class="sp${wide ? " wide" : ""}"><div class="sp-prog" role="progressbar" aria-label="${esc(S.progressAria)}" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${i + 1}"><i style="width:${Math.round((i + 1) / m * 100)}%"></i></div>
         <div class="sp-nav">${back}<span class="small muted">${esc(fill(S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
@@ -2178,7 +2264,9 @@
     const fieldNow = () => flow.roles[0] ? roleOf(flow.roles[0]).field : null;
     const go = step => { history.pushState(null, "", location.pathname + location.search + "#/map/start/" + step); s.err = ""; s.msg = ""; draw(); window.scrollTo(0, 0); };
     const canGo = step => step === "aim" || ((flow.roles.length > 0) && (step === "bring" || !!state.resume));
-    const frame = (step, inner, nextOk = true, nextLabel = S.next) => stepFrame({ steps: START_STEPS, step, inner, nextOk, nextLabel, err: s.err ? esc(s.err) : "", foot: out, wide: step === "pick", noNext: step === "pick" });
+    // what a held Next waits for, said beside it (the open form's lines)
+    const NEED = { aim: Copy.map.open.roles.noRole, bring: Copy.map.open.resume.noResume, tech: Copy.map.open.noTech };
+    const frame = (step, inner, nextOk = true, nextLabel = S.next) => stepFrame({ steps: START_STEPS, step, inner, nextOk, need: NEED[step] || "", nextLabel, err: s.err ? esc(s.err) : "", foot: out, wide: step === "pick", noNext: step === "pick" });
     const draw = () => {
       if (!here()) return;
       let step = stepNow();
@@ -2851,15 +2939,20 @@
     return data.professors.map(p => { const mine = Catalog.instructorCards(cards, { slug: p.slug, name: p.name }); return { slug: p.slug, name: p.name, title: p.title, affiliation: p.affiliation, codes: [...new Set(mine.flatMap(c => c.codes))], gaps: gaps ? Catalog.instructorGaps(mine, covered).map(g => ({ id: g.id, name: g.name })) : [] }; })
       .filter(p => p.codes.length).sort((a, b) => b.gaps.length - a.gaps.length || a.name.localeCompare(b.name));
   }
-  // the role to open with: the one chosen elsewhere, else the top role of the field the answers and résumé point to,
-  // else of the biggest field
-  async function defaultRole(ix) {
-    const ff = (state.you || state.resume) ? await fitFields().catch(() => null) : null;
-    const first = ff && [...ff.fields][0];
-    const g = ix.groups.find(x => x.id === first) || ix.groups.filter(x => x.nOpen != null).sort((a, b) => b.nOpen - a.nOpen)[0] || ix.groups[0];
-    const roles = g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen);
-    return roles.length ? roles[0].id : Object.keys(ix.roles)[0];
+  // the role to open with when the address names none (Network.defaultRole, 2026-12-02): a role the person saved (the
+  // Build skills plan's roles, the hearts, most recent first, the class picker's, the role opened last), else the top
+  // role of the field last used in Find jobs or Explore careers, else of a field picked in About you, else none
+  const savedRoleIds = () => {
+    const plan = ((openTree() || {}).roles) || ((store.get(OPEN_FLOW_KEY) || {}).roles) || [];
+    return [...(Array.isArray(plan) ? plan : []), ...hearts().slice().reverse(), ...(store.get("classes.roles") || []), state.roleId].filter(x => typeof x === "string" && x);
+  };
+  function defaultRole(ix) {
+    const ok = id => !!(id && ix.roles[id]), norm = id => ok(id) ? id : Atlas.productKey(id);
+    const topOf = f => { const g = ix.groups.find(x => x.id === f); const rs = g ? g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen) : []; return rs.length ? rs[0].id : null; };
+    return Network.defaultRole({ saved: savedRoleIds().map(norm), lastField: Network.lastFieldOf(store.get(Network.LAST_FIELD_KEY)), youFields: (state.you || {}).fields || [], roleOk: ok, topOf });
   }
+  // Find jobs' field filter and Explore careers' field page remember the field for the rung above
+  const rememberField = id => { if (typeof id === "string" && id) store.set(Network.LAST_FIELD_KEY, { id, at: todayIso() }); };
   // whether any About you question has an answer: the shell's AtlasUI.youAnswered when it is there, else the same
   // read of state.you (where, stage or a field)
   const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || y.stage || (y.fields || []).length))(state.you || {});
@@ -2888,7 +2981,7 @@
     // alumni searches carry the flag's school filter (Network.SCHOOLS)
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
     const s = { role: q.role, type: q.type, key: q.target || null };
-    if (!roleOk(s.role)) s.role = roleOk(chosen) ? chosen : await defaultRole(ix);
+    if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the Role choices: every role, field by field, the biggest roles first; the field is the hint the search reads too
     // about and lean: what Pick.closest reads when nothing matches (the usability pass of 2026-11-06: "data" and
@@ -2979,6 +3072,17 @@
     };
     const redraw = () => keepScroll(draw);
     const reload = () => load().then(r => { if (r && here()) { X = r; redraw(); } }).catch(fail);
+    // no role to go on: the Role box empty with its placeholder and one line asking for a role; nothing is searched
+    // until one is picked, and the guide (ready on #nw-prep) waits for the prep card
+    const drawNone = () => {
+      if (location.hash !== "#/network") history.replaceState(null, "", location.pathname + location.search + "#/network");
+      page(`<p class="eyebrow">${esc(C.crumb)}</p><h1>${esc(C.heading)}</h1>
+        <div class="nw-head"><div class="dlabel nw-role"><span>${esc(C.role)}</span><div id="nw-role"></div></div></div>
+        <p class="lead nw-none" id="nw-none">${esc(C.pickRole)}</p>`);
+      main.firstElementChild.classList.add("wide", "nw-page");
+      picks.push(Pick.mount($("#nw-role"), { options: roleOptions, value: null, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } }));
+    };
+    if (!s.role) { drawNone(); return; }
     X = await load(); if (X && here()) draw();
   }
   // a game: its own screen once built; until then, what it will be. A built game is web/games/<slug>.js, loaded
@@ -3650,6 +3754,7 @@
       else if (key === "field") { s.field = s.field === val ? "" : val; if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = ""; }
       else if (key === "role") { s.role = s.role === val ? "" : val; if (s.role && !(s.field && Jobs.roleInField(s.role, s.field, ctx))) s.field = fieldOf(s.role); }
       else s[key] = s[key] === val ? "" : val;
+      if ((key === "field" || key === "role") && s.field) rememberField(s.field);   // Networking's default role (both draw paths: s is this page's)
       change();
     };
     // ---- the wiring: one listener on the page, gone with it ----
@@ -3749,6 +3854,7 @@
     const ix = await Atlas.index();
     const g = ix.groups.find(x => x.id === id);
     if (!g) return explore();
+    rememberField(g.id);   // Explore careers' field page: Networking opens on its top role when nothing is saved
     if (g.set === "product") await Atlas.product();
     const FD = Copy.explore.field;
     crumbs([[Copy.explore.crumb, "#/explore"], [g.label, null]]); showAside(null);
@@ -4528,8 +4634,9 @@
     const ix = await Atlas.index(); const g = ix.groups.find(x => x.id === gid);
     const GENERIC = await Atlas.genericSkills();
     if (!g) return explore();
+    rememberField(g.id);
     if (g.set === "product") await Atlas.product();
-    const kind = (location.hash.split("?")[1] || "networking").split("&")[0];
+    const kind =(location.hash.split("?")[1] || "networking").split("&")[0];
     crumbs([[Copy.explore.crumb, "#/explore"], [g.label, "#/field/" + g.id], [EV.crumb, null]]); showAside(null);
     const roles = g.roles.map(r => ix.roles[r]).sort((a, b) => b.nOpen - a.nOpen);
     const nameOf = id => (ix.skillById[id] || (productNames ? { name: productNames[id] } : null) || { name: id }).name;
