@@ -255,8 +255,9 @@ and evals run the code the site runs.
   file, less the tech set while it is hidden), `tableCtx` (the role and skill names the page sends as tables),
   `answer` (one question whole: search, filters, dedupe, fit, order, one page, the rail's and the quick filters'
   counts, the open posting's row; with `query.track`, the filter over the person's marks before the dedupe, each shown
-  row's key, `nNew`, `nApplied` and `openIn`), `host` (load, ctx, marks, query; queued queries are answered `stale` but
-  the last) and `client` (`load`, `setCtx`, `setMarks`, `query`, each a promise; a later query wins and the earlier one
+  row's key, `nNew`, `nApplied` and `openIn`), `host` (load, ctx, marks, query, titles; queued queries are answered
+  `stale` but the last; titles answers `titleCounts` over `titleIndex`, the role search's posting titles) and `client`
+  (`load`, `setCtx`, `setMarks`, `query`, `titles`, each a promise; a later query wins and the earlier one
   resolves to null; a fallback sends the last marks again). With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
@@ -266,6 +267,16 @@ and evals run the code the site runs.
   (`cardLevels`) in the role's own ladder's words (`ladderWord`, `roleWords`; the boxes' `boxWords`: a shared ladder's,
   else the shared words), the roles a choice shows (`filterRoles`), the default from the résumé's years or a student's two
   levels (`forYears`, `defaultLevels`) and the kept choice under the pref `explore.level` (`clean`, `choose`).
+  `wordOfStep` gives a role page's level step as Find jobs' word (entry associate, mid and senior mid, lead and all
+  none), so the role page's posting count opens Browse jobs at that level (`Network.jobsHref(C, level)`).
+- `rolesearch.js` — the one role search (`window.RoleSearch`, loads before `app.js`): `hits(roles, q, { picked, field,
+  titles, max })` by name, old name (`alias`, the source label) and field first, then by the titles of the roles'
+  postings when places are left (`titles` from `Jobs.titleCounts`, at least `TITLE_MIN` postings); `mount(el, opts)`
+  draws the combobox (↓ ↑ wrap, Enter adds the marked role, Escape empties, `aria-activedescendant`, options that
+  cannot be added are `aria-disabled` and skipped). `app.js` `roleSearch` mounts it on Recommended for you ("Roles
+  you're aiming for", `you.aim`), the open flow's roles step and the start screen's first step, with the titles asked
+  through `jobsSearch().titles(q)` (the `titles` message) only when the names leave places. `Routes.OpenFlow.hits` is
+  its by-name part.
   `app.js` draws it (`levelBox`, `levelNote`, `levelLine`, `wireLevelBox`) on `#/field/<id>` and the launcher's lists.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
   (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept; `Network.defaultRole`:
@@ -305,7 +316,10 @@ and evals run the code the site runs.
   the publishable key; `Capture.waitlist(email, source, ctx)` one application row; `screen(name)`, `cta(id, step)`
   (`cta_shown`, `cta_click`, `cta_done`), `action()` (a count in localStorage), `visible()` (visible milliseconds,
   summed from the heartbeats), `watch()` (the heartbeat every thirty seconds of visible, active time). Never a
-  résumé, a posting, a skill id or a file name. `CONFIG.CAPTURE_ENABLED` off makes every call a no-op. The `stage` field is always null since 2026-12-02 (the question is gone; the columns stay).
+  résumé, a posting, a skill id or a file name. `CONFIG.CAPTURE_ENABLED` off makes every call a no-op. `level_set`
+  (`LEVEL_EVENTS`; Recommended for you's level chip) carries the level picked in its own `level` column, one of
+  `LEVEL_VALUES`, and is sent only with `CONFIG.LEVEL_EVENT_ENABLED` on (off until `pipeline/sql/2026-12-02_level_event.sql`
+  is applied). The `stage` field is always null since 2026-12-02 (the question is gone; the columns stay).
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one

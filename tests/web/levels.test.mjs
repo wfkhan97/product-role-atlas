@@ -188,3 +188,21 @@ test("a card's level line: every level with postings, its share, checked or not"
   assert.deepEqual(L.cardLevels({ associate: 0, mid: 0, staff: 0, director: 0 }, L.IDS), []);
   assert.equal(L.pct(0, 10), "0%"); assert.equal(L.pct(1, 3), "33%");
 });
+
+// ---------- the role page's posting count opens Browse jobs at its step (2026-12-02) ----------
+test("wordOfStep: a role page's step as Find jobs' level word; the ids underneath are the same on every ladder", () => {
+  assert.deepEqual(["entry", "mid", "senior", "lead", "all", "nonsense", undefined].map(L.wordOfStep), ["associate", "mid", "mid", null, null, null, null]);
+  // the step and the word hold the same level ids, so the link shows the step's postings (Find jobs' mid also holds senior)
+  const STEP_OF = { associate: "entry", mid: "mid", senior: "senior", staff: "lead", group: "lead", director: "lead", vp: "lead", cpo: "lead" };
+  for (const set of ["product", "mba", "tech"]) for (const [id, step] of Object.entries(STEP_OF)) {
+    const w = L.wordOfStep(step);
+    if (w) assert.equal(Jobs.LEVEL_WORDS[set][id], w, `${set} ${id}`);
+  }
+  // the bank ladder's mid step is its Associate, and Find jobs files that id under mid as well: the filter is unchanged
+  const href = require(path.join(web, "network.js")).jobsHref({ role: { id: "ib_associate", group: "finance" } }, L.wordOfStep("mid"));
+  assert.equal(href, "#/jobs?field=finance&role=ib_associate&level=mid");
+  assert.equal(Jobs.filterOf(Jobs.parseState(href)).level, "mid");
+  assert.equal("#/jobs?" + Jobs.stateQuery(Jobs.parseState(href)), href, "the jobs screen keeps the link as it is");
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /Network\.jobsHref\(\{ role \}, window\.Levels \? Levels\.wordOfStep\(state\.level\) : null\)/, "the role page's count carries its step");
+});

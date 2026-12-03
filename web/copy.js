@@ -681,6 +681,15 @@
         program: "We guessed it from your program. Pick another to change it.",
         you: "Your pick. Every screen opens at this level.",
       },
+      // the roles the person aims at (you.aim, three at most; 2026-12-02): optional, a role search and chips
+      aimHead: "Roles you're aiming for",
+      aimLead: "Optional. The roles you add come first in the lists below.",
+      aimSearch: "Type a role or a job title",
+      aimLabel: "Search for a role you're aiming for",
+      aimNone: "No role matches. Try another word.",
+      aimFull: "Three is the most. Remove one to add another.",
+      aimRemove: "Remove {role}",
+      aimed: "You're aiming for this",
       rolesHead: "Roles that fit you at {level} level",
       near: "Closest to your background",
       nearNote: "Roles in the fields your résumé already shows.",
@@ -1291,8 +1300,10 @@
       aim: {
         title: "Which roles are you aiming at?",
         lead: "Pick one to four roles of one field. Your side projects aim at what they ask for.",
-        search: "Type a role",
+        search: "Type a role or a job title",
         searchLabel: "Search the roles",
+        // beside a role the search found by its postings' titles (web/rolesearch.js), the title most of them carry
+        fromTitle: "postings say “{title}”",
         hearted: "Roles you hearted",
         none: "No role matches. Try another word.",
         otherField: "Pick roles of one field. This one sits in {field}.",
@@ -1521,6 +1532,8 @@
     editorial: "We write some parts ourselves, not the postings. These are the smaller skills inside a skill, the levels from entry to lead, and how to build each skill. Every quoted sentence comes from a posting.",
     privacy: "Privacy",
     privacyEvents: "We count which screens a visit reaches and how long each stays open while you use it. Each count carries a random id for the visit and one for this browser. So a return visit reads as one. It also carries your program and stage answers and the role or field on screen. With a sign-in it carries your account id. It never carries text, a skill or a file name.",
+    // added to privacyEvents while CONFIG.LEVEL_EVENT_ENABLED is on (the level_set event, 2026-12-02)
+    privacyLevel: "When you pick your level on Recommended for you, that count carries the level too.",
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",

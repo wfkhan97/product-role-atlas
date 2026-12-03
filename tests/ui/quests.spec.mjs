@@ -89,10 +89,13 @@ test("Start a side project: a person with no map walks a to f, picks a project a
   await shot(page, "a-aim-empty", info);
   await page.locator(".sp-quick [data-add='pmm']").click();
   await page.locator("#sp-q").fill("brand");
-  await page.locator("#sp-hits [data-add='brand_manager']").click();
+  await page.locator("#sp-search [data-add='brand_manager']").click();
   await expect(page.locator(".sp-picked .sp-role")).toHaveCount(2);
   await page.locator("#sp-q").fill("strategy");   // another field's roles are offered but disabled
-  await expect(page.locator("#sp-hits button:disabled").first()).toBeVisible();
+  await expect(page.locator("#sp-search [role='option'][aria-disabled='true']").first()).toBeVisible();
+  // the keys (2026-12-02): the mark skips a role it cannot add, and Enter on none adds nothing
+  await page.locator("#sp-q").press("ArrowDown");
+  await expect(page.locator("#sp-search [role='option'][aria-disabled='true'][aria-selected='true']")).toHaveCount(0);
   await page.locator("#sp-q").fill("");
   await clean(page);
   await shot(page, "a-aim", info);

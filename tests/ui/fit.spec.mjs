@@ -163,6 +163,18 @@ test("the role page: its posting count opens Browse jobs on the role; the rail o
   await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}`);
   await expect(page.locator("a[data-rail-people]").first()).toHaveAttribute("href", `#/network?role=${encodeURIComponent(ROLE)}`);
   await expect(page.locator("a[data-rail-project]").first()).toHaveAttribute("href", `#/map?role=${encodeURIComponent(ROLE)}`);
+  // the count carries the level step on screen as Find jobs words it (2026-12-02): entry is associate, mid and senior
+  // are mid, lead spans two words and carries none
+  for (const [step, word] of [["entry", "associate"], ["senior", "mid"], ["lead", null], ["mid", "mid"]]) {
+    await page.locator(`#main .seg [data-level="${step}"]`).click();
+    await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}${word ? "&level=" + word : ""}`);
+  }
+  await count.click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/level=mid/);
+  await expect(page.locator("#jactive")).toContainText("Manager");
+  await page.goBack();
+  await page.locator(`#main .seg [data-level="all"]`).click();
+  await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}`);
   await count.click();
   await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/jobs\?.*role=product\.pm/);
   await page.locator("#jlist .jcard").first().waitFor();
