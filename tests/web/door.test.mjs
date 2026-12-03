@@ -28,7 +28,7 @@ test("the flag table: config.js holds cornell and ienyc, cornell.edu under corne
   assert.equal(Door.campus("someone@student.ie.edu", T), "ienyc");
   assert.equal(Door.campus("someone@IE.edu", T), "ienyc");
   const file = JSON.parse(fs.readFileSync(path.join(web, "data", "sp27_campus.json"), "utf8"));
-  assert.deepEqual(file.campuses.map(c => [c.id, c.flag]), [["cornell_tech", "cornell"], ["ienyc", "ienyc"]]);
+  assert.deepEqual(file.campuses.map(c => [c.id, c.flag]), [["cornell_tech", "cornell"], ["ithaca", "cornell"], ["ienyc", "ienyc"]], "Ithaca shares cornell.edu: no flag of its own");
   for (const c of file.campuses) assert.ok(Object.hasOwn(T, c.flag), `${c.id}: its flag is in the table`);
   assert.equal(Door.campus("ab1@ie-test.edu", { ...T, ienyc: [] }), null, "the empty IE list: no address is ienyc");
 });

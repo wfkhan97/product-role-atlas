@@ -209,7 +209,11 @@ counts, the order of the tables (first-seen order), `generated`, the strings in 
 
 The Spring 2027 roster the class picker reads (`#/classes`). Two static files, committed; no
 database, no session. The campus entry in `sp27_campus.json` names them (`catalog_file`, `tags_file`). A second
-campus is a second pair of files, never a code change.
+campus is a second pair of files, never a code change: `web/data/catalog/ithaca.json` and `ithaca_tags.json` are
+Ithaca's, in the same shape. Ithaca's rows are Johnson's graduate classes (career GM) with their Ithaca sections, read
+from the research folder's newest public-roster snapshot: `location_scope` is `ithaca`, `also_in_ithaca` null,
+`eligibility_category` is `no_enrollment_restriction_listed` or `limited_see_roster_note` (with the roster's words in
+`enrollment_limited_to`), and `professors` and `priors` are empty.
 
 **`cornell_tech.json`** (about 660 KB): `_note`, `campus`, `term`, `generated`, `rosterDate` (the last rescrape), and
 the tables:
@@ -245,8 +249,9 @@ after that run. The test then fails ("stale tags: rerun node pipeline/catalog_ta
 tag lists as stale, since an id may have moved or gone.
 
 **Rebuilt by** two commands, in this order, never by hand (CLAUDE.md). `.venv/bin/python -m pipeline.catalog_export
-[path to SP27_cornell_tech]` runs the catalog's own loader in its dry-run mode on the research folder and writes both
-catalog files. Then `node pipeline/catalog_tags.mjs` reads the local copy and writes the tags. The tags also need a
+[--campus ithaca] [path to SP27_cornell_tech]` runs the catalog's own loader in its dry-run mode on the research
+folder (Ithaca: reads its newest roster snapshot) and writes both catalog files. Then `node pipeline/catalog_tags.mjs
+[campus]` reads the local copy and writes the tags. The tags also need a
 rerun after any taxonomy change.
 
 **Stable**: the two paths, the table names, the class, section, meeting, instructor, prior and professor columns, class
@@ -259,7 +264,10 @@ codes as keys, `tags` and `tags_tech`, `found` and `teaches`, the three hash key
 `programs` (each with its v15 group), `eligibility` (the words per category), `relevance` (the thresholds `high` and
 `medium`: the share of the chosen roles' core and common asks a class names; 0.270 and 0.083 for Cornell Tech),
 `field_subjects` (per field id, the roster subjects whose classes belong to that field: the sorts' tie-break, data not
-code), `catalog` (true once its files exist), `catalog_file` and `tags_file` (the two public files above). There is no
+code), `catalog` (true once its files exist), `catalog_enabled_by` (optional: a `web/config.js` switch that must also be
+on, else the site treats the campus as one with no roster; Ithaca's is `ITHACA_ROSTER_ENABLED`), `catalog_file` and
+`tags_file` (the two public files above). Several campuses can share a `flag` (Cornell Tech and Ithaca are both
+`cornell`). There is no
 `signin_domains`: the classes path has no sign-in and no database. The picker reads the two files and nothing else;
 `CONFIG.CATALOG_SOURCE` is `"files"`. The Supabase URL and publishable key in `web/config.js` serve capture, feedback,
 the sign-in and the saved state, never the catalog.
