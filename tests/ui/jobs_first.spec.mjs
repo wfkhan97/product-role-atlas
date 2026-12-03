@@ -103,7 +103,7 @@ test("card → the job's own page → its fit, a project and who to meet; the pa
   await expect(page.locator("#main h1.job-t")).toHaveText(row.title);
   await block.locator("[data-next-project]").click();
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#/map/find/roles");
-  await expect(page.locator(`#main #sp-job[data-job="${row.id}"]`)).toContainText(row.title);
+  await expect(page.locator("#main #sp-jpicked .sp-jrow"), "the job arrives picked as a sample job").toContainText(row.title, { timeout: 60_000 });
   await gotoHash(page, href);
   await expect(page.locator("#main h1.job-t")).toHaveText(row.title);
   await people.locator("[data-next-people]").click();

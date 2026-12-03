@@ -1,7 +1,10 @@
 // The project-writer eval (2026-11-11; the portfolio flow, 2026-11-27): what the model behind /api/open and
 // /api/quests writes, held to the rules web/quests.js validate checks, over a small fixed set: the eight sample résumés
 // of evals/resumes/ × two or three roles each (MBA, product and tech sets) × three answer profiles (a person who stays
-// with their own tools, a builder open to new ones, and a "none of these" rewrite with feedback and avoided titles).
+// with their own tools, a builder open to new ones, and a "none of these" rewrite with feedback and avoided titles),
+// and one sample-jobs case per résumé (2026-12-02): the first role, the builder's answers and two open postings of that
+// role picked as the open flow picks them (web/jobs.js jobText and combinePosting: the tree grounds on that posting
+// text, the writer gets <jobs> and <posting>, and a posting_quote is checked against it).
 // It reports the validity rate per rule (level_mix and share_dropped are notes, not drops), how often a project was
 // dropped, the token usage and the cost per person at Claude Opus 5.5's prices, and writes evals/quests_baseline.md.
 //
@@ -13,7 +16,7 @@
 //                                        # QUESTS_TOKEN=<its session access token>; each case POSTs /api/tree (the
 //                                        # sample and the roles, which rebuilds that account's map) then /api/quests;
 //                                        # a preview behind Vercel Authentication takes INFER_COOKIE; the deploy
-//                                        # needs QUESTS_DAILY_CAP of 60 or more for one full run (51 cases) (the cap counts calls)
+//                                        # needs QUESTS_DAILY_CAP of 60 or more for one full run (51 cases; the eight sample-jobs cases run direct only) (the cap counts calls)
 //   node evals/quests.mjs --only grad     # filter cases by substring
 //
 // A direct case builds the person's map the way /api/tree does (web/apprentice.js over the atlas on disk) and sends
@@ -36,6 +39,7 @@ const API = require(path.join(root, "web/api/quests.js"));
 const Apprentice = require(path.join(root, "web/apprentice.js"));
 const Matcher = require(path.join(root, "web/match.js"));
 const EvidenceText = require(path.join(root, "web/evidence_text.js"));
+const Jobs = require(path.join(root, "web/jobs.js"));
 // the atlas as the deployed /api/open reads it: the tech set on (web/api/tree.js theAtlas)
 const atlas = require(path.join(root, "web/atlas.js"))({ load: u => new Promise(r => r(JSON.parse(fs.readFileSync(path.join(root, "web", u), "utf8")))), Matcher, config: () => ({ TECH_ENABLED: true }) });
 const KIT = JSON.parse(fs.readFileSync(path.join(root, "web/data/build_kit.json"), "utf8"));
@@ -79,8 +83,8 @@ const key = reuse || url ? null : apiKey();
 if (!reuse && !url && !key) console.error("no ANTHROPIC_API_KEY: only saved answers are read (as --reuse)");
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
 
-async function mapFor(text, role) {
-  const g = await Apprentice.ground({ A: atlas, Matcher, EvidenceText }, { profile: text, roles: [role], posting: "", today: "2026-11-11" });
+async function mapFor(text, role, posting = "") {
+  const g = await Apprentice.ground({ A: atlas, Matcher, EvidenceText }, { profile: text, roles: [role], posting, today: "2026-11-11" });
   return Apprentice.selfServeMap(g, { date: "2026-11-11" }).map;
 }
 async function viaRoute(text, role, { answers, feedback, avoid }) {
@@ -93,8 +97,21 @@ async function viaRoute(text, role, { answers, feedback, avoid }) {
   return { model: b.model || null, usage: b.usage || null, projects: b.projects || [], dropped: b.dropped || [] };
 }
 
+// The sample-jobs cases: two open postings of the role (the lowest posting numbers, two employers), as the open flow
+// sends them: { title, company, role } and the posting text Jobs.jobText writes, joined by Jobs.combinePosting.
+const JOBS_FILE = JSON.parse(fs.readFileSync(path.join(root, "web/data/jobs_open.json"), "utf8"));
+const JSTORE = Jobs.openStore(JOBS_FILE, true), JKEY = Jobs.roleKey(JSTORE.meta);
+const IX = await atlas.index();
+const jctx = { roleName: r => ((IX.roles || {})[r.role] || {}).label || r.role, skillNames: r => r.skills.map(i => { const id = JSTORE.meta.skill_ids[i], sk = IX.skillById[id] || IX.techSkillById[id]; return sk ? sk.name : id; }) };
+function sampleJobs(role) {
+  const rows = JSTORE.rows.filter(r => JKEY(r.role) === JKEY(role)).sort((a, b) => +a.id.slice(1) - +b.id.slice(1)), picked = [];
+  for (const r of rows) { if (picked.some(x => x.company === r.company)) continue; picked.push(r); if (picked.length === 2) break; }
+  return { jobs: picked.map(r => ({ title: r.title, company: r.company, role })), posting: Jobs.combinePosting(picked.map((r, i) => `Job ${i + 1}: ${Jobs.jobText(r, jctx)}`), 20000) };
+}
+
 const lines = [], out = s => { lines.push(s); console.log(s); };
 const fails = Object.fromEntries(Q.RULES.map(r => [r, 0]));
+let jobProjects = 0, quoted = 0, named = 0;
 let cases = 0, missing = 0, asked = 0, projectsAsked = 0, projectsKept = 0, zero = 0, retried = 0, total$ = 0, shares = 0;
 const levels = { beginner: 0, intermediate: 0 };
 const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -103,12 +120,16 @@ const samples = fs.readdirSync(path.join(here, "resumes")).filter(f => READABLE.
 out("## The cases");
 for (const f of samples) {
   const name = f.replace(READABLE, ""), text = (await extractText(path.join(here, "resumes", f))).trim();
-  for (const role of ROLES[name] || ["pmm", "general_manager"]) for (const [pname, prof] of Object.entries(PROFILES)) {
+  const roles = ROLES[name] || ["pmm", "general_manager"];
+  const todo = roles.flatMap(role => Object.entries(PROFILES).map(([pname, prof]) => ({ role, pname, prof })));
+  if (!url) todo.push({ role: roles[0], pname: "jobs", prof: PROFILES.builder, sample: sampleJobs(roles[0]) });   // the route's own body has no jobs
+  for (const { role, pname, prof, sample } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
     if (only && !id.includes(only)) continue;
-    const map = await mapFor(text, role);
-    const input = { map, resume: text, extras: "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS };
+    const posting = sample ? sample.posting : "";
+    const map = await mapFor(text, role, posting);
+    const input = { map, resume: text, extras: "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}) };
     const body = API.body(input);
     const k = sha(JSON.stringify([url ? "route" : "direct", body])).slice(0, 24), file = path.join(CACHE, k + ".json");
     let rec = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
@@ -129,7 +150,7 @@ for (const f of samples) {
     let kept = 0, line;
     if (rec.via === "direct") {
       // validated again on every run: the first call, and the retry when the first kept nothing
-      const ctx = { kit: KIT, answers, map, tree: Q.treeOf(map), resume: text, posting: null, avoid: ask.avoid };
+      const ctx = { kit: KIT, answers, map, tree: Q.treeOf(map), resume: text, posting: posting || null, avoid: ask.avoid };
       for (const [i, c] of rec.calls.entries()) {
         const v = Q.validate(c.answer, ctx);
         projectsAsked += v.asked; for (const [r, n] of Object.entries(v.failures)) fails[r] = (fails[r] || 0) + n;
@@ -137,7 +158,8 @@ for (const f of samples) {
         total$ += dollars(c.usage);
         if (i > 0) retried++;
         kept = v.projects.length;
-        if (kept) for (const p of v.projects) { levels[p.level] = (levels[p.level] || 0) + 1; if (p.share) shares++; }
+        if (kept) for (const p of v.projects) { levels[p.level] = (levels[p.level] || 0) + 1; if (p.share) shares++; if (sample && p.why_role.posting_quote) quoted++; if (sample && sample.jobs.some(j => p.why_role.text.includes(j.company))) named++; }
+        if (sample) jobProjects += kept;
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
       }
@@ -163,6 +185,7 @@ for (const r of Q.RULES) out(`| ${r} | ${fails[r] || 0} | ${pct(fails[r] || 0, p
 out(`\n(level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)`);
 out(`\n## The kept projects`);
 out(`- levels: ${levels.beginner} beginner, ${levels.intermediate} intermediate; with a share: ${shares} of ${projectsKept}`);
+out(`- sample-jobs cases: ${jobProjects} projects kept; a why_role naming a picked job's employer: ${named}; a posting_quote the posting holds: ${quoted}`);
 out(`\n## Drops and cost`);
 out(`- cases read: ${cases} of ${cases + missing}${missing ? ` (${missing} with no saved answer)` : ""}; asked this run: ${asked}`);
 out(`- projects dropped: ${projectsAsked - projectsKept} of ${projectsAsked} (${pct(projectsAsked - projectsKept, projectsAsked)}); cases with no project kept after the retry: ${zero}; retries: ${retried}`);

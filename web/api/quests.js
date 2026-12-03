@@ -112,9 +112,11 @@ async function callModel(input, { apiKey, fetchImpl = fetch, signal, model = MOD
 const addUsage = (a, u) => { const o = { ...(a || {}) }; for (const k of ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]) o[k] = (o[k] || 0) + ((u || {})[k] || 0); return o; };
 
 // One write: the call, the check, one retry when nothing passed. { projects, dropped, failures, model, usage, stops, calls }
+// input.posting (the open flow's sample jobs and pasted posting, 2026-12-02) is what a why_role's posting_quote is
+// checked against; without one no posting quote is kept.
 async function write(input, { apiKey, fetchImpl, signal, call = callModel } = {}) {
   const ask = Quests.cleanAsk(input);
-  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: null, avoid: ask.avoid };
+  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: typeof input.posting === "string" && input.posting.trim() ? input.posting : null, avoid: ask.avoid };
   let usage = null, stops = [], model = MODEL, v = null, calls = 0;
   for (let i = 0; i < 2; i++) {
     const out = await call(input, { apiKey, fetchImpl, signal });

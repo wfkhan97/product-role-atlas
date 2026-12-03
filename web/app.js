@@ -297,6 +297,7 @@
   //   fieldKinds(kit, field, tech)   the kit's kinds for the field (web/quests.js fieldKinds)
   //   answers(flow, kit, field)      { tech, tools, own_tools, try_new, places, own_places, portfolio: { host, note } }
   const LIM = { ownTools: 300, ownPlaces: 200, note: 120 };
+  const JOB_RE = /^[pmt]\d{1,9}$/;
   const normWords = s => String(s || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();
   const OpenFlow = {
     STEPS: ["roles", "resume", "tech", "tools", "share", "email"],
@@ -317,8 +318,10 @@
       const pf = o.portfolio && typeof o.portfolio === "object" && !Array.isArray(o.portfolio) ? o.portfolio : {};
       const portfolio = { has: pf.has === true || pf.has === false ? pf.has : null, host: typeof pf.host === "string" && pf.host ? pf.host : null, note: text(pf.note, LIM.note) };
       const try_new = o.try_new === true || o.try_new === false ? o.try_new : null;
+      // jobs (2026-12-02): the sample jobs picked on the roles step, as posting ids (web/jobs.js JOB_ID), never their text
+      const jobs = Array.isArray(o.jobs) ? [...new Set(o.jobs.filter(x => typeof x === "string" && JOB_RE.test(x)))].slice(0, 3) : [];
       return { roles, tech, tools, own_tools: text(o.own_tools, LIM.ownTools), try_new, places, own_places: text(o.own_places, LIM.ownPlaces), portfolio,
-        email: typeof o.email === "string" ? o.email.slice(0, 320) : "", posting: typeof o.posting === "string" ? o.posting.slice(0, 20000) : "" };
+        email: typeof o.email === "string" ? o.email.slice(0, 320) : "", posting: typeof o.posting === "string" ? o.posting.slice(0, 20000) : "", jobs };
     },
     // The saved state's version (2026-12-02). Stored answers carry `v`; none before this date did. Two shapes came
     // before it: the one of 2026-11-12 (tools "use" or "learn", an `accounts` step) and the one of 2026-11-27 (tools
@@ -339,6 +342,7 @@
       for (const k of ["own_tools", "own_places", "email", "posting"]) if (has(k) && !isStr(o[k])) reset.push(k);
       if (has("try_new") && typeof o.try_new !== "boolean") reset.push("try_new");
       if (has("places") && !arrOk(o.places, 20)) reset.push("places");
+      if (has("jobs") && !(arrOk(o.jobs, 3) && o.jobs.every(x => JOB_RE.test(x)))) reset.push("jobs");
       if (has("portfolio")) {
         const p = o.portfolio, ok = typeof p === "object" && !Array.isArray(p)
           && (p.has == null || typeof p.has === "boolean") && (p.host == null || (isStr(p.host) && p.host)) && (p.note == null || isStr(p.note));
@@ -359,13 +363,17 @@
       if (!isStr(t.email)) { if (t.email != null) reset.push("email"); t.email = ""; }
       if (!(Array.isArray(t.roles) && t.roles.length && t.roles.every(x => isStr(x) && x))) { if (t.roles != null) reset.push("roles"); t.roles = [t.map.role.id]; }
       if (!isStr(t.posting)) { if (t.posting != null) reset.push("posting"); t.posting = ""; }
+      // the sample jobs the tree was built for (2026-12-02): { id, title, company, role } each, three at most; `pasted`
+      // the posting as typed (t.posting is it joined with the jobs' text)
+      if (t.jobs != null && !(Array.isArray(t.jobs) && t.jobs.length <= 3 && t.jobs.every(j => obj(j) && JOB_RE.test(j.id) && isStr(j.title) && j.title && isStr(j.company) && isStr(j.role) && j.role))) { reset.push("jobs"); t.jobs = []; }
+      if (t.pasted != null && !isStr(t.pasted)) { reset.push("pasted"); t.pasted = null; }
       const old = {};
       if (t.tech != null) old.tech = t.tech;
       if (t.tools != null) old.tools = t.tools;
       if (t.flow != null || Object.keys(old).length) {
         const m = OpenFlow.migrate(obj(t.flow) ? { ...old, ...t.flow } : t.flow != null ? t.flow : old);
         for (const k of m.reset) if (k !== "accounts") reset.push("flow." + k);
-        t.flow = { ...m.flow }; for (const k of ["roles", "email", "posting", "v"]) delete t.flow[k];   // the tree keeps its own
+        t.flow = { ...m.flow }; for (const k of ["roles", "email", "posting", "jobs", "v"]) delete t.flow[k];   // the tree keeps its own
       }
       if (t.accounts != null) reset.push("accounts");
       delete t.tools; delete t.accounts;
@@ -1692,6 +1700,10 @@
   };
   const sessionUrl = () => { const u = (window.CONFIG || {}).SESSION_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
   let openHeld = null, apprenticeP = null, standardsP = null, openWriting = null;
+  // the open flow's sample jobs (2026-12-02): the postings read so far by id, and Browse jobs' data once loaded
+  // (jobsData); both outlive one draw of the form, so a step's Back and Next do not ask again
+  const openJobRows = new Map();
+  let openJobsData = null;
   // the standards index as published (web/data/standards.json), once per page; null when it fails
   const standardsFile = () => (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)).catch(e => { console.error(e); standardsP = null; return null; });
   const openKeep = held => { if (openHeld === held) store.set(OPEN_KEY, held); };   // never a tree the visitor forgot
@@ -1708,6 +1720,9 @@
       if (window.Capture) Capture.cta(cta, "click");
       try {
         const body = { email: held.email, text: state.resume.text, roles: held.roles || [held.map.role.id], posting: held.posting || "", answers: heldAnswers(held) };
+        // the sample jobs the tree was built for (2026-12-02): title, company and role, so a project can speak to them
+        const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
+        if (jobs.length) body.jobs = jobs;
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
         // the function stops at 80 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
@@ -1810,7 +1825,7 @@
     // through OF.migrate: an older shape keeps what is valid, and anything reset (or a role the site no longer has)
     // is said in one line above the question until the person moves on
     const saved = store.get(OPEN_FLOW_KEY);
-    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: held.posting } : null);
+    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: typeof held.pasted === "string" ? held.pasted : held.posting, jobs: (held.jobs || []).map(j => j.id) } : null);
     const flow = mig.flow;
     const known = flow.roles.filter(roleOf);
     if (known.length !== flow.roles.length) mig.reset.push("roles");
@@ -1821,14 +1836,12 @@
     const lastStep = steps[steps.length - 1], ends = step => step === lastStep;   // the step whose Next finds the projects
     const picked = R0.query.role;   // the fit screen's link names the role
     if (picked && roleOf(picked)) flow.roles = OF.preselect(flow.roles, picked, id => (roleOf(id) || {}).field);
-    // a job the link carries (2026-12-02, "the job in hand": ?role=…&job=…&key=…, Jobs.onward): its role is picked as
-    // above, and the job is kept apart from the answers (OPEN_JOB_KEY: never in open.flow, never sent to /api/open) so
-    // the first step can say which job the projects are for. A link that names a role and no job forgets it.
-    if (picked) { const ref = Jobs.jobRef(R0.query); store.set(OPEN_JOB_KEY, ref && roleOf(picked) ? { ...ref, role: picked } : null); }
-    const jobKept = () => { const j = store.get(OPEN_JOB_KEY); return j && Jobs.jobRef(j) && flow.roles.includes(j.role) ? j : null; };
+    // Browse jobs' "A project for this job" names the posting too (job=<id>): it arrives picked once the postings say
+    // it is open and of a picked role; an unknown id is left out without a word
+    let arrive = picked && roleOf(picked) && /^[pmt]\d{1,9}$/.test(R0.query.job || "") ? R0.query.job : null;
     const save = () => store.set(OPEN_FLOW_KEY, flow);
     save();
-    const s = { q: "", err: "", errStep: null, browse: null, change: false, busy: false };
+    const s = { q: "", err: "", errStep: null, browse: null, change: false, busy: false, jq: "", jhi: 0, jres: null, jwait: false, jfail: false, jsay: "", jgone: false };
     const ctx = () => ({ roles: flow.roles, resume: !!state.resume, tech: flow.tech, email: flow.email });
     const stepNow = () => { const p = OF.step(Routes.parseRoute(location.hash).parts[2]); return steps.includes(p) ? p : steps[0]; };
     const to = step => location.pathname + location.search + "#/map/find/" + step;
@@ -1840,18 +1853,11 @@
     const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
     const missLine = k => ({ roles: O.roles.noRole, resume: O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
     const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>${jobLine()}` : ""}`;
-    // the carried job under the lead of the first question: which job, the way back to it in Browse jobs, and "Not for
-    // this job", which forgets it; drawn again in place when the posting lands
-    const jobLine = () => {
-      const j = jobKept(); if (!j) return "";
-      const got = jobHeld(Jobs.jobRef(j), "open", () => { const el = $("#sp-job"); if (el && atFind()) { el.outerHTML = jobLine(); wireJob(); } });
-      const row = got && got.row && got.row.role === j.role ? got.row : null;
-      const drop = `<button type="button" class="linkish link" id="sp-job-drop">${esc(O.job.drop)}</button>`;
-      if (!got) return `<p class="sp-job small muted" id="sp-job" aria-busy="true">${esc(O.job.finding)}</p>`;
-      if (!row) return `<p class="sp-job small" id="sp-job" data-job="gone">${esc(O.job.gone)} ${drop}</p>`;
-      return `<p class="sp-job" id="sp-job" data-job="${esc(row.id)}">${bold(esc(fill(O.job.forJob, { title: `[[${row.title}]]`, company: row.company })))} <a href="${esc(jobBackHref(row))}">${esc(O.job.back)}</a> · ${drop}</p>`;
-    };
-    const wireJob = () => { const b = $("#sp-job-drop"); if (b) b.onclick = () => { store.set(OPEN_JOB_KEY, null); const el = $("#sp-job"); if (el) el.remove(); const h = main.querySelector(".sp-ask"); if (h) h.focus(); }; };
+    // A job the link carries (Jobs.onward: ?role=…&job=…&key=…) arrives picked as a sample job (settleJobs), listed
+    // with the other picks and removable there; the line that named it apart from the answers (open.job) is retired,
+    // and a job kept that way before is forgotten.
+    const jobLine = () => "", wireJob = () => {};
+    if (store.get(OPEN_JOB_KEY)) store.set(OPEN_JOB_KEY, null);
     const ask = (text, lead) => `<h2 class="sp-ask" tabindex="-1">${esc(text)}</h2>${lead ? `<p class="sp-hint">${esc(lead)}</p>` : ""}`;
     const errHtml = () => s.err ? esc(s.err) + (s.errStep && s.errStep !== stepNow() ? ` <button type="button" class="linkish link" id="sp-fix">${esc(O.last.goThere)}</button>` : "") : "";
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
@@ -1906,13 +1912,12 @@
     function rolesFrame() {
       const A = S.aim, R = O.roles, f0 = field0(), full = flow.roles.length >= 4;
       const chips = flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).name)}<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(A.remove, { role: roleOf(id).name }))}">×</button></span>`).join("");
-      const search = `<div class="sp-ta" id="sp-search"></div>`;   // the role search (wireRoles, web/rolesearch.js)
       if (!f0) {
         const f = F.find(x => x.id === s.browse);
         const fieldBtns = F.map(x => `<button type="button" class="chip" data-browse="${esc(x.id)}" aria-pressed="${s.browse === x.id}">${esc(x.label)}</button>`).join("");
         const list = f ? `<p class="sp-or" id="sp-browse-h">${esc(fill(R.fieldRoles, { field: f.label }))}</p><div class="sp-quick" role="group" aria-labelledby="sp-browse-h">${roles.filter(r => r.field === f.id).map(r => `<button type="button" class="chip" data-toggle="${esc(r.id)}" aria-pressed="false">${esc(r.label)}</button>`).join("")}</div>` : "";
-        return stepFrame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}${search}
-          <p class="sp-or">${esc(R.browse)}</p><div class="sp-quick sp-fields" role="group" aria-label="${esc(R.browseAria)}">${fieldBtns}</div>
+        return stepFrame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}
+          <p class="sp-or" id="sp-fields-h">${esc(R.browse)}</p><div class="sp-quick sp-fields" role="group" aria-labelledby="sp-fields-h">${fieldBtns}</div>
           <div id="sp-browse">${list}</div>` });
       }
       const fl = fieldLabel(f0), more = roles.filter(r => r.field === f0 && r.id !== flow.roles[0]);
@@ -1920,44 +1925,190 @@
         <div class="sp-picked">${chips}</div>
         <p class="sp-or" id="sp-more-h">${esc(fill(R.more, { field: fl }))}</p>
         <div class="sp-quick" id="sp-browse" role="group" aria-labelledby="sp-more-h">${more.map(r => { const on = flow.roles.includes(r.id); return `<button type="button" class="chip" data-toggle="${esc(r.id)}" aria-pressed="${on}"${!on && full ? " disabled" : ""}>${esc(r.label)}</button>`; }).join("")}</div>
-        ${full ? `<p class="small muted">${esc(A.full)}</p>` : `<div class="sp-more-q">${search}</div>`}
-        <p class="sp-one" id="sp-one">${esc(fill(R.oneField, { field: fl }))} <button type="button" class="linkish link" id="sp-over">${esc(R.startOver)}</button></p>` });
+        ${full ? `<p class="small muted">${esc(A.full)}</p>` : ""}
+        <p class="sp-one" id="sp-one">${esc(fill(R.oneField, { field: fl }))} <button type="button" class="linkish link" id="sp-over">${esc(R.startOver)}</button></p>
+        ${jobsHtml()}` });
     }
-    function add(id, refocus) {
+    function add(id) {
       const r = roleOf(id), f0 = field0(); if (!r) return;
       if (flow.roles.includes(id)) return;
       if (flow.roles.length >= 4) { s.err = S.aim.full; s.errStep = "roles"; draw(); return; }
       if (f0 && r.field !== f0) { s.err = fill(S.aim.otherField, { field: fieldLabel(f0) }); s.errStep = "roles"; draw(); return; }
-      flow.roles.push(id); save(); s.q = ""; s.err = ""; s.errStep = null; s.browse = null; draw();
-      const i = refocus && $(refocus); if (i) i.focus();
+      flow.roles.push(id); save(); s.err = ""; s.errStep = null; s.browse = null; s.jres = null; draw();
     }
-    const drop = id => { flow.roles = flow.roles.filter(x => x !== id); save(); s.err = ""; s.errStep = null; draw(); };
+    // a role dropped takes its sample jobs with it (a job counts under the picked role its own role shares a key with)
+    const drop = id => {
+      flow.roles = flow.roles.filter(x => x !== id);
+      flow.jobs = flow.jobs.filter(j => { const row = openJobRows.get(j); return !row || flow.roles.some(r => jobKey(r) === jobKey(row.role)); });
+      save(); s.err = ""; s.errStep = null; s.jres = null; draw();
+    };
     function wireRoles() {
-      const A = S.aim, box = $("#sp-search");
-      // the role search (web/rolesearch.js): the roles not picked, of the first role's field once there is one
-      if (box) roleSearch(box, { id: "sp-q", roles, picked: () => flow.roles, field: field0, value: s.q, placeholder: A.search, label: A.searchLabel, none: A.none, full: flow.roles.length >= 4, onInput: q => { s.q = q; }, onPick: id => add(id, "#sp-q") });
-      main.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => { drop(b.dataset.drop); const q = $("#sp-q") || main.querySelector("[data-toggle]"); if (q) q.focus(); });
+      main.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => { drop(b.dataset.drop); const q = main.querySelector("[data-drop]") || main.querySelector("[data-toggle]") || main.querySelector("[data-browse]"); if (q) q.focus(); });
       main.querySelectorAll("[data-browse]").forEach(b => b.onclick = () => { s.browse = s.browse === b.dataset.browse ? null : b.dataset.browse; draw(); const n = main.querySelector(`[data-browse="${CSS.escape(b.dataset.browse)}"]`); if (n) n.focus(); });
       main.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
-        const id = b.dataset.toggle, first = !flow.roles.length;
+        const id = b.dataset.toggle;
         if (flow.roles.includes(id)) drop(id); else add(id);
-        const n = main.querySelector(`[data-toggle="${CSS.escape(id)}"]`) || (first && $("#sp-q"));
+        const n = main.querySelector(`[data-toggle="${CSS.escape(id)}"]`) || main.querySelector(`[data-drop="${CSS.escape(id)}"]`);
         if (n) n.focus();
       });
-      const over = $("#sp-over"); if (over) over.onclick = () => { flow.roles = []; save(); s.q = ""; s.err = ""; s.errStep = null; s.browse = null; draw(); const q = $("#sp-q"); if (q) q.focus(); };
+      const over = $("#sp-over"); if (over) over.onclick = () => { flow.roles = []; flow.jobs = []; save(); s.err = ""; s.errStep = null; s.browse = null; s.jres = null; s.jq = ""; s.jsay = ""; draw(); const q = main.querySelector("[data-browse]"); if (q) q.focus(); };
+      wireJobs();
     }
 
-    // ---------- b. the résumé, and a posting tucked away ----------
+    // ---------- a2. sample jobs (2026-12-02): open postings of the picked roles, three at most ----------
+    // One box over Browse jobs' search (web/jobs.js, through the same client, so with the worker flag on or off), asked
+    // one picked role at a time, so a role's jobs are its own; with more than one role the hits are grouped by role. A
+    // company the words name gets a row of its own first: "Any job at <Company> in these roles (n)", which picks its
+    // newest postings (three, fewer when it has fewer, never past three in all). The box is a combobox: the arrow keys
+    // move the mark, Enter picks, Escape empties it. The picks are kept as posting ids (flow.jobs) and read again
+    // against the postings: an id that no longer names an open posting of a picked role goes, with a line. The
+    // posting box is the fallback, under the search.
+    const jobKey = id => openJobsData ? openJobsData.ctx.roleKey(id) : id;
+    const loadJobs = () => jobsData().then(x => (openJobsData = x));
+    // one question at a time: a later one never makes an earlier one's answer stale (Jobs.client's rule)
+    let chain = Promise.resolve();
+    const askJobs = query => { const p = chain.then(() => openJobsData.search.query(query)); chain = p.catch(() => null); return p; };
+    // the picks read against the postings, the arriving job= first when it is an open posting of a picked role
+    async function settleJobs() {
+      if (!flow.jobs.length && !arrive) return;
+      await loadJobs();
+      const ids = [...new Set([arrive, ...flow.jobs].filter(Boolean))];
+      for (const id of ids) if (!openJobRows.has(id)) { const a = await askJobs(Jobs.sampleQuery("", flow.roles[0] || "", { open: id })); if (a && a.open) openJobRows.set(id, a.open); }
+      const rowOf = id => openJobRows.get(id) || null, before = flow.jobs.slice(), r = Jobs.resolvePicks(flow.jobs, rowOf, flow.roles, jobKey);
+      let now = r.kept.map(x => x.id);
+      if (arrive && !now.includes(arrive) && Jobs.resolvePicks([arrive], rowOf, flow.roles, jobKey).kept.length) now = [arrive, ...now].slice(0, Jobs.SAMPLE.cap);
+      arrive = null;
+      if (r.dropped.length) s.jgone = true;
+      if (now.join() !== before.join()) { flow.jobs = now; save(); }
+    }
+    let settling = null;
+    const settleThenDraw = () => settling || (settling = settleJobs().catch(e => { console.error(e); s.jfail = true; arrive = null; }).then(() => {
+      settling = null;
+      if (atFind() && stepNow() === "roles") { const had = document.activeElement && document.activeElement.id; draw(); const f = had && document.getElementById(had); if (f) f.focus(); }
+    }));
+    // the picked role a posting counts under, by its display name
+    const roleShown = row => { const r = flow.roles.find(id => jobKey(id) === jobKey(row.role)); return r && roleOf(r) ? roleOf(r).name : ""; };
+    function jobsHtml() {
+      if (!flow.roles.length) return "";
+      const J_ = O.jobs, full = flow.jobs.length >= Jobs.SAMPLE.cap, waiting = flow.jobs.some(id => !openJobRows.has(id));
+      const rows = flow.jobs.map(id => openJobRows.get(id)).filter(Boolean);
+      const picked = rows.length ? `<div class="sp-jpicked" id="sp-jpicked"><p class="sp-or" id="sp-jpicked-h">${esc(J_.picked)}</p>
+          <ul class="sp-jrows" aria-labelledby="sp-jpicked-h">${rows.map(r => `<li class="sp-jrow"><span><b>${esc(r.title)}</b> <span class="small muted">${esc([r.company, roleShown(r)].filter(Boolean).join(" · "))}</span></span><button type="button" class="linkish link" data-jdrop="${esc(r.id)}" aria-label="${esc(fill(J_.removeAria, { title: r.title || "", company: r.company || "" }))}">${esc(J_.remove)}</button></li>`).join("")}</ul></div>`
+        : waiting && !s.jfail ? `<p class="small muted" id="sp-jpicked">${esc(J_.loading)}</p>` : "";
+      return `<section class="sp-jobs" id="sp-jobs" aria-labelledby="sp-jobs-h"><h3 class="sp-jobs-h" id="sp-jobs-h">${esc(J_.title)}</h3><p class="sp-hint" id="sp-jobs-lead">${esc(J_.lead)}</p>
+        ${s.jgone ? `<p class="small sp-reset" id="sp-jgone">${esc(J_.gone)}</p>` : ""}
+        <div class="sp-ta"><input type="text" id="sp-jq" role="combobox" aria-expanded="false" aria-controls="sp-jlist" aria-autocomplete="list" aria-describedby="sp-jobs-lead" value="${esc(s.jq)}" placeholder="${esc(J_.hint)}" aria-label="${esc(J_.label)}" autocomplete="off"${full ? " disabled" : ""}><div id="sp-jhits"></div></div>
+        ${full ? `<p class="small muted" id="sp-jfull">${esc(J_.full)}</p>` : ""}
+        <p class="small sp-jsay" id="sp-jsay" role="status">${esc(s.jsay)}</p>
+        ${picked}
+        <details class="disc sp-posting" id="sp-posting"${flow.posting ? " open" : ""}><summary>${esc(J_.paste)}</summary><div class="disc-body"><textarea id="sp-posting-text" maxlength="20000" aria-label="${esc(J_.pasteLabel)}" placeholder="${esc(O.postingHint)}">${esc(flow.posting)}</textarea></div></details>
+      </section>`;
+    }
+    // the options in the order the arrow keys walk them: the company row, then each role's postings
+    const jobOptions = () => { const x = s.jres; if (!x) return []; return [...(x.company ? [{ company: x.company }] : []), ...x.groups.flatMap(g => g.rows.map(row => ({ row })))]; };
+    function drawJobHits() {
+      const box = $("#sp-jhits"), i = $("#sp-jq"); if (!box) return;
+      const J_ = O.jobs, typed = !!s.jq.trim(), opts = jobOptions();
+      s.jhi = opts.length ? Math.max(0, Math.min(s.jhi || 0, opts.length - 1)) : 0;
+      let n = -1;
+      const opt = (inner, data) => { n++; return `<li role="option" class="sp-jopt${n === s.jhi ? " active" : ""}" id="sp-job-${n}" aria-selected="${n === s.jhi}" ${data}>${inner}</li>`; };
+      const x = s.jres, many = flow.roles.length > 1, nameOf = id => roleOf(id) ? roleOf(id).name : "";
+      let html = "";
+      if (typed && s.jfail) html = `<p class="small muted">${esc(J_.failed)}</p>`;
+      else if (typed && (s.jwait || !x)) html = `<p class="small muted">${esc(J_.loading)}</p>`;
+      else if (typed && !opts.length) html = `<p class="small muted">${esc(J_.none)}</p>`;
+      else if (typed) {
+        const any = x.company ? `<ul class="sp-hitlist sp-jgroup" role="group" aria-label="${esc(x.company.name)}">${opt(esc(fill(many ? J_.anyAt : J_.anyAtOne, { company: x.company.name, n: x.company.n })), `data-jco="${esc(x.company.name)}"`)}</ul>` : "";
+        const groups = x.groups.map((g, k) => `<ul class="sp-hitlist sp-jgroup" role="group" ${many ? `aria-labelledby="sp-jg-${k}"` : `aria-label="${esc(nameOf(g.role))}"`}>${many ? `<li role="presentation" class="sp-jg-h small muted" id="sp-jg-${k}">${esc(nameOf(g.role))}</li>` : ""}${g.rows.map(r => opt(`<b>${esc(r.title)}</b> <span class="small muted">${esc([r.company, r.location].filter(Boolean).join(" · "))}</span>`, `data-job="${esc(r.id)}"`)).join("")}</ul>`).join("");
+        html = `<div class="sp-jlist" id="sp-jlist" role="listbox" aria-label="${esc(J_.listAria)}">${any}${groups}</div>`;
+      }
+      box.innerHTML = html;
+      box.querySelectorAll("[data-job]").forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => pickJob(b.dataset.job); });
+      box.querySelectorAll("[data-jco]").forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => pickCompany(b.dataset.jco); });
+      if (i) {
+        const open = typed && opts.length > 0 && !s.jwait;
+        i.setAttribute("aria-expanded", String(open));
+        if (open) i.setAttribute("aria-activedescendant", "sp-job-" + s.jhi); else i.removeAttribute("aria-activedescendant");
+      }
+    }
+    let jseq = 0, jtimer = null;
+    async function searchJobs() {
+      const q = s.jq.trim(), my = ++jseq;
+      if (!q) { s.jres = null; s.jwait = false; drawJobHits(); return; }
+      s.jwait = true; drawJobHits();
+      try {
+        await loadJobs();
+        const per = [];
+        for (const role of flow.roles.slice()) {
+          const a = await askJobs(Jobs.sampleQuery(q, role));
+          if (my !== jseq) return;
+          per.push({ role, rows: a ? a.rows : [], companies: a ? a.companies : {} });
+        }
+        for (const g of per) for (const r of g.rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
+        s.jres = Jobs.sampleResults(per, { picked: flow.jobs, q, keyOf: jobKey });
+        s.jfail = false;
+      } catch (e) { console.error(e); if (my !== jseq) return; s.jfail = true; }
+      s.jwait = false; s.jhi = 0; drawJobHits();
+    }
+    // after a pick or a removal: the step drawn again, the line said, the box (or, when full, the list) in focus
+    const afterJobs = say => {
+      s.jsay = say || ""; s.jq = ""; s.jres = null; s.jhi = 0; s.err = ""; s.errStep = null; s.jgone = false; draw();
+      const f = $("#sp-jq:not(:disabled)") || main.querySelector("[data-jdrop]"); if (f) f.focus();
+    };
+    function pickJob(id) {
+      const row = openJobRows.get(id); if (!row) return;
+      const r = Jobs.addPick(flow.jobs, id, Jobs.SAMPLE.cap);
+      if (r.full) { afterJobs(O.jobs.full); return; }
+      flow.jobs = r.picks; save();
+      afterJobs(fill(O.jobs.added, { title: row.title || "", company: row.company || "" }));
+    }
+    async function pickCompany(name) {
+      if (flow.jobs.length >= Jobs.SAMPLE.cap) { afterJobs(O.jobs.full); return; }
+      const my = ++jseq, rows = [];
+      s.jwait = true; drawJobHits();
+      try {
+        for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role, { company: name })); if (a) rows.push(...a.rows.filter(r => r.company === name)); }
+      } catch (e) { console.error(e); s.jwait = false; s.jfail = true; drawJobHits(); return; }
+      if (my !== jseq) return;
+      s.jwait = false;
+      for (const r of rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
+      const ids = Jobs.companyPick(rows, flow.jobs, Jobs.SAMPLE.cap);
+      if (!ids.length) { afterJobs(O.jobs.none); return; }
+      flow.jobs = flow.jobs.concat(ids); save();
+      afterJobs(ids.length > 1 ? fill(O.jobs.addedMany, { n: ids.length, company: name }) : fill(O.jobs.added, { title: openJobRows.get(ids[0]).title || "", company: name }));
+    }
+    function wireJobs() {
+      const i = $("#sp-jq");
+      if (i) {
+        i.oninput = () => { s.jq = i.value; s.jhi = 0; s.jsay = ""; clearTimeout(jtimer); jtimer = setTimeout(searchJobs, 120); };
+        i.onkeydown = e => {
+          const opts = s.jq.trim() && !s.jwait ? jobOptions() : [];
+          if (e.key === "Enter") { e.preventDefault(); const o = opts[s.jhi || 0]; if (o) { if (o.company) pickCompany(o.company.name); else pickJob(o.row.id); } }
+          else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && opts.length) { e.preventDefault(); s.jhi = ((s.jhi || 0) + (e.key === "ArrowDown" ? 1 : -1) + opts.length) % opts.length; drawJobHits(); const on = $("#sp-job-" + s.jhi); if (on) on.scrollIntoView({ block: "nearest" }); }
+          else if (e.key === "Escape" && s.jq) { e.preventDefault(); s.jq = ""; i.value = ""; s.jres = null; s.jhi = 0; s.jwait = false; jseq++; drawJobHits(); }
+        };
+        // the postings load when the box is first used, not before (the file is large)
+        i.onfocus = () => { loadJobs().catch(e => { console.error(e); s.jfail = true; }); };
+        if (s.jq.trim()) drawJobHits();
+      }
+      main.querySelectorAll("[data-jdrop]").forEach(b => b.onclick = () => {
+        const id = b.dataset.jdrop, row = openJobRows.get(id);
+        flow.jobs = flow.jobs.filter(x => x !== id); save();
+        afterJobs(row ? fill(O.jobs.removed, { title: row.title || "", company: row.company || "" }) : "");
+      });
+      const t = $("#sp-posting-text"); if (t) t.oninput = () => { flow.posting = t.value.slice(0, 20000); save(); };
+      if ((flow.jobs.some(id => !openJobRows.has(id)) || arrive) && !s.jfail) settleThenDraw();
+    }
+
+    // ---------- b. the résumé ----------
     function resumeHtml() {
       const R = O.resume, T = Copy.map.tree, r = state.resume;
       const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>` : resumeForm();
-      return stepFrame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}
-        <details class="disc sp-posting" id="sp-posting"${flow.posting ? " open" : ""}><summary>${esc(R.posting)}</summary><div class="disc-body"><textarea id="sp-posting-text" maxlength="20000" aria-label="${esc(R.posting)}" placeholder="${esc(O.postingHint)}">${esc(flow.posting)}</textarea></div></details>` });
+      return stepFrame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
     }
     function wireResume() {
       if ($("#drop")) wireResumeForm(() => { s.change = false; s.err = ""; s.errStep = null; draw(); });
       const ch = $("#sp-change"); if (ch) ch.onclick = () => { s.change = true; draw(); const p = $("#file-pick"); if (p) p.focus(); };
-      const t = $("#sp-posting-text"); if (t) t.oninput = () => { flow.posting = t.value.slice(0, 20000); save(); };
     }
 
     // ---------- f. the email, last, and "Find my projects" ----------
@@ -1985,10 +2136,20 @@
       const quests = openQuestsOn();
       try {
         await loadApprentice();
-        const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting: flow.posting || "", today: todayIso() });
+        // the sample jobs, read again against the postings: their text and the pasted posting are the one posting the
+        // tree grounds on and the writer reads (Jobs.combinePosting); with none picked, the pasted posting as before
+        let picks = [];
+        if (flow.jobs.length) {
+          try { await settleJobs(); } catch (e) { console.error(e); }
+          picks = Jobs.resolvePicks(flow.jobs, id => openJobRows.get(id) || null, flow.roles, jobKey).kept;
+        }
+        const pasted = (flow.posting || "").slice(0, 20000);
+        const posting = picks.length ? Jobs.combinePosting([...picks.map((p, i) => `Job ${i + 1}: ${Jobs.jobText(p.row, openJobsData && openJobsData.ctx)}`), pasted.trim() ? `A posting the person pasted:\n${pasted}` : ""], 20000) : pasted;
+        const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting, today: todayIso() });
         const { map } = Apprentice.selfServeMap(g, { campus: (campusGate().campus || {}).label || null, date: todayIso() });
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
-        openHeld = { email, map, roles: [...flow.roles], posting: (flow.posting || "").slice(0, 20000), flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
+        const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role }));
+        openHeld = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
       } catch (e) { console.error(e); s.busy = false; if (atFind()) { s.err = O.failed; s.errStep = lastStep; draw(); } return; }
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
@@ -2368,7 +2529,7 @@
   let kitP = null;
   const buildKit = () => kitP ||= Atlas.fetchJson("data/build_kit.json");
   // the answers kept (quests.flow), as the open form reads its own (Routes.OpenFlow.clean); an old accounts answer is dropped
-  const flowOf = () => { const f = Routes.OpenFlow.clean(store.get(FLOW_KEY)); delete f.email; delete f.posting; return f; };
+  const flowOf = () => { const f = Routes.OpenFlow.clean(store.get(FLOW_KEY)); delete f.email; delete f.posting; delete f.jobs; return f; };
   const byHandMap = map => !!map && (map.cards || []).some(c => c && c.kind !== "story" && c.kind !== "side_project");
   const mapRoles = map => ((map && map.role_class && map.role_class.roles) || []).map(r => r.id);
   // ---------- one question per screen: what "Start a side project" and the open form share (2026-11-12) ----------

@@ -74,32 +74,27 @@ test("a link to a posting today's file does not hold says so, and the fit is the
   await expect(page.locator("#main #fit-project")).toHaveAttribute("href", "#/map?role=product.pm");
 });
 
-test("the project flow's first step names the carried job and picks its role; the job stays out of the answers; Not for this job forgets it", async ({ visitor }) => {
+test("the project flow takes the carried job as a sample job, with its role picked; Remove drops it; a job kept the old way is forgotten", async ({ visitor }) => {
   const page = await visit(visitor, { resume: true });
   const { row } = await firstJob(page);
+  await page.evaluate(([r]) => localStorage.setItem("open.job", JSON.stringify(r)), [{ job: row.id, key: row.key, role: row.role }]);
   await gotoHash(page, `#/map?role=${row.role}&job=${row.id}&key=${row.key}`);
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#/map/find/roles");
-  const line = page.locator(`#main #sp-job[data-job="${row.id}"]`);
-  await expect(line).toContainText(row.title, { timeout: 60_000 });
-  await expect(line).toContainText(row.company);
-  await expect(line.locator("a")).toHaveAttribute("href", `#/jobs?role=${row.role}&open=${row.id}`);
-  const stored = await page.evaluate(() => ({ flow: localStorage.getItem("open.flow"), job: JSON.parse(localStorage.getItem("open.job")) }));
-  expect(JSON.parse(stored.flow).roles[0]).toBe(row.role);
-  expect(stored.flow).not.toContain(row.id);
-  expect(stored.flow).not.toContain(row.title);
-  expect(stored.job).toEqual({ job: row.id, key: row.key, role: row.role });
-  // a reload keeps it; the next step does not repeat it
-  await page.reload(); await expect(page.locator("#main #sp-job")).toContainText(row.title, { timeout: 60_000 });
-  await page.locator("#main #sp-job-drop").click();
+  const picked = page.locator("#main #sp-jpicked .sp-jrow");
+  await expect(picked).toHaveCount(1, { timeout: 60_000 });
+  await expect(picked).toContainText(row.title);
+  await expect(picked).toContainText(row.company);
   await expect(page.locator("#main #sp-job")).toHaveCount(0);
+  const flow = await page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")));
+  expect(flow.roles[0]).toBe(row.role);
+  expect(flow.jobs).toEqual([row.id]);
+  expect(JSON.stringify(flow)).not.toContain(row.title);   // ids only, never the posting's words
   expect(await page.evaluate(() => localStorage.getItem("open.job"))).toBeNull();
-  // a link that names a role and no job forgets a job kept before
-  await page.evaluate(([r]) => localStorage.setItem("open.job", JSON.stringify(r)), [{ job: row.id, key: row.key, role: row.role }]);
-  await gotoHash(page, `#/map?role=${row.role}`);
-  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#/map/find/roles");
-  await expect(page.locator("#main #sp-job")).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("open.job"))).toBeNull();
-  expect(OJ.drop).toBe("Not for this job");
+  // a reload keeps it; Remove drops it
+  await page.reload(); await expect(picked).toContainText(row.title, { timeout: 60_000 });
+  await page.locator("#main [data-jdrop]").click();
+  await expect(page.locator("#main #sp-jpicked .sp-jrow")).toHaveCount(0);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")))).jobs).toEqual([]);
 });
 
 test("home: nothing kept draws no block; a résumé and a saved role draw it, each line a link; with the marks off no jobs line", async ({ visitor }) => {

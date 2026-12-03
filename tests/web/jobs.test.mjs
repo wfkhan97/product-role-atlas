@@ -643,6 +643,89 @@ test("onward: the fit, a project and who to meet for a posting's role, in that o
   assert.deepEqual(J.onward(null), []);
 });
 
+// ---------- sample jobs for a project (2026-12-02) ----------
+const keyOf = id => ({ "product.pmm": "pmm" })[id] || id;   // two roles of one label, as Jobs.roleKey folds them
+const P = (id, extra = {}) => row(id, { role: "pmm", title: "Product Marketing Manager", company: "Stripe", ...extra });
+
+test("sampleQuery: one role's question, by the words (best first) or by a company (newest first, no words)", () => {
+  const q = J.sampleQuery("stripe pmm", "pmm");
+  assert.equal(q.q, "stripe pmm"); assert.equal(q.filter.role, "pmm"); assert.equal(q.filter.company, ""); assert.equal(q.sort, "best"); assert.equal(q.page, 1);
+  assert.deepEqual(Object.keys(q.filter).sort(), Object.keys(J.blankFilter()).sort(), "the filter has the shape the store reads");
+  const c = J.sampleQuery("stripe", "pmm", { company: "Stripe" });
+  assert.deepEqual([c.q, c.filter.company, c.sort], ["", "Stripe", "newest"]);
+  assert.equal(J.sampleQuery("", "pmm", { open: "p9" }).open, "p9", "a posting read by its id");
+});
+
+test("sampleResults: grouped by the picked roles in order; picked rows, another role's rows and a row seen already are left out; five a role", () => {
+  const per = [
+    { role: "pmm", rows: [P("p1"), P("p2", { role: "product.pmm" }), P("p3", { role: "brand_manager" }), P("p4"), P("p5"), P("p6"), P("p7"), P("p8")], companies: { Stripe: 7, Plaid: 1 } },
+    { role: "brand_manager", rows: [P("p3", { role: "brand_manager" }), P("p1"), P("p9", { role: "brand_manager", company: "Plaid" })], companies: { Plaid: 2 } },
+    { role: "growth_marketing", rows: [], companies: {} },
+  ];
+  const r = J.sampleResults(per, { picked: ["p4"], q: "", keyOf });
+  assert.deepEqual(r.groups.map(g => g.role), ["pmm", "brand_manager"], "a role with no hit has no group");
+  assert.deepEqual(ids(r.groups[0].rows), ["p1", "p2", "p5", "p6", "p7"], "a role's key holds both of its ids; picked p4 and brand p3 left out; five at most");
+  assert.deepEqual(ids(r.groups[1].rows), ["p3", "p9"], "p1 shows once, under the first role");
+  assert.equal(r.company, null, "no words, no company row");
+  assert.deepEqual(J.sampleResults(per, { picked: [], q: "plaid", keyOf }).company, { name: "Plaid", n: 3 }, "the count is over every picked role");
+  assert.deepEqual(J.sampleResults([], { q: "x" }), { groups: [], company: null });
+});
+
+test("sampleCompany: the words name a company when they start its name; the whole name first, then more postings", () => {
+  const counts = { Stripe: 4, "Stripe Capital": 9, Google: 3, GoodRx: 5, Datadog: 2, Empty: 0 };
+  assert.deepEqual(J.sampleCompany("stripe", counts), { name: "Stripe", n: 4 }, "the name typed whole wins over more postings");
+  assert.deepEqual(J.sampleCompany("strip", counts), { name: "Stripe Capital", n: 9 });
+  assert.deepEqual(J.sampleCompany("stripe capital", counts), { name: "Stripe Capital", n: 9 });
+  assert.deepEqual(J.sampleCompany("google", counts), { name: "Google", n: 3 });
+  assert.equal(J.sampleCompany("product google", counts), null, "a title word before the name: no company row");
+  assert.equal(J.sampleCompany("capital", counts), null, "the words must start the name");
+  assert.equal(J.sampleCompany("g", counts), null, "one letter names none");
+  assert.equal(J.sampleCompany("empty", counts), null, "a company with no posting in the roles");
+});
+
+test("addPick: three at most, no repeat; past the cap nothing is added and it says so", () => {
+  assert.deepEqual(J.addPick([], "p1"), { picks: ["p1"], full: false });
+  assert.deepEqual(J.addPick(["p1"], "p1"), { picks: ["p1"], full: false });
+  assert.deepEqual(J.addPick(["p1", "p2"], "p3"), { picks: ["p1", "p2", "p3"], full: false });
+  assert.deepEqual(J.addPick(["p1", "p2", "p3"], "p4"), { picks: ["p1", "p2", "p3"], full: true });
+  assert.equal(J.SAMPLE.cap, 3);
+});
+
+test("companyPick: the company's newest postings over the picked roles, one of a copied listing, never past three in all", () => {
+  const rows = [P("p1", { posted: "2026-11-01" }), P("p2", { posted: "2026-11-20", location: "Remote" }), P("p3", { posted: "2026-11-25", role: "brand_manager", location: "Austin, TX" }), P("p4", { posted: null, first_seen: "2026-11-30", location: "Chicago, IL" }), P("p5", { posted: "2026-11-25", role: "brand_manager", location: "Austin, TX" })];
+  assert.deepEqual(J.companyPick(rows, []), ["p4", "p3", "p2"], "newest first; p5 is a copy of p3's listing");
+  assert.deepEqual(J.companyPick(rows, ["p4"]), ["p3", "p2"], "a picked one is not picked again, and the cap counts it");
+  assert.deepEqual(J.companyPick(rows, ["x1", "x2"]), ["p4"]);
+  assert.deepEqual(J.companyPick(rows, ["x1", "x2", "x3"]), [], "full: none");
+  assert.deepEqual(J.companyPick(rows.slice(0, 1), []), ["p1"], "fewer when the company has fewer");
+});
+
+test("resolvePicks: ids that still name an open posting of a picked role, each under the role it counts for; the rest dropped", () => {
+  const rows = new Map([["p1", P("p1", { role: "product.pmm" })], ["p2", P("p2", { role: "brand_manager" })], ["p3", P("p3")]]);
+  const r = J.resolvePicks(["p1", "p2", "p9", "zz", "p3"], id => rows.get(id) || null, ["pmm"], keyOf);
+  assert.deepEqual(r.kept.map(x => [x.id, x.role]), [["p1", "pmm"], ["p3", "pmm"]], "product.pmm counts under pmm (one label)");
+  assert.deepEqual(r.dropped, ["p2", "p9", "zz"], "a role no longer picked, a closed posting, an id of nothing");
+  assert.deepEqual(J.resolvePicks(["p1", "p1"], id => rows.get(id), ["pmm"], keyOf).kept.length, 1);
+  assert.deepEqual(J.resolvePicks(["p1"], id => rows.get(id), [], keyOf).dropped, ["p1"], "no role picked: none kept");
+});
+
+test("jobText: the posting as the file holds it (title, employer, role, place, level, years, skills); combinePosting shares the room evenly", () => {
+  const t = J.jobText(row("m9", { title: "Strategy Consultant", company: "Bain", level: "associate", yoe: 2, skills: [0, 2], remote: true, location: "Boston, MA" }), ctx);
+  assert.equal(t, "Strategy Consultant at Bain\nRole: Management Consultant\nLocation: Boston, MA (remote)\nLevel: Associate or analyst\nYears of experience asked: 2\nThe posting asks for: SQL, Valuation".replace("Associate or analyst", J.levelLabel(row("x", { level: "associate" }))));
+  assert.equal(J.jobText(null, ctx), "");
+  assert.equal(J.combinePosting([]), "");
+  assert.equal(J.combinePosting(["  a ", "", null, "b"]), "a\n\n---\n\nb", "blank parts left out, a line between the others");
+  const big = J.combinePosting(["x".repeat(30000), "y".repeat(30000), "z".repeat(30000)], 20000);
+  assert.ok(big.length <= 20000);
+  const parts = big.split("\n\n---\n\n");
+  assert.equal(parts.length, 3, "three jobs fit");
+  assert.ok(Math.max(...parts.map(p => p.length)) - Math.min(...parts.map(p => p.length)) <= 1, "evenly");
+  const mixed = J.combinePosting(["short job", "y".repeat(30000), "pasted " + "z".repeat(30000)], 20000).split("\n\n---\n\n");
+  assert.equal(mixed[0], "short job", "a short part keeps all of itself");
+  assert.ok(mixed[1].length > 9000 && mixed[2].length > 9000 && mixed[2].startsWith("pasted"), "the rest share what it left");
+  assert.equal(J.combinePosting(["a".repeat(50), "b".repeat(50)], 20000).length, 50 + 7 + 50, "under the cap nothing is cut");
+});
+
 // ---------- the job in hand (2026-12-02): the fit and the project carry the posting by id and key, never its text ----------
 test("onward carries a posting's id and key to the fit and the project, and nothing of its text; who to meet stays the role's", () => {
   const r = row("m42", { role: "product.pm", title: "Senior PM, Payments", company: "Toast", url: "https://boards.greenhouse.io/toast/jobs/123456" }), key = J.jobKey(r.url);

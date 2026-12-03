@@ -5333,13 +5333,46 @@ With the flag on:
 Decided when it is turned on: whether the card keeps "Your fit →" beside the page link; whether Projects and Who to
 meet leave the home cards too; whether the fit screen's own block of a carried job becomes the job page; tips for the
 job page (none yet: `Guide` has no `job` screen).
+## Sample jobs in the project builder (`feat/project-sample-jobs`, 2026-12-02)
+
+The owner's decision: the Projects flow's roles step is picked by clicking, and its search box is for jobs, not roles.
+A role is a field chip, then its role chips (the one-field rule, its errors and the cap of four as before). Once a role
+is picked, "Sample jobs (optional)" searches the open postings of the picked roles by title or company: Browse jobs'
+own search (`web/jobs.js` through `Jobs.client`, the worker flag on or off), asked one picked role at a time so the
+scoping is the role filter's, grouped by role with more than one. Words that start a company's name add the row "Any
+job at <Company> in these roles (n)", which picks that company's newest postings in the roles. Three at most, shown
+under "We write your projects for", each with Remove. A role removed takes its jobs. Browse jobs' "A project for this
+job" now carries the posting (`#/map?role=<id>&job=<id>`): it arrives picked when the postings say it is open and of
+a picked role; any other id is left out without a word. The paste box moved from the résumé step to under the search
+("Can't find it? Paste a posting"), the fallback for a job the file does not have.
+
+Why the job's text is made, not read: `jobs_open.json` holds no posting's own words, only its title, employer, role,
+place, level, years and the skills it asks for. `Jobs.jobText` writes those as lines; `Jobs.combinePosting` joins the
+jobs and the pasted text with a line between them and shares the 20,000 characters evenly, so three jobs and a pasted
+posting all fit. That one text is the `posting` it was before: the tree grounds on it (the skills it names become the
+posting's gaps) and `/api/open` takes it. New: the writer reads it too. `/api/open` takes `jobs: [{ title, company,
+role }]` (`Quests.checkJobs`: three at most, each role one of the request's, any other shape 400 `bad_jobs`) and passes
+the jobs and the posting to `write`; the person block gets `<jobs>` and `<posting>` only when there are any (a request
+without them is the same bytes), with the instruction inside the block as the standards' is; the prompt asks that
+why_role speak to the job a project fits, and why_role gains `posting_quote` in the schema, checked against the combined
+text and dropped when the text does not hold it. `/api/quests` (signed in) sends no posting, so no quote stays there.
+
+Kept: the picks are posting ids in `open.flow` (`jobs`), never text, read again against the postings on the roles step
+and at "Find my projects"; an id that no longer names an open posting of a picked role goes, with one line. The held
+tree keeps `{ id, title, company, role }` per job (the request a rewrite sends again) and `pasted`, the paste box's own
+text, so "Change answers" shows the box as typed. The side-project flow (`flowOf`) drops `jobs` as it drops the
+posting. The postings file loads when the jobs box is first used or when there are picks to read, not before.
+
+The writer eval gains one sample-jobs case per sample résumé (the first role, the builder's answers, two open postings
+of the role by lowest number, two employers): 59 cases.
 
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
-  - The carried job's text to the project writer (the posting's skills or title in `/api/open`'s request), and its
-    employer as the map's company: needs the project-writer eval (`node evals/quests.mjs --baseline`) and model calls.
-    Built on "The job in hand" below, which carries the posting to the screens only.
+  - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
+    job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked
+    job's employer as the map's company. The postings file holds no posting's own words, so a pick's text is its
+    title, employer, role, place, level and skills; the posting's words would need the file to carry them.
   - The `level_set` event's switch (built 2026-12-02, "Roles you're aiming for, one role search, the level
     carried"): the owner applies `pipeline/sql/2026-12-02_level_event.sql`, `list_tables` shows `events.level`, then
     a one-line PR turns `LEVEL_EVENT_ENABLED` on.
