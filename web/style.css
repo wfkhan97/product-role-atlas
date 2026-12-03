@@ -1054,9 +1054,25 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 /* the visa flag (what the posting says) and the card's one way onward; the panel's three (the audit of 2026-12-02) */
 .tag.visa.yes { color: var(--primary); border-color: var(--primary); background: var(--primary-tint); }
 .jfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 8px 0 0; font-size: var(--text-sm); }
-.jfoot .jfit-link { margin-left: auto; }
+.jfoot .jfit-link, .jfoot .jpage-link { margin-left: auto; }
 .jvisa { margin: 4px 0 0; }
 .jnext { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: var(--text-sm); }
+/* Jobs first (CONFIG.JOBS_FIRST_ENABLED): a job's own page and the block of three ways onward it shares with the role
+   page; three columns on a wide screen, one on a phone, nothing wider than the page */
+.job-page .job-t { margin-bottom: 6px; overflow-wrap: anywhere; }
+.job-page .jacts { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 14px 0 0; }
+.job-page .job-skills-h { margin-top: 28px; }
+.next-block { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 18px; }
+.next-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); padding: 14px 16px; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+.next-card .next-t { font-size: var(--text-base); margin: 0 0 6px; }
+.next-card p { margin: 0 0 8px; }
+.next-card .next-h { font-size: var(--text-sm); font-weight: 600; margin: 10px 0 4px; }
+.next-card .next-h .n { color: var(--muted-foreground); font-weight: 400; margin-left: 4px; }
+.next-card .tags { margin: 0 0 4px; }
+.next-card .next-links { margin: 0 0 8px; padding: 0; list-style: none; font-size: var(--text-sm); }
+.next-card .next-links li { margin: 0 0 4px; }
+.next-card .next-more { margin-top: auto; padding-top: 6px; }
+@media (max-width: 900px) { .next-block { grid-template-columns: minmax(0, 1fr); } }
 .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .jempty { border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 16px; margin-top: 12px; }
 .jempty p { margin: 0 0 4px; }

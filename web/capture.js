@@ -40,7 +40,9 @@
   // every route is a screen event (the drop-off report counts the sessions that reach each): the names of before stand
   // for the screens they always meant (explore for the launcher and Explore, event_prep for an event, classes for the
   // picker), and the rest of the routes get their own name (2026-11-05)
-  const SCREENS = ["door", "home", "jobs", "skills", "network", "you", "explore", "field", "event", "role", "fit", "course", "play", "about", "classes", "professor", "signin", "map"];
+  // `job` (2026-12-02): a job's own page, reached only with CONFIG.JOBS_FIRST_ENABLED on; the table checks a name's shape
+  // only, so the name needs no migration
+  const SCREENS = ["door", "home", "jobs", "skills", "network", "you", "explore", "field", "event", "role", "fit", "course", "play", "about", "classes", "professor", "signin", "map", "job"];
   const SCREEN_EVENT = { skills: "explore", event: "event_prep" };
   const OLD_EVENTS = ["start", "start_stage", "you_done", "resume_read", "explore", "field", "role", "fit", "course_read", "event_prep", "classes", "posting_link", "play", ...OLD_SOURCES.map(s => "waitlist_" + s),
     "door", "door_passed", "home_jobs", "home_skills", "home_classes", "home_network", ...SURFACES.map(s => "intake_" + s)];
@@ -48,7 +50,7 @@
   // accounts for everyone (2026-12-02): a sign-in email that did not go out, by why (web/auth.js emailFailure): limit
   // (GoTrue's rate answers: Supabase's hour or Resend's day) or send (a 5xx: the SMTP sender or GoTrue failed). The row
   // carries the screen and the visitor, never the address.
-  const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done", "signin_email_limit", "signin_email_send"];
+  const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done", "signin_email_limit", "signin_email_send", "job"];
   // the person's level (2026-12-02): level_set when a level chip on Recommended for you is pressed, with the level in
   // its own column. It waits behind CONFIG.LEVEL_EVENT_ENABLED until pipeline/sql/2026-12-02_level_event.sql adds the
   // column; the name already fits the table's shape. LEVEL_VALUES are Find jobs' four level words.

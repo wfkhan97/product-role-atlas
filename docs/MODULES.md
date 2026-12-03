@@ -243,7 +243,10 @@ and evals run the code the site runs.
   `CourseCore`, `Crumbs` (one breadcrumb rule: the section as the top bar names it, then the screen; Build skills is
   the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
-  answers as `/api/open` takes them), `RoleFilters`; the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
+  answers as `/api/open` takes them), `RoleFilters`, `JobsFirst` (with `JOBS_FIRST_ENABLED`: `bar`, the top bar's three
+  sections; `split`, a fit read on one job's skills as the fit screen's two columns read it; `#/job/<id>` parses as
+  `job` only while the flag is on); the job page (`jobScreen`) and the block of three ways onward it shares with the
+  role page (`nextBlock`: Your fit, A project, Who to meet from `Network.where`); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
   projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with the writer's parts (done-when, checks, the brief, the own-words step, the question) behind `PROJECT_CHECKS_ENABLED` and "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
@@ -301,7 +304,7 @@ and evals run the code the site runs.
   after the day of the previous visit), `visitDay`, `marksOf`),
   the role picker (`Pick.distinct` names two roles with one title apart by field; `Pick.closest` offers the nearest
   roles when nothing matches), and the skill map (the fields on a ring, skills near the fields that ask for them,
-  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links; the fit and the project carry the posting as `?job=<id>&key=<jobKey>`, read back by `Jobs.jobRef`) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label).
+  `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner). Since 2026-12-02: `Launcher.recommend` and the level helpers (`LEVEL_CHOICES`, `FOUR_OF`, `STEP_OF`, `levelFromResume`, `atLevel`) for Recommended for you; `Jobs.visaFlag`, `Jobs.onward` (a posting's onward links; the fit and the project carry the posting as `?job=<id>&key=<jobKey>`, read back by `Jobs.jobRef`; `Jobs.pageHref`, the job page's address `#/job/<id>?key=<jobKey>`, for Jobs first) and `Jobs.farAbove` with `sortJobs(…, { me })` (the person's level in the Fit order); `Pick` options take an `alias`, matched and never shown (a role's source label).
 - `catalog.js`, `classes.js`, `data/sp27_campus.json` — the class picker. `catalog.js` is the reads and the pure
   functions (cross-list collapsing, eligibility, the relevance score and band, the gaps a class covers,
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the

@@ -14,7 +14,10 @@
   else { root.Routes = factory(root.Copy, root.RoleSearch); root.Stage = root.Routes.Stage; root.Intake = root.Routes.Intake; root.Door = root.Routes.Door; root.You = root.Routes.You; }
 })(typeof self !== "undefined" ? self : this, function (Copy, RoleSearch) {
   "use strict";
-  const SCREENS = { "": "door", home: "home", jobs: "jobs", skills: "skills", network: "network", you: "you", explore: "explore", field: "field", role: "role", play: "play", about: "about", classes: "classes", professor: "professor", signin: "signin", map: "map" };
+  const SCREENS = { "": "door", home: "home", jobs: "jobs", skills: "skills", network: "network", you: "you", explore: "explore", field: "field", role: "role", play: "play", about: "about", classes: "classes", professor: "professor", signin: "signin", map: "map", job: "job" };
+  // #/job/<id> is a screen only while CONFIG.JOBS_FIRST_ENABLED is on (read from the page's CONFIG, none in node unless
+  // a test sets self.CONFIG); off, it is an unknown first part and shows home
+  const jobsFirst = () => !!(typeof self !== "undefined" && self.CONFIG && self.CONFIG.JOBS_FIRST_ENABLED);
   // "#/role/pm/fit?x=1" -> { name: "fit", params: { id: "pm" }, query: { x: "1" }, parts: ["role", "pm", "fit"], search: "x=1" }.
   // An empty hash is the door. An unknown first part, or a part that cannot be decoded ("%E0"), shows home. `search`
   // is the text between the first and a second "?", as the screens read it.
@@ -27,9 +30,10 @@
     const search = h.split("?")[1] || "";
     const query = Object.fromEntries(new URLSearchParams(search));
     let name = Object.hasOwn(SCREENS, a || "") ? SCREENS[a || ""] : "home";
+    if (name === "job" && !jobsFirst()) name = "home";   // the job page is Jobs first's: off, #/job/… is home as before
     if (name === "field" && c === "event") name = "event";
     if (name === "role" && (c === "fit" || c === "course")) name = c;
-    const params = name === "play" || name === "professor" ? { slug: b } : ["field", "event", "role", "fit", "course"].includes(name) ? { id: b } : {};
+    const params = name === "play" || name === "professor" ? { slug: b } : ["field", "event", "role", "fit", "course", "job"].includes(name) ? { id: b } : {};
     return { name, params, query, parts, search };
   }
   // The stage answer (v15: you.stage) decided what About you and the role rail lead with (v16 step 2). Since 2026-12-02
@@ -243,7 +247,7 @@
   // mark is the same section. `items` are the screen's own crumbs ([label, href or null]); a leading Home is dropped. A
   // screen with no crumbs of its own under a section shows the section alone. Build skills (2026-11-10, decision K) is
   // the map's own section: its key is `build`, its address #/map (SECTION_HREF).
-  const SECTION_OF = { jobs: "jobs", skills: "skills", map: "build", explore: "skills", field: "skills", role: "skills", fit: "skills", course: "skills", play: "skills", network: "network", event: "network", classes: "classes", professor: "classes" };
+  const SECTION_OF = { jobs: "jobs", skills: "skills", map: "build", explore: "skills", field: "skills", role: "skills", fit: "skills", course: "skills", play: "skills", network: "network", event: "network", classes: "classes", professor: "classes", job: "jobs" };
   const SECTIONS = new Set(["jobs", "skills", "build", "network", "classes"]);
   const SECTION_HREF = { build: "#/map" };
   const Crumbs = {
@@ -420,7 +424,30 @@
         portfolio: { host: has && hosts.includes(f.portfolio.host) ? f.portfolio.host : null, note: has ? f.portfolio.note.trim() : "" } };
     },
   };
-  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow };
+  // Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): the pure parts of the job page (#/job/<id>), of the block of three
+  // ways onward it shares with the role page, and of the top bar of three items. With the flag off none of this is read.
+  //   BAR            the top bar's sections, in order: Browse jobs, Recommended for you, Classes (the last only for an
+  //                  address that opens a roster: Door.verbs leaves it closed otherwise)
+  //   bar(verbs)     the open verbs the bar would draw, kept to BAR in that order (Projects and Who to meet go; home
+  //                  keeps their cards, and the job and role pages link to them)
+  //   split(asks, f) the fit read (app.js computeFit's result) on a set of skill ids, as the fit screen's two columns
+  //                  read it: { have: on the résumé (shown, said in other words, through a carrier, inferred, presumed),
+  //                  still: to show (gaps and thin) }, each by weight, one row per skill id
+  //   SHOWN          the statuses `have` takes
+  const JF_SHOWN = ["evidenced", "transferable", "through", "inferred", "presumed"];
+  const JobsFirst = {
+    BAR: ["jobs", "skills", "classes"],
+    SHOWN: JF_SHOWN,
+    bar: verbs => JobsFirst.BAR.map(k => (verbs || []).find(v => v && v.key === k)).filter(Boolean),
+    split(asks, f) {
+      const a = asks instanceof Set ? asks : new Set(asks || []), fit = f || {}, seen = new Set();
+      const rows = [...(fit.evid || []), ...(fit.trans || []), ...(fit.through || []), ...(fit.inferred || []), ...(fit.presumed || []), ...(fit.gaps || []), ...(fit.thin || [])]
+        .filter(x => x && a.has(x.id) && !seen.has(x.id) && !!seen.add(x.id));
+      const byW = (p, q) => (q.w || 0) - (p.w || 0);
+      return { have: rows.filter(x => JF_SHOWN.includes(x.status)).sort(byW), still: rows.filter(x => !JF_SHOWN.includes(x.status)).sort(byW) };
+    },
+  };
+  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst };
 });
 (function () {
   "use strict";
@@ -859,7 +886,10 @@
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
-    const verbs = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
+    const verbs0 = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
+    // Jobs first (CONFIG.JOBS_FIRST_ENABLED): three items, Browse jobs, Recommended for you and Classes; Projects and
+    // Who to meet stay on home, the job page and the role page (Routes.JobsFirst.bar)
+    const verbs = jobsFirstOn() ? Routes.JobsFirst.bar(verbs0) : verbs0;
     // a label with a short form (Copy.common.barShort) keeps the long one as its text and its name, and carries the short
     // one in data-short, which a narrow bar shows in its place (style.css). Feedback and Show me around left the bar for
     // the footer (owner, 2026-12-02: not destinations)
@@ -913,6 +943,8 @@
   // the visitor journey's sign-in for everyone (step 2, 2026-11-05): email plus a six-digit code, asked at the first
   // personal act (the résumé read), the door's own form instead of Tally's
   const accountsOn = () => !!((window.CONFIG || {}).ACCOUNTS_ENABLED && window.Auth);
+  // Jobs first (2026-12-02): a job's own page, the role page's block of three ways onward, the top bar of three items
+  const jobsFirstOn = () => !!(window.CONFIG || {}).JOBS_FIRST_ENABLED;
   // ---------- feedback (the visitor journey, step 6, 2026-11-05; web/feedback.js, pipeline/sql/2026-11-05_feedback.sql) ----------
   // A persistent Feedback link in the footer (the top bar's went on 2026-12-02) opens a small sheet: the sentence (at most 500
   // characters), an email only if wanted (empty; the address of the session or the door is one press away, "Use …",
@@ -1046,7 +1078,7 @@
     if (name !== name0) { bouncedFrom = name0; toHash("#/home"); return; }
     // #/jobs, #/skills and #/network exist so the hrefs never change: #/jobs is Find jobs (B4), #/skills the launcher
     // and #/network Who to meet (B5); #/explore, a field and the event screen stay at their routes
-    const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen }[name];
+    const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen, job: () => jobScreen(id) }[name];
     screenNow = name; SkillMap.leave(); leaveRail(); topBar(name);
     // every route is a screen event (2026-11-05, web/capture.js SCREENS; the drop-off report counts them): the launcher
     // sends the same event Explore sends, since it is the screen that picks a role; the door sends `door` (v19 B7) and
@@ -3669,6 +3701,17 @@
   const JB = Copy.jobs;
   const groupLabel = g => g === "startup" ? JB.groupStartup : g === "mba_employer" ? JB.groupMBA : /^fortune(\d+)$/.test(String(g || "")) ? fill(JB.groupFortune, { n: RegExp.$1 }) : String(g || "");
   const KIND_ORDER = ["method", "technical", "knowledge", "tool", "practice", "behaviour", "credential"];
+  // a posting's parts that Browse jobs' panel and the job page (Jobs first) both draw. `J` is jobsData()'s answer, `have`
+  // the skill ids the résumé shows (the rough read) or null. The visa flag: strict, nothing when the posting is silent.
+  const visaTagOf = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
+  const postingFacts = (J, r) => [J.roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, Jobs.dateLine(r)].filter(Boolean);
+  // the skills it asks for, by kind, a skill the résumé shows in green
+  const postingKinds = (J, r, have) => {
+    const { ix, D } = J, kindLabel = k => ((ix.M.meta.kinds || {})[k] || {}).label || k;
+    const tagOf = i => `<span class="tag${have && have.has(D.skill_ids[i]) ? " good" : ""}">${esc(J.skillName(i))}</span>`;
+    const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
+    return [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
+  };
   // the card's who line; a graduate title that names its start year says it ("A job for new graduates, starting 2027")
   const jobWho = r => {
     const kind = r.intern ? "intern" : r.entry === "mba" ? "mba" : (r.entry === "pre_mba" || r.entry === "grad" || r.grad) ? "grads" : null;
@@ -3821,7 +3864,6 @@
     const byId = new Map();   // the rows this screen holds: the page drawn and the posting open
     const have = rg ? rg.shown : null;   // the skill ids the résumé shows, or null without one
     const fieldLabel = id => labelIn(fields, id);
-    const kindLabel = k => ((ix.M.meta.kinds || {})[k] || {}).label || k;
     const roleOk = id => !!id && D.roles.includes(id);
     // the state: the hash, with the chosen role when the person arrives with nothing set; a link that names no sort
     // opens on Fit with a résumé and on Newest without one
@@ -3865,9 +3907,12 @@
     // the visa flag (strict: what the posting says, nothing when it says nothing) and the ways onward for a posting's
     // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
     // a click sends (Capture.cta, wired once on the document)
-    const visaTag = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
+    const visaTag = visaTagOf;
     const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn(), key: keyById.get(r.id) });
     const onwardLink = (r, l, text, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(l.href)}" data-onward="job_${l.key}" data-role="${esc(r.role)}">${esc(text)}</a>`;
+    // Jobs first (CONFIG.JOBS_FIRST_ENABLED): the job's own page, from the card (in place of its fit link) and first in
+    // the panel's ways onward; cta job_page
+    const pageLink = (r, cls) => { const h = jobsFirstOn() ? Jobs.pageHref(r, keyById.get(r.id)) : null; return h ? `<a${cls ? ` class="${cls}"` : ""} href="${esc(h)}" data-onward="job_page" data-role="${esc(r.role)}">${esc(JB.toPage)}</a>` : ""; };
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
     // ---- the person's marks on a card and in the panel (T: trackOpen, with the flag on and a session) ----
@@ -3891,23 +3936,22 @@
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small jfit">${esc(Jobs.fitLine(fit))}</p>` : ""}
         ${chips(r)}
-        ${(() => { const f = onwardOf(r).find(l => l.key === "fit"), v = visaTag(r); return f || v ? `<p class="jfoot">${v}${f ? onwardLink(r, f, JB.cardFit, "jfit-link") : ""}</p>` : ""; })()}${T ? `
+        ${(() => { const pg = pageLink(r, "jpage-link"), f = pg ? null : onwardOf(r).find(l => l.key === "fit"), v = visaTag(r); return f || v || pg ? `<p class="jfoot">${v}${pg || (f ? onwardLink(r, f, JB.cardFit, "jfit-link") : "")}</p>` : ""; })()}${T ? `
         <div class="jtrack" data-track="${esc(r.id)}">${cardTrack(r)}</div>` : ""}
       </article>`;
     };
     const panel = r => {
       const fit = have ? fitOf(r) : null, w = jobWho(r), n = dupes[r.id] || 0;
-      const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, Jobs.dateLine(r)].filter(Boolean);
-      const next = onwardOf(r);
-      const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
-      const kinds = [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
+      const facts = postingFacts(J, r);
+      const next = onwardOf(r), pg = pageLink(r);
+      const kinds = postingKinds(J, r, have);
       return `<dialog class="jdlg" id="jdetail" aria-labelledby="jdetail-h">${UI.close(CM.close)}<div class="card jdetail">
         <p class="eyebrow">${esc(r.company)} · ${esc(groupLabel(r.group))}${r.sector ? " · " + esc(r.sector) : ""}</p><h2 id="jdetail-h" tabindex="-1">${esc(r.title)}</h2>
         <p class="facts">${facts.map(esc).join(" · ")}</p>${visaTag(r) ? `<p class="jvisa">${visaTag(r)}</p>` : ""}
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small">${esc(Jobs.fitLine(fit))}</p>` : `<p class="small muted"><a href="${esc(resumeHref())}" data-resume-link>${esc(JB.addResume)}</a> ${esc(JB.addResumeAfter)}</p>`}
         <p class="jacts"${T ? ` data-acts="${esc(r.id)}"` : ""}>${panelActs(r)}</p>
-        ${next.length ? `<nav class="jnext" aria-label="${esc(JB.onwardAria)}">${next.map(l => onwardLink(r, l, JB.onward[l.key])).join("")}</nav>` : ""}
+        ${next.length || pg ? `<nav class="jnext" aria-label="${esc(JB.onwardAria)}">${pg}${next.map(l => onwardLink(r, l, JB.onward[l.key])).join("")}</nav>` : ""}
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
       </div></dialog>`;
@@ -4150,6 +4194,86 @@
     await draw();   // the screen is drawn when its first answer is: route() starts the guide's tips after this
   }
 
+  // ---------- Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): a job's own page and the block of three ways onward ----------
+  // The block is the same on the job page and the role page: Your fit, A project, Who to meet. Nothing here forks the
+  // matcher: the fit is computeFit's read of the role (the band and the counts the role's), and on a job page the job's
+  // skills of this role are read off it first (Routes.JobsFirst.split), as the fit screen marks them for a carried job.
+  // Who to meet is Networking's own searches (Network.where) for the role, at the job's company on a job page; the
+  // links that plan what to say open Networking on the role (and the company). Every link onward sends its cta click
+  // (data-onward: job_fit, job_project, job_people on a job page; role_fit, role_project, role_people on a role page).
+  // o: { R: the role file (loadRole's), fit: computeFit's result or null (no résumé, or still read), job: the posting's
+  // row or null (the role page), ref: its { job, key }, asks: the job's skill ids of this role (a Set), C: Network.ctx
+  // for the role with no fit }
+  const netCtxs = new WeakMap();
+  const netCtxOf = (ix, R) => { const flag = campusGate().flag || null, k = netCtxs.get(R); if (k && k.flag === flag) return k.C; const C = Network.ctx(ix, R, null, { flag, roster: false, core: Atlas.TIER.core }); netCtxs.set(R, { flag, C }); return C; };
+  function nextBlock(o) {
+    const { R, fit, job, ref, asks, C } = o, role = R.role, N = Copy.next, NF = N.fit, on = job ? "job_" : "role_";
+    const cta = k => `data-onward="${on}${k}" data-role="${esc(role.id)}"`;
+    const tags = (xs, cls) => xs.length ? `<div class="tags">${xs.slice(0, 8).map(x => `<span class="tag${cls ? " " + cls : ""}">${esc(x.slotName || x.name)}</span>`).join("")}${xs.length > 8 ? `<span class="tag thin">${esc(fill(NF.more, { n: xs.length - 8 }))}</span>` : ""}</div>` : `<p class="small muted">${esc(NF.none)}</p>`;
+    // Your fit: the résumé's way in, the read while it runs, else the band, the job's skills split (or the role's count)
+    // and the fit screen, carrying the job
+    let fitBody;
+    if (!state.resume) fitBody = `<p class="small"><a href="${esc(resumeHref())}" data-resume-link>${esc(NF.noResume)}</a> ${esc(job ? NF.noResumeJob : NF.noResumeRole)}</p>`;
+    else if (!fit) fitBody = `<p class="small muted" role="status">${esc(NF.reading)}</p>`;
+    else {
+      const sp = job && asks && asks.size ? Routes.JobsFirst.split(asks, fit) : null, m = sp ? sp.have.length + sp.still.length : 0;
+      const band = fit.band ? `<p class="small next-band"><b>${esc(bandName(fit.band))}</b></p>` : "";
+      fitBody = band + (m ? `<p class="small">${esc(m === 1 ? NF.jobAsksOne : fill(NF.jobAsks, { m }))}</p>
+          <h3 class="next-h">${esc(NF.have)} <span class="n">${sp.have.length}</span></h3>${tags(sp.have, "good")}
+          <h3 class="next-h">${esc(NF.still)} <span class="n">${sp.still.length}</span></h3>${tags(sp.still)}`
+        : `${job ? `<p class="small">${esc(fill(NF.jobNone, { role: role.label }))}</p>` : ""}<p class="small">${esc(fill(NF.roleShows, { n: fit.coreHave.length, m: fit.core.length, role: role.label }))}</p>`);
+      const fitHref = `#/role/${encodeURIComponent(role.id)}/fit${job && ref ? "?" + new URLSearchParams(ref) : ""}`;
+      fitBody += `<p class="small next-more"><a href="${esc(fitHref)}" ${cta("fit")} data-next-fit>${esc(job ? NF.whole : NF.wholeRole)}</a></p>`;
+    }
+    // A project: the open flow with the role picked and the job carried (it says "find projects")
+    const P = N.project;
+    const project = openOn() ? `<section class="next-card" data-next="project"><h2 class="next-t">${esc(P.heading)}</h2><p class="small muted">${esc(job ? P.leadJob : fill(P.leadRole, { role: role.label }))}</p><p class="next-more"><a class="btn primary" href="${esc(projectHref(role.id, job ? ref : null))}" ${cta("project")} data-next-project>${esc(job ? P.button : P.buttonRole)}</a></p></section>` : "";
+    // Who to meet: the hiring managers, a recruiter and (with a campus flag) alumni at the job's company; on a role page
+    // the hiring managers at its three biggest employers and the alumni in the role
+    const company = job && job.company ? job.company : null, at = company ? { company } : null;
+    const links = !C ? [] : company
+      ? [...Network.where("hm", C, at).slice(0, 1), ...Network.where("recruiter", C, at).slice(0, 1), ...(C.flag ? Network.where("alum", C, at).slice(1, 2) : [])]
+      : [...Network.where("hm", C, null).slice(0, 3), ...(C.flag ? Network.where("alum", C, null).slice(0, 1) : [])];
+    const prepHref = "#/network?" + new URLSearchParams({ role: role.id, ...(company ? { type: "hm", target: company } : {}) });
+    const W = N.people;
+    const people = `<section class="next-card" data-next="people"><h2 class="next-t">${esc(W.heading)}</h2><p class="small muted">${esc(company ? fill(W.leadJob, { company, role: role.label }) : fill(W.leadRole, { role: role.label }))}</p>${links.length ? `<ul class="plain next-links">${links.map(l => `<li><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a></li>`).join("")}</ul>` : ""}<p class="small next-more"><a href="${esc(prepHref)}" ${cta("people")} data-next-people>${esc(W.prep)}</a></p></section>`;
+    return `<div class="next-block" role="group" aria-label="${esc(job ? N.aria : N.ariaRole)}" data-next-block="${job ? "job" : "role"}"><section class="next-card" data-next="fit"><h2 class="next-t">${esc(NF.heading)}</h2>${fitBody}</section>${project}${people}</div>`;
+  }
+  // #/job/<id>?key=<jobKey>: one posting, found the way the fit screen finds a carried job (Jobs.jobRef, the store's
+  // `find`), with Browse jobs' panel's parts (the facts, the visa flag, the way to apply, the skills by kind) and the
+  // block above. A posting today's file does not hold is one line and the way to Browse jobs.
+  async function jobScreen(id) {
+    const N = Copy.next, hash0 = location.hash, here = () => location.hash === hash0;
+    const ref = Jobs.jobRef({ job: id, key: Routes.parseRoute(location.hash).query.key });
+    crumbs([[JB.heading, "#/jobs"]]); showAside(null);
+    page(`<h1 class="sr-only">${esc(JB.heading)}</h1><p class="lead" role="status">${esc(N.finding)}</p>`);
+    let J = null, row = null;
+    if (ref) { try { J = await jobsData(); row = await J.search.find(ref); } catch (e) { console.error(e); } }
+    if (!here()) return;
+    if (!row) { page(`<h1>${esc(JB.heading)}</h1><p class="lead" data-job-gone>${esc(N.gone)}</p><p><a class="btn primary" href="#/jobs">${esc(N.goneLink)}</a></p>`, true); return; }
+    // the role: its file, the person's fit on it (the role page's filters as loadRole leaves them) and Networking's context
+    let R = null, fit = null, C = null;
+    try { await loadRole(row.role); R = state.R; } catch (e) { console.error(e); }
+    const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null, have = rg ? rg.shown : null;
+    if (R && state.resume) { try { fit = fitFor(state.level) || (state.fit = await computeFit(R, state.level)); } catch (e) { console.error(e); } }
+    if (R) { try { C = netCtxOf(await Atlas.index(), R); } catch (e) { console.error(e); } }
+    if (!here()) return;
+    const asks = R ? new Set(row.skills.map(i => J.D.skill_ids[i]).filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
+    // the skills list greens what Your fit counts on the résumé (the matcher's read) when there is one, so the two parts
+    // of the page agree; the rough read (Browse jobs' panel's) for a skill the fit does not read
+    const fitHave = fit ? new Set(Routes.JobsFirst.split(new Set(row.skills.map(i => J.D.skill_ids[i])), fit).have.map(x => x.id)) : null;
+    const tagHave = fitHave ? new Set([...fitHave, ...[...(have || [])].filter(k => !(R && R.skillById[k]))]) : have;
+    const w = jobWho(row), v = visaTagOf(row);
+    crumbs([[JB.heading, jobBackHref(row)], [row.title, null]]);
+    page(`<p class="eyebrow">${esc(row.company)} · ${esc(groupLabel(row.group))}${row.sector ? " · " + esc(row.sector) : ""}</p><h1 class="job-t">${esc(row.title)}</h1>
+      <p class="facts">${postingFacts(J, row).map(esc).join(" · ")}</p>${v ? `<p class="jvisa">${v}</p>` : ""}
+      ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
+      <p class="jacts">${row.url ? `<a class="btn primary" href="${esc(row.url)}" target="_blank" rel="noopener" data-posting="${esc(row.role)}">${esc(fill(JB.openAt, { company: row.company }))}</a>` : ""}${R ? `<a class="btn quiet" href="#/role/${encodeURIComponent(R.role.id)}" data-job-role>${esc(fill(N.roleLink, { role: R.role.label }))}</a>` : ""}</p>
+      ${R ? nextBlock({ R, fit, job: row, ref, asks, C }) : ""}
+      <h2 class="job-skills-h">${esc(row.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(row.skills.length) }))}</h2>${postingKinds(J, row, tagHave)}`);
+    main.querySelector(".page").classList.add("job-page");
+  }
+
   // ---------- 3. explore: fields as circles ----------
   const sizeClass = n => n >= 4000 ? "s4" : n >= 1500 ? "s3" : n >= 600 ? "s2" : "s1";
   async function explore() {
@@ -4360,8 +4484,9 @@
   async function loadRole(id) {
     if (!state.ixGroups) state.ixGroups = (await Atlas.index()).groups;
     if (state.roleId !== id) { state.R = await Atlas.role(id); state.roleId = id; RoleFilters.reset(state, defaultLevel()); state.selected = null; state.query = ""; state.shown = PAGE; state.evTab = null; state.match = null; state.more = false; state.areaOpen = null; state.areaMore = new Set(); state.tab = "skills"; state.empOpen = new Set(); state.fit = null; state.gapOpen = null; state.wait = null; state.gapClasses = null; state.postingOpen = false; }
-    const ix = await Atlas.index(); return ix.groups.find(x => x.id === state.R.role.group);
+    const ix = await Atlas.index(); heldIx = ix; return ix.groups.find(x => x.id === state.R.role.group);
   }
+  let heldIx = null;   // the index loadRole last read: the role page's block of ways onward reads it while it draws
   let gamesList = null;
   // The person's level (2026-12-02): you.level when they picked one (Recommended for you's chips), one of the eight
   // level ids. defaultLevel is the role page's step (entry, mid, senior, lead or all) for the role page, the fit screen,
@@ -4546,6 +4671,7 @@
     page(`<div class="role-head"><h1>${esc(role.label)}</h1>${heartHtml(role.id, { label: role.label, save: true })}</div><p class="facts">${facts}</p>
       <p class="small muted heart-note" data-heart-note="${esc(role.id)}"${heartNote(role.id) ? "" : " hidden"}>${heartNote(role.id)}</p>
       <p class="lead">${role.blurb ? esc(role.blurb) + " " : ""}${lead}</p>${know}
+      ${jobsFirstOn() && heldIx ? nextBlock({ R, fit, job: null, C: netCtxOf(heldIx, R) }) : ""}
       ${filters}${tabs}${body}`);
     wireHearts(main);
     main.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; keepScroll(renderRole); });
@@ -4850,7 +4976,9 @@
     const classesOpen = !!window.ClassScreens && campusGate().open;
     // and a link to the course screen for everyone (2026-11-06: no link led there)
     // and, since 2026-12-02 (the audit, finding 10), who to meet for the role and a project for it
-    const cta = `<section class="rs"><div class="acts"><a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>${openOn() ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
+    // with Jobs first on, who to meet and the project are the page's block of ways onward (nextBlock), not the rail's
+    const jf = jobsFirstOn();
+    const cta = `<section class="rs"><div class="acts">${jf ? "" : `<a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>`}${openOn() && !jf ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
     const drop = `<div id="rail-drop">${resumeZone(RF.dropShort)}</div>`;
     if (!state.resume) {
       if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;

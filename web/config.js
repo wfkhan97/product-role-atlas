@@ -149,6 +149,14 @@ window.CONFIG = {
   // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
   // does not ask those tables. The flip is its own one-line PR.
   JOBS_TRACK_ENABLED: false,
+  // Jobs first (2026-12-02; PLAN.md, "Jobs first, behind its flag"): on, a posting has its own page, #/job/<id>?key=…,
+  // with its facts, Your fit (the job's skills first), A project (the open flow carrying the job) and Who to meet at
+  // its company; Browse jobs' cards and panel link to it, and the role page shows the same three blocks for the role.
+  // The top bar holds three items: Browse jobs, Recommended for you and Classes (for an address that opens a roster);
+  // Projects and Who to meet stay on home, the job page and the role page, and their routes work as before. Off: no
+  // job page (#/job/… is home), the five sections and every screen as before. Needs no migration, no key, no model.
+  // Turned on once the owner reads the onward-link clicks (PLAN.md, Later).
+  JOBS_FIRST_ENABLED: false,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,
