@@ -1,5 +1,5 @@
 /* Guide: the tips per screen (the usability pass of 2026-11-06, the guide plan). On a visitor's first visit to a screen,
-   two to four spotlight steps on that screen's controls (the door: none, its own copy is the guide there); "Show me around" in the top bar and the footer
+   two to four spotlight steps on that screen's controls (the door: none, its own copy is the guide there); "Show me around" in the footer
    replays the current screen's steps. Not a linear tour. A classic script like feedback.js, loaded after it and before
    app.js; node requires it for tests/web/guide.test.mjs with its dependencies passed in. Nothing draws while
    CONFIG.GUIDE_ENABLED is off: Guide.after returns false and app.js draws no relaunch link.
@@ -50,7 +50,7 @@
   const STEPS = [
     { screen: "home", id: "verbs", target: ["#main .verbs"] },
     { screen: "home", id: "you", target: ["#main section.home-you:has(.opts)"] },   // the questions only, never the summary
-    { screen: "home", id: "relaunch", target: ["#verbs [data-guide]", "#foot-guide"] },   // a phone: the top bar's link is past the edge
+    { screen: "home", id: "relaunch", target: ["#foot-guide"] },   // the footer's link (out of the top bar, 2026-12-02)
     { screen: "classes", id: "role", target: [".cls-roles"] },
     { screen: "classes", id: "band", target: [".cls-card .cls-rel"] },   // its tip names the Gaps covered sort too (2026-11-08)
     { screen: "classes", id: "resume", target: ["#cls-resume"], when: noResume },
@@ -86,7 +86,7 @@
     { screen: "you", id: "opts", target: ["#main .opts"] },
     { screen: "you", id: "steps", target: ["#main .steps"] },
     { screen: "you", id: "answers", target: ["#main .list:has(a[href^=\"#/you?step=\"])"] },
-    { screen: "you", id: "resume", target: ["#main a[href=\"#/you?step=3\"]"] },
+    { screen: "you", id: "resume", target: ["#main a[href=\"#/you?step=2\"]"] },   // the résumé step follows the two questions (the search stage went, 2026-12-02)
     { screen: "about", id: "facts", target: [".about-facts"] },
     { screen: "about", id: "employers", target: ["details[data-k=\"about-top\"]"] },
     { screen: "course", id: "level", target: [".seg.course-level"] },
@@ -105,7 +105,7 @@
     { screen: "event", id: "employers", target: ["#employers"] },
     { screen: "event", id: "roundtable", target: ["#yourlines", "#roundtable"] },
     { screen: "event", id: "build", target: ["#main ol.next:not(#yourlines *)"] },
-    { screen: "about", id: "feedback", target: ["#verbs [data-feedback]", "#foot-feedback"], when: c => !!((c && c.config) || {}).FEEDBACK_ENABLED },
+    { screen: "about", id: "feedback", target: ["#foot-feedback"], when: c => !!((c && c.config) || {}).FEEDBACK_ENABLED },
   ];
   const known = s => typeof s === "string" && Object.hasOwn(SCREENS, s);
 

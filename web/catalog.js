@@ -308,10 +308,17 @@
   // the credits a card says: "1 credit", "3 credits", "1-5 credits", or the words for none listed
   const creditsLine = v => { const s = String(v ?? "").trim(); return !s ? CL.noCredits : fill(Number(s) === 1 ? CL.credit : CL.credits, { n: s }); };
   // the pre-enrollment dates of a campus entry (data/sp27_campus.json: pre_enrollment.label, roster_updates_until) as
-  // the line under the picker's heading; "" when the entry has no dates
-  function datesLine(campus) {
-    const c = campus || {}, label = c.pre_enrollment && c.pre_enrollment.label;
-    return [label ? fill(CL.preEnrollment, { dates: label }) : "", c.roster_updates_until ? fill(CL.rosterUpdates, { date: c.roster_updates_until }) : ""].filter(Boolean).join(" ");
+  // the line under the picker's heading; "" when the entry has no dates. A date that has passed is not said (the audit
+  // of 2026-12-02: November's window still showed on 2 December): the window goes once its `closes` (ISO) is
+  // before `today` (YYYY-MM-DD, the browser's day by default); the roster line goes once its own ISO day
+  // (roster_updates_closes) is past, or, when the entry has none, with the window
+  const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  function datesLine(campus, today) {
+    const c = campus || {}, pe = c.pre_enrollment || {}, label = pe.label, t = today || isoToday();
+    const past = iso => !!iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) && iso < t;
+    const windowOn = !!label && !past(pe.closes);
+    const rosterOn = !!c.roster_updates_until && (c.roster_updates_closes ? !past(c.roster_updates_closes) : !past(pe.closes));
+    return [windowOn ? fill(CL.preEnrollment, { dates: label }) : "", rosterOn ? fill(CL.rosterUpdates, { date: c.roster_updates_until }) : ""].filter(Boolean).join(" ");
   }
   // the filters on in the picker, in the order the screen draws them, as the words for "No class matches {filters}":
   // s = { q, subject, coversGap, days, credits, elig, instructor }; [] when nothing filters the list

@@ -55,7 +55,7 @@ for (const hash of ["#/classes", "#/professor/keith-cowing"]) {
     await expect.poll(() => hashOf(page)).toBe("#/home");
     const line = page.locator("#main .home-bounce");
     await expect(line).toBeVisible();
-    await expect(line).toContainText("Find classes is for Cornell email addresses today.");
+    await expect(line).toContainText("Classes is for Cornell email addresses today.");
     await expect(line.locator("a")).toHaveAttribute("href", "#/");
     // home again with no bounce: no line
     await gotoHash(page, "#/jobs"); await page.locator("#main h1").first().waitFor();
@@ -89,7 +89,11 @@ test("picker: no role yet, a lead line says what a role does, focus is on the ro
   await expect(page.locator("#main .cls-lead")).toHaveText("Pick a role first. Each class then shows how well it fits that role.");
   await expect.poll(() => focusIn(page, "#cls-add")).toBe(true);
   await expect(page.locator("#cls-add ul.pick-list")).toBeHidden();   // focus alone does not open the list
-  await expect(page.locator("#main .cls-dates")).toHaveText("Pre-enrollment: Nov 10–12. The roster can change until Nov 16.");
+  // the dates line says only the dates still ahead (2026-12-02: November's had passed), so it is read against today
+  const want = await page.evaluate(async () => { const cs = await window.Catalog.campuses(); return window.Catalog.datesLine(cs.find(c => c.id === "cornell_tech")); });
+  if (want) await expect(page.locator("#main .cls-dates")).toHaveText(want);
+  else await expect(page.locator("#main .cls-dates")).toHaveCount(0);
+  await expect(page.locator("#main")).not.toContainText("Pre-enrollment: Nov 10–12");
 });
 
 test("picker: Read my fit with no role keeps a line in the résumé row's place and puts focus on the role box", async ({ visitor }) => {
@@ -251,7 +255,7 @@ test("faculty: the tab says what the count means, and a professor opened from it
   await row.click();
   await expect.poll(() => hashOf(page)).toMatch(/^#\/professor\//);
   const first = page.locator("#crumbs a").first();
-  await expect(first).toHaveText("Networking");
+  await expect(first).toHaveText("Who to meet");
   await expect(first).toHaveAttribute("href", from);
   await first.click();
   await expect.poll(() => hashOf(page)).toBe(from);
@@ -261,6 +265,6 @@ test("professor: opened from Find classes, the crumb says Classes", async ({ vis
   const page = await picker(await visitor.campus());
   await page.locator(".cls-card a[data-prof]").first().click();
   await expect.poll(() => hashOf(page)).toMatch(/^#\/professor\//);
-  await expect(page.locator("#crumbs a").first()).toHaveText("Find classes");
+  await expect(page.locator("#crumbs a").first()).toHaveText("Classes");
   await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", "#/classes");
 });

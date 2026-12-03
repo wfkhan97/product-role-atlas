@@ -329,6 +329,24 @@
     return [field, roleName(row, ctx), loc == null ? row.location : loc].filter(Boolean);
   }
 
+  // ---------- the visa flag and the ways onward (the audit of 2026-12-02, findings 1 and 2) ----------
+  // The visa flag a card and the panel show: "yes" when the posting says it sponsors a visa, "no" when it says it does
+  // not, null when it says nothing (most postings): nothing is shown then. Strict, as the owner decided: silence is
+  // never read as a yes.
+  const visaFlag = row => row && row.sponsorship === "yes" ? "yes" : row && row.sponsorship === "no" ? "no" : null;
+  // A posting's ways onward, in order: the fit screen for its role, the Projects flow with the role picked, and who to
+  // meet for the role at its company (Networking reads role, type and target). `o.project` is false when the Projects
+  // flow is off; `o.tree` when the skill tree is on, whose form opens on ?build=1. Every link is about the role, so a
+  // row with no role has none.
+  function onward(row, o) {
+    const id = row && row.role, opt = o || {};
+    if (!id) return [];
+    const e = encodeURIComponent, out = [{ key: "fit", href: `#/role/${e(id)}/fit` }];
+    if (opt.project) out.push({ key: "project", href: `#/map?${opt.tree ? "build=1&" : ""}role=${e(id)}` });
+    out.push({ key: "people", href: "#/network?" + new URLSearchParams({ role: id, type: "hm", ...(row.company ? { target: row.company } : {}) }) });
+    return out;
+  }
+
   // ---------- the order ----------
   const cmp = (a, b) => String(a || "").localeCompare(String(b || ""), "en", { sensitivity: "base" });
   const tie = (a, b) => cmp(a.company, b.company) || cmp(a.title, b.title);
@@ -359,8 +377,17 @@
   // "best": strength, then the fit share when fits are given, then company A–Z, title A–Z;
   // "fit": the fit share first, then strength (without fits, the same as best); "newest": the date of dateOf, newest
   // first, the undated last, a tie in the best order; "company": company A–Z, title A–Z
-  function sortJobs(rows, mode, fits) {
-    const fit = fitLookup(fits);
+  // The person's level in the Fit order (2026-12-02, the experience audit's finding 9: an early-career résumé saw a
+  // "Lead or principal, 6+ years" posting first, because a long senior posting can share as much of its skills as an
+  // entry one). opts.me is the person's level, one of the eight ids (you.level, else the screen's guess). On the four
+  // words the cards show, a posting more than one word above the person's (a Lead or a Director for an Analyst, a
+  // Director for a Manager) goes after every posting at, under or one word above it, each part in the fit order.
+  // A posting with no level, and every posting without opts.me, keeps its place. Only the Fit order reads it.
+  const RANK = ["associate", "mid", "staff", "director"];
+  const farAbove = (row, me) => { const m = RANK.indexOf(FOUR[me]), r = RANK.indexOf(levelWord(row)); return m >= 0 && r >= 0 && r - m > 1; };
+  function sortJobs(rows, mode, fits, opts) {
+    const fit = fitLookup(fits), me = opts && opts.me;
+    const reach = (a, b) => me ? (farAbove(a, me) ? 1 : 0) - (farAbove(b, me) ? 1 : 0) : 0;
     // compared as N_y * max(M_x, floor) against N_x * max(M_y, floor): whole numbers, so equal shares tie exactly
     const byFit = (a, b) => { if (!fit) return 0; const x = fit(a) || { n: 0, m: 0 }, y = fit(b) || { n: 0, m: 0 }; return (y.n || 0) * Math.max(x.m || 0, FIT_FLOOR) - (x.n || 0) * Math.max(y.m || 0, FIT_FLOOR); };
     const best = (a, b) => byStrength(a, b) || byFit(a, b) || tie(a, b);
@@ -369,7 +396,7 @@
     const out = rows.slice();
     if (mode === "company") out.sort(tie);
     else if (mode === "newest") out.sort((a, b) => { const x = day(a), y = day(b); return x === y ? best(a, b) : !x ? 1 : !y ? -1 : x < y ? 1 : -1; });
-    else if (mode === "fit") out.sort((a, b) => byFit(a, b) || byStrength(a, b) || tie(a, b));
+    else if (mode === "fit") out.sort((a, b) => reach(a, b) || byFit(a, b) || byStrength(a, b) || tie(a, b));
     else out.sort(best);
     return out;
   }
@@ -553,6 +580,7 @@
   // One question, whole: the search (with the all-but-one pass), the filters, the dedupe, the fit, the order and the
   // page, then the numbers the rail and the quick filters show beside it.
   // query = { q, filter (filterOf), sort, page, open (a posting id or ""), have (the résumé's skill ids, or null),
+  //           me (the person's level, one of the eight ids, or null: sortJobs' opts.me),
   //           facets: { facet: [values] } (facetCounts for each), quick: [[key, value]] }
   // answer = { rows, from, to, total, pages, page (pageOf of the list), relaxed, folded (postings folded as copies),
   //            dupes and fits (for the page's rows and the open posting; fits null without a résumé), open (that row
@@ -575,7 +603,7 @@
     if (track && track.view && track.view !== "all") kept = kept.filter(r => viewHit(levelOf(r), track.view));
     const d = dedupe(kept);
     const fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r, have, store.meta.skill_ids)])) : null;
-    const pg = pageOf(sortJobs(d.rows, q.sort, fits), q.page);
+    const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me }), q.page);
     const open = q.open ? store.byId.get(q.open) || null : null;
     const shown = pg.rows.map(r => r.id).concat(open ? [open.id] : []), dupes = {}, pageFits = fits ? {} : null;
     for (const id of shown) { if (d.dupes[id]) dupes[id] = d.dupes[id]; if (fits && fits.has(id)) pageFits[id] = fits.get(id); }
@@ -682,5 +710,5 @@
     };
   }
 
-  return { canonicalUrl, hash64, jobKey, KEY_RE, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, dateOf, dayLabel, dateLine, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { canonicalUrl, hash64, jobKey, KEY_RE, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

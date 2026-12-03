@@ -37,7 +37,7 @@ test("Find jobs: \"Add your résumé\" opens the résumé step and comes back to
   const link = page.locator("#aside a[data-resume-link]");
   await expect(link).toBeVisible();
   await link.click();
-  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=3&next=/);
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=2&next=/);
   await expect(page.locator("#main #drop")).toBeVisible();   // the résumé step alone, not question 1
   await giveResume(page);
   await expect.poll(() => hashOf(page)).toMatch(/^#\/jobs\?q=analyst&entry=mba/);
@@ -50,7 +50,7 @@ test("Find jobs: the rail note's link carries the search too", async ({ visitor 
   const link = page.locator("#main a[data-resume-link]").first();
   await link.waitFor({ state: "attached" });
   await link.dispatchEvent("click");   // on a phone the note sits under the postings; the click itself is what counts
-  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=3&next=/);
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=2&next=/);
   expect(decodeURIComponent((await hashOf(page)).split("next=")[1])).toMatch(/^#\/jobs\?q=analyst&entry=mba/);
 });
 
@@ -61,7 +61,7 @@ test("Networking: \"Add your résumé\" on the prep card comes back to the same 
   await link.waitFor();
   const before = await hashOf(page);
   await link.click();
-  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=3&next=/);
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=2&next=/);
   await giveResume(page);
   await expect.poll(() => hashOf(page)).toBe(before);
   expect(before.startsWith(start)).toBe(true);
@@ -71,7 +71,7 @@ test("Networking: \"Add your résumé\" on the prep card comes back to the same 
 
 for (const [name, next] of [["another origin", "https://evil.example/#/jobs"], ["the sign-in", "#/signin"]]) {
   test(`a bad next (${name}) falls back to the old ending`, async ({ visitor }) => {
-    const page = await visit(visitor, { hash: `#/you?step=3&next=${encodeURIComponent(next)}` });
+    const page = await visit(visitor, { hash: `#/you?step=2&next=${encodeURIComponent(next)}` });
     await page.locator("#main #drop").waitFor();
     await giveResume(page);
     await expect.poll(() => hashOf(page)).toBe("#/you");
@@ -100,7 +100,7 @@ test("the role rail counts the wizard's questions", async ({ visitor }) => {
 
 test("the #/you wizard's label counts the same steps as its bar, on every step", async ({ visitor }) => {
   const page = await visit(visitor, { hash: "#/you?step=0" });
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {   // two questions and the résumé (the search stage went, 2026-12-02)
     await gotoHash(page, `#/you?step=${i}`);
     await page.locator("#main .steps").waitFor();
     const bars = await page.locator("#main .steps i").count(), done = await page.locator("#main .steps i.done").count();

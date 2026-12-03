@@ -179,7 +179,7 @@ test("nativeSubmit: the kinds map to the sources, the surface and the role ride 
   assert.equal(calls.length, 1, "the door row fires no event here");
   assert.equal(await D.nativeSubmit("intake_skills", { email: "a@b.co", role: "pm", ctx: { stage: "looking", program: "business" } }), true);
   assert.equal(calls[1].body.source, "intake_skills");
-  assert.deepEqual([calls[1].body.surface, calls[1].body.role_id, calls[1].body.stage, calls[1].body.program], ["skills", "pm", "looking", "business"]);
+  assert.deepEqual([calls[1].body.surface, calls[1].body.role_id, calls[1].body.stage, calls[1].body.program], ["skills", "pm", null, "business"], "the stage column is null since 2026-12-02");
   assert.equal(calls[2].body.name, "intake_skills", "then the intake event");
   assert.equal(await D.nativeSubmit("intake_classes", { email: "a@b.co" }), true);
   assert.equal(calls[3].body.source, "intake_classes");

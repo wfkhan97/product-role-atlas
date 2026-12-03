@@ -4973,8 +4973,92 @@ questions follow the sign-in. On top of "Accounts for everyone", behind the same
 - The code sign-in no longer draws "Explore careers without one →": with every route behind the session that link
   came straight back to the sign-in.
 
+## The experience audit of 2026-12-02: links and words (`feat/audit-integration`, 2026-12-02)
+
+A read-only audit of gradbuddy.dev after a call with a Cornell MBA who only ever found Find jobs, read every Finance
+role as a manager's and never learned the site reads a résumé. Its finding: the features exist and the paths to them
+do not. The owner's decisions of the same day: the same five sections, named by task, every job and role linked
+onward; no question after the sign-in (an email, then jobs); visa strict and a flag; role names by a display map
+first, then at the source; the search stage dropped; the freeze on Explore, the role page and the fit screen lifted
+for these findings; the sign-in on before the session of 2026-12-07. Built browser-side only.
+
+- **Every job and role leads onward.** A posting's panel links to the fit for its role, a project for it (Projects
+  with the role picked) and who to meet at its company. The card links to the fit. A role page's posting count opens
+  Browse jobs on the role, and its rail links to Who to meet and a project. The fit screen's waitlist box became a
+  link into Projects. Each onward link sends one cta click (`job_fit`, `job_project`, `job_people`, `role_jobs`) with
+  the role and no text; the jobs-first decision is read from these.
+- **Visa is strict, and a flag.** Cards and the panel say "Sponsors a visa", "Does not sponsor", or nothing when the
+  posting is silent. The quick filter stays "Says it sponsors a visa"; at 0 it says "0 say they sponsor a visa" in
+  words. "Doesn't rule out a visa" stays a rail value only, never the quick path or a default.
+- **Sections named by task:** Browse jobs · Recommended for you · Projects · Who to meet · Classes ("Jobs" and "For
+  you" on a narrow bar). Routes are unchanged. Feedback and Show me around are footer links only. The phone's section
+  row wraps and never scrolls sideways.
+- **"Where are you in your search?" dropped.** About you asks the program and the fields. `events.stage` and
+  `waitlist.stage` stay as columns and are always null. An old profile's stage is read by nothing and dropped at the
+  next save. A funnel grouped by stage loses that dimension from today.
+- Browse jobs fits a 390 px phone again: the one-column grid track is `minmax(0,1fr)`, because a plain `1fr` grew to
+  its widest card or the Sort row (back from 2026-11-06). Checked with the worker off and on.
+- Classes no longer says dates that have passed: a campus entry's window goes after `pre_enrollment.closes`, its
+  roster line after `roster_updates_closes` (new).
+- Who to meet links to the field's event prep screen, which no screen linked to.
+
+## Recommended for you keeps its name (`feat/audit-integration`, 2026-12-02)
+
+`#/skills` leads with the résumé, full width, and says what it does: "Roles and jobs that fit your résumé". With a
+résumé: the person's level as four chips (Find jobs' words), guessed from the program or the résumé (a student or
+under three years reads as Analyst or associate, anyone else Manager; a lead or a director is only ever a pick), one
+tap to change it, kept as `you.level`. Then up to ten roles from the rough read in two groups: "Closest to your
+background" (the fields of the roles the résumé held, at most five) and "A step away" (other fields, at most three a
+field), never a role with no postings at the level, each with its band at that level and its open postings at that
+level. Then the ten open postings that fit best at the level (Find jobs' search and Fit order, worker off or on) and
+a link to all of them. Every role by field stays below; the level boxes of "Explore careers filters by level" start
+at `you.level` and stay a per-screen override (`prefs["explore.level"]`). `you.level` and `you.aim` (up to three role
+ids; no control yet) travel with the account (`State.cleanYou`); `defaultLevel()` reads `you.level` first. Find jobs'
+Fit order puts a posting two level words above the person's after every other one. No question is required and no
+visa question is asked. The matcher (`web/match.js`, `Atlas.roughFit`, the bands) is untouched; `node evals/run.mjs`
+has one failing sample on `main` already (`pivot_phd_hci`, show-through), from the refreshes' data.
+
+## Role names on screen (`feat/audit-integration`, 2026-12-02)
+
+The MBA role set names roles with a level word ("FP&A Manager", "Investment Banking Associate"), and students below
+that level read them as not for them. `Atlas.ROLE_NAMES_MBA` (`web/atlas.js`) gives 47 of the 64 MBA roles their
+function as a name ("FP&A", "Treasury", "Investment Banking"). A name that is the job's title at every level stays
+(Product Manager, Chief of Staff, Recruiter; Sales Manager, which has no entry grade). Names are Title Case like every
+role name. "General Marketing" and "Corporate Finance", not "Marketing" and "Finance", which are field names. Applied
+once in `Atlas.index()` in the browser only (`displayNames`); the source label stays as `label0`, and ids never
+change. Node (the site's functions, the apprentice scripts, the evals) keeps the source label, so the project
+writer's cards, the saved skill tree and `standards.json` still say "FP&A Manager" until the source rename. Every
+role search matches `label0`. Who to meet's LinkedIn searches quote `label0`, the title people hold. Four templates
+were reworded so a function name reads ("You have {role} experience", "to get {aRole} job").
+
 ## Later
 
+- **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
+  - Role names at the source: `FAMILY_LABELS` in `pipeline/roles_mba.py` to the names of `Atlas.ROLE_NAMES_MBA`, then
+    `build_graph --roles mba`, `run_pipeline --baseline`, `web/data/*mba*`, `standards.json` and its published copy,
+    `catalog_tags`, the project-writer eval and the contract; then drop the map. The owner reads the 64 names once
+    first (the judgment calls: Strategy, Operations, Growth, Corporate Finance, General Marketing, Investment
+    Management, Enterprise Risk; Sales Manager and Asset Manager kept).
+  - Level tags that contradict a title ("Senior Associate, Strategic Finance" tagged Manager; "Associate / Assistant
+    Vice President" tagged Director): the grade lists of `pipeline/roles_mba.py`, labelled rows in
+    `evals/titles_mba.json` first, then the MBA title-rule chain. The bank-ladder item below is the same family.
+  - A job carried into the fit screen and the project flow (today the links pass the role, not the posting's text),
+    and a home that shows what the person has in hand; both read the marks of "Find jobs remembers". This replaces
+    "Saved jobs feeding the side-project flow's first step".
+  - A control for `you.aim` on Recommended for you, with one role search for it, the open flow and the signed-in
+    start screen (`aimHtml`, which has no arrow keys); the search finds a role by its posting titles ("financial
+    analyst" finds FP&A), the first use of the vocabulary step of "Semantic search on Find jobs".
+  - A `level_set` event (the events constraint must be widened: a migration).
+  - The role page's count link does not carry the level (role-page steps and Browse jobs' levels use different keys).
+  - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
+    clicks after two weeks.
+  - Recorded, not designed: sectors in Who to meet ("fintech" finds nothing; employer categories through
+    `build_graph`); classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
+    and a campus read: a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster today); portfolio guidance for
+    finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
+  - Polish left from the report: tips cover the first view on a phone; the résumé's file name in capitals; two
+    privacy lines that disagree in tone; "repeats shown once"; Who to meet's wall of senior titles; a role page that
+    opens with every area closed; the Projects home card's line.
 - **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
   `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
   rules cannot read).
@@ -5033,8 +5117,6 @@ One line per item; the section that explains it is named where it helps.
 
 - **Flip `JOBS_WORKER_ENABLED`** (a one-line PR) once the owner has tried Find jobs with the worker on a phone, in
   Safari and in Firefox: the UI suite runs Chromium only. Section "Find jobs off the main thread".
-- **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
-  flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
   searches still stop at the page cap (Abbott: 1,078 requests, 22 minutes, 45 searches capped). To try: a walk per
   facet value (job family or country), each under 2,000.
@@ -5113,8 +5195,8 @@ One line per item; the section that explains it is named where it helps.
   privacy rule and in the open flow's email step). No digest or reminder without an opt-in line and a way out.
 - One real sign-in, then the audit of the signed-in state the usability pass could not run (the map, the tree form,
   the hearts' sync, Forget, "Get your tree", the side-project flow end to end, the feedback email from a session,
-  Sign out), and `tests/ui/.session.json` for the harness.
-- What the think-aloud test at pre-enrollment (2026-11-10) found, if it ran: nothing is recorded here.
+  Sign out), and `tests/ui/.session.json` for the harness. The experience audit of 2026-12-02 did not walk the
+  signed-in state either: add the first five minutes after a sign-in (an email, then Browse jobs).
 - The Tally forms' settings: the dark door's Submit is purple where the light one is black and the site's buttons
   green, and the forms fail axe's contrast rule inside their iframe in dark theme. The door sends a local or preview
   visitor on to production after the form; the harness passes the door by its return address meanwhile.
@@ -5189,8 +5271,6 @@ One line per item; the section that explains it is named where it helps.
   (`evals/README.md`, "Evals to build", 10).
 - A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow
   grounds tech roles with none ("Evals to build", 12).
-- Saved jobs feeding the side-project flow's first step, once a saved-jobs store exists (none today; the seam is
-  marked in `app.js` `aimHtml`) ("Start a side project", 2026-11-11).
 - A real back-and-forth on a project (a chat after the pick); today "None of these" and its box are the only turn.
 - A reload in the middle of a write on `#/map/projects` asks the function again and spends one of the email's four
   writes: keep the write's start in `open.tree` and wait, or say so on the waiting line.
@@ -5264,7 +5344,7 @@ One line per item; the section that explains it is named where it helps.
 
 **Standing notes** (not work to pick up)
 - A person who asks to be forgotten: delete their `auth.users` row by hand (the button deletes the three tables only).
-- Frozen with the fit flow (2026-10-26): the fit screen, the role rail, Explore, About you and the games get no new
-  features (the audit's repairs of 2026-11-28 were the owner's exception). Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
+- Frozen with the fit flow (2026-10-26): the games get no new features. The freeze on the fit screen, the role
+  rail, Explore and About you was lifted by the owner on 2026-12-02 for the experience audit's findings. Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
   (`BEHAVIOURS=score node evals/calibrate.mjs` on the full set, switch only if neither rank statistic falls;
   "Evals to build", item 6).

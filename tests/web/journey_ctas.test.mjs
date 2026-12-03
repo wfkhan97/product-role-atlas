@@ -80,3 +80,14 @@ test("the open flow's calls to action (2026-11-27): the pick, None of these and 
   for (const id of ids) assert.equal(await C.cta(id, "click"), true, id);
   assert.deepEqual(calls.map(r => r.cta), ids, "every id passes the cta rule of capture.js and the events table");
 });
+
+// the ways onward of 2026-12-02 (the audit, findings 1 and 10): one call to action per link, its click, the role and no text
+test("each onward link sends one cta click: job_fit, job_project, job_people from a posting, role_jobs from a role page", async () => {
+  assert.match(app, /data-onward="job_\$\{l\.key\}" data-role="\$\{esc\(r\.role\)\}"/, "a posting's links name their cta and the role");
+  assert.match(app, /data-onward="role_jobs" data-role="\$\{esc\(role\.id\)\}"/, "the role page's count");
+  assert.match(app, /Capture\.cta\(a\.dataset\.onward, "click", \{ role_id: a\.dataset\.role \|\| null \}\)/, "one listener, the role and nothing typed");
+  const calls = [];
+  const C = captureFactory({ fetch: async (url, init) => { calls.push(JSON.parse(init.body)); return { ok: true }; }, config: () => ({ SUPABASE_URL: "https://x.supabase.co", SUPABASE_PUBLISHABLE_KEY: "pk", CAPTURE_ENABLED: true, JOURNEY_ENABLED: true }), storage: () => null, local: () => null });
+  for (const id of ["job_fit", "job_project", "job_people", "role_jobs"]) assert.equal(await C.cta(id, "click", { role_id: "fpa" }), true, id);
+  assert.deepEqual(calls.map(c => [c.name, c.cta, c.role_id, c.stage]), [["cta_click", "job_fit", "fpa", null], ["cta_click", "job_project", "fpa", null], ["cta_click", "job_people", "fpa", null], ["cta_click", "role_jobs", "fpa", null]]);
+});

@@ -379,7 +379,7 @@ test("a résumé dropped while signed in goes to the account, and a second devic
   a.openAnswer = { ok: true, projects: PROJECTS, model: "claude-opus-5-5", dropped: [] };
   await signedInAs(a, "one@cornell.edu");
   // the drop: takeResumeNow's store.set("resume") marks it dirty; pushAccount sends State.saveResume
-  await a.goto("/#/you?step=3");
+  await a.goto("/#/you?step=2");
   await a.setInputFiles("#file", { name: "cv.txt", mimeType: "text/plain", buffer: Buffer.from(TEXT) });
   await expect.poll(() => ((db[ONE.id].resumes || [])[0] || {}).text, { timeout: 20_000 }).toBe(TEXT);
   expect(db[ONE.id].resumes[0].name).toBe("cv.txt");

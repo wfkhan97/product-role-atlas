@@ -10,6 +10,7 @@ import { OWNER_WORDS } from "../../evals/copy_lib.mjs";
 
 const { Door, You, parseRoute } = require(path.join(web, "app.js"));
 const Catalog = require(path.join(web, "catalog.js"))({});
+const Copy = require(path.join(web, "copy.js"));
 // the flag table as web/config.js holds it (CAMPUS_DOMAINS), with a stand-in IE domain, and the campus list as
 // Catalog.campuses() gives it: Cornell Tech's roster loaded, IE New York listed (its switch on) with none
 const DOMAINS = { cornell: ["cornell.edu"], ienyc: ["ie-test.edu"] };
@@ -74,7 +75,7 @@ test("Door.bounce: any route but the door goes to the door first while door.seen
 test("Door.verbs: four cards in order, Find classes open only for an address whose campus has a roster", () => {
   const counts = { nOpen: 25950, nCompanies: 1502, nRoles: 54 };
   const closed = Door.verbs("wk332@gmail.com", counts, DOMAINS, CAMPUSES), open = Door.verbs("john.smith@cornell.edu", counts, DOMAINS, CAMPUSES), none = Door.verbs("", counts, DOMAINS, CAMPUSES);
-  assert.deepEqual(closed.map(v => v.title), ["Find jobs", "Explore careers", "Find classes", "Networking"]);
+  assert.deepEqual(closed.map(v => v.title), ["Browse jobs", "Recommended for you", "Classes", "Who to meet"], "named by task (owner, 2026-12-02)");
   assert.deepEqual(closed.map(v => v.href), ["#/jobs", "#/skills", "#/classes", "#/network"]);
   assert.deepEqual(closed.map(v => v.open), [true, true, false, true]);
   assert.deepEqual(none.map(v => v.open), [true, true, false, true]);
@@ -135,7 +136,9 @@ test("the copy holds every string the two screens draw", () => {
   assert.equal(C.intro.length, 2);
   // Build skills (the map's section, 2026-11-10) is not one of Door.verbs: Door.withBuild adds it (below)
   assert.deepEqual(Object.keys(C.bar), ["jobs", "skills", "build", "classes", "network"]);
-  assert.equal(C.bar.build, "Build skills");
+  assert.equal(C.bar.build, "Projects");
+  assert.deepEqual(C.bar, { jobs: "Browse jobs", skills: "Recommended for you", build: "Projects", classes: "Classes", network: "Who to meet" }, "the section names of 2026-12-02; the routes keep theirs");
+  assert.deepEqual(Copy.common.barShort, { jobs: "Jobs", skills: "For you" }, "the two labels a narrow bar shortens");
   assert.deepEqual(Door.verbs("", {}, null, []).map(v => v.key), ["jobs", "skills", "classes", "network"]);
 });
 
@@ -145,7 +148,7 @@ test("Build skills joins the bar and the home cards after Explore careers", () =
   const withB = Door.withBuild(open, true), b = withB[2];
   assert.deepEqual(withB.map(v => v.key), ["jobs", "skills", "build", "network"]);
   assert.equal(open.length, 3, "the list passed in is not changed");
-  assert.equal(b.href, "#/map"); assert.equal(b.title, "Build skills");
+  assert.equal(b.href, "#/map"); assert.equal(b.title, "Projects");
   assert.match(b.line, /portfolio projects/); assert.match(b.line, /referrals\.$/);
   const inv = Door.withBuild(open, true, true)[2].line;
   assert.ok(inv.startsWith(b.line) && /by invite today\.$/.test(inv), inv);
@@ -172,25 +175,26 @@ test("the Tally return: #/home?email=…&where=… is home, reads once as the do
 });
 
 test("You: About you answered, the step it opens on, and the door's program answer folded in", () => {
-  const keys = ["where", "stage", "fields"];
-  // answered: a program of About you's own, a stage, a field or a résumé; a door-filled program alone is not
+  const keys = ["where", "fields"];   // the stage question went on 2026-12-02
+  assert.deepEqual(Copy.you.questions.map(q => q.key), keys, "About you asks two questions");
+  // answered: a program of About you's own, a field or a résumé; a door-filled program alone is not; an old stage alone is not
   assert.equal(You.answered(null, null), false);
   assert.equal(You.answered({ where: "business", whereFrom: "door", stage: null, fields: [] }, null), false, "the door's answer alone still asks the rest");
   assert.equal(You.answered({ where: "business" }, null), true);
-  assert.equal(You.answered({ stage: "curious" }, null), true);
+  assert.equal(You.answered({ stage: "curious" }, null), false, "an old profile's stage alone no longer counts");
   assert.equal(You.answered({ fields: ["finance"] }, null), true);
   assert.equal(You.answered({ fields: [] }, { text: "x", name: "cv.pdf", words: 300 }), true, "a résumé on file counts");
   // the first step: the first question not answered, the door's program counting as answered there; else the résumé step
   assert.equal(You.firstStep(null, keys), 0);
   assert.equal(You.firstStep({ where: "cs", whereFrom: "door", fields: [] }, keys), 1, "the door's program skips the first question");
-  assert.equal(You.firstStep({ where: "cs", stage: "looking", fields: [] }, keys), 2);
-  assert.equal(You.firstStep({ where: "cs", stage: "looking", fields: ["finance"] }, keys), 3, "every question answered: the résumé step");
-  assert.equal(You.firstStep({ stage: "looking" }, keys), 0, "a gap before an answer opens on the gap");
+  assert.equal(You.firstStep({ where: "cs", stage: "looking", fields: [] }, keys), 1, "an old stage is no step");
+  assert.equal(You.firstStep({ where: "cs", fields: ["finance"] }, keys), 2, "every question answered: the résumé step");
+  assert.equal(You.firstStep({ fields: ["finance"] }, keys), 0, "a gap before an answer opens on the gap");
   // fromDoor: lands only when About you has no program of its own
-  assert.deepEqual(You.fromDoor(null, "cs"), { fields: [], stage: null, where: "cs", whereFrom: "door" });
-  assert.deepEqual(You.fromDoor({ stage: "looking", fields: ["x"] }, "cs"), { stage: "looking", fields: ["x"], where: "cs", whereFrom: "door" });
+  assert.deepEqual(You.fromDoor(null, "cs"), { fields: [], where: "cs", whereFrom: "door" });
+  assert.deepEqual(You.fromDoor({ stage: "looking", fields: ["x"] }, "cs"), { fields: ["x"], where: "cs", whereFrom: "door" }, "an old stage is dropped, not carried");
   assert.equal(You.fromDoor({ where: "business" }, "cs"), null, "an answer given in About you wins over the door");
-  assert.deepEqual(You.fromDoor({ where: "business", whereFrom: "door" }, "cs"), { where: "cs", whereFrom: "door", fields: [], stage: null }, "a later door answer replaces an earlier door answer");
+  assert.deepEqual(You.fromDoor({ where: "business", whereFrom: "door" }, "cs"), { where: "cs", whereFrom: "door", fields: [] }, "a later door answer replaces an earlier door answer");
   assert.equal(You.fromDoor({ where: "cs", whereFrom: "door" }, "cs"), null, "the same answer changes nothing");
   assert.equal(You.fromDoor({}, ""), null, "no program picked at the door: nothing lands");
 });
@@ -209,8 +213,8 @@ test("Door.pass: a click on the door's chrome (top bar, brand, footer About) pas
 });
 
 test("Door.schoolLine: the door's student line names the campuses whose address opens Find classes, and only those", () => {
-  assert.equal(Door.schoolLine(CAMPUSES), "A Cornell email also opens Find classes.", "Cornell Tech's roster loaded, IE's not");
-  assert.equal(Door.schoolLine(IE_LOADED), "A Cornell or IE email also opens Find classes.");
+  assert.equal(Door.schoolLine(CAMPUSES), "A Cornell email also opens Classes.", "Cornell Tech's roster loaded, IE's not");
+  assert.equal(Door.schoolLine(IE_LOADED), "A Cornell or IE email also opens Classes.");
   assert.equal(Door.schoolLine([]), "", "no campus with a roster: no line");
   assert.equal(Door.schoolLine([{ id: "cornell_tech", flag: "cornell", catalog: false }]), "");
   // the line is true against Door.opens: every campus it names opens for an address of that campus

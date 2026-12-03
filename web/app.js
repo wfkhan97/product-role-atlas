@@ -32,13 +32,11 @@
     const params = name === "play" || name === "professor" ? { slug: b } : ["field", "event", "role", "fit", "course"].includes(name) ? { id: b } : {};
     return { name, params, query, parts, search };
   }
-  // The stage answer (v15: you.stage) decides what About you and the role rail lead with (v16 step 2). It is asked in
-  // About you, step 2, and nowhere else (v19, decision 8: the start screen that asked it first went with v19 B2; the
-  // door and home never ask it). Pure, so evals/stage.mjs can check that for each stage the first action offered is the
-  // one the stage asks for: looking, a resume drop or the fields; targeting, the role search or the gaps; curious,
-  // explore or a game. On the rail the stage no longer changes the order (owner, 2026-11-01): the entry-grade facts,
-  // the "Add your resume" sentences and the standing links (practice, a course, events) went, so every stage gets the
-  // drop, then the one link to the class picker.
+  // The stage answer (v15: you.stage) decided what About you and the role rail lead with (v16 step 2). Since 2026-12-02
+  // (owner: "Where are you in your search?" is dropped) no screen asks it and no screen reads it: an old profile's
+  // value is ignored. The table stays, pure, for evals/stage.mjs (which checks that nothing asks the stage any more)
+  // and for the rail's block order, the same for everyone (owner, 2026-11-01): the drop, then the one link to the
+  // class picker; with a résumé, the band, the gaps and the fit link first.
   const STAGES = ["looking", "targeting", "curious"];
   const Stage = {
     STAGES,
@@ -180,12 +178,13 @@
     changed: (st, level) => RoleFilters.active(st) > 0 || st.level !== level,
   };
   // About you's answers as home, Networking and the door read them (owner's feedback 2026-11-01): the pure rules behind
-  // youAnswered, youInline and keepDoor below. `y` is state.you ({ where, stage, fields, whereFrom }), `resume` the
+  // youAnswered, youInline and keepDoor below. `y` is state.you ({ where, fields, whereFrom }; a profile from before 2026-12-02 may carry an unread `stage`), `resume` the
   // résumé on file or null. A program the door filled in (whereFrom "door") pre-fills About you's first question, so
   // home's inline questions skip it, but it does not count as having answered About you: the screens still ask the rest.
   const You = {
-    // a program answered in About you, a stage, a field or a résumé on file
-    answered: (y, resume) => { const v = y || {}; return !!((v.where && v.whereFrom !== "door") || v.stage || (v.fields || []).length || resume); },
+    // a program answered in About you, a field or a résumé on file (an old profile's stage no longer counts: the
+    // question went on 2026-12-02)
+    answered: (y, resume) => { const v = y || {}; return !!((v.where && v.whereFrom !== "door") || (v.fields || []).length || resume); },
     // the step to open on: the first of the questions (their keys, in order) not answered yet, else the résumé step
     // (index = keys.length); a door-filled program counts as answered here, so the program question is skipped
     firstStep: (y, keys) => { const v = y || {}; const i = keys.findIndex(k => k === "fields" ? !(v.fields || []).length : !v[k]); return i < 0 ? keys.length : i; },
@@ -208,7 +207,7 @@
     // the model read answered for this résumé (2026-11-06): only then does its line name the AI reader. `aiRead` is
     // set by inferResume; a résumé kept from before it counts as read when the read found something
     aiRead: r => !!r && (r.aiRead === true || (r.aiRead == null && Array.isArray(r.inferred) && r.inferred.length > 0)),
-    fromDoor: (y, where) => { const v = y || {}; if (!where || (v.where && v.whereFrom !== "door") || v.where === where) return null; return { fields: [], stage: null, ...v, where, whereFrom: "door" }; },
+    fromDoor: (y, where) => { const v = y || {}; if (!where || (v.where && v.whereFrom !== "door") || v.where === where) return null; const { stage, ...rest } = v; return { fields: [], ...rest, where, whereFrom: "door" }; },
   };
   // The fit's counts as the rail and the fit screen say them (2026-11-06): the rail's "N of M" counts the skills most
   // postings ask for (tier core) alone, the fit screen's two lists count every skill. `f` is computeFit's result.
@@ -404,8 +403,9 @@
     hits(roles, picked, q, field) {
       const words = normWords(q).split(" ").filter(Boolean); if (!words.length) return [];
       const typed = words.join(" "), mine = new Set(picked || []);
-      const hit = r => { const l = normWords(r.label), f = normWords(r.fieldLabel); return words.every(w => l.includes(w) || f.includes(w)); };
-      const rank = r => { const l = normWords(r.label); return l === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : l.includes(typed) ? 3 : 4; };
+      // r.alias: the source label of an MBA role shown by its display name ("Treasury Manager" finds Treasury)
+      const hit = r => { const l = normWords(r.label), f = normWords(r.fieldLabel), a = normWords(r.alias); return words.every(w => l.includes(w) || f.includes(w) || a.includes(w)); };
+      const rank = r => { const l = normWords(r.label), a = normWords(r.alias); return l === typed || a === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : l.includes(typed) ? 3 : 4; };
       return (roles || []).filter(r => !mine.has(r.id) && (!field || r.field === field) && hit(r))
         .map((r, i) => [r, rank(r), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]).slice(0, 6);
     },
@@ -597,9 +597,9 @@
   const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
-  // Funnel counts (web/capture.js): an event name, the session id, the stage and the program group, a role or field id.
+  // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
   // Never text, a skill id or a file name. Everything is a no-op when CONFIG.CAPTURE_ENABLED is off.
-  const track = (name, ctx) => { if (window.Capture) { Capture.event(name, { stage: (state.you || {}).stage, program: (state.you || {}).where, ...(ctx || {}) }); if (ACTIONS.has(name)) Capture.action(); } };
+  const track = (name, ctx) => { if (window.Capture) { Capture.event(name, { program: (state.you || {}).where, ...(ctx || {}) }); if (ACTIONS.has(name)) Capture.action(); } };
   // the meaningful actions the feedback prompt counts (web/capture.js Capture.action): a thing opened or read, never a screen drawn
   const ACTIONS = new Set(["role", "fit", "course_read", "event_prep", "classes", "play", "posting_link", "resume_read", "you_done", "home_jobs", "home_skills", "home_classes", "home_network"]);
   if (window.Capture) Capture.watch();   // the heartbeat: visible, active time per screen
@@ -833,9 +833,12 @@
     if (accountsOn()) { clearLocal(true, unsent); syncedUid = null; reloadMemory(); }
   }
   let restoredOnce = false;   // the page load's restore runs from route(), once every definition below exists
-  const waitCtx = () => ({ role_id: state.roleId, stage: (state.you || {}).stage, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
+  const waitCtx = () => ({ role_id: state.roleId, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
   // a posting link (decision 8 of the pass: visible on the fit screen and the rail's gap rows for a person with a resume)
   document.addEventListener("click", e => { const a = e.target.closest("[data-posting]"); if (a) track("posting_link", { role_id: a.dataset.posting }); });
+  // the ways onward (the audit of 2026-12-02): one call to action per link, its click (job_fit, job_project, job_people
+  // from a posting; role_jobs from a role page), with the role and no text, so the jobs-first decision has numbers
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-onward]"); if (a && window.Capture) Capture.cta(a.dataset.onward, "click", { role_id: a.dataset.role || null }); });
   const LEVEL_OPT = { entry: "associate", mid: "mid", senior: "senior", lead: "lead" };
   // what the Spring 2027 screens (classes.js) draw with; gapsFor hands them the person's gaps for a role (step 3 of the
   // demand-gen pass): the fit on screen when it is this role's, else the matcher at the default level, cached per role;
@@ -863,12 +866,14 @@
     const el = $("#verbs"); if (!el) return;
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
     const verbs = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
-    el.innerHTML = verbs.map(v => `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(Door.COPY.bar[v.key] || v.title)}</a>`).join("") + feedbackLink(name) + guideLink(name) + whoHtml(name);
+    // a label with a short form (Copy.common.barShort) keeps the long one as its text and its name, and carries the short
+    // one in data-short, which a narrow bar shows in its place (style.css). Feedback and Show me around left the bar for
+    // the footer (owner, 2026-12-02: not destinations)
+    const short = k => (Copy.common.barShort || {})[k];
+    el.innerHTML = verbs.map(v => { const long = Door.COPY.bar[v.key] || v.title, s = short(v.key); return s ? `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}" data-short="${esc(s)}" aria-label="${esc(long)}"><span class="bar-long">${esc(long)}</span></a>` : `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(long)}</a>`; }).join("") + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
     const out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
-    const fb = el.querySelector("[data-feedback]"); if (fb) fb.onclick = () => openFeedback({ prompted: false });
     const ff = $("#foot-feedback"); if (ff) ff.hidden = !feedbackOn() || name === "door";
-    const gl = el.querySelector("[data-guide]"); if (gl) gl.onclick = () => Guide.relaunch(name, guideCtx());
     const fg = $("#foot-guide"); if (fg) fg.hidden = !guideShown(name);
   }
   function markVerb(on) {
@@ -915,7 +920,7 @@
   // personal act (the résumé read), the door's own form instead of Tally's
   const accountsOn = () => !!((window.CONFIG || {}).ACCOUNTS_ENABLED && window.Auth);
   // ---------- feedback (the visitor journey, step 6, 2026-11-05; web/feedback.js, pipeline/sql/2026-11-05_feedback.sql) ----------
-  // A persistent Feedback link in the top bar and the footer opens a small sheet: the sentence (at most 500
+  // A persistent Feedback link in the footer (the top bar's went on 2026-12-02) opens a small sheet: the sentence (at most 500
   // characters), an email only if wanted (empty; the address of the session or the door is one press away, "Use …",
   // owner's decision 4a of 2026-11-06, so the privacy line stays true), Send; an address that is not an email stops
   // Send with one line. The prompt opens the same
@@ -925,7 +930,6 @@
   // call to action `feedback` and the prompt as `feedback_prompt`. Nothing draws with CONFIG.FEEDBACK_ENABLED off.
   const feedbackOn = () => !!((window.CONFIG || {}).FEEDBACK_ENABLED && window.Feedback);
   const FB = Copy.feedback;
-  const feedbackLink = name => feedbackOn() && name !== "door" ? `<button type="button" class="toplink linkish" data-feedback>${esc(FB.link)}</button>` : "";
   let fbOpen = false;
   function openFeedback(opts) {
     if (!feedbackOn() || fbOpen) return;
@@ -935,7 +939,7 @@
     const lead = o.lead || (o.why === "tree" ? FB.treeLead : prompted ? FB.promptLead : FB.lead);
     fbOpen = true;
     // the control that opened the sheet gets focus back when it closes, whatever closes it (C-10); a prompt opened by
-    // the timer has none, so focus goes to the Feedback link in the top bar
+    // the timer has none, so focus goes to the Feedback link in the footer
     const opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     // a native <dialog>, shown modal: the browser makes the page behind it inert, draws the scrim (::backdrop) and
     // closes it on Escape
@@ -956,7 +960,7 @@
     const close = () => {
       if (!fbOpen) return;
       fbOpen = false; wrap.remove();
-      const back = opener && opener.isConnected ? opener : document.querySelector(".top [data-feedback]");
+      const back = opener && opener.isConnected ? opener : document.querySelector("#foot-feedback");
       if (back) back.focus();
     };
     // Tab and Shift+Tab go round the sheet's own controls (a modal dialog alone lets Tab out to the browser's bar);
@@ -1003,12 +1007,11 @@
   setInterval(() => { if (document.visibilityState === "visible") maybePrompt(Routes.parseRoute(location.hash).name); }, 30000);
   // ---------- the guide (the usability pass of 2026-11-06; web/guide.js) ----------
   // A screen's tips on its first visit (route() calls Guide.after once the screen has drawn; while a run is due or open
-  // the feedback prompt waits), and "Show me around" beside Feedback in the top bar and in the footer, which replays the
+  // the feedback prompt waits), and "Show me around" beside Feedback in the footer (out of the top bar, 2026-12-02), which replays the
   // screen's tips. Shown only with CONFIG.GUIDE_ENABLED and on a screen with tips (never the door).
   const guideOn = () => !!((window.CONFIG || {}).GUIDE_ENABLED && window.Guide);
   const guideShown = name => guideOn() && name !== "door" && Guide.has(name);
   const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") });
-  const guideLink = name => guideShown(name) ? `<button type="button" class="toplink linkish" data-guide title="${esc(Copy.guide.relaunchAria)}">${esc(Copy.guide.relaunch)}</button>` : "";
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
   const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
@@ -1096,7 +1099,7 @@
     const next = WHERE[where] ? Routes.You.fromDoor(state.you, where) : null;
     if (next) { state.you = next; store.set("you", next); wiz = null; }
   }
-  // the context the door's events and row carry: the session (capture.js adds it), the stage and the program group
+  // the context the door's events and row carry: the session (capture.js adds it) and the program group
   const doorCtx = where => ({ surface: "door", ...(where ? { program: where } : {}) });
   // "Skip for now" with nothing typed (the Tally door's own Skip, and the door's chrome): what the door kept stays,
   // the door counts as seen, and door_passed goes out as the native Skip sends it
@@ -1147,7 +1150,7 @@
         e.preventDefault(); const em = form.email; if (em.value.trim() && !em.checkValidity()) { em.reportValidity(); return; }
         const email = em.value.trim(), where = form.where.value;
         keepDoor(email, where);
-        if (email && window.Doors) Doors.nativeSubmit("door", { email, where, ctx: { stage: (state.you || {}).stage, ...doorCtx(where) } });
+        if (email && window.Doors) Doors.nativeSubmit("door", { email, where, ctx: { ...doorCtx(where) } });
         passed(where); go();
       };
       $("#door-skip").onclick = e => { e.preventDefault(); const where = form.where.value; keepDoor(form.email.value.trim(), where); passed(where); go(); };
@@ -1206,19 +1209,24 @@
       if (v && d) d.textContent = v.line;
     }).catch(() => { });
   }
-  // ---------- 1b. Explore careers (v19 B5, owner's pick S5; "Explore roles & build skills" until 2026-11-01): the launcher ----------
-  // Every role by field on the left two thirds (a prefix search over all of them, the field tiles, a field's roles
-  // under the tiles), the résumé on the right third, sticky; one column under 900 px. The pure parts are
-  // web/launcher.js. With a résumé on file the right third reads it against the three roles the rough read puts
-  // closest (Atlas.roughFit) and the role the person chose, each through the matcher as the rail reads it
-  // (matchRole), and says "N of M", never a score. The hash keeps the field open and the query
-  // (#/skills?field=…&q=…), written with replaceState.
-  const matchCache = new Map();   // roleId|résumé text -> one matcher run per role per résumé: { roleId, label, n, m, band, r, R }
-  async function matchRole(id) {
-    const key = id + "|" + state.resume.text;
+  // ---------- 1b. Recommended for you (#/skills; "Explore careers" until 2026-12-02, v19 B5 before that) ----------
+  // The résumé first, full width: its box, then the person's level as four chips (you.level, else the guess:
+  // levelGuess), then up to ten roles that fit (Launcher.recommend over the rough read, Atlas.roughFit) in two groups,
+  // "Closest to your background" and "A step away", and about ten open postings that fit at that level (Find jobs'
+  // search and Fit order, Jobs.answer through jobsData(), with its worker or without). Each role row fills its band as
+  // the matcher reads the role at the level (matchRole, two at a time) and its open postings at the level once the
+  // postings answer (the all-levels count until then). Under all of it, every role by field as before: the prefix search
+  // over every role, the field tiles, a field's roles. The pure parts are web/launcher.js. The hash keeps the field open
+  // and the query (#/skills?field=…&q=…), written with replaceState.
+  const matchCache = new Map();   // roleId|step|résumé text -> one matcher run per role per level per résumé: { roleId, label, n, m, band, r, R }
+  // step: the role page's level (entry, mid, senior, lead or all); without one, defaultLevel(). A step the role has no
+  // posting at, asked for by Recommended for you, reads the role at every level instead.
+  async function matchRole(id, step) {
+    const level = step || defaultLevel(), key = id + "|" + level + "|" + state.resume.text;
     if (matchCache.has(key)) return matchCache.get(key);
     const R = await Atlas.role(id); const { M, bands, group } = await Atlas.matcher(R);
-    const level = defaultLevel(), slice = level === "all" ? R.jobs : R.jobs.filter(j => Atlas.stepOf(j) === level);
+    let slice = level === "all" ? R.jobs : R.jobs.filter(j => Atlas.stepOf(j) === level);
+    if (step && !slice.length) slice = R.jobs;
     const r = M.match(state.resume.text, { jobs: slice, familyJobs: R.jobs, label: R.role.label }, { level: LEVEL_OPT[level], ladder: R.role.ladder });
     const c = Launcher.coreOf(r.rows);
     const out = { roleId: R.role.id, label: R.role.label, n: c.n, m: c.m, band: Matcher.bandOf(r.overall, bands, group) || null, r, R };
@@ -1228,18 +1236,9 @@
   }
   // a match result's gap rows in the shape gapRows reads (what gapsFor builds for the picker)
   const rowsOf = r => { const rows = r.rows, by = st => rows.filter(x => x.status === st && x.tier !== "diff"); return { coreGaps: rows.filter(x => x.tier === "core" && (x.status === "gap" || x.status === "thin")).sort((a, b) => b.w - a.w), gaps: by("gap"), thin: by("thin") }; };
-  // the roles the résumé reads closest to (the three the rough read ranks first) and the role the person chose, each
-  // read through the matcher; the chosen role is the role screen's or the picker's, else the closest
-  async function closestFits(ix) {
-    const rg = await rough();
-    const ids = Object.entries(rg.scores).filter(([id, sc]) => sc > 0 && ix.roles[id]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id);
-    let chosen = chosenRole(); if (chosen && !ix.roles[chosen]) chosen = Atlas.productKey(chosen); if (!ix.roles[chosen]) chosen = ids[0] || null;
-    const fits = await Promise.all([...new Set([...ids, ...(chosen ? [chosen] : [])])].map(matchRole));
-    return { text: state.resume.text, chosen: fits.find(f => f.roleId === chosen) || fits[0] || null, rows: Launcher.closestRoles(ix, fits.filter(f => ids.includes(f.roleId)), 3) };
-  }
   async function skillsScreen() {
-    const C = Launcher.COPY;
-    crumbs([[CM.home, "#/home"], [C.heading, null]]); showAside(null);
+    const C = Launcher.COPY, RC = C.rec;
+    crumbs([[CM.home, "#/home"], [CM.bar.skills, null]]); showAside(null);
     page(`<h1>${esc(C.heading)}</h1><p class="lead">${esc(CM.loadingRoles)}</p>`);
     const here = () => Routes.parseRoute(location.hash).name === "skills";
     // The launcher opens for everyone; the map has its own section, Build skills (decision K, 2026-11-10, revising
@@ -1251,7 +1250,7 @@
     const F = Launcher.fields(ix), q0 = Routes.parseRoute(location.hash).query;
     const s = { q: q0.q || "", field: F.some(f => f.id === q0.field) ? q0.field : null, change: false };
     const writeHash = () => { const p = new URLSearchParams(); if (s.q.trim()) p.set("q", s.q.trim()); if (s.field) p.set("field", s.field); const next = "#/skills" + (p.toString() ? "?" + p : ""); if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
-    // ---- the left two thirds: the search, the tiles, a field's roles ----
+    // ---- under the résumé: the search, the tiles, a field's roles ----
     // a row carries its role's postings by level (the index's role) for the level line and the filter
     const ixr = r => { const x = ix.roles[r.id] || {}; return { ...r, set: x.set, byLevel: x.byLevel, ladderKey: x.ladderKey, ladderLevels: x.ladderLevels }; };
     const row = (r, withField) => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(Launcher.fill(C.open, { open: fmt(r.nOpen) }))}</span>${levelLine(ixr(r), ch)}<span class="m">${withField && r.field ? esc(r.field.label) + " · " : ""}${r.asks.length ? esc(Launcher.fill(C.asks, { asks: r.asks.join(", ") })) : ""}</span></a>`;
@@ -1275,22 +1274,94 @@
     };
     // a change of box draws the rows and the note again; the boxes stay, and the focus with them
     const drawList = () => { if (!listed || !$("#lf-list")) return; const { html, f } = rowsHtml(); $("#lf-list").innerHTML = html; $("#lvf-note").innerHTML = levelNote(ch, f); };
-    // ---- the right third: the résumé form, or the light match once it is read ----
-    let light = null;   // closestFits for the résumé on file
+    // ---- the top: the résumé, the level it assumed, the roles and the jobs that fit ----
+    // rec: what the résumé on file gives at the level: the roles (Launcher.recommend), each role's read ({ band, n, m },
+    // or null when the read failed; absent while it runs), the open postings per role key at the level (null until the
+    // postings answer), the jobs that fit and their fits. ticket: a later level or résumé wins over an earlier read.
+    const rec = { text: null, level: null, roles: null, failed: false, reads: new Map(), counts: null, keyOf: id => id, jobs: null, fits: {}, total: 0, jobsFailed: false, ticket: 0 };
+    const four = l => Launcher.FOUR_OF[l] || "associate";
+    const levelWord = l => Copy.jobs.levels[four(l)] || "";
     const you = `<p class="small muted lf-you"><a href="#/you">${esc(C.you)}</a></p>`;
-    const right = () => {
-      if (!state.resume || s.change) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2><p class="small muted">${esc(C.resume.privacy)}</p>${resumeForm()}${you}</section>`;
-      const onFile = `<p class="small muted">${esc(state.resume.name)} · ${esc(Routes.You.aiRead(state.resume) ? C.resume.onFile : C.resume.onFileLocal)} · <button type="button" class="linkish link" id="lf-change">${esc(C.resume.change)}</button></p>`;
-      if (!light || light.text !== state.resume.text) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${onFile}<p class="small muted">${esc(light && light.failed ? C.resume.failed : C.resume.reading)}</p>${you}</section>`;
-      const top = light.chosen; if (!top) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${onFile}<p class="small muted">${esc(C.resume.noClose)}</p>${you}</section>`;
-      const L = Launcher.matchLines(top);
-      const inf = top.r ? Launcher.coreOf(top.r.rows).shown.filter(x => x.status === "inferred").length : 0;   // the model read's part (web/infer.js)
-      return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${onFile}
-        ${L.bandLabel ? `<p><b>${esc(L.bandLabel)}</b> for ${esc(top.label)}.</p>` : ""}
-        <p>${esc(L.line)}</p>${inf ? `<p class="small muted">◈ ${esc(fill(C.resume.inferred, { n: inf }))}</p>` : ""}
-        <p><a class="btn primary" href="#/role/${esc(top.roleId)}/fit">${esc(L.fitLink)}</a></p>
-        ${light.rows.length ? `<h3>${esc(C.resume.closest)}</h3><div class="list">${light.rows.map(x => `<a class="r" href="#/role/${esc(x.id)}/fit"><span class="t">${esc(x.label)}</span><span class="n">${x.n} of ${x.m}</span>${levelLine(ix.roles[x.id] || {}, ch)}</a>`).join("")}</div><p class="small muted">${esc(C.resume.ranked)}</p>` : ""}
-        ${you}</section>`;
+    const resumeBox = () => {
+      if (!state.resume || s.change) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${state.resume ? "" : `<div class="chips lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><button type="button" class="chip" id="lf-add">${esc(RC.noResume)}</button></div>`}<p class="small muted">${esc(C.resume.privacy)}</p>${resumeForm()}</section>`;
+      return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2><p class="small muted">${esc(state.resume.name)} · ${esc(Routes.You.aiRead(state.resume) ? C.resume.onFile : C.resume.onFileLocal)} · <button type="button" class="linkish link" id="lf-change">${esc(C.resume.change)}</button></p></section>`;
+    };
+    // what the results assume, as chips over them: the level, one tap to change (the chip pressed is the level used)
+    const assume = () => {
+      if (!state.resume || s.change || !rec.level) return "";
+      const g = levelGuess(), from = g && four(g.level) === four(rec.level) ? g.from : "you";
+      return `<div class="lf-assume" id="lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><p class="lf-lab">${esc(RC.levelLab)}</p><div class="chips">${Launcher.LEVEL_CHOICES.map(l => `<button type="button" class="chip${four(rec.level) === l ? " on" : ""}" data-level="${l}" aria-pressed="${four(rec.level) === l}">${esc(Copy.jobs.levels[l])}</button>`).join("")}</div><p class="small muted">${esc(RC.from[from] || RC.from.you)}</p></div>`;
+    };
+    const readOf = id => rec.reads.get(id);
+    const countLine = r => { const c = rec.counts && rec.counts[rec.keyOf(r.id)]; return c != null ? fill(RC.openAt, { n: fmt(c), level: levelWord(rec.level) }) : fill(RC.openAll, { n: fmt(r.nOpen) }); };
+    const fitWord = f => f === undefined ? RC.reading : !f ? "" : f.band ? Launcher.BAND_LABEL[f.band] || "" : fill(RC.nOfM, { n: f.n, m: f.m });
+    const roleRow = r => `<a class="r" href="#/role/${esc(r.id)}/fit" data-rec-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fitWord(readOf(r.id)))}</span><span class="m">${esc(r.field.label)} · ${esc(countLine(r))}</span></a>`;
+    const group = (key, h, note, rows) => rows.length ? `<section class="lf-group" data-group="${key}"><h3>${esc(h)}</h3><p class="small muted">${esc(note)}</p><div class="list">${rows.map(roleRow).join("")}</div></section>` : "";
+    const jobsHref = extra => "#/jobs?" + Jobs.stateQuery({ level: four(rec.level), sort: "fit", ...extra }, "newest");
+    const jobRow = j => { const f = rec.fits[j.id]; return `<a class="r" href="${esc(jobsHref({ open: j.id }))}" data-rec-job="${esc(j.id)}"><span class="t">${esc(j.title)}</span><span class="n">${esc(j.company)}</span><span class="m">${esc([Jobs.levelLabel(j), j.location.length > 48 ? j.location.slice(0, 45).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : j.location, f ? fill(RC.jobFit, { n: f.n, m: f.m }) : ""].filter(Boolean).join(" · "))}</span></a>`; };
+    const results = () => {
+      if (!state.resume || s.change) return "";
+      if (!rec.roles) return `<p class="small muted">${esc(rec.failed ? C.resume.failed : C.resume.reading)}</p>`;
+      const { near, far } = rec.roles;
+      const roles = near.length + far.length
+        ? `<h2 class="lf-rh">${esc(fill(RC.rolesHead, { level: levelWord(rec.level) }))}</h2><div class="lf-groups">${group("near", RC.near, RC.nearNote, near)}${group("far", RC.far, RC.farNote, far)}</div><p class="small muted">${esc(RC.ranked)}</p>`
+        : `<p>${esc(RC.rolesNone)}</p>`;
+      const list = rec.jobsFailed ? `<p class="small muted">${esc(RC.jobsFailed)}</p>`
+        : !rec.jobs ? `<p class="small muted">${esc(RC.jobsLoading)}</p>`
+        : rec.jobs.length ? `<div class="list">${rec.jobs.map(jobRow).join("")}</div><p><a class="btn" href="${esc(jobsHref({}))}" id="lf-alljobs">${esc(fill(RC.jobsAll, { n: fmt(rec.total) }))}</a></p>`
+        : `<p class="small muted">${esc(RC.jobsNone)}</p>`;
+      return `<section class="lf-roles">${roles}</section><section class="lf-jobs"><h2 class="lf-rh">${esc(RC.jobsHead)}</h2><p class="small muted">${esc(fill(RC.jobsLead, { level: levelWord(rec.level) }))}</p>${list}</section>`;
+    };
+    // the read of everything at the level: the roles at once, then their reads two at a time in the order shown, and
+    // the postings (one question: the level's postings in the Fit order, with the count per role)
+    async function compute() {
+      const t = ++rec.ticket, text = state.resume.text, live = () => t === rec.ticket && here() && state.resume && state.resume.text === text;
+      let rg;
+      try { rg = await rough(); } catch (e) { console.error(e); if (live()) { rec.failed = true; drawRec(); } return; }
+      if (!live()) return;
+      if (!rec.level) { const g = levelGuess(); rec.level = g ? g.level : "associate"; }
+      rec.roles = Launcher.recommend(ix, rg, { level: rec.level, aim: (state.you || {}).aim });
+      rec.failed = false; rec.reads = new Map(); rec.counts = null; rec.jobs = null; rec.fits = {}; rec.jobsFailed = false;
+      drawSide();
+      const ids = [...rec.roles.near, ...rec.roles.far].map(r => r.id), step = Launcher.STEP_OF[rec.level];
+      let i = 0;
+      const next = async () => {
+        while (i < ids.length) {
+          const id = ids[i++]; let f = null;
+          try { f = await matchRole(id, step); } catch (e) { console.error(e); }
+          if (!live()) return;
+          rec.reads.set(id, f ? { band: f.band, n: f.n, m: f.m } : null); drawRec();
+        }
+      };
+      next(); next();
+      try {
+        const J = await jobsData(); if (!live()) return;
+        const keys = [...new Set(ids.map(id => J.ctx.roleKey(id)))];
+        const ans = await J.search.query({ q: "", filter: Jobs.filterOf({ level: four(rec.level) }), sort: "fit", page: 1, open: "", have: rg.shown ? [...rg.shown] : null, me: rec.level, facets: { role: keys }, quick: [] });
+        if (!ans || !live()) return;
+        rec.keyOf = J.ctx.roleKey; rec.counts = ans.counts.role || {}; rec.fits = ans.fits || {}; rec.total = ans.total;
+        rec.jobs = ans.rows.filter(r => (rec.fits[r.id] || {}).n > 0).slice(0, 10);
+      } catch (e) { console.error(e); if (!live()) return; rec.jobsFailed = true; }
+      drawRec();
+    }
+    const start = () => { if (state.resume && !s.change && rec.text !== state.resume.text) { rec.text = state.resume.text; rec.roles = null; rec.level = null; compute(); } };
+    const drawRec = () => { const el = $("#lf-rec"); if (el) el.innerHTML = results(); };
+    const wireSide = () => {
+      if ($("#drop")) wireResumeForm(() => { s.change = false; drawSide(); start(); });
+      const chg = $("#lf-change"); if (chg) chg.onclick = () => { s.change = true; drawSide(); const p = $("#file-pick"); if (p) p.focus(); };
+      const add = $("#lf-add"); if (add) add.onclick = () => { const p = $("#file-pick"); if (p) p.focus(); };
+      // a level chip: kept as the person's level (you.level, every screen's default), and everything here redrawn at it
+      main.querySelectorAll("#lf-assume [data-level]").forEach(b => b.onclick = () => {
+        const l = b.dataset.level; if (four(rec.level) === l) return;
+        setLevel(l); rec.level = l;
+        b.focus(); compute();
+      });
+    };
+    // a redraw keeps the focus on the level chip the person used (B-12): it is drawn anew with the rest
+    const drawSide = () => {
+      const a = document.activeElement, lvl = a && a.closest && a.closest("#lf-assume [data-level]") ? a.dataset.level : null;
+      $("#lf-side").innerHTML = resumeBox() + assume() + `<div id="lf-rec" aria-live="polite">${results()}</div>` + you; wireSide();
+      const again = lvl && main.querySelector(`#lf-assume [data-level="${lvl}"]`); if (again) again.focus({ preventScroll: true });
     };
     // focus follows the person (B-12): a tile hands it to the field's first role, the way back to the tile it came from
     const wireLeft = () => {
@@ -1298,20 +1369,12 @@
       const back = $("#lf-back"); if (back) back.onclick = () => { const was = s.field; s.field = null; drawLeft(); const t = was && main.querySelector(`#lf-body [data-field="${CSS.escape(was)}"]`); if (t) t.focus(); };
     };
     const drawLeft = () => { $("#lf-body").innerHTML = left(); wireLeft(); if (ch && listed) { drawList(); wireLevelBox($("#lf-body"), ch, drawList); } writeHash(); };
-    const wireRight = () => {
-      if ($("#drop")) wireResumeForm(() => { s.change = false; drawRight(); });
-      const ch = $("#lf-change"); if (ch) ch.onclick = () => { s.change = true; drawRight(); const p = $("#file-pick"); if (p) p.focus(); };
-    };
-    const drawRight = () => {
-      $("#lf-side").innerHTML = right(); wireRight();
-      if (state.resume && !s.change && (!light || light.text !== state.resume.text)) { const text = state.resume.text; closestFits(ix).then(res => { if (!here() || !state.resume || state.resume.text !== text) return; light = res; drawRight(); }).catch(e => { console.error(e); if (here()) { light = { text, failed: true, chosen: null, rows: [] }; $("#lf-side").innerHTML = right(); wireRight(); } }); }
-    };
     page(`<h1>${esc(C.heading)}</h1><p class="lead lf-lead">${esc(Launcher.lead(ix))} <a href="#/explore?view=map" class="lf-map">${esc(C.mapLink)}</a></p>
-      <div class="lf"><div class="lf-side" id="lf-side"></div><section class="lf-main" aria-label="${esc(C.rolesAria)}"><input type="search" class="lf-q" id="lf-q" value="${esc(s.q)}" placeholder="${esc(C.search)}" aria-label="${esc(C.searchLabel)}" autocomplete="off"><div id="lf-body"></div></section></div>`);
+      <div class="lf lf-one"><div class="lf-side" id="lf-side"></div><section class="lf-main" aria-labelledby="lf-browse-h"><h2 class="lf-rh" id="lf-browse-h">${esc(C.browse)}</h2><input type="search" class="lf-q" id="lf-q" value="${esc(s.q)}" placeholder="${esc(C.search)}" aria-label="${esc(C.searchLabel)}" autocomplete="off"><div id="lf-body"></div></section></div>`);
     main.firstElementChild.classList.add("wide", "lf-page");
     let timer = null;
     $("#lf-q").oninput = e => { clearTimeout(timer); timer = setTimeout(() => { s.q = e.target.value; drawLeft(); }, 150); };
-    drawLeft(); drawRight();
+    drawLeft(); drawSide(); start();
   }
 
   // ---------- 1b'. The apprentice map: the sign-in and #/map (the build plan's B2; web/auth.js) ----------
@@ -1505,6 +1568,9 @@
   // everyone, a session included (mapScreen): the questions, then #/map/projects. The tree is still grounded here,
   // since the projects aim at its gaps; no page draws it.
   const skillTreeOn = () => !!(window.CONFIG || {}).SKILL_TREE_ENABLED;
+  // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
+  // posting): the open form reads ?role=; with the tree on it opens on ?build=1
+  const projectHref = id => `#/map?${skillTreeOn() ? "build=1&" : ""}role=${encodeURIComponent(id)}`;
   // The picked project in three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): Overview, Build and Share, each its
   // own address (#/map/projects/<id>, .../build, .../share). Off: the one page of 2026-11-27.
   const partsOn = () => !!(window.CONFIG || {}).PROJECT_PARTS_ENABLED;
@@ -2272,7 +2338,7 @@
   // every role of the fields `F` once, with its field (the role's group, as the atlas checks a class) and its label
   function roleIndex(F, ix) {
     const roles = [], seen = new Set();
-    for (const f of F) for (const r of f.roles) if (!seen.has(r.id)) { seen.add(r.id); const g = (ix.roles[r.id] || {}).group || f.id; roles.push({ id: r.id, label: r.label, field: g, fieldLabel: ((ix.groups.find(x => x.id === g) || {}).label) || f.label }); }
+    for (const f of F) for (const r of f.roles) if (!seen.has(r.id)) { seen.add(r.id); const g = (ix.roles[r.id] || {}).group || f.id; const l0 = (ix.roles[r.id] || {}).label0; roles.push({ id: r.id, label: r.label, alias: l0 && l0 !== r.label ? l0 : "", field: g, fieldLabel: ((ix.groups.find(x => x.id === g) || {}).label) || f.label }); }
     return roles;
   }
   // the type-ahead: the roles not picked yet, ranked (Routes.OpenFlow.hits); the side-project flow keeps every field in
@@ -2987,7 +3053,7 @@
   const rememberField = id => { if (typeof id === "string" && id) store.set(Network.LAST_FIELD_KEY, { id, at: todayIso() }); };
   // whether any About you question has an answer: the shell's AtlasUI.youAnswered when it is there, else the same
   // read of state.you (where, stage or a field)
-  const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || y.stage || (y.fields || []).length))(state.you || {});
+  const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || (y.fields || []).length))(state.you || {});
   let nwGateDone = false;   // the questions were drawn once this visit: a person who skips them all is not asked again
   // the evidence sentences of some skills ({ id: groups }), for the hiring manager's posting question; a skill whose
   // sentences fail to load has none (the product set carries its own; the MBA set reads one cached file)
@@ -3020,7 +3086,7 @@
     // "software" found nothing): the role's blurb and the craft skills its postings ask for at the core share; lean, how
     // much of its core asks is technical, for a word no role holds ("software")
     const coreSkills = r => [...(r.definingList || []), ...(r.asks || [])].filter(a => a.share >= Atlas.TIER.core).map(a => ix.skillById[a.id]).filter(Boolean);
-    const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen).map(r => { const cs = coreSkills(r); return { value: r.id, label: r.label, hint: g.label, about: [r.blurb || "", ...cs.filter(x => !["behaviour", "credential", "tool"].includes(x.kind) && x.cluster !== "credentials").map(x => x.name)], lean: cs.filter(x => x.kind === "technical").length }; }));
+    const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen).map(r => { const cs = coreSkills(r); return { value: r.id, label: r.label, hint: g.label, alias: r.label0 !== r.label ? r.label0 : "", about: [r.blurb || "", ...cs.filter(x => !["behaviour", "credential", "tool"].includes(x.kind) && x.cluster !== "credentials").map(x => x.name)], lean: cs.filter(x => x.kind === "technical").length }; }));
     // the note that the tech set comes later goes once the set is shown (TECH_ENABLED)
     const roleHelp = { closest: 3, lead: C.roleClosest, notes: [fill(C.roleFields, { fields: ix.groups.map(g => g.label).join(", ") }), ...(techShown() ? [] : [C.roleLater])] };
     const writeHash = () => { const p = new URLSearchParams({ role: s.role, type: s.type }); if (s.key) p.set("target", s.key); const next = "#/network?" + p; if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
@@ -3062,7 +3128,10 @@
       // the skill names as the middle of a sentence says them (W.profs names: Network.inText, the usability pass of 2026-11-06)
       const profRow = p => { const xs = p.read ? p.covers : p.asks, n = xs.length ? esc(fill(p.read ? C.gapsOf : C.teachesOf, { n: xs.length, m: p.read ? p.nGaps : p.nAsks })) : esc(p.codes.slice(0, 2).join(", ")); return `<a class="r" href="#/professor/${encodeURIComponent(p.slug)}"><span class="t">${esc(p.name)}</span><span class="n">${n}</span><span class="m">${esc(p.line)}${xs.length ? esc(fill(p.read ? C.covers : C.teachesNames, { names: p.names.join(", ") })) : ""}</span></a>`; };
       const profs = !W.profs ? "" : W.profs.length ? `<div class="list nw-emps">${W.profs.slice(0, 8).map(profRow).join("")}</div>${W.profs.length > 8 ? `<p class="small muted">${esc(fill(C.moreProfs, { n: fmt(W.profs.length - 8) }))}</p>` : ""}` : rosterFailed ? `<p class="small muted">${esc(C.rosterFailed)}</p>` : "";
-      const who = `<section class="nw-sec"><h2>${esc(C.who)}</h2>${W.lead ? `<p>${esc(W.lead)}</p>` : ""}${lv}${emps}${profs}</section>`;
+      // the event prep screen for the role's field (the audit of 2026-12-02, finding 24: no screen linked to it)
+      const fieldG = ix.groups.find(g => g.id === role.group);
+      const eventLink = fieldG ? `<p class="nw-more nw-event"><a href="#/field/${encodeURIComponent(fieldG.id)}/event">${esc(fill(C.eventPrep, { field: fieldG.label }))}</a></p>` : "";
+      const who = `<section class="nw-sec"><h2>${esc(C.who)}</h2>${W.lead ? `<p>${esc(W.lead)}</p>` : ""}${lv}${emps}${profs}${eventLink}</section>`;
       // the prep card: the company or the professor, where to find them, the suggested approach and its Copy button
       const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>` : "";
       // where to find them: the links alone (owner's feedback 2026-11-01); faculty have none, the professor's name
@@ -3133,13 +3202,14 @@
   // ---------- 2. tell us about you: three questions and an optional resume, then a summary of what we know (Y3) ----------
   // Owner's decisions (2026-10-24): the program options are the ones Cornell Tech and IE New York offer, folded to the
   // five groups the postings can say something about (the beachhead: no law, PhD or undergrad for now, no "working");
-  // the second question is the person's stage in the search, which decides what the role page's rail leads with
-  // (the earlier "what are you looking for" question, owner's choice Y2, changed nothing on screen; this one does).
+  // the second question, the person's stage in the search, went on 2026-12-02 (owner): it changed little on screen.
+  // A profile kept from before still carries `stage`; it is read by nothing and dropped at the next save here.
   const YOU = Copy.you, Q = YOU.questions;   // the questions, in order (web/copy.js): key, title, options as [id, label, examples]
   const WHERE = Object.fromEntries(Q[0].options.map(o => [o[0], o[1]])), WHERE_SHORT = YOU.whereShort;
   // a program id from an id or a label (the door's Tally form returns the label); "" when neither
   const whereId = v => { const t = String(v || "").trim(); if (WHERE[t]) return t; const hit = Q[0].options.find(o => o[1].toLowerCase() === t.toLowerCase()); return hit ? hit[0] : ""; };
-  const STAGE = Object.fromEntries(Q[1].options.map(o => [o[0], o[1]])), STAGE_SHORT = YOU.stageShort;
+  // the answers About you keeps: the old `stage` is left out at every save (state.js still reads a profile that has it)
+  const youKeep = (v, where, fields) => { const { stage, ...rest } = v || {}; return { ...rest, where: where || null, fields }; };
   let wiz = null;
   // "Add your résumé" on Find jobs and Networking (2026-11-06): the résumé step alone, and back to the same address
   // after the read. The href is set again at the click, since those screens rewrite their hash as the person types.
@@ -3156,17 +3226,17 @@
   }
   // About you answered: a program (not one the door filled in alone), a stage, a field, or a résumé on file (You.answered)
   const youAnswered = () => Routes.You.answered(state.you, state.resume);
-  // About you in one line, for a screen that shows it beside its own content (home): what you study, your stage, your
+  // About you in one line, for a screen that shows it beside its own content (home): what you study, your
   // fields, the résumé on file or not, and Edit to #/you
   function youLine(ix) {
     const y = state.you || {}, YI = YOU.inline;
     const fields = (y.fields || []).map(id => (ix.groups.find(g => g.id === id) || {}).label).filter(Boolean);
-    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : esc(YI.noWhere), y.stage ? esc(STAGE_SHORT[y.stage] || STAGE[y.stage]) : esc(YI.noStage),
+    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : esc(YI.noWhere),
       fields.length ? `<b>${esc(join(fields))}</b>` : esc(YI.noFields), state.resume ? esc(fill(YI.resumeOn, { name: state.resume.name })) : esc(YI.noResume)];
     return `<div class="strip" aria-label="${esc(YI.summaryAria)}"><span class="dotg"></span><span>${parts.join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
   }
-  // About you drawn inside `el` (owner's feedback 2026-11-01; home, and Networking through window.AtlasUI): the three
-  // questions of #/you (Copy.you.questions: where, stage, fields), then the optional résumé drop, one step at a time,
+  // About you drawn inside `el` (owner's feedback 2026-11-01; home, and Networking through window.AtlasUI): the two
+  // questions of #/you (Copy.you.questions: where, fields), then the optional résumé drop, one step at a time,
   // saved to the same state.you and localStorage "you" as #/you after every answer, so leaving halfway keeps what was
   // answered. It opens on the first question not answered yet (You.firstStep: the door's program answer skips the first);
   // Back reaches the earlier ones. "Skip for now" on every step keeps what was answered and ends; on the résumé step
@@ -3178,9 +3248,9 @@
     return Atlas.index().then(ix => {
       if (!el || !el.isConnected) return;
       const y0 = state.you || {};
-      const a = { where: y0.where || null, stage: y0.stage || null, fields: new Set(y0.fields || []) };
+      const a = { where: y0.where || null, fields: new Set(y0.fields || []) };
       let i = Routes.You.firstStep(y0, Q.map(q => q.key)), seen = false;   // seen: the person picked a program here, or ended
-      const save = () => { state.you = { ...(state.you || {}), where: a.where || null, stage: a.stage || null, fields: [...a.fields] }; if (seen) delete state.you.whereFrom; store.set("you", state.you); wiz = null; syncProfile(); };
+      const save = () => { state.you = youKeep(state.you, a.where, [...a.fields]); if (seen) delete state.you.whereFrom; store.set("you", state.you); wiz = null; syncProfile(); };
       let ended = false;   // Skip, Done and a chosen file each end it, once
       const finish = () => {
         if (ended) return; ended = true;
@@ -3224,11 +3294,10 @@
     const { query } = Routes.parseRoute(location.hash);
     const editing = query.step != null;
     if (!editing && !wiz && (state.you || state.resume)) return youSummary(ix);
-    // from the start screen's stage card (?from=start) the stage is answered already, so the wizard skips that question
     if (wiz && wiz.hash !== location.hash && editing) wiz = null;   // a new link into the wizard starts it again
-    if (!wiz) wiz = { hash: location.hash, step: editing ? Math.max(0, Math.min(Q.length, Number(query.step) || 0)) : 0, back: editing, after: Routes.You.after(query.next, editing), next: Routes.You.returnTo(query.next), skipStage: query.from === "start" && !!(state.you || {}).stage, answers: { ...(state.you || {}), fields: new Set((state.you || {}).fields || []) } };
+    if (!wiz) wiz = { hash: location.hash, step: editing ? Math.max(0, Math.min(Q.length, Number(query.step) || 0)) : 0, back: editing, after: Routes.You.after(query.next, editing), next: Routes.You.returnTo(query.next), answers: { ...(state.you || {}), fields: new Set((state.you || {}).fields || []) } };
     if (wiz.first == null) wiz.first = wiz.step;
-    const forward = () => { wiz.step++; if (wiz.step === 1 && wiz.skipStage) wiz.step++; }, backward = () => { wiz.step--; if (wiz.step === 1 && wiz.skipStage) wiz.step--; };
+    const forward = () => { wiz.step++; }, backward = () => { wiz.step--; };
     const render = () => {
       const i = wiz.step, S = Routes.You.steps(i, Q.length);   // the bar and its label count the same steps (You.steps)
       const steps = `<div class="steps">${Array.from({ length: S.bars }, (_, k) => `<i class="${k < S.done ? "done" : ""}"></i>`).join("")}</div>`;
@@ -3259,35 +3328,28 @@
       $("#skip").onclick = () => saveYou();
       $("#next").onclick = onward;
     };
-    const saveYou = () => { state.you = { where: wiz.answers.where || null, stage: wiz.answers.stage || null, fields: [...wiz.answers.fields] }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
+    const saveYou = () => { const { level, aim } = state.you || {}; state.you = { where: wiz.answers.where || null, fields: [...wiz.answers.fields], ...(level ? { level } : {}), ...(aim ? { aim } : {}) }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
     render();
   }
   // What the system knows (owner's choice Y3, B and A): the answers with an edit link each, what the resume gave,
   // and the fields it all points to with the reason for each. "About you" in the top bar opens this, not question 1.
   async function youSummary(ix) {
     const y = state.you || {}, r = state.resume, rg = r ? await rough() : null;
-    const { fields, why } = await fitFields();
+    const { fields, why } = await fitFields();   // (the role search the "I know the role" stage led with went on 2026-12-02)
     // a row is one link: clicking anywhere on it opens the page (owner's choice 2026-10-24); the label at the right says where
     const row = (t, m, link) => link ? `<a class="r" href="${link[1]}"><span class="t">${t}</span><span class="n">${link[0]}</span><span class="m">${m}</span></a>` : `<div class="r"><span class="t">${t}</span><span class="m">${m}</span></div>`;
     const chosen = (y.fields || []).map(id => (ix.groups.find(g => g.id === id) || {}).label).filter(Boolean);
-    const answers = `<div class="list">${row(esc(YOU.study), y.where ? esc(WHERE[y.where]) : esc(YOU.notAnswered), [esc(CM.editLower), "#/you?step=0"])}${row(esc(YOU.stage), y.stage ? esc(STAGE[y.stage]) : esc(YOU.notAnswered), [esc(CM.editLower), "#/you?step=1"])}${row(esc(YOU.fields), chosen.length ? esc(chosen.join(", ")) : esc(YOU.noFields), [esc(CM.editLower), "#/you?step=2"])}</div>`;
+    const answers = `<div class="list">${row(esc(YOU.study), y.where ? esc(WHERE[y.where]) : esc(YOU.notAnswered), [esc(CM.editLower), "#/you?step=0"])}${row(esc(YOU.fields), chosen.length ? esc(chosen.join(", ")) : esc(YOU.noFields), [esc(CM.editLower), "#/you?step=1"])}</div>`;
     const closest = rg ? Object.entries(rg.scores).filter(([id, v]) => v > 0 && ix.roles[id]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => `<a href="#/role/${esc(id)}">${esc(ix.roles[id].label)}</a>`) : [];
-    const resume = r ? `<div class="list">${row(esc(r.name), esc(fill(Routes.You.aiRead(r) ? YOU.resumeLine : YOU.resumeLineLocal, { words: fmt(r.words) })), [esc(YOU.replace), "#/you?step=3"])}${row(esc(YOU.closest), closest.length ? closest.join(" · ") : esc(YOU.noRole), null)}</div>` : `<p class="mt-2 small muted">${esc(YOU.noResume)} <a class="link" href="#/you?step=3">${esc(YOU.addOne)}</a> ${esc(YOU.addOneAfter)}</p>`;
+    const resume = r ? `<div class="list">${row(esc(r.name), esc(fill(Routes.You.aiRead(r) ? YOU.resumeLine : YOU.resumeLineLocal, { words: fmt(r.words) })), [esc(YOU.replace), `#/you?step=${Q.length}`])}${row(esc(YOU.closest), closest.length ? closest.join(" · ") : esc(YOU.noRole), null)}</div>` : `<p class="mt-2 small muted">${esc(YOU.noResume)} <a class="link" href="#/you?step=${Q.length}">${esc(YOU.addOne)}</a> ${esc(YOU.addOneAfter)}</p>`;
     const fieldRows = [...fields].map(id => ix.groups.find(g => g.id === id)).filter(Boolean).sort((a, b) => (b.nOpen || 0) - (a.nOpen || 0)).map(g => row(esc(g.label), esc(why.get(g.id)), [esc(CM.openArrow), "#/field/" + g.id]));
-    // a person who knows the role (stage targeting) gets the role first (v16 step 2): a search over every role's label,
-    // and the three roles closest to the resume once one is read
-    const lead = Stage.youLead(y.stage);
-    const roleOpts = Object.values(ix.roles).map(r => ({ id: r.id, label: r.label, group: (ix.groups.find(g => g.id === r.group) || {}).label || r.group }));
-    const dup = new Set(roleOpts.map(r => r.label).filter((l, i, a) => a.indexOf(l) !== i));
-    for (const r of roleOpts) r.name = dup.has(r.label) ? `${r.label} · ${r.group}` : r.label;
-    const roleSearch = lead === "role-search" ? `<h2>${esc(YOU.roleSearch)}</h2><div class="role-search"><input type="search" id="role-q" list="role-names" placeholder="${esc(YOU.rolePlaceholder)}" aria-label="${esc(YOU.roleAria)}" autocomplete="off"><datalist id="role-names">${roleOpts.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist><button type="button" class="btn primary" id="role-go">${esc(YOU.roleGo)}</button></div><p class="small muted" id="role-hint">${closest.length ? fill(esc(YOU.closestHint), { roles: closest.join(" · ") }) : esc(fill(YOU.roleHint, { roles: roleOpts.length, fields: ix.groups.length }))}</p>` : "";
     // what the games recorded, role by role (PLAN.md v12, decision 4)
     const GS = window.GameShell, roles = GS ? Object.entries(GS.record.read().roles) : [];
     let P = null; if (roles.some(([id]) => (ix.roles[id] || {}).set === "product" || id.startsWith("product."))) P = await Atlas.product().catch(() => null);
     const knowRows = roles.filter(([id]) => ix.roles[id]).map(([id, r]) => { const k = GS.record.summary(GS.record.read(), id, GS.record.asksOf(ix, P, id)); const parts = [k.total ? fill(YOU.asksKnown, { n: k.known.length, m: k.total }) : null, k.ladders.length ? fill(k.ladders.length === 1 ? YOU.ladderSorted : YOU.laddersSorted, { n: k.ladders.length }) : null, k.postings ? fill(k.postings === 1 ? YOU.postingRead : YOU.postingsRead, { n: k.postings }) : null, k.demand ? fill(k.demand === 1 ? YOU.pairSeen : YOU.pairsSeen, { n: k.demand }) : null].filter(Boolean); return { id, label: ix.roles[id].label, n: k.known.length, line: parts.join(" · ") || YOU.played, updated: r.updated || "" }; }).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map(x => row(esc(x.label), esc(x.line), [esc(CM.openLower), "#/role/" + x.id]));
     // the roles the person hearted (step 5), each with its heart so one can go from here
     const savedRows = hearts().filter(id => ix.roles[id]).map(id => heartRow(id, ix.roles[id].label, row(esc(ix.roles[id].label), esc((ix.groups.find(g => g.id === ix.roles[id].group) || {}).label || ""), [esc(CM.openLower), "#/role/" + id])));
-    page(`<h1>${esc(YOU.heading)}</h1><p class="lead">${esc(YOU.lead)}</p>${roleSearch}
+    page(`<h1>${esc(YOU.heading)}</h1><p class="lead">${esc(YOU.lead)}</p>
       <div class="two"><div><h2>${esc(YOU.answers)}</h2>${answers}</div><div><h2>${esc(YOU.resume)}</h2>${resume}</div></div>
       <h2>${esc(YOU.savedRoles)}</h2>${savedRows.length ? `<div class="list">${savedRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noSaved)}</p>`}
       <h2>${esc(YOU.fitFields)}</h2>${fieldRows.length ? `<div class="list">${fieldRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noFitFields)}</p>`}
@@ -3318,21 +3380,13 @@
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
     $("#so-keep").onclick = () => { ask.hidden = true; so.setAttribute("aria-expanded", "false"); so.focus(); };
     $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
-    const rq = $("#role-q");
-    if (rq) {
-      const find = v => { const t = v.trim().toLowerCase(); if (!t) return null; return roleOpts.find(r => r.name.toLowerCase() === t) || roleOpts.find(r => r.label.toLowerCase() === t) || roleOpts.filter(r => r.name.toLowerCase().includes(t)).sort((a, b) => a.name.length - b.name.length)[0] || null; };
-      const go = () => { const r = find(rq.value); if (r) location.hash = "#/role/" + r.id; else $("#role-hint").textContent = YOU.noSuchRole; };
-      rq.onchange = () => { if (roleOpts.some(r => r.name === rq.value)) go(); };
-      rq.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-      $("#role-go").onclick = go;
-    }
   }
   // one line on Explore that says what we know and why each field is there (owner's choices Y3 A and E3)
   function profileStrip(ix, why) {
     const y = state.you || {}, label = id => (ix.groups.find(g => g.id === id) || {}).label || id;
     const chosen = [...why].filter(([, w]) => w === YOU.why.picked).map(([id]) => label(id));
     const fromResume = [...why].filter(([, w]) => w !== YOU.why.picked).map(([id]) => label(id));
-    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : null, y.stage ? esc(STAGE_SHORT[y.stage] || STAGE[y.stage]) : null, chosen.length ? `<b>${esc(join(chosen))}</b> ${esc(YOU.strip.chosen)}` : null, fromResume.length ? `<b>${esc(join(fromResume))}</b> ${esc(YOU.strip.fromResume)}` : state.resume ? esc(YOU.strip.noField) : esc(YOU.strip.noResume)].filter(Boolean);
+    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : null, chosen.length ? `<b>${esc(join(chosen))}</b> ${esc(YOU.strip.chosen)}` : null, fromResume.length ? `<b>${esc(join(fromResume))}</b> ${esc(YOU.strip.fromResume)}` : state.resume ? esc(YOU.strip.noField) : esc(YOU.strip.noResume)].filter(Boolean);
     return `<div class="strip"><span class="dotg"></span><span>${parts.join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
   }
   // the resume: a drop zone and what was read. A file only: the paste box went on 2026-11-01 (owner's feedback) from
@@ -3497,7 +3551,8 @@
   // web/jobs.js (the owner's search_logic.md); the layout is the J4 mock. The hash is
   // the state (#/jobs?q=…&field=…&open=…), written with replaceState so Back is one step per screen, not per click.
   // With a résumé on file the rough read's skills (rough().shown) give each posting "N of the M skills this posting
-  // asks for", never a percentage, and Fit is the default sort; without one the default is Newest. The only event sent is posting_link, through the
+  // asks for", never a percentage, and Fit is the default sort (at the person's level, levelGuess: a posting two level
+  // words above it goes last, Jobs.sortJobs); without one the default is Newest. The only event sent is posting_link, through the
   // document-level [data-posting] handler above, the way the role screen sends it. With the tech set switched off
   // (CONFIG.TECH_ENABLED) its rows and roles leave the store, before anything counts them, so neither the lead nor a facet
   // names a set the site hides.
@@ -3513,7 +3568,8 @@
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
   const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
-    const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
+    // the file's label through the MBA display names (Atlas.roleName), as the index gives it to every other screen
+    const roleLabel = id => Atlas.us(Atlas.roleName(id, (D.role_labels || {})[id] || (ix.roles[id] || {}).label || id));
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
     const fieldOf = Jobs.fieldLookup(ix);
@@ -3713,6 +3769,12 @@
       return `<div class="tags jtags">${sorted.slice(0, N).map(tagOf).join("")}${ids.length > N ? `<span class="tag thin">${esc(fill(JB.moreSkills, { n: ids.length - N }))}</span>` : ""}</div>`;
     };
     let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
+    // the visa flag (strict: what the posting says, nothing when it says nothing) and the ways onward for a posting's
+    // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
+    // a click sends (Capture.cta, wired once on the document)
+    const visaTag = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
+    const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn() });
+    const onwardLink = (r, l, text, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(l.href)}" data-onward="job_${l.key}" data-role="${esc(r.role)}">${esc(text)}</a>`;
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
     // ---- the person's marks on a card and in the panel (T: trackOpen, with the flag on and a session) ----
@@ -3735,21 +3797,24 @@
         <p class="facts">${[...Jobs.cardFacts(r, ctx, shortLoc(r.location)), Jobs.dateLine(r)].filter(Boolean).map(esc).join(" · ")}</p>
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small jfit">${esc(Jobs.fitLine(fit))}</p>` : ""}
-        ${chips(r)}${T ? `
+        ${chips(r)}
+        ${(() => { const f = onwardOf(r).find(l => l.key === "fit"), v = visaTag(r); return f || v ? `<p class="jfoot">${v}${f ? onwardLink(r, f, JB.cardFit, "jfit-link") : ""}</p>` : ""; })()}${T ? `
         <div class="jtrack" data-track="${esc(r.id)}">${cardTrack(r)}</div>` : ""}
       </article>`;
     };
     const panel = r => {
       const fit = have ? fitOf(r) : null, w = jobWho(r), n = dupes[r.id] || 0;
-      const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, r.sponsorship === "yes" ? JB.sponsorsVisa : r.sponsorship === "no" ? JB.noSponsorVisa : null, Jobs.dateLine(r)].filter(Boolean);
+      const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, Jobs.dateLine(r)].filter(Boolean);
+      const next = onwardOf(r);
       const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
       const kinds = [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
       return `<dialog class="jdlg" id="jdetail" aria-labelledby="jdetail-h">${UI.close(CM.close)}<div class="card jdetail">
         <p class="eyebrow">${esc(r.company)} · ${esc(groupLabel(r.group))}${r.sector ? " · " + esc(r.sector) : ""}</p><h2 id="jdetail-h" tabindex="-1">${esc(r.title)}</h2>
-        <p class="facts">${facts.map(esc).join(" · ")}</p>
+        <p class="facts">${facts.map(esc).join(" · ")}</p>${visaTag(r) ? `<p class="jvisa">${visaTag(r)}</p>` : ""}
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small">${esc(Jobs.fitLine(fit))}</p>` : `<p class="small muted"><a href="${esc(resumeHref())}" data-resume-link>${esc(JB.addResume)}</a> ${esc(JB.addResumeAfter)}</p>`}
         <p class="jacts"${T ? ` data-acts="${esc(r.id)}"` : ""}>${panelActs(r)}</p>
+        ${next.length ? `<nav class="jnext" aria-label="${esc(JB.onwardAria)}">${next.map(l => onwardLink(r, l, JB.onward[l.key])).join("")}</nav>` : ""}
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
       </div></dialog>`;
@@ -3869,6 +3934,9 @@
     const QUICK = [["sponsor", "yes", JB.quick.sponsor], ["entry", "grads", JB.quick.grads], ["remote", true, JB.quick.remote]];
     const quick = ans => QUICK.map(([key, val, label], i) => {
       const on = key === "remote" ? !!s.remote : s[key] === val, n = ans.quick[i] || 0, dead = !on && !n;
+      // the strict visa filter at 0 says so in words, not as a greyed chip (owner, 2026-12-02: never offer "Doesn't rule
+      // out a visa" here); it is not a control then, so it takes no Tab stop
+      if (dead && JB.quickNone[key]) return `<span class="chip none" data-none="${key}">${esc(JB.quickNone[key])}</span>`;
       return `<button type="button" class="chip${on ? " on" : ""}${dead ? " dead" : ""}"${dead ? ` title="${esc(JB.dead)}" aria-disabled="true"` : ` data-key="${key}" data-val="${esc(String(val))}"`} aria-pressed="${on}">${esc(label)}<span class="n">${fmt(n)}</span></button>`;
     }).join("");
     // ---- the lines over the list (2026-11-08): that the list matches all but one of the search's words, and the
@@ -3930,7 +3998,7 @@
       listEl.setAttribute("aria-busy", "true"); clearTimeout(slow);
       if (last) slow = setTimeout(grey, SKEL_AFTER); else grey();
       let ans;
-      const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
+      const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, me: have ? (levelGuess() || {}).level || null : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
       if (T) question.track = { since: T.since, view: s.view || "all" };   // the marks themselves are the store's (setMarks)
       try { ans = await search.query(question); }
       catch (e) { console.error(e); if (ticket === asked && here()) { settle(); listEl.innerHTML = `<p class="lead">${esc(JB.loadFailed)}</p>`; } return; }
@@ -4065,9 +4133,13 @@
   // person's own choice wins from then on (Prefs "explore.level": this browser, and the account with a session). Every
   // role card shows the share of its postings at each level (levelLine), the unchecked levels muted.
   const levelsOn = () => (window.CONFIG || {}).EXPLORE_LEVELS_ENABLED !== false && !!window.Levels;
+  // The person's level (you.level, Recommended for you's chips, 2026-12-02) is the first choice when they picked one;
+  // the boxes are a per-screen override of it: once a box changes, Prefs "explore.level" wins here.
   async function levelChoice() {
+    const saved = window.Prefs ? Prefs.get(Levels.PREF) : null, mine = (state.you || {}).level;
+    if (Levels.clean(saved) == null && Launcher.isLevel(mine)) return { levels: [Launcher.FOUR_OF[mine]], why: "you" };
     const read = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
-    return Levels.choose({ saved: window.Prefs ? Prefs.get(Levels.PREF) : null, read, program: !!(state.you && WHERE[state.you.where]) });
+    return Levels.choose({ saved, read, program: !!(state.you && WHERE[state.you.where]) });
   }
   // the boxes, in the words of the roles' one ladder when they share one, else the shared words (Levels.boxWords), and
   // the note under them
@@ -4194,8 +4266,24 @@
     const ix = await Atlas.index(); return ix.groups.find(x => x.id === state.R.role.group);
   }
   let gamesList = null;
-  // a student looks at the entry grade first; everyone else at every level
-  const defaultLevel = () => (state.you && WHERE[state.you.where]) ? "entry" : "all";
+  // The person's level (2026-12-02): you.level when they picked one (Recommended for you's chips), one of the eight
+  // level ids. defaultLevel is the role page's step (entry, mid, senior, lead or all) for the role page, the fit screen,
+  // Networking and the class gaps: the picked level first, then a student (a program answered) at the entry grade,
+  // everyone else at every level. levelGuess adds what the résumé reads as (Launcher.levelFromResume, once the rough
+  // read is in), for Recommended for you and Find jobs' Fit order: { level, from: "you" | "program" | "resume" } or null.
+  const defaultLevel = () => { const l = (state.you || {}).level; return Launcher.isLevel(l) ? Launcher.STEP_OF[l] : (state.you && WHERE[state.you.where]) ? "entry" : "all"; };
+  function levelGuess() {
+    const y = state.you || {};
+    if (Launcher.isLevel(y.level)) return { level: y.level, from: "you" };
+    if (WHERE[y.where]) return { level: "associate", from: "program" };
+    const l = state.resume ? Launcher.levelFromResume(state.rough) : null;
+    return l ? { level: l, from: "resume" } : null;
+  }
+  function setLevel(l) {
+    if (!Launcher.isLevel(l)) return;
+    state.you = { ...(state.you || {}), level: l }; store.set("you", state.you); syncProfile();
+    if (state.roleId) state.level = Launcher.STEP_OF[l];   // the role held open (role page, fit screen) at the new level too
+  }
   async function roleScreen(id) {
     const g = await loadRole(id); const R = state.R;
     if (!gamesList) gamesList = await games();   // the game's title and minutes for the way in (cached, small)
@@ -4302,7 +4390,9 @@
     const nClosed = R.jobs.length - R.jobs.filter(j => j.open).length;
     const countBy = (jobs, fn) => { const m = {}; for (const j of jobs) { const k = fn(j); if (k != null) m[k] = (m[k] || 0) + 1; } return m; };
     const employers = esc(fill(role.nCompanies === 1 ? RL.employer : RL.employers, { n: fmt(role.nCompanies) }));
-    const facts = R.set === "product" ? `<span data-measure="${esc(fill(RL.openUSMeasure, { n: fmt(role.nOpen), world: fmt(role.nWorld) }))}">${esc(fill(RL.openUS, { n: fmt(role.nOpen) }))}</span> · ${employers}` : `<span data-measure="${esc(fill(RL.openMeasure, { n: fmt(open.length), closed: nClosed ? fill(RL.closedMeasure, { n: fmt(nClosed) }) : "" }))}">${esc(fill(RL.open, { n: fmt(R.jobs.filter(j => j.open).length) }))}</span> · ${employers}`;
+    // the count is a link to Browse jobs with this role picked (the audit of 2026-12-02, finding 10; cta role_jobs)
+    const toJobs = text => `<a href="${esc(Network.jobsHref({ role }))}" data-onward="role_jobs" data-role="${esc(role.id)}" title="${esc(RL.jobsLink)}">${esc(text)}</a>`;
+    const facts = R.set === "product" ? `<span data-measure="${esc(fill(RL.openUSMeasure, { n: fmt(role.nOpen), world: fmt(role.nWorld) }))}">${toJobs(fill(RL.openUS, { n: fmt(role.nOpen) }))}</span> · ${employers}` : `<span data-measure="${esc(fill(RL.openMeasure, { n: fmt(open.length), closed: nClosed ? fill(RL.closedMeasure, { n: fmt(nClosed) }) : "" }))}">${toJobs(fill(RL.open, { n: fmt(R.jobs.filter(j => j.open).length) }))}</span> · ${employers}`;
     const lead = roleLead(areas);
     // the Know-your-role record (PLAN.md v12, decision 4): the asks the player got right in a game, as ✓ on the list
     // and as a card beside the action row
@@ -4652,7 +4742,7 @@
     return open.length ? `<span class="plinks">${esc(RL.rail.postingsAsking)} ${open.map(j => `<a href="${esc(j.url)}" target="_blank" rel="noopener" data-posting="${esc(R.role.id)}" title="${esc(j.title)}">${esc(j.company)} ↗</a>`).join(" · ")}</span>` : "";
   }
   function railHtml(R, fit) {
-    const role = R.role, y = state.you || {}, stage = y.stage;
+    const role = R.role, y = state.you || {};
     const painted = !!fit && state.match && state.match.roleId === role.id;
     const legend = legendHtml(["share", ...(role.definingList.length ? ["defining"] : []), "grows", ...(state.known && state.known.size ? ["known"] : []), ...(painted ? ["have", "gap", ...(fit.presumed.length ? ["presumed"] : []), ...(fit.trans.length ? ["other"] : []), ...(fit.through && fit.through.length ? ["through"] : []), ...(fit.inferred && fit.inferred.length ? ["inferred"] : [])] : [])]);
     const RR = RL.rail;
@@ -4661,15 +4751,16 @@
     // only for a visitor whose address opens a roster (campusGate, as the top bar): for anyone else #/classes goes home
     const classesOpen = !!window.ClassScreens && campusGate().open;
     // and a link to the course screen for everyone (2026-11-06: no link led there)
-    const cta = `<section class="rs"><div class="acts">${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
+    // and, since 2026-12-02 (the audit, finding 10), who to meet for the role and a project for it
+    const cta = `<section class="rs"><div class="acts"><a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>${openOn() ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
     const drop = `<div id="rail-drop">${resumeZone(RF.dropShort)}</div>`;
     if (!state.resume) {
-      if (!y.where && !y.stage) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
+      if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
       // answers, no resume: the answers as a strip, then the drop (the entry-grade facts and the "Add your resume"
       // sentences went on 2026-11-01)
-      const strip = `<div class="strip"><span class="dotg"></span><span>${[y.where ? esc(WHERE_SHORT[y.where]) : null, stage ? esc(STAGE_SHORT[stage]) : null, (y.fields || []).length ? `<b>${esc(join((y.fields || []).map(id => ((state.ixGroups || []).find(x => x.id === id) || { label: id }).label)))}</b>` : null].filter(Boolean).join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
+      const strip = `<div class="strip"><span class="dotg"></span><span>${[y.where ? esc(WHERE_SHORT[y.where]) : null, (y.fields || []).length ? `<b>${esc(join((y.fields || []).map(id => ((state.ixGroups || []).find(x => x.id === id) || { label: id }).label)))}</b>` : null].filter(Boolean).join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
       const blocks = { drop };
-      const body = Stage.railBlocks(stage, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
+      const body = Stage.railBlocks(null, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
       return legend + `<section class="rs"><h3 class="rh">${esc(RR.forYou)}</h3>${strip}${body}</section>` + cta;
     }
     if (!fit) return legend + `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
@@ -4802,7 +4893,7 @@
       <p class="lead">${PERSONA[p.persona](p, field)} ${bold(esc(fill(FT.youShow, { count: `[[${coreHave} of ${core.length}]]`, role: role.label })))}</p>${core.length ? `<p class="small muted" data-fit-note>${esc(fill(FT.colsNote, { m: core.length }))}</p>` : ""}${standing}${postingBox}
       ${fitTabs}${fitBody}
       ${treeCta}
-      <div class="fit-wait">${applyBox("fit", { always: true })}</div>
+      ${openOn() ? `<section class="fit-project"><b>${esc(FT.project.heading)}</b><p class="small muted">${esc(fill(FT.project.lead, { role: role.label }))}</p><a class="btn primary" id="fit-project" href="${esc(projectHref(role.id))}">${esc(FT.project.button)}</a></section>` : ""}
       <p class="mt-5 small muted"><a href="#/role/${esc(role.id)}">${esc(fill(FT.backTo, { role: role.label }))}</a>${esc(FT.backAfter)}</p>`);
     wireWait(main, () => keepScroll(() => fitScreen(id)));
     const gt = $("#get-tree"); if (gt) { gt.onclick = () => { if (window.Capture) Capture.cta("get_tree", "click", { role_id: role.id }); }; if (!treeShown.has(role.id)) { treeShown.add(role.id); if (window.Capture) Capture.cta("get_tree", "shown", { role_id: role.id }); } }
