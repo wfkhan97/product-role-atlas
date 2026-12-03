@@ -102,7 +102,7 @@ test("app.js: the link in the bar and the footer open the box (cta `feedback`), 
   assert.match(app, /if \(d\.why === "tree"\) Feedback\.markTreeAsked\(\); else Feedback\.markAsked\(now, Capture\.actions\(\)\)/, "shown counts as asked");
   assert.match(app, /maybePrompt\("map", \{ treeOpened: true \}\)/, "the tree's own prompt at the first self-serve map drawn");
   assert.match(app, /Capture\.cta\("signin", "done"\);\s*noteSignedIn\(\);/);
-  assert.match(app, /data-feedback/); assert.match(app, /\$\("#foot-feedback"\)/);
+  assert.ok(!/data-feedback/.test(app), "no Feedback link in the top bar (2026-12-02): the footer's alone"); assert.match(app, /\$\("#foot-feedback"\)/);
   assert.ok(!/Feedback\.send\(\{ text: ta\.value/.test(app), "the sentence is trimmed before it goes");
 });
 

@@ -32,13 +32,11 @@
     const params = name === "play" || name === "professor" ? { slug: b } : ["field", "event", "role", "fit", "course"].includes(name) ? { id: b } : {};
     return { name, params, query, parts, search };
   }
-  // The stage answer (v15: you.stage) decides what About you and the role rail lead with (v16 step 2). It is asked in
-  // About you, step 2, and nowhere else (v19, decision 8: the start screen that asked it first went with v19 B2; the
-  // door and home never ask it). Pure, so evals/stage.mjs can check that for each stage the first action offered is the
-  // one the stage asks for: looking, a resume drop or the fields; targeting, the role search or the gaps; curious,
-  // explore or a game. On the rail the stage no longer changes the order (owner, 2026-11-01): the entry-grade facts,
-  // the "Add your resume" sentences and the standing links (practice, a course, events) went, so every stage gets the
-  // drop, then the one link to the class picker.
+  // The stage answer (v15: you.stage) decided what About you and the role rail lead with (v16 step 2). Since 2026-12-02
+  // (owner: "Where are you in your search?" is dropped) no screen asks it and no screen reads it: an old profile's
+  // value is ignored. The table stays, pure, for evals/stage.mjs (which checks that nothing asks the stage any more)
+  // and for the rail's block order, the same for everyone (owner, 2026-11-01): the drop, then the one link to the
+  // class picker; with a résumé, the band, the gaps and the fit link first.
   const STAGES = ["looking", "targeting", "curious"];
   const Stage = {
     STAGES,
@@ -180,12 +178,13 @@
     changed: (st, level) => RoleFilters.active(st) > 0 || st.level !== level,
   };
   // About you's answers as home, Networking and the door read them (owner's feedback 2026-11-01): the pure rules behind
-  // youAnswered, youInline and keepDoor below. `y` is state.you ({ where, stage, fields, whereFrom }), `resume` the
+  // youAnswered, youInline and keepDoor below. `y` is state.you ({ where, fields, whereFrom }; a profile from before 2026-12-02 may carry an unread `stage`), `resume` the
   // résumé on file or null. A program the door filled in (whereFrom "door") pre-fills About you's first question, so
   // home's inline questions skip it, but it does not count as having answered About you: the screens still ask the rest.
   const You = {
-    // a program answered in About you, a stage, a field or a résumé on file
-    answered: (y, resume) => { const v = y || {}; return !!((v.where && v.whereFrom !== "door") || v.stage || (v.fields || []).length || resume); },
+    // a program answered in About you, a field or a résumé on file (an old profile's stage no longer counts: the
+    // question went on 2026-12-02)
+    answered: (y, resume) => { const v = y || {}; return !!((v.where && v.whereFrom !== "door") || (v.fields || []).length || resume); },
     // the step to open on: the first of the questions (their keys, in order) not answered yet, else the résumé step
     // (index = keys.length); a door-filled program counts as answered here, so the program question is skipped
     firstStep: (y, keys) => { const v = y || {}; const i = keys.findIndex(k => k === "fields" ? !(v.fields || []).length : !v[k]); return i < 0 ? keys.length : i; },
@@ -208,7 +207,7 @@
     // the model read answered for this résumé (2026-11-06): only then does its line name the AI reader. `aiRead` is
     // set by inferResume; a résumé kept from before it counts as read when the read found something
     aiRead: r => !!r && (r.aiRead === true || (r.aiRead == null && Array.isArray(r.inferred) && r.inferred.length > 0)),
-    fromDoor: (y, where) => { const v = y || {}; if (!where || (v.where && v.whereFrom !== "door") || v.where === where) return null; return { fields: [], stage: null, ...v, where, whereFrom: "door" }; },
+    fromDoor: (y, where) => { const v = y || {}; if (!where || (v.where && v.whereFrom !== "door") || v.where === where) return null; const { stage, ...rest } = v; return { fields: [], ...rest, where, whereFrom: "door" }; },
   };
   // The fit's counts as the rail and the fit screen say them (2026-11-06): the rail's "N of M" counts the skills most
   // postings ask for (tier core) alone, the fit screen's two lists count every skill. `f` is computeFit's result.
@@ -596,9 +595,9 @@
   const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
-  // Funnel counts (web/capture.js): an event name, the session id, the stage and the program group, a role or field id.
+  // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
   // Never text, a skill id or a file name. Everything is a no-op when CONFIG.CAPTURE_ENABLED is off.
-  const track = (name, ctx) => { if (window.Capture) { Capture.event(name, { stage: (state.you || {}).stage, program: (state.you || {}).where, ...(ctx || {}) }); if (ACTIONS.has(name)) Capture.action(); } };
+  const track = (name, ctx) => { if (window.Capture) { Capture.event(name, { program: (state.you || {}).where, ...(ctx || {}) }); if (ACTIONS.has(name)) Capture.action(); } };
   // the meaningful actions the feedback prompt counts (web/capture.js Capture.action): a thing opened or read, never a screen drawn
   const ACTIONS = new Set(["role", "fit", "course_read", "event_prep", "classes", "play", "posting_link", "resume_read", "you_done", "home_jobs", "home_skills", "home_classes", "home_network"]);
   if (window.Capture) Capture.watch();   // the heartbeat: visible, active time per screen
@@ -817,9 +816,12 @@
     if (accountsOn()) { clearLocal(true, dirtyList().length > 0); syncedUid = null; reloadMemory(); }
   }
   let restoredOnce = false;   // the page load's restore runs from route(), once every definition below exists
-  const waitCtx = () => ({ role_id: state.roleId, stage: (state.you || {}).stage, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
+  const waitCtx = () => ({ role_id: state.roleId, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
   // a posting link (decision 8 of the pass: visible on the fit screen and the rail's gap rows for a person with a resume)
   document.addEventListener("click", e => { const a = e.target.closest("[data-posting]"); if (a) track("posting_link", { role_id: a.dataset.posting }); });
+  // the ways onward (the audit of 2026-12-02): one call to action per link, its click (job_fit, job_project, job_people
+  // from a posting; role_jobs from a role page), with the role and no text, so the jobs-first decision has numbers
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a[data-onward]"); if (a && window.Capture) Capture.cta(a.dataset.onward, "click", { role_id: a.dataset.role || null }); });
   const LEVEL_OPT = { entry: "associate", mid: "mid", senior: "senior", lead: "lead" };
   // what the Spring 2027 screens (classes.js) draw with; gapsFor hands them the person's gaps for a role (step 3 of the
   // demand-gen pass): the fit on screen when it is this role's, else the matcher at the default level, cached per role;
@@ -847,12 +849,14 @@
     const el = $("#verbs"); if (!el) return;
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
     const verbs = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
-    el.innerHTML = verbs.map(v => `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(Door.COPY.bar[v.key] || v.title)}</a>`).join("") + feedbackLink(name) + guideLink(name) + whoHtml(name);
+    // a label with a short form (Copy.common.barShort) keeps the long one as its text and its name, and carries the short
+    // one in data-short, which a narrow bar shows in its place (style.css). Feedback and Show me around left the bar for
+    // the footer (owner, 2026-12-02: not destinations)
+    const short = k => (Copy.common.barShort || {})[k];
+    el.innerHTML = verbs.map(v => { const long = Door.COPY.bar[v.key] || v.title, s = short(v.key); return s ? `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}" data-short="${esc(s)}" aria-label="${esc(long)}"><span class="bar-long">${esc(long)}</span></a>` : `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(long)}</a>`; }).join("") + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
     const out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
-    const fb = el.querySelector("[data-feedback]"); if (fb) fb.onclick = () => openFeedback({ prompted: false });
     const ff = $("#foot-feedback"); if (ff) ff.hidden = !feedbackOn() || name === "door";
-    const gl = el.querySelector("[data-guide]"); if (gl) gl.onclick = () => Guide.relaunch(name, guideCtx());
     const fg = $("#foot-guide"); if (fg) fg.hidden = !guideShown(name);
   }
   function markVerb(on) {
@@ -899,7 +903,7 @@
   // personal act (the résumé read), the door's own form instead of Tally's
   const accountsOn = () => !!((window.CONFIG || {}).ACCOUNTS_ENABLED && window.Auth);
   // ---------- feedback (the visitor journey, step 6, 2026-11-05; web/feedback.js, pipeline/sql/2026-11-05_feedback.sql) ----------
-  // A persistent Feedback link in the top bar and the footer opens a small sheet: the sentence (at most 500
+  // A persistent Feedback link in the footer (the top bar's went on 2026-12-02) opens a small sheet: the sentence (at most 500
   // characters), an email only if wanted (empty; the address of the session or the door is one press away, "Use …",
   // owner's decision 4a of 2026-11-06, so the privacy line stays true), Send; an address that is not an email stops
   // Send with one line. The prompt opens the same
@@ -909,7 +913,6 @@
   // call to action `feedback` and the prompt as `feedback_prompt`. Nothing draws with CONFIG.FEEDBACK_ENABLED off.
   const feedbackOn = () => !!((window.CONFIG || {}).FEEDBACK_ENABLED && window.Feedback);
   const FB = Copy.feedback;
-  const feedbackLink = name => feedbackOn() && name !== "door" ? `<button type="button" class="toplink linkish" data-feedback>${esc(FB.link)}</button>` : "";
   let fbOpen = false;
   function openFeedback(opts) {
     if (!feedbackOn() || fbOpen) return;
@@ -919,7 +922,7 @@
     const lead = o.lead || (o.why === "tree" ? FB.treeLead : prompted ? FB.promptLead : FB.lead);
     fbOpen = true;
     // the control that opened the sheet gets focus back when it closes, whatever closes it (C-10); a prompt opened by
-    // the timer has none, so focus goes to the Feedback link in the top bar
+    // the timer has none, so focus goes to the Feedback link in the footer
     const opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : null;
     // a native <dialog>, shown modal: the browser makes the page behind it inert, draws the scrim (::backdrop) and
     // closes it on Escape
@@ -940,7 +943,7 @@
     const close = () => {
       if (!fbOpen) return;
       fbOpen = false; wrap.remove();
-      const back = opener && opener.isConnected ? opener : document.querySelector(".top [data-feedback]");
+      const back = opener && opener.isConnected ? opener : document.querySelector("#foot-feedback");
       if (back) back.focus();
     };
     // Tab and Shift+Tab go round the sheet's own controls (a modal dialog alone lets Tab out to the browser's bar);
@@ -987,12 +990,11 @@
   setInterval(() => { if (document.visibilityState === "visible") maybePrompt(Routes.parseRoute(location.hash).name); }, 30000);
   // ---------- the guide (the usability pass of 2026-11-06; web/guide.js) ----------
   // A screen's tips on its first visit (route() calls Guide.after once the screen has drawn; while a run is due or open
-  // the feedback prompt waits), and "Show me around" beside Feedback in the top bar and in the footer, which replays the
+  // the feedback prompt waits), and "Show me around" beside Feedback in the footer (out of the top bar, 2026-12-02), which replays the
   // screen's tips. Shown only with CONFIG.GUIDE_ENABLED and on a screen with tips (never the door).
   const guideOn = () => !!((window.CONFIG || {}).GUIDE_ENABLED && window.Guide);
   const guideShown = name => guideOn() && name !== "door" && Guide.has(name);
   const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") });
-  const guideLink = name => guideShown(name) ? `<button type="button" class="toplink linkish" data-guide title="${esc(Copy.guide.relaunchAria)}">${esc(Copy.guide.relaunch)}</button>` : "";
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
   const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
@@ -1080,7 +1082,7 @@
     const next = WHERE[where] ? Routes.You.fromDoor(state.you, where) : null;
     if (next) { state.you = next; store.set("you", next); wiz = null; }
   }
-  // the context the door's events and row carry: the session (capture.js adds it), the stage and the program group
+  // the context the door's events and row carry: the session (capture.js adds it) and the program group
   const doorCtx = where => ({ surface: "door", ...(where ? { program: where } : {}) });
   // "Skip for now" with nothing typed (the Tally door's own Skip, and the door's chrome): what the door kept stays,
   // the door counts as seen, and door_passed goes out as the native Skip sends it
@@ -1131,7 +1133,7 @@
         e.preventDefault(); const em = form.email; if (em.value.trim() && !em.checkValidity()) { em.reportValidity(); return; }
         const email = em.value.trim(), where = form.where.value;
         keepDoor(email, where);
-        if (email && window.Doors) Doors.nativeSubmit("door", { email, where, ctx: { stage: (state.you || {}).stage, ...doorCtx(where) } });
+        if (email && window.Doors) Doors.nativeSubmit("door", { email, where, ctx: { ...doorCtx(where) } });
         passed(where); go();
       };
       $("#door-skip").onclick = e => { e.preventDefault(); const where = form.where.value; keepDoor(form.email.value.trim(), where); passed(where); go(); };
@@ -1473,6 +1475,9 @@
   // everyone, a session included (mapScreen): the questions, then #/map/projects. The tree is still grounded here,
   // since the projects aim at its gaps; no page draws it.
   const skillTreeOn = () => !!(window.CONFIG || {}).SKILL_TREE_ENABLED;
+  // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
+  // posting): the open form reads ?role=; with the tree on it opens on ?build=1
+  const projectHref = id => `#/map?${skillTreeOn() ? "build=1&" : ""}role=${encodeURIComponent(id)}`;
   // The picked project in three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): Overview, Build and Share, each its
   // own address (#/map/projects/<id>, .../build, .../share). Off: the one page of 2026-11-27.
   const partsOn = () => !!(window.CONFIG || {}).PROJECT_PARTS_ENABLED;
@@ -2955,7 +2960,7 @@
   const rememberField = id => { if (typeof id === "string" && id) store.set(Network.LAST_FIELD_KEY, { id, at: todayIso() }); };
   // whether any About you question has an answer: the shell's AtlasUI.youAnswered when it is there, else the same
   // read of state.you (where, stage or a field)
-  const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || y.stage || (y.fields || []).length))(state.you || {});
+  const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || (y.fields || []).length))(state.you || {});
   let nwGateDone = false;   // the questions were drawn once this visit: a person who skips them all is not asked again
   // the evidence sentences of some skills ({ id: groups }), for the hiring manager's posting question; a skill whose
   // sentences fail to load has none (the product set carries its own; the MBA set reads one cached file)
@@ -3030,7 +3035,10 @@
       // the skill names as the middle of a sentence says them (W.profs names: Network.inText, the usability pass of 2026-11-06)
       const profRow = p => { const xs = p.read ? p.covers : p.asks, n = xs.length ? esc(fill(p.read ? C.gapsOf : C.teachesOf, { n: xs.length, m: p.read ? p.nGaps : p.nAsks })) : esc(p.codes.slice(0, 2).join(", ")); return `<a class="r" href="#/professor/${encodeURIComponent(p.slug)}"><span class="t">${esc(p.name)}</span><span class="n">${n}</span><span class="m">${esc(p.line)}${xs.length ? esc(fill(p.read ? C.covers : C.teachesNames, { names: p.names.join(", ") })) : ""}</span></a>`; };
       const profs = !W.profs ? "" : W.profs.length ? `<div class="list nw-emps">${W.profs.slice(0, 8).map(profRow).join("")}</div>${W.profs.length > 8 ? `<p class="small muted">${esc(fill(C.moreProfs, { n: fmt(W.profs.length - 8) }))}</p>` : ""}` : rosterFailed ? `<p class="small muted">${esc(C.rosterFailed)}</p>` : "";
-      const who = `<section class="nw-sec"><h2>${esc(C.who)}</h2>${W.lead ? `<p>${esc(W.lead)}</p>` : ""}${lv}${emps}${profs}</section>`;
+      // the event prep screen for the role's field (the audit of 2026-12-02, finding 24: no screen linked to it)
+      const fieldG = ix.groups.find(g => g.id === role.group);
+      const eventLink = fieldG ? `<p class="nw-more nw-event"><a href="#/field/${encodeURIComponent(fieldG.id)}/event">${esc(fill(C.eventPrep, { field: fieldG.label }))}</a></p>` : "";
+      const who = `<section class="nw-sec"><h2>${esc(C.who)}</h2>${W.lead ? `<p>${esc(W.lead)}</p>` : ""}${lv}${emps}${profs}${eventLink}</section>`;
       // the prep card: the company or the professor, where to find them, the suggested approach and its Copy button
       const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>` : "";
       // where to find them: the links alone (owner's feedback 2026-11-01); faculty have none, the professor's name
@@ -3101,13 +3109,14 @@
   // ---------- 2. tell us about you: three questions and an optional resume, then a summary of what we know (Y3) ----------
   // Owner's decisions (2026-10-24): the program options are the ones Cornell Tech and IE New York offer, folded to the
   // five groups the postings can say something about (the beachhead: no law, PhD or undergrad for now, no "working");
-  // the second question is the person's stage in the search, which decides what the role page's rail leads with
-  // (the earlier "what are you looking for" question, owner's choice Y2, changed nothing on screen; this one does).
+  // the second question, the person's stage in the search, went on 2026-12-02 (owner): it changed little on screen.
+  // A profile kept from before still carries `stage`; it is read by nothing and dropped at the next save here.
   const YOU = Copy.you, Q = YOU.questions;   // the questions, in order (web/copy.js): key, title, options as [id, label, examples]
   const WHERE = Object.fromEntries(Q[0].options.map(o => [o[0], o[1]])), WHERE_SHORT = YOU.whereShort;
   // a program id from an id or a label (the door's Tally form returns the label); "" when neither
   const whereId = v => { const t = String(v || "").trim(); if (WHERE[t]) return t; const hit = Q[0].options.find(o => o[1].toLowerCase() === t.toLowerCase()); return hit ? hit[0] : ""; };
-  const STAGE = Object.fromEntries(Q[1].options.map(o => [o[0], o[1]])), STAGE_SHORT = YOU.stageShort;
+  // the answers About you keeps: the old `stage` is left out at every save (state.js still reads a profile that has it)
+  const youKeep = (v, where, fields) => { const { stage, ...rest } = v || {}; return { ...rest, where: where || null, fields }; };
   let wiz = null;
   // "Add your résumé" on Find jobs and Networking (2026-11-06): the résumé step alone, and back to the same address
   // after the read. The href is set again at the click, since those screens rewrite their hash as the person types.
@@ -3124,17 +3133,17 @@
   }
   // About you answered: a program (not one the door filled in alone), a stage, a field, or a résumé on file (You.answered)
   const youAnswered = () => Routes.You.answered(state.you, state.resume);
-  // About you in one line, for a screen that shows it beside its own content (home): what you study, your stage, your
+  // About you in one line, for a screen that shows it beside its own content (home): what you study, your
   // fields, the résumé on file or not, and Edit to #/you
   function youLine(ix) {
     const y = state.you || {}, YI = YOU.inline;
     const fields = (y.fields || []).map(id => (ix.groups.find(g => g.id === id) || {}).label).filter(Boolean);
-    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : esc(YI.noWhere), y.stage ? esc(STAGE_SHORT[y.stage] || STAGE[y.stage]) : esc(YI.noStage),
+    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : esc(YI.noWhere),
       fields.length ? `<b>${esc(join(fields))}</b>` : esc(YI.noFields), state.resume ? esc(fill(YI.resumeOn, { name: state.resume.name })) : esc(YI.noResume)];
     return `<div class="strip" aria-label="${esc(YI.summaryAria)}"><span class="dotg"></span><span>${parts.join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
   }
-  // About you drawn inside `el` (owner's feedback 2026-11-01; home, and Networking through window.AtlasUI): the three
-  // questions of #/you (Copy.you.questions: where, stage, fields), then the optional résumé drop, one step at a time,
+  // About you drawn inside `el` (owner's feedback 2026-11-01; home, and Networking through window.AtlasUI): the two
+  // questions of #/you (Copy.you.questions: where, fields), then the optional résumé drop, one step at a time,
   // saved to the same state.you and localStorage "you" as #/you after every answer, so leaving halfway keeps what was
   // answered. It opens on the first question not answered yet (You.firstStep: the door's program answer skips the first);
   // Back reaches the earlier ones. "Skip for now" on every step keeps what was answered and ends; on the résumé step
@@ -3146,9 +3155,9 @@
     return Atlas.index().then(ix => {
       if (!el || !el.isConnected) return;
       const y0 = state.you || {};
-      const a = { where: y0.where || null, stage: y0.stage || null, fields: new Set(y0.fields || []) };
+      const a = { where: y0.where || null, fields: new Set(y0.fields || []) };
       let i = Routes.You.firstStep(y0, Q.map(q => q.key)), seen = false;   // seen: the person picked a program here, or ended
-      const save = () => { state.you = { ...(state.you || {}), where: a.where || null, stage: a.stage || null, fields: [...a.fields] }; if (seen) delete state.you.whereFrom; store.set("you", state.you); wiz = null; syncProfile(); };
+      const save = () => { state.you = youKeep(state.you, a.where, [...a.fields]); if (seen) delete state.you.whereFrom; store.set("you", state.you); wiz = null; syncProfile(); };
       let ended = false;   // Skip, Done and a chosen file each end it, once
       const finish = () => {
         if (ended) return; ended = true;
@@ -3192,11 +3201,10 @@
     const { query } = Routes.parseRoute(location.hash);
     const editing = query.step != null;
     if (!editing && !wiz && (state.you || state.resume)) return youSummary(ix);
-    // from the start screen's stage card (?from=start) the stage is answered already, so the wizard skips that question
     if (wiz && wiz.hash !== location.hash && editing) wiz = null;   // a new link into the wizard starts it again
-    if (!wiz) wiz = { hash: location.hash, step: editing ? Math.max(0, Math.min(Q.length, Number(query.step) || 0)) : 0, back: editing, after: Routes.You.after(query.next, editing), next: Routes.You.returnTo(query.next), skipStage: query.from === "start" && !!(state.you || {}).stage, answers: { ...(state.you || {}), fields: new Set((state.you || {}).fields || []) } };
+    if (!wiz) wiz = { hash: location.hash, step: editing ? Math.max(0, Math.min(Q.length, Number(query.step) || 0)) : 0, back: editing, after: Routes.You.after(query.next, editing), next: Routes.You.returnTo(query.next), answers: { ...(state.you || {}), fields: new Set((state.you || {}).fields || []) } };
     if (wiz.first == null) wiz.first = wiz.step;
-    const forward = () => { wiz.step++; if (wiz.step === 1 && wiz.skipStage) wiz.step++; }, backward = () => { wiz.step--; if (wiz.step === 1 && wiz.skipStage) wiz.step--; };
+    const forward = () => { wiz.step++; }, backward = () => { wiz.step--; };
     const render = () => {
       const i = wiz.step, S = Routes.You.steps(i, Q.length);   // the bar and its label count the same steps (You.steps)
       const steps = `<div class="steps">${Array.from({ length: S.bars }, (_, k) => `<i class="${k < S.done ? "done" : ""}"></i>`).join("")}</div>`;
@@ -3227,35 +3235,28 @@
       $("#skip").onclick = () => saveYou();
       $("#next").onclick = onward;
     };
-    const saveYou = () => { state.you = { where: wiz.answers.where || null, stage: wiz.answers.stage || null, fields: [...wiz.answers.fields] }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
+    const saveYou = () => { state.you = { where: wiz.answers.where || null, fields: [...wiz.answers.fields] }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
     render();
   }
   // What the system knows (owner's choice Y3, B and A): the answers with an edit link each, what the resume gave,
   // and the fields it all points to with the reason for each. "About you" in the top bar opens this, not question 1.
   async function youSummary(ix) {
     const y = state.you || {}, r = state.resume, rg = r ? await rough() : null;
-    const { fields, why } = await fitFields();
+    const { fields, why } = await fitFields();   // (the role search the "I know the role" stage led with went on 2026-12-02)
     // a row is one link: clicking anywhere on it opens the page (owner's choice 2026-10-24); the label at the right says where
     const row = (t, m, link) => link ? `<a class="r" href="${link[1]}"><span class="t">${t}</span><span class="n">${link[0]}</span><span class="m">${m}</span></a>` : `<div class="r"><span class="t">${t}</span><span class="m">${m}</span></div>`;
     const chosen = (y.fields || []).map(id => (ix.groups.find(g => g.id === id) || {}).label).filter(Boolean);
-    const answers = `<div class="list">${row(esc(YOU.study), y.where ? esc(WHERE[y.where]) : esc(YOU.notAnswered), [esc(CM.editLower), "#/you?step=0"])}${row(esc(YOU.stage), y.stage ? esc(STAGE[y.stage]) : esc(YOU.notAnswered), [esc(CM.editLower), "#/you?step=1"])}${row(esc(YOU.fields), chosen.length ? esc(chosen.join(", ")) : esc(YOU.noFields), [esc(CM.editLower), "#/you?step=2"])}</div>`;
+    const answers = `<div class="list">${row(esc(YOU.study), y.where ? esc(WHERE[y.where]) : esc(YOU.notAnswered), [esc(CM.editLower), "#/you?step=0"])}${row(esc(YOU.fields), chosen.length ? esc(chosen.join(", ")) : esc(YOU.noFields), [esc(CM.editLower), "#/you?step=1"])}</div>`;
     const closest = rg ? Object.entries(rg.scores).filter(([id, v]) => v > 0 && ix.roles[id]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => `<a href="#/role/${esc(id)}">${esc(ix.roles[id].label)}</a>`) : [];
-    const resume = r ? `<div class="list">${row(esc(r.name), esc(fill(Routes.You.aiRead(r) ? YOU.resumeLine : YOU.resumeLineLocal, { words: fmt(r.words) })), [esc(YOU.replace), "#/you?step=3"])}${row(esc(YOU.closest), closest.length ? closest.join(" · ") : esc(YOU.noRole), null)}</div>` : `<p class="mt-2 small muted">${esc(YOU.noResume)} <a class="link" href="#/you?step=3">${esc(YOU.addOne)}</a> ${esc(YOU.addOneAfter)}</p>`;
+    const resume = r ? `<div class="list">${row(esc(r.name), esc(fill(Routes.You.aiRead(r) ? YOU.resumeLine : YOU.resumeLineLocal, { words: fmt(r.words) })), [esc(YOU.replace), `#/you?step=${Q.length}`])}${row(esc(YOU.closest), closest.length ? closest.join(" · ") : esc(YOU.noRole), null)}</div>` : `<p class="mt-2 small muted">${esc(YOU.noResume)} <a class="link" href="#/you?step=${Q.length}">${esc(YOU.addOne)}</a> ${esc(YOU.addOneAfter)}</p>`;
     const fieldRows = [...fields].map(id => ix.groups.find(g => g.id === id)).filter(Boolean).sort((a, b) => (b.nOpen || 0) - (a.nOpen || 0)).map(g => row(esc(g.label), esc(why.get(g.id)), [esc(CM.openArrow), "#/field/" + g.id]));
-    // a person who knows the role (stage targeting) gets the role first (v16 step 2): a search over every role's label,
-    // and the three roles closest to the resume once one is read
-    const lead = Stage.youLead(y.stage);
-    const roleOpts = Object.values(ix.roles).map(r => ({ id: r.id, label: r.label, group: (ix.groups.find(g => g.id === r.group) || {}).label || r.group }));
-    const dup = new Set(roleOpts.map(r => r.label).filter((l, i, a) => a.indexOf(l) !== i));
-    for (const r of roleOpts) r.name = dup.has(r.label) ? `${r.label} · ${r.group}` : r.label;
-    const roleSearch = lead === "role-search" ? `<h2>${esc(YOU.roleSearch)}</h2><div class="role-search"><input type="search" id="role-q" list="role-names" placeholder="${esc(YOU.rolePlaceholder)}" aria-label="${esc(YOU.roleAria)}" autocomplete="off"><datalist id="role-names">${roleOpts.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist><button type="button" class="btn primary" id="role-go">${esc(YOU.roleGo)}</button></div><p class="small muted" id="role-hint">${closest.length ? fill(esc(YOU.closestHint), { roles: closest.join(" · ") }) : esc(fill(YOU.roleHint, { roles: roleOpts.length, fields: ix.groups.length }))}</p>` : "";
     // what the games recorded, role by role (PLAN.md v12, decision 4)
     const GS = window.GameShell, roles = GS ? Object.entries(GS.record.read().roles) : [];
     let P = null; if (roles.some(([id]) => (ix.roles[id] || {}).set === "product" || id.startsWith("product."))) P = await Atlas.product().catch(() => null);
     const knowRows = roles.filter(([id]) => ix.roles[id]).map(([id, r]) => { const k = GS.record.summary(GS.record.read(), id, GS.record.asksOf(ix, P, id)); const parts = [k.total ? fill(YOU.asksKnown, { n: k.known.length, m: k.total }) : null, k.ladders.length ? fill(k.ladders.length === 1 ? YOU.ladderSorted : YOU.laddersSorted, { n: k.ladders.length }) : null, k.postings ? fill(k.postings === 1 ? YOU.postingRead : YOU.postingsRead, { n: k.postings }) : null, k.demand ? fill(k.demand === 1 ? YOU.pairSeen : YOU.pairsSeen, { n: k.demand }) : null].filter(Boolean); return { id, label: ix.roles[id].label, n: k.known.length, line: parts.join(" · ") || YOU.played, updated: r.updated || "" }; }).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label)).map(x => row(esc(x.label), esc(x.line), [esc(CM.openLower), "#/role/" + x.id]));
     // the roles the person hearted (step 5), each with its heart so one can go from here
     const savedRows = hearts().filter(id => ix.roles[id]).map(id => heartRow(id, ix.roles[id].label, row(esc(ix.roles[id].label), esc((ix.groups.find(g => g.id === ix.roles[id].group) || {}).label || ""), [esc(CM.openLower), "#/role/" + id])));
-    page(`<h1>${esc(YOU.heading)}</h1><p class="lead">${esc(YOU.lead)}</p>${roleSearch}
+    page(`<h1>${esc(YOU.heading)}</h1><p class="lead">${esc(YOU.lead)}</p>
       <div class="two"><div><h2>${esc(YOU.answers)}</h2>${answers}</div><div><h2>${esc(YOU.resume)}</h2>${resume}</div></div>
       <h2>${esc(YOU.savedRoles)}</h2>${savedRows.length ? `<div class="list">${savedRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noSaved)}</p>`}
       <h2>${esc(YOU.fitFields)}</h2>${fieldRows.length ? `<div class="list">${fieldRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noFitFields)}</p>`}
@@ -3285,21 +3286,13 @@
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
     $("#so-keep").onclick = () => { ask.hidden = true; so.setAttribute("aria-expanded", "false"); so.focus(); };
     $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
-    const rq = $("#role-q");
-    if (rq) {
-      const find = v => { const t = v.trim().toLowerCase(); if (!t) return null; return roleOpts.find(r => r.name.toLowerCase() === t) || roleOpts.find(r => r.label.toLowerCase() === t) || roleOpts.filter(r => r.name.toLowerCase().includes(t)).sort((a, b) => a.name.length - b.name.length)[0] || null; };
-      const go = () => { const r = find(rq.value); if (r) location.hash = "#/role/" + r.id; else $("#role-hint").textContent = YOU.noSuchRole; };
-      rq.onchange = () => { if (roleOpts.some(r => r.name === rq.value)) go(); };
-      rq.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
-      $("#role-go").onclick = go;
-    }
   }
   // one line on Explore that says what we know and why each field is there (owner's choices Y3 A and E3)
   function profileStrip(ix, why) {
     const y = state.you || {}, label = id => (ix.groups.find(g => g.id === id) || {}).label || id;
     const chosen = [...why].filter(([, w]) => w === YOU.why.picked).map(([id]) => label(id));
     const fromResume = [...why].filter(([, w]) => w !== YOU.why.picked).map(([id]) => label(id));
-    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : null, y.stage ? esc(STAGE_SHORT[y.stage] || STAGE[y.stage]) : null, chosen.length ? `<b>${esc(join(chosen))}</b> ${esc(YOU.strip.chosen)}` : null, fromResume.length ? `<b>${esc(join(fromResume))}</b> ${esc(YOU.strip.fromResume)}` : state.resume ? esc(YOU.strip.noField) : esc(YOU.strip.noResume)].filter(Boolean);
+    const parts = [y.where ? esc(WHERE_SHORT[y.where] || WHERE[y.where]) : null, chosen.length ? `<b>${esc(join(chosen))}</b> ${esc(YOU.strip.chosen)}` : null, fromResume.length ? `<b>${esc(join(fromResume))}</b> ${esc(YOU.strip.fromResume)}` : state.resume ? esc(YOU.strip.noField) : esc(YOU.strip.noResume)].filter(Boolean);
     return `<div class="strip"><span class="dotg"></span><span>${parts.join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
   }
   // the resume: a drop zone and what was read. A file only: the paste box went on 2026-11-01 (owner's feedback) from
@@ -3565,6 +3558,12 @@
       return `<div class="tags jtags">${sorted.slice(0, N).map(tagOf).join("")}${ids.length > N ? `<span class="tag thin">${esc(fill(JB.moreSkills, { n: ids.length - N }))}</span>` : ""}</div>`;
     };
     let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
+    // the visa flag (strict: what the posting says, nothing when it says nothing) and the ways onward for a posting's
+    // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
+    // a click sends (Capture.cta, wired once on the document)
+    const visaTag = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
+    const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn() });
+    const onwardLink = (r, l, text, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(l.href)}" data-onward="job_${l.key}" data-role="${esc(r.role)}">${esc(text)}</a>`;
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
     const card = r => {
@@ -3575,19 +3574,22 @@
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small jfit">${esc(Jobs.fitLine(fit))}</p>` : ""}
         ${chips(r)}
+        ${(() => { const f = onwardOf(r).find(l => l.key === "fit"), v = visaTag(r); return f || v ? `<p class="jfoot">${v}${f ? onwardLink(r, f, JB.cardFit, "jfit-link") : ""}</p>` : ""; })()}
       </article>`;
     };
     const panel = r => {
       const fit = have ? fitOf(r) : null, w = jobWho(r), n = dupes[r.id] || 0;
-      const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, r.sponsorship === "yes" ? JB.sponsorsVisa : r.sponsorship === "no" ? JB.noSponsorVisa : null, Jobs.dateLine(r)].filter(Boolean);
+      const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, Jobs.dateLine(r)].filter(Boolean);
+      const next = onwardOf(r);
       const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
       const kinds = [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
       return `<dialog class="jdlg" id="jdetail" aria-labelledby="jdetail-h">${UI.close(CM.close)}<div class="card jdetail">
         <p class="eyebrow">${esc(r.company)} · ${esc(groupLabel(r.group))}${r.sector ? " · " + esc(r.sector) : ""}</p><h2 id="jdetail-h" tabindex="-1">${esc(r.title)}</h2>
-        <p class="facts">${facts.map(esc).join(" · ")}</p>
+        <p class="facts">${facts.map(esc).join(" · ")}</p>${visaTag(r) ? `<p class="jvisa">${visaTag(r)}</p>` : ""}
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small">${esc(Jobs.fitLine(fit))}</p>` : `<p class="small muted"><a href="${esc(resumeHref())}" data-resume-link>${esc(JB.addResume)}</a> ${esc(JB.addResumeAfter)}</p>`}
         <p class="jacts"><a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-posting="${esc(r.role)}">${esc(fill(JB.openAt, { company: r.company }))}</a></p>
+        ${next.length ? `<nav class="jnext" aria-label="${esc(JB.onwardAria)}">${next.map(l => onwardLink(r, l, JB.onward[l.key])).join("")}</nav>` : ""}
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
       </div></dialog>`;
@@ -3673,6 +3675,9 @@
     const QUICK = [["sponsor", "yes", JB.quick.sponsor], ["entry", "grads", JB.quick.grads], ["remote", true, JB.quick.remote]];
     const quick = ans => QUICK.map(([key, val, label], i) => {
       const on = key === "remote" ? !!s.remote : s[key] === val, n = ans.quick[i] || 0, dead = !on && !n;
+      // the strict visa filter at 0 says so in words, not as a greyed chip (owner, 2026-12-02: never offer "Doesn't rule
+      // out a visa" here); it is not a control then, so it takes no Tab stop
+      if (dead && JB.quickNone[key]) return `<span class="chip none" data-none="${key}">${esc(JB.quickNone[key])}</span>`;
       return `<button type="button" class="chip${on ? " on" : ""}${dead ? " dead" : ""}"${dead ? ` title="${esc(JB.dead)}" aria-disabled="true"` : ` data-key="${key}" data-val="${esc(String(val))}"`} aria-pressed="${on}">${esc(label)}<span class="n">${fmt(n)}</span></button>`;
     }).join("");
     // ---- the lines over the list (2026-11-08): that the list matches all but one of the search's words, and the
@@ -4028,7 +4033,9 @@
     const nClosed = R.jobs.length - R.jobs.filter(j => j.open).length;
     const countBy = (jobs, fn) => { const m = {}; for (const j of jobs) { const k = fn(j); if (k != null) m[k] = (m[k] || 0) + 1; } return m; };
     const employers = esc(fill(role.nCompanies === 1 ? RL.employer : RL.employers, { n: fmt(role.nCompanies) }));
-    const facts = R.set === "product" ? `<span data-measure="${esc(fill(RL.openUSMeasure, { n: fmt(role.nOpen), world: fmt(role.nWorld) }))}">${esc(fill(RL.openUS, { n: fmt(role.nOpen) }))}</span> · ${employers}` : `<span data-measure="${esc(fill(RL.openMeasure, { n: fmt(open.length), closed: nClosed ? fill(RL.closedMeasure, { n: fmt(nClosed) }) : "" }))}">${esc(fill(RL.open, { n: fmt(R.jobs.filter(j => j.open).length) }))}</span> · ${employers}`;
+    // the count is a link to Browse jobs with this role picked (the audit of 2026-12-02, finding 10; cta role_jobs)
+    const toJobs = text => `<a href="${esc(Network.jobsHref({ role }))}" data-onward="role_jobs" data-role="${esc(role.id)}" title="${esc(RL.jobsLink)}">${esc(text)}</a>`;
+    const facts = R.set === "product" ? `<span data-measure="${esc(fill(RL.openUSMeasure, { n: fmt(role.nOpen), world: fmt(role.nWorld) }))}">${toJobs(fill(RL.openUS, { n: fmt(role.nOpen) }))}</span> · ${employers}` : `<span data-measure="${esc(fill(RL.openMeasure, { n: fmt(open.length), closed: nClosed ? fill(RL.closedMeasure, { n: fmt(nClosed) }) : "" }))}">${toJobs(fill(RL.open, { n: fmt(R.jobs.filter(j => j.open).length) }))}</span> · ${employers}`;
     const lead = roleLead(areas);
     // the Know-your-role record (PLAN.md v12, decision 4): the asks the player got right in a game, as ✓ on the list
     // and as a card beside the action row
@@ -4378,7 +4385,7 @@
     return open.length ? `<span class="plinks">${esc(RL.rail.postingsAsking)} ${open.map(j => `<a href="${esc(j.url)}" target="_blank" rel="noopener" data-posting="${esc(R.role.id)}" title="${esc(j.title)}">${esc(j.company)} ↗</a>`).join(" · ")}</span>` : "";
   }
   function railHtml(R, fit) {
-    const role = R.role, y = state.you || {}, stage = y.stage;
+    const role = R.role, y = state.you || {};
     const painted = !!fit && state.match && state.match.roleId === role.id;
     const legend = legendHtml(["share", ...(role.definingList.length ? ["defining"] : []), "grows", ...(state.known && state.known.size ? ["known"] : []), ...(painted ? ["have", "gap", ...(fit.presumed.length ? ["presumed"] : []), ...(fit.trans.length ? ["other"] : []), ...(fit.through && fit.through.length ? ["through"] : []), ...(fit.inferred && fit.inferred.length ? ["inferred"] : [])] : [])]);
     const RR = RL.rail;
@@ -4387,15 +4394,16 @@
     // only for a visitor whose address opens a roster (campusGate, as the top bar): for anyone else #/classes goes home
     const classesOpen = !!window.ClassScreens && campusGate().open;
     // and a link to the course screen for everyone (2026-11-06: no link led there)
-    const cta = `<section class="rs"><div class="acts">${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
+    // and, since 2026-12-02 (the audit, finding 10), who to meet for the role and a project for it
+    const cta = `<section class="rs"><div class="acts"><a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>${openOn() ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
     const drop = `<div id="rail-drop">${resumeZone(RF.dropShort)}</div>`;
     if (!state.resume) {
-      if (!y.where && !y.stage) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
+      if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
       // answers, no resume: the answers as a strip, then the drop (the entry-grade facts and the "Add your resume"
       // sentences went on 2026-11-01)
-      const strip = `<div class="strip"><span class="dotg"></span><span>${[y.where ? esc(WHERE_SHORT[y.where]) : null, stage ? esc(STAGE_SHORT[stage]) : null, (y.fields || []).length ? `<b>${esc(join((y.fields || []).map(id => ((state.ixGroups || []).find(x => x.id === id) || { label: id }).label)))}</b>` : null].filter(Boolean).join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
+      const strip = `<div class="strip"><span class="dotg"></span><span>${[y.where ? esc(WHERE_SHORT[y.where]) : null, (y.fields || []).length ? `<b>${esc(join((y.fields || []).map(id => ((state.ixGroups || []).find(x => x.id === id) || { label: id }).label)))}</b>` : null].filter(Boolean).join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
       const blocks = { drop };
-      const body = Stage.railBlocks(stage, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
+      const body = Stage.railBlocks(null, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
       return legend + `<section class="rs"><h3 class="rh">${esc(RR.forYou)}</h3>${strip}${body}</section>` + cta;
     }
     if (!fit) return legend + `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
@@ -4528,7 +4536,7 @@
       <p class="lead">${PERSONA[p.persona](p, field)} ${bold(esc(fill(FT.youShow, { count: `[[${coreHave} of ${core.length}]]`, role: role.label })))}</p>${core.length ? `<p class="small muted" data-fit-note>${esc(fill(FT.colsNote, { m: core.length }))}</p>` : ""}${standing}${postingBox}
       ${fitTabs}${fitBody}
       ${treeCta}
-      <div class="fit-wait">${applyBox("fit", { always: true })}</div>
+      ${openOn() ? `<section class="fit-project"><b>${esc(FT.project.heading)}</b><p class="small muted">${esc(fill(FT.project.lead, { role: role.label }))}</p><a class="btn primary" id="fit-project" href="${esc(projectHref(role.id))}">${esc(FT.project.button)}</a></section>` : ""}
       <p class="mt-5 small muted"><a href="#/role/${esc(role.id)}">${esc(fill(FT.backTo, { role: role.label }))}</a>${esc(FT.backAfter)}</p>`);
     wireWait(main, () => keepScroll(() => fitScreen(id)));
     const gt = $("#get-tree"); if (gt) { gt.onclick = () => { if (window.Capture) Capture.cta("get_tree", "click", { role_id: role.id }); }; if (!treeShown.has(role.id)) { treeShown.add(role.id); if (window.Capture) Capture.cta("get_tree", "shown", { role_id: role.id }); } }

@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL } from "./fixtures.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -100,4 +101,73 @@ test("desktop: the Filters link is not shown; the filters sit beside the posting
   await page.locator(".jcard").first().waitFor();
   await expect(page.locator(".jfilters-link")).toBeHidden();
   await expect(page.locator("#jfilters")).toBeVisible();
+});
+
+// ---------- the ways onward and the visa flag (the audit of 2026-12-02, findings 1 and 2) ----------
+const Copy = createRequire(import.meta.url)("../../web/copy.js"), JB = Copy.jobs;
+const SEEN = JSON.stringify(Object.fromEntries(["home", "jobs", "role", "fit", "network", "skills", "map"].map(k => [k, 99])));
+async function seen(visitor, extra = {}) {
+  const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", "guide.seen": SEEN, ...extra } });
+  page.rows = [];
+  await page.context().route(/\.supabase\.co\/rest\/v1\/events/, r => { if (r.request().method() === "POST") { try { for (const x of [].concat(r.request().postDataJSON())) page.rows.push(x); } catch { } } return r.fulfill({ status: 201, body: "" }); });
+  await page.goto("/#/home");
+  await waitForScreen(page, "home");
+  return page;
+}
+
+test("a posting's panel leads onward: the fit for its role, a project for it, who to meet there; the card has Your fit", async ({ visitor }) => {
+  const page = await seen(visitor);
+  await gotoHash(page, "#/jobs?role=product.pm");
+  const first = page.locator("#jlist .jcard").first();
+  await first.waitFor();
+  const id = await first.getAttribute("data-id");
+  const row = await page.evaluate(async id => { const rows = window.Jobs.rowsOf(await (await fetch("data/jobs_open.json")).json()); const r = rows.find(x => String(x.id) === id); return { role: r.role, company: r.company }; }, id);
+  await expect(first.locator("a.jfit-link")).toHaveText(JB.cardFit);
+  await expect(first.locator("a.jfit-link")).toHaveAttribute("href", `#/role/${row.role}/fit`);
+  await first.locator("[data-open]").click();
+  const next = page.locator("#jdetail .jnext a");
+  await expect(next).toHaveText([JB.onward.fit, JB.onward.project, JB.onward.people]);
+  await expect(next.nth(0)).toHaveAttribute("href", `#/role/${row.role}/fit`);
+  await expect(next.nth(1)).toHaveAttribute("href", `#/map?role=${row.role}`);
+  await expect(next.nth(2)).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: row.role, type: "hm", target: row.company }));
+  // a press goes there and tells the funnel which link, with the role
+  await next.nth(2).click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/network\?role=/);
+  await page.locator("#main #nw-prep").waitFor();
+  await expect.poll(() => page.rows.filter(r => r.name === "cta_click" && r.cta === "job_people").map(r => r.role_id)).toEqual([row.role]);
+  await expect.poll(() => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"))).toBe(row.company);
+});
+
+test("the visa flag: Sponsors a visa or Does not sponsor as the posting says, nothing when it is silent", async ({ visitor }) => {
+  const page = await seen(visitor);
+  await gotoHash(page, "#/jobs?sponsor=yes");
+  await page.locator("#jlist .jcard").first().waitFor();
+  const n = await page.locator("#jlist .jcard").count();
+  await expect(page.locator("#jlist .jcard .tag.visa.yes")).toHaveCount(n);
+  await expect(page.locator("#jlist .tag.visa.yes").first()).toHaveText(JB.visa.yes);
+  // every card on a page of the whole list: the flag matches the posting's own word, and a silent one has none
+  await gotoHash(page, "#/jobs?sort=company");
+  await page.locator("#jlist .jcard").first().waitFor();
+  const bad = await page.evaluate(async () => {
+    const rows = window.Jobs.rowsOf(await (await fetch("data/jobs_open.json")).json()), by = new Map(rows.map(r => [String(r.id), r]));
+    return [...document.querySelectorAll("#jlist .jcard")].filter(c => { const s = by.get(c.dataset.id).sponsorship, t = c.querySelector(".tag.visa"); return s === "yes" ? !(t && t.classList.contains("yes")) : s === "no" ? !(t && t.classList.contains("no")) : !!t; }).map(c => c.dataset.id);
+  });
+  expect(bad).toEqual([]);
+  await expect(page.locator("#jquick")).not.toContainText("rule out");
+});
+
+test("the strict visa filter at 0 says so in words, not as a greyed button", async ({ visitor }) => {
+  const page = await seen(visitor);
+  await gotoHash(page, "#/jobs");
+  await page.locator("#jlist .jcard").first().waitFor();
+  // a company with open postings, none of which says it sponsors a visa
+  const company = await page.evaluate(async () => {
+    const rows = window.Jobs.rowsOf(await (await fetch("data/jobs_open.json")).json()), by = {};
+    for (const r of rows) (by[r.company] ||= []).push(r);
+    return Object.entries(by).filter(([, rs]) => rs.length >= 3 && rs.every(r => r.sponsorship !== "yes")).map(([c]) => c)[0];
+  });
+  await gotoHash(page, `#/jobs?company=${encodeURIComponent(company)}`);
+  await page.locator("#jlist .jcard").first().waitFor();
+  await expect(page.locator("#jquick .chip.none")).toHaveText(JB.quickNone.sponsor);
+  await expect(page.locator("#jquick [data-key='sponsor'], #jquick [aria-disabled='true'][data-key]")).toHaveCount(0);
 });

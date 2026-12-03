@@ -616,3 +616,29 @@ test("facetCounts in one pass gives what one filter per value gives, on the real
   const states = [{}, { remote: true }, { level: values.level[0], sponsor: "open" }, { company: values.company[0], entry: "grads" }, { role: values.role[0], sector: values.sector[0] }, { location: "new york", years: values.years[0] }];
   for (const f of states) for (const [facet, vs] of Object.entries(values)) assert.deepEqual(J.facetCounts(rows, f, facet, vs, {}), slow(f, facet, vs), `${facet} with ${JSON.stringify(f)}`);
 });
+
+// ---------- the visa flag and the ways onward (the audit of 2026-12-02, findings 1 and 2) ----------
+test("visaFlag: what the posting says, strictly; silence is no flag", () => {
+  assert.equal(J.visaFlag(row("a", { sponsorship: "yes" })), "yes");
+  assert.equal(J.visaFlag(row("b", { sponsorship: "no" })), "no");
+  assert.equal(J.visaFlag(row("c", { sponsorship: null })), null, "a posting that says nothing gets no flag, never a yes");
+  assert.equal(J.visaFlag(null), null);
+  const W = require(path.join(web, "copy.js")).jobs;
+  assert.deepEqual(W.visa, { yes: "Sponsors a visa", no: "Does not sponsor" });
+  assert.equal(W.quick.sponsor, "Says it sponsors a visa", "the quick filter stays the strict one");
+  assert.ok(!/rule/i.test(JSON.stringify([W.quick, W.quickNone, W.visa])), "no quick filter, zero line or flag offers \"Doesn't rule out a visa\"");
+});
+
+test("onward: the fit, a project and who to meet for a posting's role, in that order; none without a role", () => {
+  const r = row("a", { role: "product.pm", company: "Toast & Co" });
+  assert.deepEqual(J.onward(r, { project: true }), [
+    { key: "fit", href: "#/role/product.pm/fit" },
+    { key: "project", href: "#/map?role=product.pm" },
+    { key: "people", href: "#/network?role=product.pm&type=hm&target=Toast+%26+Co" },
+  ]);
+  assert.equal(J.onward(r, { project: true, tree: true })[1].href, "#/map?build=1&role=product.pm", "the skill tree's form opens on ?build=1");
+  assert.deepEqual(J.onward(r, { project: false }).map(l => l.key), ["fit", "people"], "Projects off: no project link");
+  assert.equal(J.onward(row("b", { company: "" }), {})[1].href, "#/network?role=management_consultant&type=hm", "no company: no target");
+  assert.deepEqual(J.onward(row("c", { role: null }), { project: true }), [], "no role: no link, each is about the role");
+  assert.deepEqual(J.onward(null), []);
+});

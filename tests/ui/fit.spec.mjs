@@ -144,8 +144,33 @@ test("the launcher links to the field map, and the two screens carry different n
   expect(await text(page.locator("#crumbs .here"))).not.toMatch(/explore/i);
 });
 
+// ---------- the fit screen and the role page lead onward (the audit of 2026-12-02, findings 5 and 10) ----------
+test("the fit screen ends on a link into Projects with this role picked, not a waitlist box", async ({ visitor }) => {
+  const page = await visit(visitor, { resume: true, hash: `#/role/${ROLE}/fit` });
+  await page.locator("#main .fitcols").waitFor();
+  await expect(page.locator("#main .fit-wait")).toHaveCount(0);
+  await expect(page.locator("#main")).not.toContainText("We will tell you when it is ready");
+  const go = page.locator("#main #fit-project");
+  await expect(go).toHaveAttribute("href", `#/map?role=${ROLE}`);
+  await go.click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/map\/find\//);
+  expect(await page.evaluate(() => (JSON.parse(localStorage.getItem("open.flow") || "{}").roles || [])[0])).toBe(ROLE);
+});
+
+test("the role page: its posting count opens Browse jobs on the role; the rail offers who to meet and a project", async ({ visitor }) => {
+  const page = await visit(visitor, { hash: `#/role/${ROLE}` });
+  const count = page.locator("#main .facts a[data-onward='role_jobs']");
+  await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}`);
+  await expect(page.locator("a[data-rail-people]").first()).toHaveAttribute("href", `#/network?role=${encodeURIComponent(ROLE)}`);
+  await expect(page.locator("a[data-rail-project]").first()).toHaveAttribute("href", `#/map?role=${encodeURIComponent(ROLE)}`);
+  await count.click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/jobs\?.*role=product\.pm/);
+  await page.locator("#jlist .jcard").first().waitFor();
+});
+
 // ---------- the intake boxes (B-18, C-17) ----------
-for (const [where, hash] of [["the fit screen", `#/role/${ROLE}/fit`], ["Networking", `#/network?role=${ROLE}`]]) {
+// the fit screen's box went on 2026-12-02 (above); Networking keeps its events box
+for (const [where, hash] of [["Networking", `#/network?role=${ROLE}`]]) {
   test(`the intake box on ${where} says each line once and never "coming soon"`, async ({ visitor }) => {
     const page = await visit(visitor, { resume: true, hash });
     const box = page.locator("#main .fit-wait .wait.apply").first();

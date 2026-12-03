@@ -43,7 +43,7 @@ const DROPS = [
   ["the fit screen", "#/role/pm/fit"],
   ["the role rail", "#/role/pm"],
   ["the launcher", "#/skills"],
-  ["About you", "#/you?step=3"],
+  ["About you", "#/you?step=2"],
 ];
 for (const [name, hash] of DROPS) {
   test(`drop zone, ${name}: Tab reaches "choose a file" and Enter opens the file dialog`, async ({ visitor }, info) => {
@@ -179,7 +179,7 @@ test("Networking: a company chosen in the Company box by keyboard keeps focus in
 test("feedback: Tab and Shift+Tab stay inside the sheet; Esc and Not now give focus back to the Feedback link", async ({ visitor }, info) => {
   desktopOnly(info);
   const page = await visit(visitor, { hash: "#/explore" });
-  const opener = page.locator(".top [data-feedback]").first();
+  const opener = page.locator("#foot-feedback");   // the footer's (out of the top bar, 2026-12-02)
   await opener.waitFor();
   await opener.focus();
   await page.keyboard.press("Enter");
@@ -201,7 +201,7 @@ test("feedback: Tab and Shift+Tab stay inside the sheet; Esc and Not now give fo
 test("feedback: a bad address marks the email field invalid, pointed at the line that says why; typing clears it", async ({ visitor }, info) => {
   desktopOnly(info);
   const page = await visit(visitor, { hash: "#/explore" });
-  const opener = page.locator(".top [data-feedback]").first();
+  const opener = page.locator("#foot-feedback");
   await opener.waitFor();
   await opener.click();
   await page.locator("#fb-box").waitFor();
@@ -293,7 +293,7 @@ const SCREENS = [
   ["a field page", "#/field/marketing", "#main .field-split .list a.r", {}],
   ["Find classes with a résumé", "#/classes?role=product.pm", "#main .cls-gapnames", { email: CAMPUS_EMAIL, resume: true }],
   ["the sign-in", "#/signin", "#main #si", {}],
-  ["About you", "#/you?step=3", "#main #drop", {}],
+  ["About you", "#/you?step=2", "#main #drop", {}],
   ["the game", "#/play/know-the-role?role=pm", "#gm-play", {}],
 ];
 for (const theme of ["light", "dark"]) {

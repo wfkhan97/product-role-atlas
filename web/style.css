@@ -32,24 +32,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ---------- top bar: brand · breadcrumbs · the four verbs (v19 B2) · theme ---------- */
 header.top { height: var(--topbar-height); flex: none; display: flex; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--border); background: var(--card); font-size: var(--text-sm); color: var(--subtle-foreground); }
 .verbs-nav { display: flex; align-items: center; gap: 16px; white-space: nowrap; }
-/* a phone: two rows (usability pass 2026-11-06; it was four). The brand and the crumbs share the first; the verbs,
-   Feedback and Sign in take the second as one strip that scrolls sideways (no verb is hidden), the theme button at
-   its end. header.top: the skill map's key has an i.sw.top */
+/* a label with a short form (Copy.common.barShort: "Recommended for you" is "For you", in data-short) shows it where the
+   bar is narrow; the link's text and its name stay the long one */
+@media (max-width: 900px) {
+  .verbs-nav a[data-short] .bar-long { display: none; }
+  .verbs-nav a[data-short]::after { content: attr(data-short); }
+}
+/* a phone: two rows (usability pass 2026-11-06; it was four). The brand and the crumbs share the first; the sections and
+   Sign in take the second, the theme button at its end. Since 2026-12-02 (the audit: "Networkin…" was cut and two
+   items sat past the edge) nothing scrolls sideways: Feedback and Show me around went to the footer, the theme button
+   moved up to the first row (.top-actions dissolves into the bar), and with the short labels ("Jobs", "For you") the
+   five sections fit 390 px on one row; a narrower screen wraps them. header.top: the skill map's key has an i.sw.top */
 @media (max-width: 640px) {
   header.top { height: auto; min-height: var(--topbar-height); flex-wrap: wrap; padding: var(--space-2) var(--space-4); gap: var(--space-1) var(--space-3); }
-  .top-actions { order: 3; flex: 0 0 100%; min-width: 0; gap: var(--space-3); }
-  .verbs-nav { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: var(--space-3); padding: var(--space-1) 0; }
-  .verbs-nav::-webkit-scrollbar { display: none; }
-  /* the strip fades at its right edge, so a cut word reads as "more this way" (2026-11-08); where the browser ties an
-     animation to the strip's own scroll, the fade goes once the strip is scrolled to its end */
-  .verbs-nav { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  @supports (animation-timeline: scroll()) {
-    .verbs-nav { animation: verbs-fade linear both; animation-timeline: scroll(self inline); }
-  }
-}
-@keyframes verbs-fade {
-  0%, 92% { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
-  100% { -webkit-mask-image: none; mask-image: none; }
+  header.top .top-actions { display: contents; }   /* header.top: wins over .top-actions below */
+  .verbs-nav { order: 3; flex: 0 0 100%; min-width: 0; flex-wrap: wrap; white-space: nowrap; gap: var(--space-1) var(--space-3); padding: var(--space-1) 0; }
 }
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; }
 .brand .mark { width: 22px; height: 22px; border-radius: 6px; background: var(--primary); }
@@ -173,7 +170,7 @@ button.close.back:hover { background: transparent; }
 /* The card: a bordered surface that holds one thing (a project, a posting, a section's verb). Every card has the same
    edge, the same corner and the same fill; a screen's own rule gives it a padding and a layout. A card that is a link
    or a button lifts its edge under a pointer. */
-.surface, .choice, .fcard, .about-facts .fact, .verb, .jcard, .lf-step, .pcard, .op-card, .op-book, .tree-cta, .q-now, .sp-choice, .pj-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.surface, .choice, .fcard, .about-facts .fact, .verb, .jcard, .lf-step, .pcard, .op-card, .op-book, .tree-cta, .fit-project, .q-now, .sp-choice, .pj-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
 :is(a, button).surface, .choice, .fcard, a.verb, .jcard, a.op-card { transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 :is(a, button).surface:hover, .choice:hover, .fcard:hover, .jcard:hover, a.op-card:hover { border-color: var(--input); text-decoration: none; }
 /* The tile: one answer among a few, as a button the width of its column (the open flow's options, About you's, a
@@ -210,6 +207,8 @@ button.close.back:hover { background: transparent; }
 .chip.on, .chip[aria-pressed="true"] { color: var(--primary); border-color: var(--primary); background: var(--primary-tint); font-weight: var(--weight-medium); }
 .chip.lg, .sp-quick .chip { min-height: var(--control-md); padding: var(--space-2) var(--space-3); font-size: var(--text-base); }
 .chip.dead { color: var(--subtle-foreground); background: transparent; cursor: default; }
+/* a quick filter that would leave nothing, said in words (Find jobs' visa filter at 0, 2026-12-02): text, not a control */
+.chip.none { color: var(--muted-foreground); background: transparent; border-style: dashed; cursor: default; }
 .chip:disabled { opacity: 0.5; cursor: not-allowed; }
 .chip .n { color: var(--subtle-foreground); margin-left: 5px; font-family: var(--font-mono); font-weight: var(--weight-regular); }
 .chip.on .n { color: var(--primary); }
@@ -1025,7 +1024,7 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .frow.more { color: var(--muted-foreground); }
 /* the link to the filters: on a phone only, where the filters come after the postings */
 .jfilters-link { display: none; }
-.jhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 4px; }
+.jhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; margin-top: 4px; }
 .jhead .jcount { margin: 0; font-size: var(--text-sm); color: var(--muted-foreground); }
 .jnotes p { margin: 6px 0 0; }
 .jsort { display: inline-flex; gap: 8px; align-items: center; font-size: var(--text-sm); color: var(--muted-foreground); white-space: nowrap; }
@@ -1039,11 +1038,20 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .jcard .jt { margin: 0 0 4px; font-size: var(--text-md); font-weight: var(--weight-medium); }
 .jcard .jt .linkish { color: var(--heading-foreground); font: inherit; cursor: pointer; }
 .jcard .jt .linkish:hover { color: var(--primary); text-decoration: none; }
-.jcard .lvl { white-space: nowrap; }
+.jcard .lvl { white-space: nowrap; flex: none; }
+.jcard .jtop > div { min-width: 0; overflow-wrap: anywhere; }   /* the title side gives way to the level tag */
 .jcard .facts { margin: 0 0 4px; }
 .jwho { color: var(--primary); margin: 2px 0; }
 .jfit { margin: 2px 0; }
 .jtags { margin-top: 6px; }
+/* a long skill name wraps inside its chip, never wider than the card (the audit of 2026-12-02, finding 15) */
+.jcard .tag, .jdetail .tag { max-width: 100%; overflow-wrap: anywhere; }
+/* the visa flag (what the posting says) and the card's one way onward; the panel's three (the audit of 2026-12-02) */
+.tag.visa.yes { color: var(--primary); border-color: var(--primary); background: var(--primary-tint); }
+.jfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 8px 0 0; font-size: var(--text-sm); }
+.jfoot .jfit-link { margin-left: auto; }
+.jvisa { margin: 4px 0 0; }
+.jnext { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: var(--text-sm); }
 .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .jempty { border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 16px; margin-top: 12px; }
 .jempty p { margin: 0 0 4px; }
@@ -1055,7 +1063,11 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .jdlg:modal { position: fixed; inset: 0; overflow-y: auto; overscroll-behavior: contain; padding: inherit; background: inherit; box-shadow: inherit; }
 .jdlg::backdrop { background: var(--scrim); }
 @media (max-width: 900px) {
-  .jobs-grid { grid-template-columns: 1fr; gap: 16px; }
+  /* minmax(0, 1fr), not 1fr: a plain 1fr track grows to its content's widest line (the cards' auto-fill grid, the Sort
+     row), and Find jobs ran 412 px wide in a 390 px window (the audit of 2026-12-02, finding 15; it came back from the
+     pass of 2026-11-06) */
+  .jobs-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .jobs-grid > * { min-width: 0; }
   .jrail { position: static; }
   .jsearch { grid-template-columns: 1fr; }
 }
@@ -1158,8 +1170,8 @@ a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest
 .role-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .role-head h1 { margin-right: auto; }
 .heart-note { margin: -6px 0 10px; } .heart-note a { color: var(--primary); }
 .saved-strip { margin: 0 0 12px; } .saved-strip .hi { color: var(--primary); } .saved-strip a { color: var(--primary); }
-.tree-cta { margin: 20px 0 6px; padding: 14px 16px; }
-.tree-cta b { display: block; margin-bottom: 4px; } .tree-cta p { margin: 0 0 10px; }
+.tree-cta, .fit-project { margin: 20px 0 6px; padding: 14px 16px; }
+.tree-cta b, .fit-project b { display: block; margin-bottom: 4px; } .tree-cta p, .fit-project p { margin: 0 0 10px; }
 /* the feedback box (step 6, 2026-11-05): a small sheet over the page, from the link or the prompt */
 .fb-box::backdrop { background: var(--scrim, hsl(0 0% 0% / 0.4)); }
 .fb-box { position: fixed; inset: auto 20px 20px auto; margin: 0; max-height: calc(100dvh - 40px); overflow-y: auto; color: var(--foreground); z-index: var(--z-dialog); width: min(400px, calc(100vw - 40px)); background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-5) var(--space-5) var(--space-4); box-shadow: var(--shadow-dialog); display: grid; gap: 10px; }

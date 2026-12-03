@@ -35,7 +35,7 @@ test("an event posts exactly name, session, visitor, stage, program, role_id and
   assert.equal(calls[0].init.headers.apikey, "pk");
   assert.equal(calls[0].init.headers.Authorization, "Bearer pk");
   assert.deepEqual(Object.keys(calls[0].body).sort(), ["field_id", "name", "program", "role_id", "session", "stage", "visitor"], "no other key leaves the browser");
-  assert.deepEqual({ ...calls[0].body, session: "…", visitor: "…" }, { name: "role", session: "…", visitor: "…", stage: "targeting", program: "business", role_id: "fpa", field_id: null });
+  assert.deepEqual({ ...calls[0].body, session: "…", visitor: "…" }, { name: "role", session: "…", visitor: "…", stage: null, program: "business", role_id: "fpa", field_id: null }, "the stage column stays and is always null (the search stage went, 2026-12-02)");
   assert.match(calls[0].body.session, /^[0-9a-f]{24}$/);
   assert.match(calls[0].body.visitor, /^[0-9a-f]{24}$/);
 });
@@ -125,12 +125,13 @@ test("tick: visible, active time accrues; thirty seconds of it sends one heartbe
   t += 200000; assert.equal(C.tick(t, true, t), 60000, "one long gap counts at most a minute");
 });
 
-test("an unknown event name and an unknown stage are not sent as such", async () => {
+test("an unknown event name is not sent, and no stage is sent at all (the search stage went, 2026-12-02)", async () => {
   const { C, calls } = make({ storage: memStorage() });
   assert.equal(await C.event("resume_text", { stage: "looking" }), false, "only the closed list of names");
   assert.equal(calls.length, 0);
-  await C.event("explore", { stage: "whatever" });
-  assert.equal(calls[0].body.stage, null, "a stage outside looking · targeting · curious is null");
+  await C.event("explore", { stage: "whatever" }); await C.event("explore", { stage: "looking" });
+  assert.equal(calls[0].body.stage, null, "any stage handed in is null");
+  assert.equal(calls[1].body.stage, null, "an old stage value too");
 });
 
 test("the session id is stable within a session and differs between sessions", async () => {
@@ -157,7 +158,7 @@ test("a waitlist click posts the email, the source and the context as a plain in
   assert.equal(calls.length, 2);
   assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/waitlist", "no on_conflict: the duplicate-ignoring upsert needs select, which anon does not have");
   assert.equal(calls[0].init.headers.Prefer, "return=minimal");
-  assert.deepEqual(calls[0].body, { email: "Someone@Cornell.edu", source: "show", role_id: "fpa", stage: "looking", program: "business", fields: ["finance", "consulting"] });
+  assert.deepEqual(calls[0].body, { email: "Someone@Cornell.edu", source: "show", role_id: "fpa", stage: null, program: "business", fields: ["finance", "consulting"] });
   assert.equal(calls[1].body.name, "waitlist_show");
   assert.equal(calls[1].body.role_id, "fpa");
   assert.equal(calls[1].url, "https://x.supabase.co/rest/v1/events");

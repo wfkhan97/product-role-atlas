@@ -24,7 +24,8 @@ async function visit(visitor, { email = GENERAL_EMAIL, hash = "#/home", otp = { 
   if (hash !== "#/home") await gotoHash(page, hash);
   return page;
 }
-const openSheet = async page => { await page.locator(".top [data-feedback]").first().click(); await page.locator("#fb-box").waitFor(); };
+// the footer's Feedback (the top bar's went on 2026-12-02)
+const openSheet = async page => { await page.locator("#foot-feedback").click(); await page.locator("#fb-box").waitFor(); };
 
 // ---------- the feedback box ----------
 test("feedback: the email box opens empty; one press offers the door's address, and only then does the row carry it", async ({ visitor }) => {
@@ -166,12 +167,18 @@ test("the current mark: a professor opened from Networking marks Networking", as
   await expect(page.locator("#verbs [aria-current='page']")).toHaveText(Copy.common.bar.network);
 });
 
-test("the chrome links share one style: Feedback in the top bar as the other links, the footer's two alike", async ({ visitor }) => {
+test("the chrome: the top bar holds the five sections and nothing else; Feedback and Show me around are the footer's, styled as its links", async ({ visitor }) => {
   const page = await visit(visitor, { hash: "#/jobs" });
   const style = loc => loc.evaluate(e => { const s = getComputedStyle(e); return { color: s.color, weight: s.fontWeight, size: s.fontSize, line: s.textDecorationLine }; });
-  const other = await style(page.locator("#verbs a.toplink:not(.on)").first());
-  expect(await style(page.locator("#verbs [data-feedback]"))).toEqual(other);
+  await expect(page.locator("#verbs [data-feedback], #verbs [data-guide]")).toHaveCount(0);
+  await expect(page.locator("#foot-feedback")).toBeVisible();
+  await expect(page.locator("#foot-guide")).toBeVisible();
   expect(await style(page.locator("#foot-feedback"))).toEqual(await style(page.locator("footer.foot a[href='#/about']")));
+  expect(await style(page.locator("#foot-guide"))).toEqual(await style(page.locator("footer.foot a[href='#/about']")));
+  // the footer's two are buttons: a keyboard reaches them and Enter opens them
+  await page.locator("#foot-feedback").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#fb-box")).toBeVisible();
 });
 
 test("the theme button names what a press does, every press changes the page, and the second follows the device again", async ({ visitor }) => {
