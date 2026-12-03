@@ -3,7 +3,7 @@
    focus alone never opens it), so it works both as a drop-down and as a search. Keyboard: ↓ ↑ move, Enter picks, Esc closes; typing the
    full label and leaving the box also picks. A classic script (window.Pick) loaded before the screens; the pure
    part `filter` loads in node for tests/web/pick.test.mjs.
-   Pick.mount(el, { options: [{ value, label, hint? }], value, placeholder, label (aria-label), allowEmpty,
+   Pick.mount(el, { options: [{ value, label, hint?, alias? }], value, placeholder, label (aria-label), allowEmpty,
    onChange(value, option) }) draws into el and returns { get(), set(value), focus(), destroy() }; focus() puts the
    caret in the box (a screen hands focus back after a redraw). The list is a named listbox (the label, else the
    input's own name) wired to the box by aria-controls and aria-activedescendant; rows that are not options are
@@ -18,15 +18,17 @@
   "use strict";
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();
-  // the options whose label (or hint) holds every word typed; "" gives every option. The order: the label typed in
-  // full first, then a label that starts with all that was typed ("product manager" puts Product Manager before
-  // Product Marketing Manager), then one that starts with the first word, then the rest; ties keep the list's order.
+  // the options whose label (or hint, or alias: a name the option is also known by and never shows, such as a role's
+  // source label "FP&A Manager" for "FP&A") holds every word typed; "" gives every option. The order: the label (or
+  // alias) typed in full first, then a label that starts with all that was typed ("product manager" puts Product
+  // Manager before Product Marketing Manager), then one that starts with the first word, then the rest; ties keep the
+  // list's order.
   function filter(options, q) {
     const words = norm(q).split(" ").filter(Boolean);
     if (!words.length) return options.slice();
     const typed = words.join(" ");
-    const hit = o => { const l = norm(o.label), h = norm(o.hint); return words.every(w => l.includes(w) || h.includes(w)); };
-    const rank = o => { const l = norm(o.label); return l === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : 3; };
+    const hit = o => { const l = norm(o.label), h = norm(o.hint), a = norm(o.alias); return words.every(w => l.includes(w) || h.includes(w) || a.includes(w)); };
+    const rank = o => { const l = norm(o.label), a = norm(o.alias); return l === typed || a === typed ? 0 : l.startsWith(typed) || (a && a.startsWith(typed)) ? 1 : l.startsWith(words[0]) ? 2 : 3; };
     return options.filter(hit).map((o, i) => [o, rank(o), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
   }
   // two or more options with the same label: each says its hint in the label ("Product Marketing Manager (Marketing)")
@@ -38,7 +40,7 @@
   }
   // When nothing matches: the options closest to what was typed (the usability pass of 2026-11-06: "data" and "software"
   // found no role and said nothing more). A typed word of three letters or more hits a text when a word of the text
-  // starts with it ("data" hits "data-driven"); the label counts 3, the hint (the field) 2, each `about` line (a blurb,
+  // starts with it ("data" hits "data-driven"); the label (or alias) counts 3, the hint (the field) 2, each `about` line (a blurb,
   // a skill the option asks for) 1 divided by the number of options whose about lists that line, so a line every
   // option has ("Data-driven decision making") counts next to nothing. The best n with a score, ties in list order;
   // with none, the n options with the highest `lean` (a number the screen gives, e.g. how technical a role's asks
@@ -50,7 +52,7 @@
     const lines = o => (o.about || []).map(norm).filter(Boolean);
     const count = {};
     for (const o of options) for (const l of new Set(lines(o))) count[l] = (count[l] || 0) + 1;
-    const score = o => words.reduce((sum, w) => sum + (hits(o.label, w) ? 3 : 0) + (hits(o.hint, w) ? 2 : 0) + [...new Set(lines(o))].filter(l => hits(l, w)).reduce((a, l) => a + 1 / count[l], 0), 0);
+    const score = o => words.reduce((sum, w) => sum + (hits(o.label, w) || hits(o.alias, w) ? 3 : 0) + (hits(o.hint, w) ? 2 : 0) + [...new Set(lines(o))].filter(l => hits(l, w)).reduce((a, l) => a + 1 / count[l], 0), 0);
     const scored = options.map((o, i) => [o, words.length ? score(o) : 0, i]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[2] - b[2]);
     if (scored.length) return scored.slice(0, n).map(x => x[0]);
     return options.map((o, i) => [o, Number(o.lean) || 0, i]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, n).map(x => x[0]);
@@ -70,6 +72,8 @@
     const name = opts.label || input.getAttribute("aria-label") || (input.labels && input.labels[0] ? input.labels[0].textContent.trim() : "") || opts.placeholder || "";
     if (name) list.setAttribute("aria-label", name);
     const labelOf = v => { const o = byValue(v); return o ? o.label : ""; };
+    // the text in the box is the option's label, or its alias, in full
+    const same = (o, t) => { const n = norm(t); return norm(o.label) === n || (!!o.alias && norm(o.alias) === n); };
     // help: { closest: n, lead, notes: [strings] } turns "No match." into a way on: the lead, the n closest options
     // (Pick.closest; they pick like any option) and the notes (what the list covers, what comes later)
     let suggesting = false;
@@ -99,10 +103,10 @@
     input.addEventListener("keydown", e => {
       if (e.key === "ArrowDown") { e.preventDefault(); if (!open) show(); active = Math.min(active + 1, shown.length - 1); draw(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active - 1, 0); draw(); }
-      else if (e.key === "Enter") { e.preventDefault(); const o = active >= 0 ? shown[active] : suggesting ? null : shown.length === 1 ? shown[0] : shown.find(x => norm(x.label) === norm(input.value)); if (o) pick(o.value); else if (!suggesting) hide(); }
+      else if (e.key === "Enter") { e.preventDefault(); const o = active >= 0 ? shown[active] : suggesting ? null : shown.length === 1 ? shown[0] : shown.find(x => same(x, input.value)); if (o) pick(o.value); else if (!suggesting) hide(); }
       else if (e.key === "Escape") { hide(); input.blur(); }
     });
-    input.addEventListener("blur", () => setTimeout(() => { if (!el.contains(document.activeElement)) { const o = shown.find(x => norm(x.label) === norm(input.value)); if (o && o.value !== value) pick(o.value); else if (opts.allowEmpty && !input.value.trim() && value) pick(""); else hide(); } }, 120));
+    input.addEventListener("blur", () => setTimeout(() => { if (!el.contains(document.activeElement)) { const o = shown.find(x => same(x, input.value)); if (o && o.value !== value) pick(o.value); else if (opts.allowEmpty && !input.value.trim() && value) pick(""); else hide(); } }, 120));
     list.addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (!li) return; e.preventDefault(); pick(shown[+li.dataset.i].value); input.blur(); });
     toggle.addEventListener("mousedown", e => { e.preventDefault(); if (open) { hide(); input.blur(); } else { input.value = ""; input.focus(); show(); } });
     const onDoc = e => { if (!el.contains(e.target)) hide(); };

@@ -404,8 +404,9 @@
     hits(roles, picked, q, field) {
       const words = normWords(q).split(" ").filter(Boolean); if (!words.length) return [];
       const typed = words.join(" "), mine = new Set(picked || []);
-      const hit = r => { const l = normWords(r.label), f = normWords(r.fieldLabel); return words.every(w => l.includes(w) || f.includes(w)); };
-      const rank = r => { const l = normWords(r.label); return l === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : l.includes(typed) ? 3 : 4; };
+      // r.alias: the source label of an MBA role shown by its display name ("Treasury Manager" finds Treasury)
+      const hit = r => { const l = normWords(r.label), f = normWords(r.fieldLabel), a = normWords(r.alias); return words.every(w => l.includes(w) || f.includes(w) || a.includes(w)); };
+      const rank = r => { const l = normWords(r.label), a = normWords(r.alias); return l === typed || a === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : l.includes(typed) ? 3 : 4; };
       return (roles || []).filter(r => !mine.has(r.id) && (!field || r.field === field) && hit(r))
         .map((r, i) => [r, rank(r), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]).slice(0, 6);
     },
@@ -2332,7 +2333,7 @@
   // every role of the fields `F` once, with its field (the role's group, as the atlas checks a class) and its label
   function roleIndex(F, ix) {
     const roles = [], seen = new Set();
-    for (const f of F) for (const r of f.roles) if (!seen.has(r.id)) { seen.add(r.id); const g = (ix.roles[r.id] || {}).group || f.id; roles.push({ id: r.id, label: r.label, field: g, fieldLabel: ((ix.groups.find(x => x.id === g) || {}).label) || f.label }); }
+    for (const f of F) for (const r of f.roles) if (!seen.has(r.id)) { seen.add(r.id); const g = (ix.roles[r.id] || {}).group || f.id; const l0 = (ix.roles[r.id] || {}).label0; roles.push({ id: r.id, label: r.label, alias: l0 && l0 !== r.label ? l0 : "", field: g, fieldLabel: ((ix.groups.find(x => x.id === g) || {}).label) || f.label }); }
     return roles;
   }
   // the type-ahead: the roles not picked yet, ranked (Routes.OpenFlow.hits); the side-project flow keeps every field in
@@ -3080,7 +3081,7 @@
     // "software" found nothing): the role's blurb and the craft skills its postings ask for at the core share; lean, how
     // much of its core asks is technical, for a word no role holds ("software")
     const coreSkills = r => [...(r.definingList || []), ...(r.asks || [])].filter(a => a.share >= Atlas.TIER.core).map(a => ix.skillById[a.id]).filter(Boolean);
-    const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen).map(r => { const cs = coreSkills(r); return { value: r.id, label: r.label, hint: g.label, about: [r.blurb || "", ...cs.filter(x => !["behaviour", "credential", "tool"].includes(x.kind) && x.cluster !== "credentials").map(x => x.name)], lean: cs.filter(x => x.kind === "technical").length }; }));
+    const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen).map(r => { const cs = coreSkills(r); return { value: r.id, label: r.label, hint: g.label, alias: r.label0 !== r.label ? r.label0 : "", about: [r.blurb || "", ...cs.filter(x => !["behaviour", "credential", "tool"].includes(x.kind) && x.cluster !== "credentials").map(x => x.name)], lean: cs.filter(x => x.kind === "technical").length }; }));
     // the note that the tech set comes later goes once the set is shown (TECH_ENABLED)
     const roleHelp = { closest: 3, lead: C.roleClosest, notes: [fill(C.roleFields, { fields: ix.groups.map(g => g.label).join(", ") }), ...(techShown() ? [] : [C.roleLater])] };
     const writeHash = () => { const p = new URLSearchParams({ role: s.role, type: s.type }); if (s.key) p.set("target", s.key); const next = "#/network?" + p; if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
@@ -3337,7 +3338,7 @@
     // a person who knows the role (stage targeting) gets the role first (v16 step 2): a search over every role's label,
     // and the three roles closest to the resume once one is read
     const lead = Stage.youLead(y.stage);
-    const roleOpts = Object.values(ix.roles).map(r => ({ id: r.id, label: r.label, group: (ix.groups.find(g => g.id === r.group) || {}).label || r.group }));
+    const roleOpts = Object.values(ix.roles).map(r => ({ id: r.id, label: r.label, label0: r.label0 || r.label, group: (ix.groups.find(g => g.id === r.group) || {}).label || r.group }));
     const dup = new Set(roleOpts.map(r => r.label).filter((l, i, a) => a.indexOf(l) !== i));
     for (const r of roleOpts) r.name = dup.has(r.label) ? `${r.label} · ${r.group}` : r.label;
     const roleSearch = lead === "role-search" ? `<h2>${esc(YOU.roleSearch)}</h2><div class="role-search"><input type="search" id="role-q" list="role-names" placeholder="${esc(YOU.rolePlaceholder)}" aria-label="${esc(YOU.roleAria)}" autocomplete="off"><datalist id="role-names">${roleOpts.map(r => `<option value="${esc(r.name)}">`).join("")}</datalist><button type="button" class="btn primary" id="role-go">${esc(YOU.roleGo)}</button></div><p class="small muted" id="role-hint">${closest.length ? fill(esc(YOU.closestHint), { roles: closest.join(" · ") }) : esc(fill(YOU.roleHint, { roles: roleOpts.length, fields: ix.groups.length }))}</p>` : "";
@@ -3380,7 +3381,7 @@
     $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
     const rq = $("#role-q");
     if (rq) {
-      const find = v => { const t = v.trim().toLowerCase(); if (!t) return null; return roleOpts.find(r => r.name.toLowerCase() === t) || roleOpts.find(r => r.label.toLowerCase() === t) || roleOpts.filter(r => r.name.toLowerCase().includes(t)).sort((a, b) => a.name.length - b.name.length)[0] || null; };
+      const find = v => { const t = v.trim().toLowerCase(); if (!t) return null; return roleOpts.find(r => r.name.toLowerCase() === t) || roleOpts.find(r => r.label.toLowerCase() === t || r.label0.toLowerCase() === t) || roleOpts.filter(r => r.name.toLowerCase().includes(t) || r.label0.toLowerCase().includes(t)).sort((a, b) => a.name.length - b.name.length)[0] || null; };
       const go = () => { const r = find(rq.value); if (r) location.hash = "#/role/" + r.id; else $("#role-hint").textContent = YOU.noSuchRole; };
       rq.onchange = () => { if (roleOpts.some(r => r.name === rq.value)) go(); };
       rq.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } };
@@ -3574,7 +3575,8 @@
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
   const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
-    const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
+    // the file's label through the MBA display names (Atlas.roleName), as the index gives it to every other screen
+    const roleLabel = id => Atlas.us(Atlas.roleName(id, (D.role_labels || {})[id] || (ix.roles[id] || {}).label || id));
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
     const fieldOf = Jobs.fieldLookup(ix);

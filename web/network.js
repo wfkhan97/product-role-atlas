@@ -208,7 +208,10 @@
   const schoolOf = flag => (flag && (COPY.schools || {})[flag]) || "";
   // the level words of the two nearest senior levels with open postings, as LinkedIn keywords ("Lead" OR "principal")
   const levelWords = C => [...new Set(C.senior.slice(0, 2).flatMap(l => l.label.split(" / ")))].slice(0, 4);
-  const seniorQuery = (C, company) => { const w = levelWords(C); return `${company} ${w.length ? "(" + w.map(x => `"${x}"`).join(" OR ") + ") " : ""}"${C.role.label}"`; };
+  // a search quotes the role's source label, the title people hold ("Treasury Manager"), not the name the screens
+  // show for it ("Treasury", Atlas ROLE_NAMES_MBA); the link's own text shows the screen's name
+  const titleOf = C => C.role.label0 || C.role.label;
+  const seniorQuery = (C, company) => { const w = levelWords(C); return `${company} ${w.length ? "(" + w.map(x => `"${x}"`).join(" OR ") + ") " : ""}"${titleOf(C)}"`; };
   const out = (label, href) => ({ label, href });
   // postings by how far their level is from `level`, the lower one first at the same distance; then the employers in
   // the order the list shows them (most open postings first), a US posting before another, the list's order
@@ -219,20 +222,20 @@
   // links are the postings nearest that level, the lowest first (2026-11-06: they were the first three in the list,
   // senior ones for a new grad's chat)
   function where(type, C, target, o) {
-    const R = C.role.label, one = !!(target && target.company), cos = one ? [target.company] : C.employers.slice(0, 3).map(e => e.company);
+    const R = C.role.label, T = titleOf(C), one = !!(target && target.company), cos = one ? [target.company] : C.employers.slice(0, 3).map(e => e.company);
     const rows = [];
     const v = c => ({ role: R, company: c });
     if (type === "hm") cos.forEach(c => rows.push(out(fill(WHERE.leads, v(c)), liPeople(seniorQuery(C, c)))));
-    if (type === "inrole") cos.forEach(c => rows.push(out(`${c} · ${R}`, liPeople(`${c} "${R}"`))));
+    if (type === "inrole") cos.forEach(c => rows.push(out(`${c} · ${R}`, liPeople(`${c} "${T}"`))));
     if (type === "recruiter") {
-      cos.forEach(c => rows.push(out(fill(WHERE.recruiters, v(c)), liPeople(`${c} recruiter "${C.field ? C.field.label.split(" & ")[0] : R}"`))));
+      cos.forEach(c => rows.push(out(fill(WHERE.recruiters, v(c)), liPeople(`${c} recruiter "${C.field ? C.field.label.split(" & ")[0] : T}"`))));
       postingsAt(C, C.postings.filter(p => p.url && (!one || p.company === target.company)), (o && o.level) || LEVELS[0]).map(p => ({ label: `${p.company} · ${p.title}`, href: p.url })).filter((x, i, all) => all.findIndex(y => y.label === x.label) === i).slice(0, 3).forEach(x => rows.push(out(x.label, x.href)));
       rows.push(out(WHERE.handshake, "https://app.joinhandshake.com/"));
     }
     if (type === "alum") {
       const school = schoolOf(C.flag), a = school ? WHERE.alumni : WHERE.alumniAny, at = school ? WHERE.alumniAt : WHERE.alumniAtAny;
-      rows.push(out(fill(a, { ...v(""), school }), liAlumni(`"${R}"`, C.flag)));
-      cos.slice(0, one ? 1 : 2).forEach(c => rows.push(out(fill(at, { ...v(c), school }), liAlumni(`${c} "${R}"`, C.flag))));
+      rows.push(out(fill(a, { ...v(""), school }), liAlumni(`"${T}"`, C.flag)));
+      cos.slice(0, one ? 1 : 2).forEach(c => rows.push(out(fill(at, { ...v(c), school }), liAlumni(`${c} "${T}"`, C.flag))));
     }
     return rows;
   }
@@ -297,7 +300,7 @@
     const sub = x => { const w = x ? topSub(C, x.id, P.n ? P.jobs : C.postings) : null; return w ? fill(AP.sub, { sub: w }) : ""; };
     let questions;
     if (type === "inrole") {
-      const lift = emph && emph.lift >= 1.2, subIn = emph ? topSub(C, emph.id, P.jobs) : null, title = (P.jobs.find(j => j.title !== R) || {}).title;
+      const lift = emph && emph.lift >= 1.2, subIn = emph ? topSub(C, emph.id, P.jobs) : null, title = (P.jobs.find(j => j.title !== titleOf(C)) || {}).title;
       questions = [
         P.n ? fill(lift ? Q.stress : Q.asks, { ...v, skill: sk(emph) }) : fill(Q.askRole, { ...v, skill: sk(emph) }),
         fill(C.read ? (P.n ? Q.gap : Q.gapRole) : (P.n ? Q.built : Q.builtRole), { ...v, skill: sk(g1) }),

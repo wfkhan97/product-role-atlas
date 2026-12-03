@@ -222,7 +222,7 @@
     startOverAsk: "Start over? This forgets your answers and your résumé on this device.",
     startOverYes: "Start over", startOverKeep: "Keep",
     // why a field fits: the reason beside it
-    why: { picked: "You picked it", held: "You held {role}", close: "Your résumé reads close to {role}" },
+    why: { picked: "You picked it", held: "You have {role} experience", close: "Your résumé reads close to {role}" },
     // the profile strip on Explore
     strip: { chosen: "chosen", fromResume: "from your résumé", noField: "no field from your résumé yet", noResume: "no résumé yet" },
     // About you drawn inside another screen (app.js youInline: home, Networking) and its one-line summary once answered
@@ -815,7 +815,8 @@
           stress: "Your {role} postings stress {skill}. What does strong work in {skill} look like on your team?",
           stressRole: "Many {role} postings ask for {skill}. What does strong work in {skill} look like on your team?",
           learn: "I am still building {skill}. Which of your {n} open {role} roles would let me learn it on the job?",
-          learnRole: "I am still building {skill}. Where would a new {role} on your team learn it?",
+          // {role} is a title ("Product Manager") or a function ("Treasury", the MBA display names): both read here
+          learnRole: "I am still building {skill}. Could I learn it in a first {role} job on your team?",
           teach: "Which of your {n} open {role} roles would teach {skill} on the job?",
         },
         inrole: {
@@ -847,9 +848,9 @@
           levelRole: "Most open {role} postings sit at the {level} level. Is that where you started?",
           startRole: "Which {role} title did you start in, and would you start there again?",
           choose: "My résumé shows {lead} but not {skill} yet. Which would you build first to get hired at {company}?",
-          chooseRole: "My résumé shows {lead} but not {skill} yet. Which would you build first to get hired as {aRole}?",
+          chooseRole: "My résumé shows {lead} but not {skill} yet. Which would you build first to get {aRole} job?",
           chooseNoLead: "Which would you build first to get hired at {company}: {skill} or {skill2}?",
-          chooseRoleNoLead: "Which would you build first to get hired as {aRole}: {skill} or {skill2}?",
+          chooseRoleNoLead: "Which would you build first to get {aRole} job: {skill} or {skill2}?",
           // the shorter asks when long skill or company names take a question over 20 words
           chooseNoLeadShort: "Which would {company} want first: {skill} or {skill2}?",
           chooseShort: "Which would you build first: {skill} or {skill2}?",
