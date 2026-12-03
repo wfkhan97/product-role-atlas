@@ -1,6 +1,14 @@
 {
   "buildCommand": "node build_stamp.mjs",
   "outputDirectory": ".",
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "gradbuddy-atlas\\.vercel\\.app" }],
+      "destination": "https://gradbuddy.dev/:path*",
+      "permanent": true
+    }
+  ],
   "headers": [
     {
       "source": "/((?!api/).*)",
@@ -10,7 +18,7 @@
   ],
   "functions": {
     "api/infer.js": {
-      "includeFiles": "data/{taxonomy.json,taxonomy_mba.json,graph_mba.json,taxonomy_tech.json,graph_tech.json}",
+      "includeFiles": "{config.js,data/{taxonomy.json,taxonomy_mba.json,graph_mba.json,taxonomy_tech.json,graph_tech.json}}",
       "maxDuration": 30
     },
     "api/tree.js": {

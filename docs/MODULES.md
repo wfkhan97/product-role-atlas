@@ -241,7 +241,7 @@ and evals run the code the site runs.
   so a click on the door's own chrome counts as Skip), `You` (`You.back`: a `next` is a hash of this site, never the
   sign-in; the résumé step returns to it), `FitCounts` (the rail's "N of M" and the fit screen's lists from one fit),
   `CourseCore`, `Crumbs` (one breadcrumb rule: the section as the top bar names it, then the screen; Build skills is
-  the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers, what a step lacks,
+  the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
   answers as `/api/open` takes them), `RoleFilters`; the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
@@ -260,7 +260,9 @@ and evals run the code the site runs.
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
   `tests/web/jobs_worker.test.mjs` fails if it does.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
-  (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept), Find jobs
+  (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept; `Network.defaultRole`:
+  a saved role, else the field last used in Find jobs or Explore careers (`localStorage["last.field"]`), else a field
+  picked in About you, else none), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by
   their own word or the words they stand for, `searchJobsRelaxed` gives the rows that match all but one word when none
   match every word, and `queryHints` names the filters a query's words ask for ("new grad", "remote", "visa"); `fitOf`,
@@ -297,22 +299,42 @@ and evals run the code the site runs.
   press: the box opens empty); `Feedback.send(row)` into the insert-only `feedback` table; the marks in localStorage.
 - `guide.js` — the tips per screen: on a visitor's first visit to a screen, two to four spotlight steps on its
   controls; the door has none. `Guide.STEPS` is the step table (screen, step id, the selectors tried in order, the state
-  a step needs); a step whose target is not in the page is skipped. The seen-state is `localStorage["guide.seen"]`
+  a step needs); a step whose target is not in the page is skipped. `Guide.place` keeps the card off its target and
+  the top bar (a capped height when only a smaller card fits). The seen-state is `localStorage["guide.seen"]`
   (screen → version). A run is due when the flag is on, nothing else is open and the screen is unseen or its version
   is higher. Calls to action: `guide_<screen>` shown, click, done; `guide_skip` done; `guide_relaunch` click. On a
   phone (640 px and under) the card is a bottom sheet and the target gets a ring. The card is a non-modal dialog:
   focus moves in, Tab stays among its buttons, Esc skips. Off with `CONFIG.GUIDE_ENABLED`: nothing draws.
 - `auth.js` — the sign-in with no library: `Auth.sendLink(email)` (an invited address only, `create_user: false`; the email carries a code and a link, and the invited page takes the code with `verifyCode`),
   `Auth.sendCode` and `verifyCode` (the six-digit code for anyone; `create_user: true`, so the catalog project's
-  "Allow new users to sign up" must be on), `takeHash` (a magic link's landing), `stored`, `session` (refreshes),
+  "Allow new users to sign up" must be on), `redirectTo(location)` (`<origin and directory>/signin.html`, sent as `redirect_to` by both sends, so the template's `{{ .RedirectTo }}?token_hash=…` opens the asking site's link page), `takeHash` (an old implicit-flow link's landing, kept for links already sent), `stored`, `session` (refreshes),
   `readMap`, `readFeedback`, `writeFeedback` (the person's own mark on a quest: `feedbackObject`, `cleanLink`), `signOut`. The session lives in `localStorage` under `maps.session`. `MapGate.next` is
   the route table for `#/map` (Build skills); `MapGate.signinHash` and `landing` carry the map's own address through
   the sign-in and back. `app.js` `buildBar` shows the top bar's Build skills and its home card (`Door.withBuild`) to every visitor while the tree is on; `buildOn` decides who sees the other door into the map (the fit
   screen's "See how your skills compare"): `TREE_ENABLED`, and accounts on or a session on this browser.
-- `state.js` — a signed-in person's saved state in `profiles`, `hearts` and `reads` (own rows under row-level
-  security): `State.hash(text)` (a SHA-256 of the normalized résumé, never the text), `readRows(fit)`, `saveProfile`,
-  `saveRead`, `heart`, `load`, `forget`, `merge` (the browser's answers win; hearts are a union). Runs only with
-  `CONFIG.ACCOUNTS_ENABLED` and a session.
+  For accounts (`ACCOUNTS_ENABLED`): `Auth.Gate` (`nextOf`: the in-app hash a sign-in may return to, at most 512
+  characters, never the sign-in, a token or another site; `signinHash`, `landing`, `open`: the sign-in and About need no
+  session), `verifyLink(tokenHash)` (the email's link: `POST /auth/v1/verify` with `{ type: "email", token_hash }`),
+  `rememberNext`/`takeNext` (`signin.next`, an hour), and `emailFailure` (a failed send as `limit` or `send`, logged as
+  the capture events `signin_email_limit`/`signin_email_send` through `deps.onEmailFailure`, never with the address).
+- `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`), reached directly or through `index.html`, which forwards a `?token_hash=` landing (GoTrue fell back to the site's address) to it without verifying: one "Sign me in" button that
+  calls `Auth.verifyLink` only when pressed (nothing on load, so a mail scanner spends nothing), then the address kept
+  by `rememberNext`, else home (with accounts off: the invited map's `maps.next`, else `#/map`); a spent link says so
+  and links to `#/signin`. Loads `config.js`, `copy.js`, `auth.js` and nothing else; not stamped by `build_stamp.mjs`.
+- `state.js` — a signed-in person's account (own rows under row-level security): `profiles`, `hearts`, `reads`
+  (`pipeline/sql/2026-11-05_state.sql`), and `resumes` and `user_state` (`2026-12-02_accounts.sql`). `State.hash(text)`
+  (a SHA-256 of the normalized résumé), `readRows(fit)`, `saveProfile`, `saveRead`, `heart`, `saveResume` (the text,
+  name, words, hash and model read; null deletes), `saveItem(session, "flow" | "tree" | "guide" | "steps" | "prefs",
+  value)` (opaque jsonb, bounded), `savePref(session, key, value)` and `prefs()`, `load` (every item; null when any read
+  fails), `forget` (every table of `TABLES`), `merge(local, remote, { cache })` (a first sign-in: the browser's items
+  win, hearts, `guide.seen` and prefs are unions, the tree keeps the browser's projects and takes the account's marks;
+  `up` lists what goes up; with `cache` the account wins whole). Runs only with `CONFIG.ACCOUNTS_ENABLED` and a session.
+  `app.js`'s account block (`syncAccount`, `accountChanged`, `clearLocal`, `accountItem`) keeps the browser's copy as a
+  cache marked `account.uid`, pushes each change through a dirty list kept across reloads (`account.dirty`, cleared
+  per item on a true save, laid over the account's copy at a load; hearts too, with a refreshed token), flushes it for
+  up to three seconds at sign-out (what is left stays, with the cache and the uid mark, for the same uid), and clears
+  every personal key at sign-out or when another uid signs in;
+  `window.Prefs.get/set` is the page's preferences.
 - `map.js` — `MapModel`, the pure part of `#/map/quests` and `#/map/tree`: the class tree's places and layout, the
   levels and each quest's state from the file and the person's own marks (`worlds`, `ownChoice`, `questState`), the now
   quest and up next, the one-line "You ship" (`shipLine`), the read's lines, the co-asked skills; the level `side`

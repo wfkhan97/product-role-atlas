@@ -4620,6 +4620,177 @@ So it was not built.
 - **Measured** on the local server with 400 ms added to every request (Chromium, phone size, median of five, two
   rounds): the door at 3.73 s before and 3.23 s after. Not measured on production: that needs the deploy.
 
+## Three bugs from the call of 2026-12-02 (`fix/dec2-feedback-bugs`, 2026-12-02)
+
+Three things went wrong for people on a call. Each was checked in WebKit and Chromium before any fix.
+
+- **The tip card filled the window** (Safari, about 1190 px wide, Networking, "Pick the role"). It came back in real
+  Safari 26.6 on the local site. Neither Playwright engine (WebKit 27.2, Chromium 158) does it. The card is a native
+  `<dialog>`, and its rules never set a height, so the browser's own `height: fit-content` applied. In Safari 26 that
+  came out as the window's height, and `display: grid` spread the four rows down it. `place()` then measured that
+  height, found no side that held it, and put the card at the window's top, over the top bar. The card now sets
+  `height: auto`, `min-height: 0`, `align-content: start` and a `max-height` of the window less 32 px, with its own
+  scroll. `place()` keeps it off its target and off the top bar. A side with room for the whole card comes first;
+  else the first side with 160 px holds it at a capped height. Only when no side has 160 px, for a target as big as
+  the window, does it sit in the bottom right corner over the target (side "over"). A sweep of every screen's tips
+  at 1440, 1190, 1024, 768 and 390 px, in both engines: no card taller than its content, none over the top bar, none
+  outside the window, the phone sheet within 45vh. Cards still sit over a target in the "over" case: the Find jobs
+  rail and the prep card at 768, Explore's field cards, a field's roles and chart at 1024 and 768, and home's About
+  you box at 1024 and 768. A target taller than the window less 160 px leaves no free side. Safari 26 itself was
+  only looked at, not driven, so the fix is not yet seen there.
+- **Build skills would not move past the tools step** (gradbuddy-atlas.vercel.app, a browser that had used the site
+  before). Not reproduced. Every shape `open.flow` and `open.tree` have had walks every step to the projects in both
+  engines with no page error. Production sends `max-age=0, must-revalidate` for the page and every unstamped file,
+  and stamped files have their own addresses, so an old script with new copy is unlikely. No cause was guessed at.
+  The owner asked for these anyway. The saved answers carry a version (`Routes.OpenFlow.VERSION`). The pure
+  `OpenFlow.migrate(raw)` gives `{ flow, reset }`: it keeps what is valid and names each answer it reset. The
+  `use`/`learn` tools and the `accounts` step of 2026-11-12 are reset; the shape of 2026-11-27 is kept whole.
+  `migrateTree` does the same for `open.tree`: the old tree's tech and the tools in use move into `flow`. The form
+  says "Some saved answers were out of date, so we removed them." over the question until the person moves on. A
+  server copy of this state (the accounts work) goes through the same function. A Next that waits (the side-project
+  flow's roles, résumé and how technical) now says what it waits for beside it, as its description too.
+- **Networking opened on "Account Executive or SDR" for a finance student.** Reproduced: the About you answers
+  "Business, management or finance" with no field picked, no résumé. With nothing to go on, the default role was the
+  biggest field's top role: Sales & partnerships, 13,259 open postings. Now, in this order: a saved role (the Build
+  skills plan's roles, the hearts with the most recent first, the class picker's, the role opened last); else the
+  top role of the field last used in Find jobs (its field and role filters) or Explore careers (a field page and its
+  event page), kept in `last.field`; else of a field picked in About you; else no role. With none the screen draws
+  the Role box empty, one line asking for a role, and no search. The About you rung is kept, against the order the
+  owner wrote, because the gate's questions say they pick the role. The résumé's guess is gone from this default.
+- **The other pickers.** The games' default role, Skill path's pairing, Where's the demand's field and the skill
+  map's route planner read the saved roles and the last field first now. Their example (Product Manager, Marketing,
+  the largest field) stays the last resort: each needs a board to draw, and each names it beside a way to change it.
+  Left as they are: Networking's first tab, the role page's level and ladder tabs, the event kinds, a map's own roles,
+  and Find jobs' and the class picker's roles (only what the person chose).
+- **WebKit in the harness**: the `desktop-webkit` project runs only the tests tagged `@webkit` (the guide's size and
+  place, the open flow from old state, Networking's default role). The rest of the suite was written against
+  Chromium and is not run there.
+
+## The old host redirects to gradbuddy.dev (`chore/vercel-app-redirect`, 2026-12-02)
+
+The domain section of 2026-11-29 left `gradbuddy-atlas.vercel.app` serving so nobody's kept work disappeared, and put
+the redirect under Later. The owner chose it: one address for visitors, links and search engines.
+
+- **The rule** is one entry in `web/vercel.json`'s `redirects`: source `/:path*`, a `has` host condition
+  `gradbuddy-atlas\.vercel\.app`, destination `https://gradbuddy.dev/:path*`, `permanent: true` (308). It is Vercel's
+  own recipe for the production vercel.app name (docs, "Redirects", "Redirect the production vercel.app hostname").
+  The query string passes through on its own; the `#/route` never reaches the server and the browser carries it
+  across a redirect whose Location has none (RFC 9110, 10.2.2), so a shared deep link lands on the same screen.
+- **Scoped to the host** so preview URLs (`gradbuddy-atlas-git-…` and `gradbuddy-atlas-<hash>-…`) and the domain
+  itself are never redirected; the host value is a pattern, so its dots are escaped as the docs' example does. `www` still redirects in the domain settings.
+  `/api/*` on the old host redirects too: 308 keeps the method and body, but a browser's `sameOrigin` check would
+  refuse a cross-origin POST anyway, and nothing calls the functions by that name.
+- **What a browser kept under the old host stays there** (`localStorage` is per origin: the open flow's projects,
+  hearts, résumé, theme). Nothing carries it over; the owner accepts that.
+- `tests/web/build_stamp.test.mjs` pins the rule and that no redirect exists without a host condition.
+  `tests/ui/serve.mjs` does not mimic it: the harness serves localhost only, where the rule never applies.
+
+## Accounts for everyone: every route behind the sign-in, everything a person does in their account (`feat/accounts-for-everyone`, 2026-12-02)
+
+The owner's decisions of 2026-12-02, built behind `CONFIG.ACCOUNTS_ENABLED`, which stays off. With it off nothing
+changes: the copy, the routes, `/api/open` and `/api/infer` behave as before and nothing new is stored.
+
+- **Everything needs sign-in.** With no session every route but `#/signin`, `#/about` (the privacy text) and the link
+  page shows the sign-in and returns to the exact address asked for, query included. `Auth.Gate` is the one rule for
+  that address, generalising `MapGate`'s: an in-app `#/…` hash of route characters and an optional query, at most 512
+  characters, never the sign-in, a hash that carries a token or another site; `Gate.landing` is home otherwise. It is
+  checked in `route()` before any screen, and again when the address comes back (`codeSignin`, `signin.js`). The door
+  (`#/`) and its Tally form give way to the sign-in, and a session makes `#/` home. The top bar names no section
+  without a session.
+- **A session on file passes at once.** `route()` reads `Auth.stored()`, not a refresh, so a returning person is never
+  sent away while the refresh runs or the network is down. `Auth.session()` already forgets a session GoTrue refuses
+  (4xx); the first sync of a page then sends the person to the sign-in with the route kept.
+- **Sign-ups are open** to any address (`create_user: true`, as `Auth.sendCode` already sent).
+- **The email carries a code and a link, one single-use token.** The link is never GoTrue's `{{ .ConfirmationURL }}`,
+  which verifies on open (Outlook's Safe Links opens it first). It is `{{ .RedirectTo }}?token_hash=…`: `sendCode` and
+  `sendLink` send `redirect_to=<origin and directory>/signin.html` (`Auth.redirectTo`, no query and no hash), so the
+  email opens the link page of the site that asked, a Vercel preview's included, where the session belongs (a link to
+  production, `{{ .SiteURL }}`, would sign a preview's tester in on another origin). GoTrue (`GetReferrer`) keeps that
+  address only when it is allowed: on the Site URL's host, or matching the Redirect URLs list, where the owner adds
+  `https://gradbuddy-atlas-*-wk332.vercel.app/**` for the previews; otherwise it puts the request's Referer when that
+  is allowed (the origin alone), else the Site URL. Then the link is `https://<host>/?token_hash=…`, and `index.html`
+  forwards any `?token_hash=` to `signin.html` with it, verifying nothing: a fallback with no template conditional,
+  which no setting can break. The invited send (`sendLink`, accounts off, `create_user: false`) asks for the same page,
+  since its email uses the same "Magic link" template; the page then lands on the invited map's `maps.next` or `#/map`,
+  as the old link did. `Auth.takeHash` (the implicit flow of the old template) stays for a link already in an inbox.
+  The link page is a static page (`web/signin.html`, `web/signin.js`) with one button that calls `Auth.verifyLink` (`POST /auth/v1/verify`
+  with `{ type: "email", token_hash }`) only when pressed: a scanner that fetches it, or runs its scripts, spends
+  nothing. A static page with the hash in the query, rather than an in-app `#/` route, because a query survives a
+  mail rewriter where a fragment may not, the scanner loads four small files instead of the app, and the page loads
+  no capture script. `type: "email"` covers both of GoTrue's templates: verify looks the hash up as the confirmation
+  token (a new address, "Confirm signup") and as the magic-link token (an existing user, "Magic link"), so both
+  templates carry the same HTML (the PR description). The address to come back to is kept in the browser when the
+  email goes out (`signin.next`, an hour, read once through `Gate`): the template is the same for everyone. A link
+  opened on another browser or device signs in there and lands home. A spent or expired link (403 `otp_expired`) says
+  so and links to the sign-in for a new email.
+- **Sessions persist on the device** through the refresh token, as before.
+- **The résumé's text is kept in the account** (`resumes`: the text up to 100,000 characters, the file name, the word
+  count, the hash and the model read), until Forget. A new device loads it. Every line that promised the text is never
+  stored is replaced with the flag on: `Copy.accounts.over` lists them by path and `Copy.withAccounts` applies them
+  when the page loads with the flag on (a path that names no line throws in the tests). Off, the old promise is what
+  shows, and it stays true. README, `docs/MODULES.md`, `web/state.js`, `web/config.js` and the tables' comments (a
+  `comment on` in the new migration; the applied file's statements are unchanged) say both.
+- **Everything a person does is kept**: About you, hearts and reads (as before); the résumé; the open flow's answers
+  (`open.flow`) and its projects with the pick and marks (`open.tree`); the step ticks (`map.steps.<card>`); the guide's
+  seen screens (`guide.seen`); and a small preferences object (`prefs`, keys like `explore.level`, at most 40, each value
+  at most 2,000 characters of JSON; `State.savePref`, and `window.Prefs.get/set` in the page) for "the Explore careers
+  level choice" of the next PR. This answers the owner's steps 3 and 4 of "The owner's four steps before
+  `ACCOUNTS_ENABLED`": a résumé reads only with an account, since every route does; a session keeps the whole open flow.
+  Not kept in the account, and cleared at sign-out: a pasted posting or course, the class picker's roles, the side
+  project's options, the games' record, the model read's answer cache and the waitlist boxes sent from.
+- **The flow and the tree are opaque.** `user_state.open_flow` and `open_tree` hold the objects exactly as the browser
+  keeps them, any version field included, and the copy that comes back goes through the browser's own readers
+  (`accountItem` in `app.js`: `Routes.OpenFlow.clean`, the open tree's shape check). That is the seam for
+  `Routes.OpenFlow.migrate` (`fix/dec2-feedback-bugs`): one line there when both land.
+- **The first sign-in carries this browser up.** `State.merge(local, remote)` covers every item: the browser's wins
+  where set; hearts, `guide.seen` (the higher version) and prefs are unions; the tree keeps the browser's projects and
+  takes the account's marks and pick for the same cards and the union of the titles shown. Only once every upload went
+  through are the anonymous copies cleared and the merged copy written back as the account's cache, marked with the uid
+  (`account.uid`); a failed upload leaves the browser as it was and the next load tries again. After that the account
+  is the source of truth (`merge(…, { cache: true })`: the account wins whole, but for the items still dirty, below).
+  Each change goes up about half a second later (`accountChanged`, from `store.set`, the hearts, the ticks and the
+  guide). Another uid on the browser, and every sign-out, clear the account's keys and the other personal keys first,
+  so a second person never sees the first's.
+- **The email limits.** Resend's free plan sends 100 emails a day and 3,000 a month; Supabase sends 100 auth emails an
+  hour. A rate answer from GoTrue, or a 5xx (the SMTP sender or GoTrue), shows "We can't send sign-in emails right now.
+  Try again in an hour." and logs one `events` row, `signin_email_limit` or `signin_email_send`, with the screen and no
+  address (`Auth.emailFailure`; the shape the journey's events already take, no migration). A per-address wait ("after
+  42 seconds") keeps its own line.
+- **`/api/open` behind the session.** With the flag on it answers 401 `no_session` without the bearer token of a session
+  GoTrue knows (`GET /auth/v1/user`, `tree.js` `sessionUser`), takes the address from the session, and counts per user
+  id (`open/user/<hash>.json`, `OPEN_QUESTS_USER_CAP`, by default the email cap's value so the room's setting holds)
+  beside the day's cap; a failed write gives the person's count back. The limit line says the count is the person's.
+  `/api/infer` answers 401 without a session (its own check, so its bundle does not take the atlas; `config.js` is
+  bundled now). Off, both are as before.
+- **An unsent change is never lost** (the review of the same day). A change is written to a dirty list in the browser
+  (`account.dirty`: the item, or `heart:<role id>`) at once, and an item leaves it only when its save answered true and
+  it did not change again meanwhile. A load with this account's cache lays this browser's value of every dirty item
+  over the account's and sends it; so a change made on bad Wi-Fi survives the next page load. A heart goes through the
+  same list with a refreshed token (it used the stored one, which fails quietly once expired, and the next load then
+  removed the heart). Sign-out sends what is dirty first, for at most three seconds; with something still unsent it
+  keeps the account's copy, its uid mark and the list (every screen is the sign-in, so nothing shows), the same
+  person's next sign-in sends it, and another person's sign-in clears it first. Forget and a full clear drop the list.
+- **No email step when signed in.** The open flow's steps drop `email` with a session (`Routes.OpenFlow.steps(quests,
+  signedIn)`): the step before it reads "Find my projects", the counter says "Step 5 of 5", and the session's address
+  is the flow's (the waitlist row, the held tree, the request). Without a session the flow is as before.
+
+**The tables** (`pipeline/sql/2026-12-02_accounts.sql`, additive, safe to run twice): `resumes` and `user_state`
+(`open_flow`, `open_tree`, `guide_seen`, `project_steps`, `prefs`), one row per person, `on delete cascade` to
+`auth.users`, row-level security for every verb on `user_id = auth.uid()`, nothing for anon, size checks per column.
+
+**Forget** deletes the person's rows in `reads`, `hearts`, `profiles`, `resumes` and `user_state`, then this browser's
+copies and the other personal keys; the session stays. It leaves `maps/<uid>/…` in Storage: those are the invited map
+users' files (the map and the quest marks), out of this change; the owner deletes them by hand, and `auth.users` too.
+
+**Not done or not checked**: no real GoTrue was called (the tests stub it), so the templates, the `type: "email"`
+lookup for a new user's confirmation and the 403 for a spent link are read from GoTrue's source and Supabase's docs,
+not seen; the model read's whole-set baseline was not rerun (the change to `web/infer.js` and `web/api/infer.js` adds
+the token and the 401 only; prompt, model and validation are untouched); a résumé whose text is over 100,000
+characters is kept in the browser and stays dirty, since the table refuses it.
+
+The owner still: applies the migration, pastes the two templates (Authentication → Emails: Magic link and Confirm
+signup), turns "Allow new users to sign up" on, signs in once for real, then the one-line flip PR `chore/accounts-on`.
+
 ## Influence gets its software reading (`fix/influence-software-field`, 2026-12-02)
 
 The tech refresh of 2026-12-02 (PR #268) made the software field ask for influence: 25% of its US postings, so five
@@ -4639,6 +4810,18 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   0.253), so three classes tagged with it (AI Law and Policy among them, a tag problem) passed PAML, now eleventh for
   `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
   tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
+
+## A sign-in lands on Find jobs (`feat/signin-lands-on-jobs`, 2026-12-02)
+
+The owner, after the experience audit of 2026-12-02: an email is all a person gives, and then they see jobs. No
+questions follow the sign-in. On top of "Accounts for everyone", behind the same flag:
+
+- `Gate.landing` goes to `Gate.FIRST` (`#/jobs`) when the sign-in has no address to return to; it was `#/home`. The
+  link page (`web/signin.js`) reads the same rule. A deep link still returns to its own address, and `#/` with a
+  session is still home.
+- The sign-in's lead says what the email is for: "Enter your email to see jobs." (`Copy.accounts.over`).
+- The code sign-in no longer draws "Explore careers without one →": with every route behind the session that link
+  came straight back to the sign-in.
 
 ## A refresh's editorial failure stays off other pull requests (`chore/ci-editorial-scope`, 2026-12-02)
 
@@ -4666,11 +4849,27 @@ the failure first shows on the next unrelated pull request, then on every one un
      No email has gone through the new sender yet.
   2. The Resend plan's daily send cap, against a class session's sign-ins (Supabase allows 100 an hour; the plan
      was not checked).
+  3. Decided 2026-12-02 ("Accounts for everyone"): every route needs the sign-in, so a résumé reads only with an
+     account, and the account keeps its text until Forget.
+  4. Decided 2026-12-02: the account keeps the whole open flow (`open.flow`, `open.tree` with the projects, the pick
+     and the marks, and the step ticks).
+  What is left, in order: steps 1 and 2 above (one real sign-in, now with a code and the link; the Resend plan is
+  100 a day and 3,000 a month, so a room of 40 fits but two sessions a day may not); apply
+  `pipeline/sql/2026-12-02_accounts.sql`; paste the template of `feat/accounts-for-everyone` into both Magic link and
+  Confirm signup; "Allow new users to sign up" back on; then the one-line flip PR `chore/accounts-on`.
+
   3. Decide: does a résumé still read without an account? As built, the flip puts every résumé box behind the
      sign-in, Find jobs and the open flow included.
   4. Decide: what does a session keep of the open flow? Today the projects stay in the browser, so a sign-in saves
      hearts, About you and the read, and no project.
   Then, in one step: "Allow new users to sign up" back on in the catalog project and the one-line flip PR.
+- **The guide card in Safari 26, once deployed** (2026-12-02): open `https://gradbuddy.dev/#/network` in Safari at
+  about 1190 px with the tips not yet seen (a private window), and check the card is as tall as its words and sits
+  below the Role box. Neither Playwright engine shows the bug, so only a real Safari can confirm the fix. Also left:
+  a card still covers a target that leaves no free side (the Find jobs rail at 768 px, Explore's field cards); a
+  narrower card or a tip on a part of the target would fix those.
+- **Build skills past the tools step** (2026-12-02): not reproduced. If it comes back, ask for the browser, the
+  address and a screenshot, and read `open.flow` from that browser before it is changed.
 - **Find jobs' first postings wait for 3.5 MB on the wire** (`data/jobs_open.json`; 20 s and more on the slow line of 2026-11-29). A small first-page file written by `pipeline.jobs_open` (the newest fifty and the counts) would show postings while the rest loads. The page also loads thirty scripts, pdf.js and mammoth before the door draws; the last two are only needed at a résumé drop.
 - **Build skills after the Handshake audit, the steps left** (2026-11-28). Left:
   a prompt and a why per step (not built: it doubles a write); the guide and the brief in the same three parts; a person's read of the shelf's examples (`reviewed` in
@@ -4753,18 +4952,15 @@ One line per item; the section that explains it is named where it helps.
   return-path records and a monitoring-only DMARC record in Vercel's DNS); in the catalog project's Auth settings the
   Site URL is `https://gradbuddy.dev`, `https://gradbuddy.dev/**` is on the redirect list beside the vercel.app and
   localhost entries, and the Magic Link and Confirm signup templates carry `{{ .Token }}` and no link (Outlook's Safe
-  Links opens a link first and spends the code with it; an invited person types the code too); custom SMTP is saved
+  Links opens a link first and spends the code with it; an invited person types the code too; "Accounts for
+  everyone" replaces both with a code and a link to `signin.html`, which verifies only on a press); custom SMTP is saved
   there (`smtp.resend.com`, 465, user `resend`, sender `no-reply@gradbuddy.dev`, the owner's Resend key) and the
-  limit is 100 emails an hour, one a minute per address. Resend's own plan caps the day's sends below that on the
-  free tier. Left, in order: one real sign-in from a Cornell address (an invited address works today), then in one
-  step "Allow new users to sign up" back on (off since 2026-11-06) and the flip ("The visitor journey", step 2).
-  Decide before the flip: whether a résumé still reads without an account (today the flip gates every résumé box),
-  what a session keeps of the open flow (carry `open.flow` and `open.tree` into the person's folder at first sign-in,
-  or leave the projects in the browser), and whether the open path stays. The Tally door's duplicate submissions end
-  with the native door form.
-- The domain's loose ends: any printed QR code or shared link names the old address (the Tally door forms return a
-  visitor to `gradbuddy.dev` since 2026-11-29, both copies); whether
-  `gradbuddy-atlas.vercel.app` redirects to the domain one day (it strands what a browser kept there).
+  limit is 100 emails an hour, one a minute per address. Resend's free plan sends 100 a day and 3,000 a month. The
+  decisions this item asked for were made on 2026-12-02 and built behind the flag ("Accounts for everyone"): every
+  route behind the sign-in, the open flow kept in the account, the open path behind the session. What is left is
+  in the owner's steps at the top of this list. The Tally door's duplicate submissions end with the door itself.
+- The domain's loose ends: any printed QR code or shared link names the old address (it redirects since 2026-12-02;
+  the Tally door forms return a visitor to `gradbuddy.dev` since 2026-11-29, both copies).
 - Email beyond the sign-in code, each the owner's call against the line the address was given under: a reply-from
   address on the domain for feedback, one "it is ready" note per intake box, "your projects" sent after the open flow
   (a function of its own behind a flag, a key in the Vercel project, caps like `/api/open`, a line in the contract's
