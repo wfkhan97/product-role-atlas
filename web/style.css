@@ -1589,9 +1589,11 @@ body.guide-room { padding-bottom: 50vh; }
 .sp-ta { position: relative; }
 .sp-ta input { width: 100%; }
 .sp-ta ul { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); }
-.sp-ta li button { width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; min-height: 44px; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--text-md); color: var(--foreground); }
-.sp-ta li button:hover:not(:disabled), .sp-ta li button.active { background: var(--muted); }
-.sp-ta li button:disabled { opacity: .5; cursor: not-allowed; }
+/* the role search's options (web/rolesearch.js): an option is the listbox's own row, never a tab stop */
+.sp-ta .rs-opt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; padding: 10px 12px; min-height: 44px; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--text-md); color: var(--foreground); }
+.sp-ta .rs-opt:hover:not([aria-disabled="true"]), .sp-ta .rs-opt.active { background: var(--muted); }
+.sp-ta .rs-opt[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.lf-aim { margin-top: 20px; } .lf-aim .lf-lab { margin-top: 0; } .lf-aim > p.small { margin: 6px 0 8px; } .lf-aim .sp-picked { margin: 0 0 10px; }
 .sp-picked { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .sp-role { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; font-size: var(--text-base); }
 .sp-role button { border: 0; background: none; cursor: pointer; color: inherit; padding: 0 0 0 6px; font-size: var(--text-md); min-width: 24px; min-height: 24px; }
@@ -1651,7 +1653,6 @@ h2.sp-ask:focus { outline: none; }
 .sp-note { margin: 8px 0 0; }
 .sp-lab { display: block; margin-top: 22px; color: var(--heading-foreground); font-size: var(--text-base); }
 .sp-lab input[type=text] { display: block; width: 100%; margin-top: 6px; }
-.sp-hitlist { list-style: none; }
 .sp-more-q { margin-top: 14px; }
 .sp-one { margin: 22px 0 0; color: var(--muted-foreground); }
 /* #/map/projects (2026-11-27): one row that snaps on a phone, three columns on a wide screen */

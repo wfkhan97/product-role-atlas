@@ -10,9 +10,9 @@
 // Every string a screen owns is web/copy.js (Copy, loaded first; required here in node): the pure tables Intake and
 // Door.COPY below are views over it.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
-  else { root.Routes = factory(root.Copy); root.Stage = root.Routes.Stage; root.Intake = root.Routes.Intake; root.Door = root.Routes.Door; root.You = root.Routes.You; }
-})(typeof self !== "undefined" ? self : this, function (Copy) {
+  if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"), root.RoleSearch || require("./rolesearch.js"));
+  else { root.Routes = factory(root.Copy, root.RoleSearch); root.Stage = root.Routes.Stage; root.Intake = root.Routes.Intake; root.Door = root.Routes.Door; root.You = root.Routes.You; }
+})(typeof self !== "undefined" ? self : this, function (Copy, RoleSearch) {
   "use strict";
   const SCREENS = { "": "door", home: "home", jobs: "jobs", skills: "skills", network: "network", you: "you", explore: "explore", field: "field", role: "role", play: "play", about: "about", classes: "classes", professor: "professor", signin: "signin", map: "map" };
   // "#/role/pm/fit?x=1" -> { name: "fit", params: { id: "pm" }, query: { x: "1" }, parts: ["role", "pm", "fit"], search: "x=1" }.
@@ -284,9 +284,9 @@
   //   firstMissing(steps, c, before)  the first step that lacks something (only those before `before` when given)
   //   preselect(roles, id, fieldOf)   the roles with `id` first: kept beside roles of its field, else alone
   //   named(roles)             the roles with `name`: the label, and its field beside it when two roles share a label
-  //   hits(roles, picked, q, field)   the type-ahead: the label typed in full first, then a label starting with what
-  //                            was typed, then one starting with its first word, then the rest (web/pick.js filter);
-  //                            roles of another field than `field` left out; six at most
+  //   hits(roles, picked, q, field)   the type-ahead by name (web/rolesearch.js hits, without the posting titles): the
+  //                            label typed in full first, then a label starting with what was typed, then one starting
+  //                            with its first word, then the rest; roles of another field than `field` left out; six at most
   //   fieldPlaces(kit, field)  the kit's places of type social or page for the field, in file order
   //   shownPlaces(flow, kit, field)  the places tapped, or the kit's default ones (LinkedIn) before any tap
   //   fieldKinds(kit, field, tech)   the kit's kinds for the field (web/quests.js fieldKinds)
@@ -400,15 +400,9 @@
       for (const r of roles || []) { const k = normWords(r.label); n[k] = (n[k] || 0) + 1; }
       return (roles || []).map(r => ({ ...r, name: n[normWords(r.label)] > 1 && r.fieldLabel ? `${r.label} (${r.fieldLabel})` : r.label }));
     },
-    hits(roles, picked, q, field) {
-      const words = normWords(q).split(" ").filter(Boolean); if (!words.length) return [];
-      const typed = words.join(" "), mine = new Set(picked || []);
-      // r.alias: the source label of an MBA role shown by its display name ("Treasury Manager" finds Treasury)
-      const hit = r => { const l = normWords(r.label), f = normWords(r.fieldLabel), a = normWords(r.alias); return words.every(w => l.includes(w) || f.includes(w) || a.includes(w)); };
-      const rank = r => { const l = normWords(r.label), a = normWords(r.alias); return l === typed || a === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : l.includes(typed) ? 3 : 4; };
-      return (roles || []).filter(r => !mine.has(r.id) && (!field || r.field === field) && hit(r))
-        .map((r, i) => [r, rank(r), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]).slice(0, 6);
-    },
+    // r.alias: the source label of an MBA role shown by its display name ("Treasury Manager" finds Treasury); the
+    // posting titles join in the screen (RoleSearch.mount), not here
+    hits: (roles, picked, q, field) => RoleSearch.hits(roles, q, { picked, field }).map(({ title, ...r }) => r),
     // the kit's kinds for the field, in file order; a code kind only for a person who reads or writes code (the same
     // rule as web/quests.js fieldKinds, which the browser uses; repeated here so this table loads in node alone)
     fieldKinds: (kit, field, tech) => ((kit && kit.kinds) || []).filter(k => (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field))) && (!k.code || tech === "read_code" || tech === "write_code")).map(k => k.id),
@@ -1328,10 +1322,30 @@
       const g = levelGuess(), from = g && four(g.level) === four(rec.level) ? g.from : "you";
       return `<div class="lf-assume" id="lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><p class="lf-lab">${esc(RC.levelLab)}</p><div class="chips">${Launcher.LEVEL_CHOICES.map(l => `<button type="button" class="chip${four(rec.level) === l ? " on" : ""}" data-level="${l}" aria-pressed="${four(rec.level) === l}">${esc(Copy.jobs.levels[l])}</button>`).join("")}</div><p class="small muted">${esc(RC.from[from] || RC.from.you)}</p></div>`;
     };
+    // the roles the person aims at (you.aim, State.AIM_MAX at most): optional. A role search adds one, a chip's ×
+    // removes it; each change is kept (and goes with the account) and the roles below are drawn again, the aimed ones
+    // first in their group (Launcher.recommend). The search is every role of every field (Routes.OpenFlow.named).
+    const aimRoles = Routes.OpenFlow.named(roleIndex(treeRoles(ix, true), ix));
+    const aimName = id => (aimRoles.find(r => r.id === id) || {}).name || (ix.roles[id] || {}).label || id;
+    const aimIds = () => ((state.you || {}).aim || []).filter(id => ix.roles[id]);
+    const aimMax = (window.State && State.AIM_MAX) || 3;
+    const aimBox = () => {
+      if (!state.resume || s.change) return "";
+      const ids = aimIds(), full = ids.length >= aimMax;
+      const chips = ids.length ? `<div class="sp-picked">${ids.map(id => `<span class="chip on sp-role">${esc(aimName(id))}<button type="button" data-aim-drop="${esc(id)}" aria-label="${esc(fill(RC.aimRemove, { role: aimName(id) }))}">×</button></span>`).join("")}</div>` : "";
+      return `<section class="lf-aim" id="lf-aim" aria-labelledby="lf-aim-h"><p class="lf-lab" id="lf-aim-h">${esc(RC.aimHead)}</p><p class="small muted">${esc(RC.aimLead)}</p>${chips}<div class="sp-ta" id="lf-aim-search"></div>${full ? `<p class="small muted">${esc(RC.aimFull)}</p>` : ""}</section>`;
+    };
+    const setAim = ids => {
+      const y = { ...(state.you || {}) };
+      if (ids.length) y.aim = ids.slice(0, aimMax); else delete y.aim;
+      state.you = y; store.set("you", state.you); syncProfile();
+      drawSide(); const q = $("#lf-aim-q"), back = q && !q.disabled ? q : main.querySelector("#lf-aim [data-aim-drop]"); if (back) back.focus({ preventScroll: true });
+      if (rec.roles) compute();
+    };
     const readOf = id => rec.reads.get(id);
     const countLine = r => { const c = rec.counts && rec.counts[rec.keyOf(r.id)]; return c != null ? fill(RC.openAt, { n: fmt(c), level: levelWord(rec.level) }) : fill(RC.openAll, { n: fmt(r.nOpen) }); };
     const fitWord = f => f === undefined ? RC.reading : !f ? "" : f.band ? Launcher.BAND_LABEL[f.band] || "" : fill(RC.nOfM, { n: f.n, m: f.m });
-    const roleRow = r => `<a class="r" href="#/role/${esc(r.id)}/fit" data-rec-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fitWord(readOf(r.id)))}</span><span class="m">${esc(r.field.label)} · ${esc(countLine(r))}</span></a>`;
+    const roleRow = r => `<a class="r" href="#/role/${esc(r.id)}/fit" data-rec-role="${esc(r.id)}"${r.aimed ? " data-aimed" : ""}><span class="t">${esc(r.label)}</span><span class="n">${esc(fitWord(readOf(r.id)))}</span><span class="m">${r.aimed ? esc(RC.aimed) + " · " : ""}${esc(r.field.label)} · ${esc(countLine(r))}</span></a>`;
     const group = (key, h, note, rows) => rows.length ? `<section class="lf-group" data-group="${key}"><h3>${esc(h)}</h3><p class="small muted">${esc(note)}</p><div class="list">${rows.map(roleRow).join("")}</div></section>` : "";
     const jobsHref = extra => "#/jobs?" + Jobs.stateQuery({ level: four(rec.level), sort: "fit", ...extra }, "newest");
     const jobRow = j => { const f = rec.fits[j.id]; return `<a class="r" href="${esc(jobsHref({ open: j.id }))}" data-rec-job="${esc(j.id)}"><span class="t">${esc(j.title)}</span><span class="n">${esc(j.company)}</span><span class="m">${esc([Jobs.levelLabel(j), j.location.length > 48 ? j.location.slice(0, 45).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : j.location, f ? fill(RC.jobFit, { n: f.n, m: f.m }) : ""].filter(Boolean).join(" · "))}</span></a>`; };
@@ -1390,14 +1404,22 @@
       main.querySelectorAll("#lf-assume [data-level]").forEach(b => b.onclick = () => {
         const l = b.dataset.level; if (four(rec.level) === l) return;
         setLevel(l); rec.level = l;
+        // the level picked, as one event (2026-12-02), behind its flag until the events table has the level column
+        if (levelEventOn()) track("level_set", { surface: "skills", level: l });
         b.focus(); compute();
       });
+      // the roles aimed at: the search adds one, a chip's × removes it
+      const box = $("#lf-aim-search");
+      if (box) roleSearch(box, { id: "lf-aim-q", roles: aimRoles, picked: aimIds, value: s.aimQ || "", placeholder: RC.aimSearch, label: RC.aimLabel, none: RC.aimNone, full: aimIds().length >= aimMax,
+        onInput: q => { s.aimQ = q; }, onPick: id => setAim([...aimIds(), id]) });
+      main.querySelectorAll("#lf-aim [data-aim-drop]").forEach(b => b.onclick = () => setAim(aimIds().filter(id => id !== b.dataset.aimDrop)));
     };
-    // a redraw keeps the focus on the level chip the person used (B-12): it is drawn anew with the rest
+    // a redraw keeps the focus on the level chip the person used (B-12), or in the aim search: both are drawn anew
+    // with the rest
     const drawSide = () => {
-      const a = document.activeElement, lvl = a && a.closest && a.closest("#lf-assume [data-level]") ? a.dataset.level : null;
-      $("#lf-side").innerHTML = resumeBox() + assume() + `<div id="lf-rec" aria-live="polite">${results()}</div>` + you; wireSide();
-      const again = lvl && main.querySelector(`#lf-assume [data-level="${lvl}"]`); if (again) again.focus({ preventScroll: true });
+      const a = document.activeElement, lvl = a && a.closest && a.closest("#lf-assume [data-level]") ? a.dataset.level : null, inAim = !!(a && a.id === "lf-aim-q");
+      $("#lf-side").innerHTML = resumeBox() + assume() + aimBox() + `<div id="lf-rec" aria-live="polite">${results()}</div>` + you; wireSide();
+      const again = lvl ? main.querySelector(`#lf-assume [data-level="${lvl}"]`) : inAim ? $("#lf-aim-q") : null; if (again) again.focus({ preventScroll: true });
     };
     // focus follows the person (B-12): a tile hands it to the field's first role, the way back to the tile it came from
     const wireLeft = () => {
@@ -1841,7 +1863,7 @@
     function rolesFrame() {
       const A = S.aim, R = O.roles, f0 = field0(), full = flow.roles.length >= 4;
       const chips = flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).name)}<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(A.remove, { role: roleOf(id).name }))}">×</button></span>`).join("");
-      const search = `<div class="sp-ta"><input type="search" id="sp-q" role="combobox" aria-expanded="false" aria-controls="sp-hitbox" aria-autocomplete="list" value="${esc(s.q)}" placeholder="${esc(A.search)}" aria-label="${esc(A.searchLabel)}" autocomplete="off"${full ? " disabled" : ""}><div id="sp-hits"></div></div>`;
+      const search = `<div class="sp-ta" id="sp-search"></div>`;   // the role search (wireRoles, web/rolesearch.js)
       if (!f0) {
         const f = F.find(x => x.id === s.browse);
         const fieldBtns = F.map(x => `<button type="button" class="chip" data-browse="${esc(x.id)}" aria-pressed="${s.browse === x.id}">${esc(x.label)}</button>`).join("");
@@ -1858,42 +1880,19 @@
         ${full ? `<p class="small muted">${esc(A.full)}</p>` : `<div class="sp-more-q">${search}</div>`}
         <p class="sp-one" id="sp-one">${esc(fill(R.oneField, { field: fl }))} <button type="button" class="linkish link" id="sp-over">${esc(R.startOver)}</button></p>` });
     }
-    const hitsNow = () => OF.hits(roles, flow.roles, s.q, field0());
-    // the hits under the search box: a listbox the box owns. The first hit is marked from the start (Enter adds the
-    // marked one), the arrow keys move the mark and wrap, Escape empties the box.
-    function drawHits() {
-      const box = $("#sp-hits"), i = $("#sp-q"); if (!box) return;
-      const h = hitsNow(), typed = !!s.q.trim();
-      s.hi = h.length ? Math.max(0, Math.min(s.hi || 0, h.length - 1)) : 0;
-      box.innerHTML = !typed ? "" : h.length ? `<ul class="sp-hitlist" id="sp-hitbox" role="listbox" aria-label="${esc(S.aim.searchLabel)}">${h.map((r, n) => `<li role="presentation"><button type="button" role="option" id="sp-hit-${n}" aria-selected="${n === s.hi}"${n === s.hi ? ` class="active"` : ""} data-add="${esc(r.id)}">${esc(r.name)}${r.name === r.label ? ` <span class="small muted">${esc(r.fieldLabel)}</span>` : ""}</button></li>`).join("")}</ul>` : `<p class="small muted" role="status">${esc(S.aim.none)}</p>`;
-      box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => add(b.dataset.add, "#sp-q"));
-      if (i) {
-        i.setAttribute("aria-expanded", String(typed && h.length > 0));
-        if (typed && h.length) { i.setAttribute("aria-activedescendant", "sp-hit-" + s.hi); }
-        else i.removeAttribute("aria-activedescendant");
-      }
-    }
     function add(id, refocus) {
       const r = roleOf(id), f0 = field0(); if (!r) return;
       if (flow.roles.includes(id)) return;
       if (flow.roles.length >= 4) { s.err = S.aim.full; s.errStep = "roles"; draw(); return; }
       if (f0 && r.field !== f0) { s.err = fill(S.aim.otherField, { field: fieldLabel(f0) }); s.errStep = "roles"; draw(); return; }
-      flow.roles.push(id); save(); s.q = ""; s.hi = 0; s.err = ""; s.errStep = null; s.browse = null; draw();
+      flow.roles.push(id); save(); s.q = ""; s.err = ""; s.errStep = null; s.browse = null; draw();
       const i = refocus && $(refocus); if (i) i.focus();
     }
     const drop = id => { flow.roles = flow.roles.filter(x => x !== id); save(); s.err = ""; s.errStep = null; draw(); };
     function wireRoles() {
-      const i = $("#sp-q");
-      if (i) {
-        i.oninput = () => { s.q = i.value; s.hi = 0; drawHits(); };
-        i.onkeydown = e => {
-          const h = s.q.trim() ? hitsNow() : [];
-          if (e.key === "Enter") { e.preventDefault(); const r = h[s.hi || 0] || h[0]; if (r) add(r.id, "#sp-q"); }
-          else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && h.length) { e.preventDefault(); s.hi = ((s.hi || 0) + (e.key === "ArrowDown" ? 1 : -1) + h.length) % h.length; drawHits(); const on = $("#sp-hit-" + s.hi); if (on) on.scrollIntoView({ block: "nearest" }); }
-          else if (e.key === "Escape" && s.q) { e.preventDefault(); s.q = ""; i.value = ""; s.hi = 0; drawHits(); }
-        };
-        drawHits();
-      }
+      const A = S.aim, box = $("#sp-search");
+      // the role search (web/rolesearch.js): the roles not picked, of the first role's field once there is one
+      if (box) roleSearch(box, { id: "sp-q", roles, picked: () => flow.roles, field: field0, value: s.q, placeholder: A.search, label: A.searchLabel, none: A.none, full: flow.roles.length >= 4, onInput: q => { s.q = q; }, onPick: id => add(id, "#sp-q") });
       main.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => { drop(b.dataset.drop); const q = $("#sp-q") || main.querySelector("[data-toggle]"); if (q) q.focus(); });
       main.querySelectorAll("[data-browse]").forEach(b => b.onclick = () => { s.browse = s.browse === b.dataset.browse ? null : b.dataset.browse; draw(); const n = main.querySelector(`[data-browse="${CSS.escape(b.dataset.browse)}"]`); if (n) n.focus(); });
       main.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
@@ -2398,9 +2397,11 @@
     for (const f of F) for (const r of f.roles) if (!seen.has(r.id)) { seen.add(r.id); const g = (ix.roles[r.id] || {}).group || f.id; const l0 = (ix.roles[r.id] || {}).label0; roles.push({ id: r.id, label: r.label, alias: l0 && l0 !== r.label ? l0 : "", field: g, fieldLabel: ((ix.groups.find(x => x.id === g) || {}).label) || f.label }); }
     return roles;
   }
-  // the type-ahead: the roles not picked yet, ranked (Routes.OpenFlow.hits); the side-project flow keeps every field in
-  // the list and says why a role of another field cannot join
-  const roleHits = (roles, picked, q) => Routes.OpenFlow.hits(roles, picked, q, null);
+  // the one role search (web/rolesearch.js) on a screen, in `el`: by name at once, and by the titles of the roles'
+  // postings (Find jobs' file, through the same client; asked only when the names leave places). Recommended for you,
+  // the open flow and the start screen draw it; each passes its roles, its picks and what a pick does.
+  const roleTitles = q => jobsSearch().load().then(() => jobsSearch().titles(q));
+  const roleSearch = (el, opts) => RoleSearch.mount(el, { titles: roleTitles, fromTitle: Copy.map.flow.aim.fromTitle, ...opts });
 
   async function startScreen(map, out) {
     const S = Copy.map.flow, MC = Copy.map, here = () => Routes.parseRoute(location.hash).parts[1] === "start" && Routes.parseRoute(location.hash).name === "map";
@@ -2439,7 +2440,6 @@
     // ---------- a. the roles ----------
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
     const chip = id => `<span class="chip on sp-role">${esc(roleOf(id).label)}${fixed ? "" : `<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(S.aim.remove, { role: roleOf(id).label }))}">×</button>`}</span>`;
-    const hits = () => roleHits(roles, flow.roles, s.q);
     function aimHtml() {
       const A = S.aim;
       if (fixed) return frame("aim", `<h1>${esc(A.title)}</h1><p class="sp-hint">${esc(A.fixed)}</p><div class="sp-picked">${flow.roles.map(chip).join("")}</div>`);
@@ -2448,14 +2448,8 @@
       const quick = hearted.length ? `<p class="sp-or">${esc(A.hearted)}</p><div class="sp-quick">${hearted.map(id => { const r = roleOf(id), off = (f0 && r.field !== f0) || flow.roles.length >= 4; return `<button type="button" class="chip" data-add="${esc(id)}"${off ? " disabled" : ""}>${esc(r.label)}</button>`; }).join("")}</div>` : "";
       // a seam: the person's saved jobs join the quick picks here once a saved-jobs store exists (PLAN.md, Later)
       return frame("aim", `<h1>${esc(A.title)}</h1><p class="sp-hint">${esc(A.lead)}</p>
-        <div class="sp-ta"><input type="search" id="sp-q" value="${esc(s.q)}" placeholder="${esc(A.search)}" aria-label="${esc(A.searchLabel)}" autocomplete="off"${flow.roles.length >= 4 ? " disabled" : ""}><div id="sp-hits"></div></div>
+        <div class="sp-ta" id="sp-search"></div>
         <div class="sp-picked">${flow.roles.map(chip).join("")}</div>${flow.roles.length >= 4 ? `<p class="small muted">${esc(A.full)}</p>` : ""}${quick}`, flow.roles.length > 0);
-    }
-    function drawHits() {
-      const box = $("#sp-hits"); if (!box) return;
-      const h = hits(), f0 = field0();
-      box.innerHTML = !s.q.trim() ? "" : h.length ? `<ul role="listbox">${h.map(r => `<li><button type="button" data-add="${esc(r.id)}"${f0 && r.field !== f0 ? ` disabled title="${esc(fill(Copy.map.flow.aim.otherField, { field: roleOf(flow.roles[0]).fieldLabel }))}"` : ""}>${esc(r.label)} <span class="small muted">${esc(r.fieldLabel)}</span></button></li>`).join("")}</ul>` : `<p class="small muted">${esc(Copy.map.flow.aim.none)}</p>`;
-      box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => add(b.dataset.add));
     }
     function add(id) {
       const r = roleOf(id), f0 = field0();
@@ -2465,8 +2459,11 @@
       const i = $("#sp-q"); if (i) i.focus();
     }
     function wireAim() {
-      const i = $("#sp-q");
-      if (i) { i.oninput = () => { s.q = i.value; drawHits(); }; i.onkeydown = e => { if (e.key === "Enter") { const h = hits().filter(r => !field0() || r.field === field0()); if (h[0]) add(h[0].id); } }; drawHits(); }
+      // the role search (web/rolesearch.js): every field's roles, another field's shown but not pickable, with why
+      const A = S.aim, box = $("#sp-search");
+      if (box) roleSearch(box, { id: "sp-q", roles, picked: () => flow.roles, value: s.q, placeholder: A.search, label: A.searchLabel, none: A.none, full: flow.roles.length >= 4,
+        disabled: r => { const f0 = field0(); return f0 && r.field !== f0 ? fill(A.otherField, { field: roleOf(flow.roles[0]).fieldLabel }) : null; },
+        onInput: q => { s.q = q; }, onPick: add });
       main.querySelectorAll(".sp-quick [data-add]").forEach(b => b.onclick = () => add(b.dataset.add));
       main.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => { flow.roles = flow.roles.filter(x => x !== b.dataset.drop); save(); s.band = null; store.set(OPTS_KEY, null); draw(); });
     }
@@ -4251,6 +4248,10 @@
   // person's own choice wins from then on (Prefs "explore.level": this browser, and the account with a session). Every
   // role card shows the share of its postings at each level (levelLine), the unchecked levels muted.
   const levelsOn = () => (window.CONFIG || {}).EXPLORE_LEVELS_ENABLED !== false && !!window.Levels;
+  // the level_set event (2026-12-02): Recommended for you's level chip, as { surface: skills, level }; off until the
+  // events table has its level column (CONFIG.LEVEL_EVENT_ENABLED, pipeline/sql/2026-12-02_level_event.sql). Capture
+  // refuses the name while the flag is off too.
+  const levelEventOn = () => !!(window.CONFIG || {}).LEVEL_EVENT_ENABLED;
   // The person's level (you.level, Recommended for you's chips, 2026-12-02) is the first choice when they picked one;
   // the boxes are a per-screen override of it: once a box changes, Prefs "explore.level" wins here.
   async function levelChoice() {
@@ -4509,8 +4510,9 @@
     const nClosed = R.jobs.length - R.jobs.filter(j => j.open).length;
     const countBy = (jobs, fn) => { const m = {}; for (const j of jobs) { const k = fn(j); if (k != null) m[k] = (m[k] || 0) + 1; } return m; };
     const employers = esc(fill(role.nCompanies === 1 ? RL.employer : RL.employers, { n: fmt(role.nCompanies) }));
-    // the count is a link to Browse jobs with this role picked (the audit of 2026-12-02, finding 10; cta role_jobs)
-    const toJobs = text => `<a href="${esc(Network.jobsHref({ role }))}" data-onward="role_jobs" data-role="${esc(role.id)}" title="${esc(RL.jobsLink)}">${esc(text)}</a>`;
+    // the count is a link to Browse jobs with this role picked (the audit of 2026-12-02, finding 10; cta role_jobs),
+    // at the level step on screen as Find jobs words it (Levels.wordOfStep: lead and all carry no level)
+    const toJobs = text => `<a href="${esc(Network.jobsHref({ role }, window.Levels ? Levels.wordOfStep(state.level) : null))}" data-onward="role_jobs" data-role="${esc(role.id)}" title="${esc(RL.jobsLink)}">${esc(text)}</a>`;
     const facts = R.set === "product" ? `<span data-measure="${esc(fill(RL.openUSMeasure, { n: fmt(role.nOpen), world: fmt(role.nWorld) }))}">${toJobs(fill(RL.openUS, { n: fmt(role.nOpen) }))}</span> · ${employers}` : `<span data-measure="${esc(fill(RL.openMeasure, { n: fmt(open.length), closed: nClosed ? fill(RL.closedMeasure, { n: fmt(nClosed) }) : "" }))}">${toJobs(fill(RL.open, { n: fmt(R.jobs.filter(j => j.open).length) }))}</span> · ${employers}`;
     const lead = roleLead(areas);
     // the Know-your-role record (PLAN.md v12, decision 4): the asks the player got right in a game, as ✓ on the list
@@ -5233,7 +5235,7 @@
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
-      <p class="small">${esc(AB.privacyEvents)}</p>
+      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
       <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;

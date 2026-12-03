@@ -121,6 +121,11 @@ test("jobsHref opens Find jobs with the field and the role set, in the order job
   const s = J.parseState(N.jobsHref(C));
   assert.equal(s.role, "fpa"); assert.equal(s.field, "finance");
   assert.equal("#/jobs?" + J.stateQuery(s), N.jobsHref(C), "the jobs screen keeps the link as it is");
+  // a level word sets the Level filter too (the role page's count, 2026-12-02); anything else is left out
+  assert.equal(N.jobsHref(C, "associate"), "#/jobs?field=finance&role=fpa&level=associate");
+  assert.equal("#/jobs?" + J.stateQuery(J.parseState(N.jobsHref(C, "staff"))), N.jobsHref(C, "staff"));
+  for (const l of [null, undefined, "", "senior", "lead", "all"]) assert.equal(N.jobsHref(C, l), "#/jobs?field=finance&role=fpa", String(l));
+  assert.equal(N.jobsHref({ role: { id: "x" } }, "mid"), "#/jobs?role=x&level=mid", "a role with no field");
 });
 
 test("targetsOf: the employers by open postings for the employer types, the name as the label and '2 open' as the hint (a pick left '· 2 open' in the box), the professors for faculty", () => {

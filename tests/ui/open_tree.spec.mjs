@@ -126,7 +126,7 @@ test("the roles step: Next says a role is missing; the search adds the main role
   await expect(page.locator("#sp-err")).toHaveText(O.roles.noRole);
   await at(page, "roles");
   await page.fill("#sp-q", "product marketing");
-  await page.locator("#sp-hits [data-add='pmm']").click();
+  await page.locator("#sp-search [data-add='pmm']").click();
   await expect(page.locator(`[data-drop="pmm"]`)).toBeVisible();
   await expect(page.locator("#sp-err")).toHaveCount(0);
   // the field of the first role: its other roles as toggle chips, under "Add up to three more in Marketing"

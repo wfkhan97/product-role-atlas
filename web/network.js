@@ -195,8 +195,10 @@
     return { lead: "", levels: [], employers: [] };
   }
   // Find jobs with the role and its field already set ("See more companies"), in the order jobs.js stateQuery writes
-  // them so the jobs screen keeps the link as it is
-  const jobsHref = C => "#/jobs?" + new URLSearchParams(C.role.group ? { field: C.role.group, role: C.role.id } : { role: C.role.id });
+  // them so the jobs screen keeps the link as it is; `level`, one of Find jobs' four level words (Levels.wordOfStep
+  // for a role page's step), sets its Level filter too
+  const LEVEL_WORDS = ["associate", "mid", "staff", "director"];
+  const jobsHref = (C, level) => "#/jobs?" + new URLSearchParams({ ...(C.role.group ? { field: C.role.group } : {}), role: C.role.id, ...(LEVEL_WORDS.includes(level) ? { level } : {}) });
 
   // ---------- where to find them: searches built from data, the label alone (no line on what a link opens) ----------
   const liPeople = q => `https://www.linkedin.com/search/results/people/?keywords=${enc(q)}`;

@@ -5201,6 +5201,39 @@ description), so it is approximate (100ms, a health care startup, is in Media, t
 Financials startup counts as a fintech. Browse jobs keeps its own sector filter on the registry's sectors; it does
 not take these groups.
 
+## Roles you're aiming for, one role search, the level carried (`feat/aim-and-role-search`, 2026-12-02)
+
+Three items of the experience audit's list (findings 13 and 10, and the level event). Browser-side, plus one
+migration not applied.
+
+- **Roles you're aiming for.** Recommended for you, with a résumé on file, has an optional box under the level chips:
+  a role search, chips with ×, three at most (`State.AIM_MAX`), kept as `you.aim` (so it goes with the account). A
+  change draws the roles again; an aimed role comes first in its group and says "You're aiming for this". Nothing asks
+  for it. No box without a résumé, since the recommendations need one.
+- **One role search** (`web/rolesearch.js`): the box on Recommended for you, the open flow's roles step and the start
+  screen's first step (which had no arrow keys). The combobox pattern: ↓ ↑ move the mark and wrap, Enter adds the
+  marked role, Escape empties the box, the box names the marked option; an option that cannot be added (another field
+  on the start screen) is `aria-disabled`, says why and is skipped. Options are the listbox's rows, not buttons. The
+  order by name is the open flow's of before (`Routes.OpenFlow.hits` is now its by-name part), the old name (`label0`)
+  and the field included.
+- **A role by its postings' titles.** No shipped file but Find jobs' `jobs_open.json` holds the posting titles per
+  role (the index has none; the per-role graph files do, one file a role). So the search asks Find jobs' store, through
+  the same client and worker, a new `titles` message: per role, the postings whose title holds every typed word and the
+  title most of them carry (`Jobs.titleIndex`, `Jobs.titleCounts`). It asks only when the names leave places among the
+  six, so a name typed never loads the file, and a role needs three postings to be offered. "financial analyst" finds
+  Corporate Finance (601 postings) and FP&A (56), each with "postings say “…”". The first time the open flow asks,
+  the browser loads the 14 MB postings file (on the page while `JOBS_WORKER_ENABLED` is off); Recommended for you
+  loads it anyway. No pipeline step or data file changed.
+- **The role page's count opens Browse jobs at its level** (`Levels.wordOfStep`, `Network.jobsHref(C, level)`): entry
+  is Analyst or associate; mid and senior are Manager (Find jobs' mid holds senior, so the link shows a little more
+  than the senior step); lead spans two words and the filter holds one, so lead and All carry no level. The ids match
+  on every ladder, so a bank's Associate step opens at Manager, the word Find jobs already files it under: the
+  bank-ladder item below is unchanged, and so is the filter.
+- **`level_set`.** A level chip on Recommended for you sends `level_set` with the level in a new `events.level`
+  column (the four words). The name check has been a shape since 2026-11-05 and `level_set` fits it; what the event
+  lacked was the column, so `pipeline/sql/2026-12-02_level_event.sql` adds it (additive, not applied). The event waits
+  behind `CONFIG.LEVEL_EVENT_ENABLED` (off), in `app.js` and in `Capture` alike; with it on, About's privacy line adds
+  that the count carries the level.
 ## The job in hand (`feat/job-in-hand`, 2026-12-02)
 
 The audit's findings 1 (the M part) and 14: a job's links passed only its role, and home did not know what the person
@@ -5242,11 +5275,9 @@ shape is long to fake).
   - The carried job's text to the project writer (the posting's skills or title in `/api/open`'s request), and its
     employer as the map's company: needs the project-writer eval (`node evals/quests.mjs --baseline`) and model calls.
     Built on "The job in hand" below, which carries the posting to the screens only.
-  - A control for `you.aim` on Recommended for you, with one role search for it, the open flow and the signed-in
-    start screen (`aimHtml`, which has no arrow keys); the search finds a role by its posting titles ("financial
-    analyst" finds FP&A), the first use of the vocabulary step of "Semantic search on Find jobs".
-  - A `level_set` event (the events constraint must be widened: a migration).
-  - The role page's count link does not carry the level (role-page steps and Browse jobs' levels use different keys).
+  - The `level_set` event's switch (built 2026-12-02, "Roles you're aiming for, one role search, the level
+    carried"): the owner applies `pipeline/sql/2026-12-02_level_event.sql`, `list_tables` shows `events.level`, then
+    a one-line PR turns `LEVEL_EVENT_ENABLED` on.
   - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
     clicks after two weeks.
   - Ithaca's roster on (built 2026-12-02 behind `ITHACA_ROSTER_ENABLED`, off): the owner reads

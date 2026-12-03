@@ -161,6 +161,12 @@ window.CONFIG = {
   // the visitor journey's logging (PLAN.md, "The visitor journey", step 1): the visitor id, the screen on every event,
   // the heartbeat and the cta rows. On since 2026-11-05, when pipeline/sql/2026-11-05_journey.sql was applied.
   JOURNEY_ENABLED: true,
+  // The level_set event (2026-12-02; web/capture.js LEVEL_EVENTS): on, with JOURNEY_ENABLED, a level chip on
+  // Recommended for you sends one event with the level picked (associate, mid, staff or director) in the events
+  // table's `level` column, so the funnel reads which levels people say they are. Off: nothing is sent, because
+  // PostgREST refuses a whole row that names a column the table lacks. Needs pipeline/sql/2026-12-02_level_event.sql
+  // applied (list_tables shows events.level); the flip is its own one-line PR.
+  LEVEL_EVENT_ENABLED: false,
   // Accounts for everyone (2026-12-02; PLAN.md, "Accounts for everyone"): on, every route but the sign-in, About and
   // web/signin.html shows the sign-in and comes back to the address asked for (Auth.Gate); the door and its Tally form
   // give way to it. Anyone signs in with an email: a six-digit code or the email's link, which opens web/signin.html

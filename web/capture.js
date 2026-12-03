@@ -2,7 +2,7 @@
    visitor journey", step 1). A classic script like match.js, loaded before app.js; node requires it for
    tests/web/capture.test.mjs with its dependencies passed in. Every call is fire-and-forget and a no-op when
    CONFIG.CAPTURE_ENABLED is false:
-     Capture.event(name, ctx)             one event: { program, role_id, field_id, surface, cta, ms } (stage always null), the session id,
+     Capture.event(name, ctx)             one event: { program, role_id, field_id, surface, cta, ms, level (level_set only) } (stage always null), the session id,
                                           the visitor id, the screen on and the signed-in person when there is one
      Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, program, fields } (stage null)
      Capture.screen(name)                 the route on screen; every event after carries it (the drop-off report reads it)
@@ -49,7 +49,13 @@
   // (GoTrue's rate answers: Supabase's hour or Resend's day) or send (a 5xx: the SMTP sender or GoTrue failed). The row
   // carries the screen and the visitor, never the address.
   const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done", "signin_email_limit", "signin_email_send"];
-  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS]);
+  // the person's level (2026-12-02): level_set when a level chip on Recommended for you is pressed, with the level in
+  // its own column. It waits behind CONFIG.LEVEL_EVENT_ENABLED until pipeline/sql/2026-12-02_level_event.sql adds the
+  // column; the name already fits the table's shape. LEVEL_VALUES are Find jobs' four level words.
+  const LEVEL_EVENTS = ["level_set"];
+  const LEVEL_VALUES = ["associate", "mid", "staff", "director"];
+  const levelEvents = () => !!cfg().LEVEL_EVENT_ENABLED;
+  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS, ...LEVEL_EVENTS]);
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when
   // it is set, so the rows of before that migration are unchanged
@@ -109,6 +115,10 @@
     if (uid) row.user_id = uid;
     if (CTA_RE.test(String(ctx.cta || ""))) row.cta = String(ctx.cta);
     if (name === "heartbeat") row.ms = Math.max(0, Math.min(BEAT_CAP * 2, Math.round(Number(ctx.ms) || 0)));
+    if (LEVEL_EVENTS.includes(name)) {
+      if (!levelEvents() || !LEVEL_VALUES.includes(ctx.level)) return Promise.resolve(false);
+      row.level = ctx.level;
+    }
     return post("events", row);
   }
   // one application row, then the matching event (waitlist_<source>); a second click with the same email and source is
@@ -165,5 +175,5 @@
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") active(); beat.last = now(); });
     every(() => tick(now(), doc.visibilityState === "visible", lastActive), opts.interval || 5000);
   }
-  return { event, waitlist, session, visitor, screen, cta, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
+  return { event, waitlist, session, visitor, screen, cta, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
 });

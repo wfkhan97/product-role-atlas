@@ -93,18 +93,18 @@ test("the roles step: the main role by search, more of its field by chip and by 
   await expect(page.locator(".sp-ask")).toHaveText(O.roles.title);
   // the audit's bug: "product manager" then Enter added Product Marketing Manager
   await page.fill("#sp-q", "product manager");
-  await expect(page.locator("#sp-hits [data-add]").first()).toHaveAttribute("data-add", "product.pm");
+  await expect(page.locator("#sp-search [data-add]").first()).toHaveAttribute("data-add", "product.pm");
   // two roles of one label are told apart by their field
-  await expect(page.locator("#sp-hits")).toContainText("Product Marketing Manager (Marketing)");
-  await expect(page.locator("#sp-hits")).toContainText("Product Marketing Manager (Product)");
+  await expect(page.locator("#sp-search")).toContainText("Product Marketing Manager (Marketing)");
+  await expect(page.locator("#sp-search")).toContainText("Product Marketing Manager (Product)");
   await page.fill("#sp-q", "product marketing manager");
-  await page.locator("#sp-hits [data-add='pmm']").click();
+  await page.locator("#sp-search [data-add='pmm']").click();
   await expect(page.locator(".sp-picked .sp-role")).toHaveText([/Product Marketing Manager \(Marketing\)/]);
   await expect(page.locator("#sp-q")).toBeFocused();
   // the field is set: one visible line says so; the search leaves other fields out
   await expect(page.locator("#sp-one")).toContainText(Copy.fill(O.roles.oneField, { field: "Marketing" }));
   await page.fill("#sp-q", "product manager");
-  await expect(page.locator("#sp-hits [data-add='product.pm']")).toHaveCount(0);
+  await expect(page.locator("#sp-search [data-add='product.pm']")).toHaveCount(0);
   await page.fill("#sp-q", "brand");
   await page.keyboard.press("Enter");
   await expect(page.locator(".sp-picked .sp-role")).toHaveCount(2);
@@ -121,7 +121,7 @@ test("the roles step: the main role by search, more of its field by chip and by 
   await expect(page.locator("#sp-one")).toHaveCount(0);
   await expect(page.locator(".sp-fields [data-browse='software']")).toBeVisible();   // the tech set's fields too
   await page.fill("#sp-q", "product manager");
-  await expect(page.locator("#sp-hits [data-add='product.pm']")).toBeVisible();
+  await expect(page.locator("#sp-search [data-add='product.pm']")).toBeVisible();
   expect((await page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")))).roles).toEqual([]);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
@@ -444,7 +444,7 @@ test("the example shelf (PROJECT_EXAMPLES_ENABLED): three examples under the fir
   await expect(shelf.locator(".pj-ex")).toHaveCount(3);
   // a role picked: its field's three
   await page.fill("#sp-q", "product marketing manager");
-  await page.locator("#sp-hits [data-add='pmm']").click();
+  await page.locator("#sp-search [data-add='pmm']").click();
   await expect(shelf.locator("h2")).toHaveText(Copy.fill(E.headingField, { field: "Marketing" }));
   await expect(shelf.locator(".pj-ex summary b")).toHaveText(EX.fields.marketing.map(x => x.title));
   const first = shelf.locator(".pj-ex").first(), x = EX.fields.marketing[0];
