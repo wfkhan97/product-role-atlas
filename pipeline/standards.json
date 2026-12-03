@@ -11154,7 +11154,7 @@
    ]
   },
   "growth_manager": {
-   "label": "Growth Manager",
+   "label": "Growth",
    "role_sets": [
     "mba"
    ],
@@ -11640,7 +11640,7 @@
    ]
   },
   "bizops": {
-   "label": "Business Operations Manager",
+   "label": "Business Operations",
    "role_sets": [
     "mba"
    ],
@@ -12468,7 +12468,7 @@
    ]
   },
   "business_analytics": {
-   "label": "Business Analytics Manager",
+   "label": "Business Analytics",
    "role_sets": [
     "mba"
    ],
@@ -12555,7 +12555,7 @@
    ]
   },
   "business_intelligence": {
-   "label": "Business Intelligence Manager",
+   "label": "Business Intelligence",
    "role_sets": [
     "mba"
    ],
@@ -12692,7 +12692,7 @@
    ]
   },
   "customer_success": {
-   "label": "Customer Success Leader",
+   "label": "Customer Success",
    "role_sets": [
     "mba"
    ],
@@ -12856,7 +12856,7 @@
    ]
   },
   "strategy_manager": {
-   "label": "Strategy Manager",
+   "label": "Strategy",
    "role_sets": [
     "mba"
    ],
@@ -12926,7 +12926,7 @@
    ]
   },
   "corp_strategy_analyst": {
-   "label": "Corporate Strategy Analyst or Associate",
+   "label": "Corporate Strategy",
    "role_sets": [
     "mba"
    ],
@@ -13063,7 +13063,7 @@
    ]
   },
   "transformation": {
-   "label": "Transformation Manager",
+   "label": "Transformation",
    "role_sets": [
     "mba"
    ],
@@ -13150,7 +13150,7 @@
    ]
   },
   "digital_transformation": {
-   "label": "Digital Transformation Manager",
+   "label": "Digital Transformation",
    "role_sets": [
     "mba"
    ],
@@ -13199,7 +13199,7 @@
    ]
   },
   "operations_manager": {
-   "label": "Operations Manager",
+   "label": "Operations",
    "role_sets": [
     "mba"
    ],
@@ -13267,7 +13267,7 @@
    ]
   },
   "fpa": {
-   "label": "FP&A Manager",
+   "label": "FP&A",
    "role_sets": [
     "mba"
    ],
@@ -13318,7 +13318,7 @@
    ]
   },
   "strategic_finance": {
-   "label": "Strategic Finance Manager",
+   "label": "Strategic Finance",
    "role_sets": [
     "mba"
    ],
@@ -13367,7 +13367,7 @@
    ]
   },
   "ib_associate": {
-   "label": "Investment Banking Associate",
+   "label": "Investment Banking",
    "role_sets": [
     "mba"
    ],
@@ -13436,7 +13436,7 @@
    ]
   },
   "pe_associate": {
-   "label": "Private Equity Associate",
+   "label": "Private Equity",
    "role_sets": [
     "mba"
    ],
@@ -13505,7 +13505,7 @@
    ]
   },
   "corp_dev": {
-   "label": "Corporate Development Manager",
+   "label": "Corporate Development",
    "role_sets": [
     "mba"
    ],
@@ -13574,7 +13574,7 @@
    ]
   },
   "vc_associate": {
-   "label": "Venture Capital Associate",
+   "label": "Venture Capital",
    "role_sets": [
     "mba"
    ],
@@ -13621,7 +13621,7 @@
    ]
   },
   "investment_manager": {
-   "label": "Investment Manager",
+   "label": "Investment Management",
    "role_sets": [
     "mba"
    ],
@@ -13668,7 +13668,7 @@
    ]
   },
   "corporate_banking": {
-   "label": "Corporate Banking Associate",
+   "label": "Corporate Banking",
    "role_sets": [
     "mba"
    ],
@@ -13718,7 +13718,7 @@
    ]
   },
   "re_acquisitions": {
-   "label": "Real Estate Acquisitions Associate",
+   "label": "Real Estate Acquisitions",
    "role_sets": [
     "mba"
    ],
@@ -13768,7 +13768,7 @@
    ]
   },
   "re_development": {
-   "label": "Real Estate Development Manager",
+   "label": "Real Estate Development",
    "role_sets": [
     "mba"
    ],
@@ -13910,7 +13910,7 @@
    ]
   },
   "marketing_manager": {
-   "label": "Marketing Manager",
+   "label": "General Marketing",
    "role_sets": [
     "mba"
    ],
@@ -14001,7 +14001,7 @@
    ]
   },
   "market_research": {
-   "label": "Market Research and Insights Manager",
+   "label": "Market Research and Insights",
    "role_sets": [
     "mba"
    ],
@@ -14072,7 +14072,7 @@
    ]
   },
   "hr_manager": {
-   "label": "Human Resources Manager",
+   "label": "Human Resources",
    "role_sets": [
     "mba"
    ],
@@ -14124,7 +14124,7 @@
    ]
   },
   "comp_benefits": {
-   "label": "Compensation and Benefits Manager",
+   "label": "Compensation and Benefits",
    "role_sets": [
     "mba"
    ],
@@ -14195,7 +14195,7 @@
    ]
   },
   "supply_chain": {
-   "label": "Supply Chain Manager",
+   "label": "Supply Chain",
    "role_sets": [
     "mba"
    ],
@@ -14283,7 +14283,7 @@
    ]
   },
   "enterprise_risk": {
-   "label": "Enterprise Risk Manager",
+   "label": "Enterprise Risk",
    "role_sets": [
     "mba"
    ],
@@ -14352,7 +14352,7 @@
    ]
   },
   "compliance": {
-   "label": "Compliance Manager",
+   "label": "Compliance",
    "role_sets": [
     "mba"
    ],
@@ -14420,7 +14420,7 @@
    ]
   },
   "fraud_risk": {
-   "label": "Fraud and Credit Risk Analyst",
+   "label": "Fraud and Credit Risk",
    "role_sets": [
     "mba"
    ],
@@ -14488,7 +14488,7 @@
    ]
   },
   "sustainability": {
-   "label": "Sustainability and ESG Manager",
+   "label": "Sustainability and ESG",
    "role_sets": [
     "mba"
    ],

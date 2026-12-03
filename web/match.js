@@ -584,7 +584,7 @@
     }
     function ladder(who = {}, fam) {
       const b = R.ladders && R.ladders.bank && R.ladders.bank.applies; if (!b) return "corporate";
-      if (b.categories.includes(who.category) || (who.industry && b.industries.includes(who.industry)) || (who.company && banks.has(who.company.toLowerCase()))) return "bank";
+      if (b.categories.includes(who.category) || (who.industry && b.industries.includes(who.industry)) || (who.company && (b.companies || [...banks]).includes(who.company.toLowerCase()))) return "bank";
       return consulting.has(who.category) && fam === "management_consultant" ? "consulting" : "corporate";
     }
     function level(title, who, fam) {
