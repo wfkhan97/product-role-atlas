@@ -86,6 +86,8 @@ header.top { height: var(--topbar-height); flex: none; display: flex; align-item
 .aside .rs p { margin: 0 0 6px; } .aside .rs p b { color: var(--heading-foreground); font-weight: var(--weight-medium); }
 .aside .rh { margin: 0 0 6px; }
 .aside .rh a { text-transform: none; letter-spacing: 0; }
+/* the résumé's file name as the person named it, broken anywhere so a long one stays in the rail (the audit of 2026-12-02, finding 20) */
+.aside .rh .fname { text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
 .aside .rs .acts > a, .aside .rs .acts > .act { display: block; color: var(--foreground); padding: 5px 0; } .aside .rs .acts > a > span, .aside .rs .acts > .act > span { color: var(--subtle-foreground); } .aside .rs .acts .act a { color: var(--subtle-foreground); text-decoration: underline; text-underline-offset: 3px; }
 .aside .rs .drop { padding: 14px; margin: 8px 0; } .aside .rs textarea { width: 100%; min-height: 0; }
 .aside .rs .strip { margin: 0 0 10px; }
@@ -1143,6 +1145,9 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .nw-you { max-width: 760px; margin-top: 12px; }   /* the About you gate (AtlasUI.youInline draws into it) */
 .nw-sec { margin-top: 20px; } .nw-sec h2 { margin: 0 0 6px; } .nw-sec p { margin-bottom: 6px; }
 .nw ul.plain.nw-lv { margin-top: 2px; } .nw ul.plain.nw-lv li { margin-bottom: 2px; }
+/* the level rows' other titles, behind "N more titles" (the audit of 2026-12-02) */
+.nw-lv-more { margin: 2px 0 8px; } .nw-lv-more > summary { cursor: pointer; color: var(--primary); font-size: var(--text-sm); }
+.nw ul.plain.nw-lv-rest { margin-top: 4px; } .nw ul.plain.nw-lv-rest li { margin-bottom: 2px; }
 .nw .list.nw-emps .r { padding: 6px 0; } .nw .list.nw-emps .r .t { font-size: var(--text-base); }
 .nw .list.nw-emps a.r .t { color: var(--primary); }   /* a professor's name: the link to the card */
 /* a professor's row: the count line ("teaches 5 of the 12 skills…") goes under the name and wraps, so the row never
@@ -1160,6 +1165,10 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .pcard h2 { margin: 0 0 6px; font-size: var(--text-lg); }
 .pcard h3 { margin: 10px 0 3px; }
 .pcard .dlabel { margin-top: 4px; } .pcard .nw-target .pick { width: 100%; }
+/* a sector picked in the Company box: its count, its first companies as chips (they wrap at 390 px), the way back */
+.pcard .nw-sector { margin-top: 8px; } .pcard .nw-sector p { margin: 0 0 6px; }
+.pcard .nw-sector-cos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .pcard .nw-sector-cos .chip { max-width: 100%; overflow-wrap: anywhere; }
+.pick-list li.pick-group { font-weight: var(--weight-medium); }
 .pcard .nw-ap { margin-top: 6px; padding: 8px 12px; background: var(--background); border-radius: var(--radius-sm); }
 .pcard .nw-ap p { margin: 0 0 6px; } .pcard .nw-ap p.nw-k { margin: 8px 0 2px; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--heading-foreground); }
 .pcard .nw-ap p.nw-k:first-child { margin-top: 0; } .pcard .nw-ap a { color: var(--primary); }

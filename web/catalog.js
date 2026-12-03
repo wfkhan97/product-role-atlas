@@ -30,14 +30,24 @@
   // A campus whose entry names a switch (`enabled_by`, e.g. IENYC_ENABLED in web/config.js) is listed only while that
   // switch is on, so the chooser, the start card, the neutral card title and campusFor all follow one line of data.
   const switchOn = name => { try { return !!(deps.config && deps.config()[name]); } catch { return false; } };
-  const campuses = async () => { const f = await campusFile(); const list = !f ? [] : Array.isArray(f.campuses) ? f.campuses : [f]; return list.filter(c => !c.enabled_by || switchOn(c.enabled_by)); };
-  // The person's campus from what we know, pure: the campus of the door's flag (Door.campus: the listed campus whose
-  // `flag` it is and whose roster is loaded, 2026-11-04), else the one stored (classes.campus), else the campus of the
-  // picker program chosen, else the one campus whose programs include the v15 program group answered (you.where); null
-  // when the group belongs to two campuses, which the picker then asks once.
+  // A campus whose roster is ready but not yet shown names its own switch (`catalog_enabled_by`, e.g.
+  // ITHACA_ROSTER_ENABLED): while it is off the entry is listed with catalog false, so the screen says the roster is
+  // not here yet and the door, the rail and the chooser treat it as a campus with no roster.
+  const rosterOn = c => !c.catalog_enabled_by || switchOn(c.catalog_enabled_by);
+  const campuses = async () => { const f = await campusFile(); const list = !f ? [] : Array.isArray(f.campuses) ? f.campuses : [f]; return list.filter(c => !c.enabled_by || switchOn(c.enabled_by)).map(c => c.catalog && !rosterOn(c) ? { ...c, catalog: false } : c); };
+  // The person's campus from what we know, pure. The door's flag first (Door.campus, 2026-11-04): one email domain can
+  // belong to several campuses (cornell.edu is Cornell Tech and Ithaca), so the campus stored (classes.campus) wins
+  // when it is one of the flag's, else the flag's first campus with a roster loaded. Then the one stored, else the
+  // campus of the picker program chosen, else the one campus whose programs include the v15 program group answered
+  // (you.where); null when the group belongs to two campuses, which the picker then asks once.
   function campusFor(list, { flag = null, stored = null, programId = null, where = null } = {}) {
     list = list || [];
-    if (flag) { const c = list.find(x => x.flag === flag && x.catalog); if (c) return c; }
+    if (flag) {
+      const mine = list.filter(x => x.flag === flag);
+      const kept = stored ? mine.find(x => x.id === stored) : null;
+      if (kept) return kept;
+      const c = mine.find(x => x.catalog); if (c) return c;
+    }
     if (stored) { const c = list.find(x => x.id === stored); if (c) return c; }
     if (programId) { const c = list.find(x => (x.programs || []).some(p => p.id === programId)); if (c) return c; }
     if (where) { const cs = list.filter(x => (x.programs || []).some(p => p.group === where)); if (cs.length === 1) return cs[0]; }
@@ -47,8 +57,14 @@
     if (loaded.length === 1) return loaded[0];
     return list.length === 1 ? list[0] : null;
   }
+  // the campuses a person can pick between on the picker: the flag's when the door gave one (a cornell.edu address
+  // chooses Cornell Tech or Ithaca, never IE), else every campus listed
+  const campusChoices = (list, flag) => (list || []).filter(c => !flag || c.flag === flag);
+  // the campuses whose roster a person whose own campus has none can look at instead (the "anyway" offer): the other
+  // choices with a roster loaded
+  const otherRosters = (list, cm, flag) => campusChoices(list, flag).filter(c => c.catalog && c.catalog_file && (!cm || c.id !== cm.id));
   // the one-line words for the start card when no campus is known: "Spring 2027 classes · Cornell Tech and IE New York"
-  const neutralCardTitle = list => `${(list[0] || {}).term_label || "Classes"} classes · ${list.map(c => c.label).join(" and ")}`;
+  const neutralCardTitle = list => `${(list[0] || {}).term_label || "Classes"} classes · ${joinLabels(list.map(c => c.label))}`;
 
   // ---------- the reads: one load per file, kept until the page reloads ----------
   // The campus entry names its files: catalog_file ({ campus, term, generated, rosterDate, classes, crosslists, sections,
@@ -436,5 +452,5 @@
     return blocks.join("");
   }
 
-  return { esc, BANDS, CLASS_COLS, PROF_COLS, loadCatalog, loadProfessor, campuses, campusFor, neutralCardTitle, collapse, tagsFor, cardTags, gradingText, eligibilityLabel, restricted, eligibilityLine, openTo, filterCards, matchField, instructorList, DAYS, dayCodes, cardDays, dayList, meetsOn, cardCredits, creditList, hasCredits, eligibilityList, eligibleFor, rosterOrder, instructorCards, instructorGaps, meetingLines, matcherText, cardText, relevanceScore, relevanceBand, rowsOf, combineRoles, joinLabels, gapsCovered, coverLine, NO_COVER_LINE, namesLine, creditsLine, datesLine, activeFilters, noCover, inField, fieldSubjects, sortCards, topCovering, cardHtml, mdSections, mdHtml };
+  return { esc, BANDS, CLASS_COLS, PROF_COLS, loadCatalog, loadProfessor, campuses, campusFor, campusChoices, otherRosters, neutralCardTitle, collapse, tagsFor, cardTags, gradingText, eligibilityLabel, restricted, eligibilityLine, openTo, filterCards, matchField, instructorList, DAYS, dayCodes, cardDays, dayList, meetsOn, cardCredits, creditList, hasCredits, eligibilityList, eligibleFor, rosterOrder, instructorCards, instructorGaps, meetingLines, matcherText, cardText, relevanceScore, relevanceBand, rowsOf, combineRoles, joinLabels, gapsCovered, coverLine, NO_COVER_LINE, namesLine, creditsLine, datesLine, activeFilters, noCover, inField, fieldSubjects, sortCards, topCovering, cardHtml, mdSections, mdHtml };
 });

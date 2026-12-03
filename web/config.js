@@ -113,14 +113,20 @@ window.CONFIG = {
   // only (the chooser on #/classes, the start card, campusFor); an IE choice kept in a browser falls back to Cornell
   // Tech. Flip it when the IE courses are loaded (PLAN.md, Later).
   IENYC_ENABLED: false,
+  // Ithaca's roster (2026-12-02): the Ithaca entry of data/sp27_campus.json names this switch (`catalog_enabled_by`).
+  // Off, Ithaca is listed with no roster: a cornell.edu visitor can say they are in Ithaca, the picker says Ithaca's
+  // classes are not here yet and offers Cornell Tech's, and the rail says the same. On, Ithaca shows Johnson's Spring
+  // 2027 graduate classes taught there (data/catalog/ithaca.json, pipeline.catalog_export --campus ithaca). Flip it once
+  // the owner has read that file (PLAN.md, Later).
+  ITHACA_ROSTER_ENABLED: false,
   // The campus flags (2026-11-04): the door's email read by its domain (Door.campus in app.js). A flag id holds the
   // email domains that are that school's, matched whole and in any case: "cornell.edu" takes wk332@cornell.edu and
   // john.smith@cornell.edu, never wk332@alumni.cornell.edu. A flag links to a roster through the `flag` of a campus
   // entry in data/sp27_campus.json: Find classes and the Faculty tab open only for a flag with a listed campus whose
   // roster is loaded (catalog: true), and the alumni searches carry the flag's school filter (web/network.js SCHOOLS).
   // An address with no flag sees the three verbs and the three non-school people types.
-  // ienyc: the student address and the staff and alumni address (owner, 2026-11-04). Johnson Ithaca is next: a new
-  // flag id here, its campus entry and its school filter.
+  // ienyc: the student address and the staff and alumni address (owner, 2026-11-04). Ithaca shares cornell.edu, so it
+  // is no flag of its own: its campus entry carries the cornell flag and the person picks Ithaca on the picker.
   CAMPUS_DOMAINS: {
     cornell: ["cornell.edu"],
     ienyc: ["student.ie.edu", "ie.edu"],

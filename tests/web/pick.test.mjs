@@ -58,3 +58,24 @@ test("closest: a word no option holds gives the options with the highest lean; n
   assert.deepEqual(Pick.closest(live, "", 2).map(o => o.value), ["pe", "pa"], "nothing typed: the lean");
   assert.deepEqual(Pick.distinct(live).map(o => o.about.length), live.map(o => o.about.length), "distinct keeps about and lean");
 });
+
+// a group option (2026-12-02, Who to meet's Company box: "fintech" found nothing): a sector that stands for many
+// companies. Never listed until something is typed; found when each typed word starts a word of its label or alias;
+// first among what matches
+const cos = [
+  { value: "Stripe", label: "Stripe", hint: "4 open" }, { value: "Banco Uno", label: "Banco Uno", hint: "2 open" }, { value: "Fintechly", label: "Fintechly", hint: "1 open" },
+  { value: "sector:fintech", label: "Fintech", hint: "2 companies hiring this role", alias: "fintech fin tech payments crypto", group: true },
+  { value: "sector:banking", label: "Banking", hint: "1 company hiring this role", alias: "bank banks banking banker", group: true },
+  { value: "sector:private_equity", label: "Private equity", hint: "1 company hiring this role", alias: "pe buyout", group: true },
+];
+test("group options: hidden with nothing typed, first when the typed words start their words, never by the hint", () => {
+  assert.deepEqual(Pick.filter(cos, "").map(o => o.value), ["Stripe", "Banco Uno", "Fintechly"], "the empty list is the companies");
+  assert.deepEqual(Pick.filter(cos, "fintech").map(o => o.value), ["sector:fintech", "Fintechly"], "the sector leads, a company with the word follows");
+  assert.deepEqual(Pick.filter(cos, "Payments").map(o => o.value), ["sector:fintech"], "a word of the alias finds it");
+  assert.deepEqual(Pick.filter(cos, "bank").map(o => o.value), ["sector:banking"]);
+  assert.equal(Pick.filter(cos, "pe")[0].value, "sector:private_equity", "two letters that start a word (the companies follow: their hint says \"open\")");
+  assert.deepEqual(Pick.filter(cos, "f").map(o => o.value), ["Fintechly"], "one letter finds no sector");
+  assert.deepEqual(Pick.filter(cos, "intech").map(o => o.value), ["Fintechly"], "inside a word is not the start of one");
+  assert.deepEqual(Pick.filter(cos, "hiring").map(o => o.value), [], "the hint never finds a group");
+  assert.deepEqual(Pick.filter(cos, "stripe").map(o => o.value), ["Stripe"], "a company name works as before");
+});

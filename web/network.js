@@ -208,8 +208,8 @@
   const schoolOf = flag => (flag && (COPY.schools || {})[flag]) || "";
   // the level words of the two nearest senior levels with open postings, as LinkedIn keywords ("Lead" OR "principal")
   const levelWords = C => [...new Set(C.senior.slice(0, 2).flatMap(l => l.label.split(" / ")))].slice(0, 4);
-  // a search quotes the role's source label, the title people hold ("Treasury Manager"), not the name the screens
-  // show for it ("Treasury", Atlas ROLE_NAMES_MBA); the link's own text shows the screen's name
+  // a search quotes the title people hold ("Treasury Manager"), not the name the screens
+  // show for it ("Treasury", the role's label; label0 is the index's title); the link's own text shows the screen's name
   const titleOf = C => C.role.label0 || C.role.label;
   const seniorQuery = (C, company) => { const w = levelWords(C); return `${company} ${w.length ? "(" + w.map(x => `"${x}"`).join(" OR ") + ") " : ""}"${titleOf(C)}"`; };
   const out = (label, href) => ({ label, href });
@@ -354,9 +354,67 @@
   // the targets a type can pick (the Pick options): the employers by open postings for the employer types (the name
   // as the label, so a pick leaves the bare name in the box; the count as the hint), the professors (the most gaps
   // covered first) for faculty
-  const targetsOf = (type, C) => type === "faculty"
-    ? C.profs.map(p => ({ key: p.slug, label: p.name, hint: C.read ? (p.covers.length ? fill(COPY.coversHint, { n: p.covers.length }) : p.codes.slice(0, 2).join(", ")) : p.asks.length ? fill(COPY.teachesOf, { n: p.asks.length, m: C.asks.length }) : p.codes.slice(0, 2).join(", "), row: p }))
-    : C.employers.map(e => ({ key: e.company, label: e.company, hint: fill(COPY.openHint, { n: fmt(e.nOpen) }), row: { company: e.company } }));
+  // For the employer types the list also holds the sectors (2026-12-02: a finance-pivot MBA typed "fintech" and found
+  // nothing): one option per sector with an employer hiring the role, key "sector:<id>", `group: true` (Pick shows it
+  // only once something is typed, first, found by the words of its label and its `alias`) and the count as the hint.
+  // With `sector` (an id of SECTORS) the companies are that sector's alone; an id the role has no employer in is ignored.
+  const targetsOf = (type, C, sector) => {
+    if (type === "faculty") return C.profs.map(p => ({ key: p.slug, label: p.name, hint: C.read ? (p.covers.length ? fill(COPY.coversHint, { n: p.covers.length }) : p.codes.slice(0, 2).join(", ")) : p.asks.length ? fill(COPY.teachesOf, { n: p.asks.length, m: C.asks.length }) : p.codes.slice(0, 2).join(", "), row: p }));
+    const groups = sectorsOf(C), g = sector ? groups.find(x => x.id === sector) : null;
+    const cos = g ? C.employers.filter(e => g.companies.includes(e.company)) : C.employers;
+    return [...cos.map(e => ({ key: e.company, label: e.company, hint: fill(COPY.openHint, { n: fmt(e.nOpen) }), row: { company: e.company } })),
+      ...groups.map(x => ({ key: SECTOR_KEY + x.id, label: x.label, hint: fill(x.n === 1 ? COPY.sectorHintOne : COPY.sectorHint, { n: fmt(x.n) }), alias: x.words, group: true, sector: x.id, row: null }))];
+  };
+
+  // ---------- sectors: the employers of a role by what their postings say they are ----------
+  // Each posting carries its employer's sector (the Fortune list's sector, an approximate one for a startup), industry
+  // (the Fortune industry, or the startup's investor verticals joined by ";": "Fintech;Growth") and, for an MBA
+  // employer, its category ("Investment banking", "Strategy consulting"). A sector here is a rule over those three:
+  // `sector` names the posting sectors it takes, `category` the categories, `industry` words an industry holds
+  // (case aside), `startup` the posting sectors it takes from a startup only (a startup the registry put in Financials
+  // is a fintech). `words`: what a person may type to find it, besides its label (Copy.network.sectors). An employer
+  // can be in more than one (Stripe: Fintech and Financial services).
+  const FIN_CATS = ["Investment banking", "Commercial and corporate banking", "Asset management", "Private equity", "Venture capital"];
+  const SECTORS = [
+    { id: "fintech", words: "fintech fin tech payments crypto", industry: ["fintech", "crypto", "financial data services"], startup: ["Financials"] },
+    { id: "banking", words: "bank banks banking banker", category: ["Investment banking", "Commercial and corporate banking"], industry: ["commercial banks"] },
+    { id: "investment_banking", words: "ib investment bank banker", category: ["Investment banking"] },
+    { id: "finance", words: "finance financial financials", sector: ["Financials"], category: FIN_CATS },
+    { id: "asset_management", words: "investment management hedge fund funds", category: ["Asset management"] },
+    { id: "private_equity", words: "pe buyout", category: ["Private equity"] },
+    { id: "venture_capital", words: "vc venture", category: ["Venture capital"] },
+    { id: "insurance", words: "insurer", sector: ["Insurance"], industry: ["insurance"] },
+    { id: "consulting", words: "consultancy consultant consultants advisory", category: ["Strategy consulting", "Consulting and advisory", "Big Four and accounting"] },
+    { id: "strategy_consulting", words: "mbb management consulting", category: ["Strategy consulting"] },
+    { id: "accounting", words: "big 4 audit tax", category: ["Big Four and accounting"] },
+    { id: "tech", words: "tech software saas", sector: ["Technology"] },
+    { id: "health", words: "healthcare pharma pharmaceutical pharmaceuticals biotech medical life sciences hospital", sector: ["Health Care"] },
+    { id: "consumer", words: "cpg fmcg food beverage beverages", sector: ["Consumer Goods & Food"], category: ["Consumer goods"] },
+    { id: "retail", words: "ecommerce e commerce stores", sector: ["Retail"] },
+    { id: "media", words: "entertainment hotels", sector: ["Media, Telecom & Hospitality"] },
+    { id: "energy", words: "utility oil gas power", sector: ["Energy & Utilities"] },
+    { id: "industrials", words: "industrial aerospace defense chemicals", sector: ["Industrials & Manufacturing"] },
+    { id: "transport", words: "auto cars logistics airlines", sector: ["Automotive & Transportation"] },
+    { id: "real_estate", words: "property reit", category: ["Real estate"], industry: ["real estate", "homebuilders"] },
+    { id: "business_services", words: "wholesale", sector: ["Wholesale & Business Services"] },
+  ];
+  const SECTOR_KEY = "sector:";
+  const inSector = (rule, j) => {
+    const ind = String(j.industry || "").toLowerCase();
+    return (rule.sector || []).includes(j.sector) || (rule.category || []).includes(j.category)
+      || (rule.industry || []).some(w => ind.includes(w)) || (j.group === "startup" && (rule.startup || []).includes(j.sector));
+  };
+  // the sectors with an employer hiring the role: [{ id, label, words, companies (in the employers' order), n }], the
+  // most companies first (ties in SECTORS order). A company is in a sector when one of its open postings is.
+  function sectorsOf(C) {
+    const order = new Map(C.employers.map((e, i) => [e.company, i]));
+    return SECTORS.map((rule, i) => {
+      const set = new Set(); for (const j of C.postings) if (order.has(j.company) && inSector(rule, j)) set.add(j.company);
+      const companies = [...set].sort((a, b) => order.get(a) - order.get(b));
+      return { id: rule.id, label: (COPY.sectors || {})[rule.id] || rule.id, words: rule.words, companies, n: companies.length, i };
+    }).filter(x => x.n).sort((a, b) => b.n - a.n || a.i - b.i).map(({ i, ...x }) => x);
+  }
+  const sectorOfKey = key => typeof key === "string" && key.startsWith(SECTOR_KEY) ? key.slice(SECTOR_KEY.length) : null;
 
   // The role the screen opens on when the address names none (2026-12-02; before, the biggest field's top role: a
   // finance student who picked no field got "Account Executive or SDR"). In this order:
@@ -378,5 +436,5 @@
   const LAST_FIELD_KEY = "last.field";
   const lastFieldOf = v => v && typeof v === "object" && typeof v.id === "string" && /^[a-z0-9_.-]{1,40}$/.test(v.id) ? v.id : null;
 
-  return { TYPES, COPY, SCHOOLS, CORNELL_SCHOOLS, LEVELS, schoolsOf, schoolOf, types, typeOf, ctx, askRows, who, where, say, approach: say, companyOf, targetsOf, jobsHref, askable, liPeople, liAlumni, fill, an, join, short, inText, sentenceCase, levelLabel, defaultRole, LAST_FIELD_KEY, lastFieldOf };
+  return { TYPES, COPY, SCHOOLS, CORNELL_SCHOOLS, LEVELS, schoolsOf, schoolOf, types, typeOf, ctx, askRows, who, where, say, approach: say, companyOf, targetsOf, SECTORS, sectorsOf, sectorOfKey, jobsHref, askable, liPeople, liAlumni, fill, an, join, short, inText, sentenceCase, levelLabel, defaultRole, LAST_FIELD_KEY, lastFieldOf };
 });
