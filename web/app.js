@@ -594,7 +594,7 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
@@ -1171,6 +1171,30 @@
   // (youInline) until any is answered, then the one-line summary with Edit to #/you (youLine). The door's Tally form
   // comes back here with its answers in the query (#/home?email=…&where=…): read once, kept as the door keeps them,
   // and the hash cleaned before anything draws. A card click sends home_<verb> before the screen changes.
+  // What the person has in hand (2026-12-02, "the job in hand"; the audit's finding 14), over the cards: the résumé (on
+  // file or not), the jobs Find jobs' marks say they applied to or opened (only with the marks on: CONFIG.
+  // JOBS_TRACK_ENABLED, accounts and a session), the roles they saved (the hearts), the projects found or the one
+  // picked. Each line is one link to its screen. With none of these kept the block is not drawn and home is as before;
+  // a résumé alone draws it, so it can say what is still missing. `marks` is a Map ({ key: level }) or null.
+  function inHand(ix, marks) {
+    const H = Copy.home.hand, r = state.resume;
+    const saved = hearts().filter(id => ix.roles[id]);
+    const held = openOn() ? openTree() : null, cards = held && Array.isArray(held.cards) ? held.cards : [];
+    const picked = held && held.pick ? cards.find(c => c.id === held.pick) : null;
+    let applied = 0, opened = 0;
+    if (marks) for (const l of marks.values()) { if (l === Jobs.MARK.applied) applied += 1; else if (l === Jobs.MARK.visited) opened += 1; }
+    if (!r && !saved.length && !cards.length && !applied && !opened) return "";
+    const row = (key, href, t, m) => `<a class="r" href="${esc(href)}" data-hand="${key}"><span class="t">${esc(t)}</span><span class="m">${esc(m)}</span></a>`;
+    const rows = [row("resume", resumeHref(), H.resume, r ? fill(H.resumeOn, { name: r.name }) : H.resumeOff)];
+    if (applied || opened) rows.push(row("jobs", applied ? "#/jobs?view=applied" : "#/jobs", H.jobs, [applied ? fill(applied === 1 ? H.appliedOne : H.applied, { n: fmt(applied) }) : "", opened ? fill(opened === 1 ? H.openedOne : H.opened, { n: fmt(opened) }) : ""].filter(Boolean).join(" · ")));
+    if (saved.length) {
+      const names = saved.slice(-3).reverse().map(id => ix.roles[id].label), more = saved.length - names.length;
+      rows.push(row("roles", saved.length === 1 ? "#/role/" + saved[0] : "#/you", saved.length === 1 ? H.roleOne : H.roles, names.join(", ") + (more ? " " + fill(H.moreRoles, { n: more }) : "")));
+    }
+    if (picked) rows.push(row("project", skillTreeOn() ? "#/map" : partHref(picked.id), H.project, picked.title));
+    else if (cards.length) rows.push(row("project", skillTreeOn() ? "#/map" : "#/map/projects", H.projects, fill(cards.length === 1 ? H.projectsOne : H.projectsN, { n: cards.length })));
+    return `<section class="home-hand" id="home-hand" aria-labelledby="home-hand-h"><h2 id="home-hand-h">${esc(H.heading)}</h2><div class="list">${rows.join("")}</div></section>`;
+  }
   async function home() {
     crumbs([]); showAside(null);
     if (window.Doors) {
@@ -1186,22 +1210,34 @@
     const C = Door.COPY;
     const bounceLine = bounced ? Door.bounceLine(CAMPUSES || []) : "";
     let doneHere = false;   // finished or skipped the inline questions on this visit: the summary, even with nothing answered
+    // the block of what is in hand, drawn again in place (the marks came, a résumé was added below)
+    const redrawHand = () => {
+      const html = inHand(ix, handMarks), was = $("#home-hand");
+      if (was) was.outerHTML = html; else { const v = main.querySelector(".home-page .verbs"); if (v && html) v.insertAdjacentHTML("beforebegin", html); }
+    };
     const drawYou = () => {
       const body = $("#home-you-body"); if (!body) return;
-      if (doneHere || youAnswered()) body.innerHTML = youLine(ix);
+      if (doneHere || youAnswered()) { body.innerHTML = youLine(ix); redrawHand(); }
       else youInline(body, { onDone: () => { doneHere = true; drawYou(); } }).catch(console.error);
     };
     const render = () => {
       // Build skills is a card too (owner, 2026-11-11); a visitor who cannot sign in yet reads that it opens by invite
       const cards = Door.withBuild(Door.verbs(doorKept().email, homeCounts(ix, n), null, CAMPUSES || []).filter(v => v.open), buildBar(), !accountsOn() && !Auth.stored() && !openOn())
         .map(v => `<a class="verb" href="${esc(v.href)}" data-verb="${esc(v.key)}"><span class="t">${esc(v.title)}</span><span class="d">${esc(v.line)}</span></a>`);
-      page(`<h1>${esc(C.home)}</h1>${bounceLine ? `<p class="notice home-bounce" role="status">${esc(bounceLine)} <a href="#/">${esc(Copy.home.changeEmail)}</a></p>` : ""}<div class="verbs n${cards.length}">${cards.join("")}</div>
+      page(`<h1>${esc(C.home)}</h1>${bounceLine ? `<p class="notice home-bounce" role="status">${esc(bounceLine)} <a href="#/">${esc(Copy.home.changeEmail)}</a></p>` : ""}${inHand(ix, handMarks)}<div class="verbs n${cards.length}">${cards.join("")}</div>
         <section class="home-you" aria-labelledby="home-you-h"><h2 id="home-you-h">${esc(YOU.inline.heading)}</h2><div id="home-you-body"></div></section>`);
       main.firstElementChild.classList.add("home-page");
       main.querySelectorAll("a.verb[data-verb]").forEach(a => a.onclick = () => a.dataset.verb === "build" ? (window.Capture && Capture.cta("home_build", "click")) : track("home_" + a.dataset.verb, { surface: a.dataset.verb }));
       drawYou();
     };
+    let handMarks = null;
     render();
+    // the marks, with the flag on and a session: the block is drawn again in place once they come (a person whose only
+    // thing in hand is an applied job gets the block then)
+    marksInHand().then(m => {
+      if (!m || !m.size || Routes.parseRoute(location.hash).name !== "home") return;
+      handMarks = m; redrawHand();
+    }).catch(e => console.error(e));
     // the role count with the product set's roles: only the card's line changes, so the questions below stay as they are
     Atlas.product().then(() => {
       if (Routes.parseRoute(location.hash).name !== "home") return;
@@ -1569,8 +1605,9 @@
   // since the projects aim at its gaps; no page draws it.
   const skillTreeOn = () => !!(window.CONFIG || {}).SKILL_TREE_ENABLED;
   // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
-  // posting): the open form reads ?role=; with the tree on it opens on ?build=1
-  const projectHref = id => `#/map?${skillTreeOn() ? "build=1&" : ""}role=${encodeURIComponent(id)}`;
+  // posting): the open form reads ?role=; with the tree on it opens on ?build=1. `ref` is a carried job's { job, key }
+  // (the fit screen of a job passes it on)
+  const projectHref = (id, ref) => `#/map?${skillTreeOn() ? "build=1&" : ""}role=${encodeURIComponent(id)}${ref ? "&" + new URLSearchParams(ref) : ""}`;
   // The picked project in three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): Overview, Build and Share, each its
   // own address (#/map/projects/<id>, .../build, .../share). Off: the one page of 2026-11-27.
   const partsOn = () => !!(window.CONFIG || {}).PROJECT_PARTS_ENABLED;
@@ -1690,6 +1727,8 @@
   // Next is never a dead button: pressed with something missing, it says what beside it. The tree is grounded here as
   // before (web/apprentice.js); the answers go with the résumé to POST /api/open (writeOpen).
   const OPEN_FLOW_KEY = "open.flow";
+  // the job a link carried into the flow ({ job, key, role }; this browser only, cleared at sign-out with PERSONAL_KEYS)
+  const OPEN_JOB_KEY = "open.job";
   let openShown = false, openStepAt = null;
   async function openForm(held) {
     const prevStep = openStepAt;
@@ -1721,6 +1760,11 @@
     const lastStep = steps[steps.length - 1], ends = step => step === lastStep;   // the step whose Next finds the projects
     const picked = R0.query.role;   // the fit screen's link names the role
     if (picked && roleOf(picked)) flow.roles = OF.preselect(flow.roles, picked, id => (roleOf(id) || {}).field);
+    // a job the link carries (2026-12-02, "the job in hand": ?role=…&job=…&key=…, Jobs.onward): its role is picked as
+    // above, and the job is kept apart from the answers (OPEN_JOB_KEY: never in open.flow, never sent to /api/open) so
+    // the first step can say which job the projects are for. A link that names a role and no job forgets it.
+    if (picked) { const ref = Jobs.jobRef(R0.query); store.set(OPEN_JOB_KEY, ref && roleOf(picked) ? { ...ref, role: picked } : null); }
+    const jobKept = () => { const j = store.get(OPEN_JOB_KEY); return j && Jobs.jobRef(j) && flow.roles.includes(j.role) ? j : null; };
     const save = () => store.set(OPEN_FLOW_KEY, flow);
     save();
     const s = { q: "", err: "", errStep: null, browse: null, change: false, busy: false };
@@ -1734,7 +1778,19 @@
     const focusAsk = () => { const h = main.querySelector(".sp-ask"); if (h) h.focus({ preventScroll: true }); };
     const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
     const missLine = k => ({ roles: O.roles.noRole, resume: O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
-    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>` : ""}`;
+    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>${jobLine()}` : ""}`;
+    // the carried job under the lead of the first question: which job, the way back to it in Browse jobs, and "Not for
+    // this job", which forgets it; drawn again in place when the posting lands
+    const jobLine = () => {
+      const j = jobKept(); if (!j) return "";
+      const got = jobHeld(Jobs.jobRef(j), "open", () => { const el = $("#sp-job"); if (el && atFind()) { el.outerHTML = jobLine(); wireJob(); } });
+      const row = got && got.row && got.row.role === j.role ? got.row : null;
+      const drop = `<button type="button" class="linkish link" id="sp-job-drop">${esc(O.job.drop)}</button>`;
+      if (!got) return `<p class="sp-job small muted" id="sp-job" aria-busy="true">${esc(O.job.finding)}</p>`;
+      if (!row) return `<p class="sp-job small" id="sp-job" data-job="gone">${esc(O.job.gone)} ${drop}</p>`;
+      return `<p class="sp-job" id="sp-job" data-job="${esc(row.id)}">${bold(esc(fill(O.job.forJob, { title: `[[${row.title}]]`, company: row.company })))} <a href="${esc(jobBackHref(row))}">${esc(O.job.back)}</a> · ${drop}</p>`;
+    };
+    const wireJob = () => { const b = $("#sp-job-drop"); if (b) b.onclick = () => { store.set(OPEN_JOB_KEY, null); const el = $("#sp-job"); if (el) el.remove(); const h = main.querySelector(".sp-ask"); if (h) h.focus(); }; };
     const ask = (text, lead) => `<h2 class="sp-ask" tabindex="-1">${esc(text)}</h2>${lead ? `<p class="sp-hint">${esc(lead)}</p>` : ""}`;
     const errHtml = () => s.err ? esc(s.err) + (s.errStep && s.errStep !== stepNow() ? ` <button type="button" class="linkish link" id="sp-fix">${esc(O.last.goThere)}</button>` : "") : "";
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
@@ -1748,6 +1804,7 @@
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
+      wireJob();
       const back = $("#sp-back"); if (back) back.onclick = () => go(steps[steps.indexOf(step) - 1]);
       const fix = $("#sp-fix"); if (fix) fix.onclick = () => go(s.errStep);
       const nx = $("#sp-go");
@@ -3586,6 +3643,32 @@
     await jobsSearch().setCtx({ roleNames: Object.fromEntries(D.rolesAll.map(id => [id, roleLabel(id)])), skillNames: D.skill_ids.map((_, i) => skillName(i)), fieldByRole: Object.fromEntries(D.rolesAll.map(id => [id, fieldOf(id)])), year });
     return { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows: D.nRows, nCompanies: D.nCompanies, search: jobsSearch() };
   }).catch(e => { jobsP = null; throw e; });
+  // ---------- the job a link carries (2026-12-02, "the job in hand") ----------
+  // The fit screen and the project flow read { job, key } from their address (Jobs.onward writes it, Jobs.jobRef reads
+  // it) and ask the store for the row (Jobs.findRow, the `find` message): the file loads once, as Find jobs loads it,
+  // and a person who came from Find jobs has it loaded already. jobHeld(ref, done) is { row, skillIds } once the read
+  // has come (row null when today's file has no such posting), else null: the read starts and done runs when it lands
+  // (one done per screen, `who`: a screen drawn again while it waits replaces its own).
+  const jobReads = new Map();
+  function jobHeld(ref, who, done) {
+    if (!ref) return null;
+    const k = ref.job + "|" + (ref.key || "");
+    let e = jobReads.get(k);
+    if (!e) {
+      e = { got: null, waiting: new Map() };
+      jobReads.set(k, e);
+      jobsData().then(J => J.search.find(ref).then(row => ({ row, skillIds: J.D.skill_ids })))
+        .catch(err => { console.error(err); jobReads.delete(k); return { row: null, failed: true }; })
+        .then(v => { e.got = v; const w = [...e.waiting.values()]; e.waiting.clear(); for (const fn of w) fn(v); });
+    }
+    if (e.got) return e.got;
+    if (done) e.waiting.set(who, done);
+    return null;
+  }
+  // a carried posting's way back to its card in Browse jobs (the panel open on it, the list on its role)
+  const jobBackHref = row => "#/jobs?" + Jobs.stateQuery({ role: row.role || "", open: row.id });
+  // the person's mark on a key, from the marks Find jobs read this page load (trackOpen), or 0: nothing is read for it
+  const markHeld = key => { const T = trackHeld; return T && T.loaded && key ? T.marks.get(key) || 0 : 0; };
   const JB = Copy.jobs;
   const groupLabel = g => g === "startup" ? JB.groupStartup : g === "mba_employer" ? JB.groupMBA : /^fortune(\d+)$/.test(String(g || "")) ? fill(JB.groupFortune, { n: RegExp.$1 }) : String(g || "");
   const KIND_ORDER = ["method", "technical", "knowledge", "tool", "practice", "behaviour", "credential"];
@@ -3642,11 +3725,24 @@
     });
     const [marks] = await Promise.all([State.loadMarks(s), T.visitP]);
     if (trackHeld !== T) return null;   // signed out or another person while the reads ran
-    if (marks) T.marks = new Map(Object.entries(marks));   // offline: the marks this page load already had
+    if (marks) { T.marks = new Map(Object.entries(marks)); T.loaded = true; }   // offline: the marks this page load already had
     const ops = pendingOps(s.uid);
     for (const [k, o] of Object.entries(ops)) { const l = withOps(T.marks.get(k), o); if (l) T.marks.set(k, l); }
     if (Object.keys(ops).length) trackFlush();
     return T;
+  }
+  // the person's marks for home (2026-12-02, "the job in hand"): those Find jobs holds this page load, else read
+  // (State.loadMarks) with the writes not yet through laid over them; the visit is neither read nor written, so New on
+  // Find jobs still counts from the last time Find jobs was open. A Map, or null with the flag off, no session or a
+  // read that failed.
+  async function marksInHand() {
+    if (!trackOn()) return null;
+    const s = await Auth.session(); if (!s) return null;
+    if (trackHeld && trackHeld.uid === s.uid && trackHeld.loaded) return trackHeld.marks;
+    const got = await State.loadMarks(s).catch(() => null); if (!got) return null;
+    const m = new Map(Object.entries(got));
+    for (const [k, o] of Object.entries(pendingOps(s.uid))) { const l = withOps(m.get(k), o); if (l) m.set(k, l); }
+    return m;
   }
   // one mark on one key: kind "seen", "visited", "applied" or "unapplied" (Undo); the level after it. A mark already
   // reached (a panel opened again) writes nothing.
@@ -3773,7 +3869,7 @@
     // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
     // a click sends (Capture.cta, wired once on the document)
     const visaTag = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
-    const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn() });
+    const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn(), key: keyById.get(r.id) });
     const onwardLink = (r, l, text, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(l.href)}" data-onward="job_${l.key}" data-role="${esc(r.role)}">${esc(text)}</a>`;
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
@@ -4483,7 +4579,7 @@
     const same = state.selected && sel && state.selected.kind === sel.kind && state.selected.id === sel.id;
     state.selected = same ? null : sel; state.cardMore = false;
     const y = window.scrollY;
-    if (onFit || location.hash.endsWith("/fit")) { main.querySelectorAll("[data-skill]").forEach(b => b.classList.toggle("on", !!(state.selected && b.dataset.skill === state.selected.id && b.classList.contains("skill")))); renderAside(); }
+    if (onFit || Routes.parseRoute(location.hash).name === "fit") { main.querySelectorAll("[data-skill]").forEach(b => b.classList.toggle("on", !!(state.selected && b.dataset.skill === state.selected.id && b.classList.contains("skill")))); renderAside(); }
     else renderRole();
     window.scrollTo(0, y);
   }
@@ -4825,16 +4921,26 @@
     const level = state.fitLevel || state.level;
     const f = fitFor(level) || (state.fit = await computeFit(R, level));
     if (fitScreen.tracked !== role.id) { fitScreen.tracked = role.id; track("fit", { role_id: role.id }); }   // once per role per visit
+    // a job the link carries (2026-12-02, "the job in hand": #/role/<id>/fit?job=…&key=…, Jobs.onward): which job the
+    // screen is for, and its own skills first, marked, as a pasted posting's are; the band stays the role's. While the
+    // posting is read the screen draws without it and once more when it lands. A posting today's file does not hold
+    // (or one of another role) is said in one line, and the screen is the role's.
+    const ref = Jobs.jobRef(Routes.parseRoute(location.hash).query), hash0 = location.hash;
+    const JH = ref ? jobHeld(ref, "fit", () => { if (location.hash === hash0) keepScroll(() => fitScreen(id)); }) : null;
+    const job = JH && JH.row && (JH.row.role === id || JH.row.role === role.id) ? JH.row : null;
+    const jobGone = !!JH && !job, carried = !!ref && !jobGone;
+    const jobAsks = job ? new Set(job.skills.map(i => JH.skillIds[i]).filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
     // a pasted posting on file for this role (PLAN.md v16, step 9): the skills it names come first, marked; the band
-    // stays the role's (one document, a band calibrated on the role)
-    const P = postingFor(role.id), asks = P ? new Set([...P.found].filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
+    // stays the role's (one document, a band calibrated on the role). A carried job takes its place.
+    const P = carried ? null : postingFor(role.id);
+    const asks = jobAsks && jobAsks.size ? jobAsks : P ? new Set([...P.found].filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
     const { r, band, evid, trans, thin, presumed, gaps, core, extra } = f, through = f.through || [], inferred = f.inferred || [], coreHave = f.coreHave.length;
     const field = g.label.toLowerCase();
     const p = r.profile;
     // class links only for a visitor whose address opens a roster (campusGate, as the rail and the top bar): for anyone
     // else #/classes goes home (2026-11-06)
     const classesOpen = !!window.ClassScreens && campusGate().open;
-    const gcF = classesOpen ? gapClassesFor(f, R, () => { if (location.hash.endsWith("/fit")) keepScroll(() => fitScreen(id)); }) : null;
+    const gcF = classesOpen ? gapClassesFor(f, R, () => { if (Routes.parseRoute(location.hash).name === "fit") keepScroll(() => fitScreen(id)); }) : null;
     const verdict = band ? `<p class="small">${esc(bandName(band))} ${tip(FT.bandsTip)}</p>` : "";
     const st = r.standing;
     const standing = st ? `<p class="small">${esc(st.above ? fill(FT.standingAbove, { level: Matcher.LADDER_LABEL[st.level], years: fmtYears(st.years) }) : fill(FT.standingAt, { years: fmtYears(st.years) }))}${st.employers.length ? esc(fill(FT.standingEmployer, { employer: st.employers[0] })) : ""}. ${st.presumed ? bold(esc(st.presumed === 1 ? FT.presumedOne : fill(FT.presumedMany, { n: `[[${st.presumed}]]` }))) : ""}</p>` : "";
@@ -4862,7 +4968,7 @@
       const k = x.status === "evidenced" ? "have" : x.status === "transferable" ? "have" : x.status === "through" ? "have" : x.status === "inferred" ? "have" : x.status === "presumed" ? "thin" : x.status === "thin" ? "thin" : "gap";
       const measure = x.status === "through" ? fill(FT.marks.through, { name: x.throughName || "that skill" }) : x.status === "transferable" ? FT.marks.transferable : x.status === "inferred" ? fill(FT.marks.inferred, { line: ((x.inferred || {}).line || "").slice(0, 160) }) : x.status === "presumed" ? FT.marks.presumed : x.status === "thin" ? FT.marks.thin : null;
       const mark = measure ? `<span class="mark" data-measure="${esc(measure)}">${{ through: "⤷", transferable: "⟲", inferred: "◈", presumed: "◌", thin: "○" }[x.status]}</span>` : "";
-      const pmark = asks && asks.has(x.id) ? `<span class="ptag" data-measure="${esc(fill(FT.postingAsks, { name: x.slotName }))}">${esc(FT.postingTag)}</span>` : "";
+      const pmark = asks && asks.has(x.id) ? (asks === jobAsks ? `<span class="ptag" data-measure="${esc(fill(FT.job.asksIt, { name: x.slotName }))}">${esc(FT.job.tag)}</span>` : `<span class="ptag" data-measure="${esc(fill(FT.postingAsks, { name: x.slotName }))}">${esc(FT.postingTag)}</span>`) : "";
       const inner = `<span class="nm">${fitDot(k)}${esc(x.slotName)}${mark}${pmark}</span><span class="bar" data-measure="${esc(fill(FT.barMeasure, { share: pct(x.w), name: x.slotName, most: x.tier === "core" ? FT.mostOfThem : "" }))}"><i style="width:${Math.round(x.w * 100)}%"></i></span>`;
       const cs = k === "gap" && gcF && gcF.byGap && gcF.byGap[x.id];
       const classes = cs && cs.length ? `<span class="plinks">${esc(FT.classesCover)} ${cs.slice(0, 3).map(c => `<a href="#/classes?role=${encodeURIComponent(role.id)}&open=${encodeURIComponent(c.code)}">${esc(c.code)}</a>`).join(" · ")}</span>` : "";
@@ -4882,18 +4988,28 @@
     const ctx = `<div class="row between fit-top"><h1 class="eyebrow">${esc(fill(FT.eyebrow, { role: role.label }))}${extra.length ? " · " + esc(extra.join(", ")) : ""}</h1><span class="small muted ctx"><select id="fit-level" aria-label="${esc(RL.levelAria)}">${["all", ...Atlas.STEPS].map(s => `<option value="${s}"${level === s ? " selected" : ""}>${esc(s === "all" ? FT.allLevels : R.stepLabels[s])}</option>`).join("")}</select> · ${esc(state.resume.name)} · <a href="#/role/${esc(role.id)}/fit" id="change">${esc(CM.change)}</a></span></div>`;
     // "Have a posting? Paste it." under the resume: a drop-or-paste box; with one on file, what it asks for and the count
     const pSum = asks ? postingSummary(asks, f) : null;
-    const postingBox = `<div class="posting-box">${P ? `<p class="small">${bold(esc(fill(pSum.m === 1 ? FT.postingLineOne : FT.postingLine, { name: `[[${P.name}]]`, m: pSum.m, n: `[[${pSum.n}]]` })))} <button type="button" class="linkish link" id="posting-change">${esc(FT.pasteAnother)}</button> · <button type="button" class="linkish link" id="posting-forget">${esc(FT.forgetPosting)}</button></p>` : `<details class="disc" id="posting-disc"${state.postingOpen ? " open" : ""}><summary>${esc(FT.havePosting)}</summary><div class="disc-body"><p class="small muted">${esc(FT.postingLead)}</p>${postingForm()}<div class="m-0 mt-2-5 mb-1 row"><button type="button" class="btn primary" id="go" data-reads>${esc(FT.readPosting)}</button></div></div></details>`}</div>`;
+    // the carried job, over the read: its title, employer and place, the person's mark on it (Find jobs' marks, when
+    // held), what it asks of this role, and the ways back to it and to the role's own read
+    const jobMark = job ? Jobs.MARKS[markHeld(ref.key || "")] : "";
+    const jobBox = !carried ? (jobGone ? `<p class="notice small fit-job-gone" data-fit-job="gone">${esc(fill(FT.job.gone, { role: role.label }))}</p>` : "")
+      : !job ? `<div class="posting-box fit-job" data-fit-job="" aria-busy="true"><p class="small muted" role="status">${esc(FT.job.finding)}</p></div>`
+      : `<section class="posting-box fit-job" data-fit-job="${esc(job.id)}" aria-labelledby="fit-job-h"><p class="eyebrow">${esc(FT.job.forJob)}</p>
+        <h2 class="fit-job-t" id="fit-job-h">${esc(job.title)}</h2>
+        <p class="small">${esc([job.company, job.location].filter(Boolean).join(" · "))}${jobMark ? ` <span class="tag jmark" data-mark="${jobMark}"><span class="sr-only">${esc(JB.track.markAria)} </span>${esc(JB.track.marks[jobMark])}</span>` : ""}</p>
+        <p class="small">${jobAsks.size ? bold(esc(fill(jobAsks.size === 1 ? FT.job.asksOne : FT.job.asks, { m: pSum.m, n: `[[${pSum.n}]]`, role: role.label }))) : esc(fill(FT.job.asksNone, { role: role.label }))}</p>
+        <p class="small fit-job-links"><a href="${esc(jobBackHref(job))}" data-fit-job-back>${esc(FT.job.back)}</a> · <a href="#/role/${esc(role.id)}/fit" data-fit-job-role>${esc(fill(FT.job.everyPosting, { role: role.label }))}</a></p></section>`;
+    const postingBox = carried ? "" : `<div class="posting-box">${P ? `<p class="small">${bold(esc(fill(pSum.m === 1 ? FT.postingLineOne : FT.postingLine, { name: `[[${P.name}]]`, m: pSum.m, n: `[[${pSum.n}]]` })))} <button type="button" class="linkish link" id="posting-change">${esc(FT.pasteAnother)}</button> · <button type="button" class="linkish link" id="posting-forget">${esc(FT.forgetPosting)}</button></p>` : `<details class="disc" id="posting-disc"${state.postingOpen ? " open" : ""}><summary>${esc(FT.havePosting)}</summary><div class="disc-body"><p class="small muted">${esc(FT.postingLead)}</p>${postingForm()}<div class="m-0 mt-2-5 mb-1 row"><button type="button" class="btn primary" id="go" data-reads>${esc(FT.readPosting)}</button></div></div></details>`}</div>`;
     // "Get your tree" (step 5, 2026-11-05): the self-serve tree of step 4, offered where the read is; it needs a
     // session, so with none the link goes through the sign-in and back to the form with this role picked. Only with
     // the tree on and a sign-in anyone can use (or a session already held). cta get_tree: shown once per role per
     // visit, click on the press; its done is the tree form's own.
     const treeHref = `#/map?build=1&role=${encodeURIComponent(role.id)}`;
     const treeCta = buildOn() && skillTreeOn() ? `<div class="tree-cta"><b>${esc(FT.tree.heading)}</b><p class="small muted">${esc(fill(FT.tree.lead, { role: role.label }))}</p><a class="btn primary" id="get-tree" href="${esc(Auth.stored() || openOn() ? treeHref : `#/signin?next=${encodeURIComponent(treeHref)}`)}">${esc(FT.tree.button)}</a></div>` : "";
-    page(`${ctx}${unread}${placeholder}${verdict}
+    page(`${ctx}${jobBox}${unread}${placeholder}${verdict}
       <p class="lead">${PERSONA[p.persona](p, field)} ${bold(esc(fill(FT.youShow, { count: `[[${coreHave} of ${core.length}]]`, role: role.label })))}</p>${core.length ? `<p class="small muted" data-fit-note>${esc(fill(FT.colsNote, { m: core.length }))}</p>` : ""}${standing}${postingBox}
       ${fitTabs}${fitBody}
       ${treeCta}
-      ${openOn() ? `<section class="fit-project"><b>${esc(FT.project.heading)}</b><p class="small muted">${esc(fill(FT.project.lead, { role: role.label }))}</p><a class="btn primary" id="fit-project" href="${esc(projectHref(role.id))}">${esc(FT.project.button)}</a></section>` : ""}
+      ${openOn() ? `<section class="fit-project"><b>${esc(FT.project.heading)}</b><p class="small muted">${esc(fill(FT.project.lead, { role: role.label }))}</p><a class="btn primary" id="fit-project" href="${esc(projectHref(role.id, job ? ref : null))}">${esc(FT.project.button)}</a></section>` : ""}
       <p class="mt-5 small muted"><a href="#/role/${esc(role.id)}">${esc(fill(FT.backTo, { role: role.label }))}</a>${esc(FT.backAfter)}</p>`);
     wireWait(main, () => keepScroll(() => fitScreen(id)));
     const gt = $("#get-tree"); if (gt) { gt.onclick = () => { if (window.Capture) Capture.cta("get_tree", "click", { role_id: role.id }); }; if (!treeShown.has(role.id)) { treeShown.add(role.id); if (window.Capture) Capture.cta("get_tree", "shown", { role_id: role.id }); } }
