@@ -69,10 +69,11 @@ test("the posting panel is a native dialog, modal on a phone, and the keydown ke
   assert.match(app, /if \(e\.key === "Tab"\) trapTab\(box, e\);/, "the feedback sheet's loop is trapTab");
 });
 
-test("the phone's verb strip fades at its cut edge, and the fade goes at the end of its scroll where the browser can tell", () => {
+test("the phone's section row wraps instead of scrolling sideways, and a long label has its short form there (2026-12-02)", () => {
   const phone = css.slice(css.indexOf("@media (max-width: 640px) {\n  header.top"));
-  const strip = phone.slice(0, phone.indexOf("@keyframes verbs-fade"));
-  assert.match(strip, /\.verbs-nav \{ -webkit-mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\); mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\); \}/);
-  assert.match(strip, /@supports \(animation-timeline: scroll\(\)\) \{\s*\.verbs-nav \{ animation: verbs-fade linear both; animation-timeline: scroll\(self inline\); \}/);
-  assert.match(css, /@keyframes verbs-fade \{[^]*?100% \{ -webkit-mask-image: none; mask-image: none; \}/);
+  const row = phone.slice(0, phone.indexOf("}\n}") + 3);
+  assert.match(row, /\.verbs-nav \{[^}]*flex-wrap: wrap;/);
+  assert.ok(!/\.verbs-nav \{[^}]*overflow-x: auto/.test(row), "no sideways scroll");
+  assert.ok(!/verbs-fade/.test(css), "no fade: nothing is cut");
+  assert.match(css, /@media \(max-width: 900px\) \{\s*\.verbs-nav a\[data-short\] \.bar-long \{ display: none; \}\s*\.verbs-nav a\[data-short\]::after \{ content: attr\(data-short\); \}/);
 });

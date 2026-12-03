@@ -535,12 +535,24 @@ test("the card's words come from Copy.classes, so the copy checks read them; non
 
 test("the pre-enrollment dates under the heading are read from the campus entry, never written in the code", () => {
   const ct = FILE.campuses.find(c => c.id === "cornell_tech");
-  const line = C.datesLine(ct);
+  const before = "2026-11-01";   // a day before the window: both sentences
+  const line = C.datesLine(ct, before);
   assert.ok(line.includes(ct.pre_enrollment.label), line);
   assert.ok(line.includes(ct.roster_updates_until), line);
   assert.equal(line, `${Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label })} ${Copy.fill(Copy.classes.rosterUpdates, { date: ct.roster_updates_until })}`);
-  assert.equal(C.datesLine({ ...ct, roster_updates_until: null }), Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label }), "no roster date: the window alone");
-  assert.equal(C.datesLine({ id: "x" }), "", "no dates in the entry: no line");
+  assert.equal(C.datesLine({ ...ct, roster_updates_until: null }, before), Copy.fill(Copy.classes.preEnrollment, { dates: ct.pre_enrollment.label }), "no roster date: the window alone");
+  assert.equal(C.datesLine({ id: "x" }, before), "", "no dates in the entry: no line");
+});
+
+test("a pre-enrollment window or a roster day that has passed is not said (the audit of 2026-12-02)", () => {
+  const ct = FILE.campuses.find(c => c.id === "cornell_tech");
+  const pe = { label: "Nov 10–12", opens: "2026-11-10", closes: "2026-11-12" };
+  const e = { ...ct, pre_enrollment: pe, roster_updates_until: "Nov 16", roster_updates_closes: "2026-11-16" };
+  assert.equal(C.datesLine(e, "2026-11-12"), `${Copy.fill(Copy.classes.preEnrollment, { dates: "Nov 10–12" })} ${Copy.fill(Copy.classes.rosterUpdates, { date: "Nov 16" })}`, "the last day of the window still says it");
+  assert.equal(C.datesLine(e, "2026-11-14"), Copy.fill(Copy.classes.rosterUpdates, { date: "Nov 16" }), "the window passed: the roster line alone");
+  assert.equal(C.datesLine(e, "2026-12-02"), "", "both passed: no line");
+  assert.equal(C.datesLine({ ...e, roster_updates_closes: undefined }, "2026-11-14"), "", "a roster day with no ISO day goes with the window");
+  assert.equal(C.datesLine({ ...e, pre_enrollment: { label: "by Dec 17", opens: null, closes: null } }, "2027-03-01"), Copy.fill(Copy.classes.preEnrollment, { dates: "by Dec 17" }).trim() + "", "a window with no closing day is always said");
   for (const f of ["catalog.js", "classes.js", "copy.js"]) assert.ok(!/Nov 1[0-6]/.test(fs.readFileSync(path.join(web, f), "utf8")), `${f} carries no date of its own`);
 });
 

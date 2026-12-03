@@ -1,5 +1,7 @@
-// The stage answer (you.stage: looking, targeting, curious) decides what About you and the role rail lead with
-// (PLAN.md v16, step 2). For each stage, the first action each screen offers must be the one the stage asks for:
+// The stage answer (you.stage: looking, targeting, curious) decided what About you and the role rail lead with
+// (PLAN.md v16, step 2). Since 2026-12-02 (owner) "Where are you in your search?" is dropped: no screen asks it or reads
+// it, so this checks that nothing asks it any more and that the rail's order, the same for every stage, holds.
+// What follows is the history of the checks. For each stage, the first action each screen offers must be the one the stage asks for:
 // looking, a resume drop or the fields; targeting, the role search or the gaps; curious, explore or a game. The
 // screens draw from the pure table Stage in web/app.js (Stage.youLead, Stage.railBlocks), so this checks that table
 // and that the screens read it. Exits 1 on a violation.
@@ -58,14 +60,14 @@ for (const stage of Stage.STAGES) for (const screen of ["rail", "fit"]) check(St
 check(Intake && Intake.heading === HEADING && Object.values(Intake.headings).every(h => h && !/coming soon/i.test(h)) && Intake.button === "Notify me" && /^Got it\./.test(Intake.done), "the intake box's copy is the owner's: heading, button, done line");
 check(!/[Cc]ohort|\bpaid\b|Nov 14|\bApply\b/.test(JSON.stringify([Intake.heading, Intake.line, Intake.button, Intake.done, Intake.privacy, Intake.gapsLine("x")])), "no intake string names a cohort, a price, a date or applying");
 check(/\$\{waitHtml\("show"\)\}\$\{waitHtml\("positioning"\)\}/.test(src) && !/waitHtml\("(build|ways)"\)/.test(src), "the rail draws the intake box at the gap rows' two placeholders, sources show and positioning");
-check(/applyBox\("fit", \{ always: true \}\)/.test(src), "the fit screen draws the intake box, source fit");
+check(!/applyBox\("fit"/.test(src) && /id="fit-project"/.test(src), "the fit screen ends on a link into Projects, not a waitlist box (the audit of 2026-12-02, finding 5)");
 check(/esc\(Intake\.headingOf\(what\)\)/.test(src) && !/Join the GradBuddy waitlist/.test(src) && !/esc\(Apply\./.test(src), "the box is drawn from Intake; the waitlist and application wordings are gone");
-// the stage is asked in About you, step 2 (Q[1]), and nowhere else: the door and home never mention it
-check(Copy.you.questions[1].key === "stage" && Copy.you.questions[1].title === "Where are you in your search?" && /Q = YOU\.questions/.test(src), "About you asks the stage as its second question (Copy.you.questions, read by app.js)");
+// the stage is asked nowhere (2026-12-02): About you asks the program and the fields, and no string asks the stage
+check(JSON.stringify(Copy.you.questions.map(q => q.key)) === JSON.stringify(["where", "fields"]) && /Q = YOU\.questions/.test(src), "About you asks two questions, the program and the fields (Copy.you.questions, read by app.js)");
+check(!/Where are you in your search/.test(JSON.stringify(Copy)) && !/skipStage|from === "start"|STAGE_SHORT|Stage\.youLead\(/.test(src), "no screen asks the stage, skips it or prints it");
 const doorHome = src.slice(src.indexOf("async function door()"), src.indexOf("async function skillsScreen()"));   // the door and home sit before the launcher (B5)
 check(doorHome.length > 0 && !/Q\[1\]|Where are you in your search|data-stage|STAGE_SAID/.test(doorHome), "the door and home never ask the stage");
-// the screens read the table, so it cannot drift from what is drawn
-check(/Stage\.youLead\(y\.stage\)/.test(src), "About you reads Stage.youLead");
-check(/Stage\.railBlocks\(stage, false\)/.test(src), "the rail orders its blocks by Stage.railBlocks");
+// the rail reads the table, so it cannot drift from what is drawn
+check(/Stage\.railBlocks\(null, false\)/.test(src), "the rail orders its blocks by Stage.railBlocks, the same for everyone");
 console.log(`stage: ${passes} pass, ${fails} fail`);
 process.exit(fails ? 1 : 0);

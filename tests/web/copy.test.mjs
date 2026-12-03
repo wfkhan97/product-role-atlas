@@ -84,8 +84,8 @@ test("no screen string says utilize, leverage, facilitate, via or in order to, a
 test("after a bounce from Find classes, home's line names the campuses whose address opens it, from the campus list", () => {
   const { Door } = require(path.join(web, "app.js"));
   const list = [{ flag: "cornell", catalog: true }, { flag: "ienyc", catalog: false }];
-  assert.equal(Door.bounceLine(list), "Find classes is for Cornell email addresses today.");
-  assert.equal(Door.bounceLine([...list, { flag: "ienyc", catalog: true }]), "Find classes is for Cornell or IE email addresses today.");
+  assert.equal(Door.bounceLine(list), "Classes is for Cornell email addresses today.");
+  assert.equal(Door.bounceLine([...list, { flag: "ienyc", catalog: true }]), "Classes is for Cornell or IE email addresses today.");
   assert.equal(Door.bounceLine([]), Copy.home.classesClosed, "no campus with a roster: Find classes is not open");
   assert.ok(Copy.home.changeEmail, "the line's link to the door has words");
 });

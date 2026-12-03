@@ -80,10 +80,11 @@ test("KEY is guide.seen and PHONE_MAX is the style sheet's phone breakpoint", ()
   assert.match(css, /@media \(max-width: 640px\)/);
 });
 
-test("the top bar's links have the footer's as a second target, for a phone where the bar's are past the edge", () => {
+test("the tips on Show me around and Feedback point at the footer, where both live since 2026-12-02", () => {
   const t = (s, id) => G.STEPS.find(r => r.screen === s && r.id === id).target;
-  assert.deepEqual(t("home", "relaunch"), ["#verbs [data-guide]", "#foot-guide"]);
-  assert.deepEqual(t("about", "feedback"), ["#verbs [data-feedback]", "#foot-feedback"]);
+  assert.deepEqual(t("home", "relaunch"), ["#foot-guide"]);
+  assert.deepEqual(t("about", "feedback"), ["#foot-feedback"]);
+  assert.deepEqual(t("you", "resume"), ["#main a[href=\"#/you?step=2\"]"], "the résumé step follows the two questions");
   assert.deepEqual(t("home", "you"), ["#main section.home-you:has(.opts)"], "About you's questions only, never its summary");
 });
 
@@ -383,11 +384,12 @@ test("the shell: guide.js loads after feedback.js and before app.js; the flag is
   assert.match(cfg, /\n  GUIDE_ENABLED: (true|false),/, "the flag is in config.js as a plain boolean (its value is the owner's flip)");
 });
 
-test("app.js: one hook in route() (the guide first, the feedback prompt otherwise), the prompt yields to an open run, the top bar's link", () => {
+test("app.js: one hook in route() (the guide first, the feedback prompt otherwise), the prompt yields to an open run, the footer's link", () => {
   const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
   assert.equal((app.match(/Guide\.after\(/g) || []).length, 1, "one call");
   assert.match(app, /if \(!\(guideOn\(\) && Guide\.after\(name, guideCtx\(\)\)\)\) maybePrompt\(name\);/);
   assert.match(app, /if \(window\.Guide && Guide\.isOpen\(\)\) return false;/);
-  assert.match(app, /feedbackLink\(name\) \+ guideLink\(name\) \+ whoHtml\(name\)/);
-  assert.match(app, /data-guide/);
+  assert.match(app, /\.join\(""\) \+ whoHtml\(name\);/, "the top bar: the sections and the sign-in, no Feedback or Show me around (2026-12-02)");
+  assert.ok(!/data-guide[ >]/.test(app), "no Show me around in the top bar");
+  assert.match(app, /Guide\.relaunch\(screenNow, guideCtx\(\)\)/, "the footer's link replays the tips");
 });

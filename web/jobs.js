@@ -329,6 +329,24 @@
     return [field, roleName(row, ctx), loc == null ? row.location : loc].filter(Boolean);
   }
 
+  // ---------- the visa flag and the ways onward (the audit of 2026-12-02, findings 1 and 2) ----------
+  // The visa flag a card and the panel show: "yes" when the posting says it sponsors a visa, "no" when it says it does
+  // not, null when it says nothing (most postings): nothing is shown then. Strict, as the owner decided: silence is
+  // never read as a yes.
+  const visaFlag = row => row && row.sponsorship === "yes" ? "yes" : row && row.sponsorship === "no" ? "no" : null;
+  // A posting's ways onward, in order: the fit screen for its role, the Projects flow with the role picked, and who to
+  // meet for the role at its company (Networking reads role, type and target). `o.project` is false when the Projects
+  // flow is off; `o.tree` when the skill tree is on, whose form opens on ?build=1. Every link is about the role, so a
+  // row with no role has none.
+  function onward(row, o) {
+    const id = row && row.role, opt = o || {};
+    if (!id) return [];
+    const e = encodeURIComponent, out = [{ key: "fit", href: `#/role/${e(id)}/fit` }];
+    if (opt.project) out.push({ key: "project", href: `#/map?${opt.tree ? "build=1&" : ""}role=${e(id)}` });
+    out.push({ key: "people", href: "#/network?" + new URLSearchParams({ role: id, type: "hm", ...(row.company ? { target: row.company } : {}) }) });
+    return out;
+  }
+
   // ---------- the order ----------
   const cmp = (a, b) => String(a || "").localeCompare(String(b || ""), "en", { sensitivity: "base" });
   const tie = (a, b) => cmp(a.company, b.company) || cmp(a.title, b.title);
@@ -692,5 +710,5 @@
     };
   }
 
-  return { canonicalUrl, hash64, jobKey, KEY_RE, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { canonicalUrl, hash64, jobKey, KEY_RE, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

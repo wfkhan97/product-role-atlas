@@ -2,9 +2,9 @@
    visitor journey", step 1). A classic script like match.js, loaded before app.js; node requires it for
    tests/web/capture.test.mjs with its dependencies passed in. Every call is fire-and-forget and a no-op when
    CONFIG.CAPTURE_ENABLED is false:
-     Capture.event(name, ctx)             one event: { stage, program, role_id, field_id, surface, cta, ms }, the session id,
+     Capture.event(name, ctx)             one event: { program, role_id, field_id, surface, cta, ms } (stage always null), the session id,
                                           the visitor id, the screen on and the signed-in person when there is one
-     Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, stage, program, fields }
+     Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, program, fields } (stage null)
      Capture.screen(name)                 the route on screen; every event after carries it (the drop-off report reads it)
      Capture.cta(id, step, ctx)           cta_shown · cta_click · cta_done for one call to action (the conversion report)
      Capture.action()                     one meaningful action more in this browser (localStorage); returns the count.
@@ -58,7 +58,6 @@
   // the event that follows a waitlist row: waitlist_<source> for the six sources of v18; intake_<surface> for an intake
   // box (the row and the event share the name); none for the door, whose screen fires door_passed itself
   const afterEvent = source => source === "door" ? null : source.startsWith("intake_") ? source : "waitlist_" + source;
-  const STAGES = new Set(["looking", "targeting", "curious"]);
   const SESSION_KEY = "capture.session", VISITOR_KEY = "capture.visitor", ACTIONS_KEY = "journey.actions", VISIBLE_KEY = "journey.visible";
   const ID_RE = /^[0-9a-f]{24}$/, SCREEN_RE = /^[a-z][a-z_]{1,23}$/, CTA_RE = /^[a-z][a-z0-9_]{1,31}$/, UID_RE = /^[0-9a-f-]{36}$/i;
   const BEAT_MS = 30000, BEAT_CAP = 60000, IDLE_MS = 60000;
@@ -78,7 +77,8 @@
   // one id per browser: localStorage when it works, else the page's
   function visitor() { return kept(deps.local, VISITOR_KEY, memVisitor ||= randomId()); }
   const str = v => (v == null || v === "") ? null : String(v).slice(0, 80);
-  const stageOf = v => STAGES.has(v) ? v : null;
+  // the search stage was dropped (owner, 2026-12-02): the column stays on events and waitlist, and is always null now
+  const stageOf = () => null;
   const userId = () => { try { const u = deps.user && deps.user(); return u && UID_RE.test(String(u)) ? String(u) : null; } catch { return null; } };
   // A plain insert. PostgREST's duplicate-ignoring upsert (on_conflict + resolution=ignore-duplicates) needs select on
   // the table, which the policy withholds on purpose, so a second waitlist click is answered 409 by the unique index

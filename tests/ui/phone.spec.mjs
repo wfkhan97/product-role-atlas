@@ -14,7 +14,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL } from "./fixtures.mjs";
+
+const Copy = createRequire(import.meta.url)("../../web/copy.js");
 
 test.beforeEach(({}, info) => { test.skip(info.project.name !== "phone", "the phone layout: the phone project only"); });
 
@@ -109,7 +112,7 @@ test("overflow: #/you as the summary, every question answered and a résumé, is
   const you = JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] });
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", resume: RESUME, you } });
   await page.goto("/#/you");
-  await page.locator('#main a[href="#/you?step=3"]').first().waitFor();
+  await page.locator('#main a[href="#/you?step=2"]').first().waitFor();
   await page.waitForTimeout(400);
   expect(await scrollWidth(page)).toBe(W);
 });
@@ -228,6 +231,25 @@ test("networking: Tab reaches the prep card before Who to look for", async ({ vi
   expect(await tabFirst(page, ".nw-side", ".nw-main", { from: '.nw-tabs [aria-selected="true"]' })).toBe("a");
 });
 
+// ---------- Find jobs at 390 px (the audit of 2026-12-02, finding 15: 412 px of page in a 390 px window) ----------
+// With a résumé (the Fit sort, the green chips) and the audit's search: long skill chips, a level tag beside a long
+// title and the Sort box all stay inside the window, the search on the page and through its worker alike.
+for (const worker of [false, true]) test(`Find jobs fits 390 px with a résumé, the worker ${worker ? "on" : "off"}; an open posting's ways onward too`, async ({ visitor }) => {
+  const page = await general(visitor, { resume: true });
+  await page.context().addInitScript(w => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) c.JOBS_WORKER_ENABLED = w; } }); }, worker);
+  await gotoHash(page, "#/jobs?q=finance+associate&loc=New+York");
+  await page.reload();
+  await page.locator("#jlist .jcard").first().waitFor({ timeout: 30_000 });
+  expect(page.workers().length, "the search ran through its worker, or on the page").toBe(worker ? 1 : 0);
+  const out = () => page.evaluate(() => [...document.querySelectorAll("#main *")].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.right > document.documentElement.clientWidth + 0.5; }).map(e => e.className || e.tagName).slice(0, 5));
+  expect(await out()).toEqual([]);
+  expect(await scrollWidth(page)).toBe(W);
+  await page.locator("#jlist .jcard [data-open]").first().click();
+  const next = page.locator("#jdetail .jnext a");
+  await expect(next.first()).toBeVisible();
+  for (const a of await next.all()) { const b = await a.boundingBox(); expect(b.x + b.width).toBeLessThanOrEqual(W + 0.5); }
+});
+
 // ---------- the top bar ----------
 for (const hash of ["#/classes", "#/network?role=product.pm"]) {
   test(`top bar: two rows at most on ${hash}, with every verb on it`, async ({ visitor }) => {
@@ -237,11 +259,17 @@ for (const hash of ["#/classes", "#/network?role=product.pm"]) {
     const top = await box(page, ".top");
     expect(top.h, `the bar's height (two rows: ${TWO_ROWS} px)`).toBeLessThanOrEqual(TWO_ROWS);
     const verbs = page.locator("#verbs a.toplink[href^='#/']:not([href^='#/signin'])");
-    await expect(verbs).toHaveCount(5);   // with Build skills, shown to every visitor since 2026-11-11
+    await expect(verbs).toHaveCount(5);   // with Projects, shown to every visitor since 2026-11-11
     for (const v of await verbs.all()) await expect(v).toBeVisible();
-    // a verb past the edge is one swipe away: the strip scrolls, it never clips
-    const strip = await page.evaluate(() => { const n = document.querySelector("#verbs"); return { sw: n.scrollWidth, cw: n.clientWidth, ox: getComputedStyle(n).overflowX }; });
-    if (strip.sw > strip.cw) expect(strip.ox).toBe("auto");
+    // since 2026-12-02 (the audit, finding 17): nothing to swipe to and nothing cut. Every section sits inside the
+    // window, the row never scrolls sideways, Feedback and Show me around are the footer's, and "Recommended for you"
+    // reads "For you" here
+    const strip = await page.evaluate(() => { const n = document.querySelector("#verbs"), W = document.documentElement.clientWidth; return { sw: n.scrollWidth, cw: n.clientWidth, out: [...n.querySelectorAll("a")].filter(a => a.getBoundingClientRect().right > W + 0.5).map(a => a.textContent) }; });
+    expect(strip.sw).toBeLessThanOrEqual(strip.cw);
+    expect(strip.out).toEqual([]);
+    await expect(page.locator("#verbs [data-feedback], #verbs [data-guide]")).toHaveCount(0);
+    expect(await page.locator("#verbs a[data-verb='skills']").evaluate(a => getComputedStyle(a, "::after").content)).toBe(`"${Copy.common.barShort.skills}"`);
+    await expect(page.locator("#verbs a[data-verb='skills']")).toHaveAccessibleName(Copy.common.bar.skills);
     expect(await scrollWidth(page)).toBe(W);
   });
 }
@@ -288,15 +316,7 @@ test("field page: the chart hint does not tell a phone to hover", async ({ visit
   await expect(page.locator("#main .field-split")).not.toContainText(/hover/i);
 });
 
-test("top bar: the verb strip fades at its cut edge until it is scrolled to its end", async ({ visitor }) => {
-  const page = await general(visitor);
-  const strip = page.locator("#verbs");
-  const mask = () => strip.evaluate(e => getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage);
-  expect(await strip.evaluate(e => e.scrollWidth > e.clientWidth), "the strip is cut on a phone").toBe(true);
-  expect(await mask()).toMatch(/linear-gradient/);
-  await strip.evaluate(e => { e.scrollLeft = e.scrollWidth; });
-  await expect.poll(mask).toBe("none");
-});
+// (the strip's fade at its cut edge went on 2026-12-02: the row no longer scrolls or cuts; the top bar test checks it)
 test("explore: a phone opens on the field cards; the launcher's map link and the toggle still open the map", async ({ visitor }) => {
   const page = await general(visitor);
   await gotoHash(page, "#/explore");

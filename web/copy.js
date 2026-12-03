@@ -35,8 +35,10 @@
     notNow: "Not now",
     loading: "Loading…",
     loadingRoles: "Loading the roles…",
-    // the top bar's short labels; Build skills is the map's section (#/map, 2026-11-10), shown to whoever can sign in
-    bar: { jobs: "Find jobs", skills: "Explore careers", build: "Build skills", classes: "Find classes", network: "Networking" },
+    // the top bar's short labels, named by task (owner, 2026-12-02; the routes keep their names); Projects is the map's
+    // section (#/map, 2026-11-10). `barShort` is what a phone shows where a label would not fit (style.css)
+    bar: { jobs: "Browse jobs", skills: "Recommended for you", build: "Projects", classes: "Classes", network: "Who to meet" },
+    barShort: { jobs: "Jobs", skills: "For you" },
     // the theme button's name (2026-11-08): what a press does. From the device's theme it shows the other one, and
     // the next press follows the device again (Routes.Theme)
     themeTo: "Switch to the {theme} theme",
@@ -104,7 +106,7 @@
     where: "What are you studying?", pick: "Pick one",
     // under the email (2026-11-06): {schools} are the campuses with a loaded roster (app.js Door.schoolLine), the only
     // addresses that open Find classes; no line when no campus has one
-    school: "A {schools} email also opens Find classes.",
+    school: "A {schools} email also opens Classes.",
     button: "Continue", skip: "Skip for now",
     privacy: "We keep your email to send you what we build. Your résumé text goes once to our AI reader; we do not store it.",
   };
@@ -115,18 +117,18 @@
     // {jobs} and {companies} are counts in words, rounded down (Door.thousands, hundreds); {roles} is the exact count the
     // launcher and Explore say, and lineAll stands in until the product set's roles are counted (2026-11-08)
     verbs: {
-      jobs: { title: "Find jobs", line: "Search over {jobs} open jobs in popular fields for grad students, from over {companies} companies." },
-      skills: { title: "Explore careers", line: "Explore {roles} roles and see how your experience and skills match up.", lineAll: "Explore every role and see how your experience and skills match up." },
+      jobs: { title: "Browse jobs", line: "Search over {jobs} open jobs in popular fields for grad students, from over {companies} companies." },
+      skills: { title: "Recommended for you", line: "Explore {roles} roles and see how your experience and skills match up.", lineAll: "Explore every role and see how your experience and skills match up." },
       // the map's card (owner, 2026-11-11), after Explore careers while the tree is on; `invite` follows the line for a
       // visitor with no session while accounts are off, who meets the invited sign-in on a click
-      build: { title: "Build skills", line: "Plan portfolio projects that build the skills your target roles ask for. Share what you ship to network and get referrals.", invite: "It opens by invite today." },
-      classes: { title: "Find classes", line: "Pick Spring 2027 classes that are relevant to the job you want." },
-      network: { title: "Networking", line: "Find the hiring managers, recruiters, alumni and faculty to meet for a role, and what to say." },
+      build: { title: "Projects", line: "Plan portfolio projects that build the skills your target roles ask for. Share what you ship to network and get referrals.", invite: "It opens by invite today." },
+      classes: { title: "Classes", line: "Pick Spring 2027 classes that are relevant to the job you want." },
+      network: { title: "Who to meet", line: "Find the hiring managers, recruiters, alumni and faculty to meet for a role, and what to say." },
     },
     // one line over the cards after #/classes or #/professor sent a visitor home (app.js route(), Door.reach): {schools}
     // are the campuses with a loaded roster (Door.schoolLine's list); the link goes to the door (#/)
-    classesOnly: "Find classes is for {schools} email addresses today.",
-    classesClosed: "Find classes is not open yet.",
+    classesOnly: "Classes is for {schools} email addresses today.",
+    classesClosed: "Classes is not open yet.",
     changeEmail: "Change your email →",
   };
 
@@ -156,18 +158,17 @@
     gapsLine: "These are your gaps for {label}. The classes below say which they cover.",
   };
 
-  // ---------- About you (#/you): three questions, the résumé, the summary ----------
+  // ---------- About you (#/you): two questions, the résumé, the summary ----------
   const you = {
     crumb: "About you",
     heading: "About you",
-    // the questions, in order: key, title, options as [id, label, examples]; the fields question lists the index's groups
+    // the questions, in order: key, title, options as [id, label, examples]; the fields question lists the index's groups.
+    // "Where are you in your search?" went on 2026-12-02 (owner): it changed little on screen
     questions: [
       { key: "where", title: "What are you studying?", options: [["business", "Business, management or finance", "MBA, Tech MBA, Master in Management, Master in Finance"], ["analytics", "Analytics or data science", "MSBA, Business Analytics & AI, Data Science & Decision Analytics, ORIE"], ["cs", "Computer science or software", "MEng CS, software engineering"], ["ece", "Electrical, hardware or systems", "MEng ECE, robotics, embedded"], ["infosci", "Information science, design or health/urban tech", "Connective Media, Health Tech, Urban Tech, MS Design Technology"]] },
-      { key: "stage", title: "Where are you in your search?", options: [["looking", "I'm open to roles that fit me", "Show me what I have a shot at"], ["targeting", "I know the role I want", "Show me which of its skills I have and how to fill the gaps"], ["curious", "I just want to explore the jobs and skills data", "No résumé needed"]] },
       { key: "fields", title: "Which fields interest you?", multi: true, hint: "Pick as many as you like, or none." },
     ],
     whereShort: { business: "Business", analytics: "Analytics", cs: "CS", ece: "ECE", infosci: "Info science" },
-    stageShort: { looking: "open to roles that fit", targeting: "knows the role", curious: "exploring the data" },
     productExamples: "Product manager · Product marketing",
     next: "Next →",
     addResume: "Add your résumé",
@@ -181,7 +182,6 @@
     lead: "What you told us and what your résumé shows. Change any answer; the fields below follow.",
     answers: "Your answers",
     study: "What you study",
-    stage: "Where you are in your search",
     fields: "Fields you picked",
     notAnswered: "Not answered",
     noFields: "None yet; your résumé decides",
@@ -206,13 +206,6 @@
     noResume: "No résumé yet.", addOne: "Add one", addOneAfter: "and we point you to the fields it fits.",
     fitFields: "Fields that fit you, and why",
     noFitFields: "Pick a field or add a résumé and they appear here.",
-    roleSearch: "Open the role you want",
-    rolePlaceholder: "Type a role: FP&A, product manager, consultant…",
-    roleAria: "Find a role",
-    roleGo: "Open →",
-    closestHint: "Closest to your résumé: {roles}",
-    roleHint: "{roles} roles in {fields} fields. Add a résumé and the three closest appear here.",
-    noSuchRole: "No role by that name. Try a word of it, or pick from the list.",
     games: "What you know, from the games",
     gamesLead: "What the games recorded in this browser, role by role. The asks you got right, the ladders you sorted, the postings you read, the demand pairs you saw.",
     asksKnown: "{n} of {m} asks known", ladderSorted: "{n} level ladder sorted", laddersSorted: "{n} level ladders sorted", postingRead: "{n} posting read", postingsRead: "{n} postings read", pairSeen: "{n} demand pair seen", pairsSeen: "{n} demand pairs seen", played: "played",
@@ -228,14 +221,14 @@
     // About you drawn inside another screen (app.js youInline: home, Networking) and its one-line summary once answered
     inline: {
       heading: "About you",
-      lead: "Three quick questions and an optional résumé. The screens use your answers to pick what comes first.",
+      lead: "Two quick questions and an optional résumé. The screens use your answers to pick what comes first.",
       done: "Done",
       skip: "Skip for now",
       // over the bar (app.js You.steps): the bar has one step per question and one for the résumé, and so does the count
       step: "Step {i} of {n}",
       lastStep: "Step {n} of {n}: your résumé, optional",
       summaryAria: "What you told us",
-      noWhere: "program not answered", noStage: "stage not answered", noFields: "no fields picked",
+      noWhere: "program not answered", noFields: "no fields picked",
       resumeOn: "{name} on file", noResume: "no résumé on file",
     },
   };
@@ -311,6 +304,8 @@
     openUS: "{n} open postings in the US",
     openUSMeasure: "{n} open postings in the US; {world} worldwide, and the skills below read all of them.",
     open: "{n} open postings",
+    // the count under the title links to Browse jobs with this role picked (the audit of 2026-12-02, finding 10)
+    jobsLink: "See them in Browse jobs",
     openMeasure: "{n} open now{closed}.",
     closedMeasure: "; the shares also count {n} postings that closed this year. The skills reflect a year of hiring, not one week",
     employer: "{n} employer", employers: "{n} employers",
@@ -396,7 +391,9 @@
     specificAsks: "Specific asks in this posting",
     // the rail
     rail: {
-      findClasses: "Find classes relevant for this role →",   // the rail's one closing link (2026-11-01)
+      findClasses: "Find classes relevant for this role →",   // the rail's closing links (2026-11-01; people and a project, 2026-12-02)
+      people: "Who to meet for this role →",
+      project: "Find a project for this role →",
       checkCourse: "Check a course against these skills →",
       howFit: "How do you fit?",
       inferredLine: "{n} of them inferred from your experience, from lines that do not name them.", inferredSee: "See the lines",
@@ -443,6 +440,9 @@
     backRole: "← Back to the role",
     backTo: "← Back to {role}", backAfter: ", with your fit marked on every skill.",
     // "Get your tree" (step 5, 2026-11-05): the self-serve tree of step 4, offered under the read when the tree is on
+    // the fit screen's last box (the audit of 2026-12-02, finding 5): Projects is live, so it leads there with this role
+    // picked; it replaced "Next: projects that build your gaps … We will tell you when it is ready"
+    project: { heading: "Next: a project that builds your gaps", lead: "Answer a few questions and get portfolio projects written for {role} and your résumé.", button: "Find a project for these gaps →" },
     tree: { heading: "See how your skills compare", lead: "Every skill {role} asks for, next to what your résumé shows. Then your path: which skills to evidence better, which to build, and projects that build them.", button: "Compare my skills →" },
     // how the résumé reads, by persona
     persona: {
@@ -578,7 +578,7 @@
 
   // ---------- Find jobs (#/jobs), v19 B4 ----------
   const jobs = {
-    heading: "Find jobs",
+    heading: "Browse jobs",
     loading: "Loading postings…",
     loadFailed: "The postings did not load. Reload the page to try again.",
     lead: "Search {n} open US postings at {m} companies.",
@@ -614,9 +614,15 @@
     // the card's facts line names a field on every card; a role the data puts in no field gets this word
     noField: "Other field",
     moreSkills: "+{n} more",
-    remote: "remote", sponsorsVisa: "says it sponsors a visa", noSponsorVisa: "says it does not sponsor a visa",
+    remote: "remote",
     addResume: "Add your résumé", addResumeAfter: "and this line counts the skills you show.",
     openAt: "Open the posting at {company} ↗",
+    // a posting's ways onward (the audit of 2026-12-02): three on the panel, one on the card, each for the posting's role
+    onwardAria: "Next for this job",
+    onward: { fit: "Your fit for this role →", project: "A project for this job →", people: "Who to meet →" },
+    cardFit: "Your fit →",
+    // the visa flag on a card and the panel: what the posting says, and nothing when it says nothing (owner: strict)
+    visa: { yes: "Sponsors a visa", no: "Does not sponsor" },
     skillAsks: "1 skill this posting asks for", skillsAsk: "{n} skills this posting asks for",
     dupeOne: "1 more posting", dupes: "{n} more postings", dupeAfter: "with this title at {company}{where}. We show it once.", dupeWhere: " in {location}",
     // the rail
@@ -629,6 +635,8 @@
     sponsorChip: { yes: "Says it sponsors a visa", open: "Doesn't rule out a visa" },
     // the quick filters under the search box: the same filters as their rows on the rail
     quickAria: "Quick filters", quick: { sponsor: "Says it sponsors a visa", grads: "New graduates", remote: "Remote" },
+    // the visa quick filter when no posting in view says it sponsors: said in words, not a greyed chip (2026-12-02)
+    quickNone: { sponsor: "0 say they sponsor a visa" },
     more: "more…",
     // the empty state and the count
     quoted: "“{q}”", inLoc: "in {loc}",
@@ -728,8 +736,8 @@
 
   // ---------- Networking (#/network): Who to meet, v19 B5 ----------
   const network = {
-    crumb: "Networking",
-    eyebrow: "Networking · {role}",
+    crumb: "Who to meet",
+    eyebrow: "Who to meet · {role}",
     heading: "Who to meet",
     // the gate: with no answers, no résumé and no role, the About you questions come first, on this screen
     gateLead: "Answer a few questions first. They pick the role to plan your chats for.",
@@ -742,7 +750,9 @@
     roleFields: "The list has business and product roles in these fields: {fields}.",
     roleLater: "Engineering, design and legal roles come later.",
     who: "Who to look for",
-    moreJobs: "See more companies in Find jobs →",
+    moreJobs: "See more companies in Browse jobs →",
+    // the way into the event prep screen (#/field/<id>/event), which no screen linked to (the audit of 2026-12-02)
+    eventPrep: "Going to an event? Prepare for one in {field} →",
     where: "Where to find them",
     noWhere: "No place to look in the data for this type.",
     prep: "Prep a chat",
@@ -944,7 +954,7 @@
     heading: "Sign in",
     lead: "Have an invite? Enter the email it came to.",
     // what the map is, on the invited sign-in (2026-11-06): a visitor without an invite reads this first
-    mapLine: "Build skills is your private plan: how your skills compare with your roles, and quests that build the rest. It opens by invite today.",
+    mapLine: "Projects is your private plan: how your skills compare with your roles, and quests that build the rest. It opens by invite today.",
     askInvite: "Ask for an invite",
     email: "Email",
     emailPlaceholder: "The email on the invite",
@@ -965,7 +975,7 @@
     invalid: "Enter the email address on your invite.",
     expired: "That link no longer works. Send yourself a new code.",
     note: "The code signs you in on this browser. Nothing else here needs a sign-in.",
-    explore: "Explore careers without one →",
+    explore: "See roles that fit you without one →",
     // the code flow (the visitor journey, step 2, 2026-11-05): anyone, email plus a six-digit code, no password
     codeLead: "Enter your email. We send a six-digit code; no password.",
     codeEmailPlaceholder: "you@school.edu",
@@ -1053,8 +1063,8 @@
     // the self-serve tree (step 4, 2026-11-05): the form on #/map for a signed-in person with no map, and the line
     // under a map the site built
     tree: {
-      // Build skills' first step, for a person with no map yet (2026-11-10): what comes after the form
-      firstHeading: "Build skills",
+      // Projects' first step, for a person with no map yet (2026-11-10): what comes after the form
+      firstHeading: "Projects",
       firstLead: "Start with your résumé and the roles you want. We then show how your skills compare with what those roles ask for, and quests that build the rest.",
       heading: "Compare your skills",
       lead: "We read your résumé against each role you pick: what it asks for and how your résumé reads for it. Then quests that build the rest. Two lines of your own come first.",
@@ -1491,15 +1501,15 @@
     lead: "GradBuddy helps grad students find the right jobs, build the skills those jobs ask for, and meet the right people.",
     // the verbs this visitor has (Door.verbs, the open ones): three without a campus roster, four with one
     counts: { 2: "Two things to do here, all built from live job postings.", 3: "Three things to do here, all built from live job postings.", 4: "Four things to do here, all built from live job postings." },
-    jobs: "Find jobs",
+    jobs: "Browse jobs",
     jobsLine: "One search over every open US posting we hold, for business roles and product roles. With a résumé on file, each posting says how many of its skills you show.",
     // the same line while the engineering, design and legal roles are on the site (CONFIG.TECH_ENABLED)
     jobsLineTech: "One search over every open US posting we hold, for business, product, engineering, design and legal roles. With a résumé on file, each posting says how many of its skills you show.",
-    skills: "Explore careers",
+    skills: "Recommended for you",
     skillsLine: "Every role by field, with the skills most of its postings ask for. We read your résumé against them, in your browser and once with our AI reader. The fit says which skills are gaps.",
-    classes: "Find classes",
+    classes: "Classes",
     classesLine: "The {term} roster at Cornell Tech, read against the roles you want. Each class says which of your gaps it covers.",
-    network: "Networking",
+    network: "Who to meet",
     networkLine: "Who to meet for one role, from the postings: hiring managers, people in the role and recruiters. A prep card says where to find them and what to ask.",
     networkAlumni: "Your campus email also opens a search for alumni in the role.",
     count: "What we count",
@@ -1562,7 +1572,7 @@
     steps: {
       home: {
         verbs: { title: "Pick where to start", body: "Each card opens one part of GradBuddy. The counts come from the latest open job postings." },
-        you: { title: "Tell us about you", body: "Three short questions help each screen sort fields and pick a level. You can skip them." },
+        you: { title: "Tell us about you", body: "Two short questions help each screen sort fields and pick a level. You can skip them." },
         relaunch: { title: "Tips come back here", body: "Press Show me around on a screen with tips to see them again." },
       },
       classes: {
@@ -1615,12 +1625,12 @@
       },
       you: {
         opts: { title: "Pick the closest answer", body: "Your answers sort the fields and set your level. You can change them on this page later." },
-        steps: { title: "Three questions, then your résumé", body: "The bar shows how far you are. The résumé step comes last, and you can skip it." },
+        steps: { title: "Two questions, then your résumé", body: "The bar shows how far you are. The résumé step comes last, and you can skip it." },
         answers: { title: "Your answers", body: "Press edit to change an answer. Every screen uses the new answer at once." },
         resume: { title: "Your résumé", body: "This link adds or replaces your résumé. Your fit on every role then uses the new one." },
       },
       about: {
-        facts: { title: "What we count", body: "These numbers come from the latest data refresh. Home and Find jobs use the same counts." },
+        facts: { title: "What we count", body: "These numbers come from the latest data refresh. Home and Browse jobs use the same counts." },
         employers: { title: "Who hires most", body: "Open this list to see the employers with the most open postings." },
         feedback: { title: "Tell us what is wrong", body: "Feedback opens a short box. Write one sentence, and we read every message." },
       },
@@ -1636,7 +1646,7 @@
       },
       professor: {
         tags: { title: "What they work on", body: "These tags come from the professor's public profile." },
-        classes: { title: "Their classes this term", body: "Each row opens that class in Find classes." },
+        classes: { title: "Their classes this term", body: "Each row opens that class in Classes." },
         gaps: { title: "Gaps their classes cover", body: "These are skills your résumé lacks for your roles. Each code is a class of theirs that covers one." },
         angle: { title: "What to talk about", body: "These notes suggest topics to raise when you meet them." },
       },
