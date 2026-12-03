@@ -252,11 +252,14 @@ test("savePref: keys by the rule, small values, one object; load hands the prefs
 
 test("Forget deletes the person's rows in every table, the résumé's included", async () => {
   const { S, calls } = makeState(async () => ({ ok: true }));
-  assert.deepEqual(S.TABLES, ["reads", "hearts", "profiles", "resumes", "user_state"]);
+  // Find jobs' two tables (2026-12-02_jobs_tracking.sql) are on the list; Forget asks them only with JOBS_TRACK_ENABLED on
+  // (tests/web/jobs_track.test.mjs), so before that migration a DELETE on a table that is not there cannot fail Forget
+  assert.deepEqual(S.TABLES, ["reads", "hearts", "profiles", "resumes", "user_state", "job_marks", "job_visits"]);
   assert.equal(await S.forget(SESSION), true);
-  assert.deepEqual(calls.map(c => [c.method, c.url]), S.TABLES.map(t => ["DELETE", `${t}?user_id=eq.${UID}`]));
-  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_accounts.sql"), "utf8") + fs.readFileSync(path.join(root, "pipeline", "sql", "2026-11-05_state.sql"), "utf8");
-  for (const t of S.TABLES) assert.match(sql, new RegExp(`create table if not exists public\\.${t} \\(`), `${t} is a table of the two migrations`);
+  const base = S.TABLES.filter(t => !S.JOB_TABLES.includes(t));
+  assert.deepEqual(calls.map(c => [c.method, c.url]), base.map(t => ["DELETE", `${t}?user_id=eq.${UID}`]));
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_accounts.sql"), "utf8") + fs.readFileSync(path.join(root, "pipeline", "sql", "2026-11-05_state.sql"), "utf8") + fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_jobs_tracking.sql"), "utf8");
+  for (const t of S.TABLES) assert.match(sql, new RegExp(`create table if not exists public\\.${t} \\(`), `${t} is a table of the three migrations`);
   const one = makeState(async url => /user_state/.test(url) ? { ok: false, status: 500 } : { ok: true });
   assert.equal(await one.S.forget(SESSION), false, "one table refused: Forget says it did not go through");
 });
@@ -393,8 +396,10 @@ test("app.js: unsent changes are a dirty list kept across reloads, cleared item 
   assert.match(src, /const DIRTY_KEY = "account\.dirty"/);
   assert.match(src, /if \(cache\) keepDirty\(m\);/, "cache mode keeps this browser's value for every dirty item");
   assert.match(src, /items\.forEach\(\(i, n\) => \{ if \(done\[n\] === true && \(dirtySeq\[i\] \|\| 0\) === seq\[i\]\) cleanDirty\(i\); \}\);/, "only a true save clears, and not a change made meanwhile");
-  assert.match(src, /if \(!keepUnsent\) \{ rawDrop\(ACCOUNT_UID_KEY\); rawDrop\(DIRTY_KEY\); \}/, "clearLocal(true) clears the list unless a sign-out keeps unsent changes");
-  assert.match(src, /await Promise\.race\(\[pushAccount\(\)\.catch\(\(\) => false\), new Promise\(r => setTimeout\(\(\) => r\(false\), FLUSH_MS\)\)\]\)/, "sign-out flushes first, bounded");
+  // (Find jobs' unsent marks, jobs.marks.pending, go with the list: tests/web/jobs_track.test.mjs)
+  assert.match(src, /if \(!keepUnsent\) \{ rawDrop\(ACCOUNT_UID_KEY\); rawDrop\(DIRTY_KEY\);[^}]*\}/, "clearLocal(true) clears the list unless a sign-out keeps unsent changes");
+  // (with Find jobs' unsent marks flushed in the same race: flushes holds pushAccount and trackResume)
+  assert.match(src, /flushes\.push\(pushAccount\(\)\.catch\(\(\) => false\)\);[\s\S]{0,200}await Promise\.race\(\[Promise\.all\(flushes\), new Promise\(r => setTimeout\(\(\) => r\(false\), FLUSH_MS\)\)\]\)/, "sign-out flushes first, bounded");
 });
 
 // ---------- the copy and the flag ----------
@@ -425,6 +430,6 @@ test("app.js: the gate in route() runs before any screen, the account's copy goe
   assert.ok(gate > r && gate < go, "the gate comes before the screen table");
   assert.match(src, /const accountItem = \(item, v\) => item === "flow" \? \(v && typeof v === "object" \? Routes\.OpenFlow\.migrate\(v\)\.flow : null\) : item === "tree" \? \(v && typeof v === "object" \? Routes\.OpenFlow\.migrateTree\(v\)\.tree/, "the account's flow and tree go through OpenFlow.migrate and migrateTree (wired 2026-12-02, after #271)");
   assert.match(src, /async function signOutAll\(\) \{[\s\S]*?clearLocal\(true\)/);
-  assert.match(src, /State\.forget\(s\)[\s\S]{0,200}clearLocal\(true\)/);
+  assert.match(src, /State\.forget\(s\)[\s\S]{0,300}clearLocal\(true\)/);   // (a failed delete puts back the dirty list and Find jobs' unsent marks first)
   assert.ok(!/Auth\.signOut\(\); location\.hash = "#\/skills"/.test(src), "every sign-out goes through signOutAll");
 });

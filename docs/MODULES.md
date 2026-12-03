@@ -254,8 +254,10 @@ and evals run the code the site runs.
   fetched, parsed and searched off the page's thread. The messages and both ends are in `jobs.js`: `openStore` (the
   file, less the tech set while it is hidden), `tableCtx` (the role and skill names the page sends as tables),
   `answer` (one question whole: search, filters, dedupe, fit, order, one page, the rail's and the quick filters'
-  counts, the open posting's row), `host` (load, ctx, query; queued queries are answered `stale` but the last) and
-  `client` (`load`, `setCtx`, `query`, each a promise; a later query wins and the earlier one resolves to null). With
+  counts, the open posting's row; with `query.track`, the filter over the person's marks before the dedupe, each shown
+  row's key, `nNew`, `nApplied` and `openIn`), `host` (load, ctx, marks, query; queued queries are answered `stale` but
+  the last) and `client` (`load`, `setCtx`, `setMarks`, `query`, each a promise; a later query wins and the earlier one
+  resolves to null; a fallback sends the last marks again). With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
   `tests/web/jobs_worker.test.mjs` fails if it does.
@@ -279,7 +281,12 @@ and evals run the code the site runs.
   `sortChoices`), and that default stays out of the link;
   `sponsor` is `yes` or `open` (every posting that does not say it will not sponsor), and `ENTRIES(year)` gives New
   graduates, MBA entry, Internship and "Starts {year+1} or later" from the file's year; old links' `sponsor=1` and
-  `entry=bachelor` read as `yes` and `grads`),
+  `entry=bachelor` read as `yes` and `grads`; the person's marks, behind `JOBS_TRACK_ENABLED`: `jobKey(url)` is the
+  key a mark is kept on, `canonicalUrl` (an ATS id: Greenhouse, Ashby, Lever, Workday, SmartRecruiters, Amazon, Bank of
+  America; else the URL with its host in lower case, no `www.`, fragment, tracking parameter, trailing `/apply` or `/`)
+  hashed by `hash64` to 16 hex digits, never the row's id, which a refresh renumbers; `MARK` (seen 1, visited 2,
+  applied 3), `VIEWS` and `viewHit` (All, Not seen, Applied; `view` in the link), `isNew(row, since)` (first seen on or
+  after the day of the previous visit), `visitDay`, `marksOf`),
   the role picker (`Pick.distinct` names two roles with one title apart by field; `Pick.closest` offers the nearest
   roles when nothing matches), and the skill map (the fields on a ring, skills near the fields that ask for them,
   `SkillMap.chart` for one field, `thinNames` drops a label that would overlap, the route planner).
@@ -332,7 +339,10 @@ and evals run the code the site runs.
   (a SHA-256 of the normalized résumé), `readRows(fit)`, `saveProfile`, `saveRead`, `heart`, `saveResume` (the text,
   name, words, hash and model read; null deletes), `saveItem(session, "flow" | "tree" | "guide" | "steps" | "prefs",
   value)` (opaque jsonb, bounded), `savePref(session, key, value)` and `prefs()`, `load` (every item; null when any read
-  fails), `forget` (every table of `TABLES`), `merge(local, remote, { cache })` (a first sign-in: the browser's items
+  fails), `forget` (every table of `TABLES`; the two of Find jobs, `JOB_TABLES`, only with `JOBS_TRACK_ENABLED` on),
+  Find jobs' marks (`2026-12-02_jobs_tracking.sql`): `loadMarks` (every mark as `{ key: level }`, a page of 1000 rows
+  at a time), `saveMarks(session, "seen" | "visited" | "applied" | "unapplied", keys, { keepalive })` (one column per
+  write, batches of 500), `loadVisit`, `saveVisit`; `merge(local, remote, { cache })` (a first sign-in: the browser's items
   win, hearts, `guide.seen` and prefs are unions, the tree keeps the browser's projects and takes the account's marks;
   `up` lists what goes up; with `cache` the account wins whole). Runs only with `CONFIG.ACCOUNTS_ENABLED` and a session.
   `app.js`'s account block (`syncAccount`, `accountChanged`, `clearLocal`, `accountItem`) keeps the browser's copy as a
@@ -340,7 +350,12 @@ and evals run the code the site runs.
   per item on a true save, laid over the account's copy at a load; hearts too, with a refreshed token), flushes it for
   up to three seconds at sign-out (what is left stays, with the cache and the uid mark, for the same uid), and clears
   every personal key at sign-out or when another uid signs in;
-  `window.Prefs.get/set` is the page's preferences.
+  `window.Prefs.get/set` is the page's preferences. Find jobs' marks (`trackOn`, `trackOpen`, `trackMark`,
+  `trackFlush`, `trackResume`, `trackStop`, `trackRestore`): the marks and the last visit read at a screen open (the
+  visit once per page load, then this one written), each change shown at once, sent to the store and kept in
+  `jobs.marks.pending` (with the uid) until its write goes through. They are unsent changes like the dirty list:
+  sign-out flushes them in the same three seconds and keeps what is left for the same uid (sent at its next sign-in or
+  load, `trackResume`), another uid's sign-in clears them, and Forget puts them back if its delete fails.
 - `map.js` — `MapModel`, the pure part of `#/map/quests` and `#/map/tree`: the class tree's places and layout, the
   levels and each quest's state from the file and the person's own marks (`worlds`, `ownChoice`, `questState`), the now
   quest and up next, the one-line "You ship" (`shipLine`), the read's lines, the co-asked skills; the level `side`

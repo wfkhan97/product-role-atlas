@@ -644,6 +644,17 @@
     folded: "{n} repeats shown once", foldedOne: "1 repeat shown once",
     clearFilters: "Clear filters",
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
+    // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
+    // filter over the marks, New since the last visit, the counts beside the count line and the date of the data
+    track: {
+      updated: "Listings updated {date}.",
+      viewAria: "Your postings", views: { all: "All", unseen: "Not seen", applied: "Applied" },
+      // a card's mark, the highest reached; the screen reader hears "Your mark: Seen"
+      markAria: "Your mark:", marks: { seen: "Seen", visited: "Visited", applied: "Applied" },
+      isNew: "New", isNewAria: "since your last visit",
+      openRole: "Open role ↗", didApply: "Did you apply?", undo: "Undo", undoAria: "Undo: I did not apply",
+      newCount: "{n} new", appliedCount: "{n} applied",
+    },
   };
 
   // ---------- Explore careers (#/skills), the launcher, v19 B5 (named "Explore roles & build skills" until 2026-11-01) ----------

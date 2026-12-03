@@ -593,6 +593,7 @@
   const SYNCED_KEYS = ["you", "resume", "hearts", "open.flow", "open.tree", "guide.seen", PREFS_KEY];
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
+  // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
   const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
@@ -703,6 +704,11 @@
   const dirtySeq = {};
   function markDirty(item) { dirtySeq[item] = (dirtySeq[item] || 0) + 1; const d = dirtyList(); if (!d.includes(item)) rawPut(DIRTY_KEY, [...d, item]); }
   function cleanDirty(item) { const d = dirtyList().filter(x => x !== item); rawPut(DIRTY_KEY, d.length ? d : null); }
+  // Find jobs' marks not yet through (2026-12-02, jobsScreen): { uid, ops }, kept like the dirty list. A sign-out with
+  // some still unsent keeps them (clearLocal's keepUnsent) for the same uid's next sign-in; another uid's sign-in
+  // clears them (clearLocal(true) in syncAccount), and no other uid ever reads them (pendingOps checks the uid).
+  const TRACK_PENDING_KEY = "jobs.marks.pending";
+  const trackUnsent = () => { const p = rawGet(TRACK_PENDING_KEY); return !!(p && p.ops && typeof p.ops === "object" && Object.keys(p.ops).length); };
   // this browser's value of every dirty item laid over `m` (the account's copy in cache mode)
   function keepDirty(m) {
     const here = localCopy();
@@ -722,7 +728,7 @@
     }
     if (!all) return;
     for (const k of PERSONAL_KEYS) rawDrop(k);
-    if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); }
+    if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); rawDrop(TRACK_PENDING_KEY); }
     try { sessionStorage.removeItem("quests.extras"); } catch { }
     if (window.Infer) Infer.forget();
   }
@@ -731,9 +737,11 @@
     state.you = store.get("you"); state.resume = store.get("resume");
     Atlas.useInferred(state.resume ? state.resume.text : null, (state.resume && state.resume.inferred) || []);
     state.rough = null; state.match = null; state.fit = null; matchCache.clear(); for (const k of Object.keys(gapsCache)) delete gapsCache[k];
-    openHeld = null; wiz = null; mapHeld = null; mapUi = null;
+    openHeld = null; wiz = null; mapHeld = null; mapUi = null;   // (trackHeld is the uid's own: trackOpen checks it)
   }
   let syncing = null, syncedUid = null, pushTimer = null;
+  // Find jobs' marks held for this page load and person (trackOpen, by the Find jobs screen): { uid, marks, since, visitP }
+  let trackHeld = null;
   // one sync at a time; resolves true when the copy here changed (the screen draws again), false otherwise
   function syncAccount() {
     if (!accountsOn() || !window.State) return Promise.resolve(false);
@@ -764,6 +772,7 @@
       const changed = JSON.stringify(localCopy()) !== before;
       if (changed) reloadMemory();   // a screen mid-draw keeps its objects when nothing changed
       if (dirtyList().length) { clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 50); }
+      if (trackOn() && trackUnsent()) trackResume().catch(e => console.error(e));   // Find jobs' marks left unsent last time
       return changed;
     })().catch(e => { console.error(e); return false; }).finally(() => { syncing = null; });
   }
@@ -811,10 +820,17 @@
   async function signOutAll() {
     mapHeld = null; mapUi = null;
     clearTimeout(pushTimer);
-    if (accountsOn() && dirtyList().length) await Promise.race([pushAccount().catch(() => false), new Promise(r => setTimeout(() => r(false), FLUSH_MS))]);
+    // Find jobs' marks not yet through (jobs.marks.pending) count as unsent too: they go up in the same three seconds,
+    // and what is left stays with its uid for that person's next sign-in (trackResume), as the dirty list does
+    const flushes = [];
+    if (accountsOn() && dirtyList().length) flushes.push(pushAccount().catch(() => false));
+    if (trackOn() && trackUnsent()) flushes.push(trackResume().catch(() => false));
+    if (flushes.length) await Promise.race([Promise.all(flushes), new Promise(r => setTimeout(() => r(false), FLUSH_MS))]);
     clearTimeout(pushTimer);
+    const unsent = dirtyList().length > 0 || trackUnsent();
+    trackHeld = null;
     await Auth.signOut();
-    if (accountsOn()) { clearLocal(true, dirtyList().length > 0); syncedUid = null; reloadMemory(); }
+    if (accountsOn()) { clearLocal(true, unsent); syncedUid = null; reloadMemory(); }
   }
   let restoredOnce = false;   // the page load's restore runs from route(), once every definition below exists
   const waitCtx = () => ({ role_id: state.roleId, stage: (state.you || {}).stage, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
@@ -3287,8 +3303,9 @@
       const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
       const unsent = dirtyList();
       clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
+      const unsentMarks = await trackStop();   // nor a Find jobs mark on its way (2026-12-02); put back if the delete fails
       const s = await Auth.session(), done = s ? await State.forget(s) : false;
-      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
+      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); trackRestore(unsentMarks); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
       clearLocal(true); reloadMemory();
       try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
       syncedUid = s.uid;
@@ -3525,6 +3542,114 @@
   // the role chosen elsewhere, for the role filter when a person arrives with none set: the role screen's (state.R),
   // else the first the class picker keeps in this browser (classes.roles), the same id gapsFor is handed
   const chosenRole = () => state.roleId || (store.get("classes.roles") || [])[0] || null;
+  // ---------- Find jobs remembers (2026-12-02; CONFIG.JOBS_TRACK_ENABLED, web/state.js, pipeline/sql/2026-12-02_jobs_tracking.sql) ----------
+  // With the flag on and a session, the person's marks ({ key: level }: web/jobs.js jobKey, MARK) load once per screen
+  // open (State.loadMarks, a page of 1000 rows at a time) and go whole to the store with each change (search.setMarks),
+  // where the Not seen and Applied filter and the counts are worked out over every row. A change shows at once and is
+  // kept in this browser (TRACK_PENDING_KEY, with the uid) until its write goes through: one that fails (offline) stays
+  // and goes again at the next change, the next screen open or the next sign-in or load (trackResume, from
+  // syncAccount), so no mark, Applied least of all, is lost to a dropped request. Sign-out tries them with the dirty
+  // list and keeps what is left the same way (signOutAll, clearLocal's keepUnsent); Forget puts them back if its delete
+  // fails. The previous visit (State.loadVisit) is read at the first open of a page load, and the time of that open written;
+  // later opens of the same page load keep the day read, so a New badge does not vanish when the person goes to a role
+  // and comes back. With the flag off or no session none of this runs and no request is made.
+  const trackOn = () => !!((window.CONFIG || {}).JOBS_TRACK_ENABLED && accountsOn() && window.State && Auth.stored());
+  // the writes not yet through: { uid, ops: { key: { s: 1 (seen), v: 1 (visited), a: true (applied) | false (undone) } } }
+  const pendingOps = uid => { const p = rawGet(TRACK_PENDING_KEY); return p && p.uid === uid && p.ops && typeof p.ops === "object" ? p.ops : {}; };
+  const keepOps = (uid, ops) => rawPut(TRACK_PENDING_KEY, Object.keys(ops).length ? { uid, ops } : null);
+  // a level with the writes not yet through laid over it
+  const withOps = (level, o) => { let l = level || 0; if (!o) return l; if (o.s) l = Math.max(l, 1); if (o.v) l = Math.max(l, 2); if (o.a === true) l = 3; else if (o.a === false && l === 3) l = 2; return l; };
+  // the marks held for this uid (a fresh holder for another uid); pending writes of another uid are dropped, never read
+  const trackHold = uid => {
+    const p = rawGet(TRACK_PENDING_KEY); if (p && p.uid !== uid) rawPut(TRACK_PENDING_KEY, null);
+    if (!trackHeld || trackHeld.uid !== uid) trackHeld = { uid, marks: new Map(), since: null, visitP: null };
+    return trackHeld;
+  };
+  // the writes this uid left unsent (a sign-out offline, a closed tab), sent at its next sign-in or load, Find jobs
+  // opened or not
+  async function trackResume() {
+    if (!trackUnsent()) return true;
+    const s = await Auth.session(); if (!s) return false;
+    trackHold(s.uid);
+    await trackFlush();
+    return !trackUnsent();
+  }
+  async function trackOpen() {
+    const s = await Auth.session(); if (!s) return null;
+    const T = trackHold(s.uid);
+    // the previous visit, then this one written, once per page load (an open while the first is reading waits for it);
+    // a failed read writes nothing, so the stored visit is not lost, and the next open reads again
+    T.visitP ||= State.loadVisit(s).then(v => {
+      if (!v) { T.visitP = null; return; }
+      T.since = Jobs.visitDay(v.at);
+      return State.saveVisit(s, new Date().toISOString());
+    });
+    const [marks] = await Promise.all([State.loadMarks(s), T.visitP]);
+    if (trackHeld !== T) return null;   // signed out or another person while the reads ran
+    if (marks) T.marks = new Map(Object.entries(marks));   // offline: the marks this page load already had
+    const ops = pendingOps(s.uid);
+    for (const [k, o] of Object.entries(ops)) { const l = withOps(T.marks.get(k), o); if (l) T.marks.set(k, l); }
+    if (Object.keys(ops).length) trackFlush();
+    return T;
+  }
+  // one mark on one key: kind "seen", "visited", "applied" or "unapplied" (Undo); the level after it. A mark already
+  // reached (a panel opened again) writes nothing.
+  function trackMark(key, kind, opts) {
+    const T = trackHeld; if (!T || !Jobs.KEY_RE.test(key)) return 0;
+    const before = T.marks.get(key) || 0;
+    const after = kind === "unapplied" ? (before === 3 ? 2 : before) : Math.max(before, Jobs.MARK[kind] || 0);
+    if (after === before) return before;
+    const ops = pendingOps(T.uid), o = ops[key] || {};
+    if (kind === "seen") o.s = 1; else if (kind === "visited") o.v = 1; else o.a = kind === "applied";
+    ops[key] = o; keepOps(T.uid, ops);
+    T.marks.set(key, after);
+    trackFlush(opts);
+    return after;
+  }
+  // send what is pending, one kind of mark per request (State.saveMarks names only that kind's column), and drop each
+  // write that went through unless it changed while it was on its way; one flush at a time, another after if asked
+  let trackFlushing = null, trackAgain = false;
+  function trackFlush(opts) {
+    if (trackFlushing) { trackAgain = true; return trackFlushing; }
+    return trackFlushing = (async () => {
+      do {
+        trackAgain = false;
+        const T = trackHeld; if (!T) return;
+        const s = await Auth.session(); if (!s || s.uid !== T.uid || trackHeld !== T) return;
+        const ops = pendingOps(T.uid), keys = Object.keys(ops); if (!keys.length) return;
+        const by = { seen: [], visited: [], applied: [], unapplied: [] };
+        for (const k of keys) { const o = ops[k]; if (o.s) by.seen.push(k); if (o.v) by.visited.push(k); if (o.a === true) by.applied.push(k); else if (o.a === false) by.unapplied.push(k); }
+        const done = {};
+        for (const kind of ["seen", "visited", "applied", "unapplied"]) if (by[kind].length) done[kind] = await State.saveMarks(s, kind, by[kind], opts);
+        if (trackHeld !== T) return;   // Forget or a sign-out while the writes ran: nothing of theirs is kept
+        const now = pendingOps(T.uid);
+        for (const k of keys) {
+          const o = now[k], w = ops[k]; if (!o) continue;
+          // only what this round sent: a mark made meanwhile on the same key waits for the next round
+          if (o.s && w.s && done.seen) delete o.s;
+          if (o.v && w.v && done.visited) delete o.v;
+          if (o.a !== undefined && o.a === w.a && done[o.a ? "applied" : "unapplied"]) delete o.a;
+          if (!o.s && !o.v && o.a === undefined) delete now[k];
+        }
+        keepOps(T.uid, now);
+        if (Object.values(done).some(v => !v)) return;   // kept; the next change or load sends them again
+      } while (trackAgain);
+    })().catch(e => console.error(e)).finally(() => { trackFlushing = null; });
+  }
+  // before Forget deletes the rows: no write of this page may land after it. Resolves to the unsent writes taken out
+  // ({ uid, ops } or null), which trackRestore puts back when the delete fails, as Forget does with the dirty list.
+  async function trackStop() {
+    const p = rawGet(TRACK_PENDING_KEY);
+    trackHeld = null; rawPut(TRACK_PENDING_KEY, null);
+    if (trackFlushing) await trackFlushing;
+    return p && p.ops && typeof p.ops === "object" && Object.keys(p.ops).length ? p : null;
+  }
+  // the unsent writes back after a failed Forget, under any written since (a newer op on the same key wins)
+  function trackRestore(p) {
+    if (!p) return;
+    const now = rawGet(TRACK_PENDING_KEY), ops = { ...p.ops, ...(now && now.uid === p.uid && now.ops ? now.ops : {}) };
+    rawPut(TRACK_PENDING_KEY, { uid: p.uid, ops });
+  }
   async function jobsScreen() {
     crumbs([[CM.home, "#/home"], [JB.heading, null]]); showAside(null);
     // while the file loads (14 MB before compression): the page's own layout in grey, so nothing jumps when the
@@ -3535,10 +3660,15 @@
       <div class="jobs-grid" aria-hidden="true"><div class="jmain"><div class="jlist">${bone.repeat(4)}</div></div><div class="jrail">${K("w50")}${K("w90")}${K("w70")}${K("w90")}${K("w50")}</div></div>`);
     main.querySelector(".page").classList.add("jobs-page");
     let J;
+    // the person's marks and last visit, read while the file loads (trackOpen; nothing with the flag off)
+    const tracking = trackOn(), tP = tracking ? trackOpen().catch(e => { console.error(e); return null; }) : null;
     try { J = await jobsData(); } catch (e) { console.error(e); page(`<h1>${esc(JB.heading)}</h1><p class="lead">${esc(JB.loadFailed)}</p>`); return; }
     const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
+    const T = tP ? await tP : null, TR = JB.track;
     if (Routes.parseRoute(location.hash).name !== "jobs") return;   // the person moved on while the file loaded
     const { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows, nCompanies, search } = J;
+    // the store's marks are this person's, or none (a sign-out, a read that failed), before the first question
+    if (tracking) await search.setMarks(T ? Object.fromEntries(T.marks) : {}).catch(e => console.error(e));
     const byId = new Map();   // the rows this screen holds: the page drawn and the posting open
     const have = rg ? rg.shown : null;   // the skill ids the résumé shows, or null without one
     const fieldLabel = id => labelIn(fields, id);
@@ -3554,6 +3684,7 @@
     if (s.role) s.role = ctx.roleKey(s.role);   // then the role's key: role=product_manager is product.pm's filter
     if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = "";
     if (s.sort === "fit" && !have) s.sort = sort0;
+    if (!T) s.view = "";   // the filter over the marks is a signed-in person's, with the flag on
     const writeHash = () => {
       const q = Jobs.stateQuery(s, sort0);   // the default sort stays out of the link; any other is a choice and stays in it
       const next = "#/jobs" + (q ? "?" + q : "");
@@ -3564,11 +3695,12 @@
       : `<a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteNoResume)}</a> ${esc(JB.noteNoResumeAfter)}`;
     const sortOptions = () => Jobs.sortChoices(have).map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
     page(`<h1>${esc(JB.heading)}</h1>
-      <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>
+      <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>${T && D.generated ? `
+      <p class="small muted jupdated">${esc(fill(TR.updated, { date: Jobs.dayLabel(D.generated) }))}</p>` : ""}
       <form class="jsearch" id="jsearch" role="search"><input type="search" name="q" value="${esc(s.q)}" placeholder="${esc(JB.searchPlaceholder)}" aria-label="${esc(JB.searchAria)}"><input type="search" name="loc" value="${esc(s.loc)}" placeholder="${esc(JB.locPlaceholder)}" aria-label="${esc(JB.locAria)}"><button type="submit" class="btn primary">${esc(JB.search)}</button></form>
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
-        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p><label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div><div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
+        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p><label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
         <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1"><div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
@@ -3583,6 +3715,19 @@
     let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
+    // ---- the person's marks on a card and in the panel (T: trackOpen, with the flag on and a session) ----
+    // keyById: the key of each row the screen held (the answers' keys); a row with no key takes no mark and no button
+    const keyById = new Map();
+    const levelOf = id => { const k = keyById.get(id); return T && k ? T.marks.get(k) || 0 : 0; };
+    // the mark in words (never a colour alone) and New, then "Open role" and, once visited, "Did you apply?" or Undo
+    const markTags = r => {
+      const l = levelOf(r.id), name = Jobs.MARKS[l];
+      return (Jobs.isNew(r, T.since) ? `<span class="tag good jnew">${esc(TR.isNew)}<span class="sr-only"> ${esc(TR.isNewAria)}</span></span>` : "")
+        + (l ? `<span class="tag jmark" data-mark="${name}"><span class="sr-only">${esc(TR.markAria)} </span>${esc(TR.marks[name])}</span>` : "");
+    };
+    const applyBtn = r => { const l = levelOf(r.id); return l === 2 ? `<button type="button" class="btn jask" data-apply="${esc(r.id)}">${esc(TR.didApply)}</button>` : l === 3 ? `<button type="button" class="linkish link" data-unapply="${esc(r.id)}" aria-label="${esc(TR.undoAria)}">${esc(TR.undo)}</button>` : ""; };
+    const cardTrack = r => !keyById.get(r.id) ? markTags(r) : `${markTags(r)}<a class="link jvisit" href="${esc(r.url)}" target="_blank" rel="noopener" data-visit="${esc(r.id)}" data-posting="${esc(r.role)}">${esc(TR.openRole)}</a>${applyBtn(r)}`;
+    const panelActs = r => `<a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-posting="${esc(r.role)}"${T && keyById.get(r.id) ? ` data-visit="${esc(r.id)}"` : ""}>${esc(fill(JB.openAt, { company: r.company }))}</a>${T ? applyBtn(r) + markTags(r) : ""}`;
     const card = r => {
       const w = jobWho(r), fit = fits && fits.get(r.id);
       return `<article class="jcard${s.open === r.id ? " on" : ""}" data-id="${esc(r.id)}">
@@ -3590,7 +3735,8 @@
         <p class="facts">${[...Jobs.cardFacts(r, ctx, shortLoc(r.location)), Jobs.dateLine(r)].filter(Boolean).map(esc).join(" · ")}</p>
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small jfit">${esc(Jobs.fitLine(fit))}</p>` : ""}
-        ${chips(r)}
+        ${chips(r)}${T ? `
+        <div class="jtrack" data-track="${esc(r.id)}">${cardTrack(r)}</div>` : ""}
       </article>`;
     };
     const panel = r => {
@@ -3603,7 +3749,7 @@
         <p class="facts">${facts.map(esc).join(" · ")}</p>
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small">${esc(Jobs.fitLine(fit))}</p>` : `<p class="small muted"><a href="${esc(resumeHref())}" data-resume-link>${esc(JB.addResume)}</a> ${esc(JB.addResumeAfter)}</p>`}
-        <p class="jacts"><a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-posting="${esc(r.role)}">${esc(fill(JB.openAt, { company: r.company }))}</a></p>
+        <p class="jacts"${T ? ` data-acts="${esc(r.id)}"` : ""}>${panelActs(r)}</p>
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
       </div></dialog>`;
@@ -3629,6 +3775,39 @@
       d.addEventListener("close", () => { if (d.isConnected && !d.open && panelFor === r.id) closePanel(); });
       showPanelDialog(d);
       aside.querySelector(".close").onclick = closePanel;
+      // the marks: the panel's links and buttons, and Seen for the posting it shows (2026-12-02)
+      if (T) { d.addEventListener("click", trackClick); d.addEventListener("auxclick", trackClick); markRow(r.id, "seen"); }
+    };
+    // ---- a mark set here: the store gets the marks, every card and panel of that key shows it, the count follows ----
+    // The list is not asked again, so a card stays where it is under the Not seen or Applied filter until the next
+    // search or filter; the count line's applied number follows at once when the posting is in the list (answer openIn).
+    const inList = id => !!last && (last.rows.some(x => x.id === id) || (!!last.open && last.open.id === id && !!last.openIn));
+    const repaintTrack = id => {
+      const r = byId.get(id); if (!r) return;
+      pageEl.querySelectorAll(`[data-track="${CSS.escape(id)}"]`).forEach(el => { el.innerHTML = cardTrack(r); });
+      aside.querySelectorAll(`[data-acts="${CSS.escape(id)}"]`).forEach(el => { el.innerHTML = panelActs(r); });
+    };
+    const markRow = (id, kind, opts, el) => {
+      const key = keyById.get(id); if (!T || !key || trackHeld !== T) return;
+      const before = T.marks.get(key) || 0, after = trackMark(key, kind, opts);
+      if (after === before) return;
+      search.setMarks(Object.fromEntries(T.marks)).catch(e => console.error(e));
+      if ((before === 3) !== (after === 3) && last && last.nApplied != null && inList(id)) { last.nApplied += after === 3 ? 1 : -1; paintCount(); }
+      const box = el && el.closest("[data-track], [data-acts]");
+      for (const [rid, k] of keyById) if (k === key) repaintTrack(rid);
+      // focus goes to the button that took the pressed one's place: Undo after "Did you apply?", and back
+      const next = box && box.querySelector(after === 3 ? "[data-unapply]" : "[data-apply]"); if (next) next.focus();
+    };
+    // a click (or a middle click on a link) on a card's or the panel's marks; true when it was one
+    const trackClick = e => {
+      if (!T || (e.type === "auxclick" && e.button !== 1)) return false;
+      const t = e.target, v = t.closest("[data-visit]");
+      // the link opens as it always does: the write goes on its own (keepalive), nothing waits for it
+      if (v) { markRow(v.dataset.visit, "visited", { keepalive: true }); return true; }
+      if (e.type !== "click") return false;
+      const a = t.closest("[data-apply]"); if (a) { markRow(a.dataset.apply, "applied", null, a); return true; }
+      const u = t.closest("[data-unapply]"); if (u) { markRow(u.dataset.unapply, "unapplied", null, u); return true; }
+      return false;
     };
     const openPosting = id => { s.open = id; mark(); drawPanel(); writeHash(); const h = $("#jdetail-h"); if (h) h.focus(); };
     // ---- the rail: each facet with the count it would leave on; one that would leave none is plain ----
@@ -3679,6 +3858,7 @@
       if (s.years) out.push(["years", labelIn(Jobs.YEARS, s.years)]); if (s.sector) out.push(["sector", s.sector]);
       if (s.group) out.push(["group", labelIn(Jobs.EMPLOYERS, s.group)]); if (s.company) out.push(["company", s.company]);
       if (s.remote) out.push(["remote", JB.remoteFacet]); if (s.sponsor) out.push(["sponsor", JB.sponsorChip[s.sponsor] || s.sponsor]); if (s.noclear) out.push(["noclear", JB.noclearFacet]);
+      if (T && s.view) out.push(["view", TR.views[s.view]]);   // the empty state's chips; over the list, the control shows it
       return out;
     };
     // the Level facet's words follow the picked field: the tech set's while a tech field is on, else the business ones
@@ -3703,6 +3883,15 @@
     };
     const notes = relaxed => (relaxed ? `<p class="small muted">${esc(JB.relaxed)}</p>` : "") + (hints.length ? `<p class="small jhint">${hints.map(hintHtml).join(" ")}</p>` : "");
     const useHint = h => { if (h.key === "remote") s.remote = true; else s[h.key] = h.val; s.q = Jobs.dropWords(s.q, h.at); syncInputs(); change(); };
+    // the count line: the postings (or the page of them), with the marks "6 new · 4 applied" (New only once there was a
+    // visit before this one), the repeats folded, and Clear filters while anything is on
+    const paintCount = () => {
+      const a = last; if (!a) return;
+      const active = !!(s.q.trim() || s.loc.trim() || Jobs.isFiltered(Jobs.filterOf(s)) || s.view);
+      const marks = T && a.nApplied != null ? [T.since ? fill(TR.newCount, { n: fmt(a.nNew) }) : null, fill(TR.appliedCount, { n: fmt(a.nApplied) })].filter(Boolean).map(x => " · " + esc(x)).join("") : "";
+      const nFolded = a.folded;   // the lead counts these too (2026-11-06)
+      $("#jcount").innerHTML = esc(a.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(a.from), to: fmt(a.to), total: fmt(a.total) }) : a.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(a.total) })) + marks + (nFolded ? " · " + esc(nFolded === 1 ? JB.foldedOne : fill(JB.folded, { n: fmt(nFolded) })) : "") + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
+    };
     const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${activeChips().map(chipHtml).join("")}</div></div>`;
     // ---- the draw: ask (search, filter, dedupe, sort, page: Jobs.answer, off this thread), then show the answer ----
     // Focus after a draw (B-12): the rail, the chips and the pager are drawn anew, so the control the person used is
@@ -3741,20 +3930,22 @@
       listEl.setAttribute("aria-busy", "true"); clearTimeout(slow);
       if (last) slow = setTimeout(grey, SKEL_AFTER); else grey();
       let ans;
-      try { ans = await search.query({ q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) }); }
+      const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
+      if (T) question.track = { since: T.since, view: s.view || "all" };   // the marks themselves are the store's (setMarks)
+      try { ans = await search.query(question); }
       catch (e) { console.error(e); if (ticket === asked && here()) { settle(); listEl.innerHTML = `<p class="lead">${esc(JB.loadFailed)}</p>`; } return; }
       if (!ans || ticket !== asked || !here()) return;   // a later draw's answer wins, or the person moved on
       settle();
       const want = focusKeyOf(document.activeElement);
-      const f = Jobs.filterOf(s), pg = ans;
+      const pg = ans;
       // the rows held: this page's, the open posting's, and one a person opened while this answer was on its way
       const kept = s.open ? byId.get(s.open) : null;
       byId.clear(); for (const r of pg.rows) byId.set(r.id, r); if (ans.open) byId.set(ans.open.id, ans.open); if (kept && !byId.has(kept.id)) byId.set(kept.id, kept);
       last = ans; dupes = ans.dupes; fits = ans.fits ? new Map(Object.entries(ans.fits)) : null; s.page = pg.page;
-      const active = !!(s.q.trim() || s.loc.trim() || Jobs.isFiltered(f));
-      const nFolded = ans.folded;   // the lead counts these too (2026-11-06)
-      $("#jcount").innerHTML = esc(pg.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(pg.from), to: fmt(pg.to), total: fmt(pg.total) }) : pg.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(pg.total) })) + (nFolded ? " · " + esc(nFolded === 1 ? JB.foldedOne : fill(JB.folded, { n: fmt(nFolded) })) : "") + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
-      const on = pg.rows.length ? activeChips().filter(([k]) => k !== "q" && k !== "loc") : [];
+      if (ans.keys) for (const [id, k] of Object.entries(ans.keys)) keyById.set(id, k);
+      paintCount();
+      const jv = $("#jview"); if (jv) jv.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String((s.view || "all") === b.dataset.view)));
+      const on = pg.rows.length ? activeChips().filter(([k]) => k !== "q" && k !== "loc" && k !== "view") : [];
       $("#jactive").innerHTML = on.map(chipHtml).join(""); $("#jactive").hidden = !on.length;
       hints = Jobs.queryHints(s.q, ctx.year).filter(h => !hintOn(h));
       const nt = $("#jnotes"); nt.innerHTML = notes(ans.relaxed && pg.rows.length > 0); nt.hidden = !nt.innerHTML;
@@ -3779,8 +3970,11 @@
     form.onsubmit = e => { e.preventDefault(); clearTimeout(timer); readForm(); };
     form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(readForm, 300); });
     $("#jsort").onchange = e => { s.sort = e.target.value; change(); };
+    if (T) pageEl.addEventListener("auxclick", trackClick);
     pageEl.addEventListener("click", e => {
       const t = e.target;
+      if (trackClick(e)) return;   // a card's Open role, Did you apply? or Undo (the marks, 2026-12-02)
+      const vb = T && t.closest("[data-view]"); if (vb) { const v = vb.dataset.view === "all" ? "" : vb.dataset.view; if (v !== s.view) { s.view = v; change(); } return; }
       // on a phone the filters sit after the postings (markup order): this link, shown only there, scrolls to them and moves focus there (usability pass 2026-11-06)
       if (t.closest("[data-to-filters]")) { const r = $("#jfilters"); r.scrollIntoView({ block: "start" }); r.focus({ preventScroll: true }); return; }
       if (t.closest("[data-clear]")) { const b = Jobs.blankState(); for (const k of Jobs.KEYS) if (k !== "sort" && k !== "open") s[k] = b[k]; Object.assign(opened, openedFor()); moreCompanies = false; syncInputs(); draw(); return; }
