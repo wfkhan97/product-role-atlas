@@ -21,7 +21,7 @@ test("the steps: roles, résumé, how technical, tools, share, email with the bu
 });
 
 test("clean: a stored value as the form reads it; anything else is dropped", () => {
-  const empty = { roles: [], tech: null, tools: {}, own_tools: "", try_new: null, places: null, own_places: "", portfolio: { has: null, host: null, note: "" }, email: "", posting: "" };
+  const empty = { roles: [], tech: null, tools: {}, own_tools: "", try_new: null, places: null, own_places: "", portfolio: { has: null, host: null, note: "" }, email: "", posting: "", jobs: [] };
   for (const v of [null, undefined, "x", 3, [], { roles: "pmm" }]) assert.deepEqual(OpenFlow.clean(v), empty, JSON.stringify(v));
   const c = OpenFlow.clean({ roles: ["pmm", "pmm", "", 4, "bd", "cs", "x", "y"], tech: "no_code", tools: { design_decks: "use", research: "learn", x: 1 }, accounts: { github: "have" }, email: "a@b.co", posting: 7,
     own_tools: "PowerPoint", try_new: "yes", places: ["linkedin", "linkedin", 3, "x"], own_places: "Substack", portfolio: { has: true, host: "notion", note: "me.com" } });
@@ -38,6 +38,32 @@ test("clean: a stored value as the form reads it; anything else is dropped", () 
   assert.equal(OpenFlow.clean({ own_places: "y".repeat(400) }).own_places.length, 200);
   assert.equal(OpenFlow.clean({ portfolio: { note: "z".repeat(400) } }).portfolio.note.length, 120);
   assert.deepEqual(OpenFlow.clean({ places: [] }).places, [], "a person who untapped every place");
+});
+
+test("clean and migrate: the sample jobs are posting ids (three at most, no repeat), never their text", () => {
+  assert.deepEqual(OpenFlow.clean({ jobs: ["p12", "p12", "m7", "t3", "p9"] }).jobs, ["p12", "m7", "t3"], "no repeat, three at most");
+  assert.deepEqual(OpenFlow.clean({ jobs: ["x12", "", 4, { id: "p1" }, "p1 ", "p1"] }).jobs, ["p1"], "only an id of the postings file");
+  assert.deepEqual(OpenFlow.clean({ jobs: "p1" }).jobs, []);
+  assert.deepEqual(OpenFlow.migrate({ roles: ["pmm"], jobs: ["p1", "m2"] }).reset, [], "a good list is kept");
+  for (const bad of [["p1", "p1"], ["p1", "p2", "p3", "p4"], ["Stripe PM"], "p1", [{ title: "PM" }]]) {
+    const m = OpenFlow.migrate({ roles: ["pmm"], jobs: bad });
+    assert.ok(m.reset.includes("jobs"), JSON.stringify(bad));
+    assert.ok(Array.isArray(m.flow.jobs) && m.flow.jobs.length <= 3 && m.flow.jobs.every(x => /^[pmt]\d+$/.test(x)));
+  }
+});
+
+test("migrateTree: the jobs a tree was built for are { id, title, company, role } each; any other shape is reset, the tree kept", () => {
+  const tree = { map: { role: { id: "pmm" }, tree: { nodes: [] } }, roles: ["pmm"], email: "", posting: "Job 1: PM at Acme", pasted: "", jobs: [{ id: "p1", title: "PM", company: "Acme", role: "pmm" }] };
+  assert.deepEqual(OpenFlow.migrateTree(tree).reset, []);
+  assert.deepEqual(OpenFlow.migrateTree(tree).tree.jobs, tree.jobs);
+  for (const jobs of [[{ id: "p1", title: "", company: "Acme", role: "pmm" }], [{ id: "x", title: "PM", company: "A", role: "pmm" }], "p1", [1, 2, 3, 4]]) {
+    const m = OpenFlow.migrateTree({ ...tree, jobs });
+    assert.ok(m.reset.includes("jobs"), JSON.stringify(jobs));
+    assert.deepEqual(m.tree.jobs, []);
+    assert.ok(m.tree.map, "the tree stays");
+  }
+  assert.ok(OpenFlow.migrateTree({ ...tree, pasted: 5 }).reset.includes("pasted"));
+  assert.ok(!("jobs" in OpenFlow.migrateTree({ ...tree, flow: { tech: "no_code", jobs: ["p1"] } }).tree.flow), "the tree keeps its own jobs, not the flow's");
 });
 
 test("missing: what a step lacks, or null; tools and share can always be skipped", () => {

@@ -257,7 +257,10 @@ and evals run the code the site runs.
   counts, the open posting's row; with `query.track`, the filter over the person's marks before the dedupe, each shown
   row's key, `nNew`, `nApplied` and `openIn`), `host` (load, ctx, marks, query; queued queries are answered `stale` but
   the last) and `client` (`load`, `setCtx`, `setMarks`, `query`, each a promise; a later query wins and the earlier one
-  resolves to null; a fallback sends the last marks again). With
+  resolves to null; a fallback sends the last marks again). `jobs.js` also has the Projects flow's sample jobs
+  (`sampleQuery` one picked role's question, `sampleResults` grouped by role with the company the words name,
+  `sampleCompany`, `addPick`, `companyPick`, `resolvePicks`, `jobText`, `combinePosting`); `app.js` `openForm` asks
+  them through the same client, one question at a time. With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
   `tests/web/jobs_worker.test.mjs` fails if it does.
@@ -401,8 +404,9 @@ and evals run the code the site runs.
 - `api/open.js` — the open flow's project writer with no session (README, "Hosting"): `checkInput` (with
   `answersOf`: the answers cleaned by `Quests.cleanAnswers`, a bare `tech` taken from an older page; `feedback` and
   `avoid` by `Quests.cleanAsk`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
-  names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`. It
-  adds no prompt and no rule of its own.
+  names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`, which
+  gets the sample jobs (`Quests.checkJobs`) and the posting, so `<jobs>` and `<posting>` reach the writer and a
+  `posting_quote` is checked against that posting. It adds no prompt and no rule of its own.
 - `api/infer.js`, `api/tree.js`, `api/quests.js` — the other three functions (README, "Hosting"). `quests.js` authenticates
   as `tree.js` does and reuses its Storage calls; raw `fetch` to the Messages API, as `infer.js`. `tree.js` identifies the caller through
   GoTrue (`/auth/v1/user` with the session's token), reads the existing map with the service key, refuses to

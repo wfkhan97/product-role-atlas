@@ -18,7 +18,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/copy.mjs` | Every string the screens own against the writing rule (gated by `tests/web/copy.test.mjs`) | via the test | |
 | `node evals/run_classes.mjs` | The class picker's matching on the test résumés | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
-| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 51 fixed cases: validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
+| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 59 fixed cases (51, and one with two sample jobs per résumé): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
 | `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
 | `python evals/runner_trial.py --date <date>` | The runner trial's table: what each ATS family's trial employer (`runner_trial.json`) did on a hosted runner, from the refresh logs | | `store pull logs` |
 | The game evals (below) | Each game's pools and deals over every role | | |
@@ -642,14 +642,17 @@ never a résumé, CV, cover letter or LinkedIn profile rewrite; the skills on th
 limits (title twelve, "You ship" twenty, three to six steps of eighteen, a prompt of a hundred: each a little above what the prompt asks for); no duration word; no
 "mission"; a why line that speaks to the person as "you"; no title the person asked to replace; no duplicate. Some
 rules cut a part and keep the project: a résumé quote the résumé lacks (`quote_dropped`), a share whose place is not
-allowed or that states a duration (`share_dropped`). `level_mix` notes an answer that is not two beginner and one
+allowed or that states a duration (`share_dropped`); a posting quote the posting lacks is `quote_dropped` too. `level_mix` notes an answer that is not two beginner and one
 intermediate and refuses nothing. The duration rule refuses an estimate of how long the project takes, never a time
 word in what the person builds ("a weekly business review").
 
 The cases: the eight sample résumés of `evals/resumes/`, each with two or three roles (17 in all, from the MBA,
 product and tech sets) × three answer profiles: `own_tools` (no code, a tapped kind and typed tools, not open to new
 ones), `builder` (writes code, open to new tools, a portfolio on GitHub Pages) and `rewrite` (a "None of these"
-rewrite with feedback and two avoided titles). The report gives the validity per rule, the drops and retries, the
+rewrite with feedback and two avoided titles), and one `jobs` case per résumé: its first role, the builder's answers
+and two open postings of that role (the lowest posting numbers, two employers) as the open flow sends them, the tree
+grounded on their text (`Jobs.jobText`, `Jobs.combinePosting`), `<jobs>` and `<posting>` to the writer and a
+`posting_quote` checked against that text; 59 cases, the `jobs` ones direct only. The report gives the validity per rule, the drops and retries, the
 levels and shares of the kept projects, the tokens and the cost per person at Opus 5.5's prices. A direct run builds
 each case's map the way `/api/open` does (the tech set on) and sends the function's own body; `--url` goes through a
 deploy signed in as a test account (`QUESTS_TOKEN`; the deploy's `QUESTS_DAILY_CAP` at 60 or more for a full run).

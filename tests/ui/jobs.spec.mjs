@@ -128,7 +128,7 @@ test("a posting's panel leads onward: the fit for its role, a project for it, wh
   const next = page.locator("#jdetail .jnext a");
   await expect(next).toHaveText([JB.onward.fit, JB.onward.project, JB.onward.people]);
   await expect(next.nth(0)).toHaveAttribute("href", `#/role/${row.role}/fit`);
-  await expect(next.nth(1)).toHaveAttribute("href", `#/map?role=${row.role}`);
+  await expect(next.nth(1)).toHaveAttribute("href", `#/map?role=${row.role}&job=${id}`);   // the posting arrives picked as a sample job
   await expect(next.nth(2)).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: row.role, type: "hm", target: row.company }));
   // a press goes there and tells the funnel which link, with the role
   await next.nth(2).click();
