@@ -99,10 +99,10 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-03: 59 of 59 cases, mod
 
 ## The kept projects
 - levels: 118 beginner, 59 intermediate; with a share: 177 of 177
-- sample-jobs cases: 24 projects kept; a why_role naming a picked job's employer: 1; a posting_quote the posting holds: 23
+- sample-jobs cases: 24 projects kept; a why_role naming a picked job's employer: 1; a posting_quote the posting holds: 24
 
 ## Drops and cost
-- cases read: 59 of 59; asked this run: 58
+- cases read: 59 of 59; asked this run: 21
 - projects dropped: 0 of 177 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 121079 in, 318489 out, 285070 cache read, 4915 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $6.94 in all, $0.118 per person (one write)
+- tokens: 120929 in, 319923 out, 285070 cache read, 4915 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $6.96 in all, $0.118 per person (one write)
