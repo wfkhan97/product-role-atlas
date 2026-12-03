@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-11-29: 51 of 51 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -20,7 +20,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-29: 51 of 51 cases, mod
 - experienced_with_coursework · pmm · rewrite: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · bizops · own_tools: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · bizops · builder: 3 asked, 3 kept; stop end_turn
-- experienced_with_coursework · bizops · rewrite: 3 asked, 3 kept; stop end_turn
+- experienced_with_coursework · bizops · rewrite: 3 asked, 2 kept; dropped: no_duration; stop end_turn
 - grad_student_new · pmm · own_tools: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · builder: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · rewrite: 3 asked, 3 kept; stop end_turn
@@ -36,7 +36,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-29: 51 of 51 cases, mod
 - pivot_phd_hci · tech.ux_researcher · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · rewrite: 3 asked, 3 kept; stop end_turn
-- senior_pm_pdf_layout · general_manager · own_tools: 3 asked, 2 kept; dropped: no_duration; stop end_turn
+- senior_pm_pdf_layout · general_manager · own_tools: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · general_manager · builder: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · general_manager · rewrite: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · strategy_manager · own_tools: 3 asked, 3 kept; stop end_turn
@@ -78,7 +78,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-29: 51 of 51 cases, mod
 | avoided | 0 | 0% |
 | duplicate | 0 | 0% |
 | quote_dropped | 0 | 0% |
-| share_dropped | 1 | 1% |
+| share_dropped | 0 | 0% |
 | level_mix | 0 | 0% |
 | done_dropped | 0 | 0% |
 | checks_dropped | 1 | 1% |
@@ -93,7 +93,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-11-29: 51 of 51 cases, mod
 - levels: 101 beginner, 51 intermediate; with a share: 152 of 152
 
 ## Drops and cost
-- cases read: 51 of 51; asked this run: 0
+- cases read: 51 of 51; asked this run: 39
 - projects dropped: 1 of 153 (1%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 99154 in, 282935 out, 239600 cache read, 4792 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $6.13 in all, $0.120 per person (one write)
+- tokens: 99532 in, 274959 out, 239600 cache read, 4792 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $5.97 in all, $0.117 per person (one write)
