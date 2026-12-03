@@ -292,6 +292,17 @@
       // the chart's lanes (web/skillmap.js chart(); which skills: Atlas.fieldChart)
       lanes: { craft: "{field} craft", people: "Working with people", every: "Asked in every field", todo: "Gaps these roles require", have: "Already on your résumé", loading: "Loading this field…" },
     },
+    // the level filter on a field's roles and on Explore careers' role lists (web/levels.js); the boxes' words are
+    // Find jobs' (Copy.jobs.levels, levelsTech)
+    levels: {
+      legend: "Levels",
+      measure: "Each role card shows the share of its postings at each level, in the names its own ladder uses. Product roles count open postings. The other roles count a year of postings, open and closed.",
+      fromResume: "Checked to match your résumé.",
+      hidden: "{n} roles have no postings at these levels.", hiddenOne: "1 role has no postings at these levels.",
+      showAll: "Show all levels",
+      none: "Check a level to see its roles.",
+      sorted: "Most postings at your levels first.",
+    },
   };
 
   // ---------- a role (#/role/<id>): the page, the skill list, the cards, the rail ----------
@@ -1614,7 +1625,7 @@
     over: {
       "signin.rateLimited": "We can't send sign-in emails right now. Try again in an hour.",
       "signin.sendDown": "We can't send sign-in emails right now. Try again in an hour.",
-      "signin.codeLead": "Sign in to use GradBuddy. We email you a six-digit code and a link. No password.",
+      "signin.codeLead": "Enter your email to see jobs. We send you a six-digit code and a link. No password.",
       "signin.codeSent": "We sent a code and a link to {email}. Use either one, once.",
       "signin.codeNote": "The code signs you in on this browser. Your résumé, answers and projects save to your account.",
       "door.privacy": "We keep your email and your résumé text in your account until you press Forget.",

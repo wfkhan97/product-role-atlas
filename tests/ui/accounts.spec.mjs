@@ -103,7 +103,7 @@ for (const [i, part] of [ROUTES.slice(0, 9), ROUTES.slice(9)].entries()) {
   });
 }
 
-test("the gate: the door is the sign-in and then home; About and the sign-in need no session; a session passes at once", async ({ visitor }) => {
+test("the gate: the door is the sign-in and then Find jobs; About and the sign-in need no session; a session passes at once", async ({ visitor }) => {
   const page = await world(visitor);
   await page.goto("/#/");
   await expect.poll(() => hash(page)).toBe("#/signin");
@@ -113,13 +113,13 @@ test("the gate: the door is the sign-in and then home; About and the sign-in nee
   await page.goto("/#/signin");
   await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(new URL(e.newURL).hash)); });
   await codeSignin(page, "one@cornell.edu");
-  await expect.poll(() => page.evaluate(() => window.__hashes.find(h => !h.startsWith("#/signin")) || null)).toBe("#/home");
+  await expect.poll(() => page.evaluate(() => window.__hashes.find(h => !h.startsWith("#/signin")) || null)).toBe("#/jobs");
   await page.goto("/#/");
   await expect.poll(() => hash(page)).toBe("#/home");
   await page.goto("/#/about");   // away from home first, so the next poll sees the sign-in's own redirect
   await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
   await page.goto("/#/signin?next=" + encodeURIComponent("https://evil.example/"));
-  await expect.poll(() => hash(page)).toBe("#/home");
+  await expect.poll(() => hash(page)).toBe("#/jobs");
 });
 
 test("a returning session: kept while the refresh cannot reach GoTrue; a refused refresh goes to the sign-in with the route kept", async ({ visitor }) => {
@@ -149,7 +149,7 @@ test("the link page: loading it alone verifies nothing; the press verifies once,
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem("maps.session"))).email).toBe("one@cornell.edu");
 });
 
-test("the link page: a spent link says so and offers a new email; with no next kept it lands home", async ({ visitor }) => {
+test("the link page: a spent link says so and offers a new email; with no next kept it lands on Find jobs", async ({ visitor }) => {
   const used = await world(visitor, { linkUsed: true });
   await used.goto("/signin.html?token_hash=0123456789abcdef0123456789abcdef");
   await used.locator("#sl-go").click();
@@ -159,7 +159,7 @@ test("the link page: a spent link says so and offers a new email; with no next k
   const fresh = await world(visitor);
   await fresh.goto("/signin.html?token_hash=0123456789abcdef0123456789abcdef");
   await fresh.locator("#sl-go").click();
-  await fresh.waitForURL(u => u.hash === "#/home", { timeout: 20_000 });
+  await fresh.waitForURL(u => u.hash === "#/jobs", { timeout: 20_000 });
 });
 
 // ---------- the first sign-in, a second person, Forget ----------
@@ -433,6 +433,6 @@ test("the fallback: a link that lands on the site's address with ?token_hash= is
   await page.waitForLoadState("networkidle");
   expect(page.calls.filter(c => c === "POST auth/verify")).toHaveLength(0);
   await page.locator("#sl-go").click();
-  await page.waitForURL(u => u.pathname === "/" && u.hash === "#/home", { timeout: 20_000 });
+  await page.waitForURL(u => u.pathname === "/" && u.hash === "#/jobs", { timeout: 20_000 });
   expect(page.calls.filter(c => c === "POST auth/verify")).toHaveLength(1);
 });

@@ -129,6 +129,11 @@ window.CONFIG = {
   // data/graph_tech.json and its fields join the field list, its roles open as "tech.<id>" with their own matcher. On
   // since every product eval has its tech counterpart (2026-11-06); with no graph_tech.json the site shows no tech field.
   TECH_ENABLED: true,
+  // Explore careers' level filter (2026-12-02; web/levels.js, PLAN.md "Explore careers filters by level"): on, a field's
+  // roles and Explore careers' role lists carry four level boxes and every role card its share of postings per level.
+  // On from the start (it changes a screen everyone sees, so turning it off is this one line); needs no migration: the
+  // choice is a preference (Prefs "explore.level"), kept in this browser and, with accounts on, on the account.
+  EXPLORE_LEVELS_ENABLED: true,
   // Find jobs off the main thread (2026-11-28; web/jobs_worker.js, Jobs.client in web/jobs.js): on, a Web Worker
   // fetches, parses and searches data/jobs_open.json (14 MB) and the page asks it by message, so the page does not
   // freeze while the file loads or a search runs. Off, or where no worker can run or it fails: the same code runs on

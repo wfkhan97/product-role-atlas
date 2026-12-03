@@ -4895,6 +4895,102 @@ preview with the flag set in the console, then the one-line flip PR once `ACCOUN
   `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
   rules cannot read).
 
+## Explore careers filters by level and shows it on every card (`feat/explore-level-filter`, 2026-12-02)
+
+Why: a Cornell MBA student, five years a data engineer and aiming at finance at associate level, left Explore careers
+thinking manager roles were all there was. The owner's decision: visible level boxes, the résumé's levels first, the
+choice kept on the account, and the level on every role card.
+
+What level is in the data. A role is not one level. The three sets grade postings on the same eight ids (`associate`,
+`mid`, `senior`, `staff`, `group`, `director`, `vp`, `cpo`); the ladders only name them (MBA corporate: Analyst /
+associate, Manager, Senior manager, …; MBA bank: Analyst, Associate, Vice President, …; consulting: Analyst, Consultant /
+Associate, Senior Consultant / Manager, …; tech engineering: New grad / I, II, Senior, …; tech legal and bank; product:
+Associate / APM, Product Manager, …). In the 2026-12-02 data every one of the 64 MBA roles and 7 tech roles has
+postings at two or more of the four words below (Treasury: 56 analyst or associate, 116 manager, 7 lead, 31 director
+of its 210). Only 4 MBA roles have no lead postings, none lacks another level. The index (`graph_mba.json`,
+`graph_tech.json`) carries each role's `by_level` over the year's postings, open and closed (`n`: MBA 68,780, tech
+17,360); open postings per level exist only in the per-role files and `jobs_open.json` (14 MB), so Explore does not
+fetch them. The product set's `graph.json` holds open postings only, counted in the US. So no data was rebuilt:
+`Atlas.index()` and `Atlas.product()` now hand each role its `byLevel` from files the screens already load.
+
+The groups: Find jobs' four (`web/jobs.js` FOUR), the filter's ids and the saved choice. `associate`; `mid` and
+`senior`; `staff` and `group`; `director`, `vp`, `cpo`. The words a person reads are the role's own ladder's
+(`Levels.ladderWord`), so a bank's Associate never reads as Manager (Find jobs' words put a post-MBA banking associate
+under "Manager", the confusion this change is for). The rule: the labels of the group's level ids on the ladder, in
+order, cut at " / "; "Vice President" shortened to "VP"; a repeated part dropped; the first two parts joined, or the
+first alone when that is over 24 characters (so each word with its share sits on one line of a 390 px card); the first
+letter capitalized. A group with no level id on the ladder takes the shared word. What each ladder reads:
+
+| Ladder | associate | mid | staff | director |
+|---|---|---|---|---|
+| MBA corporate | Analyst / associate | Manager / Senior manager | Lead / principal | Director / VP |
+| MBA bank | Analyst | Associate / VP | Lead or principal (shared: no lead id on the ladder) | Director / Principal |
+| MBA consulting | Analyst | Consultant / Associate | Engagement Manager | Principal |
+| tech engineering | New grad / I | II / Senior | Staff / Lead | Director / VP |
+| tech legal | Associate counsel | Counsel / Senior counsel | Lead counsel | Director / Associate GC |
+| tech bank | Analyst | Associate / AVP | Executive Director / SVP | Managing Director |
+| product | Associate / APM | Product Manager / Senior | Staff / Principal | Director / VP |
+
+A role's ladder is its index `ladder` (`graph*.json` roles.<id>.ladder); a role's postings on another ladder
+count under the same group and read in the role's words (Treasury's 68 bank postings read as its corporate words).
+The boxes take a ladder's words when every role on the screen shares that ladder: 8 of the 11 MBA fields (all but
+Consulting & strategy, Banking & investing and Risk, which mix consulting or bank roles with corporate ones), all 5
+tech fields and Product, so 14 of the 17 fields. A mixed screen (those three fields, a search) keeps the shared words on the boxes
+(Analyst or associate, Manager, Lead or principal, Director; the tech set's own where every role is tech) and each card
+keeps its ladder's words, so the card is never wrong. On Banking & investing the boxes say Manager while the
+investment banking card says Associate / VP for the same group: the card names it.
+
+The screens: four checkboxes in a fieldset on `#/field/<id>` and on the launcher's lists (`#/skills`, a field picked or a
+search). Every role card there, and the launcher's closest roles, shows the share of its postings at each level
+in its ladder's words ("Analyst / associate 23% · Manager / Senior manager 61% · …"), the unchecked levels muted. Shares, not counts: the card's number is
+open postings and the MBA and tech level counts are the year's, so counts would not add up to it; the ⓘ says which
+postings the shares count. A role with no postings at any checked level is hidden, the note says how many, and the
+rest sort by their postings at the checked levels. Nothing checked shows no role and Show all levels; Show all levels
+shows whenever a level is unchecked. The card's open count is not re-counted per level (no open counts per level in
+the index). Explore's field cards and skill map get no filter: they show no role cards, and a field's count re-counted
+by level would mix the product set's open postings with the others' year.
+
+The default, `Levels.defaultLevels`, from the rough read the screens already make (`Atlas.roughFit`: `years` is the
+résumé's dated work without internships, `isStudent` its "expected / class of"). With no résumé: all four. A student
+(the résumé says so, or About you names a program): Analyst or associate and Manager, whatever the years before the
+degree, since an MBA is hired at associate or manager in a company and at associate (`mid`) in a bank. Otherwise by
+years, each band widened by half a year each side: under 2 → associate; 2–5 → associate, manager; 5–8 → manager,
+lead; 8–12 → manager, lead, director; 12 and up → lead, director (so 1.5 also takes manager, 4.5–5.5 takes all three
+of associate, manager, lead, 7.5–8.5 and 11.5–12.5 take both neighbours). The edges are the matcher's (`levelFrom`: mid
+from 2, senior from 5; a pivoter is mid from 8) and Find jobs' years (2, 5, 8). A résumé with no dated work: all four.
+About you's `stage` is the search stage (looking, targeting, curious), not a career stage, so it is not read. The note
+says "Checked to match your résumé." while the default narrows. The student default (groups associate and mid) reads
+as Analyst / associate and Manager / Senior manager on a corporate role, Analyst and Associate / VP on a bank role,
+and Analyst and Consultant / Associate on a consulting role: the post-MBA associate is checked on all three.
+
+Saved: a change of box is the person's choice from then on, all four included, kept with `Prefs.set("explore.level",
+[ids])` (this browser's `account.prefs`; with accounts on and a session, `user_state.prefs`). Behind
+`EXPLORE_LEVELS_ENABLED`, on: it changes a screen everyone sees, so turning it off is one line.
+
+## A sign-in lands on Find jobs (`feat/signin-lands-on-jobs`, 2026-12-02)
+
+The owner, after the experience audit of 2026-12-02: an email is all a person gives, and then they see jobs. No
+questions follow the sign-in. On top of "Accounts for everyone", behind the same flag:
+
+- `Gate.landing` goes to `Gate.FIRST` (`#/jobs`) when the sign-in has no address to return to; it was `#/home`. The
+  link page (`web/signin.js`) reads the same rule. A deep link still returns to its own address, and `#/` with a
+  session is still home.
+- The sign-in's lead says what the email is for: "Enter your email to see jobs." (`Copy.accounts.over`).
+- The code sign-in no longer draws "Explore careers without one →": with every route behind the session that link
+  came straight back to the sign-in.
+
+## Later
+
+- **Find jobs' level filter has the bank-ladder misfit** (2026-12-02, seen while building the Explore level filter):
+  its four words fold each set's `mid` into "Manager", so a banking Associate files under Manager and a bank VP
+  (`senior`) too. In the 2026-12-02 files 2,489 open MBA postings sit on the bank ladder at `mid` (Associate) and
+  1,477 at `senior` (Vice President), of 5,390 open bank-ladder MBA postings; the tech set's bank ladder has 74 at
+  `mid` (Associate / AVP) and 126 at `senior`. Explore careers now reads each role's own ladder (`Levels.ladderWord`);
+  Find jobs could do the same per card.
+- **Exact open postings per level on Explore's cards** need a `by_level_open` per role in the index
+  (`pipeline/build_graph.py`), then `build_graph` for every role set and the pipeline baselines; until then the cards
+  show shares of the year's postings (MBA, tech) and the open count stays the role's total.
+
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
   sign-in item below):
   1. One real sign-in at `https://gradbuddy.dev/#/signin` with an invited address (sign-ups are off): the email comes
