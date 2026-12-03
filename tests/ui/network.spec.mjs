@@ -122,12 +122,18 @@ test("@webkit no role saved, no field used, none picked: no role, the Role box e
   await page.locator("#main #nw-prep").waitFor();
   await expect(eyebrow(page)).toHaveText(/^Networking · FP&A/);
   expect(await page.evaluate(() => location.hash)).toMatch(/^#\/network\?role=fpa&/);
+  // the source label still finds the role shown by its function (Atlas ROLE_NAMES_MBA, 2026-12-02)
+  const box2 = page.locator("#main #nw-role input");
+  await box2.click(); await box2.fill("treasury manager");
+  await expect(page.locator("#main #nw-role li[role=option]").first()).toContainText("Treasury");
+  await page.keyboard.press("Enter");
+  await expect(eyebrow(page)).toHaveText("Networking · Treasury");
 });
-test("@webkit a field picked in About you: its top role (Finance: Financial Manager, never Account Executive)", async ({ visitor }) => {
+test("@webkit a field picked in About you: its top role (Finance: Financial Manager, shown as Corporate Finance; never Account Executive)", async ({ visitor }) => {
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["finance"] }) });
   await page.goto("/#/network");
   await page.locator("#main #nw-prep").waitFor();
-  await expect(eyebrow(page)).toHaveText("Networking · Financial Manager");
+  await expect(eyebrow(page)).toHaveText("Networking · Corporate Finance");
 });
 for (const worker of [false, true]) test(`@webkit the field last used wins over About you's: a Find jobs field filter (its worker ${worker ? "on" : "off"}), then an Explore careers field page`, async ({ visitor }) => {
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] }) }, { worker });
@@ -137,17 +143,17 @@ for (const worker of [false, true]) test(`@webkit the field last used wins over 
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("last.field")) || {}).id)).toBe("finance");
   await gotoHash(page, "#/network");
   await page.locator("#main #nw-prep").waitFor();
-  await expect(eyebrow(page)).toHaveText("Networking · Financial Manager");
+  await expect(eyebrow(page)).toHaveText("Networking · Corporate Finance");
   await gotoHash(page, "#/field/people");
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("last.field")) || {}).id)).toBe("people");
   await gotoHash(page, "#/network");
-  await expect(eyebrow(page)).toHaveText("Networking · Human Resources Manager");
+  await expect(eyebrow(page)).toHaveText("Networking · Human Resources");
 });
 test("@webkit a saved role wins over every field: the hearts, the most recent first", async ({ visitor }) => {
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["finance"] }), hearts: JSON.stringify(["pmm", "fpa"]), "last.field": JSON.stringify({ id: "people", at: "2026-12-01" }) });
   await page.goto("/#/network");
   await page.locator("#main #nw-prep").waitFor();
-  await expect(eyebrow(page)).toHaveText("Networking · FP&A Manager");
+  await expect(eyebrow(page)).toHaveText("Networking · FP&A");
 });
 test("@webkit the guide waits on the empty screen and runs once a role is picked, from the Role box", async ({ visitor }, info) => {
   test.skip(info.project.name === "phone", "the guide's phone sheet is guide.spec.mjs's");

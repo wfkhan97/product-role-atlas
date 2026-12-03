@@ -22,11 +22,12 @@
   // ---------- the prefix search ----------
   // the words of a label: "FP&A Manager" → fp&a, fp, a, manager; so "prod man" finds Product Manager and "fp&a" FP&A Manager
   const words = label => [...new Set(String(label || "").toLowerCase().split(/\s+/).flatMap(w => [w, ...w.split(/[^a-z0-9]+/)]).filter(Boolean))];
-  // each typed word is a prefix of a word in the label; an empty query matches nothing
+  // each typed word is a prefix of a word in the label, or in the source label an MBA role had before its display
+  // name (label0: "Treasury Manager" for "Treasury"); an empty query matches nothing
   function matches(role, q) {
     const qs = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
     if (!qs.length) return false;
-    const ws = role.words || words(role.label);
+    const ws = role.words || words(role.label0 && role.label0 !== role.label ? role.label + " " + role.label0 : role.label);
     return qs.every(w => ws.some(x => x.startsWith(w)));
   }
 

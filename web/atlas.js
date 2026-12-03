@@ -4,7 +4,7 @@
    legal: PLAN.md, "A third role set"); data/subskills*.json; data/bands*.json. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/atlas.js")({ load, Matcher })
-  else root.Atlas = factory({ load: url => fetch(root.assetUrl ? root.assetUrl(url) : url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }), Matcher: root.Matcher, config: () => root.CONFIG || {} });
+  else root.Atlas = factory({ load: url => fetch(root.assetUrl ? root.assetUrl(url) : url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }), Matcher: root.Matcher, config: () => root.CONFIG || {}, displayNames: true });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   const { load, Matcher } = deps;
@@ -78,6 +78,36 @@
   }
   const spellingP = () => fetchJson("data/spelling_us.json").catch(() => null).then(j => { if (!rules) useSpelling(j); return j; });
 
+  // ---------- MBA role names on screen (2026-12-02, experience audit finding 3): a display-time map ----------
+  // The source labels (pipeline/roles_mba.py FAMILY_LABELS) carry a level word: "FP&A Manager", "Investment Banking
+  // Associate", so a student below that level reads the role as not for them. On screen a role is its function; a
+  // name that is the job's title at every level (Product Manager, Chief of Staff, Recruiter) is not in the table and
+  // stays. Applied once in index() in the browser (deps.displayNames); the original stays as `label0`, which the role
+  // searches also match and the LinkedIn searches quote. Ids never change. Node (the site's functions, the owner's
+  // scripts, the evals) keeps the source label unless it asks for the map. The rename at the source is a later change.
+  const ROLE_NAMES_MBA = {
+    strategy_manager: "Strategy", corp_strategy_analyst: "Corporate Strategy", transformation: "Transformation",
+    fpa: "FP&A", strategic_finance: "Strategic Finance", treasury: "Treasury", financial_manager: "Corporate Finance",
+    ib_associate: "Investment Banking", corporate_banking: "Corporate Banking", investment_manager: "Investment Management",
+    pe_associate: "Private Equity", vc_associate: "Venture Capital", corp_dev: "Corporate Development",
+    ma_integration: "M&A Integration", bizops: "Business Operations", operations_manager: "Operations",
+    opex: "Operational Excellence", product_strategy: "Product Strategy", tech_strategy: "Technology Strategy",
+    digital_transformation: "Digital Transformation", business_analytics: "Business Analytics",
+    business_intelligence: "Business Intelligence", marketing_manager: "General Marketing", growth_manager: "Growth",
+    bizdev: "Business Development", partnerships: "Strategic Partnerships", customer_success: "Customer Success",
+    supply_chain: "Supply Chain", procurement: "Procurement", strategic_sourcing: "Strategic Sourcing",
+    hr_manager: "Human Resources", org_dev: "Organizational Development", comp_benefits: "Compensation and Benefits",
+    enterprise_risk: "Enterprise Risk", compliance: "Compliance", governance: "Governance",
+    re_acquisitions: "Real Estate Acquisitions", re_development: "Real Estate Development",
+    ldp: "Leadership Development Program", ai_transformation: "AI Transformation",
+    implementation: "Implementation and Customer Experience", communications: "Communications",
+    demand_gen: "Demand Generation", market_research: "Market Research and Insights",
+    sustainability: "Sustainability and ESG", public_policy: "Public Policy", fraud_risk: "Fraud and Credit Risk",
+  };
+  const displayNames = !!deps.displayNames;
+  // the name a screen shows for an MBA role id (the bare id: "fpa", never "product.pmm" or "tech.…"), else `label`
+  const roleName = (id, label) => displayNames && Object.prototype.hasOwnProperty.call(ROLE_NAMES_MBA, id) ? ROLE_NAMES_MBA[id] : label;
+
   function decode(G, jobs) {
     for (const j of jobs) {
       if (j.skills.length && typeof j.skills[0] === "number") j.skills = j.skills.map(i => G.skill_ids[i]);
@@ -102,7 +132,7 @@
         groups.push({ id: g.id, label: g.label, set: "mba", roles: g.families, nOpen: g.families.reduce((a, f) => a + M.roles[f].n_open, 0), country: M.meta.country, generated: M.meta.generated });
         for (const f of g.families) {
           const r = M.roles[f];
-          roles[f] = { id: f, family: f, set: "mba", group: g.id, label: r.label, blurb: BLURBS[f] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
+          roles[f] = { id: f, family: f, set: "mba", group: g.id, label: roleName(f, r.label), label0: r.label, blurb: BLURBS[f] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
         }
       }
       groups.push({ ...PRODUCT_GROUP, roles: [], nOpen: null, country: M.meta.country, generated: null });
@@ -112,7 +142,7 @@
           groups.push({ id: g.id, label: g.label, set: "tech", roles: g.families.map(techKey), nOpen: g.families.reduce((a, f) => a + T.roles[f].n_open, 0), country: T.meta.country, generated: T.meta.generated });
           for (const f of g.families) {
             const r = T.roles[f];
-            roles[techKey(f)] = { id: techKey(f), family: f, set: "tech", group: g.id, label: r.label, blurb: BLURBS[techKey(f)] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
+            roles[techKey(f)] = { id: techKey(f), family: f, set: "tech", group: g.id, label: r.label, label0: r.label, blurb: BLURBS[techKey(f)] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null };
           }
         }
       }
@@ -158,7 +188,7 @@
         const definingList = top.filter(a => a.share >= minShare && ix.baseline[a.id] > 0 && a.share >= minLift * ix.baseline[a.id]).map(a => ({ id: a.id, share: a.share, elsewhere: ix.baseline[a.id] }));
         // visa sponsorship as the postings state it (v16 step 8), counted here for the product set
         const sponsorship = jobs.some(j => j.sponsorship != null) ? jobs.reduce((c, j) => { c[j.sponsorship === "yes" ? "yes" : j.sponsorship === "no" ? "no" : "silent"]++; return c; }, { yes: 0, no: 0, silent: 0 }) : null;
-        ix.roles[productKey(f)] = { id: productKey(f), family: f, set: "product", group: "product", label: G.families[f], blurb: (ix.BLURBS || {})[productKey(f)] || "", nOpen: jobs.filter(inCountry).length, nWorld: jobs.length, n: jobs.length, nCompanies: new Set(jobs.map(j => j.company)).size, ladder: "product", defining: new Set(definingList.map(d => d.id)), definingList, asks: top.filter(a => !definingList.some(d => d.id === a.id)), credentials: [], small: false, jobs, sponsorship };
+        ix.roles[productKey(f)] = { id: productKey(f), family: f, set: "product", group: "product", label: G.families[f], label0: G.families[f], blurb: (ix.BLURBS || {})[productKey(f)] || "", nOpen: jobs.filter(inCountry).length, nWorld: jobs.length, n: jobs.length, nCompanies: new Set(jobs.map(j => j.company)).size, ladder: "product", defining: new Set(definingList.map(d => d.id)), definingList, asks: top.filter(a => !definingList.some(d => d.id === a.id)), credentials: [], small: false, jobs, sponsorship };
       }
       return { G, SUBS, skillById: Object.fromEntries(G.skills.map(s => [s.id, s])) };
     }), () => { productP = null; });
@@ -419,5 +449,5 @@
     return files.flatMap(f => decode(g.set === "tech" ? ix.T : ix.M, f.jobs));
   }
 
-  return { index, product, productKey, techKey, shownEverywhere, role, shares, subShares, grid, areas, carriers, AREA_ORDER, BEHAVIOURS_PANEL, stepOf, employerType, matcher, roughFit, useInferred, readCourse, readPosting, courseSplit, COURSE_KINDS, fieldJobs, fieldMatches, genericSkills, fieldChart, CHART, STEPS, EMPLOYER_TYPES, TIER, GROW, fetchJson, us, useSpelling, fieldKeys };
+  return { index, product, productKey, techKey, shownEverywhere, role, shares, subShares, grid, areas, carriers, AREA_ORDER, BEHAVIOURS_PANEL, stepOf, employerType, matcher, roughFit, useInferred, readCourse, readPosting, courseSplit, COURSE_KINDS, fieldJobs, fieldMatches, genericSkills, fieldChart, CHART, STEPS, EMPLOYER_TYPES, TIER, GROW, fetchJson, us, useSpelling, fieldKeys, roleName, ROLE_NAMES_MBA };
 });
