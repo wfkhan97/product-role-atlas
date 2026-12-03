@@ -1189,14 +1189,15 @@
     open: {
       heading: "Find projects for your portfolio",
       lead: "A few questions, one per screen. We pick projects from what your target roles ask for and what your résumé shows.",
-      // the roles step (2026-11-27): the main role first, then up to three more of its field; one field only
+      // the roles step (2026-11-27): the main role first, then up to three more of its field; one field only. Picked
+      // by clicking a field and then a role (2026-12-02: no search box; the search on this step is for sample jobs)
       roles: {
         title: "Pick the role you want most",
-        lead: "Type it, or browse by field. Your projects aim at this role.",
+        lead: "Pick its field, then the role. Your projects aim at this role.",
         more: "Add up to three more in {field} (optional)",
         oneField: "Only roles in {field} show now.",
         startOver: "Start over",
-        browse: "Or browse by field",
+        browse: "Fields",
         browseAria: "Fields",
         fieldRoles: "Roles in {field}",
         noRole: "Pick a role to go on.",
@@ -1209,8 +1210,32 @@
       resume: {
         title: "Your résumé",
         lead: "Your projects build on what it already shows.",
-        posting: "Add a posting you have in mind (optional)",
         noResume: "Add your résumé to go on.",
+      },
+      // sample jobs on the roles step (2026-12-02): open postings of the picked roles, three at most; the projects are
+      // written for them. The paste box is the fallback for a job the search does not have.
+      jobs: {
+        title: "Sample jobs (optional)",
+        lead: "Search the open jobs in your roles by title or company. Pick up to three, and we write your projects for them.",
+        label: "Search sample jobs by title or company",
+        hint: "A job title or a company",
+        listAria: "Sample jobs",
+        loading: "Loading the open jobs…",
+        none: "No open job in your roles matches that.",
+        failed: "The jobs did not load. You can still paste a posting.",
+        anyAt: "Any job at {company} in these roles ({n})",
+        anyAtOne: "Any job at {company} in this role ({n})",
+        picked: "We write your projects for",
+        at: "{title} at {company}",
+        remove: "Remove",
+        removeAria: "Remove {title} at {company}",
+        added: "Added {title} at {company}.",
+        addedMany: "Added {n} jobs at {company}.",
+        removed: "Removed {title} at {company}.",
+        full: "You picked three jobs. Remove one to pick another.",
+        gone: "A job you picked has closed or left your roles, so we took it off.",
+        paste: "Can't find it? Paste a posting",
+        pasteLabel: "A posting you have in mind",
       },
       noTech: "Pick the one closest to you to go on.",
       // over the question when saved answers from an older version were out of date (Routes.OpenFlow.migrate, 2026-12-02)

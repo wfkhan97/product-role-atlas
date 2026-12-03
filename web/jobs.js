@@ -383,6 +383,106 @@
     return null;
   }
 
+  // ---------- sample jobs for a project (2026-12-02) ----------
+  // The Projects flow's roles step: a person picks up to three open postings of the roles they picked, by title or by
+  // company, and the projects are written for them. The search is this file's, asked through client() one role at a
+  // time (sampleQuery), so the scoping to the picked roles is the role filter's; the rest is pure:
+  //   sampleQuery(q, role, o)        one role's question (o.company: that company's postings, newest first)
+  //   sampleResults(per, o)          the rows grouped by role (picked ones and rows of another role left out, a row in
+  //                                  one group only, o.perRole each) and the company the words name, or null
+  //   sampleCompany(q, counts)       { name, n }: the company the typed words name, from { company: postings }
+  //   addPick(picks, id, cap)        { picks, full }: an id added, never past the cap
+  //   companyPick(rows, picks, cap)  the company's newest postings that fit under the cap (one of a copied listing)
+  //   resolvePicks(ids, rowOf, roles, keyOf)  { kept: [{ id, row, role }], dropped }: ids that still name an open
+  //                                  posting of a picked role (role: the picked role it counts under)
+  //   jobText(row, ctx), combinePosting(parts, cap)  the text the tree and the writer read for the picks
+  const SAMPLE = { cap: 3, perRole: 5, posting: 20000 };
+  const JOB_ID = JOB_ID_RE;   // a posting's id in the file, as a link carries it (jobRefOf)
+  const sampleQuery = (q, role, o) => {
+    const opt = o || {};
+    return { q: opt.company ? "" : String(q || ""), filter: Object.assign(blankFilter(), { role: role || "", company: opt.company || "" }), sort: opt.company ? "newest" : "best", page: 1, open: opt.open || "", have: null, me: null, facets: {}, quick: [] };
+  };
+  // the typed words name a company when every word starts a word of its name and the words, run together, start the
+  // name run together ("goo" and "google" name Google; "data" names Datadog; "product google" names none). The name
+  // typed whole comes first, then the one with more postings, then the name.
+  function sampleCompany(q, counts) {
+    const toks = words(q), typed = toks.join("");
+    if (typed.length < 2) return null;
+    const hits = Object.keys(counts || {}).filter(name => {
+      const ws = words(name);
+      return (counts[name] || 0) > 0 && ws.join("").startsWith(typed) && toks.every(t => hit(t, ws) > 0);
+    }).map(name => ({ name, n: counts[name], whole: words(name).join("") === typed }));
+    hits.sort((a, b) => (b.whole ? 1 : 0) - (a.whole ? 1 : 0) || b.n - a.n || cmp(a.name, b.name));
+    return hits.length ? { name: hits[0].name, n: hits[0].n } : null;
+  }
+  // per = [{ role, rows, companies }], one per picked role in the person's order (a query's answer each)
+  function sampleResults(per, o) {
+    const opt = o || {}, mine = new Set(opt.picked || []), seen = new Set(), counts = {};
+    const k = opt.keyOf || (id => id), size = opt.perRole || SAMPLE.perRole;
+    const groups = [];
+    for (const g of per || []) {
+      const rows = [];
+      for (const r of (g && g.rows) || []) {
+        if (!r || mine.has(r.id) || seen.has(r.id) || k(r.role) !== k(g.role)) continue;
+        seen.add(r.id); rows.push(r);
+        if (rows.length >= size) break;
+      }
+      for (const [name, n] of Object.entries((g && g.companies) || {})) counts[name] = (counts[name] || 0) + n;
+      if (rows.length) groups.push({ role: g.role, rows });
+    }
+    return { groups, company: sampleCompany(opt.q, counts) };
+  }
+  function addPick(picks, id, cap) {
+    const now = (picks || []).slice(), max = cap || SAMPLE.cap;
+    if (!id || now.includes(id)) return { picks: now, full: false };
+    if (now.length >= max) return { picks: now, full: true };
+    return { picks: now.concat([id]), full: false };
+  }
+  // the company's rows over the picked roles: newest first (Jobs.dateOf), the picked ones and copies of one listing
+  // left out, as many as fit under the cap
+  function companyPick(rows, picks, cap) {
+    const now = picks || [], room = Math.max(0, (cap || SAMPLE.cap) - now.length), mine = new Set(now), byId = new Map();
+    for (const r of rows || []) if (r && !mine.has(r.id) && !byId.has(r.id)) byId.set(r.id, r);
+    const day = r => (dateOf(r) || { date: "" }).date;
+    const sorted = dedupe([...byId.values()]).rows.sort((a, b) => day(a) === day(b) ? cmp(a.id, b.id) : !day(a) ? 1 : !day(b) ? -1 : day(a) < day(b) ? 1 : -1);
+    return sorted.slice(0, room).map(r => r.id);
+  }
+  function resolvePicks(ids, rowOf, roles, keyOf) {
+    const k = keyOf || (id => id), kept = [], dropped = [];
+    for (const id of ids || []) {
+      const row = JOB_ID.test(String(id)) && rowOf ? rowOf(id) : null;
+      const role = row ? (roles || []).find(r => k(r) === k(row.role)) : null;
+      if (row && role && !kept.some(x => x.id === id) && kept.length < SAMPLE.cap) kept.push({ id, row, role }); else dropped.push(id);
+    }
+    return { kept, dropped };
+  }
+  // One posting as text for the tree's posting read (web/apprentice.js) and the writer's <posting>. The file holds no
+  // posting's own words: its title, employer, role, place, level and the skills it asks for are what there is.
+  function jobText(row, ctx) {
+    if (!row) return "";
+    const skills = (ctx && ctx.skillNames ? [].concat(ctx.skillNames(row) || []) : []).filter(Boolean);
+    return [
+      `${row.title || ""}${row.company ? ` at ${row.company}` : ""}`,
+      roleName(row, ctx) ? `Role: ${roleName(row, ctx)}` : "",
+      row.location ? `Location: ${row.location}${row.remote ? " (remote)" : ""}` : row.remote ? "Location: remote" : "",
+      levelLabel(row) ? `Level: ${levelLabel(row)}` : "",
+      row.yoe != null ? `Years of experience asked: ${row.yoe}` : "",
+      skills.length ? `The posting asks for: ${skills.join(", ")}` : "",
+    ].filter(Boolean).join("\n");
+  }
+  // The parts joined with a line between them, the whole at most `cap` characters. When it is over, the room is shared
+  // evenly: a part shorter than its share keeps all of it and gives the rest to the longer ones, so three jobs and a
+  // pasted posting all fit.
+  const SEP = "\n\n---\n\n";
+  function combinePosting(parts, cap) {
+    const max = cap || SAMPLE.posting, xs = (parts || []).map(p => String(p == null ? "" : p).replace(/\u0000/g, "").trim()).filter(Boolean);
+    if (!xs.length) return "";
+    let room = Math.max(0, max - SEP.length * (xs.length - 1));
+    const give = new Array(xs.length).fill(0), order = xs.map((x, i) => i).sort((a, b) => xs[a].length - xs[b].length);
+    order.forEach((i, n) => { const share = Math.floor(room / (xs.length - n)); give[i] = Math.min(xs[i].length, share); room -= give[i]; });
+    return xs.map((x, i) => x.slice(0, give[i]).trim()).filter(Boolean).join(SEP);
+  }
+
   // ---------- the order ----------
   const cmp = (a, b) => String(a || "").localeCompare(String(b || ""), "en", { sensitivity: "base" });
   const tie = (a, b) => cmp(a.company, b.company) || cmp(a.title, b.title);
@@ -788,5 +888,5 @@
     };
   }
 
-  return { canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

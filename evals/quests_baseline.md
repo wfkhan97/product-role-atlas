@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-03: 59 of 59 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -9,18 +9,21 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, mod
 - course_list · pmm · own_tools: 3 asked, 3 kept; stop end_turn
 - course_list · pmm · builder: 3 asked, 3 kept; stop end_turn
 - course_list · pmm · rewrite: 3 asked, 3 kept; stop end_turn
+- course_list · business_analytics · jobs: 3 asked, 3 kept; stop end_turn
 - experienced_pm · pmm · own_tools: 3 asked, 3 kept; stop end_turn
 - experienced_pm · pmm · builder: 3 asked, 3 kept; stop end_turn
 - experienced_pm · pmm · rewrite: 3 asked, 3 kept; stop end_turn
 - experienced_pm · product.pm · own_tools: 3 asked, 3 kept; stop end_turn
 - experienced_pm · product.pm · builder: 3 asked, 3 kept; stop end_turn
 - experienced_pm · product.pm · rewrite: 3 asked, 3 kept; stop end_turn
+- experienced_pm · pmm · jobs: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · pmm · own_tools: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · pmm · builder: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · pmm · rewrite: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · bizops · own_tools: 3 asked, 3 kept; stop end_turn
 - experienced_with_coursework · bizops · builder: 3 asked, 3 kept; stop end_turn
-- experienced_with_coursework · bizops · rewrite: 3 asked, 2 kept; dropped: no_duration; stop end_turn
+- experienced_with_coursework · bizops · rewrite: 3 asked, 3 kept; stop end_turn
+- experienced_with_coursework · pmm · jobs: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · own_tools: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · builder: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · rewrite: 3 asked, 3 kept; stop end_turn
@@ -30,32 +33,37 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, mod
 - grad_student_new · tech.data_engineer · own_tools: 3 asked, 3 kept; stop end_turn
 - grad_student_new · tech.data_engineer · builder: 3 asked, 3 kept; stop end_turn
 - grad_student_new · tech.data_engineer · rewrite: 3 asked, 3 kept; stop end_turn
+- grad_student_new · pmm · jobs: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · rewrite: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · tech.ux_researcher · rewrite: 3 asked, 3 kept; stop end_turn
+- pivot_phd_hci · market_research · jobs: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · general_manager · own_tools: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · general_manager · builder: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · general_manager · rewrite: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · strategy_manager · own_tools: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · strategy_manager · builder: 3 asked, 3 kept; stop end_turn
 - senior_pm_pdf_layout · strategy_manager · rewrite: 3 asked, 3 kept; stop end_turn
+- senior_pm_pdf_layout · general_manager · jobs: 3 asked, 3 kept; stop end_turn
 - staff_pm_terse · general_manager · own_tools: 3 asked, 3 kept; stop end_turn
 - staff_pm_terse · general_manager · builder: 3 asked, 3 kept; stop end_turn
 - staff_pm_terse · general_manager · rewrite: 3 asked, 3 kept; stop end_turn
 - staff_pm_terse · tech.software_engineer · own_tools: 3 asked, 3 kept; stop end_turn
 - staff_pm_terse · tech.software_engineer · builder: 3 asked, 3 kept; stop end_turn
 - staff_pm_terse · tech.software_engineer · rewrite: 3 asked, 3 kept; stop end_turn
+- staff_pm_terse · general_manager · jobs: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · own_tools: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · builder: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · business_analytics · builder: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
+- template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (153 projects asked, 152 kept)
+## Validity per rule (177 projects asked, 177 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -72,7 +80,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, mod
 | steps_count | 0 | 0% |
 | step_words | 0 | 0% |
 | prompt_words | 0 | 0% |
-| no_duration | 1 | 1% |
+| no_duration | 0 | 0% |
 | no_mission | 0 | 0% |
 | why_voice | 0 | 0% |
 | avoided | 0 | 0% |
@@ -81,7 +89,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, mod
 | share_dropped | 0 | 0% |
 | level_mix | 0 | 0% |
 | done_dropped | 0 | 0% |
-| checks_dropped | 1 | 1% |
+| checks_dropped | 0 | 0% |
 | own_dropped | 0 | 0% |
 | brief_dropped | 0 | 0% |
 | reflect_dropped | 0 | 0% |
@@ -90,10 +98,11 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-03: 51 of 51 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 101 beginner, 51 intermediate; with a share: 152 of 152
+- levels: 118 beginner, 59 intermediate; with a share: 177 of 177
+- sample-jobs cases: 24 projects kept; a why_role naming a picked job's employer: 1; a posting_quote the posting holds: 24
 
 ## Drops and cost
-- cases read: 51 of 51; asked this run: 39
-- projects dropped: 1 of 153 (1%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 99532 in, 274959 out, 239600 cache read, 4792 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $5.97 in all, $0.117 per person (one write)
+- cases read: 59 of 59; asked this run: 21
+- projects dropped: 0 of 177 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 120929 in, 319923 out, 285070 cache read, 4915 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $6.96 in all, $0.118 per person (one write)

@@ -55,7 +55,7 @@ for (const [name, flow, tree, resetShown] of SHAPES) {
     await at("roles");
     if (resetShown) await expect(page.locator("#sp-reset")).toHaveText(O.reset);
     else await expect(page.locator("#sp-reset")).toHaveCount(0);
-    if (!(await page.locator(".sp-picked .sp-role").count())) { await page.fill("#sp-q", "Product Marketing Manager"); await page.keyboard.press("Enter"); }
+    if (!(await page.locator(".sp-picked .sp-role").count())) { await page.click(".sp-fields [data-browse='marketing']"); await page.click("#sp-browse [data-toggle='pmm']"); }
     await page.click("#sp-go");
     await at("resume"); await expect(page.locator("#sp-reset"), "the line goes once the person moves on").toHaveCount(0);
     await page.click("#sp-go");

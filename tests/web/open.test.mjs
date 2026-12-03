@@ -103,6 +103,27 @@ test("a write: the map is built here, the model is asked with the generator's in
   assert.ok(s.calls.every(([, url]) => /\/storage\/v1\/object\/maps\/open\//.test(url)), "the service role touches open/ only: no person's folder, no map written");
 });
 
+test("sample jobs (2026-12-02): checked in the request (three at most, title, company and role of the request's roles, nothing else), and the jobs and the posting reach the writer", async () => {
+  const s = storage(), d = deps(s);
+  const jobs = [{ title: "Product Marketing Manager, Payments", company: "Stripe", role: "pmm" }, { title: "PMM\u0000 Launches", company: "Plaid", role: "pmm" }];
+  for (const bad of [{}, "Stripe", [1], [null], [{ title: "PM", company: "Stripe", role: "pmm", url: "https://x" }], [{ title: "", company: "Stripe", role: "pmm" }], [{ title: "PM", company: "Stripe", role: "brand_manager" }], [{ title: 7, company: "Stripe", role: "pmm" }], Array(4).fill(jobs[0])]) {
+    const r = await run({ ...BODY, jobs: bad }, d);
+    assert.deepEqual([r.statusCode, r.body.error], [400, "bad_jobs"], JSON.stringify(bad));
+  }
+  assert.equal(d.asked.length, 0, "a bad request asks nothing"); assert.deepEqual(s.objects, {}, "and counts nothing");
+  const posting = "Job 1: Product Marketing Manager, Payments at Stripe\nThe posting asks for: Positioning and messaging, Go-to-market strategy";
+  const r = await run({ ...BODY, jobs, posting }, d);
+  assert.equal(r.statusCode, 200);
+  const input = d.asked[0];
+  assert.deepEqual(input.jobs, [jobs[0], { title: "PMM Launches", company: "Plaid", role: "pmm" }], "cleaned as free text");
+  assert.equal(input.posting, posting);
+  const block = Q.personBlock({ ...input, kit: KIT });
+  assert.match(block, /<jobs>[\s\S]*Product Marketing Manager, Payments \| Stripe \| [^\n]+[\s\S]*<\/jobs>/);
+  assert.match(block, /<posting>\nJob 1: Product Marketing Manager, Payments at Stripe/);
+  assert.equal(API.checkInput({ ...BODY, jobs: null }, KIT).jobs.length, 0, "no jobs is none");
+  assert.equal(API.checkInput({ ...BODY, jobs: [{ title: "x".repeat(500), company: "y".repeat(500), role: "pmm" }] }, KIT).jobs[0].title.length, Q.LIMITS.jobTitle, "a long title is cut, not refused");
+});
+
 test("the answers (2026-11-27): cleaned as /api/quests cleans them, a bare tech is still taken, and the field is the map's, never the request's", async () => {
   const answers = { tech: "write_code", tools: { writing: "use", sora: "use", decks: "maybe" }, own_tools: "Excel\u0000, Gemini", try_new: false, places: ["public_page", "linkedin", "myspace"], own_places: "Bluesky", portfolio: { host: "other", note: "my site" }, field: "legal" };
   const clean = { tech: "write_code", tools: { writing: "use" }, own_tools: "Excel , Gemini", try_new: false, places: ["public_page", "linkedin"], own_places: "Bluesky", portfolio: { host: "other", note: "my site" } };

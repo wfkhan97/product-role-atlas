@@ -555,3 +555,41 @@ test("the example shelf's file: every example is whole, within the writer's limi
     }
   }
 });
+
+// ---------- sample jobs (2026-12-02) ----------
+test("checkJobs: three at most, a title in each, each role one of the request's; any other shape is bad_jobs, never half kept", () => {
+  assert.deepEqual(Q.checkJobs(undefined, ["pmm"]), { jobs: [] });
+  assert.deepEqual(Q.checkJobs([{ title: " PM <b>", company: "Acme", role: "pmm" }, { title: "Analyst", role: "pmm" }], ["pmm"]).jobs, [{ title: "PM b", company: "Acme", role: "pmm" }, { title: "Analyst", company: "", role: "pmm" }]);
+  for (const bad of [{}, "x", 3, [[]], [{ title: "PM", role: "bd" }], [{ title: "PM", role: "pmm", note: "hi" }], [{ title: "PM", role: "pmm", company: 3 }], [{ company: "Acme", role: "pmm" }], Array(4).fill({ title: "PM", role: "pmm" })])
+    assert.deepEqual(Q.checkJobs(bad, ["pmm"]), { error: "bad_jobs" }, JSON.stringify(bad));
+});
+
+const JMAP = { role: { id: "pmm", label: "Product Marketing Manager", field: "marketing" }, role_class: { field: "marketing", roles: [{ id: "pmm", label: "Product Marketing Manager" }] }, tree: { nodes: [{ id: "positioning_messaging", name: "Positioning", state: "must build" }] } };
+const jproject = quote => ({ level: "beginner", title: "A positioning page for a payments app", ship: "A page that states one payments app's positioning.", atlas_skills: ["positioning_messaging"],
+  steps: ["Pick one payments app.", "Write its positioning in your words.", "Publish the page."], prompt: "Help me write a positioning page.", build_with: { kind: KIT.kinds[0].id, examples: [] }, live_on: { place: "linkedin" },
+  share: { place: "", how: "", post: "" }, why_role: { text: "The Stripe job asks for positioning.", posting_quote: quote }, why_person: { text: "You sold software.", resume_quote: "" } });
+
+test("the person block: <jobs> and <posting> only when there are any (the same bytes without them); a posting quote stays only when the combined posting holds it", () => {
+  const base = { map: JMAP, resume: "I sold logistics software.", answers: {}, kit: KIT };
+  const plain = Q.personBlock(base);
+  assert.equal(Q.personBlock({ ...base, jobs: [], posting: "" }), plain);
+  assert.ok(!/<jobs>|<posting>/.test(plain));
+  const posting = "Job 1: Product Marketing Manager at Stripe\nThe posting asks for: positioning, launch planning\n\n---\n\nA posting the person pasted:\nOwn the story of our payments product.";
+  const b = Q.personBlock({ ...base, jobs: [{ title: "Product Marketing Manager", company: "Stripe", role: "pmm" }], posting });
+  assert.match(b, /<jobs>\n# [^\n]+\n- Product Marketing Manager \| Stripe \| Product Marketing Manager\n<\/jobs>/);
+  assert.ok(b.indexOf("<posting>") > 0 && b.indexOf("<posting>") < b.indexOf("<resume>") && b.includes("Own the story of our payments product."));
+  assert.match(Q.PROMPT, /"posting_quote" is a short phrase copied exactly from <posting>/);
+  assert.deepEqual(Q.SCHEMA.properties.projects.items.properties.why_role.required, ["text", "posting_quote"]);
+  const T = Q.treeOf(JMAP), ctx = q => ({ kit: KIT, answers: {}, map: JMAP, tree: T, resume: base.resume, posting: q });
+  assert.equal(Q.validate({ projects: [jproject("own the story of our payments product")] }, ctx(posting)).projects[0].why_role.posting_quote, "own the story of our payments product", "a phrase of the pasted part");
+  assert.equal(Q.validate({ projects: [jproject("launch planning")] }, ctx(posting)).projects[0].why_role.posting_quote, "launch planning", "a phrase of a job's part");
+  const v = Q.validate({ projects: [jproject("a sentence no posting holds")] }, ctx(posting));
+  assert.equal(v.projects[0].why_role.posting_quote, null); assert.equal(v.failures.quote_dropped, 1);
+  assert.equal(Q.validate({ projects: [jproject("launch planning")] }, ctx(null)).projects[0].why_role.posting_quote, null, "no posting: no quote");
+});
+
+test("write checks a posting quote against the request's posting (the open flow's), and against none without one", async () => {
+  const call = async () => ({ answer: { projects: [jproject("launch planning")] }, model: "m", usage: {}, stop: "end_turn" });
+  assert.equal((await API.write({ map: JMAP, resume: "x", answers: {}, kit: KIT, posting: "It asks for launch planning." }, { call })).projects[0].why_role.posting_quote, "launch planning");
+  assert.equal((await API.write({ map: JMAP, resume: "x", answers: {}, kit: KIT }, { call })).projects[0].why_role.posting_quote, null);
+});

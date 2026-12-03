@@ -264,7 +264,10 @@ and evals run the code the site runs.
   agrees, else the key, else none), `host` (load, ctx, marks, query, titles, find; queued queries are answered
   `stale` but the last; titles answers `titleCounts` over `titleIndex`, the role search's posting titles) and `client`
   (`load`, `setCtx`, `setMarks`, `query`, `titles`, `find`, each a promise; a later query wins and the earlier one
-  resolves to null; a fallback sends the last marks again). With
+  resolves to null; a fallback sends the last marks again). `jobs.js` also has the Projects flow's sample jobs
+  (`sampleQuery` one picked role's question, `sampleResults` grouped by role with the company the words name,
+  `sampleCompany`, `addPick`, `companyPick`, `resolvePicks`, `jobText`, `combinePosting`); `app.js` `openForm` asks
+  them through the same client, one question at a time. With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
   `tests/web/jobs_worker.test.mjs` fails if it does.
@@ -280,7 +283,7 @@ and evals run the code the site runs.
   postings when places are left (`titles` from `Jobs.titleCounts`, at least `TITLE_MIN` postings); `mount(el, opts)`
   draws the combobox (↓ ↑ wrap, Enter adds the marked role, Escape empties, `aria-activedescendant`, options that
   cannot be added are `aria-disabled` and skipped). `app.js` `roleSearch` mounts it on Recommended for you ("Roles
-  you're aiming for", `you.aim`), the open flow's roles step and the start screen's first step, with the titles asked
+  you're aiming for", `you.aim`) and the start screen's first step (the open flow's roles step has none: its box searches jobs), with the titles asked
   through `jobsSearch().titles(q)` (the `titles` message) only when the names leave places. `Routes.OpenFlow.hits` is
   its by-name part.
   `app.js` draws it (`levelBox`, `levelNote`, `levelLine`, `wireLevelBox`) on `#/field/<id>` and the launcher's lists.
@@ -432,8 +435,9 @@ and evals run the code the site runs.
 - `api/open.js` — the open flow's project writer with no session (README, "Hosting"): `checkInput` (with
   `answersOf`: the answers cleaned by `Quests.cleanAnswers`, a bare `tech` taken from an older page; `feedback` and
   `avoid` by `Quests.cleanAsk`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
-  names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`. It
-  adds no prompt and no rule of its own.
+  names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`, which
+  gets the sample jobs (`Quests.checkJobs`) and the posting, so `<jobs>` and `<posting>` reach the writer and a
+  `posting_quote` is checked against that posting. It adds no prompt and no rule of its own.
 - `api/infer.js`, `api/tree.js`, `api/quests.js` — the other three functions (README, "Hosting"). `quests.js` authenticates
   as `tree.js` does and reuses its Storage calls; raw `fetch` to the Messages API, as `infer.js`. `tree.js` identifies the caller through
   GoTrue (`/auth/v1/user` with the session's token), reads the existing map with the service key, refuses to

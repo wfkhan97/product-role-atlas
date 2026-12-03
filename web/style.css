@@ -1670,6 +1670,22 @@ h2.sp-ask:focus { outline: none; }
 .sp-lab { display: block; margin-top: 22px; color: var(--heading-foreground); font-size: var(--text-base); }
 .sp-lab input[type=text] { display: block; width: 100%; margin-top: 6px; }
 .sp-more-q { margin-top: 14px; }
+/* the roles step's sample jobs (2026-12-02): a combobox over the picked roles' open postings, grouped by role, and
+   the picks as rows that come off */
+.sp-jobs { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border); }
+.sp-page h3.sp-jobs-h { font-size: var(--text-lg); margin: 0 0 4px; }
+.sp-jobs .sp-hint { margin-bottom: 12px; }
+.sp-jlist { margin-top: 4px; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); max-height: 420px; overflow-y: auto; }
+.sp-ta .sp-jlist ul { margin: 0; padding: 0; border: 0; background: none; }
+.sp-jg-h { padding: 10px 12px 4px; }
+.sp-jopt { padding: 10px 12px; min-height: 44px; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--text-md); color: var(--foreground); }
+.sp-jopt b { font-weight: var(--weight-medium); }
+.sp-jopt:hover, .sp-jopt.active { background: var(--muted); }
+.sp-jsay:empty { display: none; }
+.sp-jsay { margin: 8px 0 0; color: var(--muted-foreground); }
+.sp-jrows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sp-jrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.sp-jrow button { min-height: 44px; flex: none; }
 .sp-one { margin: 22px 0 0; color: var(--muted-foreground); }
 /* #/map/projects (2026-11-27): one row that snaps on a phone, three columns on a wide screen */
 .main > .page.pj-page { max-width: 1080px; margin: 0 auto; padding-top: 12px; }

@@ -79,7 +79,7 @@ test("the steps, build quests off: the fit screen's role, the résumé, the emai
   await next(page);
   await at(page, "resume");
   await expect(page.locator(".sp-ask")).toBeFocused();
-  await expect(page.locator("#sp-posting")).not.toHaveAttribute("open", "");
+  await expect(page.locator("#sp-posting"), "the posting box sits on the roles step, under the sample jobs").toHaveCount(0);
   await next(page);
   await at(page, "email");
   await expect(page.locator(".sp-prog")).toHaveAttribute("aria-valuenow", "3");
@@ -117,7 +117,7 @@ test("the steps, build quests off: the fit screen's role, the résumé, the emai
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
-test("the roles step: Next says a role is missing; the search adds the main role; its field's roles show as chips at once; the × removes", async ({ visitor }) => {
+test("the roles step: Next says a role is missing; a field and its chip add the main role; its field's roles show as chips at once; the × removes", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map");
   await at(page, "roles");
   expect(await hashOf(page)).toBe("#/map/find/roles");
@@ -125,8 +125,9 @@ test("the roles step: Next says a role is missing; the search adds the main role
   await next(page);
   await expect(page.locator("#sp-err")).toHaveText(O.roles.noRole);
   await at(page, "roles");
-  await page.fill("#sp-q", "product marketing");
-  await page.locator("#sp-search [data-add='pmm']").click();
+  await expect(page.locator("#sp-q"), "no role search box").toHaveCount(0);
+  await page.click(".sp-fields [data-browse='marketing']");
+  await page.click("#sp-browse [data-toggle='pmm']");
   await expect(page.locator(`[data-drop="pmm"]`)).toBeVisible();
   await expect(page.locator("#sp-err")).toHaveCount(0);
   // the field of the first role: its other roles as toggle chips, under "Add up to three more in Marketing"
@@ -217,14 +218,15 @@ test("the same file can be chosen twice: the input is emptied after each choice,
   expect(await kept(page)).toBe("grad_student_new.txt");
 });
 
-test("the posting is tucked away and optional; what is typed in it stays through a reload", async ({ visitor }) => {
+test("the posting is tucked away under the sample jobs and optional; what is typed in it stays through a reload", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm");
-  await toResume(page);
+  await at(page, "roles");
+  await expect(page.locator("#sp-posting summary")).toHaveText(O.jobs.paste);
   await expect(page.locator("#sp-posting-text")).toBeHidden();
   await page.locator("#sp-posting summary").click();
   await page.fill("#sp-posting-text", "We need positioning and launches.");
   await page.reload();
-  await at(page, "resume");
+  await at(page, "roles");
   await expect(page.locator("#sp-posting")).toHaveAttribute("open", "");
   await expect(page.locator("#sp-posting-text")).toHaveValue("We need positioning and launches.");
 });
