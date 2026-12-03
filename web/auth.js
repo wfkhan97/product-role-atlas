@@ -36,7 +36,8 @@
      Gate.nextOf(hash)      an in-app hash a sign-in may return to (#/…, at most 512 characters, never the sign-in, the
                             door, a hash carrying tokens or another site), else null
      Gate.signinHash(from)  #/signin?next=<from> when `from` is such a hash, else #/signin
-     Gate.landing(next)     where the sign-in goes after it: `next` when it is such a hash, else #/home
+     Gate.landing(next)     where the sign-in goes after it: `next` when it is such a hash, else Gate.FIRST (#/jobs: an
+                            email, then jobs; the owner, 2026-12-02)
      Gate.open(name)        the routes that need no session: the sign-in and About (its privacy text)
    A failed email (sendLink, sendCode) calls deps.onEmailFailure(kind) with "limit" (GoTrue's rate answers) or "send"
    (a 5xx: the SMTP sender or GoTrue failed), never with the address; the browser logs it as a capture event.
@@ -195,13 +196,14 @@
   const NEXT_RE = /^#\/[a-z][a-z0-9_.%\-/]*(\?[a-z0-9_=&.%+\-]*)?$/i;
   const Gate = {
     NEXT_MAX,
+    FIRST: "#/jobs",   // where a sign-in with no address to return to lands: Find jobs, not home (the owner, 2026-12-02)
     nextOf(hash) {
       const h = String(hash == null ? "" : hash);
       if (!h || h.length > NEXT_MAX || !NEXT_RE.test(h) || /^#\/signin\b/i.test(h) || /access_token|refresh_token|token_hash/i.test(h) || /\/\//.test(h)) return null;
       return h;
     },
     signinHash: from => { const n = Gate.nextOf(from); return n ? "#/signin?next=" + encodeURIComponent(n) : "#/signin"; },
-    landing: next => Gate.nextOf(next) || "#/home",
+    landing: next => Gate.nextOf(next) || Gate.FIRST,
     open: name => name === "signin" || name === "about",
   };
 

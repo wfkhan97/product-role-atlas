@@ -292,6 +292,17 @@
       // the chart's lanes (web/skillmap.js chart(); which skills: Atlas.fieldChart)
       lanes: { craft: "{field} craft", people: "Working with people", every: "Asked in every field", todo: "Gaps these roles require", have: "Already on your résumé", loading: "Loading this field…" },
     },
+    // the level filter on a field's roles and on Explore careers' role lists (web/levels.js); the boxes' words are
+    // Find jobs' (Copy.jobs.levels, levelsTech)
+    levels: {
+      legend: "Levels",
+      measure: "Each role card shows the share of its postings at each level, in the names its own ladder uses. Product roles count open postings. The other roles count a year of postings, open and closed.",
+      fromResume: "Checked to match your résumé.",
+      hidden: "{n} roles have no postings at these levels.", hiddenOne: "1 role has no postings at these levels.",
+      showAll: "Show all levels",
+      none: "Check a level to see its roles.",
+      sorted: "Most postings at your levels first.",
+    },
   };
 
   // ---------- a role (#/role/<id>): the page, the skill list, the cards, the rail ----------
@@ -633,6 +644,17 @@
     folded: "{n} repeats shown once", foldedOne: "1 repeat shown once",
     clearFilters: "Clear filters",
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
+    // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
+    // filter over the marks, New since the last visit, the counts beside the count line and the date of the data
+    track: {
+      updated: "Listings updated {date}.",
+      viewAria: "Your postings", views: { all: "All", unseen: "Not seen", applied: "Applied" },
+      // a card's mark, the highest reached; the screen reader hears "Your mark: Seen"
+      markAria: "Your mark:", marks: { seen: "Seen", visited: "Visited", applied: "Applied" },
+      isNew: "New", isNewAria: "since your last visit",
+      openRole: "Open role ↗", didApply: "Did you apply?", undo: "Undo", undoAria: "Undo: I did not apply",
+      newCount: "{n} new", appliedCount: "{n} applied",
+    },
   };
 
   // ---------- Explore careers (#/skills), the launcher, v19 B5 (named "Explore roles & build skills" until 2026-11-01) ----------
@@ -682,6 +704,8 @@
     gateLead: "Answer a few questions first. They pick the role to plan your chats for.",
     role: "Role",
     rolePlaceholder: "Type a role",
+    // no role saved, no field used, none picked in About you (2026-12-02): the screen asks instead of guessing one
+    pickRole: "Pick a role to see who to meet and how to ask.",
     // the Role box when nothing matches (usability pass 2026-11-06): the closest roles, the fields, what comes later
     roleNoMatch: "No role has that name.", roleClosest: "These roles come closest:",
     roleFields: "The list has business and product roles in these fields: {fields}.",
@@ -1050,6 +1074,8 @@
         noResume: "Add your résumé to go on.",
       },
       noTech: "Pick the one closest to you to go on.",
+      // over the question when saved answers from an older version were out of date (Routes.OpenFlow.migrate, 2026-12-02)
+      reset: "Some saved answers were out of date, so we removed them.",
       last: {
         title: "Last, your email",
         goThere: "Go to that step",
@@ -1217,6 +1243,8 @@
       back: "← Back",
       next: "Next",
       skipStep: "Skip this",
+      // beside a Next that waits, when the step names nothing more exact (stepFrame, 2026-12-02)
+      need: "Answer this question to go on.",
       progressAria: "Your place in the questions",
       aim: {
         title: "Which roles are you aiming at?",
@@ -1597,7 +1625,7 @@
     over: {
       "signin.rateLimited": "We can't send sign-in emails right now. Try again in an hour.",
       "signin.sendDown": "We can't send sign-in emails right now. Try again in an hour.",
-      "signin.codeLead": "Sign in to use GradBuddy. We email you a six-digit code and a link. No password.",
+      "signin.codeLead": "Enter your email to see jobs. We send you a six-digit code and a link. No password.",
       "signin.codeSent": "We sent a code and a link to {email}. Use either one, once.",
       "signin.codeNote": "The code signs you in on this browser. Your résumé, answers and projects save to your account.",
       "door.privacy": "We keep your email and your résumé text in your account until you press Forget.",
