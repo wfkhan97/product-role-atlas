@@ -263,3 +263,23 @@ test("a Next held back always says what it waits for, beside it and as its descr
   for (const k of ["aim", "bring", "tech"]) assert.match(src, new RegExp(`${k}: Copy\\.map\\.open\\.`), k);
   assert.equal(typeof Copy.map.flow.need, "string");
 });
+
+// a field whose work is files (2026-12-02): the tech and share steps ask in its words; the values stay the request's
+test("codeField: a field a code kind of the kit serves is code; finance, consulting and marketing are files; no field keeps the code wording", () => {
+  const kit = readJson("build_kit.json");
+  for (const f of ["software", "data_ai", "security", "analytics", "product"]) assert.equal(OpenFlow.codeField(kit, f), true, f);
+  for (const f of ["finance", "banking_investing", "consulting_strategy", "marketing", "operations", "people", "risk"]) assert.equal(OpenFlow.codeField(kit, f), false, f);
+  assert.equal(OpenFlow.codeField(kit, null), true); assert.equal(OpenFlow.codeField(null, "finance"), true);
+});
+test("the files wording keeps the answers' values: the same four tech answers, the same request", () => {
+  const T = Copy.map.flow.tech, S = Copy.map.flow.share;
+  assert.deepEqual(Object.keys(T.files.options), Object.keys(T.options), "a new word for each value, no new value");
+  assert.match(T.files.lead, /\{role\}/); assert.match(T.files.lead, /\{work\}/); assert.match(S.files.where, /\{work\}/);
+  for (const t of [T.files.title, T.files.lead, S.files.where, S.files.lead, S.files.portfolio]) assert.ok(!/github|repo|deploy|demo|code your/i.test(t.replace(/use code/, "")), t);
+  assert.ok(!/\d/.test(S.files.where + S.files.wherePlain + S.files.portfolioLead), "no figure, no duration");
+  // the request is built from the same answers whatever the wording (OpenFlow.answers takes no wording)
+  const kit = readJson("build_kit.json");
+  const a = OpenFlow.answers({ tech: "no_code", places: ["linkedin"], portfolio: { has: false } }, kit, "finance");
+  assert.deepEqual(Object.keys(a), ["tech", "tools", "own_tools", "try_new", "places", "own_places", "portfolio"]);
+  assert.equal(a.tech, "no_code"); assert.deepEqual(a.places, ["linkedin"]); assert.deepEqual(a.portfolio, { host: null, note: "" });
+});

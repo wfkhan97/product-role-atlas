@@ -1,0 +1,2117 @@
+{
+ "_note": "Skill tags per class code for the picker (pipeline/catalog_tags.mjs over the local catalog with the syllabus digest). Rerun after a taxonomy change.",
+ "campus": "ithaca",
+ "term": "SP27",
+ "generated": "2026-12-03",
+ "rule": "A skill is tagged when the class text names it (strength >= 1); a sub-skill hint alone does not count.",
+ "taxonomy_sha256": "f0f032f50842657b4da21e208c84b8d716ab4a26a1c4f0a123a1aa6b03a408a2",
+ "taxonomy_product_sha256": "d4c81997b8fdecd10bc3622deeb0fafaff7ed6f1cc23adde6dd7276b2350acd2",
+ "taxonomy_tech_sha256": "e4f87e15331c4d92878b306b8944a3d35ea4f3771e16a84eaedfe5a386ddac39",
+ "tags": {
+  "MGMT 5020": {
+   "found": [
+    "financial_analysis",
+    "people_analytics",
+    "variance_analysis"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "people_analytics",
+    "variance_analysis"
+   ]
+  },
+  "MGMT 5080": {
+   "found": [
+    "performance_improvement"
+   ],
+   "teaches": [
+    "performance_improvement"
+   ]
+  },
+  "MGMT 5090": {
+   "found": [
+    "customer_proof",
+    "discovery"
+   ],
+   "teaches": [
+    "customer_proof",
+    "discovery"
+   ]
+  },
+  "MGMT 5110": {
+   "found": [
+    "business_case",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "ma_execution",
+    "valuation"
+   ],
+   "teaches": [
+    "business_case",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "ma_execution",
+    "valuation"
+   ]
+  },
+  "MGMT 5260": {
+   "found": [
+    "debt_capital_structure",
+    "ma_execution",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "debt_capital_structure",
+    "ma_execution"
+   ]
+  },
+  "MGMT 5700": {
+   "found": [
+    "change_management"
+   ],
+   "teaches": []
+  },
+  "MGMT 5830": {
+   "found": [
+    "capital_markets",
+    "fintech",
+    "fx_hedging",
+    "investment_research",
+    "statistics"
+   ],
+   "teaches": [
+    "capital_markets",
+    "fintech",
+    "fx_hedging",
+    "investment_research",
+    "statistics"
+   ]
+  },
+  "MGMT 6030": {
+   "found": [],
+   "teaches": []
+  },
+  "NACCT 5235": {
+   "found": [
+    "controls_testing",
+    "hardware",
+    "internal_audit_sox",
+    "ownership",
+    "process_improvement",
+    "procure_to_pay"
+   ],
+   "teaches": [
+    "controls_testing",
+    "hardware",
+    "internal_audit_sox",
+    "process_improvement",
+    "procure_to_pay"
+   ]
+  },
+  "NACCT 5521": {
+   "found": [
+    "financial_analysis",
+    "performance_mgmt",
+    "statistics"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "performance_mgmt",
+    "statistics"
+   ]
+  },
+  "NACCT 5540": {
+   "found": [
+    "client_engagement",
+    "data_driven",
+    "problem_solving",
+    "regulatory_change"
+   ],
+   "teaches": [
+    "regulatory_change"
+   ]
+  },
+  "NACCT 5545": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5000": {
+   "found": [
+    "accounting_close_controls",
+    "financial_reporting",
+    "financial_statements",
+    "fx_hedging",
+    "ma_execution"
+   ],
+   "teaches": [
+    "accounting_close_controls",
+    "financial_reporting",
+    "financial_statements",
+    "fx_hedging",
+    "ma_execution"
+   ]
+  },
+  "NBA 5010": {
+   "found": [
+    "ma_execution",
+    "stakeholder_mgmt",
+    "wealth_advisory"
+   ],
+   "teaches": [
+    "ma_execution"
+   ]
+  },
+  "NBA 5020": {
+   "found": [
+    "financial_analysis",
+    "people_management",
+    "performance_mgmt"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "performance_mgmt"
+   ]
+  },
+  "NBA 5025": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5040": {
+   "found": [
+    "investor_relations",
+    "ownership",
+    "personas_jtbd",
+    "re_asset_mgmt"
+   ],
+   "teaches": [
+    "investor_relations",
+    "personas_jtbd",
+    "re_asset_mgmt"
+   ]
+  },
+  "NBA 5060": {
+   "found": [
+    "accounting_close_controls",
+    "customer_proof",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "investment_research",
+    "metrics_kpis",
+    "statistics",
+    "valuation"
+   ],
+   "teaches": [
+    "accounting_close_controls",
+    "customer_proof",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "investment_research",
+    "metrics_kpis",
+    "statistics",
+    "valuation"
+   ]
+  },
+  "NBA 5070": {
+   "found": [
+    "communication",
+    "discovery",
+    "gtm",
+    "ownership",
+    "product_strategy"
+   ],
+   "teaches": [
+    "discovery",
+    "gtm",
+    "product_strategy"
+   ]
+  },
+  "NBA 5075": {
+   "found": [
+    "deal_sourcing",
+    "discovery",
+    "due_diligence",
+    "financial_reporting",
+    "investment_committee",
+    "investor_relations",
+    "valuation"
+   ],
+   "teaches": [
+    "discovery",
+    "due_diligence",
+    "financial_reporting",
+    "investment_committee",
+    "investor_relations",
+    "valuation"
+   ]
+  },
+  "NBA 5090": {
+   "found": [
+    "credit_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "investment_research",
+    "valuation"
+   ],
+   "teaches": [
+    "credit_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "investment_research",
+    "valuation"
+   ]
+  },
+  "NBA 5110": {
+   "found": [
+    "business_case",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "ma_execution",
+    "valuation"
+   ],
+   "teaches": [
+    "business_case",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "ma_execution",
+    "valuation"
+   ]
+  },
+  "NBA 5111": {
+   "found": [
+    "accounting_close_controls",
+    "budgeting_forecasting",
+    "business_case",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "investment_research",
+    "ma_execution",
+    "statistics",
+    "valuation"
+   ],
+   "teaches": [
+    "accounting_close_controls",
+    "budgeting_forecasting",
+    "business_case",
+    "financial_analysis",
+    "financial_reporting",
+    "financial_statements",
+    "investment_research",
+    "ma_execution",
+    "statistics",
+    "valuation"
+   ]
+  },
+  "NBA 5120": {
+   "found": [
+    "data_driven",
+    "investment_research",
+    "ma_execution",
+    "portfolio_management"
+   ],
+   "teaches": [
+    "investment_research",
+    "ma_execution",
+    "portfolio_management"
+   ]
+  },
+  "NBA 5140": {
+   "found": [
+    "customer_proof",
+    "masters_mba",
+    "org_design"
+   ],
+   "teaches": [
+    "customer_proof",
+    "org_design"
+   ]
+  },
+  "NBA 5175": {
+   "found": [
+    "financial_analysis",
+    "launch",
+    "ownership",
+    "pricing_packaging",
+    "system_architecture"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "launch",
+    "pricing_packaging",
+    "system_architecture"
+   ]
+  },
+  "NBA 5180": {
+   "found": [
+    "collaboration",
+    "customer_proof",
+    "ownership",
+    "problem_solving",
+    "ux_design_collab"
+   ],
+   "teaches": [
+    "customer_proof"
+   ]
+  },
+  "NBA 5245": {
+   "found": [
+    "investment_research"
+   ],
+   "teaches": [
+    "investment_research"
+   ]
+  },
+  "NBA 5250": {
+   "found": [
+    "cross_functional",
+    "investment_research",
+    "market_research",
+    "masters_mba",
+    "ownership"
+   ],
+   "teaches": [
+    "investment_research",
+    "market_research"
+   ]
+  },
+  "NBA 5305": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5330": {
+   "found": [
+    "communication",
+    "exec_communication",
+    "influence",
+    "office_tools",
+    "problem_solving",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "office_tools"
+   ]
+  },
+  "NBA 5350": {
+   "found": [
+    "debt_capital_structure"
+   ],
+   "teaches": [
+    "debt_capital_structure"
+   ]
+  },
+  "NBA 5355": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5360": {
+   "found": [
+    "capital_markets",
+    "financial_analysis",
+    "ma_execution",
+    "ownership",
+    "pitch_materials",
+    "valuation"
+   ],
+   "teaches": [
+    "capital_markets",
+    "financial_analysis",
+    "ma_execution",
+    "pitch_materials",
+    "valuation"
+   ]
+  },
+  "NBA 5365": {
+   "found": [
+    "influence",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 5380": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5390": {
+   "found": [
+    "process_improvement",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "process_improvement"
+   ]
+  },
+  "NBA 5410": {
+   "found": [
+    "budgeting_forecasting",
+    "cost_schedule_control",
+    "financial_analysis",
+    "program_mgmt"
+   ],
+   "teaches": [
+    "budgeting_forecasting",
+    "cost_schedule_control",
+    "financial_analysis"
+   ]
+  },
+  "NBA 5420": {
+   "found": [
+    "investment_research",
+    "office_tools",
+    "performance_mgmt",
+    "portfolio_management",
+    "pricing_packaging",
+    "prioritization",
+    "risk_mgmt",
+    "wealth_advisory"
+   ],
+   "teaches": [
+    "investment_research",
+    "office_tools",
+    "performance_mgmt",
+    "portfolio_management",
+    "pricing_packaging",
+    "prioritization"
+   ]
+  },
+  "NBA 5490": {
+   "found": [
+    "business_case",
+    "financial_analysis",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "business_case",
+    "financial_analysis"
+   ]
+  },
+  "NBA 5560": {
+   "found": [
+    "capital_markets",
+    "ma_execution"
+   ],
+   "teaches": [
+    "capital_markets",
+    "ma_execution"
+   ]
+  },
+  "NBA 5580": {
+   "found": [
+    "debt_capital_structure",
+    "financial_risk",
+    "risk_mgmt",
+    "surveys_feedback"
+   ],
+   "teaches": [
+    "debt_capital_structure",
+    "financial_risk",
+    "surveys_feedback"
+   ]
+  },
+  "NBA 5590": {
+   "found": [
+    "investment_research",
+    "investor_relations",
+    "portfolio_management",
+    "regulatory_change"
+   ],
+   "teaches": [
+    "investment_research",
+    "investor_relations",
+    "portfolio_management",
+    "regulatory_change"
+   ]
+  },
+  "NBA 5640": {
+   "found": [
+    "communication",
+    "feature_definition",
+    "launch",
+    "ownership",
+    "people_management"
+   ],
+   "teaches": [
+    "feature_definition",
+    "launch"
+   ]
+  },
+  "NBA 5645": {
+   "found": [
+    "prioritization"
+   ],
+   "teaches": [
+    "prioritization"
+   ]
+  },
+  "NBA 5650": {
+   "found": [
+    "board_governance",
+    "exec_communication",
+    "governance_design",
+    "ma_execution",
+    "rfx_bid_mgmt",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "governance_design",
+    "ma_execution",
+    "rfx_bid_mgmt"
+   ]
+  },
+  "NBA 5680": {
+   "found": [
+    "communication",
+    "pitch_materials"
+   ],
+   "teaches": [
+    "pitch_materials"
+   ]
+  },
+  "NBA 5682": {
+   "found": [
+    "collaboration",
+    "communication",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 5685": {
+   "found": [
+    "communication"
+   ],
+   "teaches": []
+  },
+  "NBA 5766": {
+   "found": [
+    "deal_negotiation",
+    "deal_structuring",
+    "influence",
+    "ma_execution",
+    "statistics"
+   ],
+   "teaches": [
+    "deal_negotiation",
+    "deal_structuring",
+    "ma_execution",
+    "statistics"
+   ]
+  },
+  "NBA 5785": {
+   "found": [
+    "business_case",
+    "office_tools",
+    "ownership"
+   ],
+   "teaches": [
+    "business_case",
+    "office_tools"
+   ]
+  },
+  "NBA 5790": {
+   "found": [
+    "change_management",
+    "market_research",
+    "stakeholder_mgmt",
+    "strategy_development",
+    "user_research"
+   ],
+   "teaches": [
+    "market_research",
+    "strategy_development",
+    "user_research"
+   ]
+  },
+  "NBA 5885": {
+   "found": [
+    "change_management",
+    "communication",
+    "erm_framework",
+    "influence",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "erm_framework"
+   ]
+  },
+  "NBA 5940": {
+   "found": [
+    "ma_execution"
+   ],
+   "teaches": [
+    "ma_execution"
+   ]
+  },
+  "NBA 5979": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6029": {
+   "found": [
+    "agile_scrum",
+    "business_case",
+    "customer_obsession",
+    "user_research",
+    "ux_design_collab"
+   ],
+   "teaches": [
+    "agile_scrum",
+    "business_case",
+    "user_research"
+   ]
+  },
+  "NBA 6030": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6045": {
+   "found": [
+    "customer_obsession",
+    "data_driven",
+    "demand_supply_planning",
+    "discovery",
+    "financial_analysis",
+    "gtm",
+    "launch",
+    "positioning_messaging",
+    "pricing_packaging",
+    "statistics"
+   ],
+   "teaches": [
+    "demand_supply_planning",
+    "discovery",
+    "financial_analysis",
+    "gtm",
+    "launch",
+    "positioning_messaging",
+    "pricing_packaging",
+    "statistics"
+   ]
+  },
+  "NBA 6070": {
+   "found": [
+    "ai_ml",
+    "genai_llm",
+    "ownership"
+   ],
+   "teaches": [
+    "ai_ml",
+    "genai_llm"
+   ]
+  },
+  "NBA 6090": {
+   "found": [
+    "ai_ml",
+    "customer_proof",
+    "performance_marketing"
+   ],
+   "teaches": [
+    "ai_ml",
+    "customer_proof",
+    "performance_marketing"
+   ]
+  },
+  "NBA 6145": {
+   "found": [
+    "ai_ml",
+    "change_management",
+    "communication",
+    "customer_proof",
+    "jira",
+    "statistics"
+   ],
+   "teaches": [
+    "ai_ml",
+    "customer_proof",
+    "jira",
+    "statistics"
+   ]
+  },
+  "NBA 6200": {
+   "found": [
+    "brand_strategy",
+    "customer_proof",
+    "gtm",
+    "marketing_analytics",
+    "ownership",
+    "research_design",
+    "surveys_feedback",
+    "user_research"
+   ],
+   "teaches": [
+    "brand_strategy",
+    "customer_proof",
+    "gtm",
+    "marketing_analytics",
+    "research_design",
+    "surveys_feedback",
+    "user_research"
+   ]
+  },
+  "NBA 6215": {
+   "found": [
+    "python_r",
+    "technical_fluency"
+   ],
+   "teaches": [
+    "python_r",
+    "technical_fluency"
+   ]
+  },
+  "NBA 6240": {
+   "found": [
+    "ab_testing",
+    "brand_strategy",
+    "launch",
+    "performance_marketing",
+    "personas_jtbd",
+    "pnl",
+    "positioning_messaging"
+   ],
+   "teaches": [
+    "ab_testing",
+    "brand_strategy",
+    "launch",
+    "performance_marketing",
+    "personas_jtbd",
+    "pnl",
+    "positioning_messaging"
+   ]
+  },
+  "NBA 6320": {
+   "found": [
+    "communication",
+    "product_vision"
+   ],
+   "teaches": [
+    "product_vision"
+   ]
+  },
+  "NBA 6330": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6340": {
+   "found": [
+    "brand_strategy",
+    "customer_obsession",
+    "customer_proof",
+    "jira",
+    "market_research",
+    "ownership"
+   ],
+   "teaches": [
+    "brand_strategy",
+    "customer_proof",
+    "jira",
+    "market_research"
+   ]
+  },
+  "NBA 6370": {
+   "found": [
+    "scenario_modeling"
+   ],
+   "teaches": [
+    "scenario_modeling"
+   ]
+  },
+  "NBA 6380": {
+   "found": [
+    "budgeting_forecasting",
+    "capital_allocation",
+    "customer_proof",
+    "debt_capital_structure",
+    "financial_analysis"
+   ],
+   "teaches": [
+    "budgeting_forecasting",
+    "capital_allocation",
+    "customer_proof",
+    "debt_capital_structure",
+    "financial_analysis"
+   ]
+  },
+  "NBA 6392": {
+   "found": [
+    "ab_testing",
+    "implementation_delivery",
+    "metrics_kpis",
+    "ownership",
+    "statistics"
+   ],
+   "teaches": [
+    "ab_testing",
+    "implementation_delivery",
+    "metrics_kpis",
+    "statistics"
+   ]
+  },
+  "NBA 6430": {
+   "found": [
+    "advanced_excel",
+    "dashboards_dataviz",
+    "data_driven",
+    "metrics_kpis",
+    "office_tools",
+    "ownership",
+    "quality_testing",
+    "scenario_modeling",
+    "statistics"
+   ],
+   "teaches": [
+    "advanced_excel",
+    "dashboards_dataviz",
+    "metrics_kpis",
+    "office_tools",
+    "quality_testing",
+    "scenario_modeling",
+    "statistics"
+   ]
+  },
+  "NBA 6460": {
+   "found": [
+    "capital_markets"
+   ],
+   "teaches": [
+    "capital_markets"
+   ]
+  },
+  "NBA 6480": {
+   "found": [
+    "ownership",
+    "product_strategy"
+   ],
+   "teaches": [
+    "product_strategy"
+   ]
+  },
+  "NBA 6515": {
+   "found": [
+    "growth_loops",
+    "metrics_kpis",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "growth_loops",
+    "metrics_kpis"
+   ]
+  },
+  "NBA 6550": {
+   "found": [
+    "data_driven",
+    "sql"
+   ],
+   "teaches": [
+    "sql"
+   ]
+  },
+  "NBA 6560": {
+   "found": [
+    "customer_proof",
+    "financial_analysis",
+    "valuation"
+   ],
+   "teaches": [
+    "customer_proof",
+    "financial_analysis",
+    "valuation"
+   ]
+  },
+  "NBA 6575": {
+   "found": [
+    "communication",
+    "investment_committee",
+    "portfolio_management"
+   ],
+   "teaches": [
+    "investment_committee",
+    "portfolio_management"
+   ]
+  },
+  "NBA 6607": {
+   "found": [
+    "exec_equity_comp",
+    "metrics_kpis",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "exec_equity_comp",
+    "metrics_kpis"
+   ]
+  },
+  "NBA 6630": {
+   "found": [
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 6682": {
+   "found": [
+    "communication",
+    "crisis_issues_mgmt",
+    "influence",
+    "risk_mgmt",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "crisis_issues_mgmt"
+   ]
+  },
+  "NBA 6720": {
+   "found": [
+    "customer_proof",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "customer_proof",
+    "personas_jtbd"
+   ]
+  },
+  "NBA 6730": {
+   "found": [
+    "data_driven",
+    "fx_hedging",
+    "risk_mgmt"
+   ],
+   "teaches": [
+    "fx_hedging"
+   ]
+  },
+  "NBA 6765": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6820": {
+   "found": [
+    "influence"
+   ],
+   "teaches": []
+  },
+  "NBA 6860": {
+   "found": [
+    "gtm"
+   ],
+   "teaches": [
+    "gtm"
+   ]
+  },
+  "NBA 6870": {
+   "found": [
+    "collaboration",
+    "communication",
+    "influence",
+    "personas_jtbd",
+    "statistics"
+   ],
+   "teaches": [
+    "personas_jtbd",
+    "statistics"
+   ]
+  },
+  "NBA 6880": {
+   "found": [
+    "capital_markets"
+   ],
+   "teaches": [
+    "capital_markets"
+   ]
+  },
+  "NBA 6921": {
+   "found": [
+    "ai_ml",
+    "consumer_insights",
+    "customer_proof",
+    "devops_sdlc",
+    "ownership",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "ai_ml",
+    "consumer_insights",
+    "customer_proof",
+    "devops_sdlc",
+    "personas_jtbd"
+   ]
+  },
+  "NBA 6930": {
+   "found": [
+    "ma_execution",
+    "metrics_kpis",
+    "pricing_packaging"
+   ],
+   "teaches": [
+    "ma_execution",
+    "metrics_kpis",
+    "pricing_packaging"
+   ]
+  },
+  "NBA 6935": {
+   "found": [
+    "market_research",
+    "pricing_packaging"
+   ],
+   "teaches": [
+    "market_research",
+    "pricing_packaging"
+   ]
+  },
+  "NCC 5010": {
+   "found": [
+    "ai_ml",
+    "dashboards_dataviz",
+    "data_driven",
+    "discovery",
+    "quality_testing",
+    "statistics"
+   ],
+   "teaches": [
+    "ai_ml",
+    "dashboards_dataviz",
+    "discovery",
+    "quality_testing",
+    "statistics"
+   ]
+  },
+  "NCC 5080": {
+   "found": [
+    "financial_analysis",
+    "lean_six_sigma",
+    "process_improvement",
+    "statistics"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "lean_six_sigma",
+    "process_improvement",
+    "statistics"
+   ]
+  },
+  "NCC 5500": {
+   "found": [
+    "accounting_close_controls"
+   ],
+   "teaches": [
+    "accounting_close_controls"
+   ]
+  },
+  "NMI 5045": {
+   "found": [],
+   "teaches": []
+  },
+  "NMI 5065": {
+   "found": [],
+   "teaches": []
+  },
+  "NMI 5090": {
+   "found": [
+    "growth_loops",
+    "launch",
+    "metrics_kpis"
+   ],
+   "teaches": [
+    "growth_loops",
+    "launch",
+    "metrics_kpis"
+   ]
+  },
+  "NMI 5170": {
+   "found": [],
+   "teaches": []
+  },
+  "NRE 5040": {
+   "found": [
+    "ab_testing",
+    "capital_markets",
+    "debt_capital_structure",
+    "financial_reporting"
+   ],
+   "teaches": [
+    "ab_testing",
+    "capital_markets",
+    "debt_capital_structure",
+    "financial_reporting"
+   ]
+  },
+  "NRE 5150": {
+   "found": [
+    "communication",
+    "consumer_insights"
+   ],
+   "teaches": [
+    "consumer_insights"
+   ]
+  },
+  "NRE 5220": {
+   "found": [
+    "data_driven",
+    "discovery",
+    "statistics"
+   ],
+   "teaches": [
+    "discovery",
+    "statistics"
+   ]
+  },
+  "NRE 5345": {
+   "found": [
+    "ab_testing"
+   ],
+   "teaches": [
+    "ab_testing"
+   ]
+  },
+  "NRE 5480": {
+   "found": [
+    "deal_sourcing",
+    "discovery",
+    "influence",
+    "ownership"
+   ],
+   "teaches": [
+    "discovery"
+   ]
+  },
+  "NRE 5580": {
+   "found": [],
+   "teaches": []
+  }
+ },
+ "tags_tech": {
+  "MGMT 5020": {
+   "found": [
+    "financial_analysis"
+   ],
+   "teaches": [
+    "financial_analysis"
+   ]
+  },
+  "MGMT 5080": {
+   "found": [],
+   "teaches": []
+  },
+  "MGMT 5090": {
+   "found": [
+    "discovery"
+   ],
+   "teaches": [
+    "discovery"
+   ]
+  },
+  "MGMT 5110": {
+   "found": [
+    "business_case",
+    "corporate_law",
+    "financial_analysis"
+   ],
+   "teaches": [
+    "business_case",
+    "corporate_law",
+    "financial_analysis"
+   ]
+  },
+  "MGMT 5260": {
+   "found": [
+    "corporate_law",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "corporate_law"
+   ]
+  },
+  "MGMT 5700": {
+   "found": [],
+   "teaches": []
+  },
+  "MGMT 5830": {
+   "found": [
+    "fintech",
+    "statistics"
+   ],
+   "teaches": [
+    "fintech",
+    "statistics"
+   ]
+  },
+  "MGMT 6030": {
+   "found": [],
+   "teaches": []
+  },
+  "NACCT 5235": {
+   "found": [
+    "hardware",
+    "ownership",
+    "process_improvement"
+   ],
+   "teaches": [
+    "hardware",
+    "process_improvement"
+   ]
+  },
+  "NACCT 5521": {
+   "found": [
+    "financial_analysis",
+    "statistics"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "statistics"
+   ]
+  },
+  "NACCT 5540": {
+   "found": [
+    "data_driven",
+    "problem_solving",
+    "regulatory_change"
+   ],
+   "teaches": [
+    "regulatory_change"
+   ]
+  },
+  "NACCT 5545": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5000": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5010": {
+   "found": [
+    "corporate_law",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "corporate_law"
+   ]
+  },
+  "NBA 5020": {
+   "found": [
+    "financial_analysis",
+    "people_management"
+   ],
+   "teaches": [
+    "financial_analysis"
+   ]
+  },
+  "NBA 5025": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5040": {
+   "found": [
+    "ownership",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 5060": {
+   "found": [
+    "financial_analysis",
+    "metrics_kpis",
+    "statistics"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "metrics_kpis",
+    "statistics"
+   ]
+  },
+  "NBA 5070": {
+   "found": [
+    "communication",
+    "discovery",
+    "gtm",
+    "ip_law",
+    "ownership",
+    "product_strategy"
+   ],
+   "teaches": [
+    "discovery",
+    "gtm",
+    "ip_law",
+    "product_strategy"
+   ]
+  },
+  "NBA 5075": {
+   "found": [
+    "backend_services",
+    "discovery"
+   ],
+   "teaches": [
+    "backend_services",
+    "discovery"
+   ]
+  },
+  "NBA 5090": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5110": {
+   "found": [
+    "business_case",
+    "corporate_law",
+    "financial_analysis"
+   ],
+   "teaches": [
+    "business_case",
+    "corporate_law",
+    "financial_analysis"
+   ]
+  },
+  "NBA 5111": {
+   "found": [
+    "business_case",
+    "financial_analysis",
+    "statistics"
+   ],
+   "teaches": [
+    "business_case",
+    "financial_analysis",
+    "statistics"
+   ]
+  },
+  "NBA 5120": {
+   "found": [
+    "backend_services",
+    "data_driven"
+   ],
+   "teaches": [
+    "backend_services"
+   ]
+  },
+  "NBA 5140": {
+   "found": [
+    "masters_mba"
+   ],
+   "teaches": []
+  },
+  "NBA 5175": {
+   "found": [
+    "financial_analysis",
+    "launch",
+    "ownership",
+    "pricing_packaging",
+    "system_architecture"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "launch",
+    "pricing_packaging",
+    "system_architecture"
+   ]
+  },
+  "NBA 5180": {
+   "found": [
+    "collaboration",
+    "design_critique",
+    "ownership",
+    "problem_solving"
+   ],
+   "teaches": []
+  },
+  "NBA 5245": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5250": {
+   "found": [
+    "cross_functional",
+    "market_research",
+    "masters_mba",
+    "ownership"
+   ],
+   "teaches": [
+    "market_research"
+   ]
+  },
+  "NBA 5305": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5330": {
+   "found": [
+    "communication",
+    "exec_communication",
+    "influence",
+    "office_tools",
+    "problem_solving",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "office_tools"
+   ]
+  },
+  "NBA 5350": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5355": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5360": {
+   "found": [
+    "corporate_law",
+    "financial_analysis",
+    "ownership"
+   ],
+   "teaches": [
+    "corporate_law",
+    "financial_analysis"
+   ]
+  },
+  "NBA 5365": {
+   "found": [
+    "influence",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 5380": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5390": {
+   "found": [
+    "process_improvement",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "process_improvement"
+   ]
+  },
+  "NBA 5410": {
+   "found": [
+    "financial_analysis",
+    "program_mgmt"
+   ],
+   "teaches": [
+    "financial_analysis"
+   ]
+  },
+  "NBA 5420": {
+   "found": [
+    "office_tools",
+    "pricing_packaging",
+    "prioritization",
+    "risk_mgmt"
+   ],
+   "teaches": [
+    "office_tools",
+    "pricing_packaging",
+    "prioritization"
+   ]
+  },
+  "NBA 5490": {
+   "found": [
+    "business_case",
+    "financial_analysis",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "business_case",
+    "financial_analysis"
+   ]
+  },
+  "NBA 5560": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 5580": {
+   "found": [
+    "risk_mgmt",
+    "surveys_feedback"
+   ],
+   "teaches": [
+    "surveys_feedback"
+   ]
+  },
+  "NBA 5590": {
+   "found": [
+    "regulatory_change"
+   ],
+   "teaches": [
+    "regulatory_change"
+   ]
+  },
+  "NBA 5640": {
+   "found": [
+    "communication",
+    "feature_definition",
+    "launch",
+    "ownership",
+    "people_management"
+   ],
+   "teaches": [
+    "feature_definition",
+    "launch"
+   ]
+  },
+  "NBA 5645": {
+   "found": [
+    "prioritization"
+   ],
+   "teaches": [
+    "prioritization"
+   ]
+  },
+  "NBA 5650": {
+   "found": [
+    "board_governance",
+    "corporate_law",
+    "exec_communication",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "corporate_law"
+   ]
+  },
+  "NBA 5680": {
+   "found": [
+    "communication"
+   ],
+   "teaches": []
+  },
+  "NBA 5682": {
+   "found": [
+    "collaboration",
+    "communication",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 5685": {
+   "found": [
+    "communication"
+   ],
+   "teaches": []
+  },
+  "NBA 5766": {
+   "found": [
+    "corporate_law",
+    "influence",
+    "statistics"
+   ],
+   "teaches": [
+    "corporate_law",
+    "statistics"
+   ]
+  },
+  "NBA 5785": {
+   "found": [
+    "business_case",
+    "office_tools",
+    "ownership"
+   ],
+   "teaches": [
+    "business_case",
+    "office_tools"
+   ]
+  },
+  "NBA 5790": {
+   "found": [
+    "market_research",
+    "stakeholder_mgmt",
+    "user_research"
+   ],
+   "teaches": [
+    "market_research",
+    "user_research"
+   ]
+  },
+  "NBA 5885": {
+   "found": [
+    "communication",
+    "influence",
+    "product_strategy",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "product_strategy"
+   ]
+  },
+  "NBA 5940": {
+   "found": [
+    "corporate_law"
+   ],
+   "teaches": [
+    "corporate_law"
+   ]
+  },
+  "NBA 5979": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6029": {
+   "found": [
+    "agile_scrum",
+    "business_case",
+    "customer_obsession",
+    "prototyping",
+    "user_research",
+    "ux_design_collab"
+   ],
+   "teaches": [
+    "agile_scrum",
+    "business_case",
+    "prototyping",
+    "user_research"
+   ]
+  },
+  "NBA 6030": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6045": {
+   "found": [
+    "customer_obsession",
+    "data_driven",
+    "discovery",
+    "financial_analysis",
+    "gtm",
+    "launch",
+    "positioning_messaging",
+    "pricing_packaging",
+    "statistics"
+   ],
+   "teaches": [
+    "discovery",
+    "financial_analysis",
+    "gtm",
+    "launch",
+    "positioning_messaging",
+    "pricing_packaging",
+    "statistics"
+   ]
+  },
+  "NBA 6070": {
+   "found": [
+    "ai_ml",
+    "genai_llm",
+    "ownership"
+   ],
+   "teaches": [
+    "ai_ml",
+    "genai_llm"
+   ]
+  },
+  "NBA 6090": {
+   "found": [
+    "ai_ml"
+   ],
+   "teaches": [
+    "ai_ml"
+   ]
+  },
+  "NBA 6145": {
+   "found": [
+    "ai_ml",
+    "communication",
+    "jira",
+    "statistics"
+   ],
+   "teaches": [
+    "ai_ml",
+    "jira",
+    "statistics"
+   ]
+  },
+  "NBA 6200": {
+   "found": [
+    "gtm",
+    "ownership",
+    "surveys_feedback",
+    "user_research"
+   ],
+   "teaches": [
+    "gtm",
+    "surveys_feedback",
+    "user_research"
+   ]
+  },
+  "NBA 6215": {
+   "found": [
+    "python_r",
+    "technical_fluency"
+   ],
+   "teaches": [
+    "python_r",
+    "technical_fluency"
+   ]
+  },
+  "NBA 6240": {
+   "found": [
+    "ab_testing",
+    "backend_services",
+    "launch",
+    "personas_jtbd",
+    "pnl",
+    "positioning_messaging"
+   ],
+   "teaches": [
+    "ab_testing",
+    "backend_services",
+    "launch",
+    "personas_jtbd",
+    "pnl",
+    "positioning_messaging"
+   ]
+  },
+  "NBA 6320": {
+   "found": [
+    "communication",
+    "product_strategy",
+    "product_vision"
+   ],
+   "teaches": [
+    "product_strategy",
+    "product_vision"
+   ]
+  },
+  "NBA 6330": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6340": {
+   "found": [
+    "customer_obsession",
+    "jira",
+    "market_research",
+    "ownership"
+   ],
+   "teaches": [
+    "jira",
+    "market_research"
+   ]
+  },
+  "NBA 6370": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6380": {
+   "found": [
+    "financial_analysis"
+   ],
+   "teaches": [
+    "financial_analysis"
+   ]
+  },
+  "NBA 6392": {
+   "found": [
+    "ab_testing",
+    "metrics_kpis",
+    "ownership",
+    "statistics"
+   ],
+   "teaches": [
+    "ab_testing",
+    "metrics_kpis",
+    "statistics"
+   ]
+  },
+  "NBA 6430": {
+   "found": [
+    "dashboards_dataviz",
+    "data_driven",
+    "metrics_kpis",
+    "office_tools",
+    "ownership",
+    "statistics"
+   ],
+   "teaches": [
+    "dashboards_dataviz",
+    "metrics_kpis",
+    "office_tools",
+    "statistics"
+   ]
+  },
+  "NBA 6460": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6480": {
+   "found": [
+    "ownership",
+    "product_strategy"
+   ],
+   "teaches": [
+    "product_strategy"
+   ]
+  },
+  "NBA 6515": {
+   "found": [
+    "growth_loops",
+    "metrics_kpis",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "growth_loops",
+    "metrics_kpis"
+   ]
+  },
+  "NBA 6550": {
+   "found": [
+    "data_driven",
+    "databases",
+    "sql"
+   ],
+   "teaches": [
+    "databases",
+    "sql"
+   ]
+  },
+  "NBA 6560": {
+   "found": [
+    "financial_analysis"
+   ],
+   "teaches": [
+    "financial_analysis"
+   ]
+  },
+  "NBA 6575": {
+   "found": [
+    "communication"
+   ],
+   "teaches": []
+  },
+  "NBA 6607": {
+   "found": [
+    "metrics_kpis",
+    "stakeholder_mgmt"
+   ],
+   "teaches": [
+    "metrics_kpis"
+   ]
+  },
+  "NBA 6630": {
+   "found": [
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 6682": {
+   "found": [
+    "communication",
+    "influence",
+    "risk_mgmt",
+    "stakeholder_mgmt"
+   ],
+   "teaches": []
+  },
+  "NBA 6720": {
+   "found": [
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "personas_jtbd"
+   ]
+  },
+  "NBA 6730": {
+   "found": [
+    "backend_services",
+    "data_driven",
+    "risk_mgmt"
+   ],
+   "teaches": [
+    "backend_services"
+   ]
+  },
+  "NBA 6765": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6820": {
+   "found": [
+    "influence",
+    "litigation_disputes"
+   ],
+   "teaches": [
+    "litigation_disputes"
+   ]
+  },
+  "NBA 6860": {
+   "found": [
+    "gtm",
+    "ip_law"
+   ],
+   "teaches": [
+    "gtm",
+    "ip_law"
+   ]
+  },
+  "NBA 6870": {
+   "found": [
+    "collaboration",
+    "communication",
+    "influence",
+    "personas_jtbd",
+    "statistics"
+   ],
+   "teaches": [
+    "personas_jtbd",
+    "statistics"
+   ]
+  },
+  "NBA 6880": {
+   "found": [],
+   "teaches": []
+  },
+  "NBA 6921": {
+   "found": [
+    "devops_sdlc",
+    "ownership",
+    "personas_jtbd"
+   ],
+   "teaches": [
+    "devops_sdlc",
+    "personas_jtbd"
+   ]
+  },
+  "NBA 6930": {
+   "found": [
+    "corporate_law",
+    "metrics_kpis",
+    "pricing_packaging"
+   ],
+   "teaches": [
+    "corporate_law",
+    "metrics_kpis",
+    "pricing_packaging"
+   ]
+  },
+  "NBA 6935": {
+   "found": [
+    "market_research",
+    "pricing_packaging"
+   ],
+   "teaches": [
+    "market_research",
+    "pricing_packaging"
+   ]
+  },
+  "NCC 5010": {
+   "found": [
+    "ai_ml",
+    "dashboards_dataviz",
+    "data_driven",
+    "discovery",
+    "statistics"
+   ],
+   "teaches": [
+    "ai_ml",
+    "dashboards_dataviz",
+    "discovery",
+    "statistics"
+   ]
+  },
+  "NCC 5080": {
+   "found": [
+    "financial_analysis",
+    "process_improvement",
+    "statistics"
+   ],
+   "teaches": [
+    "financial_analysis",
+    "process_improvement",
+    "statistics"
+   ]
+  },
+  "NCC 5500": {
+   "found": [],
+   "teaches": []
+  },
+  "NMI 5045": {
+   "found": [],
+   "teaches": []
+  },
+  "NMI 5065": {
+   "found": [],
+   "teaches": []
+  },
+  "NMI 5090": {
+   "found": [
+    "growth_loops",
+    "launch",
+    "metrics_kpis"
+   ],
+   "teaches": [
+    "growth_loops",
+    "launch",
+    "metrics_kpis"
+   ]
+  },
+  "NMI 5170": {
+   "found": [],
+   "teaches": []
+  },
+  "NRE 5040": {
+   "found": [
+    "ab_testing"
+   ],
+   "teaches": [
+    "ab_testing"
+   ]
+  },
+  "NRE 5150": {
+   "found": [
+    "communication"
+   ],
+   "teaches": []
+  },
+  "NRE 5220": {
+   "found": [
+    "backend_services",
+    "data_driven",
+    "discovery",
+    "statistics"
+   ],
+   "teaches": [
+    "backend_services",
+    "discovery",
+    "statistics"
+   ]
+  },
+  "NRE 5345": {
+   "found": [
+    "ab_testing"
+   ],
+   "teaches": [
+    "ab_testing"
+   ]
+  },
+  "NRE 5480": {
+   "found": [
+    "discovery",
+    "influence",
+    "offensive_security",
+    "ownership"
+   ],
+   "teaches": [
+    "discovery",
+    "offensive_security"
+   ]
+  },
+  "NRE 5580": {
+   "found": [],
+   "teaches": []
+  }
+ }
+}

@@ -2,7 +2,7 @@
    visitor journey", step 1). A classic script like match.js, loaded before app.js; node requires it for
    tests/web/capture.test.mjs with its dependencies passed in. Every call is fire-and-forget and a no-op when
    CONFIG.CAPTURE_ENABLED is false:
-     Capture.event(name, ctx)             one event: { program, role_id, field_id, surface, cta, ms } (stage always null), the session id,
+     Capture.event(name, ctx)             one event: { program, role_id, field_id, surface, cta, ms, level (level_set only) } (stage always null), the session id,
                                           the visitor id, the screen on and the signed-in person when there is one
      Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, program, fields } (stage null)
      Capture.screen(name)                 the route on screen; every event after carries it (the drop-off report reads it)
@@ -40,7 +40,9 @@
   // every route is a screen event (the drop-off report counts the sessions that reach each): the names of before stand
   // for the screens they always meant (explore for the launcher and Explore, event_prep for an event, classes for the
   // picker), and the rest of the routes get their own name (2026-11-05)
-  const SCREENS = ["door", "home", "jobs", "skills", "network", "you", "explore", "field", "event", "role", "fit", "course", "play", "about", "classes", "professor", "signin", "map"];
+  // `job` (2026-12-02): a job's own page, reached only with CONFIG.JOBS_FIRST_ENABLED on; the table checks a name's shape
+  // only, so the name needs no migration
+  const SCREENS = ["door", "home", "jobs", "skills", "network", "you", "explore", "field", "event", "role", "fit", "course", "play", "about", "classes", "professor", "signin", "map", "job"];
   const SCREEN_EVENT = { skills: "explore", event: "event_prep" };
   const OLD_EVENTS = ["start", "start_stage", "you_done", "resume_read", "explore", "field", "role", "fit", "course_read", "event_prep", "classes", "posting_link", "play", ...OLD_SOURCES.map(s => "waitlist_" + s),
     "door", "door_passed", "home_jobs", "home_skills", "home_classes", "home_network", ...SURFACES.map(s => "intake_" + s)];
@@ -48,8 +50,14 @@
   // accounts for everyone (2026-12-02): a sign-in email that did not go out, by why (web/auth.js emailFailure): limit
   // (GoTrue's rate answers: Supabase's hour or Resend's day) or send (a 5xx: the SMTP sender or GoTrue failed). The row
   // carries the screen and the visitor, never the address.
-  const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done", "signin_email_limit", "signin_email_send"];
-  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS]);
+  const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done", "signin_email_limit", "signin_email_send", "job"];
+  // the person's level (2026-12-02): level_set when a level chip on Recommended for you is pressed, with the level in
+  // its own column. It waits behind CONFIG.LEVEL_EVENT_ENABLED until pipeline/sql/2026-12-02_level_event.sql adds the
+  // column; the name already fits the table's shape. LEVEL_VALUES are Find jobs' four level words.
+  const LEVEL_EVENTS = ["level_set"];
+  const LEVEL_VALUES = ["associate", "mid", "staff", "director"];
+  const levelEvents = () => !!cfg().LEVEL_EVENT_ENABLED;
+  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS, ...LEVEL_EVENTS]);
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when
   // it is set, so the rows of before that migration are unchanged
@@ -109,6 +117,10 @@
     if (uid) row.user_id = uid;
     if (CTA_RE.test(String(ctx.cta || ""))) row.cta = String(ctx.cta);
     if (name === "heartbeat") row.ms = Math.max(0, Math.min(BEAT_CAP * 2, Math.round(Number(ctx.ms) || 0)));
+    if (LEVEL_EVENTS.includes(name)) {
+      if (!levelEvents() || !LEVEL_VALUES.includes(ctx.level)) return Promise.resolve(false);
+      row.level = ctx.level;
+    }
     return post("events", row);
   }
   // one application row, then the matching event (waitlist_<source>); a second click with the same email and source is
@@ -165,5 +177,5 @@
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") active(); beat.last = now(); });
     every(() => tick(now(), doc.visibilityState === "visible", lastActive), opts.interval || 5000);
   }
-  return { event, waitlist, session, visitor, screen, cta, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
+  return { event, waitlist, session, visitor, screen, cta, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
 });

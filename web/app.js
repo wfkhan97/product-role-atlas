@@ -10,11 +10,14 @@
 // Every string a screen owns is web/copy.js (Copy, loaded first; required here in node): the pure tables Intake and
 // Door.COPY below are views over it.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
-  else { root.Routes = factory(root.Copy); root.Stage = root.Routes.Stage; root.Intake = root.Routes.Intake; root.Door = root.Routes.Door; root.You = root.Routes.You; }
-})(typeof self !== "undefined" ? self : this, function (Copy) {
+  if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"), root.RoleSearch || require("./rolesearch.js"));
+  else { root.Routes = factory(root.Copy, root.RoleSearch); root.Stage = root.Routes.Stage; root.Intake = root.Routes.Intake; root.Door = root.Routes.Door; root.You = root.Routes.You; }
+})(typeof self !== "undefined" ? self : this, function (Copy, RoleSearch) {
   "use strict";
-  const SCREENS = { "": "door", home: "home", jobs: "jobs", skills: "skills", network: "network", you: "you", explore: "explore", field: "field", role: "role", play: "play", about: "about", classes: "classes", professor: "professor", signin: "signin", map: "map" };
+  const SCREENS = { "": "door", home: "home", jobs: "jobs", skills: "skills", network: "network", you: "you", explore: "explore", field: "field", role: "role", play: "play", about: "about", classes: "classes", professor: "professor", signin: "signin", map: "map", job: "job" };
+  // #/job/<id> is a screen only while CONFIG.JOBS_FIRST_ENABLED is on (read from the page's CONFIG, none in node unless
+  // a test sets self.CONFIG); off, it is an unknown first part and shows home
+  const jobsFirst = () => !!(typeof self !== "undefined" && self.CONFIG && self.CONFIG.JOBS_FIRST_ENABLED);
   // "#/role/pm/fit?x=1" -> { name: "fit", params: { id: "pm" }, query: { x: "1" }, parts: ["role", "pm", "fit"], search: "x=1" }.
   // An empty hash is the door. An unknown first part, or a part that cannot be decoded ("%E0"), shows home. `search`
   // is the text between the first and a second "?", as the screens read it.
@@ -27,9 +30,10 @@
     const search = h.split("?")[1] || "";
     const query = Object.fromEntries(new URLSearchParams(search));
     let name = Object.hasOwn(SCREENS, a || "") ? SCREENS[a || ""] : "home";
+    if (name === "job" && !jobsFirst()) name = "home";   // the job page is Jobs first's: off, #/job/… is home as before
     if (name === "field" && c === "event") name = "event";
     if (name === "role" && (c === "fit" || c === "course")) name = c;
-    const params = name === "play" || name === "professor" ? { slug: b } : ["field", "event", "role", "fit", "course"].includes(name) ? { id: b } : {};
+    const params = name === "play" || name === "professor" ? { slug: b } : ["field", "event", "role", "fit", "course", "job"].includes(name) ? { id: b } : {};
     return { name, params, query, parts, search };
   }
   // The stage answer (v15: you.stage) decided what About you and the role rail lead with (v16 step 2). Since 2026-12-02
@@ -243,7 +247,7 @@
   // mark is the same section. `items` are the screen's own crumbs ([label, href or null]); a leading Home is dropped. A
   // screen with no crumbs of its own under a section shows the section alone. Build skills (2026-11-10, decision K) is
   // the map's own section: its key is `build`, its address #/map (SECTION_HREF).
-  const SECTION_OF = { jobs: "jobs", skills: "skills", map: "build", explore: "skills", field: "skills", role: "skills", fit: "skills", course: "skills", play: "skills", network: "network", event: "network", classes: "classes", professor: "classes" };
+  const SECTION_OF = { jobs: "jobs", skills: "skills", map: "build", explore: "skills", field: "skills", role: "skills", fit: "skills", course: "skills", play: "skills", network: "network", event: "network", classes: "classes", professor: "classes", job: "jobs" };
   const SECTIONS = new Set(["jobs", "skills", "build", "network", "classes"]);
   const SECTION_HREF = { build: "#/map" };
   const Crumbs = {
@@ -284,9 +288,10 @@
   //   firstMissing(steps, c, before)  the first step that lacks something (only those before `before` when given)
   //   preselect(roles, id, fieldOf)   the roles with `id` first: kept beside roles of its field, else alone
   //   named(roles)             the roles with `name`: the label, and its field beside it when two roles share a label
-  //   hits(roles, picked, q, field)   the type-ahead: the label typed in full first, then a label starting with what
-  //                            was typed, then one starting with its first word, then the rest (web/pick.js filter);
-  //                            roles of another field than `field` left out; six at most
+  //   hits(roles, picked, q, field)   the type-ahead by name (web/rolesearch.js hits, without the posting titles): the
+  //                            label typed in full first, then a label starting with what was typed, then one starting
+  //                            with its first word, then the rest; roles of another field than `field` left out; six at most
+  //   codeField(kit, field)    whether the field's work is code (a kit kind marked code serves it); true with no field
   //   fieldPlaces(kit, field)  the kit's places of type social or page for the field, in file order
   //   shownPlaces(flow, kit, field)  the places tapped, or the kit's default ones (LinkedIn) before any tap
   //   fieldKinds(kit, field, tech)   the kit's kinds for the field (web/quests.js fieldKinds)
@@ -408,18 +413,16 @@
       for (const r of roles || []) { const k = normWords(r.label); n[k] = (n[k] || 0) + 1; }
       return (roles || []).map(r => ({ ...r, name: n[normWords(r.label)] > 1 && r.fieldLabel ? `${r.label} (${r.fieldLabel})` : r.label }));
     },
-    hits(roles, picked, q, field) {
-      const words = normWords(q).split(" ").filter(Boolean); if (!words.length) return [];
-      const typed = words.join(" "), mine = new Set(picked || []);
-      // r.alias: the source label of an MBA role shown by its display name ("Treasury Manager" finds Treasury)
-      const hit = r => { const l = normWords(r.label), f = normWords(r.fieldLabel), a = normWords(r.alias); return words.every(w => l.includes(w) || f.includes(w) || a.includes(w)); };
-      const rank = r => { const l = normWords(r.label), a = normWords(r.alias); return l === typed || a === typed ? 0 : l.startsWith(typed) ? 1 : l.startsWith(words[0]) ? 2 : l.includes(typed) ? 3 : 4; };
-      return (roles || []).filter(r => !mine.has(r.id) && (!field || r.field === field) && hit(r))
-        .map((r, i) => [r, rank(r), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]).slice(0, 6);
-    },
+    // r.alias: the source label of an MBA role shown by its display name ("Treasury Manager" finds Treasury); the
+    // posting titles join in the screen (RoleSearch.mount), not here
+    hits: (roles, picked, q, field) => RoleSearch.hits(roles, q, { picked, field }).map(({ title, ...r }) => r),
     // the kit's kinds for the field, in file order; a code kind only for a person who reads or writes code (the same
     // rule as web/quests.js fieldKinds, which the browser uses; repeated here so this table loads in node alone)
     fieldKinds: (kit, field, tech) => ((kit && kit.kinds) || []).filter(k => (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field))) && (!k.code || tech === "read_code" || tech === "write_code")).map(k => k.id),
+    // whether a field's work is code (2026-12-02): a kit kind marked `code` serves it (software, data and AI, security,
+    // analytics, product). The tech and share steps and the project's Share part word the rest for work made as files.
+    // No field or no kit: true, the wording of before.
+    codeField: (kit, field) => !field || !kit || ((kit.kinds) || []).some(k => k.code && (k.fields === "all" || (Array.isArray(k.fields) && k.fields.includes(field)))),
     fieldPlaces: (kit, field) => ((kit && kit.places) || []).filter(p => (p.type === "social" || p.type === "page") && (p.fields === "all" || (Array.isArray(p.fields) && p.fields.includes(field)))),
     shownPlaces(flow, kit, field) {
       const ids = OpenFlow.fieldPlaces(kit, field).map(p => p.id);
@@ -434,7 +437,30 @@
         portfolio: { host: has && hosts.includes(f.portfolio.host) ? f.portfolio.host : null, note: has ? f.portfolio.note.trim() : "" } };
     },
   };
-  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow };
+  // Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): the pure parts of the job page (#/job/<id>), of the block of three
+  // ways onward it shares with the role page, and of the top bar of three items. With the flag off none of this is read.
+  //   BAR            the top bar's sections, in order: Browse jobs, Recommended for you, Classes (the last only for an
+  //                  address that opens a roster: Door.verbs leaves it closed otherwise)
+  //   bar(verbs)     the open verbs the bar would draw, kept to BAR in that order (Projects and Who to meet go; home
+  //                  keeps their cards, and the job and role pages link to them)
+  //   split(asks, f) the fit read (app.js computeFit's result) on a set of skill ids, as the fit screen's two columns
+  //                  read it: { have: on the résumé (shown, said in other words, through a carrier, inferred, presumed),
+  //                  still: to show (gaps and thin) }, each by weight, one row per skill id
+  //   SHOWN          the statuses `have` takes
+  const JF_SHOWN = ["evidenced", "transferable", "through", "inferred", "presumed"];
+  const JobsFirst = {
+    BAR: ["jobs", "skills", "classes"],
+    SHOWN: JF_SHOWN,
+    bar: verbs => JobsFirst.BAR.map(k => (verbs || []).find(v => v && v.key === k)).filter(Boolean),
+    split(asks, f) {
+      const a = asks instanceof Set ? asks : new Set(asks || []), fit = f || {}, seen = new Set();
+      const rows = [...(fit.evid || []), ...(fit.trans || []), ...(fit.through || []), ...(fit.inferred || []), ...(fit.presumed || []), ...(fit.gaps || []), ...(fit.thin || [])]
+        .filter(x => x && a.has(x.id) && !seen.has(x.id) && !!seen.add(x.id));
+      const byW = (p, q) => (q.w || 0) - (p.w || 0);
+      return { have: rows.filter(x => JF_SHOWN.includes(x.status)).sort(byW), still: rows.filter(x => !JF_SHOWN.includes(x.status)).sort(byW) };
+    },
+  };
+  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst };
 });
 (function () {
   "use strict";
@@ -602,7 +628,7 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
@@ -873,7 +899,10 @@
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
-    const verbs = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
+    const verbs0 = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
+    // Jobs first (CONFIG.JOBS_FIRST_ENABLED): three items, Browse jobs, Recommended for you and Classes; Projects and
+    // Who to meet stay on home, the job page and the role page (Routes.JobsFirst.bar)
+    const verbs = jobsFirstOn() ? Routes.JobsFirst.bar(verbs0) : verbs0;
     // a label with a short form (Copy.common.barShort) keeps the long one as its text and its name, and carries the short
     // one in data-short, which a narrow bar shows in its place (style.css). Feedback and Show me around left the bar for
     // the footer (owner, 2026-12-02: not destinations)
@@ -927,6 +956,8 @@
   // the visitor journey's sign-in for everyone (step 2, 2026-11-05): email plus a six-digit code, asked at the first
   // personal act (the résumé read), the door's own form instead of Tally's
   const accountsOn = () => !!((window.CONFIG || {}).ACCOUNTS_ENABLED && window.Auth);
+  // Jobs first (2026-12-02): a job's own page, the role page's block of three ways onward, the top bar of three items
+  const jobsFirstOn = () => !!(window.CONFIG || {}).JOBS_FIRST_ENABLED;
   // ---------- feedback (the visitor journey, step 6, 2026-11-05; web/feedback.js, pipeline/sql/2026-11-05_feedback.sql) ----------
   // A persistent Feedback link in the footer (the top bar's went on 2026-12-02) opens a small sheet: the sentence (at most 500
   // characters), an email only if wanted (empty; the address of the session or the door is one press away, "Use …",
@@ -1060,7 +1091,7 @@
     if (name !== name0) { bouncedFrom = name0; toHash("#/home"); return; }
     // #/jobs, #/skills and #/network exist so the hrefs never change: #/jobs is Find jobs (B4), #/skills the launcher
     // and #/network Who to meet (B5); #/explore, a field and the event screen stay at their routes
-    const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen }[name];
+    const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen, job: () => jobScreen(id) }[name];
     screenNow = name; SkillMap.leave(); leaveRail(); topBar(name);
     // every route is a screen event (2026-11-05, web/capture.js SCREENS; the drop-off report counts them): the launcher
     // sends the same event Explore sends, since it is the screen that picks a role; the door sends `door` (v19 B7) and
@@ -1179,6 +1210,30 @@
   // (youInline) until any is answered, then the one-line summary with Edit to #/you (youLine). The door's Tally form
   // comes back here with its answers in the query (#/home?email=…&where=…): read once, kept as the door keeps them,
   // and the hash cleaned before anything draws. A card click sends home_<verb> before the screen changes.
+  // What the person has in hand (2026-12-02, "the job in hand"; the audit's finding 14), over the cards: the résumé (on
+  // file or not), the jobs Find jobs' marks say they applied to or opened (only with the marks on: CONFIG.
+  // JOBS_TRACK_ENABLED, accounts and a session), the roles they saved (the hearts), the projects found or the one
+  // picked. Each line is one link to its screen. With none of these kept the block is not drawn and home is as before;
+  // a résumé alone draws it, so it can say what is still missing. `marks` is a Map ({ key: level }) or null.
+  function inHand(ix, marks) {
+    const H = Copy.home.hand, r = state.resume;
+    const saved = hearts().filter(id => ix.roles[id]);
+    const held = openOn() ? openTree() : null, cards = held && Array.isArray(held.cards) ? held.cards : [];
+    const picked = held && held.pick ? cards.find(c => c.id === held.pick) : null;
+    let applied = 0, opened = 0;
+    if (marks) for (const l of marks.values()) { if (l === Jobs.MARK.applied) applied += 1; else if (l === Jobs.MARK.visited) opened += 1; }
+    if (!r && !saved.length && !cards.length && !applied && !opened) return "";
+    const row = (key, href, t, m) => `<a class="r" href="${esc(href)}" data-hand="${key}"><span class="t">${esc(t)}</span><span class="m">${esc(m)}</span></a>`;
+    const rows = [row("resume", resumeHref(), H.resume, r ? fill(H.resumeOn, { name: r.name }) : H.resumeOff)];
+    if (applied || opened) rows.push(row("jobs", applied ? "#/jobs?view=applied" : "#/jobs", H.jobs, [applied ? fill(applied === 1 ? H.appliedOne : H.applied, { n: fmt(applied) }) : "", opened ? fill(opened === 1 ? H.openedOne : H.opened, { n: fmt(opened) }) : ""].filter(Boolean).join(" · ")));
+    if (saved.length) {
+      const names = saved.slice(-3).reverse().map(id => ix.roles[id].label), more = saved.length - names.length;
+      rows.push(row("roles", saved.length === 1 ? "#/role/" + saved[0] : "#/you", saved.length === 1 ? H.roleOne : H.roles, names.join(", ") + (more ? " " + fill(H.moreRoles, { n: more }) : "")));
+    }
+    if (picked) rows.push(row("project", skillTreeOn() ? "#/map" : partHref(picked.id), H.project, picked.title));
+    else if (cards.length) rows.push(row("project", skillTreeOn() ? "#/map" : "#/map/projects", H.projects, fill(cards.length === 1 ? H.projectsOne : H.projectsN, { n: cards.length })));
+    return `<section class="home-hand" id="home-hand" aria-labelledby="home-hand-h"><h2 id="home-hand-h">${esc(H.heading)}</h2><div class="list">${rows.join("")}</div></section>`;
+  }
   async function home() {
     crumbs([]); showAside(null);
     if (window.Doors) {
@@ -1194,22 +1249,34 @@
     const C = Door.COPY;
     const bounceLine = bounced ? Door.bounceLine(CAMPUSES || []) : "";
     let doneHere = false;   // finished or skipped the inline questions on this visit: the summary, even with nothing answered
+    // the block of what is in hand, drawn again in place (the marks came, a résumé was added below)
+    const redrawHand = () => {
+      const html = inHand(ix, handMarks), was = $("#home-hand");
+      if (was) was.outerHTML = html; else { const v = main.querySelector(".home-page .verbs"); if (v && html) v.insertAdjacentHTML("beforebegin", html); }
+    };
     const drawYou = () => {
       const body = $("#home-you-body"); if (!body) return;
-      if (doneHere || youAnswered()) body.innerHTML = youLine(ix);
+      if (doneHere || youAnswered()) { body.innerHTML = youLine(ix); redrawHand(); }
       else youInline(body, { onDone: () => { doneHere = true; drawYou(); } }).catch(console.error);
     };
     const render = () => {
       // Build skills is a card too (owner, 2026-11-11); a visitor who cannot sign in yet reads that it opens by invite
       const cards = Door.withBuild(Door.verbs(doorKept().email, homeCounts(ix, n), null, CAMPUSES || []).filter(v => v.open), buildBar(), !accountsOn() && !Auth.stored() && !openOn())
         .map(v => `<a class="verb" href="${esc(v.href)}" data-verb="${esc(v.key)}"><span class="t">${esc(v.title)}</span><span class="d">${esc(v.line)}</span></a>`);
-      page(`<h1>${esc(C.home)}</h1>${bounceLine ? `<p class="notice home-bounce" role="status">${esc(bounceLine)} <a href="#/">${esc(Copy.home.changeEmail)}</a></p>` : ""}<div class="verbs n${cards.length}">${cards.join("")}</div>
+      page(`<h1>${esc(C.home)}</h1>${bounceLine ? `<p class="notice home-bounce" role="status">${esc(bounceLine)} <a href="#/">${esc(Copy.home.changeEmail)}</a></p>` : ""}${inHand(ix, handMarks)}<div class="verbs n${cards.length}">${cards.join("")}</div>
         <section class="home-you" aria-labelledby="home-you-h"><h2 id="home-you-h">${esc(YOU.inline.heading)}</h2><div id="home-you-body"></div></section>`);
       main.firstElementChild.classList.add("home-page");
       main.querySelectorAll("a.verb[data-verb]").forEach(a => a.onclick = () => a.dataset.verb === "build" ? (window.Capture && Capture.cta("home_build", "click")) : track("home_" + a.dataset.verb, { surface: a.dataset.verb }));
       drawYou();
     };
+    let handMarks = null;
     render();
+    // the marks, with the flag on and a session: the block is drawn again in place once they come (a person whose only
+    // thing in hand is an applied job gets the block then)
+    marksInHand().then(m => {
+      if (!m || !m.size || Routes.parseRoute(location.hash).name !== "home") return;
+      handMarks = m; redrawHand();
+    }).catch(e => console.error(e));
     // the role count with the product set's roles: only the card's line changes, so the questions below stay as they are
     Atlas.product().then(() => {
       if (Routes.parseRoute(location.hash).name !== "home") return;
@@ -1300,10 +1367,30 @@
       const g = levelGuess(), from = g && four(g.level) === four(rec.level) ? g.from : "you";
       return `<div class="lf-assume" id="lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><p class="lf-lab">${esc(RC.levelLab)}</p><div class="chips">${Launcher.LEVEL_CHOICES.map(l => `<button type="button" class="chip${four(rec.level) === l ? " on" : ""}" data-level="${l}" aria-pressed="${four(rec.level) === l}">${esc(Copy.jobs.levels[l])}</button>`).join("")}</div><p class="small muted">${esc(RC.from[from] || RC.from.you)}</p></div>`;
     };
+    // the roles the person aims at (you.aim, State.AIM_MAX at most): optional. A role search adds one, a chip's ×
+    // removes it; each change is kept (and goes with the account) and the roles below are drawn again, the aimed ones
+    // first in their group (Launcher.recommend). The search is every role of every field (Routes.OpenFlow.named).
+    const aimRoles = Routes.OpenFlow.named(roleIndex(treeRoles(ix, true), ix));
+    const aimName = id => (aimRoles.find(r => r.id === id) || {}).name || (ix.roles[id] || {}).label || id;
+    const aimIds = () => ((state.you || {}).aim || []).filter(id => ix.roles[id]);
+    const aimMax = (window.State && State.AIM_MAX) || 3;
+    const aimBox = () => {
+      if (!state.resume || s.change) return "";
+      const ids = aimIds(), full = ids.length >= aimMax;
+      const chips = ids.length ? `<div class="sp-picked">${ids.map(id => `<span class="chip on sp-role">${esc(aimName(id))}<button type="button" data-aim-drop="${esc(id)}" aria-label="${esc(fill(RC.aimRemove, { role: aimName(id) }))}">×</button></span>`).join("")}</div>` : "";
+      return `<section class="lf-aim" id="lf-aim" aria-labelledby="lf-aim-h"><p class="lf-lab" id="lf-aim-h">${esc(RC.aimHead)}</p><p class="small muted">${esc(RC.aimLead)}</p>${chips}<div class="sp-ta" id="lf-aim-search"></div>${full ? `<p class="small muted">${esc(RC.aimFull)}</p>` : ""}</section>`;
+    };
+    const setAim = ids => {
+      const y = { ...(state.you || {}) };
+      if (ids.length) y.aim = ids.slice(0, aimMax); else delete y.aim;
+      state.you = y; store.set("you", state.you); syncProfile();
+      drawSide(); const q = $("#lf-aim-q"), back = q && !q.disabled ? q : main.querySelector("#lf-aim [data-aim-drop]"); if (back) back.focus({ preventScroll: true });
+      if (rec.roles) compute();
+    };
     const readOf = id => rec.reads.get(id);
     const countLine = r => { const c = rec.counts && rec.counts[rec.keyOf(r.id)]; return c != null ? fill(RC.openAt, { n: fmt(c), level: levelWord(rec.level) }) : fill(RC.openAll, { n: fmt(r.nOpen) }); };
     const fitWord = f => f === undefined ? RC.reading : !f ? "" : f.band ? Launcher.BAND_LABEL[f.band] || "" : fill(RC.nOfM, { n: f.n, m: f.m });
-    const roleRow = r => `<a class="r" href="#/role/${esc(r.id)}/fit" data-rec-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fitWord(readOf(r.id)))}</span><span class="m">${esc(r.field.label)} · ${esc(countLine(r))}</span></a>`;
+    const roleRow = r => `<a class="r" href="#/role/${esc(r.id)}/fit" data-rec-role="${esc(r.id)}"${r.aimed ? " data-aimed" : ""}><span class="t">${esc(r.label)}</span><span class="n">${esc(fitWord(readOf(r.id)))}</span><span class="m">${r.aimed ? esc(RC.aimed) + " · " : ""}${esc(r.field.label)} · ${esc(countLine(r))}</span></a>`;
     const group = (key, h, note, rows) => rows.length ? `<section class="lf-group" data-group="${key}"><h3>${esc(h)}</h3><p class="small muted">${esc(note)}</p><div class="list">${rows.map(roleRow).join("")}</div></section>` : "";
     const jobsHref = extra => "#/jobs?" + Jobs.stateQuery({ level: four(rec.level), sort: "fit", ...extra }, "newest");
     const jobRow = j => { const f = rec.fits[j.id]; return `<a class="r" href="${esc(jobsHref({ open: j.id }))}" data-rec-job="${esc(j.id)}"><span class="t">${esc(j.title)}</span><span class="n">${esc(j.company)}</span><span class="m">${esc([Jobs.levelLabel(j), j.location.length > 48 ? j.location.slice(0, 45).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : j.location, f ? fill(RC.jobFit, { n: f.n, m: f.m }) : ""].filter(Boolean).join(" · "))}</span></a>`; };
@@ -1362,14 +1449,22 @@
       main.querySelectorAll("#lf-assume [data-level]").forEach(b => b.onclick = () => {
         const l = b.dataset.level; if (four(rec.level) === l) return;
         setLevel(l); rec.level = l;
+        // the level picked, as one event (2026-12-02), behind its flag until the events table has the level column
+        if (levelEventOn()) track("level_set", { surface: "skills", level: l });
         b.focus(); compute();
       });
+      // the roles aimed at: the search adds one, a chip's × removes it
+      const box = $("#lf-aim-search");
+      if (box) roleSearch(box, { id: "lf-aim-q", roles: aimRoles, picked: aimIds, value: s.aimQ || "", placeholder: RC.aimSearch, label: RC.aimLabel, none: RC.aimNone, full: aimIds().length >= aimMax,
+        onInput: q => { s.aimQ = q; }, onPick: id => setAim([...aimIds(), id]) });
+      main.querySelectorAll("#lf-aim [data-aim-drop]").forEach(b => b.onclick = () => setAim(aimIds().filter(id => id !== b.dataset.aimDrop)));
     };
-    // a redraw keeps the focus on the level chip the person used (B-12): it is drawn anew with the rest
+    // a redraw keeps the focus on the level chip the person used (B-12), or in the aim search: both are drawn anew
+    // with the rest
     const drawSide = () => {
-      const a = document.activeElement, lvl = a && a.closest && a.closest("#lf-assume [data-level]") ? a.dataset.level : null;
-      $("#lf-side").innerHTML = resumeBox() + assume() + `<div id="lf-rec" aria-live="polite">${results()}</div>` + you; wireSide();
-      const again = lvl && main.querySelector(`#lf-assume [data-level="${lvl}"]`); if (again) again.focus({ preventScroll: true });
+      const a = document.activeElement, lvl = a && a.closest && a.closest("#lf-assume [data-level]") ? a.dataset.level : null, inAim = !!(a && a.id === "lf-aim-q");
+      $("#lf-side").innerHTML = resumeBox() + assume() + aimBox() + `<div id="lf-rec" aria-live="polite">${results()}</div>` + you; wireSide();
+      const again = lvl ? main.querySelector(`#lf-assume [data-level="${lvl}"]`) : inAim ? $("#lf-aim-q") : null; if (again) again.focus({ preventScroll: true });
     };
     // focus follows the person (B-12): a tile hands it to the field's first role, the way back to the tile it came from
     const wireLeft = () => {
@@ -1577,8 +1672,9 @@
   // since the projects aim at its gaps; no page draws it.
   const skillTreeOn = () => !!(window.CONFIG || {}).SKILL_TREE_ENABLED;
   // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
-  // posting): the open form reads ?role=; with the tree on it opens on ?build=1
-  const projectHref = id => `#/map?${skillTreeOn() ? "build=1&" : ""}role=${encodeURIComponent(id)}`;
+  // posting): the open form reads ?role=; with the tree on it opens on ?build=1. `ref` is a carried job's { job, key }
+  // (the fit screen of a job passes it on)
+  const projectHref = (id, ref) => `#/map?${skillTreeOn() ? "build=1&" : ""}role=${encodeURIComponent(id)}${ref ? "&" + new URLSearchParams(ref) : ""}`;
   // The picked project in three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): Overview, Build and Share, each its
   // own address (#/map/projects/<id>, .../build, .../share). Off: the one page of 2026-11-27.
   const partsOn = () => !!(window.CONFIG || {}).PROJECT_PARTS_ENABLED;
@@ -1608,6 +1704,8 @@
   // (jobsData); both outlive one draw of the form, so a step's Back and Next do not ask again
   const openJobRows = new Map();
   let openJobsData = null;
+  // the standards index as published (web/data/standards.json), once per page; null when it fails
+  const standardsFile = () => (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)).catch(e => { console.error(e); standardsP = null; return null; });
   const openKeep = held => { if (openHeld === held) store.set(OPEN_KEY, held); };   // never a tree the visitor forgot
   const openMap = held => { let m = { ...held.map, cards: [], worlds: [] }; for (const c of (openQuestsOn() && held.cards) || []) m = Quests.addSide(m, c); return m; };
   // the answers as /api/open takes them: the ones kept with the tree (2026-11-27), else a tree kept before (tech alone)
@@ -1705,13 +1803,15 @@
   // Next is never a dead button: pressed with something missing, it says what beside it. The tree is grounded here as
   // before (web/apprentice.js); the answers go with the résumé to POST /api/open (writeOpen).
   const OPEN_FLOW_KEY = "open.flow";
+  // the job a link carried into the flow ({ job, key, role }; this browser only, cleared at sign-out with PERSONAL_KEYS)
+  const OPEN_JOB_KEY = "open.job";
   let openShown = false, openStepAt = null;
   async function openForm(held) {
     const prevStep = openStepAt;
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
     const atFind = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "find"; };
     const R0 = Routes.parseRoute(location.hash);
-    const [ix, kit, examples] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null]);
+    const [ix, kit, examples, standards] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null, openQuestsOn() ? standardsFile() : null]);
     if (Routes.parseRoute(location.hash).name !== "map") return;
     await Atlas.product().catch(e => console.error(e));   // the Product field's roles; without the file the field is left out
     if (Routes.parseRoute(location.hash).name !== "map") return;
@@ -1752,7 +1852,12 @@
     const focusAsk = () => { const h = main.querySelector(".sp-ask"); if (h) h.focus({ preventScroll: true }); };
     const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
     const missLine = k => ({ roles: O.roles.noRole, resume: O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
-    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>` : ""}`;
+    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>${jobLine()}` : ""}`;
+    // A job the link carries (Jobs.onward: ?role=…&job=…&key=…) arrives picked as a sample job (settleJobs), listed
+    // with the other picks and removable there; the line that named it apart from the answers (open.job) is retired,
+    // and a job kept that way before is forgotten.
+    const jobLine = () => "", wireJob = () => {};
+    if (store.get(OPEN_JOB_KEY)) store.set(OPEN_JOB_KEY, null);
     const ask = (text, lead) => `<h2 class="sp-ask" tabindex="-1">${esc(text)}</h2>${lead ? `<p class="sp-hint">${esc(lead)}</p>` : ""}`;
     const errHtml = () => s.err ? esc(s.err) + (s.errStep && s.errStep !== stepNow() ? ` <button type="button" class="linkish link" id="sp-fix">${esc(O.last.goThere)}</button>` : "") : "";
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
@@ -1761,11 +1866,12 @@
       if (!atFind()) return;
       const step = stepNow();
       crumbs([[O.heading, null]]); showAside(null);
-      const f = field0(), fl = fieldLabel(f);
-      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2"), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2"), err: errHtml() }), email: emailHtml })[step]();
+      const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
+      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2", w), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
+      wireJob();
       const back = $("#sp-back"); if (back) back.onclick = () => go(steps[steps.indexOf(step) - 1]);
       const fix = $("#sp-fix"); if (fix) fix.onclick = () => go(s.errStep);
       const nx = $("#sp-go");
@@ -1789,7 +1895,11 @@
     // what done looks like and its steps with their checks. Something to read before any question is answered.
     function shelfHtml(fieldId) {
       const E = O.examples, by = (examples && examples.fields) || {};
-      const own = by[fieldId] || [], xs = own.length ? own : Object.keys(by).slice(0, 3).map(k => by[k][0]).filter(Boolean);
+      // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
+      // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
+      const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
+      const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
+      const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
       if (!xs.length) return "";
       const f = own.length ? F.find(x => x.id === fieldId) : null;
       const card = x => `<details class="pj-ex"><summary><span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
@@ -2124,7 +2234,7 @@
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
-        try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+        standards = await standardsFile();
         if (!atProjects()) return;
         const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
         const fb = o => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: opts.indexOf(o) + 1, m: opts.length }))}"><h2>${esc(o.title)}</h2><p class="pj-ship">${esc(o.text)}</p>${o.skills.length ? `<p class="pj-skills"><b>${esc(P.builds)}</b> ${o.skills.map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>` : ""}</article>`;
@@ -2184,6 +2294,9 @@
     if (held.pick !== id) { held.pick = id; openKeep(held); }
     crumbs([[P.heading, "#/map/projects"], [c.title, null]]); showAside(null);
     const ticks = ticksOf(c.id), role = held.map.role.label || "";
+    // a role whose work is files (Routes.OpenFlow.codeField, 2026-12-02): the Share part and the guide say PDF, LinkedIn
+    // and coffee chat where a code role reads "a public link"
+    const files = !!ix && !Routes.OpenFlow.codeField(kit, ((ix.roles || {})[held.map.role.id] || {}).group);
     const link = (name, url) => /^https?:\/\//i.test(String(url || "")) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
     const tools = (c.build_with || []).map(b => `<p><b>${esc(b.name)}</b></p><ul class="pj-tools">${(b.tools || []).map(t => `<li>${link(t.name, t.url)}${toolTag(t)}</li>`).join("")}</ul>`).join("");
     const live = (c.live_on || []).map(l => `<p><b>${link(l.name, l.url)}</b>${l.note ? `<br><span class="muted">${esc(l.note)}</span>` : ""}</p>`).join("");
@@ -2211,7 +2324,7 @@
     // Share: where it lives, the portfolio template (ProjectGuide.portfolio), the post, the checks before the link
     // goes out, and, once every step is ticked, what the project shows and the other two as what comes next.
     function partsPage() {
-      const W = ProjectGuide.WORDS, at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
+      const W = ProjectGuide.wordsFor(files), at = partOf(part), n = c.steps.length, done = () => { const t = ticksOf(c.id); return c.steps.filter((_, i) => t[i]).length; };
       const CK = checksOn(), checks = CK && Array.isArray(c.checks) && c.checks.length === n ? c.checks : null;
       const stepRow = (st, i, tk) => `<li><label${tk[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${tk[i] ? " checked" : ""}> <span>${esc(st)}${CK && c.own_step === i ? ` <small class="pj-own">${esc(K.ownTag)}</small>` : ""}${checks ? ` <small class="pj-check"><b>${esc(K.check)}</b> ${esc(checks[i])}</small>` : ""}</span></label></li>`;
       const chips = skillNames(held, c, ix).map(x => `<span class="chip">${esc(x)}</span>`).join(" ");
@@ -2236,7 +2349,7 @@
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else {
-        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held) }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
+        const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held), files }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
         const ps = xs => (xs || []).map(x => `<p>${esc(x)}</p>`).join("");
         const ready = ticksOf(c.id + ":ready");
         const others = (held.cards || []).filter(x => x.id !== c.id);
@@ -2278,7 +2391,7 @@
       const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
-    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix) });
+    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files });
     const save = (text, type, name) => {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement("a"); a.href = url; a.download = name; a.hidden = true;
@@ -2323,7 +2436,7 @@
       if (held.why) note = `<p class="small muted" id="open-why">${esc(held.why === "limited" ? O.questsLimited : O.questsFailed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(O.retry)}</button>` : ""}</p>`;
     }
     let standards = null;
-    try { standards = await (standardsP ||= fetch(assetUrl("data/standards.json")).then(r => r.ok ? r.json() : null)); } catch (e) { console.error(e); standardsP = null; }
+    standards = await standardsFile();
     if ($("#open-next") !== el) return;
     const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
     const card = o => `<article class="op-card"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p>${o.skills.length ? `<p class="small muted">${esc(fill(O.builds, { skills: o.skills.join(", ") }))}</p>` : ""}</article>`;
@@ -2437,9 +2550,20 @@
         <div class="sp-nav">${back}<span class="small muted">${esc(fill(S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
   const askTag = (h, text, cls = "") => `<${h}${h === "h1" ? "" : ` class="sp-ask${cls}" tabindex="-1"`}>${esc(text)}</${h}>`;
-  function techStep(flow, h = "h1") {
-    const C = Copy.map.flow.tech;
-    return `${askTag(h, C.title)}<div class="sp-opts" role="radiogroup" aria-label="${esc(C.title)}">${Quests.TECH.map(t => `<button type="button" role="radio" class="sp-opt radio${flow.tech === t ? " on" : ""}" aria-checked="${flow.tech === t}" data-tech="${t}"><span class="box" aria-hidden="true"></span><b>${esc(C.options[t])}</b></button>`).join("")}</div>`;
+  // `w` (the open form, 2026-12-02; workWords): { files, role, work } for a field whose work is files, so steps c and e
+  // ask in its words; the answers' values stay the same (Quests.TECH, the kit's places, the site answer)
+  function techStep(flow, h = "h1", w = null) {
+    const T = Copy.map.flow.tech, C = w && w.files ? T.files : T;
+    const lead = w && w.files ? `<p class="sp-hint" id="sp-tech-lead">${esc(w.work ? fill(C.lead, { role: w.role, work: w.work }) : C.leadPlain)}</p>` : "";
+    return `${askTag(h, C.title)}${lead}<div class="sp-opts" role="radiogroup" aria-label="${esc(C.title)}">${Quests.TECH.map(t => `<button type="button" role="radio" class="sp-opt radio${flow.tech === t ? " on" : ""}" aria-checked="${flow.tech === t}" data-tech="${t}"><span class="box" aria-hidden="true"></span><b>${esc(C.options[t])}</b></button>`).join("")}</div>`;
+  }
+  // the words of `w` for the open form: the field's kind and what the picked roles' hiring asks to see (Preview.work:
+  // `work`, two artifacts joined by ", or", for the tech step; `one`, the first, for the share step; the role named is
+  // the first picked role with a standards entry)
+  function workWords(kit, field, roleIds, standards, nameOf) {
+    if (Routes.OpenFlow.codeField(kit, field)) return null;
+    const got = Preview.work(standards, roleIds, 2);
+    return { files: true, role: got ? nameOf(got.role) : "", work: got ? got.items.join(", or ") : "", one: got ? got.items[0] : "" };
   }
   const wireTechStep = (flow, picked) => main.querySelectorAll("[data-tech]").forEach(b => b.onclick = () => { flow.tech = b.dataset.tech; picked(); });
   // d. the tools (2026-11-27): what the person already uses, typed; the kit's kinds for the field as taps (a code kind
@@ -2461,13 +2585,14 @@
   }
   // e. where the work shows (2026-11-27, in the accounts step's place): the kit's places for the field as taps, LinkedIn
   // tapped until the person taps something; other places typed; a portfolio site and where it lives, with a note
-  function shareStep(flow, kit, field, h = "h1") {
+  function shareStep(flow, kit, field, h = "h1", w = null) {
     const C = Copy.map.flow.share, OF = Routes.OpenFlow, on = new Set(OF.shownPlaces(flow, kit, field)), pf = flow.portfolio || {};
+    const Fw = w && w.files ? C.files : null;
     const yn = (attr, cur) => [[true, C.yes], [false, C.no]].map(([v, l]) => `<button type="button" data-${attr}="${v}" aria-pressed="${cur === v}"${cur === v ? ` class="on"` : ""}>${esc(l)}</button>`).join("");
-    return `${askTag(h, C.title)}<p class="sp-hint">${esc(C.lead)}</p>
+    return `${askTag(h, C.title)}${Fw ? `<p class="sp-hint" id="sp-where">${esc(w.one ? fill(Fw.where, { work: w.one }) : Fw.wherePlain)}</p>` : ""}<p class="sp-hint">${esc(Fw ? Fw.lead : C.lead)}</p>
       <div class="sp-quick" role="group" aria-label="${esc(C.placesAria)}">${OF.fieldPlaces(kit, field).map(p => `<button type="button" class="chip" data-place="${esc(p.id)}" aria-pressed="${on.has(p.id)}" title="${esc(p.note || "")}">${esc(p.label)}</button>`).join("")}</div>
-      <label class="tr-lab sp-lab">${esc(C.own)}<input type="text" id="sp-own-places" maxlength="${OF.LIM.ownPlaces}" placeholder="${esc(C.ownHint)}" value="${esc(flow.own_places)}"></label>
-      <h3 class="sp-sub" id="sp-pf-h">${esc(C.portfolio)}</h3>
+      <label class="tr-lab sp-lab">${esc(C.own)}<input type="text" id="sp-own-places" maxlength="${OF.LIM.ownPlaces}" placeholder="${esc(Fw ? Fw.ownHint : C.ownHint)}" value="${esc(flow.own_places)}"></label>
+      <h3 class="sp-sub" id="sp-pf-h">${esc(Fw ? Fw.portfolio : C.portfolio)}</h3>${Fw ? `<p class="sp-hint small" id="sp-pf-lead">${esc(Fw.portfolioLead)}</p>` : ""}
       <div class="seg sp-seg sp-yn" role="group" aria-labelledby="sp-pf-h">${yn("pf", pf.has)}</div>
       ${pf.has === true ? `<p class="sp-or" id="sp-host-h">${esc(C.host)}</p><div class="sp-quick" role="group" aria-labelledby="sp-host-h">${(kit.portfolio_hosts || []).map(x => `<button type="button" class="chip" data-host="${esc(x.id)}" aria-pressed="${pf.host === x.id}">${esc(x.label)}</button>`).join("")}</div>
         <label class="tr-lab sp-lab">${esc(C.note)}<input type="text" id="sp-pf-note" maxlength="${OF.LIM.note}" placeholder="${esc(C.noteHint)}" value="${esc(pf.note || "")}"></label>` : ""}`;
@@ -2491,9 +2616,11 @@
     for (const f of F) for (const r of f.roles) if (!seen.has(r.id)) { seen.add(r.id); const g = (ix.roles[r.id] || {}).group || f.id; const l0 = (ix.roles[r.id] || {}).label0; roles.push({ id: r.id, label: r.label, alias: l0 && l0 !== r.label ? l0 : "", field: g, fieldLabel: ((ix.groups.find(x => x.id === g) || {}).label) || f.label }); }
     return roles;
   }
-  // the type-ahead: the roles not picked yet, ranked (Routes.OpenFlow.hits); the side-project flow keeps every field in
-  // the list and says why a role of another field cannot join
-  const roleHits = (roles, picked, q) => Routes.OpenFlow.hits(roles, picked, q, null);
+  // the one role search (web/rolesearch.js) on a screen, in `el`: by name at once, and by the titles of the roles'
+  // postings (Find jobs' file, through the same client; asked only when the names leave places). Recommended for you,
+  // the open flow and the start screen draw it; each passes its roles, its picks and what a pick does.
+  const roleTitles = q => jobsSearch().load().then(() => jobsSearch().titles(q));
+  const roleSearch = (el, opts) => RoleSearch.mount(el, { titles: roleTitles, fromTitle: Copy.map.flow.aim.fromTitle, ...opts });
 
   async function startScreen(map, out) {
     const S = Copy.map.flow, MC = Copy.map, here = () => Routes.parseRoute(location.hash).parts[1] === "start" && Routes.parseRoute(location.hash).name === "map";
@@ -2532,7 +2659,6 @@
     // ---------- a. the roles ----------
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
     const chip = id => `<span class="chip on sp-role">${esc(roleOf(id).label)}${fixed ? "" : `<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(S.aim.remove, { role: roleOf(id).label }))}">×</button>`}</span>`;
-    const hits = () => roleHits(roles, flow.roles, s.q);
     function aimHtml() {
       const A = S.aim;
       if (fixed) return frame("aim", `<h1>${esc(A.title)}</h1><p class="sp-hint">${esc(A.fixed)}</p><div class="sp-picked">${flow.roles.map(chip).join("")}</div>`);
@@ -2541,14 +2667,8 @@
       const quick = hearted.length ? `<p class="sp-or">${esc(A.hearted)}</p><div class="sp-quick">${hearted.map(id => { const r = roleOf(id), off = (f0 && r.field !== f0) || flow.roles.length >= 4; return `<button type="button" class="chip" data-add="${esc(id)}"${off ? " disabled" : ""}>${esc(r.label)}</button>`; }).join("")}</div>` : "";
       // a seam: the person's saved jobs join the quick picks here once a saved-jobs store exists (PLAN.md, Later)
       return frame("aim", `<h1>${esc(A.title)}</h1><p class="sp-hint">${esc(A.lead)}</p>
-        <div class="sp-ta"><input type="search" id="sp-q" value="${esc(s.q)}" placeholder="${esc(A.search)}" aria-label="${esc(A.searchLabel)}" autocomplete="off"${flow.roles.length >= 4 ? " disabled" : ""}><div id="sp-hits"></div></div>
+        <div class="sp-ta" id="sp-search"></div>
         <div class="sp-picked">${flow.roles.map(chip).join("")}</div>${flow.roles.length >= 4 ? `<p class="small muted">${esc(A.full)}</p>` : ""}${quick}`, flow.roles.length > 0);
-    }
-    function drawHits() {
-      const box = $("#sp-hits"); if (!box) return;
-      const h = hits(), f0 = field0();
-      box.innerHTML = !s.q.trim() ? "" : h.length ? `<ul role="listbox">${h.map(r => `<li><button type="button" data-add="${esc(r.id)}"${f0 && r.field !== f0 ? ` disabled title="${esc(fill(Copy.map.flow.aim.otherField, { field: roleOf(flow.roles[0]).fieldLabel }))}"` : ""}>${esc(r.label)} <span class="small muted">${esc(r.fieldLabel)}</span></button></li>`).join("")}</ul>` : `<p class="small muted">${esc(Copy.map.flow.aim.none)}</p>`;
-      box.querySelectorAll("[data-add]").forEach(b => b.onclick = () => add(b.dataset.add));
     }
     function add(id) {
       const r = roleOf(id), f0 = field0();
@@ -2558,8 +2678,11 @@
       const i = $("#sp-q"); if (i) i.focus();
     }
     function wireAim() {
-      const i = $("#sp-q");
-      if (i) { i.oninput = () => { s.q = i.value; drawHits(); }; i.onkeydown = e => { if (e.key === "Enter") { const h = hits().filter(r => !field0() || r.field === field0()); if (h[0]) add(h[0].id); } }; drawHits(); }
+      // the role search (web/rolesearch.js): every field's roles, another field's shown but not pickable, with why
+      const A = S.aim, box = $("#sp-search");
+      if (box) roleSearch(box, { id: "sp-q", roles, picked: () => flow.roles, value: s.q, placeholder: A.search, label: A.searchLabel, none: A.none, full: flow.roles.length >= 4,
+        disabled: r => { const f0 = field0(); return f0 && r.field !== f0 ? fill(A.otherField, { field: roleOf(flow.roles[0]).fieldLabel }) : null; },
+        onInput: q => { s.q = q; }, onPick: add });
       main.querySelectorAll(".sp-quick [data-add]").forEach(b => b.onclick = () => add(b.dataset.add));
       main.querySelectorAll("[data-drop]").forEach(b => b.onclick = () => { flow.roles = flow.roles.filter(x => x !== b.dataset.drop); save(); s.band = null; store.set(OPTS_KEY, null); draw(); });
     }
@@ -3228,7 +3351,7 @@
     // the campus gate: the alum type for any campus flag, Faculty on campus for a flag with a loaded roster; the
     // alumni searches carry the flag's school filter (Network.SCHOOLS)
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
-    const s = { role: q.role, type: q.type, key: q.target || null };
+    const s = { role: q.role, type: q.type, key: q.target || null, sector: q.sector || null };
     if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the Role choices: every role, field by field, the biggest roles first; the field is the hint the search reads too
@@ -3239,7 +3362,7 @@
     const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen).map(r => { const cs = coreSkills(r); return { value: r.id, label: r.label, hint: g.label, alias: r.label0 !== r.label ? r.label0 : "", about: [r.blurb || "", ...cs.filter(x => !["behaviour", "credential", "tool"].includes(x.kind) && x.cluster !== "credentials").map(x => x.name)], lean: cs.filter(x => x.kind === "technical").length }; }));
     // the note that the tech set comes later goes once the set is shown (TECH_ENABLED)
     const roleHelp = { closest: 3, lead: C.roleClosest, notes: [fill(C.roleFields, { fields: ix.groups.map(g => g.label).join(", ") }), ...(techShown() ? [] : [C.roleLater])] };
-    const writeHash = () => { const p = new URLSearchParams({ role: s.role, type: s.type }); if (s.key) p.set("target", s.key); const next = "#/network?" + p; if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
+    const writeHash = () => { const p = new URLSearchParams({ role: s.role, type: s.type }); if (s.sector) p.set("sector", s.sector); if (s.key) p.set("target", s.key); const next = "#/network?" + p; if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
     let token = 0;
     // the context for the role on: the role file, the field's postings, the fit, the professors, the skills generic
     // to the role set (no question names one) and the evidence sentences of the skills the questions may name
@@ -3261,18 +3384,26 @@
     const draw = () => {
       picks.forEach(p => p.destroy()); picks = [];   // a Pick listens on the document; the old ones go with the old page
       const { R, K, rosterFailed } = X, role = R.role, type = Network.typeOf(s.type);
-      const targets = Network.targetsOf(s.type, K);
-      if (targets.length && !targets.some(t => t.key === s.key)) s.key = targets[0].key;
-      if (!targets.length) s.key = null;
-      const target = targets.length ? targets.find(t => t.key === s.key).row : null;
+      // a sector (2026-12-02): typed in the Company box, it narrows the companies to its own; one the role has no
+      // employer in is dropped. The prep card stays on one company: the sector's first, until another is picked
+      const sectors = s.type === "faculty" ? [] : Network.sectorsOf(K), sector = sectors.find(x => x.id === s.sector) || null;
+      if (!sector) s.sector = null;
+      const targets = Network.targetsOf(s.type, K, s.sector), people = targets.filter(t => !t.group);
+      if (people.length && !people.some(t => t.key === s.key)) s.key = people[0].key;
+      if (!people.length) s.key = null;
+      const target = people.length ? people.find(t => t.key === s.key).row : null;
       writeHash();
       const W = Network.who(s.type, K), outs = Network.where(s.type, K, target), S = Network.say(s.type, K, target);
       // the types are tabs (usability pass 2026-11-06, the Networking tabs): one Tab stop (the type chosen), the arrow
       // keys, Home and End move and choose; the page under them is the tab panel
       const tabs = `<div class="tabs nw-tabs" role="tablist" aria-label="${esc(C.typesAria)}">${types.map(t => `<button type="button" role="tab" id="nw-tab-${esc(t.id)}" aria-controls="nw-panel" tabindex="${t.id === s.type ? 0 : -1}" class="${t.id === s.type ? "on" : ""}" aria-selected="${t.id === s.type}" data-type="${esc(t.id)}">${esc(t.label)}</button>`).join("")}</div>`;
-      // who to look for: one line per level, the five employers with the most open postings of the role and the way
-      // to the rest in Find jobs, or the professors
-      const lv = W.levels.length ? `<ul class="plain nw-lv">${W.levels.map(l => `<li><b>${esc(l.label)}</b> · ${l.titles.map(x => `${esc(x.title)} <span class="muted">(${esc(x.company)})</span>`).join(" · ")}</li>`).join("")}</ul>` : "";
+      // who to look for: one line per level with its first title, the other titles behind "more" (the audit of
+      // 2026-12-02, finding 23: a wall of senior titles), the five employers with the most open postings of the role and
+      // the way to the rest in Find jobs, or the professors
+      const lvRow = (l, xs) => `<li><b>${esc(l.label)}</b> · ${xs.map(x => `${esc(x.title)} <span class="muted">(${esc(x.company)})</span>`).join(" · ")}</li>`;
+      const rest = W.levels.filter(l => l.titles.length > 1), nRest = rest.reduce((n, l) => n + l.titles.length - 1, 0);
+      const lvMore = nRest ? `<details class="nw-lv-more"${s.lvMore ? " open" : ""}><summary>${esc(fill(nRest === 1 ? C.moreTitle : C.moreTitles, { n: fmt(nRest) }))}</summary><ul class="plain nw-lv-rest">${rest.map(l => lvRow(l, l.titles.slice(1))).join("")}</ul></details>` : "";
+      const lv = W.levels.length ? `<ul class="plain nw-lv">${W.levels.map(l => lvRow(l, l.titles.slice(0, 1))).join("")}</ul>${lvMore}` : "";
       const emps = W.employers.length ? `<div class="list nw-emps">${W.employers.map(e => `<div class="r"><span class="t">${esc(e.company)}</span><span class="n">${esc(fill(CM.nOpen, { n: fmt(e.nOpen) }))}</span><span class="m">${esc(e.roles.slice(0, 4).join(", "))}</span></div>`).join("")}</div><p class="nw-more"><a href="${esc(Network.jobsHref(K))}">${esc(C.moreJobs)}</a></p>` : "";
       // with a résumé, the gaps a professor's classes cover; without one, the role's core asks they teach
       // the skill names as the middle of a sentence says them (W.profs names: Network.inText, the usability pass of 2026-11-06)
@@ -3283,7 +3414,13 @@
       const eventLink = fieldG ? `<p class="nw-more nw-event"><a href="#/field/${encodeURIComponent(fieldG.id)}/event">${esc(fill(C.eventPrep, { field: fieldG.label }))}</a></p>` : "";
       const who = `<section class="nw-sec"><h2>${esc(C.who)}</h2>${W.lead ? `<p>${esc(W.lead)}</p>` : ""}${lv}${emps}${profs}${eventLink}</section>`;
       // the prep card: the company or the professor, where to find them, the suggested approach and its Copy button
-      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>` : "";
+      // with a sector: one line with its count, its first companies as buttons (the one prepped pressed) and the way
+      // back to every company; the rest of its companies are in the Company box
+      const SHOWN_COS = 8;
+      const sectorHtml = sector ? `<div class="nw-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
+        <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => `<button type="button" class="chip" data-sector-co="${esc(co)}" aria-pressed="${co === s.key}">${esc(co)}</button>`).join("")}</div>
+        <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}<button type="button" class="linkish link" data-sector-all>${esc(C.sectorAll)}</button></p></div>` : "";
+      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>${sectorHtml}` : "";
       // where to find them: the links alone (owner's feedback 2026-11-01); faculty have none, the professor's name
       // under the Pick links to the card
       const where = s.type === "faculty" ? (target ? `<p class="nw-prof"><a href="#/professor/${encodeURIComponent(target.slug)}">${esc(target.name)} →</a></p>` : "")
@@ -3299,10 +3436,17 @@
       main.firstElementChild.classList.add("wide", "nw-page");
       // ---- the wiring ----
       wireWait(main, redraw);
+      const lvd = main.querySelector(".nw-lv-more"); if (lvd) lvd.ontoggle = () => { s.lvMore = lvd.open; };
       const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } });
       picks.push(rolePick);
-      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint })), value: s.key, placeholder: s.type === "faculty" ? C.professorPlaceholder : C.companyPlaceholder, label: s.type === "faculty" ? C.professor : C.company, onChange: v => { if (v) { s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } } }) : null;
+      // a sector option picked: the sector, its first company prepped; a company: that company
+      const faculty = s.type === "faculty";
+      const companyHelp = faculty ? null : { closest: 3, lead: C.companyClosest, notes: [C.companySectors] };
+      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
+      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
+      const allCos = main.querySelector("[data-sector-all]");
+      if (allCos) allCos.onclick = () => { s.sector = null; s.focusNext = "target"; redraw(); };
       const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = null; s.focusNext = "type"; redraw(); };
       main.querySelectorAll("[data-type]").forEach(b => b.onclick = () => choose(b.dataset.type));
       main.querySelector(".nw-tabs").onkeydown = e => {
@@ -3314,6 +3458,7 @@
       const next = s.focusNext; s.focusNext = null;
       if (next === "type") { const b = main.querySelector(`[data-type="${CSS.escape(s.type)}"]`); if (b) b.focus({ preventScroll: true }); }
       else if (next === "target") (targetPick || rolePick).focus();
+      else if (next === "sector") { const b = main.querySelector(`[data-sector-co="${CSS.escape(s.key || "")}"]`); if (b) b.focus({ preventScroll: true }); else (targetPick || rolePick).focus(); }
       else if (next === "role") rolePick.focus();
       // Copy: the plain text of the approach (a head line, lead with, the ask, the questions), for an AI helper or notes
       const ok = $("#nw-copied");
@@ -3718,8 +3863,8 @@
   });
   // D is the file without its postings (Jobs.openStore's meta: the roles, the skill ids, the counts)
   const jobsData = () => jobsP ||= Promise.all([jobsSearch().load(), Atlas.index()]).then(async ([D, ix]) => {
-    // the file's label through the MBA display names (Atlas.roleName), as the index gives it to every other screen
-    const roleLabel = id => Atlas.us(Atlas.roleName(id, (D.role_labels || {})[id] || (ix.roles[id] || {}).label || id));
+    // the file's role label (the MBA roles by their function since 2026-12-02), as the index gives it to every other screen
+    const roleLabel = id => Atlas.us((D.role_labels || {})[id] || (ix.roles[id] || {}).label || id);
     // one field per role for the filter, its counts, the rail and the card (Jobs.fieldLookup): the MBA set's
     // product_manager and product_strategy are in the Product field like the product set's roles
     const fieldOf = Jobs.fieldLookup(ix);
@@ -3736,9 +3881,46 @@
     await jobsSearch().setCtx({ roleNames: Object.fromEntries(D.rolesAll.map(id => [id, roleLabel(id)])), skillNames: D.skill_ids.map((_, i) => skillName(i)), fieldByRole: Object.fromEntries(D.rolesAll.map(id => [id, fieldOf(id)])), year });
     return { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows: D.nRows, nCompanies: D.nCompanies, search: jobsSearch() };
   }).catch(e => { jobsP = null; throw e; });
+  // ---------- the job a link carries (2026-12-02, "the job in hand") ----------
+  // The fit screen and the project flow read { job, key } from their address (Jobs.onward writes it, Jobs.jobRef reads
+  // it) and ask the store for the row (Jobs.findRow, the `find` message): the file loads once, as Find jobs loads it,
+  // and a person who came from Find jobs has it loaded already. jobHeld(ref, done) is { row, skillIds } once the read
+  // has come (row null when today's file has no such posting), else null: the read starts and done runs when it lands
+  // (one done per screen, `who`: a screen drawn again while it waits replaces its own).
+  const jobReads = new Map();
+  function jobHeld(ref, who, done) {
+    if (!ref) return null;
+    const k = ref.job + "|" + (ref.key || "");
+    let e = jobReads.get(k);
+    if (!e) {
+      e = { got: null, waiting: new Map() };
+      jobReads.set(k, e);
+      jobsData().then(J => J.search.find(ref).then(row => ({ row, skillIds: J.D.skill_ids })))
+        .catch(err => { console.error(err); jobReads.delete(k); return { row: null, failed: true }; })
+        .then(v => { e.got = v; const w = [...e.waiting.values()]; e.waiting.clear(); for (const fn of w) fn(v); });
+    }
+    if (e.got) return e.got;
+    if (done) e.waiting.set(who, done);
+    return null;
+  }
+  // a carried posting's way back to its card in Browse jobs (the panel open on it, the list on its role)
+  const jobBackHref = row => "#/jobs?" + Jobs.stateQuery({ role: row.role || "", open: row.id });
+  // the person's mark on a key, from the marks Find jobs read this page load (trackOpen), or 0: nothing is read for it
+  const markHeld = key => { const T = trackHeld; return T && T.loaded && key ? T.marks.get(key) || 0 : 0; };
   const JB = Copy.jobs;
   const groupLabel = g => g === "startup" ? JB.groupStartup : g === "mba_employer" ? JB.groupMBA : /^fortune(\d+)$/.test(String(g || "")) ? fill(JB.groupFortune, { n: RegExp.$1 }) : String(g || "");
   const KIND_ORDER = ["method", "technical", "knowledge", "tool", "practice", "behaviour", "credential"];
+  // a posting's parts that Browse jobs' panel and the job page (Jobs first) both draw. `J` is jobsData()'s answer, `have`
+  // the skill ids the résumé shows (the rough read) or null. The visa flag: strict, nothing when the posting is silent.
+  const visaTagOf = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
+  const postingFacts = (J, r) => [J.roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, Jobs.dateLine(r)].filter(Boolean);
+  // the skills it asks for, by kind, a skill the résumé shows in green
+  const postingKinds = (J, r, have) => {
+    const { ix, D } = J, kindLabel = k => ((ix.M.meta.kinds || {})[k] || {}).label || k;
+    const tagOf = i => `<span class="tag${have && have.has(D.skill_ids[i]) ? " good" : ""}">${esc(J.skillName(i))}</span>`;
+    const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
+    return [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
+  };
   // the card's who line; a graduate title that names its start year says it ("A job for new graduates, starting 2027")
   const jobWho = r => {
     const kind = r.intern ? "intern" : r.entry === "mba" ? "mba" : (r.entry === "pre_mba" || r.entry === "grad" || r.grad) ? "grads" : null;
@@ -3792,11 +3974,24 @@
     });
     const [marks] = await Promise.all([State.loadMarks(s), T.visitP]);
     if (trackHeld !== T) return null;   // signed out or another person while the reads ran
-    if (marks) T.marks = new Map(Object.entries(marks));   // offline: the marks this page load already had
+    if (marks) { T.marks = new Map(Object.entries(marks)); T.loaded = true; }   // offline: the marks this page load already had
     const ops = pendingOps(s.uid);
     for (const [k, o] of Object.entries(ops)) { const l = withOps(T.marks.get(k), o); if (l) T.marks.set(k, l); }
     if (Object.keys(ops).length) trackFlush();
     return T;
+  }
+  // the person's marks for home (2026-12-02, "the job in hand"): those Find jobs holds this page load, else read
+  // (State.loadMarks) with the writes not yet through laid over them; the visit is neither read nor written, so New on
+  // Find jobs still counts from the last time Find jobs was open. A Map, or null with the flag off, no session or a
+  // read that failed.
+  async function marksInHand() {
+    if (!trackOn()) return null;
+    const s = await Auth.session(); if (!s) return null;
+    if (trackHeld && trackHeld.uid === s.uid && trackHeld.loaded) return trackHeld.marks;
+    const got = await State.loadMarks(s).catch(() => null); if (!got) return null;
+    const m = new Map(Object.entries(got));
+    for (const [k, o] of Object.entries(pendingOps(s.uid))) { const l = withOps(m.get(k), o); if (l) m.set(k, l); }
+    return m;
   }
   // one mark on one key: kind "seen", "visited", "applied" or "unapplied" (Undo); the level after it. A mark already
   // reached (a panel opened again) writes nothing.
@@ -3878,7 +4073,6 @@
     const byId = new Map();   // the rows this screen holds: the page drawn and the posting open
     const have = rg ? rg.shown : null;   // the skill ids the résumé shows, or null without one
     const fieldLabel = id => labelIn(fields, id);
-    const kindLabel = k => ((ix.M.meta.kinds || {})[k] || {}).label || k;
     const roleOk = id => !!id && D.roles.includes(id);
     // the state: the hash, with the chosen role when the person arrives with nothing set; a link that names no sort
     // opens on Fit with a résumé and on Newest without one
@@ -3922,9 +4116,12 @@
     // the visa flag (strict: what the posting says, nothing when it says nothing) and the ways onward for a posting's
     // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
     // a click sends (Capture.cta, wired once on the document)
-    const visaTag = r => { const v = Jobs.visaFlag(r); return v ? `<span class="tag thin visa ${v}">${esc(JB.visa[v])}</span>` : ""; };
-    const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn() });
+    const visaTag = visaTagOf;
+    const onwardOf = r => Jobs.onward(r, { project: openOn(), tree: skillTreeOn(), key: keyById.get(r.id) });
     const onwardLink = (r, l, text, cls) => `<a${cls ? ` class="${cls}"` : ""} href="${esc(l.href)}" data-onward="job_${l.key}" data-role="${esc(r.role)}">${esc(text)}</a>`;
+    // Jobs first (CONFIG.JOBS_FIRST_ENABLED): the job's own page, from the card (in place of its fit link) and first in
+    // the panel's ways onward; cta job_page
+    const pageLink = (r, cls) => { const h = jobsFirstOn() ? Jobs.pageHref(r, keyById.get(r.id)) : null; return h ? `<a${cls ? ` class="${cls}"` : ""} href="${esc(h)}" data-onward="job_page" data-role="${esc(r.role)}">${esc(JB.toPage)}</a>` : ""; };
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
     // ---- the person's marks on a card and in the panel (T: trackOpen, with the flag on and a session) ----
@@ -3948,23 +4145,22 @@
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small jfit">${esc(Jobs.fitLine(fit))}</p>` : ""}
         ${chips(r)}
-        ${(() => { const f = onwardOf(r).find(l => l.key === "fit"), v = visaTag(r); return f || v ? `<p class="jfoot">${v}${f ? onwardLink(r, f, JB.cardFit, "jfit-link") : ""}</p>` : ""; })()}${T ? `
+        ${(() => { const pg = pageLink(r, "jpage-link"), f = pg ? null : onwardOf(r).find(l => l.key === "fit"), v = visaTag(r); return f || v || pg ? `<p class="jfoot">${v}${pg || (f ? onwardLink(r, f, JB.cardFit, "jfit-link") : "")}</p>` : ""; })()}${T ? `
         <div class="jtrack" data-track="${esc(r.id)}">${cardTrack(r)}</div>` : ""}
       </article>`;
     };
     const panel = r => {
       const fit = have ? fitOf(r) : null, w = jobWho(r), n = dupes[r.id] || 0;
-      const facts = [roleLabel(r.role), Jobs.levelLabel(r), r.location, r.remote ? JB.remote : null, r.yoe ? fill(JB.yearsFact, { n: r.yoe }) : null, r.clearance ? JB.clearanceFact : null, Jobs.dateLine(r)].filter(Boolean);
-      const next = onwardOf(r);
-      const byKind = {}; for (const i of r.skills) { const sk = ix.skillById[D.skill_ids[i]] || ix.techSkillById[D.skill_ids[i]]; (byKind[sk && KIND_ORDER.includes(sk.kind) ? sk.kind : "other"] ||= []).push(i); }
-      const kinds = [...KIND_ORDER, "other"].filter(k => byKind[k]).map(k => `${k === "other" ? "" : `<p class="eyebrow kind">${esc(kindLabel(k))}</p>`}<div class="tags">${byKind[k].map(tagOf).join("")}</div>`).join("");
+      const facts = postingFacts(J, r);
+      const next = onwardOf(r), pg = pageLink(r);
+      const kinds = postingKinds(J, r, have);
       return `<dialog class="jdlg" id="jdetail" aria-labelledby="jdetail-h">${UI.close(CM.close)}<div class="card jdetail">
         <p class="eyebrow">${esc(r.company)} · ${esc(groupLabel(r.group))}${r.sector ? " · " + esc(r.sector) : ""}</p><h2 id="jdetail-h" tabindex="-1">${esc(r.title)}</h2>
         <p class="facts">${facts.map(esc).join(" · ")}</p>${visaTag(r) ? `<p class="jvisa">${visaTag(r)}</p>` : ""}
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small">${esc(Jobs.fitLine(fit))}</p>` : `<p class="small muted"><a href="${esc(resumeHref())}" data-resume-link>${esc(JB.addResume)}</a> ${esc(JB.addResumeAfter)}</p>`}
         <p class="jacts"${T ? ` data-acts="${esc(r.id)}"` : ""}>${panelActs(r)}</p>
-        ${next.length ? `<nav class="jnext" aria-label="${esc(JB.onwardAria)}">${next.map(l => onwardLink(r, l, JB.onward[l.key])).join("")}</nav>` : ""}
+        ${next.length || pg ? `<nav class="jnext" aria-label="${esc(JB.onwardAria)}">${pg}${next.map(l => onwardLink(r, l, JB.onward[l.key])).join("")}</nav>` : ""}
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
       </div></dialog>`;
@@ -4207,6 +4403,86 @@
     await draw();   // the screen is drawn when its first answer is: route() starts the guide's tips after this
   }
 
+  // ---------- Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): a job's own page and the block of three ways onward ----------
+  // The block is the same on the job page and the role page: Your fit, A project, Who to meet. Nothing here forks the
+  // matcher: the fit is computeFit's read of the role (the band and the counts the role's), and on a job page the job's
+  // skills of this role are read off it first (Routes.JobsFirst.split), as the fit screen marks them for a carried job.
+  // Who to meet is Networking's own searches (Network.where) for the role, at the job's company on a job page; the
+  // links that plan what to say open Networking on the role (and the company). Every link onward sends its cta click
+  // (data-onward: job_fit, job_project, job_people on a job page; role_fit, role_project, role_people on a role page).
+  // o: { R: the role file (loadRole's), fit: computeFit's result or null (no résumé, or still read), job: the posting's
+  // row or null (the role page), ref: its { job, key }, asks: the job's skill ids of this role (a Set), C: Network.ctx
+  // for the role with no fit }
+  const netCtxs = new WeakMap();
+  const netCtxOf = (ix, R) => { const flag = campusGate().flag || null, k = netCtxs.get(R); if (k && k.flag === flag) return k.C; const C = Network.ctx(ix, R, null, { flag, roster: false, core: Atlas.TIER.core }); netCtxs.set(R, { flag, C }); return C; };
+  function nextBlock(o) {
+    const { R, fit, job, ref, asks, C } = o, role = R.role, N = Copy.next, NF = N.fit, on = job ? "job_" : "role_";
+    const cta = k => `data-onward="${on}${k}" data-role="${esc(role.id)}"`;
+    const tags = (xs, cls) => xs.length ? `<div class="tags">${xs.slice(0, 8).map(x => `<span class="tag${cls ? " " + cls : ""}">${esc(x.slotName || x.name)}</span>`).join("")}${xs.length > 8 ? `<span class="tag thin">${esc(fill(NF.more, { n: xs.length - 8 }))}</span>` : ""}</div>` : `<p class="small muted">${esc(NF.none)}</p>`;
+    // Your fit: the résumé's way in, the read while it runs, else the band, the job's skills split (or the role's count)
+    // and the fit screen, carrying the job
+    let fitBody;
+    if (!state.resume) fitBody = `<p class="small"><a href="${esc(resumeHref())}" data-resume-link>${esc(NF.noResume)}</a> ${esc(job ? NF.noResumeJob : NF.noResumeRole)}</p>`;
+    else if (!fit) fitBody = `<p class="small muted" role="status">${esc(NF.reading)}</p>`;
+    else {
+      const sp = job && asks && asks.size ? Routes.JobsFirst.split(asks, fit) : null, m = sp ? sp.have.length + sp.still.length : 0;
+      const band = fit.band ? `<p class="small next-band"><b>${esc(bandName(fit.band))}</b></p>` : "";
+      fitBody = band + (m ? `<p class="small">${esc(m === 1 ? NF.jobAsksOne : fill(NF.jobAsks, { m }))}</p>
+          <h3 class="next-h">${esc(NF.have)} <span class="n">${sp.have.length}</span></h3>${tags(sp.have, "good")}
+          <h3 class="next-h">${esc(NF.still)} <span class="n">${sp.still.length}</span></h3>${tags(sp.still)}`
+        : `${job ? `<p class="small">${esc(fill(NF.jobNone, { role: role.label }))}</p>` : ""}<p class="small">${esc(fill(NF.roleShows, { n: fit.coreHave.length, m: fit.core.length, role: role.label }))}</p>`);
+      const fitHref = `#/role/${encodeURIComponent(role.id)}/fit${job && ref ? "?" + new URLSearchParams(ref) : ""}`;
+      fitBody += `<p class="small next-more"><a href="${esc(fitHref)}" ${cta("fit")} data-next-fit>${esc(job ? NF.whole : NF.wholeRole)}</a></p>`;
+    }
+    // A project: the open flow with the role picked and the job carried (it says "find projects")
+    const P = N.project;
+    const project = openOn() ? `<section class="next-card" data-next="project"><h2 class="next-t">${esc(P.heading)}</h2><p class="small muted">${esc(job ? P.leadJob : fill(P.leadRole, { role: role.label }))}</p><p class="next-more"><a class="btn primary" href="${esc(projectHref(role.id, job ? ref : null))}" ${cta("project")} data-next-project>${esc(job ? P.button : P.buttonRole)}</a></p></section>` : "";
+    // Who to meet: the hiring managers, a recruiter and (with a campus flag) alumni at the job's company; on a role page
+    // the hiring managers at its three biggest employers and the alumni in the role
+    const company = job && job.company ? job.company : null, at = company ? { company } : null;
+    const links = !C ? [] : company
+      ? [...Network.where("hm", C, at).slice(0, 1), ...Network.where("recruiter", C, at).slice(0, 1), ...(C.flag ? Network.where("alum", C, at).slice(1, 2) : [])]
+      : [...Network.where("hm", C, null).slice(0, 3), ...(C.flag ? Network.where("alum", C, null).slice(0, 1) : [])];
+    const prepHref = "#/network?" + new URLSearchParams({ role: role.id, ...(company ? { type: "hm", target: company } : {}) });
+    const W = N.people;
+    const people = `<section class="next-card" data-next="people"><h2 class="next-t">${esc(W.heading)}</h2><p class="small muted">${esc(company ? fill(W.leadJob, { company, role: role.label }) : fill(W.leadRole, { role: role.label }))}</p>${links.length ? `<ul class="plain next-links">${links.map(l => `<li><a href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a></li>`).join("")}</ul>` : ""}<p class="small next-more"><a href="${esc(prepHref)}" ${cta("people")} data-next-people>${esc(W.prep)}</a></p></section>`;
+    return `<div class="next-block" role="group" aria-label="${esc(job ? N.aria : N.ariaRole)}" data-next-block="${job ? "job" : "role"}"><section class="next-card" data-next="fit"><h2 class="next-t">${esc(NF.heading)}</h2>${fitBody}</section>${project}${people}</div>`;
+  }
+  // #/job/<id>?key=<jobKey>: one posting, found the way the fit screen finds a carried job (Jobs.jobRef, the store's
+  // `find`), with Browse jobs' panel's parts (the facts, the visa flag, the way to apply, the skills by kind) and the
+  // block above. A posting today's file does not hold is one line and the way to Browse jobs.
+  async function jobScreen(id) {
+    const N = Copy.next, hash0 = location.hash, here = () => location.hash === hash0;
+    const ref = Jobs.jobRef({ job: id, key: Routes.parseRoute(location.hash).query.key });
+    crumbs([[JB.heading, "#/jobs"]]); showAside(null);
+    page(`<h1 class="sr-only">${esc(JB.heading)}</h1><p class="lead" role="status">${esc(N.finding)}</p>`);
+    let J = null, row = null;
+    if (ref) { try { J = await jobsData(); row = await J.search.find(ref); } catch (e) { console.error(e); } }
+    if (!here()) return;
+    if (!row) { page(`<h1>${esc(JB.heading)}</h1><p class="lead" data-job-gone>${esc(N.gone)}</p><p><a class="btn primary" href="#/jobs">${esc(N.goneLink)}</a></p>`, true); return; }
+    // the role: its file, the person's fit on it (the role page's filters as loadRole leaves them) and Networking's context
+    let R = null, fit = null, C = null;
+    try { await loadRole(row.role); R = state.R; } catch (e) { console.error(e); }
+    const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null, have = rg ? rg.shown : null;
+    if (R && state.resume) { try { fit = fitFor(state.level) || (state.fit = await computeFit(R, state.level)); } catch (e) { console.error(e); } }
+    if (R) { try { C = netCtxOf(await Atlas.index(), R); } catch (e) { console.error(e); } }
+    if (!here()) return;
+    const asks = R ? new Set(row.skills.map(i => J.D.skill_ids[i]).filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
+    // the skills list greens what Your fit counts on the résumé (the matcher's read) when there is one, so the two parts
+    // of the page agree; the rough read (Browse jobs' panel's) for a skill the fit does not read
+    const fitHave = fit ? new Set(Routes.JobsFirst.split(new Set(row.skills.map(i => J.D.skill_ids[i])), fit).have.map(x => x.id)) : null;
+    const tagHave = fitHave ? new Set([...fitHave, ...[...(have || [])].filter(k => !(R && R.skillById[k]))]) : have;
+    const w = jobWho(row), v = visaTagOf(row);
+    crumbs([[JB.heading, jobBackHref(row)], [row.title, null]]);
+    page(`<p class="eyebrow">${esc(row.company)} · ${esc(groupLabel(row.group))}${row.sector ? " · " + esc(row.sector) : ""}</p><h1 class="job-t">${esc(row.title)}</h1>
+      <p class="facts">${postingFacts(J, row).map(esc).join(" · ")}</p>${v ? `<p class="jvisa">${v}</p>` : ""}
+      ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
+      <p class="jacts">${row.url ? `<a class="btn primary" href="${esc(row.url)}" target="_blank" rel="noopener" data-posting="${esc(row.role)}">${esc(fill(JB.openAt, { company: row.company }))}</a>` : ""}${R ? `<a class="btn quiet" href="#/role/${encodeURIComponent(R.role.id)}" data-job-role>${esc(fill(N.roleLink, { role: R.role.label }))}</a>` : ""}</p>
+      ${R ? nextBlock({ R, fit, job: row, ref, asks, C }) : ""}
+      <h2 class="job-skills-h">${esc(row.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(row.skills.length) }))}</h2>${postingKinds(J, row, tagHave)}`);
+    main.querySelector(".page").classList.add("job-page");
+  }
+
   // ---------- 3. explore: fields as circles ----------
   const sizeClass = n => n >= 4000 ? "s4" : n >= 1500 ? "s3" : n >= 600 ? "s2" : "s1";
   async function explore() {
@@ -4283,6 +4559,10 @@
   // person's own choice wins from then on (Prefs "explore.level": this browser, and the account with a session). Every
   // role card shows the share of its postings at each level (levelLine), the unchecked levels muted.
   const levelsOn = () => (window.CONFIG || {}).EXPLORE_LEVELS_ENABLED !== false && !!window.Levels;
+  // the level_set event (2026-12-02): Recommended for you's level chip, as { surface: skills, level }; off until the
+  // events table has its level column (CONFIG.LEVEL_EVENT_ENABLED, pipeline/sql/2026-12-02_level_event.sql). Capture
+  // refuses the name while the flag is off too.
+  const levelEventOn = () => !!(window.CONFIG || {}).LEVEL_EVENT_ENABLED;
   // The person's level (you.level, Recommended for you's chips, 2026-12-02) is the first choice when they picked one;
   // the boxes are a per-screen override of it: once a box changes, Prefs "explore.level" wins here.
   async function levelChoice() {
@@ -4413,8 +4693,9 @@
   async function loadRole(id) {
     if (!state.ixGroups) state.ixGroups = (await Atlas.index()).groups;
     if (state.roleId !== id) { state.R = await Atlas.role(id); state.roleId = id; RoleFilters.reset(state, defaultLevel()); state.selected = null; state.query = ""; state.shown = PAGE; state.evTab = null; state.match = null; state.more = false; state.areaOpen = null; state.areaMore = new Set(); state.tab = "skills"; state.empOpen = new Set(); state.fit = null; state.gapOpen = null; state.wait = null; state.gapClasses = null; state.postingOpen = false; }
-    const ix = await Atlas.index(); return ix.groups.find(x => x.id === state.R.role.group);
+    const ix = await Atlas.index(); heldIx = ix; return ix.groups.find(x => x.id === state.R.role.group);
   }
+  let heldIx = null;   // the index loadRole last read: the role page's block of ways onward reads it while it draws
   let gamesList = null;
   // The person's level (2026-12-02): you.level when they picked one (Recommended for you's chips), one of the eight
   // level ids. defaultLevel is the role page's step (entry, mid, senior, lead or all) for the role page, the fit screen,
@@ -4534,14 +4815,16 @@
   function renderRole() {
     const R = state.R, role = R.role, slice = sliceOf();
     const { areas, stats } = Atlas.areas(R, slice);
-    // every area starts closed; the person opens what they want, or "Expand all" (owner's feedback 2026-11-01)
-    if (state.areaOpen == null) state.areaOpen = new Set();
+    // the first area starts open, the rest closed; the person opens what they want, or "Expand all" (owner's feedback
+    // 2026-11-01: closed; the audit of 2026-12-02, finding 16: a first view of headings alone, so the first opens)
+    if (state.areaOpen == null) state.areaOpen = new Set(areas.length ? [areas[0].cluster] : []);
     const open = slice.filter(j => j.open);
     const nClosed = R.jobs.length - R.jobs.filter(j => j.open).length;
     const countBy = (jobs, fn) => { const m = {}; for (const j of jobs) { const k = fn(j); if (k != null) m[k] = (m[k] || 0) + 1; } return m; };
     const employers = esc(fill(role.nCompanies === 1 ? RL.employer : RL.employers, { n: fmt(role.nCompanies) }));
-    // the count is a link to Browse jobs with this role picked (the audit of 2026-12-02, finding 10; cta role_jobs)
-    const toJobs = text => `<a href="${esc(Network.jobsHref({ role }))}" data-onward="role_jobs" data-role="${esc(role.id)}" title="${esc(RL.jobsLink)}">${esc(text)}</a>`;
+    // the count is a link to Browse jobs with this role picked (the audit of 2026-12-02, finding 10; cta role_jobs),
+    // at the level step on screen as Find jobs words it (Levels.wordOfStep: lead and all carry no level)
+    const toJobs = text => `<a href="${esc(Network.jobsHref({ role }, window.Levels ? Levels.wordOfStep(state.level) : null))}" data-onward="role_jobs" data-role="${esc(role.id)}" title="${esc(RL.jobsLink)}">${esc(text)}</a>`;
     const facts = R.set === "product" ? `<span data-measure="${esc(fill(RL.openUSMeasure, { n: fmt(role.nOpen), world: fmt(role.nWorld) }))}">${toJobs(fill(RL.openUS, { n: fmt(role.nOpen) }))}</span> · ${employers}` : `<span data-measure="${esc(fill(RL.openMeasure, { n: fmt(open.length), closed: nClosed ? fill(RL.closedMeasure, { n: fmt(nClosed) }) : "" }))}">${toJobs(fill(RL.open, { n: fmt(R.jobs.filter(j => j.open).length) }))}</span> · ${employers}`;
     const lead = roleLead(areas);
     // the Know-your-role record (PLAN.md v12, decision 4): the asks the player got right in a game, as ✓ on the list
@@ -4598,6 +4881,7 @@
     page(`<div class="role-head"><h1>${esc(role.label)}</h1>${heartHtml(role.id, { label: role.label, save: true })}</div><p class="facts">${facts}</p>
       <p class="small muted heart-note" data-heart-note="${esc(role.id)}"${heartNote(role.id) ? "" : " hidden"}>${heartNote(role.id)}</p>
       <p class="lead">${role.blurb ? esc(role.blurb) + " " : ""}${lead}</p>${know}
+      ${jobsFirstOn() && heldIx ? nextBlock({ R, fit, job: null, C: netCtxOf(heldIx, R) }) : ""}
       ${filters}${tabs}${body}`);
     wireHearts(main);
     main.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { state.tab = b.dataset.tab; keepScroll(renderRole); });
@@ -4633,7 +4917,7 @@
     const same = state.selected && sel && state.selected.kind === sel.kind && state.selected.id === sel.id;
     state.selected = same ? null : sel; state.cardMore = false;
     const y = window.scrollY;
-    if (onFit || location.hash.endsWith("/fit")) { main.querySelectorAll("[data-skill]").forEach(b => b.classList.toggle("on", !!(state.selected && b.dataset.skill === state.selected.id && b.classList.contains("skill")))); renderAside(); }
+    if (onFit || Routes.parseRoute(location.hash).name === "fit") { main.querySelectorAll("[data-skill]").forEach(b => b.classList.toggle("on", !!(state.selected && b.dataset.skill === state.selected.id && b.classList.contains("skill")))); renderAside(); }
     else renderRole();
     window.scrollTo(0, y);
   }
@@ -4902,7 +5186,9 @@
     const classesOpen = !!window.ClassScreens && campusGate().open;
     // and a link to the course screen for everyone (2026-11-06: no link led there)
     // and, since 2026-12-02 (the audit, finding 10), who to meet for the role and a project for it
-    const cta = `<section class="rs"><div class="acts"><a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>${openOn() ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
+    // with Jobs first on, who to meet and the project are the page's block of ways onward (nextBlock), not the rail's
+    const jf = jobsFirstOn();
+    const cta = `<section class="rs"><div class="acts">${jf ? "" : `<a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>`}${openOn() && !jf ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
     const drop = `<div id="rail-drop">${resumeZone(RF.dropShort)}</div>`;
     if (!state.resume) {
       if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
@@ -4913,7 +5199,7 @@
       const body = Stage.railBlocks(null, false).filter(k => blocks[k]).map(k => blocks[k]).join("");
       return legend + `<section class="rs"><h3 class="rh">${esc(RR.forYou)}</h3>${strip}${body}</section>` + cta;
     }
-    if (!fit) return legend + `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
+    if (!fit) return legend + `<section class="rs"><h3 class="rh">${fill(esc(RR.yourFit), { name: `<span class="fname">${esc(state.resume.name)}</span>` })}</h3><p class="small muted">${esc(RR.reading)}</p></section>` + cta;
     // the resume is read: the band, one sentence, every gap among the skills most postings ask for
     const { band, bandNext, core, coreHave, coreGaps, bands, group } = fit;
     const scale = band ? `<div class="band">${BANDS.map(([k], i) => `<i class="${k === band ? "on" : i < BANDS.findIndex(b => b[0] === band) ? "past" : ""}"></i>`).join("")}</div><div class="bandl">${BANDS.map(([k, l]) => `<span class="${k === band ? "on" : ""}">${l}</span>`).join("")}</div>` : `<p class="small muted">${esc((bands.no_bands || {})[group] ? RR.smallSample : RR.noBands)}</p>`;
@@ -4944,7 +5230,7 @@
     const allShown = core.length && !coreGaps.length ? `<p class="small muted">${esc(fill(RR.nothingMissing, { m: core.length }))}</p>` : "";
     const n = fit.evid.length + fit.trans.length + (fit.inferred || []).length;
     // "change" goes to the résumé step and back to this role (Routes.You.resumeHref; the wizard honours &next=)
-    const you = `<section class="rs"><h3 class="rh">${esc(fill(RR.yourFit, { name: state.resume.name }))} · <a href="${esc(resumeHref())}">${esc(CM.change)}</a></h3>${scale}${postingLine}${line}${allShown}${counts}${infLine}${gapsHtml}<p class="mt-3"><a href="#/role/${esc(role.id)}/fit">${esc(n === 1 ? RR.seeAllOne : fill(RR.seeAll, { n }))}</a></p></section>`;
+    const you = `<section class="rs"><h3 class="rh">${fill(esc(RR.yourFit), { name: `<span class="fname">${esc(state.resume.name)}</span>` })} · <a href="${esc(resumeHref())}">${esc(CM.change)}</a></h3>${scale}${postingLine}${line}${allShown}${counts}${infLine}${gapsHtml}<p class="mt-3"><a href="#/role/${esc(role.id)}/fit">${esc(n === 1 ? RR.seeAllOne : fill(RR.seeAll, { n }))}</a></p></section>`;
     return legend + you + cta;
   }
   function wireRail() {
@@ -4975,16 +5261,26 @@
     const level = state.fitLevel || state.level;
     const f = fitFor(level) || (state.fit = await computeFit(R, level));
     if (fitScreen.tracked !== role.id) { fitScreen.tracked = role.id; track("fit", { role_id: role.id }); }   // once per role per visit
+    // a job the link carries (2026-12-02, "the job in hand": #/role/<id>/fit?job=…&key=…, Jobs.onward): which job the
+    // screen is for, and its own skills first, marked, as a pasted posting's are; the band stays the role's. While the
+    // posting is read the screen draws without it and once more when it lands. A posting today's file does not hold
+    // (or one of another role) is said in one line, and the screen is the role's.
+    const ref = Jobs.jobRef(Routes.parseRoute(location.hash).query), hash0 = location.hash;
+    const JH = ref ? jobHeld(ref, "fit", () => { if (location.hash === hash0) keepScroll(() => fitScreen(id)); }) : null;
+    const job = JH && JH.row && (JH.row.role === id || JH.row.role === role.id) ? JH.row : null;
+    const jobGone = !!JH && !job, carried = !!ref && !jobGone;
+    const jobAsks = job ? new Set(job.skills.map(i => JH.skillIds[i]).filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
     // a pasted posting on file for this role (PLAN.md v16, step 9): the skills it names come first, marked; the band
-    // stays the role's (one document, a band calibrated on the role)
-    const P = postingFor(role.id), asks = P ? new Set([...P.found].filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
+    // stays the role's (one document, a band calibrated on the role). A carried job takes its place.
+    const P = carried ? null : postingFor(role.id);
+    const asks = jobAsks && jobAsks.size ? jobAsks : P ? new Set([...P.found].filter(k => R.skillById[k] && R.skillById[k].cluster !== "credentials")) : null;
     const { r, band, evid, trans, thin, presumed, gaps, core, extra } = f, through = f.through || [], inferred = f.inferred || [], coreHave = f.coreHave.length;
     const field = g.label.toLowerCase();
     const p = r.profile;
     // class links only for a visitor whose address opens a roster (campusGate, as the rail and the top bar): for anyone
     // else #/classes goes home (2026-11-06)
     const classesOpen = !!window.ClassScreens && campusGate().open;
-    const gcF = classesOpen ? gapClassesFor(f, R, () => { if (location.hash.endsWith("/fit")) keepScroll(() => fitScreen(id)); }) : null;
+    const gcF = classesOpen ? gapClassesFor(f, R, () => { if (Routes.parseRoute(location.hash).name === "fit") keepScroll(() => fitScreen(id)); }) : null;
     const verdict = band ? `<p class="small">${esc(bandName(band))} ${tip(FT.bandsTip)}</p>` : "";
     const st = r.standing;
     const standing = st ? `<p class="small">${esc(st.above ? fill(FT.standingAbove, { level: Matcher.LADDER_LABEL[st.level], years: fmtYears(st.years) }) : fill(FT.standingAt, { years: fmtYears(st.years) }))}${st.employers.length ? esc(fill(FT.standingEmployer, { employer: st.employers[0] })) : ""}. ${st.presumed ? bold(esc(st.presumed === 1 ? FT.presumedOne : fill(FT.presumedMany, { n: `[[${st.presumed}]]` }))) : ""}</p>` : "";
@@ -5012,7 +5308,7 @@
       const k = x.status === "evidenced" ? "have" : x.status === "transferable" ? "have" : x.status === "through" ? "have" : x.status === "inferred" ? "have" : x.status === "presumed" ? "thin" : x.status === "thin" ? "thin" : "gap";
       const measure = x.status === "through" ? fill(FT.marks.through, { name: x.throughName || "that skill" }) : x.status === "transferable" ? FT.marks.transferable : x.status === "inferred" ? fill(FT.marks.inferred, { line: ((x.inferred || {}).line || "").slice(0, 160) }) : x.status === "presumed" ? FT.marks.presumed : x.status === "thin" ? FT.marks.thin : null;
       const mark = measure ? `<span class="mark" data-measure="${esc(measure)}">${{ through: "⤷", transferable: "⟲", inferred: "◈", presumed: "◌", thin: "○" }[x.status]}</span>` : "";
-      const pmark = asks && asks.has(x.id) ? `<span class="ptag" data-measure="${esc(fill(FT.postingAsks, { name: x.slotName }))}">${esc(FT.postingTag)}</span>` : "";
+      const pmark = asks && asks.has(x.id) ? (asks === jobAsks ? `<span class="ptag" data-measure="${esc(fill(FT.job.asksIt, { name: x.slotName }))}">${esc(FT.job.tag)}</span>` : `<span class="ptag" data-measure="${esc(fill(FT.postingAsks, { name: x.slotName }))}">${esc(FT.postingTag)}</span>`) : "";
       const inner = `<span class="nm">${fitDot(k)}${esc(x.slotName)}${mark}${pmark}</span><span class="bar" data-measure="${esc(fill(FT.barMeasure, { share: pct(x.w), name: x.slotName, most: x.tier === "core" ? FT.mostOfThem : "" }))}"><i style="width:${Math.round(x.w * 100)}%"></i></span>`;
       const cs = k === "gap" && gcF && gcF.byGap && gcF.byGap[x.id];
       const classes = cs && cs.length ? `<span class="plinks">${esc(FT.classesCover)} ${cs.slice(0, 3).map(c => `<a href="#/classes?role=${encodeURIComponent(role.id)}&open=${encodeURIComponent(c.code)}">${esc(c.code)}</a>`).join(" · ")}</span>` : "";
@@ -5032,18 +5328,28 @@
     const ctx = `<div class="row between fit-top"><h1 class="eyebrow">${esc(fill(FT.eyebrow, { role: role.label }))}${extra.length ? " · " + esc(extra.join(", ")) : ""}</h1><span class="small muted ctx"><select id="fit-level" aria-label="${esc(RL.levelAria)}">${["all", ...Atlas.STEPS].map(s => `<option value="${s}"${level === s ? " selected" : ""}>${esc(s === "all" ? FT.allLevels : R.stepLabels[s])}</option>`).join("")}</select> · ${esc(state.resume.name)} · <a href="#/role/${esc(role.id)}/fit" id="change">${esc(CM.change)}</a></span></div>`;
     // "Have a posting? Paste it." under the resume: a drop-or-paste box; with one on file, what it asks for and the count
     const pSum = asks ? postingSummary(asks, f) : null;
-    const postingBox = `<div class="posting-box">${P ? `<p class="small">${bold(esc(fill(pSum.m === 1 ? FT.postingLineOne : FT.postingLine, { name: `[[${P.name}]]`, m: pSum.m, n: `[[${pSum.n}]]` })))} <button type="button" class="linkish link" id="posting-change">${esc(FT.pasteAnother)}</button> · <button type="button" class="linkish link" id="posting-forget">${esc(FT.forgetPosting)}</button></p>` : `<details class="disc" id="posting-disc"${state.postingOpen ? " open" : ""}><summary>${esc(FT.havePosting)}</summary><div class="disc-body"><p class="small muted">${esc(FT.postingLead)}</p>${postingForm()}<div class="m-0 mt-2-5 mb-1 row"><button type="button" class="btn primary" id="go" data-reads>${esc(FT.readPosting)}</button></div></div></details>`}</div>`;
+    // the carried job, over the read: its title, employer and place, the person's mark on it (Find jobs' marks, when
+    // held), what it asks of this role, and the ways back to it and to the role's own read
+    const jobMark = job ? Jobs.MARKS[markHeld(ref.key || "")] : "";
+    const jobBox = !carried ? (jobGone ? `<p class="notice small fit-job-gone" data-fit-job="gone">${esc(fill(FT.job.gone, { role: role.label }))}</p>` : "")
+      : !job ? `<div class="posting-box fit-job" data-fit-job="" aria-busy="true"><p class="small muted" role="status">${esc(FT.job.finding)}</p></div>`
+      : `<section class="posting-box fit-job" data-fit-job="${esc(job.id)}" aria-labelledby="fit-job-h"><p class="eyebrow">${esc(FT.job.forJob)}</p>
+        <h2 class="fit-job-t" id="fit-job-h">${esc(job.title)}</h2>
+        <p class="small">${esc([job.company, job.location].filter(Boolean).join(" · "))}${jobMark ? ` <span class="tag jmark" data-mark="${jobMark}"><span class="sr-only">${esc(JB.track.markAria)} </span>${esc(JB.track.marks[jobMark])}</span>` : ""}</p>
+        <p class="small">${jobAsks.size ? bold(esc(fill(jobAsks.size === 1 ? FT.job.asksOne : FT.job.asks, { m: pSum.m, n: `[[${pSum.n}]]`, role: role.label }))) : esc(fill(FT.job.asksNone, { role: role.label }))}</p>
+        <p class="small fit-job-links"><a href="${esc(jobBackHref(job))}" data-fit-job-back>${esc(FT.job.back)}</a> · <a href="#/role/${esc(role.id)}/fit" data-fit-job-role>${esc(fill(FT.job.everyPosting, { role: role.label }))}</a></p></section>`;
+    const postingBox = carried ? "" : `<div class="posting-box">${P ? `<p class="small">${bold(esc(fill(pSum.m === 1 ? FT.postingLineOne : FT.postingLine, { name: `[[${P.name}]]`, m: pSum.m, n: `[[${pSum.n}]]` })))} <button type="button" class="linkish link" id="posting-change">${esc(FT.pasteAnother)}</button> · <button type="button" class="linkish link" id="posting-forget">${esc(FT.forgetPosting)}</button></p>` : `<details class="disc" id="posting-disc"${state.postingOpen ? " open" : ""}><summary>${esc(FT.havePosting)}</summary><div class="disc-body"><p class="small muted">${esc(FT.postingLead)}</p>${postingForm()}<div class="m-0 mt-2-5 mb-1 row"><button type="button" class="btn primary" id="go" data-reads>${esc(FT.readPosting)}</button></div></div></details>`}</div>`;
     // "Get your tree" (step 5, 2026-11-05): the self-serve tree of step 4, offered where the read is; it needs a
     // session, so with none the link goes through the sign-in and back to the form with this role picked. Only with
     // the tree on and a sign-in anyone can use (or a session already held). cta get_tree: shown once per role per
     // visit, click on the press; its done is the tree form's own.
     const treeHref = `#/map?build=1&role=${encodeURIComponent(role.id)}`;
     const treeCta = buildOn() && skillTreeOn() ? `<div class="tree-cta"><b>${esc(FT.tree.heading)}</b><p class="small muted">${esc(fill(FT.tree.lead, { role: role.label }))}</p><a class="btn primary" id="get-tree" href="${esc(Auth.stored() || openOn() ? treeHref : `#/signin?next=${encodeURIComponent(treeHref)}`)}">${esc(FT.tree.button)}</a></div>` : "";
-    page(`${ctx}${unread}${placeholder}${verdict}
+    page(`${ctx}${jobBox}${unread}${placeholder}${verdict}
       <p class="lead">${PERSONA[p.persona](p, field)} ${bold(esc(fill(FT.youShow, { count: `[[${coreHave} of ${core.length}]]`, role: role.label })))}</p>${core.length ? `<p class="small muted" data-fit-note>${esc(fill(FT.colsNote, { m: core.length }))}</p>` : ""}${standing}${postingBox}
       ${fitTabs}${fitBody}
       ${treeCta}
-      ${openOn() ? `<section class="fit-project"><b>${esc(FT.project.heading)}</b><p class="small muted">${esc(fill(FT.project.lead, { role: role.label }))}</p><a class="btn primary" id="fit-project" href="${esc(projectHref(role.id))}">${esc(FT.project.button)}</a></section>` : ""}
+      ${openOn() ? `<section class="fit-project"><b>${esc(FT.project.heading)}</b><p class="small muted">${esc(fill(FT.project.lead, { role: role.label }))}</p><a class="btn primary" id="fit-project" href="${esc(projectHref(role.id, job ? ref : null))}">${esc(FT.project.button)}</a></section>` : ""}
       <p class="mt-5 small muted"><a href="#/role/${esc(role.id)}">${esc(fill(FT.backTo, { role: role.label }))}</a>${esc(FT.backAfter)}</p>`);
     wireWait(main, () => keepScroll(() => fitScreen(id)));
     const gt = $("#get-tree"); if (gt) { gt.onclick = () => { if (window.Capture) Capture.cta("get_tree", "click", { role_id: role.id }); }; if (!treeShown.has(role.id)) { treeShown.add(role.id); if (window.Capture) Capture.cta("get_tree", "shown", { role_id: role.id }); } }
@@ -5244,7 +5550,7 @@
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
-      <p class="small">${esc(AB.privacyEvents)}</p>
+      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
       <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;

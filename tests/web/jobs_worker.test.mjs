@@ -98,6 +98,16 @@ test("host: load answers the meta, ctx answers ok, a query answers one page", as
   assert.equal(h.out[2].id, 3); assert.equal(h.out[2].ok, true); assert.equal(h.out[2].answer.rows.length, 50);
 });
 
+test("host: find answers the row a link's ref names, or null (2026-12-02, the job in hand)", async () => {
+  const h = hosted();
+  await h.on({ type: "load", id: 1, url: "u", tech: true });
+  const r = J.openStore(small(), true).rows[7];
+  h.on({ type: "find", id: 2, ref: J.jobRefOf(r) });
+  assert.deepEqual(h.out[1], { id: 2, ok: true, row: r });
+  h.on({ type: "find", id: 3, ref: { job: "m999999", key: "ffffffffffffffff" } });
+  assert.deepEqual(h.out[2], { id: 3, ok: true, row: null });
+});
+
 test("host: load is handed the url; a failed load answers ok false with the reason, and a later load can succeed", async () => {
   const urls = []; let fail = true;
   const h = hosted(async url => { urls.push(url); if (fail) throw new Error("data/jobs_open.json: 503"); return small(); });

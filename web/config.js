@@ -113,14 +113,20 @@ window.CONFIG = {
   // only (the chooser on #/classes, the start card, campusFor); an IE choice kept in a browser falls back to Cornell
   // Tech. Flip it when the IE courses are loaded (PLAN.md, Later).
   IENYC_ENABLED: false,
+  // Ithaca's roster (2026-12-02): the Ithaca entry of data/sp27_campus.json names this switch (`catalog_enabled_by`).
+  // Off, Ithaca is listed with no roster: a cornell.edu visitor can say they are in Ithaca, the picker says Ithaca's
+  // classes are not here yet and offers Cornell Tech's, and the rail says the same. On, Ithaca shows Johnson's Spring
+  // 2027 graduate classes taught there (data/catalog/ithaca.json, pipeline.catalog_export --campus ithaca). Flip it once
+  // the owner has read that file (PLAN.md, Later).
+  ITHACA_ROSTER_ENABLED: false,
   // The campus flags (2026-11-04): the door's email read by its domain (Door.campus in app.js). A flag id holds the
   // email domains that are that school's, matched whole and in any case: "cornell.edu" takes wk332@cornell.edu and
   // john.smith@cornell.edu, never wk332@alumni.cornell.edu. A flag links to a roster through the `flag` of a campus
   // entry in data/sp27_campus.json: Find classes and the Faculty tab open only for a flag with a listed campus whose
   // roster is loaded (catalog: true), and the alumni searches carry the flag's school filter (web/network.js SCHOOLS).
   // An address with no flag sees the three verbs and the three non-school people types.
-  // ienyc: the student address and the staff and alumni address (owner, 2026-11-04). Johnson Ithaca is next: a new
-  // flag id here, its campus entry and its school filter.
+  // ienyc: the student address and the staff and alumni address (owner, 2026-11-04). Ithaca shares cornell.edu, so it
+  // is no flag of its own: its campus entry carries the cornell flag and the person picks Ithaca on the picker.
   CAMPUS_DOMAINS: {
     cornell: ["cornell.edu"],
     ienyc: ["student.ie.edu", "ie.edu"],
@@ -149,12 +155,26 @@ window.CONFIG = {
   // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
   // does not ask those tables. The flip is its own one-line PR.
   JOBS_TRACK_ENABLED: false,
+  // Jobs first (2026-12-02; PLAN.md, "Jobs first, behind its flag"): on, a posting has its own page, #/job/<id>?key=…,
+  // with its facts, Your fit (the job's skills first), A project (the open flow carrying the job) and Who to meet at
+  // its company; Browse jobs' cards and panel link to it, and the role page shows the same three blocks for the role.
+  // The top bar holds three items: Browse jobs, Recommended for you and Classes (for an address that opens a roster);
+  // Projects and Who to meet stay on home, the job page and the role page, and their routes work as before. Off: no
+  // job page (#/job/… is home), the five sections and every screen as before. Needs no migration, no key, no model.
+  // Turned on once the owner reads the onward-link clicks (PLAN.md, Later).
+  JOBS_FIRST_ENABLED: false,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,
   // the visitor journey's logging (PLAN.md, "The visitor journey", step 1): the visitor id, the screen on every event,
   // the heartbeat and the cta rows. On since 2026-11-05, when pipeline/sql/2026-11-05_journey.sql was applied.
   JOURNEY_ENABLED: true,
+  // The level_set event (2026-12-02; web/capture.js LEVEL_EVENTS): on, with JOURNEY_ENABLED, a level chip on
+  // Recommended for you sends one event with the level picked (associate, mid, staff or director) in the events
+  // table's `level` column, so the funnel reads which levels people say they are. Off: nothing is sent, because
+  // PostgREST refuses a whole row that names a column the table lacks. Needs pipeline/sql/2026-12-02_level_event.sql
+  // applied (list_tables shows events.level); the flip is its own one-line PR.
+  LEVEL_EVENT_ENABLED: false,
   // Accounts for everyone (2026-12-02; PLAN.md, "Accounts for everyone"): on, every route but the sign-in, About and
   // web/signin.html shows the sign-in and comes back to the address asked for (Auth.Gate); the door and its Tally form
   // give way to it. Anyone signs in with an email: a six-digit code or the email's link, which opens web/signin.html

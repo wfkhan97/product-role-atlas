@@ -86,6 +86,8 @@ header.top { height: var(--topbar-height); flex: none; display: flex; align-item
 .aside .rs p { margin: 0 0 6px; } .aside .rs p b { color: var(--heading-foreground); font-weight: var(--weight-medium); }
 .aside .rh { margin: 0 0 6px; }
 .aside .rh a { text-transform: none; letter-spacing: 0; }
+/* the résumé's file name as the person named it, broken anywhere so a long one stays in the rail (the audit of 2026-12-02, finding 20) */
+.aside .rh .fname { text-transform: none; letter-spacing: 0; overflow-wrap: anywhere; }
 .aside .rs .acts > a, .aside .rs .acts > .act { display: block; color: var(--foreground); padding: 5px 0; } .aside .rs .acts > a > span, .aside .rs .acts > .act > span { color: var(--subtle-foreground); } .aside .rs .acts .act a { color: var(--subtle-foreground); text-decoration: underline; text-underline-offset: 3px; }
 .aside .rs .drop { padding: 14px; margin: 8px 0; } .aside .rs textarea { width: 100%; min-height: 0; }
 .aside .rs .strip { margin: 0 0 10px; }
@@ -131,7 +133,10 @@ header.top { height: var(--topbar-height); flex: none; display: flex; align-item
 .plinks { color: var(--muted-foreground); font-size: var(--text-sm); } .plinks a { color: var(--primary); }
 .plinks-row { margin: -4px 0 6px 12px; }
 .ptag { margin-left: 6px; vertical-align: middle; }
-.posting-box { margin: 10px 0 4px; max-width: 720px; } .posting-box .disc > summary { font-size: var(--text-sm); color: var(--primary); cursor: pointer; }
+.posting-box { margin: 10px 0 4px; max-width: 720px; }
+/* a job carried from Find jobs (app.js fitScreen, 2026-12-02): which job the read is for */
+.fit-job { margin-bottom: 14px; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); } .fit-job .eyebrow { margin: 0; } .fit-job-t { margin: 2px 0 4px; font-size: var(--text-lg); overflow-wrap: anywhere; } .fit-job p { margin: 4px 0; } .fit-job .jmark { margin-left: 6px; }
+.sp-job { margin: -8px 0 18px; overflow-wrap: anywhere; } .posting-box .disc > summary { font-size: var(--text-sm); color: var(--primary); cursor: pointer; }
 .lead-rail.posting { margin-bottom: 4px; }
 .rail-tab { display: none; position: fixed; right: 0; top: 50%; z-index: 9; transform: rotate(-90deg) translate(50%, 0); transform-origin: right bottom; border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: var(--card); color: var(--foreground); padding: 6px 14px; font-size: var(--text-sm); }
 @media (max-width: 1180px) {
@@ -952,6 +957,8 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .verb .d { color: var(--muted-foreground); display: block; }
 /* About you on home (app.js youInline, 2026-11-01): the questions inline under the cards, or the one-line summary */
 .home-you { margin-top: 32px; max-width: 760px; } .home-you h2 { margin: 0 0 4px; } .home-you h3 { margin: 4px 0 0; }
+/* what the person has in hand (app.js inHand, 2026-12-02): over the cards, one link a line */
+.home-hand { margin-top: 16px; max-width: 760px; } .home-hand h2 { margin: 0 0 8px; font-size: var(--text-lg); }
 .home-you .steps { margin: 12px 0 14px; } .home-you .yi-nav { margin-top: 12px; } .home-you .strip { margin-top: 8px; }
 @media (max-width: 640px) { .verbs { grid-template-columns: 1fr; } .door { margin-top: 0; } }
 .choices.one { grid-template-columns: 1fr; margin-top: 12px; }
@@ -1049,9 +1056,25 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 /* the visa flag (what the posting says) and the card's one way onward; the panel's three (the audit of 2026-12-02) */
 .tag.visa.yes { color: var(--primary); border-color: var(--primary); background: var(--primary-tint); }
 .jfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 8px 0 0; font-size: var(--text-sm); }
-.jfoot .jfit-link { margin-left: auto; }
+.jfoot .jfit-link, .jfoot .jpage-link { margin-left: auto; }
 .jvisa { margin: 4px 0 0; }
 .jnext { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; font-size: var(--text-sm); }
+/* Jobs first (CONFIG.JOBS_FIRST_ENABLED): a job's own page and the block of three ways onward it shares with the role
+   page; three columns on a wide screen, one on a phone, nothing wider than the page */
+.job-page .job-t { margin-bottom: 6px; overflow-wrap: anywhere; }
+.job-page .jacts { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 14px 0 0; }
+.job-page .job-skills-h { margin-top: 28px; }
+.next-block { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 18px; }
+.next-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); padding: 14px 16px; min-width: 0; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+.next-card .next-t { font-size: var(--text-base); margin: 0 0 6px; }
+.next-card p { margin: 0 0 8px; }
+.next-card .next-h { font-size: var(--text-sm); font-weight: 600; margin: 10px 0 4px; }
+.next-card .next-h .n { color: var(--muted-foreground); font-weight: 400; margin-left: 4px; }
+.next-card .tags { margin: 0 0 4px; }
+.next-card .next-links { margin: 0 0 8px; padding: 0; list-style: none; font-size: var(--text-sm); }
+.next-card .next-links li { margin: 0 0 4px; }
+.next-card .next-more { margin-top: auto; padding-top: 6px; }
+@media (max-width: 900px) { .next-block { grid-template-columns: minmax(0, 1fr); } }
 .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .jempty { border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 16px; margin-top: 12px; }
 .jempty p { margin: 0 0 4px; }
@@ -1138,6 +1161,9 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .nw-you { max-width: 760px; margin-top: 12px; }   /* the About you gate (AtlasUI.youInline draws into it) */
 .nw-sec { margin-top: 20px; } .nw-sec h2 { margin: 0 0 6px; } .nw-sec p { margin-bottom: 6px; }
 .nw ul.plain.nw-lv { margin-top: 2px; } .nw ul.plain.nw-lv li { margin-bottom: 2px; }
+/* the level rows' other titles, behind "N more titles" (the audit of 2026-12-02) */
+.nw-lv-more { margin: 2px 0 8px; } .nw-lv-more > summary { cursor: pointer; color: var(--primary); font-size: var(--text-sm); }
+.nw ul.plain.nw-lv-rest { margin-top: 4px; } .nw ul.plain.nw-lv-rest li { margin-bottom: 2px; }
 .nw .list.nw-emps .r { padding: 6px 0; } .nw .list.nw-emps .r .t { font-size: var(--text-base); }
 .nw .list.nw-emps a.r .t { color: var(--primary); }   /* a professor's name: the link to the card */
 /* a professor's row: the count line ("teaches 5 of the 12 skills…") goes under the name and wraps, so the row never
@@ -1155,6 +1181,10 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .pcard h2 { margin: 0 0 6px; font-size: var(--text-lg); }
 .pcard h3 { margin: 10px 0 3px; }
 .pcard .dlabel { margin-top: 4px; } .pcard .nw-target .pick { width: 100%; }
+/* a sector picked in the Company box: its count, its first companies as chips (they wrap at 390 px), the way back */
+.pcard .nw-sector { margin-top: 8px; } .pcard .nw-sector p { margin: 0 0 6px; }
+.pcard .nw-sector-cos { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; } .pcard .nw-sector-cos .chip { max-width: 100%; overflow-wrap: anywhere; }
+.pick-list li.pick-group { font-weight: var(--weight-medium); }
 .pcard .nw-ap { margin-top: 6px; padding: 8px 12px; background: var(--background); border-radius: var(--radius-sm); }
 .pcard .nw-ap p { margin: 0 0 6px; } .pcard .nw-ap p.nw-k { margin: 8px 0 2px; font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--heading-foreground); }
 .pcard .nw-ap p.nw-k:first-child { margin-top: 0; } .pcard .nw-ap a { color: var(--primary); }
@@ -1575,9 +1605,11 @@ body.guide-room { padding-bottom: 50vh; }
 .sp-ta { position: relative; }
 .sp-ta input { width: 100%; }
 .sp-ta ul { list-style: none; margin: 4px 0 0; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); }
-.sp-ta li button { width: 100%; text-align: left; border: 0; background: none; padding: 10px 12px; min-height: 44px; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--text-md); color: var(--foreground); }
-.sp-ta li button:hover:not(:disabled), .sp-ta li button.active { background: var(--muted); }
-.sp-ta li button:disabled { opacity: .5; cursor: not-allowed; }
+/* the role search's options (web/rolesearch.js): an option is the listbox's own row, never a tab stop */
+.sp-ta .rs-opt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; padding: 10px 12px; min-height: 44px; cursor: pointer; border-radius: var(--radius-sm); font-size: var(--text-md); color: var(--foreground); }
+.sp-ta .rs-opt:hover:not([aria-disabled="true"]), .sp-ta .rs-opt.active { background: var(--muted); }
+.sp-ta .rs-opt[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.lf-aim { margin-top: 20px; } .lf-aim .lf-lab { margin-top: 0; } .lf-aim > p.small { margin: 6px 0 8px; } .lf-aim .sp-picked { margin: 0 0 10px; }
 .sp-picked { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .sp-role { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; font-size: var(--text-base); }
 .sp-role button { border: 0; background: none; cursor: pointer; color: inherit; padding: 0 0 0 6px; font-size: var(--text-md); min-width: 24px; min-height: 24px; }
@@ -1637,7 +1669,6 @@ h2.sp-ask:focus { outline: none; }
 .sp-note { margin: 8px 0 0; }
 .sp-lab { display: block; margin-top: 22px; color: var(--heading-foreground); font-size: var(--text-base); }
 .sp-lab input[type=text] { display: block; width: 100%; margin-top: 6px; }
-.sp-hitlist { list-style: none; }
 .sp-more-q { margin-top: 14px; }
 /* the roles step's sample jobs (2026-12-02): a combobox over the picked roles' open postings, grouped by role, and
    the picks as rows that come off */

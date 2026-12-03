@@ -16,6 +16,11 @@
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
 
+  // the one privacy line for a box that reads a file (the audit of 2026-12-02, finding 21: Explore's résumé box and the
+  // fit screen's posting box said it two ways); the accounts table has its own (accounts.over)
+  const READ_HERE = "We read it in your browser. Only a résumé's text leaves it, once, for our AI reader. We do not store it.";
+  const READ_HERE_ACCOUNT = "We read it in your browser. Only a résumé's text leaves it. Your account keeps that text until you press Forget.";
+
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
     title: "Role atlas · GradBuddy",
@@ -121,7 +126,7 @@
       skills: { title: "Recommended for you", line: "Explore {roles} roles and see how your experience and skills match up.", lineAll: "Explore every role and see how your experience and skills match up." },
       // the map's card (owner, 2026-11-11), after Explore careers while the tree is on; `invite` follows the line for a
       // visitor with no session while accounts are off, who meets the invited sign-in on a click
-      build: { title: "Projects", line: "Plan portfolio projects that build the skills your target roles ask for. Share what you ship to network and get referrals.", invite: "It opens by invite today." },
+      build: { title: "Projects", line: "Find portfolio projects that build the skills your target roles ask for. Share what you ship to get referrals.", invite: "It opens by invite today." },
       classes: { title: "Classes", line: "Pick Spring 2027 classes that are relevant to the job you want." },
       network: { title: "Who to meet", line: "Find the hiring managers, recruiters, alumni and faculty to meet for a role, and what to say." },
     },
@@ -130,6 +135,14 @@
     classesOnly: "Classes is for {schools} email addresses today.",
     classesClosed: "Classes is not open yet.",
     changeEmail: "Change your email →",
+    // what the person has in hand (2026-12-02), over the cards once anything is kept; each line is a link
+    hand: {
+      heading: "What you have so far",
+      resume: "Your résumé", resumeOn: "{name} is on file. Every screen reads it.", resumeOff: "None yet. Add it and every screen sorts by your fit.",
+      jobs: "Your jobs", applied: "{n} applied", appliedOne: "1 applied", opened: "{n} opened, not applied", openedOne: "1 opened, not applied",
+      roles: "Roles you saved", roleOne: "A role you saved", moreRoles: "and {n} more",
+      project: "Your project", projects: "Your projects", projectsN: "{n} projects to pick from", projectsOne: "1 project to open",
+    },
   };
 
   // ---------- the intake box (v19 B5): the one call to action ----------
@@ -496,8 +509,19 @@
     postingLine: "{name}: this posting asks for {m} skills of this role; {n} are on your résumé. Those come first below, marked.",
     postingLineOne: "{name}: this posting asks for 1 skill of this role; {n} are on your résumé. Those come first below, marked.",
     pasteAnother: "Paste another", forgetPosting: "Forget it",
+    // a job a link from Find jobs carries (2026-12-02): which job, what it asks of this role, the ways back
+    job: {
+      forJob: "Your fit for this job",
+      finding: "Finding the job…",
+      gone: "We could not find that job in today's listings. This is your fit for every {role} posting.",
+      asks: "This job asks for {m} skills of this role; {n} are on your résumé. Those come first below, marked.",
+      asksOne: "This job asks for 1 skill of this role; {n} are on your résumé. It comes first below, marked.",
+      asksNone: "This job names none of the skills we read for {role}, so the lists below read every {role} posting.",
+      asksIt: "This job asks for {name}.", tag: "this job asks for it",
+      back: "See the job in Browse jobs →", everyPosting: "Your fit for every {role} posting →",
+    },
     havePosting: "Have a posting? Paste it.",
-    postingLead: "We read it in your browser, like a syllabus. The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's. Nothing leaves your browser.",
+    postingLead: READ_HERE + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
     readPosting: "Read the posting →",
     dropPosting: "Drop the posting (PDF, DOCX or TXT)",
     pastePosting: "Or paste the posting's text:", postingAria: "Posting text",
@@ -617,9 +641,10 @@
     remote: "remote",
     addResume: "Add your résumé", addResumeAfter: "and this line counts the skills you show.",
     openAt: "Open the posting at {company} ↗",
-    // a posting's ways onward (the audit of 2026-12-02): three on the panel, one on the card, each for the posting's role
+    // a posting's ways onward (the audit of 2026-12-02): three on the panel, one on the card, each for the posting's role;
+    // the fit and the project carry the posting itself
     onwardAria: "Next for this job",
-    onward: { fit: "Your fit for this role →", project: "A project for this job →", people: "Who to meet →" },
+    onward: { fit: "Your fit for this job →", project: "A project for this job →", people: "Who to meet →" },
     cardFit: "Your fit →",
     // the visa flag on a card and the panel: what the posting says, and nothing when it says nothing (owner: strict)
     visa: { yes: "Sponsors a visa", no: "Does not sponsor" },
@@ -648,8 +673,9 @@
     hintWhat: { grads: "jobs for new graduates", intern: "internships", later: "jobs that start in {year} or later", remote: "remote jobs", sponsor: "jobs that sponsor a visa" },
     empty: "No posting matches all of this.", removeOne: "Remove one:", remove: "Remove {label}",
     showing: "Showing {from}–{to} of {total} postings", posting: "1 posting", postings: "{n} postings",
-    // beside the count (2026-11-06): the lead counts every posting, the list shows a repeated title at one employer once
-    folded: "{n} repeats shown once", foldedOne: "1 repeat shown once",
+    // beside the count (2026-11-06): the list shows a repeated title at one employer once, and this line counts the
+    // copies it leaves out (plain words: the audit of 2026-12-02, finding 22)
+    folded: "{n} more are copies of a job listed here", foldedOne: "1 more is a copy of a job listed here",
     clearFilters: "Clear filters",
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
     // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
@@ -662,6 +688,40 @@
       isNew: "New", isNewAria: "since your last visit",
       openRole: "Open role ↗", didApply: "Did you apply?", undo: "Undo", undoAria: "Undo: I did not apply",
       newCount: "{n} new", appliedCount: "{n} applied",
+    },
+    // Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): the card's and the panel's link to the job's own page
+    toPage: "See everything for this job →",
+  };
+
+  // ---------- Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): a job's own page (#/job/<id>) and the block of three
+  // ways onward it shares with the role page: your fit, a project, who to meet ----------
+  const next = {
+    aria: "Next for this job", ariaRole: "Next for this role",
+    finding: "Finding the job…",
+    gone: "We could not find that job in today's listings.", goneLink: "Browse today's jobs →",
+    roleLink: "See the {role} role →",
+    fit: {
+      heading: "Your fit",
+      noResume: "Add your résumé", noResumeJob: "to see which skills this job asks for are on it.", noResumeRole: "to see which skills this role asks for are on it.",
+      reading: "Reading your résumé…",
+      jobAsks: "This job asks for {m} skills of this role.", jobAsksOne: "This job asks for 1 skill of this role.",
+      jobNone: "This job names none of the skills we read for {role}. Your fit below is for every {role} posting.",
+      roleShows: "You show {n} of the {m} skills most {role} postings ask for.",
+      have: "On your résumé", still: "Still to show", none: "None yet.",
+      more: "+{n} more",
+      whole: "See your whole fit for this job →", wholeRole: "See your whole fit →",
+    },
+    project: {
+      heading: "A project",
+      leadJob: "Answer a few questions and find projects that show what this job asks for.",
+      leadRole: "Answer a few questions and find projects that show what {role} postings ask for.",
+      button: "Find projects for this job →", buttonRole: "Find projects for this role →",
+    },
+    people: {
+      heading: "Who to meet",
+      leadJob: "People at {company} who hire or work as {role}. Each link opens a LinkedIn search.",
+      leadRole: "People who hire for {role} at the employers with the most open postings. Each link opens a LinkedIn search.",
+      prep: "Plan what to say →",
     },
   };
 
@@ -681,6 +741,15 @@
         program: "We guessed it from your program. Pick another to change it.",
         you: "Your pick. Every screen opens at this level.",
       },
+      // the roles the person aims at (you.aim, three at most; 2026-12-02): optional, a role search and chips
+      aimHead: "Roles you're aiming for",
+      aimLead: "Optional. The roles you add come first in the lists below.",
+      aimSearch: "Type a role or a job title",
+      aimLabel: "Search for a role you're aiming for",
+      aimNone: "No role matches. Try another word.",
+      aimFull: "Three is the most. Remove one to add another.",
+      aimRemove: "Remove {role}",
+      aimed: "You're aiming for this",
       rolesHead: "Roles that fit you at {level} level",
       near: "Closest to your background",
       nearNote: "Roles in the fields your résumé already shows.",
@@ -717,7 +786,7 @@
     rolesAria: "Roles",
     resume: {
       heading: "Your résumé",
-      privacy: "We read it in your browser against what each role's postings ask for. Its text goes once to our AI reader, and we do not store it.",
+      privacy: READ_HERE,
       onFile: "read in your browser and once by our AI reader",
       onFileLocal: "read in your browser",   // when the AI reader did not answer
       inferred: "{n} of them inferred from your experience; your fit shows the lines that suggested them.",
@@ -750,6 +819,8 @@
     roleFields: "The list has business and product roles in these fields: {fields}.",
     roleLater: "Engineering, design and legal roles come later.",
     who: "Who to look for",
+    // under the level rows, which show one title each: the rest of the titles, folded (the audit of 2026-12-02)
+    moreTitles: "{n} more titles", moreTitle: "1 more title",
     moreJobs: "See more companies in Browse jobs →",
     // the way into the event prep screen (#/field/<id>/event), which no screen linked to (the audit of 2026-12-02)
     eventPrep: "Going to an event? Prepare for one in {field} →",
@@ -757,7 +828,25 @@
     noWhere: "No place to look in the data for this type.",
     prep: "Prep a chat",
     company: "Company",
-    companyPlaceholder: "Type a company",
+    companyPlaceholder: "Type a company or a sector",
+    // a sector in the Company box (2026-12-02: "fintech" found nothing): the employers' sector, industry or employer
+    // category in the role's postings (network.js SECTORS); a sector option narrows the box to its companies
+    sectorHint: "{n} companies hiring this role", sectorHintOne: "1 company hiring this role",
+    sectorLine: "{sector}: {n} companies hiring {role}.", sectorLineOne: "{sector}: 1 company hiring {role}.",
+    sectorMore: "{n} more in the Company box.",
+    sectorAll: "Show all companies",
+    companyNoMatch: "No company or sector by that name.", companyClosest: "These come closest:",
+    companySectors: "Try a sector, such as fintech, banking, consulting or health care.",
+    // the sectors' names, as the Company box lists them (network.js SECTORS holds the words that find each)
+    sectors: {
+      fintech: "Fintech", banking: "Banking", investment_banking: "Investment banking", finance: "Financial services",
+      asset_management: "Asset management", private_equity: "Private equity", venture_capital: "Venture capital",
+      insurance: "Insurance", consulting: "Consulting", strategy_consulting: "Strategy consulting",
+      accounting: "Big Four and accounting", tech: "Technology", health: "Health care", consumer: "Consumer goods",
+      retail: "Retail", media: "Media, telecom and hospitality", energy: "Energy and utilities",
+      industrials: "Industrials and manufacturing", transport: "Automotive and transportation", real_estate: "Real estate",
+      business_services: "Business services",
+    },
     professor: "Professor",
     professorPlaceholder: "Type a name",
     openHint: "{n} open",
@@ -883,6 +972,9 @@
     rosterLink: "{term} roster →", rosterNotLoaded: "Roster not loaded yet",
     campusStays: "Your campus stays in this browser; change it any time from the classes screen.",
     changeCampus: "change campus",
+    // a campus with no roster offers the ones that are here; looking at one says whose classes they are
+    seeAnyway: "See {campus}'s classes anyway",
+    peekLine: "These are {campus}'s classes, not {mine}'s.", peekBack: "Back to {mine}",
     rosterClosed: "The roster has not loaded yet.",
     rosterFailed: "We could not read the roster: {message}.",
     rosterEmpty: "The roster is empty right now. Check back after the next refresh.",
@@ -1110,6 +1202,11 @@
         fieldRoles: "Roles in {field}",
         noRole: "Pick a role to go on.",
       },
+      // a job a link from Find jobs or the fit screen carries (2026-12-02), under the lead of the first question
+      job: {
+        forJob: "For this job: {title} at {company}.", finding: "Finding the job…",
+        gone: "We could not find that job in today's listings.", back: "See the job →", drop: "Not for this job",
+      },
       resume: {
         title: "Your résumé",
         lead: "Your projects build on what it already shows.",
@@ -1316,8 +1413,10 @@
       aim: {
         title: "Which roles are you aiming at?",
         lead: "Pick one to four roles of one field. Your side projects aim at what they ask for.",
-        search: "Type a role",
+        search: "Type a role or a job title",
         searchLabel: "Search the roles",
+        // beside a role the search found by its postings' titles (web/rolesearch.js), the title most of them carry
+        fromTitle: "postings say “{title}”",
         hearted: "Roles you hearted",
         none: "No role matches. Try another word.",
         otherField: "Pick roles of one field. This one sits in {field}.",
@@ -1346,6 +1445,15 @@
       tech: {
         title: "How technical do you feel?",
         options: { no_code: "I don't code", ai_tools: "I build with AI tools", read_code: "I can read and edit code", write_code: "I write code" },
+        // a field whose work is files (no code kind in the kit for it, Routes.OpenFlow.codeField; 2026-12-02): the same
+        // four answers, in words for work made in spreadsheets, documents and decks; {work} is what the role's hiring
+        // asks to see (web/data/standards.json shows, Preview.work)
+        files: {
+          title: "Do you use code in your work?",
+          lead: "{role} hiring asks to see work like {work}. Your answer helps us suggest tools you can use.",
+          leadPlain: "Your answer helps us suggest tools you can use.",
+          options: { no_code: "No, I don't code", ai_tools: "I make things with AI tools", read_code: "I can read and change a little code", write_code: "I write code, such as Python or SQL" },
+        },
       },
       // the tools step (2026-11-27): what the person names first, then the kit's kinds for their field as taps, then one
       // yes or no; nothing is required
@@ -1374,6 +1482,16 @@
         host: "Where do you host it?",
         note: "Its address or a note (optional)",
         noteHint: "yourname.com",
+        // a field whose work is files (as tech.files): where such work goes, the places as the second thing, a website
+        // as optional. Nothing here is an input the request lacks; the taps and the site answer are the same.
+        files: {
+          where: "Work like {work} can also go out as a file. Send it as a PDF or a short deck, feature it on LinkedIn, or bring it to a coffee chat.",
+          wherePlain: "Your work can also go out as a file. Send it as a PDF or a short deck, feature it on LinkedIn, or bring it to a coffee chat.",
+          lead: "Tap any place you would also post it. We tapped LinkedIn for you.",
+          ownHint: "A club newsletter, a group chat…",
+          portfolio: "Do you have a personal website?",
+          portfolioLead: "Optional. Your projects work without one.",
+        },
       },
       pick: {
         title: "Your side projects",
@@ -1546,6 +1664,8 @@
     editorial: "We write some parts ourselves, not the postings. These are the smaller skills inside a skill, the levels from entry to lead, and how to build each skill. Every quoted sentence comes from a posting.",
     privacy: "Privacy",
     privacyEvents: "We count which screens a visit reaches and how long each stays open while you use it. Each count carries a random id for the visit and one for this browser. So a return visit reads as one. It also carries your program and stage answers and the role or field on screen. With a sign-in it carries your account id. It never carries text, a skill or a file name.",
+    // added to privacyEvents while CONFIG.LEVEL_EVENT_ENABLED is on (the level_set event, 2026-12-02)
+    privacyLevel: "When you pick your level on Recommended for you, that count carries the level too.",
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
@@ -1702,7 +1822,8 @@
       "you.startOverAsk": "Start over? This forgets your answers and your résumé, here and in your account.",
       "role.rail.dropLead": "Drop your résumé and this panel reads it against these postings. We keep its text in your account until you press Forget.",
       "fit.addLead": "We read it against what {role} postings ask for. We keep its text in your account until you press Forget.",
-      "skills.resume.privacy": "We read it against what each role's postings ask for. We keep its text in your account until you press Forget.",
+      "skills.resume.privacy": READ_HERE_ACCOUNT,
+      "fit.postingLead": READ_HERE_ACCOUNT + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
       "heart.kept": "Kept in your account.",
       "map.open.keeps": "Your skills and projects save to your account.",
       "map.open.keepsQuests": "Our AI reads your résumé to write your projects. Your projects save to your account.",
@@ -1728,5 +1849,5 @@
     return table;
   }
 
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
+  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
 });

@@ -69,7 +69,7 @@ test("the rail's \"change\" goes to the résumé step and back to the role; \"al
   const fs = await import("fs");
   const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
   assert.doesNotMatch(app, /<a href="#\/you\?step=3">\$\{esc\(CM\.change\)\}/);
-  assert.match(app, /RR\.yourFit, \{ name: state\.resume\.name \}\)\)\} · <a href="\$\{esc\(resumeHref\(\)\)\}">\$\{esc\(CM\.change\)\}<\/a>/);
+  assert.match(app, /RR\.yourFit\), \{ name: `<span class="fname">\$\{esc\(state\.resume\.name\)\}<\/span>` \}\)\} · <a href="\$\{esc\(resumeHref\(\)\)\}">\$\{esc\(CM\.change\)\}<\/a>/);
   assert.equal(You.resumeHref(Q, "#/role/product.pm"), `#/you?step=${Q}&next=${encodeURIComponent("#/role/product.pm")}`);
   assert.match(app, /\$\{line\}\$\{allShown\}\$\{counts\}/, "the all-shown line sits between the lead line and the counts");
   assert.equal(Copy.role.rail.nothingMissing, "You show all {m} skills most postings ask for.");

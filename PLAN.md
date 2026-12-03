@@ -5031,6 +5031,308 @@ writer's cards, the saved skill tree and `standards.json` still say "FP&A Manage
 role search matches `label0`. Who to meet's LinkedIn searches quote `label0`, the title people hold. Four templates
 were reworded so a function name reads ("You have {role} experience", "to get {aRole} job").
 
+## Level tags that contradicted a title (`feat/mba-levels-and-names`, 2026-12-02)
+
+The experience audit of 2026-12-02 saw "Associate / Assistant Vice President" tagged Director and "Senior Associate,
+Strategic Finance" tagged Manager. A read of every MBA posting's level against its title found the first kind of
+error in a few families; the rules now read them (`pipeline/roles_mba.py`), labelled first in `evals/titles_mba.json`
+(set `levels-2026-12-02`, 22 rows; two older iCapital rows relabelled with the reason in their note):
+
+- **Firms on bank grades with no bank category** (`BANK_GRADE_FIRMS`: iCapital, Cross River Bank) read on the bank
+  ladder: "Associate / Assistant Vice President" is mid there, "Vice President" senior, "SVP" director. An insurer's or
+  a company's AVP stays director on the corporate ladder (New York Life, Synchrony, L'Oréal: an officer grade). The
+  exported rules carry the firms in `ladders.bank.applies.companies`, which both JavaScript readers now read
+  (`web/match.js`, `evals/roles_mba.mjs`) instead of `banks` (still the corp_dev rule's list).
+- **A chief's office is not a chief officer**: "Chief Data Office", "Office of the Chief Data Officer", "Chief
+  Accounting Office" name a team (`CHIEF`: office, not officer, within four words). The corporate ladder no longer
+  reads "Chief of Staff" as a chief officer (the bank ladder already did not), and the phrase is taken out inside a
+  title too ("Associate Director, Chief of Staff – People" is group), so its "staff" is never a staff grade; a bare
+  chief of staff stays mid.
+- **"Partner Card" and "Strategic Partner Group"** are a product and a team, not a partner grade, on the bank ladder.
+- **"Associate Finance Director"** is an associate director (group) like "Associate Director, Finance"; **"Associate
+  VP"** is director like the spelled-out AVP; **Boeing's "Experienced" analyst or specialist** is the grade below
+  Senior, a senior analyst's grade (mid).
+
+What moved: 170 of 121,818 processed postings, 125 of the 68,780 US ones (78 open) in 37 roles, 50 of them from the
+corporate to the bank ladder; most from director, VP or chief officer down (20 iCapital AVPs director → mid, 16
+associate directors director → group, 40 chief-of-staff or office titles off chief officer). No posting changed role;
+no entry mark changed (the index's entry counts per ladder move with the 50 that changed ladder). The committed data was patched, not rebuilt from a scrape: the levels and ladders of the 170 in
+`data/processed/jobs_mba.json.gz` from the new rules (the entry mark read again with the posting's text from the
+2026-11-29 backlog snapshot and the product scrape's of 2026-11-30; the four postings neither holds, three of them
+closed US ones, keep theirs), then
+`pipeline.build_graph --roles mba` on that file with the UTC clock and the build's own date (2026-11-30), which
+reproduces the committed files exactly before the change, and `pipeline.jobs_open` (71 open rows change level). The
+index's per-skill level shares and seniority move with the postings (the chief officer level fell under the 20
+postings the seniority axis needs). Left for the next MBA refresh: 17 example sentences in
+`data/processed/evidence_mba.json` are filed under the level group of their posting's old level (extraction files
+them; a refresh re-extracts).
+
+Not a rule error, left as it is: a corporate Senior Associate or Senior Analyst is `mid`, the grade the labels gave it
+(two to five years, the same grade as a bank Associate); the corporate ladder calls `mid` "Manager" and Find jobs folds
+`mid` into "Manager", so the card still says Manager. 1,604 US postings on the corporate ladder at `mid` are senior
+analyst or associate titles. That is the word, recorded with the bank-ladder item under Later.
+
+## Role names at the source (`feat/mba-levels-and-names`, 2026-12-02)
+
+The display map of "Role names on screen" moved into the data: `FAMILY_LABELS` (`pipeline/roles_mba.py`) carries
+the 47 function names the map had, unchanged (the owner's read of the 64 names, which the Later item asked for
+first, had not happened; the judgment calls are the same: Strategy, Operations, Growth, Corporate Finance, General
+Marketing, Investment Management, Enterprise Risk; Sales Manager and Asset Manager kept). The old labels became
+`FAMILY_TITLES`, the title people hold, exported as `title` on the role in `graph_mba.json` (`roles.<id>.title`) and
+`roles_mba.json` (`families[].title`) where it differs from the name; ids never change. `Atlas.index()` keeps it as
+`label0` (else the label), so every role search still finds "Treasury Manager" and Who to meet's LinkedIn searches
+still quote it. `Atlas.ROLE_NAMES_MBA`, `Atlas.roleName` and the factory's `displayNames` are gone: Node (the
+site's functions, the project writer's prompt, the apprentice scripts, the evals) now reads the same names as the
+browser.
+
+What followed: `web/data/graph_mba.json` (47 labels, 47 titles), the 47 role files of the renamed roles (their
+`label`), `roles_mba.json`, `jobs_open.json` (`role_labels` only), `pipeline/standards.json` (29 MBA roles' `label`,
+no `date_read` moved: no page was re-read) and `web/data/standards.json`, `web/data/game_passages.json` (46 labels in
+its roles line, patched: a rerun of `pipeline.game_passages` would draw from today's postings), the class eval's
+baseline (labels only). No taxonomy file changed, so `catalog_tags` did not run. Not regenerated: the project
+writer's baseline (its saved answers cover 12 of 51 cases with or without this change, so `--reuse` cannot rescore
+the MBA cases; the next paid run sends the new names) and `extraction_baseline_mba.md` (from 2026-11-07, labels
+included; the next `role_coverage --roles mba` writes the new ones with a month of data).
+
+## A refresh's editorial failure stays off other pull requests (`chore/ci-editorial-scope`, 2026-12-02)
+
+Over the 400 CI runs since 2026-10-31, 39 failed and three were a pull request's own tests. The repeating cause: a
+refresh merges with editorial checks failing (the rule of 2026-11-29), its token's merge starts no CI on `main`, and
+the failure first shows on the next unrelated pull request, then on every one until the fix (2026-11-30, 2026-12-02).
+
+- `evals/editorial_ci.sh` wraps the two editorial steps of `ci.yml`. On `main` the eval's exit code stands. On a pull
+  request a failing eval is run again on the base branch: passing there, the pull request broke it and fails;
+  failing there too, it is a warning and the step passes. A path filter was the other choice and was dropped: the
+  class picker eval runs the web code, so most pull requests would still have been held.
+- Each refresh workflow starts `ci.yml` on `main` after its merge (`workflow_dispatch`, `actions: write`), so `main`
+  is red at the refresh, not at the next pull request.
+- Not changed: the CI run GitHub opens on a `data/` pull request made by the workflow's token ends as failed with no
+  jobs once the job merges it (15 of the 39). It runs nothing; a filter in `ci.yml` cannot reach it.
+- A pull request that adds a second editorial failure while its base has one of the same eval passes with the
+  warning: the comparison is per eval, not per line.
+
+## The audit's polish (`fix/audit-polish`, 2026-12-02)
+
+Seven small findings of the experience audit (18, 20 to 23, 16, 25), each the smallest change that resolves it.
+- Tips on a phone (`web/guide.js`): the sheet scrolls the page only as far as shows the target whole above it, and not
+  at all when the target is already there; a target taller than the room above the sheet starts at the top. The
+  first view (the heading, the first content) stays. The home tip on the cards stays (its words are the home
+  thread's); a run still opens on a first visit to each screen.
+- The rail's "Your fit · <file>" shows the file name as the person named it, broken anywhere so it stays in the rail.
+- One privacy line for a box that reads a file (`READ_HERE` in `web/copy.js`): Explore's résumé box and the fit
+  screen's posting box both say a résumé's text is the only thing that leaves the browser; the accounts table has its
+  own for both.
+- Find jobs' count says "N more are copies of a job listed here" for the repeats it folds.
+- Who to meet's level rows show one title each; the other titles fold under "N more titles". The LinkedIn searches are
+  unchanged (they quote `label0`).
+- The role page opens its first area; the rest start closed (the owner's 2026-11-01 rule was every area closed).
+- The Projects home card: "Find portfolio projects that build the skills your target roles ask for. Share what you
+  ship to get referrals." (the open flow's words, "find projects").
+
+## Classes for Ithaca: a campus read and Johnson's roster behind a switch (`feat/ithaca-classes`, 2026-12-02)
+
+The audit of 2026-12-02 found that a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster as if it were theirs:
+the door's flag (`cornell`) named one campus, and a flagged visitor had no "change campus". Decisions:
+
+1. **Ithaca is a campus entry, not a flag.** `cornell.edu` is both campuses, so the email cannot tell them apart. The
+   Ithaca entry of `web/data/sp27_campus.json` carries the `cornell` flag; `Catalog.campusFor` keeps the stored campus
+   when it is one of the flag's, else the flag's first campus with a roster (Cornell Tech). No question is asked: a
+   Cornell address still opens on Cornell Tech, and "change campus" now shows whenever the person has two campuses to
+   pick from (`Catalog.campusChoices`; never IE's for a Cornell address). The door and the gate are unchanged.
+2. **A campus with no roster says so and offers the ones that are here.** Ithaca's picker: "We have Cornell Tech's
+   Spring 2027 classes. Ithaca's are not here yet." and a button, "See Cornell Tech's classes anyway"
+   (`Catalog.otherRosters`). The look lasts the page's life and is never stored as the person's campus; the roster
+   then carries "These are Cornell Tech's classes, not Ithaca's." with "Back to Ithaca". The rail says "Ithaca's
+   Spring 2027 classes are not here yet." instead of listing Cornell Tech's classes. A professor opened from a look
+   reads the campus looked at.
+3. **A real source existed, so the roster is built.** The research folder's re-scrape (`rescrape_sp27.py`) keeps every
+   Spring 2027 class of every location: `raw_roster_api/snapshots/<date>/subjects/*.json`, the public roster API's
+   answers, newest 2026-11-15. `pipeline.catalog_export --campus ithaca` reads the newest snapshot and keeps Johnson's
+   graduate classes (career `GM`) with a section at the Ithaca location (`ITH`), and those sections only: 103 classes
+   (NBA 78, MGMT 8, NRE 6, NACCT 4, NMI 4, NCC 3), 159 sections, 114 instructor rows. Roster facts only: no professor
+   profiles, no prior terms, no grading breakdown, no syllabus digest. Eligibility reads the roster's "Enrollment limited
+   to" notes: no restriction listed when any Ithaca section has none (86), else `limited_see_roster_note` with the
+   roster's words (17). `node pipeline/catalog_tags.mjs ithaca` read the tags: 89 of 103 classes name a skill, median 3.
+   The scope (Johnson's own classes, not the cross-college electives an MBA can take) is the first cut; the owner can
+   widen it.
+4. **The roster ships behind a switch.** `ITHACA_ROSTER_ENABLED` in `web/config.js`, off; the entry names it
+   (`catalog_enabled_by`), and `Catalog.campuses()` lists the entry with `catalog: false` while it is off. So today the
+   campus read is live and Ithaca reads as a campus with no roster. Not done for Ithaca: band thresholds of its own (it
+   uses Cornell Tech's 0.270 and 0.083, noted in the entry), pre-enrollment dates (none read), `field_subjects` (no
+   tie-break), an Ithaca counterpart of `evals/run_classes.mjs`, and "Faculty on campus" (Networking reads the flag's
+   roster, Cornell Tech's).
+5. **`pipeline/catalog_tags.mjs` takes a campus** and with none reads every campus whose local file the export wrote,
+   writing `<campus>_tags.json`. The neutral home card title joins three campus names with commas.
+
+Checks: `npm test` 752 (751 pass, 1 skipped: the live tag read needs the local Cornell Tech file); `pytest
+tests/python/test_catalog_export.py` 5 pass; `node evals/copy.mjs --baseline` zero offenders (copy.js 1,755 strings,
+the campus file 218); `node evals/run_classes.mjs` passes (Cornell Tech, unchanged); UI: `classes.spec.mjs` and
+`first_paint.spec.mjs` 42 pass, the new `classes_campus.spec.mjs` 10 pass (both viewports).
+
+## Sectors in Who to meet's Company box (`feat/network-sectors`, 2026-12-02)
+
+The experience audit's finance-pivot MBA typed "fintech" in the Company box and found nothing: the box listed company
+names only. The shipped role files already carry what an employer is on every posting: `sector` (the Fortune list's,
+or the registry's approximate one for a startup), `industry` (the Fortune industry, or the startup's investor verticals,
+"Fintech;Growth") and, for an MBA employer, `category` ("Investment banking", "Strategy consulting"). So the change is
+in the browser alone; no pipeline file and no data file changed.
+
+- `Network.SECTORS`: 21 sectors, each a rule over those three fields and the words that find it ("bank", "pe",
+  "healthcare", "cpg"); the names are `Copy.network.sectors`. Fintech is a Fintech or Crypto industry, Financial Data
+  Services (Visa, Fiserv, PayPal), or a startup the registry put in Financials. Banking is the two bank categories and
+  the Commercial Banks industry; Consulting the three consulting and accounting categories; the broad ones (Financial
+  services, Technology, Health care…) are the registry's sectors. A company can be in several.
+- `Network.sectorsOf(C)`: the sectors with an employer that has an open posting of the role, most companies first.
+  `targetsOf(type, C, sector)` adds one Pick option per sector ("Fintech", hint "13 companies hiring this role") and,
+  with a sector, lists that sector's companies alone. Faculty has none.
+- `Pick` options take `group: true`: such an option is not in the list until something is typed, is found only when
+  each typed word starts a word of its label or alias (two letters at least: "pe" finds Private equity, "f" finds no
+  sector), and comes first. A company name finds the company as before.
+- Picked, a sector shows one line under the box ("Fintech: 13 companies hiring Strategic Finance."), its first eight
+  companies as buttons (the one prepped pressed; "N more in the Company box"), and "Show all companies". The prep card
+  stays on one company, the sector's first until another is picked. The link keeps it (`sector=fintech`). Nothing
+  else on the screen changes: "Who to look for" still lists the role's top five employers, and the LinkedIn searches
+  still quote the role's title (`label0`).
+- A word that finds no company and no sector says so and names a few sectors to try. The placeholder reads "Type a
+  company or a sector".
+
+Judgment calls: the startup sector is the registry's (`pipeline/merge_registry.py` maps investor verticals and a
+description), so it is approximate (100ms, a health care startup, is in Media, telecom and hospitality); every
+Financials startup counts as a fintech. Browse jobs keeps its own sector filter on the registry's sectors; it does
+not take these groups.
+
+## Roles you're aiming for, one role search, the level carried (`feat/aim-and-role-search`, 2026-12-02)
+
+Three items of the experience audit's list (findings 13 and 10, and the level event). Browser-side, plus one
+migration not applied.
+
+- **Roles you're aiming for.** Recommended for you, with a résumé on file, has an optional box under the level chips:
+  a role search, chips with ×, three at most (`State.AIM_MAX`), kept as `you.aim` (so it goes with the account). A
+  change draws the roles again; an aimed role comes first in its group and says "You're aiming for this". Nothing asks
+  for it. No box without a résumé, since the recommendations need one.
+- **One role search** (`web/rolesearch.js`): the box on Recommended for you, the open flow's roles step and the start
+  screen's first step (which had no arrow keys). The combobox pattern: ↓ ↑ move the mark and wrap, Enter adds the
+  marked role, Escape empties the box, the box names the marked option; an option that cannot be added (another field
+  on the start screen) is `aria-disabled`, says why and is skipped. Options are the listbox's rows, not buttons. The
+  order by name is the open flow's of before (`Routes.OpenFlow.hits` is now its by-name part), the old name (`label0`)
+  and the field included.
+- **A role by its postings' titles.** No shipped file but Find jobs' `jobs_open.json` holds the posting titles per
+  role (the index has none; the per-role graph files do, one file a role). So the search asks Find jobs' store, through
+  the same client and worker, a new `titles` message: per role, the postings whose title holds every typed word and the
+  title most of them carry (`Jobs.titleIndex`, `Jobs.titleCounts`). It asks only when the names leave places among the
+  six, so a name typed never loads the file, and a role needs three postings to be offered. "financial analyst" finds
+  Corporate Finance (601 postings) and FP&A (56), each with "postings say “…”". The first time the open flow asks,
+  the browser loads the 14 MB postings file (on the page while `JOBS_WORKER_ENABLED` is off); Recommended for you
+  loads it anyway. No pipeline step or data file changed.
+- **The role page's count opens Browse jobs at its level** (`Levels.wordOfStep`, `Network.jobsHref(C, level)`): entry
+  is Analyst or associate; mid and senior are Manager (Find jobs' mid holds senior, so the link shows a little more
+  than the senior step); lead spans two words and the filter holds one, so lead and All carry no level. The ids match
+  on every ladder, so a bank's Associate step opens at Manager, the word Find jobs already files it under: the
+  bank-ladder item below is unchanged, and so is the filter.
+- **`level_set`.** A level chip on Recommended for you sends `level_set` with the level in a new `events.level`
+  column (the four words). The name check has been a shape since 2026-11-05 and `level_set` fits it; what the event
+  lacked was the column, so `pipeline/sql/2026-12-02_level_event.sql` adds it (additive, not applied). The event waits
+  behind `CONFIG.LEVEL_EVENT_ENABLED` (off), in `app.js` and in `Capture` alike; with it on, About's privacy line adds
+  that the count carries the level.
+## The job in hand (`feat/job-in-hand`, 2026-12-02)
+
+The audit's findings 1 (the M part) and 14: a job's links passed only its role, and home did not know what the person
+had. Browser-side only; no model call, nothing new sent anywhere, `web/match.js` untouched.
+
+- **A link carries the posting by reference.** `Jobs.onward` adds `job=<row id>&key=<jobKey>` to the fit and the project
+  links (who to meet stays the role's); never the title, employer or text. The id is quick and moves at every build;
+  the key ("Find jobs remembers") outlives one. `Jobs.findRow` takes the id when its key agrees, else the key, else
+  nothing, so a stale link never shows another posting. The store answers a fifth message, `find`; the screen loads
+  the postings file as Browse jobs does (already loaded for a person who came from it).
+- **The fit screen, with a job:** a box over the read says "Your fit for this job", the title, employer and place, the
+  person's mark when Browse jobs read the marks this page load, "This job asks for M skills of this role; N are on your
+  résumé", a link back to the posting's panel in Browse jobs and one to the role's own read. The job's skills that are
+  this role's (credentials out) come first in both lists, tagged "this job asks for it", as a pasted posting's do, and
+  replace the paste box while the job is shown. The band and the counts stay the role's: the band is calibrated on
+  the role, and a fit on one posting would need a matcher change and its eval. A job that names none of the role's
+  skills reads as the role, said in one line. A posting today's file does not hold, or one of another role, is one
+  notice and the screen is the role's. The level is not set from the posting's (judgment call: the level select stays
+  the person's, shared with other screens). The fit's project button carries the job on.
+- **The project flow:** the role is picked as before; the job is kept apart (`open.job`, this browser, cleared at
+  sign-out, never in `open.flow` and so never synced or sent to `/api/open`) and the first question says "For this job:
+  <title> at <employer>", with the way back and "Not for this job". A role link without a job forgets it, as does
+  dropping its role. Nothing the writer reads changed: there is no company question in the flow, and the map's
+  `company` is null for a self-serve map; filling either would change the request or the projects page (Later).
+- **Home:** "What you have so far" over the cards, once anything is kept: the résumé (on file, or "None yet" with the
+  way to add it), with the marks on the jobs applied to and opened ("1 applied · 2 opened, not applied", to the
+  Applied view), the saved roles (the hearts; one goes to its role, more to About you), the project picked or the
+  projects found. Nothing kept: home as before. The marks line is drawn only with `JOBS_TRACK_ENABLED`, accounts and a
+  session; home reads the marks without reading or writing the visit, so New on Browse jobs still counts from the
+  last time Browse jobs was open. No durations, no required question.
+- "Your fit for this role →" on the panel is now "Your fit for this job →".
+
+Not done: the job's text to the writer (Later). The home block's project line has no spec (the open tree's stored
+shape is long to fake).
+
+## The portfolio flow for any field (`feat/portfolio-any-field`, 2026-12-02)
+
+The audit's finding on portfolio guidance for finance and other non-tech fields (a Cornell MBA moving within finance,
+at associate level): "How technical do you feel?" offered four coding answers, and the share step and the project's
+Share part spoke of public links, portfolio sites and GitHub. Browser-side only; no model call; the writer
+(`web/quests.js`, `web/api/*.js`, `web/data/build_kit.json`) untouched, so `/api/open` gets the same answers in the
+same shape and values.
+
+- **Which fields.** `Routes.OpenFlow.codeField(kit, field)`: a field is a code field when a kit kind marked `code`
+  serves it (software, data and AI, security, analytics, product). Every other field (finance, banking, consulting,
+  marketing, operations, sales, people, risk, supply chain, impact, design, legal) gets the files wording. Read from
+  the kit, not a list of fields in code. No field yet: the wording of before.
+- **The tech step** asks "Do you use code in your work?", with "<role> hiring asks to see work like <two artifacts>"
+  from the role's shows (`Preview.work`: the first artifact of each show, build before foundation, none with a
+  duration; the first picked role that has a standards entry), and the same four values in other words ("No, I don't
+  code" … "I write code, such as Python or SQL"). Code roles keep "How technical do you feel?".
+- **The share step** opens with a line that work like <the first artifact> can also go out as a file: a PDF or a short
+  deck, a LinkedIn feature, a coffee chat. The taps stay the kit's places; "Do you have a personal website?" is marked
+  optional. No figure, no source, no duration.
+- **The project's Share part, the guide and the brief** take `files` (`ProjectGuide.wordsFor`): "Give it one link that
+  opens without a sign-in, or save it as a PDF you can send", the no-site lines, the five checks and the brief's last
+  coaching rule said for a PDF.
+- **The example shelf:** a picked field with no examples of its own (finance has none) shows those of fields of its
+  kind first, so a finance visitor no longer sees a Python notebook first.
+- Judgment calls: the four tech values keep their meaning (comfort with code), so an Excel modeller answers "No, I
+  don't code" rather than being mapped onto a code value the writer would misread. The tech step stays required, as
+  before. "Start a side project" (`#/map/start`, `QUESTS_ENABLED` off) still draws the code wording: the shared steps
+  take the words as an argument, and that screen passes none.
+- Checks: `npm test`; `node evals/copy.mjs --baseline`; `node evals/quests.mjs --reuse` (loads none of the changed
+  files); the open flow's specs and `tests/ui/open_any_field.spec.mjs` (FP&A and Product Manager walked, the same
+  request asserted).
+
+## Jobs first, behind its flag (`feat/jobs-first`, 2026-12-02)
+
+The audit's direction (a job or role page that holds fit, project and people; three items in the top bar), started
+before the two weeks of onward-link clicks at the owner's word, so it ships behind `CONFIG.JOBS_FIRST_ENABLED`, off.
+Off, every screen, link and spec is as before: `#/job/…` parses as home, the bar has its five sections, the cards and
+the panel are unchanged. Browser-side only; `web/match.js` untouched, no model call, no migration.
+
+With the flag on:
+- **A job's own page**, `#/job/<id>?key=<jobKey>` (`Jobs.pageHref`; found as the fit screen finds a carried job,
+  `Jobs.jobRef` and the store's `find`). It holds the panel's parts (the facts, the strict visa flag, the way to apply,
+  the skills by kind, now shared helpers `postingFacts`, `postingKinds`, `visaTagOf`), a link to the role page, and
+  the block of three ways onward. A posting today's file does not hold is one line and the way to Browse jobs. The
+  card's "Your fit →" becomes "See everything for this job →" (judgment call: one link on a card); the panel puts it
+  first among its ways onward. Its click is cta `job_page`; the page sends the screen event `job` (a name the table's
+  shape check takes).
+- **The block** (`nextBlock`), the same on the job page and the role page: **Your fit** (computeFit's read of the role,
+  the band; on a job page the job's skills of this role split as the fit screen's columns read them,
+  `Routes.JobsFirst.split`, and "See your whole fit for this job" carrying the job; with no résumé, the way to add one
+  and back), **A project** ("Find projects for this job", the open flow carrying the job), **Who to meet**
+  (Networking's own searches, `Network.where`: the job's company's hiring managers and recruiters, and alumni with a
+  campus flag; on a role page the three biggest employers' hiring managers; "Plan what to say" opens Networking on the
+  role and the company). Clicks are `job_fit`, `job_project`, `job_people` on a job page and `role_fit`,
+  `role_project`, `role_people` on a role page. The role rail drops its Who to meet and project links (the block holds
+  them) and keeps classes and the course check. On the job page the skills list greens what Your fit counts, so the
+  two parts agree (the panel keeps the rough read).
+- **The top bar has three items:** Browse jobs, Recommended for you, Classes (only for an address that opens a
+  roster, as before: two otherwise). Projects and Who to meet keep their home cards and routes; the bar marks no
+  section on them. The footer is unchanged; the guide has no tips on the bar, and home's run with three items.
+
+Decided when it is turned on: whether the card keeps "Your fit →" beside the page link; whether Projects and Who to
+meet leave the home cards too; whether the fit screen's own block of a carried job becomes the job page; tips for the
+job page (none yet: `Guide` has no `job` screen).
 ## Sample jobs in the project builder (`feat/project-sample-jobs`, 2026-12-02)
 
 The owner's decision: the Projects flow's roles step is picked by clicking, and its search box is for jobs, not roles.
@@ -5067,32 +5369,31 @@ of the role by lowest number, two employers): 59 cases.
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
-  - Role names at the source: `FAMILY_LABELS` in `pipeline/roles_mba.py` to the names of `Atlas.ROLE_NAMES_MBA`, then
-    `build_graph --roles mba`, `run_pipeline --baseline`, `web/data/*mba*`, `standards.json` and its published copy,
-    `catalog_tags`, the project-writer eval and the contract; then drop the map. The owner reads the 64 names once
-    first (the judgment calls: Strategy, Operations, Growth, Corporate Finance, General Marketing, Investment
-    Management, Enterprise Risk; Sales Manager and Asset Manager kept).
-  - Level tags that contradict a title ("Senior Associate, Strategic Finance" tagged Manager; "Associate / Assistant
-    Vice President" tagged Director): the grade lists of `pipeline/roles_mba.py`, labelled rows in
-    `evals/titles_mba.json` first, then the MBA title-rule chain. The bank-ladder item below is the same family.
-  - A job carried into the fit screen (today its link passes the role, not the posting), and a home that shows what
-    the person has in hand; both read the marks of "Find jobs remembers". The project flow has it since 2026-12-02
-    ("Sample jobs in the project builder": `job=` picks the posting); its sample jobs could also offer the postings a
-    person marked Applied or Visited. This replaces "Saved jobs feeding the side-project flow's first step".
-  - A control for `you.aim` on Recommended for you, with one role search for it, the open flow and the signed-in
-    start screen (`aimHtml`, which has no arrow keys); the search finds a role by its posting titles ("financial
-    analyst" finds FP&A), the first use of the vocabulary step of "Semantic search on Find jobs".
-  - A `level_set` event (the events constraint must be widened: a migration).
-  - The role page's count link does not carry the level (role-page steps and Browse jobs' levels use different keys).
-  - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
-    clicks after two weeks.
-  - Recorded, not designed: sectors in Who to meet ("fintech" finds nothing; employer categories through
-    `build_graph`); classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
-    and a campus read: a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster today); portfolio guidance for
-    finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
-  - Polish left from the report: tips cover the first view on a phone; the résumé's file name in capitals; two
-    privacy lines that disagree in tone; "repeats shown once"; Who to meet's wall of senior titles; a role page that
-    opens with every area closed; the Projects home card's line.
+  - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
+    job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked
+    job's employer as the map's company. The postings file holds no posting's own words, so a pick's text is its
+    title, employer, role, place, level and skills; the posting's words would need the file to carry them.
+  - The `level_set` event's switch (built 2026-12-02, "Roles you're aiming for, one role search, the level
+    carried"): the owner applies `pipeline/sql/2026-12-02_level_event.sql`, `list_tables` shows `events.level`, then
+    a one-line PR turns `LEVEL_EVENT_ENABLED` on.
+  - Jobs first (built 2026-12-02 behind its flag, "Jobs first, behind its flag"): turn `JOBS_FIRST_ENABLED` on after
+    two weeks of onward-link clicks (`job_fit`, `job_project`, `job_people`, `role_jobs`) say people go on from a
+    job; the turning on is a one-line PR.
+  - Ithaca's roster on (built 2026-12-02 behind `ITHACA_ROSTER_ENABLED`, off): the owner reads
+    `web/data/catalog/ithaca.json` and says whether the scope (Johnson's own classes, career GM, Ithaca sections) widens
+    to cross-college electives; then Ithaca's band thresholds (an Ithaca run of `evals/run_classes.mjs`, which reads
+    Cornell Tech only), then the one-line flip. Ithaca's pre-enrollment dates, if wanted, go in its campus entry by hand
+    from a page someone has read. The roster ages with the research folder's snapshot (newest 2026-11-15): a fresh
+    snapshot there, then `catalog_export --campus ithaca` and `catalog_tags.mjs ithaca`.
+  - Sectors in Who to meet, what is left after "Sectors in Who to meet's Company box": a startup's sector is the
+    registry's guess from its investor verticals (100ms, health care, reads as media); a better one is a registry
+    change (`pipeline/merge_registry.py`, then `build_graph` for every role set). Browse jobs could take the same
+    sector groups for its sector filter.
+  - Portfolio guidance for non-tech fields, the part that needs the writer (2026-12-02, "The portfolio flow for any field"): a question on
+    spreadsheet depth for a files field (a new answer value, so `web/quests.js` `TECH`/`TECH_WORDS`, the prompt and a
+    model rerun of `evals/quests.mjs`); places for a PDF sent to a person and a coffee chat (new `places` in
+    `build_kit.json` with a type the writer allows, the same rerun); finance examples on the shelf
+    (`pipeline/project_examples.mjs` from new saved answers); the files wording in `#/map/start`.
 - **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
   `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
   rules cannot read).
@@ -5101,7 +5402,11 @@ of the role by lowest number, two employers): 59 cases.
   (`senior`) too. In the 2026-12-02 files 2,489 open MBA postings sit on the bank ladder at `mid` (Associate) and
   1,477 at `senior` (Vice President), of 5,390 open bank-ladder MBA postings; the tech set's bank ladder has 74 at
   `mid` (Associate / AVP) and 126 at `senior`. Explore careers now reads each role's own ladder (`Levels.ladderWord`);
-  Find jobs could do the same per card.
+  Find jobs could do the same per card. The same word misleads on the corporate ladder (2026-12-02, "Level tags that
+  contradicted a title"): a Senior Associate or Senior Analyst is `mid`, which the ladder and Find jobs call
+  "Manager" (1,604 US postings), and a consulting "Experienced Associate" (`mid`, "Consultant / Associate") reads
+  Manager too. The rules are right; a word for `mid` that holds a senior analyst ("Senior analyst / manager") is the
+  owner's call, for both screens.
 - **Exact open postings per level on Explore's cards** need a `by_level_open` per role in the index
   (`pipeline/build_graph.py`), then `build_graph` for every role set and the pipeline baselines; until then the cards
   show shares of the year's postings (MBA, tech) and the open count stays the role's total.

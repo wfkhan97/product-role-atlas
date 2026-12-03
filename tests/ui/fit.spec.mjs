@@ -118,6 +118,27 @@ test("a new visitor's role page has a way into the game", async ({ visitor }) =>
   await expect(link.first()).toContainText("Know the role");
 });
 
+// ---------- the rail names the résumé file as the person named it (the audit of 2026-12-02, finding 20) ----------
+test("the rail's Your fit line shows the résumé's file name in its own case, inside the rail", async ({ visitor }) => {
+  const page = await visit(visitor, { resume: true, hash: `#/role/${ROLE}` });
+  const name = page.locator("#aside .rh .fname").first();
+  await expect(name).toHaveText("grad_student_new.txt");
+  expect(await name.evaluate(el => getComputedStyle(el).textTransform)).toBe("none");
+  const [n, rail] = [await name.boundingBox(), await page.locator("#aside").boundingBox()];
+  if (n && rail && rail.width > 0) expect(n.x + n.width).toBeLessThanOrEqual(rail.x + rail.width + 0.5);
+});
+
+// ---------- the first view: the first area open, the rest closed (the audit of 2026-12-02, finding 16) ----------
+test("the role page opens with its first area open and the others closed", async ({ visitor }) => {
+  const page = await visit(visitor, { hash: `#/role/${ROLE}` });
+  const areas = page.locator("#main details.areabox");
+  await areas.first().waitFor();
+  await expect(areas.first()).toHaveAttribute("open", "");
+  await expect(areas.first().locator(".srows")).toBeVisible();
+  expect(await areas.count()).toBeGreaterThan(1);
+  expect(await page.locator("#main details.areabox[open]").count()).toBe(1);
+});
+
 // ---------- the expand-all control (B-15) ----------
 test("the role page's areas can all open at once from one labelled control", async ({ visitor }) => {
   const page = await visit(visitor, { hash: `#/role/${ROLE}` });
@@ -163,6 +184,18 @@ test("the role page: its posting count opens Browse jobs on the role; the rail o
   await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}`);
   await expect(page.locator("a[data-rail-people]").first()).toHaveAttribute("href", `#/network?role=${encodeURIComponent(ROLE)}`);
   await expect(page.locator("a[data-rail-project]").first()).toHaveAttribute("href", `#/map?role=${encodeURIComponent(ROLE)}`);
+  // the count carries the level step on screen as Find jobs words it (2026-12-02): entry is associate, mid and senior
+  // are mid, lead spans two words and carries none
+  for (const [step, word] of [["entry", "associate"], ["senior", "mid"], ["lead", null], ["mid", "mid"]]) {
+    await page.locator(`#main .seg [data-level="${step}"]`).click();
+    await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}${word ? "&level=" + word : ""}`);
+  }
+  await count.click();
+  await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/level=mid/);
+  await expect(page.locator("#jactive")).toContainText("Manager");
+  await page.goBack();
+  await page.locator(`#main .seg [data-level="all"]`).click();
+  await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}`);
   await count.click();
   await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/jobs\?.*role=product\.pm/);
   await page.locator("#jlist .jcard").first().waitFor();
@@ -200,7 +233,7 @@ test("the counts agree: Find jobs' lead and its count, home, the launcher, Explo
   await expect(page.locator("#jcount")).toContainText("of");
   const count = await text(page.locator("#jcount"));
   const shown = num(count.match(/of ([\d,]+) postings/)[1]);
-  const folded = num((count.match(/([\d,]+) repeats?/) || [0, "0"])[1]);
+  const folded = num((count.match(/([\d,]+) more (?:are copies|is a copy) of a job listed here/) || [0, "0"])[1]);
   expect(shown + folded).toBe(total);
   // the role count: the launcher, Explore, home and the skill card say the same number (home names none until the
   // product set's roles are counted)

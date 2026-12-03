@@ -336,16 +336,51 @@
   const visaFlag = row => row && row.sponsorship === "yes" ? "yes" : row && row.sponsorship === "no" ? "no" : null;
   // A posting's ways onward, in order: the fit screen for its role, the Projects flow with the role picked, and who to
   // meet for the role at its company (Networking reads role, type and target). `o.project` is false when the Projects
-  // flow is off; `o.tree` when the skill tree is on, whose form opens on ?build=1. The project link names the posting
-  // too (job=<id>), so the flow opens with it picked as a sample job. Every link is about the role, so a row with no
-  // role has none.
+  // flow is off; `o.tree` when the skill tree is on, whose form opens on ?build=1. Every link is about the role, so a
+  // row with no role has none. The fit and the project carry the posting too (2026-12-02, "the job in hand"): its id
+  // and its key (jobRefOf), never its text. `o.key` is the row's key when the screen holds it; else it is worked out
+  // from the URL here.
   function onward(row, o) {
     const id = row && row.role, opt = o || {};
     if (!id) return [];
-    const e = encodeURIComponent, out = [{ key: "fit", href: `#/role/${e(id)}/fit` }];
-    if (opt.project) out.push({ key: "project", href: `#/map?${opt.tree ? "build=1&" : ""}role=${e(id)}${row.id && JOB_ID.test(row.id) ? `&job=${e(row.id)}` : ""}` });
+    const e = encodeURIComponent, ref = jobRefOf(row, opt.key), carry = ref ? String(new URLSearchParams(ref)) : "";
+    const out = [{ key: "fit", href: `#/role/${e(id)}/fit${carry ? "?" + carry : ""}` }];
+    if (opt.project) out.push({ key: "project", href: `#/map?${opt.tree ? "build=1&" : ""}role=${e(id)}${carry ? "&" + carry : ""}` });
     out.push({ key: "people", href: "#/network?" + new URLSearchParams({ role: id, type: "hm", ...(row.company ? { target: row.company } : {}) }) });
     return out;
+  }
+  // ---------- a posting carried by its link (2026-12-02, "the job in hand") ----------
+  // A link names a posting by { job, key }: job is the row's id in this file (p, m or t and a number), key its jobKey.
+  // The id is quick to look up and changes at every build; the key outlives a build. A row with no such id has no ref;
+  // one with no key (no URL) carries the id alone.
+  const JOB_ID_RE = /^[pmt]\d{1,7}$/;
+  function jobRefOf(row, key) {
+    if (!row || !JOB_ID_RE.test(String(row.id || ""))) return null;
+    const k = key != null ? String(key) : row.url ? jobKey(row.url) : "";
+    return KEY_RE.test(k) ? { job: row.id, key: k } : { job: row.id };
+  }
+  // the job's own page (Jobs first, 2026-12-02, CONFIG.JOBS_FIRST_ENABLED): #/job/<id>?key=<key>, the id in the path and
+  // the key in the query, the same ref jobRefOf gives; null for a row that has no ref
+  function pageHref(row, key) {
+    const ref = jobRefOf(row, key);
+    return ref ? `#/job/${ref.job}${ref.key ? "?key=" + ref.key : ""}` : null;
+  }
+  // the ref a link's query names ({ job, key }), or null when it names none or a malformed one
+  function jobRef(query) {
+    const q = query || {}, id = String(q.job || ""), k = String(q.key || "");
+    if (!JOB_ID_RE.test(id)) return null;
+    return KEY_RE.test(k) ? { job: id, key: k } : { job: id };
+  }
+  // the row a ref names in a store: the row of that id when its key agrees (or the ref has no key), else the row of
+  // that key (the file was rebuilt since the link was made, and ids moved), else null
+  function findRow(store, ref) {
+    if (!store || !ref) return null;
+    const own = ref.job ? store.byId.get(ref.job) : null;
+    const keyOfRow = r => store.noUrl && store.noUrl.has(r.id) ? "" : jobKey(r.url);
+    if (own && (!ref.key || keyOfRow(own) === ref.key)) return own;
+    if (!ref.key) return null;
+    for (const [id, k] of keysOf(store)) if (k === ref.key) return store.byId.get(id) || null;
+    return null;
   }
 
   // ---------- sample jobs for a project (2026-12-02) ----------
@@ -362,7 +397,7 @@
   //                                  posting of a picked role (role: the picked role it counts under)
   //   jobText(row, ctx), combinePosting(parts, cap)  the text the tree and the writer read for the picks
   const SAMPLE = { cap: 3, perRole: 5, posting: 20000 };
-  const JOB_ID = /^[pmt]\d{1,9}$/;
+  const JOB_ID = JOB_ID_RE;   // a posting's id in the file, as a link carries it (jobRefOf)
   const sampleQuery = (q, role, o) => {
     const opt = o || {};
     return { q: opt.company ? "" : String(q || ""), filter: Object.assign(blankFilter(), { role: role || "", company: opt.company || "" }), sort: opt.company ? "newest" : "best", page: 1, open: opt.open || "", have: null, me: null, facets: {}, quick: [] };
@@ -643,13 +678,16 @@
   // ---------- the search off the main thread: one answer per question (2026-11-28) ----------
   // The screen never holds the file. A store holds it (openStore), in a Web Worker (web/jobs_worker.js) or, when a
   // worker cannot run, on the page; the screen asks through client() and gets, per question, one page of rows and the
-  // numbers around it. Four messages, each { type, id, … } and answered { id, ok, … } or { id, ok: false, error }:
+  // numbers around it. Six messages, each { type, id, … } and answered { id, ok, … } or { id, ok: false, error }:
   //   load   { url, tech }   fetch and expand the file; the answer's meta is the file without its postings
   //                          ({ generated, skill_ids, roles, rolesAll, role_labels, nRows, nCompanies })
   //   ctx    { tables }      the names the file does not carry, as tables (tableCtx): the screen reads them from the
   //                          graph index, which stays on the page
   //   marks  { marks }       the person's marks, whole ({ key: level }; 2026-12-02, with JOBS_TRACK_ENABLED)
   //   query  { query }       the answer of answer(), or { stale: true } when a later query was waiting already
+  //   titles { q }           { counts }: titleCounts over the store's titles (the role search, 2026-12-02)
+  //   find   { ref }         the row a link's { job, key } names (findRow), or null: the fit screen and the project
+  //                          flow read the posting a link carried (2026-12-02)
   // The store without the tech set's rows and roles when the site hides that set (CONFIG.TECH_ENABLED), before
   // anything counts them. rolesAll keeps every role id of the file: the rows index that list.
   function openStore(file, tech) {
@@ -722,6 +760,37 @@
     }
     return out;
   }
+  // ---------- a role's posting titles, for the role search (2026-12-02; web/rolesearch.js) ----------
+  // titleIndex(rows): per role id, the distinct titles of its postings as [words, title, n]: the title's words cut as
+  // the search cuts them (words), the first spelling seen, and how many postings carry it. titleCounts(index, q): per
+  // role, how many postings have a title that holds every typed word (a word of the title starts with it), and the
+  // title most of them carry: { roleId: { n, title } }. An empty query gives {}. So "financial analyst" finds the
+  // roles whose postings are called that, whatever the role's own name.
+  function titleIndex(rows) {
+    const by = new Map();
+    for (const r of rows || []) {
+      if (!r || !r.role || !r.title) continue;
+      const ws = words(r.title), k = ws.join(" ");
+      if (!k) continue;
+      let m = by.get(r.role); if (!m) by.set(r.role, m = new Map());
+      const e = m.get(k); if (e) e[2]++; else m.set(k, [ws, r.title, 1]);
+    }
+    return new Map([...by].map(([id, m]) => [id, [...m.values()]]));
+  }
+  function titleCounts(index, q) {
+    const qs = words(q), out = {};
+    if (!qs.length || !index) return out;
+    for (const [id, list] of index) {
+      let n = 0, best = null;
+      for (const [ws, title, c] of list) {
+        if (!qs.every(w => ws.some(x => x.startsWith(w)))) continue;
+        n += c; if (!best || c > best[1]) best = [title, c];
+      }
+      if (n) out[id] = { n, title: best[0] };
+    }
+    return out;
+  }
+
   // The store's side of the messages: host(load, post) gives the function a message goes to. load(url) resolves to the
   // parsed file; post(message) sends an answer. Messages that come while the file loads wait for it. A query is
   // answered on the next turn (`later`, a zero timer), so of the queries that queued up behind a slow one only the
@@ -746,6 +815,10 @@
       if (!store) return fail(m.id, "the postings are not loaded");
       if (m.type === "ctx") { store.ctx = tableCtx(store.meta, m.tables); return post({ id: m.id, ok: true }); }
       if (m.type === "marks") { store.marks = marksOf(m.marks); return post({ id: m.id, ok: true }); }
+      if (m.type === "titles") {
+        try { store.titles = store.titles || titleIndex(store.rows); return post({ id: m.id, ok: true, counts: titleCounts(store.titles, m.q) }); } catch (e) { return fail(m.id, e); }
+      }
+      if (m.type === "find") return post({ id: m.id, ok: true, row: findRow(store, m.ref) });
       if (m.type === "query") {
         if (waiting) post({ id: waiting.id, ok: true, stale: true });
         waiting = m;
@@ -777,7 +850,7 @@
       try { port.end(); } catch (x) { /* ended already */ }
       local();
       if (o.onFallback) o.onFallback(e);
-      for (const type of ["load", "ctx", "marks", "query"]) { const m = sent[type]; if (m && (type !== "query" || pending.has(m.id))) port.post(m); }
+      for (const type of ["load", "ctx", "marks", "query", "titles", "find"]) { const m = sent[type]; if (m && ((type !== "query" && type !== "titles" && type !== "find") || pending.has(m.id))) port.post(m); }
     };
     const start = () => {
       if (port) return;
@@ -801,6 +874,10 @@
       // the person's marks, whole ({ key: level }), once per screen open and after each change; the last one is sent
       // again on a fallback, as the file and the names are
       setMarks: marks => send({ type: "marks", marks: marks || {} }).then(() => true),
+      // the role search's question (web/rolesearch.js): per role, the postings whose title holds every typed word
+      titles: q => send({ type: "titles", q: String(q || "") }).then(m => m.counts || {}),
+      // the row a link's ref names (findRow), or null; asked after load
+      find: ref => send({ type: "find", ref }).then(m => m.row || null),
       query: query => {
         const before = pending.get(asked);
         if (before) { pending.delete(asked); before.resolve({ stale: true }); }
@@ -811,5 +888,5 @@
     };
   }
 
-  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

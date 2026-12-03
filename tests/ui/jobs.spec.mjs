@@ -121,14 +121,16 @@ test("a posting's panel leads onward: the fit for its role, a project for it, wh
   const first = page.locator("#jlist .jcard").first();
   await first.waitFor();
   const id = await first.getAttribute("data-id");
-  const row = await page.evaluate(async id => { const rows = window.Jobs.rowsOf(await (await fetch("data/jobs_open.json")).json()); const r = rows.find(x => String(x.id) === id); return { role: r.role, company: r.company }; }, id);
+  const row = await page.evaluate(async id => { const rows = window.Jobs.rowsOf(await (await fetch("data/jobs_open.json")).json()); const r = rows.find(x => String(x.id) === id); return { role: r.role, company: r.company, key: window.Jobs.jobKey(r.url) }; }, id);
+  // the fit and the project carry the posting by id and key (2026-12-02, the job in hand: job_in_hand.spec.mjs)
+  const carry = `job=${id}&key=${row.key}`;
   await expect(first.locator("a.jfit-link")).toHaveText(JB.cardFit);
-  await expect(first.locator("a.jfit-link")).toHaveAttribute("href", `#/role/${row.role}/fit`);
+  await expect(first.locator("a.jfit-link")).toHaveAttribute("href", `#/role/${row.role}/fit?${carry}`);
   await first.locator("[data-open]").click();
   const next = page.locator("#jdetail .jnext a");
   await expect(next).toHaveText([JB.onward.fit, JB.onward.project, JB.onward.people]);
-  await expect(next.nth(0)).toHaveAttribute("href", `#/role/${row.role}/fit`);
-  await expect(next.nth(1)).toHaveAttribute("href", `#/map?role=${row.role}&job=${id}`);   // the posting arrives picked as a sample job
+  await expect(next.nth(0)).toHaveAttribute("href", `#/role/${row.role}/fit?${carry}`);
+  await expect(next.nth(1)).toHaveAttribute("href", `#/map?role=${row.role}&${carry}`);
   await expect(next.nth(2)).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: row.role, type: "hm", target: row.company }));
   // a press goes there and tells the funnel which link, with the role
   await next.nth(2).click();

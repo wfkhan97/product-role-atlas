@@ -1,5 +1,5 @@
 {
-  "_note": "Every campus-specific string the class picker and the rail show lives here, never in code. `campuses` is a list: a new campus is a new entry, never a code change. Each entry's flag names the door's campus flag (web/config.js CAMPUS_DOMAINS) whose email opens its roster. Per campus: id, label, term and term_label, pre_enrollment and roster_updates_until (null when unknown). roster_updates_closes is that day as YYYY-MM-DD; the picker drops a date once it passes. Then start_card (the home card), closed_notice (the picker with no roster), rail_closed_line (the rail with no roster) and privacy_line. Then eligibility (category id to words) and programs. Each program has its categories and its v15 program group: business, analytics, cs, ece, infosci, or null. The programs stay for the eligibility labels and the IE entry; the picker no longer asks the program. Then relevance (the band thresholds) and catalog (true once the campus has a roster). Then catalog_file, tags_file and field_subjects (see the Cornell Tech entry). The two files are the roster and the skills each class names; pipeline.catalog_export and pipeline/catalog_tags.mjs write them. A program row marked unverified is a first pass the owner has not confirmed. `node evals/copy.mjs` checks every string in this file against the writing rule.",
+  "_note": "Every campus-specific string the class picker and the rail show lives here, never in code. `campuses` is a list: a new campus is a new entry, never a code change. Each entry's flag names the door's campus flag (web/config.js CAMPUS_DOMAINS) whose email opens its roster. Per campus: id, label, term and term_label, pre_enrollment and roster_updates_until (null when unknown). roster_updates_closes is that day as YYYY-MM-DD; the picker drops a date once it passes. Then start_card (the home card), closed_notice (the picker with no roster), rail_closed_line (the rail with no roster) and privacy_line. Then eligibility (category id to words) and programs. Each program has its categories and its v15 program group: business, analytics, cs, ece, infosci, or null. The programs stay for the eligibility labels and the IE entry; the picker no longer asks the program. Then relevance (the band thresholds) and catalog (true once the campus has a roster). catalog_enabled_by names a switch in web/config.js that must also be on for the roster to show. While it is off, the campus reads as one with no roster. Several entries can share a flag (cornell: Cornell Tech and Ithaca); the person picks between them on the picker. Then catalog_file, tags_file and field_subjects (see the Cornell Tech entry). The two files are the roster and the skills each class names; pipeline.catalog_export and pipeline/catalog_tags.mjs write them. A program row marked unverified is a first pass the owner has not confirmed. `node evals/copy.mjs` checks every string in this file against the writing rule.",
   "campuses": [
     {
       "id": "cornell_tech",
@@ -51,6 +51,28 @@
         "design": ["DESIGN", "INFO"],
         "legal": ["LAW"]
       }
+    },
+    {
+      "id": "ithaca",
+      "flag": "cornell",
+      "label": "Ithaca",
+      "term": "SP27",
+      "term_label": "Spring 2027",
+      "pre_enrollment": null,
+      "roster_updates_until": null,
+      "start_card": { "title": "Spring 2027 classes in Ithaca", "detail": "Johnson's graduate classes taught in Ithaca, read against the roles you want.", "tag": "Open →" },
+      "closed_notice": "We have Cornell Tech's Spring 2027 classes. Ithaca's are not here yet.",
+      "rail_closed_line": "Ithaca's Spring 2027 classes are not here yet.",
+      "privacy_line": "Your roles and anything you add stay in this browser. We send nothing.",
+      "eligibility": { "no_enrollment_restriction_listed": "no restriction listed on the roster", "limited_see_roster_note": "limited enrollment · see the roster note", "null": "eligibility not verified" },
+      "programs": [],
+      "relevance_note": "Cornell Tech's band thresholds, not yet calibrated on this roster: evals/run_classes.mjs reads Cornell Tech's files only.",
+      "relevance": { "high": 0.270, "medium": 0.083 },
+      "source_note": "Johnson's graduate classes (career GM) with a section in Ithaca. They come from the newest roster snapshot in the course catalog research folder (pipeline.catalog_export --campus ithaca). Roster facts only: no professor profiles, no grading breakdown, no syllabus. No pre-enrollment dates: we have not read Ithaca's. The roster shows once ITHACA_ROSTER_ENABLED (web/config.js) is on; until then the entry reads as a campus with no roster.",
+      "catalog": true,
+      "catalog_enabled_by": "ITHACA_ROSTER_ENABLED",
+      "catalog_file": "data/catalog/ithaca.json",
+      "tags_file": "data/catalog/ithaca_tags.json"
     },
     {
       "id": "ienyc",

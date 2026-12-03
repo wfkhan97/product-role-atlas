@@ -26,6 +26,13 @@
     return out;
   }
   const countsOf = role => fold(role && role.byLevel, role && role.set);
+  // The role page's level steps (Atlas.STEPS: entry, mid, senior, lead; all) to Find jobs' level word, for the link
+  // from a role page's posting count (2026-12-02). Entry is associate; mid and senior are both Find jobs' mid (which
+  // folds senior into mid, so the link shows mid and senior postings alike); lead spans two words (staff and director)
+  // and the filter holds one, so lead and all carry no level. The ids match on every ladder: a bank's mid step is its
+  // Associate, and Find jobs files it under its mid word too (the bank-ladder note in PLAN.md Later).
+  const STEP_WORD = { entry: "associate", mid: "mid", senior: "mid", lead: null, all: null };
+  const wordOfStep = step => Object.prototype.hasOwnProperty.call(STEP_WORD, step) ? STEP_WORD[step] : null;
 
   // ---------- a ladder's own words for the four groups ----------
   // The words a person reads on a role are its own ladder's (graph*.json ladders.<id>.levels; the product set's
@@ -124,5 +131,5 @@
     return s ? { levels: s, why: "saved" } : defaultLevels({ read, program });
   }
 
-  return { IDS, PREF, BANDS, EDGE, STUDENT, LABEL_MAX, wordOf, labels, ladderWord, ladderWords, roleWords, boxWords, fold, countsOf, atLevels, pct, cardLevels, filterRoles, forYears, defaultLevels, clean, choose };
+  return { IDS, PREF, BANDS, EDGE, STUDENT, LABEL_MAX, STEP_WORD, wordOfStep, wordOf, labels, ladderWord, ladderWords, roleWords, boxWords, fold, countsOf, atLevels, pct, cardLevels, filterRoles, forYears, defaultLevels, clean, choose };
 });

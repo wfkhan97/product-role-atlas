@@ -1,8 +1,9 @@
 // web/capture.js: the waitlist and the funnel counts, with fetch, the config and sessionStorage replaced.
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "fs";
 import path from "path";
-import { require, web } from "./_load.mjs";
+import { require, web, root } from "./_load.mjs";
 
 const factory = require(path.join(web, "capture.js"));
 const CFG = { SUPABASE_URL: "https://x.supabase.co/", SUPABASE_PUBLISHABLE_KEY: "pk", CAPTURE_ENABLED: true, JOURNEY_ENABLED: true };
@@ -246,4 +247,25 @@ test("the event after a waitlist row: waitlist_<source> for the six of v18, inta
   await C.waitlist("a@b.co", "door", { surface: "door", program: "cs" });
   assert.equal(calls.length, 3, "the door row fires no event: the door screen fires door_passed itself");
   assert.equal(calls[2].body.source, "door");
+});
+
+// ---------- the level_set event (2026-12-02): behind LEVEL_EVENT_ENABLED until the events table has its column ----------
+test("level_set: nothing leaves while LEVEL_EVENT_ENABLED is off; on, the level picked rides in its own column, one of four words", async () => {
+  const off = make({ storage: memStorage(), local: memStorage() });
+  assert.ok(off.C.EVENTS.has("level_set") && /^[a-z][a-z0-9_]{1,39}$/.test("level_set"), "on the closed list, in the table's shape");
+  assert.equal(await off.C.event("level_set", { surface: "skills", level: "mid" }), false);
+  assert.equal(off.calls.length, 0, "the flag is off: no row (PostgREST would refuse the unknown column)");
+  const on = make({ config: { ...CFG, LEVEL_EVENT_ENABLED: true }, storage: memStorage(), local: memStorage() });
+  assert.equal(await on.C.event("level_set", { surface: "skills", level: "mid", program: "business" }), true);
+  assert.equal(on.calls[0].body.name, "level_set"); assert.equal(on.calls[0].body.level, "mid"); assert.equal(on.calls[0].body.surface, "skills");
+  for (const level of ["senior", "", null, "Manager"]) assert.equal(await on.C.event("level_set", { level }), false, String(level));
+  assert.equal(on.calls.length, 1, "a level off the four words sends nothing");
+  await on.C.event("role", { role_id: "fpa", level: "mid" });
+  assert.ok(!("level" in on.calls[1].body), "no other event carries a level");
+  assert.deepEqual(on.C.LEVEL_VALUES, ["associate", "mid", "staff", "director"]);
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-02_level_event.sql"), "utf8");
+  assert.match(sql, /add column if not exists level text\s+check \(level is null or level in \('associate', 'mid', 'staff', 'director'\)\)/, "the migration's column takes the same four words");
+  assert.doesNotMatch(sql, /drop (table|column)|delete from/i, "additive only");
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*LEVEL_EVENT_ENABLED: false,/m, "off until the migration is applied");
 });
