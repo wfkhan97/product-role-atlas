@@ -62,38 +62,38 @@ for (const blocked of [false, true]) {
   });
 }
 
-test("door: the native line under the email names the campus whose address opens Find classes", async ({ visitor }) => {
+test("door: the native line under the email names the campus whose address opens Classes", async ({ visitor }) => {
   const page = await visitor.open();
   await page.context().route(/tally\.so/, r => r.abort());
   await page.goto("/#/");
   await waitForScreen(page, "door");
   await page.locator("#door-slot").scrollIntoViewIfNeeded();
   await expect(page.locator("#door-form")).toBeVisible({ timeout: 10_000 });
-  await expect(page.locator("#door-form")).toContainText("A Cornell email also opens Find classes.");
+  await expect(page.locator("#door-form")).toContainText("A Cornell email also opens Classes.");
   await expect(page.locator("#door-form")).not.toContainText("A school address opens them");
 });
 
-test("home: right after the Tally return with a Cornell address, the top bar shows Find classes", async ({ visitor }) => {
+test("home: right after the Tally return with a Cornell address, the top bar shows Classes", async ({ visitor }) => {
   const page = await visitor.campus();   // #/home?email=…@cornell.edu&where= in a fresh browser, no reload
   await expect(page.locator("#verbs a[href='#/classes']")).toBeVisible();
   expect(await hashOf(page)).toBe("#/home");
 });
 
-test("home: About you's label counts the same steps as its bar, at every step", async ({ visitor }) => {
+test("home: About you's label counts the same steps as its bar, at every step, and never asks the search stage", async ({ visitor }) => {
   const page = await visitor.general();
   const body = page.locator("#home-you-body");
   const check = async i => {
-    await expect(body.locator(".eyebrow")).toContainText(`Step ${i} of 4`);
-    await expect(body.locator(".steps i")).toHaveCount(4);
+    await expect(body.locator(".eyebrow")).toContainText(`Step ${i} of 3`);
+    await expect(body.locator(".steps i")).toHaveCount(3);
     await expect(body.locator(".steps i.done")).toHaveCount(i);
   };
   await check(1);
   await body.locator("[data-opt]").first().click();   // the program
   await check(2);
-  await body.locator("[data-opt]").first().click();   // the stage
-  await check(3);
+  await expect(body).not.toContainText("Where are you in your search?");   // dropped on 2026-12-02
   await body.locator("[data-yi='next']").click();      // no field: on to the résumé
-  await check(4);
+  await check(3);
+  await expect(body.locator("#drop")).toBeVisible();
 });
 
 // 2026-11-29: on a slow line home drew seconds after "Skip for now". The product graph (10 MB) was asked for at boot

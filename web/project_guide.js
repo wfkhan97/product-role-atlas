@@ -92,7 +92,8 @@
     copyBrief: "Copy the brief for your assistant",
     briefTitle: "Project brief: {title}",
     briefIntro: "You are my coach for this portfolio project. Guide me through it one step at a time.",
-    briefRole: "I want a job as {role}. This project shows skills that role asks for.",
+    // {role} is a title ("Product Manager") or a function ("Treasury", the MBA display names): both read here
+    briefRole: "The role I am aiming at: {role}. This project shows skills that role asks for.",
     briefHow: "How to coach me",
     briefRules: [
       "Start by asking what I have done so far and which tool I am using.",

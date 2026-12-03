@@ -4811,6 +4811,156 @@ tech fields now ask for it and the taxonomy eval failed coverage on `main` (496 
   `analyst_to_data_engineer`: a known failure with that reason. Language Modeling, which covers the same gap, is now
   tenth for `ml_masters_paper`, so its known failure was dropped. No code changed: the refresh was data only.
 
+## Find jobs remembers what you saw, visited and applied to (`feat/jobs-tracking`, 2026-12-02)
+
+Built on `feat/accounts-for-everyone`, behind `CONFIG.JOBS_TRACK_ENABLED` (off), which does nothing without
+`ACCOUNTS_ENABLED` and a session. With either off the screen is as before and no request is made.
+
+- **Three marks, the highest shown.** Seen: the posting's panel was opened. Visited: "Open role" was clicked, on the
+  card (a new link, with the flag on) or in the panel; the link opens as it always did and the write goes on its own
+  (`keepalive`). After a visit, "Did you apply?" sits beside the link on the card and in the panel; one press marks
+  Applied, and Undo takes it back to Visited. The card says the mark in words ("Your mark: Applied" to a screen reader),
+  never by colour alone.
+- **The key outlives a refresh; the row id does not.** `p<num>` is the index into `graph.json`'s jobs and `m<num>`,
+  `t<num>` a counter `build_graph` restarts on each build: of 50,596 postings matched between the files of 2026-11-28
+  and 2026-12-02 (same set, employer, title, place and first day), 334 kept their id. The file carries no ATS id
+  (`pipeline.scrape` keys on `external_id`, which the graphs drop), so the key is read from the URL (`Jobs.jobKey`): the
+  ATS id where the URL holds one (a Greenhouse `gh_jid` or `/jobs/<id>`, an Ashby or Lever UUID, a Workday requisition
+  within its tenant, a SmartRecruiters, Amazon or Bank of America number), else the URL with its scheme and host in
+  lower case, no `www.`, no fragment, no tracking parameter, the rest sorted, no trailing `/apply` or `/`; hashed to 16
+  hex digits (cyrb53's two lanes: no WebCrypto, so the worker and the page agree at once). Over those matched postings
+  the raw URL held for 99.03%, the key for 99.90%: the ATS ids mend Bank of America's per-visit `esomprank` suffix (200),
+  Workday's added `/apply` (about 140) and a renamed Ashby board (100). What is left is mostly different postings with
+  one title, place and day (the match is loose), plus one employer that moved its path (16). The 2026-12-02 file:
+  63,227 rows, 58,848 distinct URLs, 58,830 distinct keys (18 URLs that name one posting twice: `www.`, a repeated
+  `gh_jid`), no two postings on one key, no row without a URL. A row with an empty URL would get no key, no mark and no
+  button. Two rows with one key are one listing (the product and the MBA sets both hold some), and a mark covers both.
+- **A folded card.** `Jobs.dedupe` shows one title at one employer in one place once. A mark is on the shown row's key;
+  a twin at another URL is another listing. The Not seen and Applied filters run before the fold, so an applied twin
+  shows under Applied rather than hidden behind a card that is not.
+- **New** is a posting our scrape first saw on or after the day of the person's previous visit (`Jobs.isNew`, the day
+  in the browser's time zone). On or after: `first_seen` is a day and scrapes land at any hour, so a posting first seen
+  on the day of the visit may have come after it; a day's postings may say New twice, and none is missed. A first visit
+  shows nothing New (everything would be, which says nothing). The product set's rows have no `first_seen`, so they
+  are never New. The visit is read at the first open of a page load and then this open's time written; later opens of
+  that page load keep the day read, so badges do not vanish when the person goes to a role and back.
+- **Where the counts are worked out.** The screen holds one page of rows with the worker on, so the filter (`view` in
+  the link: All, Not seen, Applied, with Clear filters) and the counts are `Jobs.answer`'s, over every row: the query
+  carries `track: { since, view }` and the store holds the marks (`setMarks`, a fourth message, sent whole once per
+  screen open and after each change; sent again on a fallback). The count line adds "6 new · 4 applied": New over the
+  list as shown, applied as the Applied filter would count it. A mark made on screen changes its card and the panel at
+  once and the applied number when the posting is in the list (`openIn`); the list itself is asked again only at the
+  next search or filter, so a card does not vanish from Not seen the moment it is opened.
+- **"Listings updated 2 Dec."** from the file's `generated`. No next date is promised.
+- **Never lost, never a lie.** A change is kept in this browser (`jobs.marks.pending`, with the uid) until its write
+  goes through; a failed write keeps it and goes again at the next change or load, and the card keeps showing it. Each
+  write names only its column (`seen_at`, `visited_at`, `applied_at`), so a late Seen never takes back a Visited or an
+  Applied written in another tab; Undo writes `applied_at` null. **Applied is never lost**, the accounts rule followed
+  exactly: the unsent marks are unsent changes like `account.dirty`. Sign-out flushes them with the dirty list for up
+  to three seconds; whatever is left keeps its key (`clearLocal`'s keepUnsent path), with its uid, hidden from any other
+  uid (it is read only under its own uid, and another uid's sign-in clears it), and goes up at the same uid's next
+  sign-in or load (`trackResume`, from `syncAccount`), Find jobs opened or not. Forget stops the writes before it
+  deletes and, when the delete fails, puts them back (`trackRestore`), as it does the dirty list.
+- **One column per write, said explicitly.** PostgREST's upsert (`POST …?on_conflict=user_id,job_key` with
+  `Prefer: resolution=merge-duplicates`) updates, on a conflict, the columns of the payload and no others (PostgREST
+  docs, "Tables and Views" → "Upsert", and "Specifying Columns" for `columns=`:
+  https://docs.postgrest.org/en/stable/references/api/tables_views.html). Every batch `State.saveMarks` sends has the
+  same keys in every row (`user_id`, `job_key`, the one mark column, `updated_at`), and the request also names them in
+  `columns=`, so a later batch that mixed keys could not set a column it does not carry to null (PostgREST fills a
+  missing key of a bulk payload with null for the columns it inserts). `tests/web/jobs_track.test.mjs` checks the
+  `columns=` of each kind. Read from the docs, not seen against the live project: the specs stub PostgREST.
+- **Scale, and no row cap.** The marks load once per screen open, a page of 1000 rows at a time (Supabase's
+  `max-rows`), up to 50 pages (50,000 marks); writes go in batches of 500. The table has no row cap per person and no
+  trigger for one: a row is 16 hex digits and three timestamps (about 100 bytes with the key and its index entry), a
+  person marks only what they open or click, and the whole open file is 63,000 postings, so even a person who opened
+  every posting would hold about 6 MB; row-level security keeps it their own. The read stops at 50,000.
+
+**The tables** (`pipeline/sql/2026-12-02_jobs_tracking.sql`, additive, safe to run twice): `job_marks` (`user_id`,
+`job_key` 16 hex digits, `seen_at`, `visited_at`, `applied_at`; one row per person and posting) and `job_visits` (one
+row per person, `last_visit`), `on delete cascade` to `auth.users`, row-level security for every verb on
+`user_id = auth.uid()`, nothing for anon. No URL, title or employer is stored. Forget deletes both (`State.TABLES`), but
+asks them only with the flag on: before the migration a DELETE on a missing table would fail Forget.
+
+**Not done or not checked**: the key cannot follow a posting whose URL changes in a way no rule reads (the 16 at one
+employer above); the ATS id the scraper keeps (`external_id`) would be the better key, but it needs a column through
+`build_graph` and `jobs_open` and a refresh; real PostgREST was not called (the specs stub it); Safari and Firefox not
+tried.
+
+The migration is applied (2026-12-02, owner: `job_marks` and `job_visits` exist). The owner tries it signed in on a
+preview with the flag set in the console, then the one-line flip PR once `ACCOUNTS_ENABLED` is on.
+
+## Explore careers filters by level and shows it on every card (`feat/explore-level-filter`, 2026-12-02)
+
+Why: a Cornell MBA student, five years a data engineer and aiming at finance at associate level, left Explore careers
+thinking manager roles were all there was. The owner's decision: visible level boxes, the résumé's levels first, the
+choice kept on the account, and the level on every role card.
+
+What level is in the data. A role is not one level. The three sets grade postings on the same eight ids (`associate`,
+`mid`, `senior`, `staff`, `group`, `director`, `vp`, `cpo`); the ladders only name them (MBA corporate: Analyst /
+associate, Manager, Senior manager, …; MBA bank: Analyst, Associate, Vice President, …; consulting: Analyst, Consultant /
+Associate, Senior Consultant / Manager, …; tech engineering: New grad / I, II, Senior, …; tech legal and bank; product:
+Associate / APM, Product Manager, …). In the 2026-12-02 data every one of the 64 MBA roles and 7 tech roles has
+postings at two or more of the four words below (Treasury: 56 analyst or associate, 116 manager, 7 lead, 31 director
+of its 210). Only 4 MBA roles have no lead postings, none lacks another level. The index (`graph_mba.json`,
+`graph_tech.json`) carries each role's `by_level` over the year's postings, open and closed (`n`: MBA 68,780, tech
+17,360); open postings per level exist only in the per-role files and `jobs_open.json` (14 MB), so Explore does not
+fetch them. The product set's `graph.json` holds open postings only, counted in the US. So no data was rebuilt:
+`Atlas.index()` and `Atlas.product()` now hand each role its `byLevel` from files the screens already load.
+
+The groups: Find jobs' four (`web/jobs.js` FOUR), the filter's ids and the saved choice. `associate`; `mid` and
+`senior`; `staff` and `group`; `director`, `vp`, `cpo`. The words a person reads are the role's own ladder's
+(`Levels.ladderWord`), so a bank's Associate never reads as Manager (Find jobs' words put a post-MBA banking associate
+under "Manager", the confusion this change is for). The rule: the labels of the group's level ids on the ladder, in
+order, cut at " / "; "Vice President" shortened to "VP"; a repeated part dropped; the first two parts joined, or the
+first alone when that is over 24 characters (so each word with its share sits on one line of a 390 px card); the first
+letter capitalized. A group with no level id on the ladder takes the shared word. What each ladder reads:
+
+| Ladder | associate | mid | staff | director |
+|---|---|---|---|---|
+| MBA corporate | Analyst / associate | Manager / Senior manager | Lead / principal | Director / VP |
+| MBA bank | Analyst | Associate / VP | Lead or principal (shared: no lead id on the ladder) | Director / Principal |
+| MBA consulting | Analyst | Consultant / Associate | Engagement Manager | Principal |
+| tech engineering | New grad / I | II / Senior | Staff / Lead | Director / VP |
+| tech legal | Associate counsel | Counsel / Senior counsel | Lead counsel | Director / Associate GC |
+| tech bank | Analyst | Associate / AVP | Executive Director / SVP | Managing Director |
+| product | Associate / APM | Product Manager / Senior | Staff / Principal | Director / VP |
+
+A role's ladder is its index `ladder` (`graph*.json` roles.<id>.ladder); a role's postings on another ladder
+count under the same group and read in the role's words (Treasury's 68 bank postings read as its corporate words).
+The boxes take a ladder's words when every role on the screen shares that ladder: 8 of the 11 MBA fields (all but
+Consulting & strategy, Banking & investing and Risk, which mix consulting or bank roles with corporate ones), all 5
+tech fields and Product, so 14 of the 17 fields. A mixed screen (those three fields, a search) keeps the shared words on the boxes
+(Analyst or associate, Manager, Lead or principal, Director; the tech set's own where every role is tech) and each card
+keeps its ladder's words, so the card is never wrong. On Banking & investing the boxes say Manager while the
+investment banking card says Associate / VP for the same group: the card names it.
+
+The screens: four checkboxes in a fieldset on `#/field/<id>` and on the launcher's lists (`#/skills`, a field picked or a
+search). Every role card there, and the launcher's closest roles, shows the share of its postings at each level
+in its ladder's words ("Analyst / associate 23% · Manager / Senior manager 61% · …"), the unchecked levels muted. Shares, not counts: the card's number is
+open postings and the MBA and tech level counts are the year's, so counts would not add up to it; the ⓘ says which
+postings the shares count. A role with no postings at any checked level is hidden, the note says how many, and the
+rest sort by their postings at the checked levels. Nothing checked shows no role and Show all levels; Show all levels
+shows whenever a level is unchecked. The card's open count is not re-counted per level (no open counts per level in
+the index). Explore's field cards and skill map get no filter: they show no role cards, and a field's count re-counted
+by level would mix the product set's open postings with the others' year.
+
+The default, `Levels.defaultLevels`, from the rough read the screens already make (`Atlas.roughFit`: `years` is the
+résumé's dated work without internships, `isStudent` its "expected / class of"). With no résumé: all four. A student
+(the résumé says so, or About you names a program): Analyst or associate and Manager, whatever the years before the
+degree, since an MBA is hired at associate or manager in a company and at associate (`mid`) in a bank. Otherwise by
+years, each band widened by half a year each side: under 2 → associate; 2–5 → associate, manager; 5–8 → manager,
+lead; 8–12 → manager, lead, director; 12 and up → lead, director (so 1.5 also takes manager, 4.5–5.5 takes all three
+of associate, manager, lead, 7.5–8.5 and 11.5–12.5 take both neighbours). The edges are the matcher's (`levelFrom`: mid
+from 2, senior from 5; a pivoter is mid from 8) and Find jobs' years (2, 5, 8). A résumé with no dated work: all four.
+About you's `stage` is the search stage (looking, targeting, curious), not a career stage, so it is not read. The note
+says "Checked to match your résumé." while the default narrows. The student default (groups associate and mid) reads
+as Analyst / associate and Manager / Senior manager on a corporate role, Analyst and Associate / VP on a bank role,
+and Analyst and Consultant / Associate on a consulting role: the post-MBA associate is checked on all three.
+
+Saved: a change of box is the person's choice from then on, all four included, kept with `Prefs.set("explore.level",
+[ids])` (this browser's `account.prefs`; with accounts on and a session, `user_state.prefs`). Behind
+`EXPLORE_LEVELS_ENABLED`, on: it changes a screen everyone sees, so turning it off is one line.
+
 ## A sign-in lands on Find jobs (`feat/signin-lands-on-jobs`, 2026-12-02)
 
 The owner, after the experience audit of 2026-12-02: an email is all a person gives, and then they see jobs. No
@@ -4822,6 +4972,64 @@ questions follow the sign-in. On top of "Accounts for everyone", behind the same
 - The sign-in's lead says what the email is for: "Enter your email to see jobs." (`Copy.accounts.over`).
 - The code sign-in no longer draws "Explore careers without one →": with every route behind the session that link
   came straight back to the sign-in.
+
+## The experience audit of 2026-12-02: links and words (`feat/audit-integration`, 2026-12-02)
+
+A read-only audit of gradbuddy.dev after a call with a Cornell MBA who only ever found Find jobs, read every Finance
+role as a manager's and never learned the site reads a résumé. Its finding: the features exist and the paths to them
+do not. The owner's decisions of the same day: the same five sections, named by task, every job and role linked
+onward; no question after the sign-in (an email, then jobs); visa strict and a flag; role names by a display map
+first, then at the source; the search stage dropped; the freeze on Explore, the role page and the fit screen lifted
+for these findings; the sign-in on before the session of 2026-12-07. Built browser-side only.
+
+- **Every job and role leads onward.** A posting's panel links to the fit for its role, a project for it (Projects
+  with the role picked) and who to meet at its company. The card links to the fit. A role page's posting count opens
+  Browse jobs on the role, and its rail links to Who to meet and a project. The fit screen's waitlist box became a
+  link into Projects. Each onward link sends one cta click (`job_fit`, `job_project`, `job_people`, `role_jobs`) with
+  the role and no text; the jobs-first decision is read from these.
+- **Visa is strict, and a flag.** Cards and the panel say "Sponsors a visa", "Does not sponsor", or nothing when the
+  posting is silent. The quick filter stays "Says it sponsors a visa"; at 0 it says "0 say they sponsor a visa" in
+  words. "Doesn't rule out a visa" stays a rail value only, never the quick path or a default.
+- **Sections named by task:** Browse jobs · Recommended for you · Projects · Who to meet · Classes ("Jobs" and "For
+  you" on a narrow bar). Routes are unchanged. Feedback and Show me around are footer links only. The phone's section
+  row wraps and never scrolls sideways.
+- **"Where are you in your search?" dropped.** About you asks the program and the fields. `events.stage` and
+  `waitlist.stage` stay as columns and are always null. An old profile's stage is read by nothing and dropped at the
+  next save. A funnel grouped by stage loses that dimension from today.
+- Browse jobs fits a 390 px phone again: the one-column grid track is `minmax(0,1fr)`, because a plain `1fr` grew to
+  its widest card or the Sort row (back from 2026-11-06). Checked with the worker off and on.
+- Classes no longer says dates that have passed: a campus entry's window goes after `pre_enrollment.closes`, its
+  roster line after `roster_updates_closes` (new).
+- Who to meet links to the field's event prep screen, which no screen linked to.
+
+## Recommended for you keeps its name (`feat/audit-integration`, 2026-12-02)
+
+`#/skills` leads with the résumé, full width, and says what it does: "Roles and jobs that fit your résumé". With a
+résumé: the person's level as four chips (Find jobs' words), guessed from the program or the résumé (a student or
+under three years reads as Analyst or associate, anyone else Manager; a lead or a director is only ever a pick), one
+tap to change it, kept as `you.level`. Then up to ten roles from the rough read in two groups: "Closest to your
+background" (the fields of the roles the résumé held, at most five) and "A step away" (other fields, at most three a
+field), never a role with no postings at the level, each with its band at that level and its open postings at that
+level. Then the ten open postings that fit best at the level (Find jobs' search and Fit order, worker off or on) and
+a link to all of them. Every role by field stays below; the level boxes of "Explore careers filters by level" start
+at `you.level` and stay a per-screen override (`prefs["explore.level"]`). `you.level` and `you.aim` (up to three role
+ids; no control yet) travel with the account (`State.cleanYou`); `defaultLevel()` reads `you.level` first. Find jobs'
+Fit order puts a posting two level words above the person's after every other one. No question is required and no
+visa question is asked. The matcher (`web/match.js`, `Atlas.roughFit`, the bands) is untouched; `node evals/run.mjs`
+has one failing sample on `main` already (`pivot_phd_hci`, show-through), from the refreshes' data.
+
+## Role names on screen (`feat/audit-integration`, 2026-12-02)
+
+The MBA role set names roles with a level word ("FP&A Manager", "Investment Banking Associate"), and students below
+that level read them as not for them. `Atlas.ROLE_NAMES_MBA` (`web/atlas.js`) gives 47 of the 64 MBA roles their
+function as a name ("FP&A", "Treasury", "Investment Banking"). A name that is the job's title at every level stays
+(Product Manager, Chief of Staff, Recruiter; Sales Manager, which has no entry grade). Names are Title Case like every
+role name. "General Marketing" and "Corporate Finance", not "Marketing" and "Finance", which are field names. Applied
+once in `Atlas.index()` in the browser only (`displayNames`); the source label stays as `label0`, and ids never
+change. Node (the site's functions, the apprentice scripts, the evals) keeps the source label, so the project
+writer's cards, the saved skill tree and `standards.json` still say "FP&A Manager" until the source rename. Every
+role search matches `label0`. Who to meet's LinkedIn searches quote `label0`, the title people hold. Four templates
+were reworded so a function name reads ("You have {role} experience", "to get {aRole} job").
 
 ## A refresh's editorial failure stays off other pull requests (`chore/ci-editorial-scope`, 2026-12-02)
 
@@ -4841,6 +5049,45 @@ the failure first shows on the next unrelated pull request, then on every one un
   warning: the comparison is per eval, not per line.
 
 ## Later
+
+- **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
+  - Role names at the source: `FAMILY_LABELS` in `pipeline/roles_mba.py` to the names of `Atlas.ROLE_NAMES_MBA`, then
+    `build_graph --roles mba`, `run_pipeline --baseline`, `web/data/*mba*`, `standards.json` and its published copy,
+    `catalog_tags`, the project-writer eval and the contract; then drop the map. The owner reads the 64 names once
+    first (the judgment calls: Strategy, Operations, Growth, Corporate Finance, General Marketing, Investment
+    Management, Enterprise Risk; Sales Manager and Asset Manager kept).
+  - Level tags that contradict a title ("Senior Associate, Strategic Finance" tagged Manager; "Associate / Assistant
+    Vice President" tagged Director): the grade lists of `pipeline/roles_mba.py`, labelled rows in
+    `evals/titles_mba.json` first, then the MBA title-rule chain. The bank-ladder item below is the same family.
+  - A job carried into the fit screen and the project flow (today the links pass the role, not the posting's text),
+    and a home that shows what the person has in hand; both read the marks of "Find jobs remembers". This replaces
+    "Saved jobs feeding the side-project flow's first step".
+  - A control for `you.aim` on Recommended for you, with one role search for it, the open flow and the signed-in
+    start screen (`aimHtml`, which has no arrow keys); the search finds a role by its posting titles ("financial
+    analyst" finds FP&A), the first use of the vocabulary step of "Semantic search on Find jobs".
+  - A `level_set` event (the events constraint must be widened: a migration).
+  - The role page's count link does not carry the level (role-page steps and Browse jobs' levels use different keys).
+  - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
+    clicks after two weeks.
+  - Recorded, not designed: sectors in Who to meet ("fintech" finds nothing; employer categories through
+    `build_graph`); classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
+    and a campus read: a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster today); portfolio guidance for
+    finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
+  - Polish left from the report: tips cover the first view on a phone; the résumé's file name in capitals; two
+    privacy lines that disagree in tone; "repeats shown once"; Who to meet's wall of senior titles; a role page that
+    opens with every area closed; the Projects home card's line.
+- **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
+  `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
+  rules cannot read).
+- **Find jobs' level filter has the bank-ladder misfit** (2026-12-02, seen while building the Explore level filter):
+  its four words fold each set's `mid` into "Manager", so a banking Associate files under Manager and a bank VP
+  (`senior`) too. In the 2026-12-02 files 2,489 open MBA postings sit on the bank ladder at `mid` (Associate) and
+  1,477 at `senior` (Vice President), of 5,390 open bank-ladder MBA postings; the tech set's bank ladder has 74 at
+  `mid` (Associate / AVP) and 126 at `senior`. Explore careers now reads each role's own ladder (`Levels.ladderWord`);
+  Find jobs could do the same per card.
+- **Exact open postings per level on Explore's cards** need a `by_level_open` per role in the index
+  (`pipeline/build_graph.py`), then `build_graph` for every role set and the pipeline baselines; until then the cards
+  show shares of the year's postings (MBA, tech) and the open count stays the role's total.
 
 - **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
   sign-in item below):
@@ -4887,8 +5134,6 @@ One line per item; the section that explains it is named where it helps.
 
 - **Flip `JOBS_WORKER_ENABLED`** (a one-line PR) once the owner has tried Find jobs with the worker on a phone, in
   Safari and in Firefox: the UI suite runs Chromium only. Section "Find jobs off the main thread".
-- **The signed-in start screen's role search** (`aimHtml`, behind `ACCOUNTS_ENABLED`) has no arrow keys; the open
-  flow's has them. One search for both when accounts open.
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
   searches still stop at the page cap (Abbott: 1,078 requests, 22 minutes, 45 searches capped). To try: a walk per
   facet value (job family or country), each under 2,000.
@@ -4967,8 +5212,8 @@ One line per item; the section that explains it is named where it helps.
   privacy rule and in the open flow's email step). No digest or reminder without an opt-in line and a way out.
 - One real sign-in, then the audit of the signed-in state the usability pass could not run (the map, the tree form,
   the hearts' sync, Forget, "Get your tree", the side-project flow end to end, the feedback email from a session,
-  Sign out), and `tests/ui/.session.json` for the harness.
-- What the think-aloud test at pre-enrollment (2026-11-10) found, if it ran: nothing is recorded here.
+  Sign out), and `tests/ui/.session.json` for the harness. The experience audit of 2026-12-02 did not walk the
+  signed-in state either: add the first five minutes after a sign-in (an email, then Browse jobs).
 - The Tally forms' settings: the dark door's Submit is purple where the light one is black and the site's buttons
   green, and the forms fail axe's contrast rule inside their iframe in dark theme. The door sends a local or preview
   visitor on to production after the form; the harness passes the door by its return address meanwhile.
@@ -5043,8 +5288,6 @@ One line per item; the section that explains it is named where it helps.
   (`evals/README.md`, "Evals to build", 10).
 - A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow
   grounds tech roles with none ("Evals to build", 12).
-- Saved jobs feeding the side-project flow's first step, once a saved-jobs store exists (none today; the seam is
-  marked in `app.js` `aimHtml`) ("Start a side project", 2026-11-11).
 - A real back-and-forth on a project (a chat after the pick); today "None of these" and its box are the only turn.
 - A reload in the middle of a write on `#/map/projects` asks the function again and spends one of the email's four
   writes: keep the write's start in `open.tree` and wait, or say so on the waiting line.
@@ -5118,7 +5361,7 @@ One line per item; the section that explains it is named where it helps.
 
 **Standing notes** (not work to pick up)
 - A person who asks to be forgotten: delete their `auth.users` row by hand (the button deletes the three tables only).
-- Frozen with the fit flow (2026-10-26): the fit screen, the role rail, Explore, About you and the games get no new
-  features (the audit's repairs of 2026-11-28 were the owner's exception). Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
+- Frozen with the fit flow (2026-10-26): the games get no new features. The freeze on the fit screen, the role
+  rail, Explore and About you was lifted by the owner on 2026-12-02 for the experience audit's findings. Kept for the reasoning: the field chart's second axis from `kind`; behaviours in the score
   (`BEHAVIOURS=score node evals/calibrate.mjs` on the full set, switch only if neither rank statistic falls;
   "Evals to build", item 6).

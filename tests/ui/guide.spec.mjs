@@ -112,11 +112,11 @@ test("door (fresh): no tip, no guide row, no seen-state (the door's own copy is 
 });
 
 for (const [label, email] of [["general", GENERAL_EMAIL], ["campus", CAMPUS_EMAIL]]) {
-  test(`home (${label}): the verbs, About you's questions, then the relaunch link (the footer's on a phone)`, async ({ visitor }, info) => {
+  test(`home (${label}): the verbs, About you's questions, then the relaunch link (the footer's, 2026-12-02)`, async ({ visitor }, info) => {
     const page = await visit(visitor, { email });
     const steps = await walk(page, info, "home", C(false), { min: 3 });
     expect(steps.map(s => s.id)).toEqual(["verbs", "you", "relaunch"]);
-    expect(steps[2].sel).toBe(isPhone(info) ? "#foot-guide" : "#verbs [data-guide]");
+    expect(steps[2].sel).toBe("#foot-guide");
   });
 }
 
@@ -249,12 +249,11 @@ for (const [kind, id] of [["networking", "employers"], ["roundtable", "roundtabl
   });
 }
 for (const [label, email] of [["general", GENERAL_EMAIL], ["campus", CAMPUS_EMAIL]]) {
-  test(`about (${label}): the counts, the employers, then Feedback (the footer's when the top bar's is past the edge)`, async ({ visitor }, info) => {
+  test(`about (${label}): the counts, the employers, then Feedback (the footer's, 2026-12-02)`, async ({ visitor }, info) => {
     const page = await visit(visitor, { email, hash: "#/about" });
     const steps = await walk(page, info, "about", C(false), { min: 3 });
     expect(steps.map(s => s.id)).toEqual(["facts", "employers", "feedback"]);
-    expect(["#verbs [data-feedback]", "#foot-feedback"]).toContain(steps[2].sel);
-    if (!isPhone(info)) expect(steps[2].sel).toBe("#verbs [data-feedback]");
+    expect(steps[2].sel).toBe("#foot-feedback");
   });
 }
 
@@ -346,16 +345,18 @@ test("a version bump re-shows a seen screen once", async ({ visitor }, info) => 
   void info;
 });
 
-test("the relaunch link: beside Feedback and in the footer; it replays the screen's tips and sends guide_relaunch", async ({ visitor }, info) => {
+test("the relaunch link: in the footer beside Feedback, out of the top bar; it replays the screen's tips and sends guide_relaunch", async ({ visitor }, info) => {
   const page = await visit(visitor, { hash: "#/skills", seen: { home: 1, skills: 1 } });
   await page.locator("#lf-q").waitFor();
   await page.waitForTimeout(1500);
   await expect(card(page)).toHaveCount(0);
-  const top = page.locator("#verbs [data-guide]");
-  await expect(top).toHaveText(G.relaunch);
-  await expect(page.locator("#verbs [data-feedback] + [data-guide]")).toHaveCount(1);
-  await expect(page.locator("#foot-guide")).toBeVisible();
-  if (isPhone(info)) await page.locator("#foot-guide").click(); else await top.click();
+  await expect(page.locator("#verbs [data-guide], #verbs [data-feedback]")).toHaveCount(0);
+  const foot = page.locator("#foot-guide");
+  await expect(foot).toHaveText(G.relaunch);
+  await expect(page.locator("#foot-feedback + #foot-guide")).toHaveCount(1);
+  await expect(foot).toBeVisible();
+  await foot.click();
+  void info;
   await expect(card(page)).toBeVisible();
   await expect(page.locator("#guide-n")).toHaveText(Copy.fill(G.count, { i: 1, n: 3 }));
   await expect.poll(() => ctaRows(page)).toEqual(["cta_click guide_relaunch skills", "cta_shown guide_skills skills"]);

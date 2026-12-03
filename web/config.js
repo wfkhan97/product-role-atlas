@@ -129,12 +129,26 @@ window.CONFIG = {
   // data/graph_tech.json and its fields join the field list, its roles open as "tech.<id>" with their own matcher. On
   // since every product eval has its tech counterpart (2026-11-06); with no graph_tech.json the site shows no tech field.
   TECH_ENABLED: true,
+  // Explore careers' level filter (2026-12-02; web/levels.js, PLAN.md "Explore careers filters by level"): on, a field's
+  // roles and Explore careers' role lists carry four level boxes and every role card its share of postings per level.
+  // On from the start (it changes a screen everyone sees, so turning it off is this one line); needs no migration: the
+  // choice is a preference (Prefs "explore.level"), kept in this browser and, with accounts on, on the account.
+  EXPLORE_LEVELS_ENABLED: true,
   // Find jobs off the main thread (2026-11-28; web/jobs_worker.js, Jobs.client in web/jobs.js): on, a Web Worker
   // fetches, parses and searches data/jobs_open.json (14 MB) and the page asks it by message, so the page does not
   // freeze while the file loads or a search runs. Off, or where no worker can run or it fails: the same code runs on
   // the page, which freezes as it did before. Needs no migration and no key. Off until the owner has tried the
   // worker on a phone and in Safari and Firefox (the tests run Chromium only); flips in a one-line PR.
   JOBS_WORKER_ENABLED: false,
+  // Find jobs remembers (2026-12-02; PLAN.md, "Find jobs remembers what you saw, visited and applied to"): on, with a
+  // session, each card says Seen (its panel opened), Visited ("Open role" clicked) or Applied (the person said so, with
+  // Undo); a filter shows All, Not seen or Applied; postings our scrape first saw on or after the day of the last visit
+  // say New; the count line adds "6 new · 4 applied", and a line gives the date the listings were updated. The marks
+  // are the person's own rows, keyed by the posting's ATS id or URL (web/jobs.js jobKey), and Forget deletes them.
+  // Off, or with no session: the screen is as before and no request is made. Needs ACCOUNTS_ENABLED on and
+  // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
+  // does not ask those tables. The flip is its own one-line PR.
+  JOBS_TRACK_ENABLED: false,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,

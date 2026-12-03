@@ -329,6 +329,24 @@
     return [field, roleName(row, ctx), loc == null ? row.location : loc].filter(Boolean);
   }
 
+  // ---------- the visa flag and the ways onward (the audit of 2026-12-02, findings 1 and 2) ----------
+  // The visa flag a card and the panel show: "yes" when the posting says it sponsors a visa, "no" when it says it does
+  // not, null when it says nothing (most postings): nothing is shown then. Strict, as the owner decided: silence is
+  // never read as a yes.
+  const visaFlag = row => row && row.sponsorship === "yes" ? "yes" : row && row.sponsorship === "no" ? "no" : null;
+  // A posting's ways onward, in order: the fit screen for its role, the Projects flow with the role picked, and who to
+  // meet for the role at its company (Networking reads role, type and target). `o.project` is false when the Projects
+  // flow is off; `o.tree` when the skill tree is on, whose form opens on ?build=1. Every link is about the role, so a
+  // row with no role has none.
+  function onward(row, o) {
+    const id = row && row.role, opt = o || {};
+    if (!id) return [];
+    const e = encodeURIComponent, out = [{ key: "fit", href: `#/role/${e(id)}/fit` }];
+    if (opt.project) out.push({ key: "project", href: `#/map?${opt.tree ? "build=1&" : ""}role=${e(id)}` });
+    out.push({ key: "people", href: "#/network?" + new URLSearchParams({ role: id, type: "hm", ...(row.company ? { target: row.company } : {}) }) });
+    return out;
+  }
+
   // ---------- the order ----------
   const cmp = (a, b) => String(a || "").localeCompare(String(b || ""), "en", { sensitivity: "base" });
   const tie = (a, b) => cmp(a.company, b.company) || cmp(a.title, b.title);
@@ -359,8 +377,17 @@
   // "best": strength, then the fit share when fits are given, then company A–Z, title A–Z;
   // "fit": the fit share first, then strength (without fits, the same as best); "newest": the date of dateOf, newest
   // first, the undated last, a tie in the best order; "company": company A–Z, title A–Z
-  function sortJobs(rows, mode, fits) {
-    const fit = fitLookup(fits);
+  // The person's level in the Fit order (2026-12-02, the experience audit's finding 9: an early-career résumé saw a
+  // "Lead or principal, 6+ years" posting first, because a long senior posting can share as much of its skills as an
+  // entry one). opts.me is the person's level, one of the eight ids (you.level, else the screen's guess). On the four
+  // words the cards show, a posting more than one word above the person's (a Lead or a Director for an Analyst, a
+  // Director for a Manager) goes after every posting at, under or one word above it, each part in the fit order.
+  // A posting with no level, and every posting without opts.me, keeps its place. Only the Fit order reads it.
+  const RANK = ["associate", "mid", "staff", "director"];
+  const farAbove = (row, me) => { const m = RANK.indexOf(FOUR[me]), r = RANK.indexOf(levelWord(row)); return m >= 0 && r >= 0 && r - m > 1; };
+  function sortJobs(rows, mode, fits, opts) {
+    const fit = fitLookup(fits), me = opts && opts.me;
+    const reach = (a, b) => me ? (farAbove(a, me) ? 1 : 0) - (farAbove(b, me) ? 1 : 0) : 0;
     // compared as N_y * max(M_x, floor) against N_x * max(M_y, floor): whole numbers, so equal shares tie exactly
     const byFit = (a, b) => { if (!fit) return 0; const x = fit(a) || { n: 0, m: 0 }, y = fit(b) || { n: 0, m: 0 }; return (y.n || 0) * Math.max(x.m || 0, FIT_FLOOR) - (x.n || 0) * Math.max(y.m || 0, FIT_FLOOR); };
     const best = (a, b) => byStrength(a, b) || byFit(a, b) || tie(a, b);
@@ -369,7 +396,7 @@
     const out = rows.slice();
     if (mode === "company") out.sort(tie);
     else if (mode === "newest") out.sort((a, b) => { const x = day(a), y = day(b); return x === y ? best(a, b) : !x ? 1 : !y ? -1 : x < y ? 1 : -1; });
-    else if (mode === "fit") out.sort((a, b) => byFit(a, b) || byStrength(a, b) || tie(a, b));
+    else if (mode === "fit") out.sort((a, b) => reach(a, b) || byFit(a, b) || byStrength(a, b) || tie(a, b));
     else out.sort(best);
     return out;
   }
@@ -386,6 +413,79 @@
     return { rows: out, dupes };
   }
 
+  // ---------- the person's marks: Seen, Visited, Applied, and New since the last visit (2026-12-02) ----------
+  // Behind CONFIG.JOBS_TRACK_ENABLED with a session (web/app.js, web/state.js, pipeline/sql/2026-12-02_jobs_tracking.sql).
+  // A mark is kept on a key that outlives a refresh. The row's id does not: p<num> is the index into graph.json's jobs
+  // and m<num>, t<num> a counter build_graph restarts on every build (of 50,596 postings matched between the files of
+  // 2026-11-28 and 2026-12-02, 334 kept their id). The key is the posting's own: its ATS id where the URL carries one
+  // (a Greenhouse gh_jid or /jobs/<id>, an Ashby or Lever posting UUID, a Workday requisition, a SmartRecruiters,
+  // Amazon or Bank of America job number), else its URL with the scheme and host in lower case, no "www.", no fragment,
+  // no tracking parameter, the others sorted, no trailing "/apply" or "/"; hashed to 16 hex digits (jobKey). The ATS
+  // ids mend what changes in a URL between refreshes while the posting stays: Bank of America's per-visit "esomprank"
+  // suffix, Workday's "/apply", an Ashby board renamed (raw URLs: 99.0% of matched postings the same; keys: see the
+  // test). A posting whose URL changes otherwise is a new key: its marks do not follow it. A row with no URL has no key
+  // ("") and takes no mark. Two rows with one key are one listing (a posting the product and the MBA sets both hold).
+  const TRACKING_PARAM = /^(utm_\w*|gh_src|oga|source|src|ref|referrer|lever-source|lever-origin|fbclid|gclid|mc_cid|mc_eid)$/i;
+  const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+  const ATS = [
+    [/(^|\.)greenhouse\.io$/, /\/jobs\/(\d+)$/, "greenhouse"],
+    [/^jobs\.ashbyhq\.com$/, new RegExp(`^/[^/]+/(${UUID})$`, "i"), "ashby"],
+    [/^jobs\.lever\.co$/, new RegExp(`^/[^/]+/(${UUID})$`, "i"), "lever"],
+    [/^jobs\.smartrecruiters\.com$/, /^\/[^/]+\/(\d{6,})(?:-|$)/, "smartrecruiters"],
+    [/^amazon\.jobs$/, /\/jobs\/(\d+)(?:\/|$)/, "amazon"],
+    [/^careers\.bankofamerica\.com$/, /\/job-detail\/(\d+)(?:\/|$)/, "bankofamerica"],
+  ];
+  function canonicalUrl(raw) {
+    const s = String(raw || "").trim();
+    if (!s) return "";
+    let u; try { u = new URL(s); } catch { return ""; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+    const host = u.hostname.toLowerCase().replace(/^www\./, ""), path = u.pathname.replace(/\/+$/, "").replace(/\/apply$/i, "").replace(/\/+$/, "");
+    const gh = u.searchParams.get("gh_jid");
+    if (gh && /^\d+$/.test(gh)) return "greenhouse:" + gh;
+    for (const [h, re, name] of ATS) { const m = h.test(host) && re.exec(path); if (m) return name + ":" + m[1].toLowerCase(); }
+    // a Workday requisition: .../job/<where>/<title>_<requisition>, unique within the tenant (the host's first label)
+    const wd = /\.myworkdayjobs\.com$/.test(host) && /\/job\/.*_([A-Za-z0-9][A-Za-z0-9-]*)$/.exec(path);
+    if (wd) return "workday:" + host.split(".")[0] + ":" + wd[1].toLowerCase();
+    const params = [...new Set([...u.searchParams].filter(([k]) => !TRACKING_PARAM.test(k)).map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)))].sort();
+    return "https://" + host + (u.port && u.port !== "80" && u.port !== "443" ? ":" + u.port : "") + (path || "/") + (params.length ? "?" + params.join("&") : "");
+  }
+  // 64 bits of a string as 16 hex digits (cyrb53's two lanes, both kept whole): no WebCrypto, so the worker, the page
+  // and node give the same key at once. The 58,848 distinct URLs of the 2026-12-02 file are 58,830 canonical ones
+  // (www., a repeated gh_jid), and no two of those meet on a key (the test).
+  function hash64(str) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < str.length; i++) { const ch = str.charCodeAt(i); h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677); }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 >>> 0).toString(16).padStart(8, "0") + (h1 >>> 0).toString(16).padStart(8, "0");
+  }
+  const jobKey = url => { const c = canonicalUrl(url); return c ? hash64(c) : ""; };
+  const KEY_RE = /^[0-9a-f]{16}$/;
+  // the marks, highest reached: 1 Seen (the panel opened), 2 Visited (Open role clicked), 3 Applied (the person said
+  // so; Undo takes it back to Visited). MARKS names them by level.
+  const MARK = { seen: 1, visited: 2, applied: 3 }, MARKS = ["", "seen", "visited", "applied"];
+  // the filter over the person's marks: every posting, the ones with no mark, the ones applied to
+  const VIEWS = ["all", "unseen", "applied"];
+  const viewHit = (level, view) => view === "unseen" ? !level : view === "applied" ? level === MARK.applied : true;
+  // New: the day our scrape first saw the posting is on or after the day of the person's previous visit (`since`,
+  // YYYY-MM-DD). On or after, not after: first_seen is a day, a scrape lands at any hour, and a posting first seen on
+  // the day of the visit may have come after it; so a day's postings may show New twice, and none is lost. No previous
+  // visit (since null): nothing is New. A row without first_seen (the product set's) is never New.
+  const isNew = (row, since) => !!(since && row && row.first_seen && row.first_seen >= since);
+  // the day of a visit in the person's own calendar (the browser's time zone), YYYY-MM-DD; null for no visit
+  function visitDay(at) {
+    const d = at ? new Date(at) : null;
+    if (!d || isNaN(d)) return null;
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  // a store's marks from what the page sends ({ key: level }): good keys and levels only
+  function marksOf(obj) {
+    const m = new Map();
+    for (const [k, v] of Object.entries(obj || {})) if (KEY_RE.test(k) && (v === 1 || v === 2 || v === 3)) m.set(k, v);
+    return m;
+  }
+
   // ---------- the page ----------
   function pageOf(rows, page, size) {
     size = size || PAGE;
@@ -397,11 +497,12 @@
   }
 
   // ---------- the hash: every filter, the query, the sort, the page and the open posting ----------
-  const KEYS = ["q", "field", "role", "level", "entry", "years", "sector", "loc", "remote", "sponsor", "noclear", "group", "company", "sort", "page", "open"];
+  // view is the filter over the person's marks (VIEWS; "" is all), read by the screen only with marks on (app.js trackOn)
+  const KEYS = ["q", "field", "role", "level", "entry", "years", "sector", "loc", "remote", "sponsor", "noclear", "group", "company", "view", "sort", "page", "open"];
   const BOOL = new Set(["remote", "noclear"]);
   // `sort` is the default sort of the person reading (defaultSort): it is what an absent or unknown sort means, and
   // it stays out of the link
-  const blankState = (sort = "newest") => ({ q: "", field: "", role: "", level: "", entry: "", years: "", sector: "", loc: "", remote: false, sponsor: "", noclear: false, group: "", company: "", sort, page: 1, open: "" });
+  const blankState = (sort = "newest") => ({ q: "", field: "", role: "", level: "", entry: "", years: "", sector: "", loc: "", remote: false, sponsor: "", noclear: false, group: "", company: "", view: "", sort, page: 1, open: "" });
   // reads "q=product&level=mid", "?q=…", "#/jobs?q=…" or a full hash; what is absent takes its default
   function parseState(query, sort = "newest") {
     const s = blankState(sort);
@@ -418,6 +519,7 @@
       // sponsor was a switch until it had two values: an old link's sponsor=1 is "says it sponsors"
       else if (k === "sponsor") s.sponsor = v === "1" || v === "true" ? "yes" : SPONSOR.includes(v) ? v : "";
       else if (k === "entry") s.entry = ENTRY_ALIAS[v] || v;
+      else if (k === "view") s.view = VIEWS.includes(v) && v !== "all" ? v : "";
       else s[k] = v;
     }
     return s;
@@ -440,11 +542,12 @@
   // ---------- the search off the main thread: one answer per question (2026-11-28) ----------
   // The screen never holds the file. A store holds it (openStore), in a Web Worker (web/jobs_worker.js) or, when a
   // worker cannot run, on the page; the screen asks through client() and gets, per question, one page of rows and the
-  // numbers around it. Three messages, each { type, id, … } and answered { id, ok, … } or { id, ok: false, error }:
+  // numbers around it. Four messages, each { type, id, … } and answered { id, ok, … } or { id, ok: false, error }:
   //   load   { url, tech }   fetch and expand the file; the answer's meta is the file without its postings
   //                          ({ generated, skill_ids, roles, rolesAll, role_labels, nRows, nCompanies })
   //   ctx    { tables }      the names the file does not carry, as tables (tableCtx): the screen reads them from the
   //                          graph index, which stays on the page
+  //   marks  { marks }       the person's marks, whole ({ key: level }; 2026-12-02, with JOBS_TRACK_ENABLED)
   //   query  { query }       the answer of answer(), or { stale: true } when a later query was waiting already
   // The store without the tech set's rows and roles when the site hides that set (CONFIG.TECH_ENABLED), before
   // anything counts them. rolesAll keeps every role id of the file: the rows index that list.
@@ -456,8 +559,14 @@
       generated: file.generated, skill_ids: file.skill_ids || [], roles: tech ? rolesAll : rolesAll.filter(id => !id.startsWith("tech.")), rolesAll,
       role_labels: file.role_labels || {}, nRows: rows.length, nCompanies: new Set(rows.map(r => r.company)).size,
     };
-    return { rows, byId, meta, ctx: {} };
+    // keys: each row's key (jobKey), worked out at the first question that asks for marks (keysOf: about 0.1 s over
+    // the whole file, so a screen without marks pays nothing); marks: the person's ({ key: level }, a `marks`
+    // message), empty until the screen sends them. A row whose own URL is empty (rowsOf gives it the company's prefix,
+    // a careers page and not the posting) has no key: noUrl (none in the 2026-12-02 file).
+    const noUrl = new Set(); (D.rows || []).forEach((r, i) => { if (!r[8] && rows[i]) noUrl.add(rows[i].id); });
+    return { rows, byId, meta, ctx: {}, keys: null, noUrl, marks: new Map() };
   }
+  const keysOf = store => store.keys || (store.keys = new Map(store.rows.map(r => [r.id, store.noUrl && store.noUrl.has(r.id) ? "" : jobKey(r.url)])));
   // the ctx of a store from tables: { roleNames: { roleId: name }, skillNames: [name, by the file's skill index],
   // fieldByRole: { roleId: fieldId }, year }. Functions do not cross to a worker; these do.
   function tableCtx(meta, tables) {
@@ -471,17 +580,30 @@
   // One question, whole: the search (with the all-but-one pass), the filters, the dedupe, the fit, the order and the
   // page, then the numbers the rail and the quick filters show beside it.
   // query = { q, filter (filterOf), sort, page, open (a posting id or ""), have (the résumé's skill ids, or null),
+  //           me (the person's level, one of the eight ids, or null: sortJobs' opts.me),
   //           facets: { facet: [values] } (facetCounts for each), quick: [[key, value]] }
   // answer = { rows, from, to, total, pages, page (pageOf of the list), relaxed, folded (postings folded as copies),
   //            dupes and fits (for the page's rows and the open posting; fits null without a résumé), open (that row
   //            or null), counts: { facet: { value: n } }, companies and sectors ({ name: n } over the rows the other
   //            filters keep), quick: [n] }
+  // With the person's marks on (2026-12-02), query.track = { since (YYYY-MM-DD or null), view (VIEWS) } and the marks
+  // are the store's (a `marks` message). The view filters the rows before the dedupe: a listing is its key, so the
+  // Applied view shows every listing applied to, never one folded under a twin at another URL. The answer then also
+  // has keys ({ id: key } for the page's rows and the open posting), nNew (the postings of the list that say New, over
+  // the whole list after the dedupe, as total is), nApplied (the postings of the list applied to, as the Applied view
+  // would count them: so "4 applied" under All is the Applied view's total, and 0 under Not seen) and openIn (whether
+  // the open posting is in the list), all worked out here, where every row is.
   function answer(store, query) {
-    const ctx = store.ctx, q = query || {}, f = q.filter || {}, have = q.have ? new Set(q.have) : null;
+    const ctx = store.ctx, q = query || {}, f = q.filter || {}, have = q.have ? new Set(q.have) : null, track = q.track || null;
     const found = searchJobsRelaxed(store.rows, q.q || "", ctx), searched = found.rows;
-    const d = dedupe(filterJobs(searched, f, ctx));
+    const keys = track ? keysOf(store) : null, marks = store.marks || new Map();
+    const keyOfRow = r => (keys && keys.get(r.id)) || "";
+    const levelOf = r => { const k = keyOfRow(r); return k ? marks.get(k) || 0 : 0; };
+    let kept = filterJobs(searched, f, ctx);
+    if (track && track.view && track.view !== "all") kept = kept.filter(r => viewHit(levelOf(r), track.view));
+    const d = dedupe(kept);
     const fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r, have, store.meta.skill_ids)])) : null;
-    const pg = pageOf(sortJobs(d.rows, q.sort, fits), q.page);
+    const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me }), q.page);
     const open = q.open ? store.byId.get(q.open) || null : null;
     const shown = pg.rows.map(r => r.id).concat(open ? [open.id] : []), dupes = {}, pageFits = fits ? {} : null;
     for (const id of shown) { if (d.dupes[id]) dupes[id] = d.dupes[id]; if (fits && fits.has(id)) pageFits[id] = fits.get(id); }
@@ -490,7 +612,14 @@
     const companies = {}; for (const r of filterJobs(searched, Object.assign({}, f, { company: "" }), ctx)) companies[r.company] = (companies[r.company] || 0) + 1;
     const sectors = {}; for (const r of filterJobs(searched, Object.assign({}, f, { sector: "" }), ctx)) if (r.sector) sectors[r.sector] = (sectors[r.sector] || 0) + 1;
     const quick = (q.quick || []).map(([key, val]) => facetCounts(searched, f, key, [val], ctx)[val] || 0);
-    return { rows: pg.rows, from: pg.from, to: pg.to, total: pg.total, pages: pg.pages, page: pg.page, relaxed: found.relaxed, folded, dupes, fits: pageFits, open, counts, companies, sectors, quick };
+    const out = { rows: pg.rows, from: pg.from, to: pg.to, total: pg.total, pages: pg.pages, page: pg.page, relaxed: found.relaxed, folded, dupes, fits: pageFits, open, counts, companies, sectors, quick };
+    if (track) {
+      const pageKeys = {}; for (const id of shown) pageKeys[id] = keys.get(id) || "";
+      let nNew = 0; for (const r of d.rows) if (isNew(r, track.since)) nNew += 1;
+      const nApplied = dedupe(kept.filter(r => levelOf(r) === MARK.applied)).rows.length;
+      Object.assign(out, { keys: pageKeys, nNew, nApplied, openIn: !!open && d.rows.some(r => r.id === open.id) });
+    }
+    return out;
   }
   // The store's side of the messages: host(load, post) gives the function a message goes to. load(url) resolves to the
   // parsed file; post(message) sends an answer. Messages that come while the file loads wait for it. A query is
@@ -515,6 +644,7 @@
       if (loading) return loading.then(() => onMessage(m));
       if (!store) return fail(m.id, "the postings are not loaded");
       if (m.type === "ctx") { store.ctx = tableCtx(store.meta, m.tables); return post({ id: m.id, ok: true }); }
+      if (m.type === "marks") { store.marks = marksOf(m.marks); return post({ id: m.id, ok: true }); }
       if (m.type === "query") {
         if (waiting) post({ id: waiting.id, ok: true, stale: true });
         waiting = m;
@@ -546,7 +676,7 @@
       try { port.end(); } catch (x) { /* ended already */ }
       local();
       if (o.onFallback) o.onFallback(e);
-      for (const type of ["load", "ctx", "query"]) { const m = sent[type]; if (m && (type !== "query" || pending.has(m.id))) port.post(m); }
+      for (const type of ["load", "ctx", "marks", "query"]) { const m = sent[type]; if (m && (type !== "query" || pending.has(m.id))) port.post(m); }
     };
     const start = () => {
       if (port) return;
@@ -567,6 +697,9 @@
     return {
       load: () => loadP || (loadP = send({ type: "load", url: o.url, tech: !!(typeof o.tech === "function" ? o.tech() : o.tech) }).then(m => m.meta).catch(e => { loadP = null; throw e; })),
       setCtx: tables => send({ type: "ctx", tables }).then(() => true),
+      // the person's marks, whole ({ key: level }), once per screen open and after each change; the last one is sent
+      // again on a fallback, as the file and the names are
+      setMarks: marks => send({ type: "marks", marks: marks || {} }).then(() => true),
       query: query => {
         const before = pending.get(asked);
         if (before) { pending.delete(asked); before.resolve({ stale: true }); }
@@ -577,5 +710,5 @@
     };
   }
 
-  return { openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, dateOf, dayLabel, dateLine, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { canonicalUrl, hash64, jobKey, KEY_RE, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

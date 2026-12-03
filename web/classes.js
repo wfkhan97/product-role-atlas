@@ -235,7 +235,7 @@
       const redraw = () => { const y = window.scrollY; render(); window.scrollTo(0, y); };
       // the role drop-down: every role not chosen yet, its field as the hint; a pick adds it and reads the roles again.
       // Pick calls onChange before it finishes its own update, so the draw waits a tick.
-      const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(r => r && !roles.includes(r.id)).map(r => ({ value: r.id, label: r.label, hint: g.label })));
+      const roleOptions = ix.groups.flatMap(g => g.roles.map(id => ix.roles[id]).filter(r => r && !roles.includes(r.id)).map(r => ({ value: r.id, label: r.label, hint: g.label, alias: r.label0 !== r.label ? r.label0 : "" })));
       const addEl = $("#cls-add");
       if (addEl && window.Pick) picks.push(rolePick = Pick.mount(addEl, { options: roleOptions, value: "", placeholder: roles.length ? CL.addRole : CL.pickRole, label: CL.addRoleAria, onChange: id => { if (id) setTimeout(() => { setRoles([...S.roles, id]); again(); }, 0); } }));
       // the professor facet: a searchable drop-down over every instructor this term, empty for anyone

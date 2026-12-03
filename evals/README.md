@@ -389,14 +389,7 @@ node evals/adaptive.mjs --only text     # one part
 
 ## The stage eval
 
-The stage answer (`you.stage`: looking, targeting, curious), asked in About you, step 2, decides what About you and
-the role rail lead with. `node evals/stage.mjs` checks, for each stage, that the first action each screen offers is
-the one the stage asks for (looking: a résumé drop or the fields; targeting: the role search or the gaps; curious:
-explore or a game), reading the pure table `Stage` in `web/app.js` that the screens draw from, and that the screens do
-read it; that the first call to action on the rail and the fit screen is the intake box (`Stage.cta`, the copy in
-the pure table `Intake`, which names no cohort, price or date); and that the door and home never ask the stage. In
-CI. What it does not show: whether a student of each kind gets what they came for; that needs sessions
-(`pipeline/funnel.py`) or résumés per kind.
+The search stage (`you.stage`) is no longer asked (2026-12-02). `node evals/stage.mjs` checks that no screen asks it, that the pure table `Stage` in `web/app.js` leads every screen the same way whatever an old profile holds, and that the fit screen ends on the link into Projects (`#fit-project`).
 
 ## The pasted posting
 
