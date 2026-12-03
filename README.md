@@ -186,7 +186,9 @@ directory `web`, framework "Other". Its one build step is `web/vercel.json`'s `b
 with `ASSET_STAMP_ENABLED` on (it is) it stamps a hash of each script, stylesheet and data file into the address the page
 asks for it at, and `vercel.json` lets the browser keep a stamped address for a year; off, it does nothing. Production is
 https://gradbuddy.dev (the domain is registered and its DNS hosted at Vercel; `www` redirects to it), and
-https://gradbuddy-atlas.vercel.app serves the same deployment. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
+https://gradbuddy-atlas.vercel.app answers 308 to it with the path and query kept, `/api/*` included (`vercel.json`'s one
+redirect, scoped to that host, so previews and the domain are untouched). What a browser kept under the old host
+(`localStorage`: projects, hearts, résumé, theme) stays there; the owner accepts that. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.
 
 Four serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names:

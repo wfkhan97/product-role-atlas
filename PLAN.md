@@ -4620,6 +4620,25 @@ So it was not built.
 - **Measured** on the local server with 400 ms added to every request (Chromium, phone size, median of five, two
   rounds): the door at 3.73 s before and 3.23 s after. Not measured on production: that needs the deploy.
 
+## The old host redirects to gradbuddy.dev (`chore/vercel-app-redirect`, 2026-12-02)
+
+The domain section of 2026-11-29 left `gradbuddy-atlas.vercel.app` serving so nobody's kept work disappeared, and put
+the redirect under Later. The owner chose it: one address for visitors, links and search engines.
+
+- **The rule** is one entry in `web/vercel.json`'s `redirects`: source `/:path*`, a `has` host condition
+  `gradbuddy-atlas\.vercel\.app`, destination `https://gradbuddy.dev/:path*`, `permanent: true` (308). It is Vercel's
+  own recipe for the production vercel.app name (docs, "Redirects", "Redirect the production vercel.app hostname").
+  The query string passes through on its own; the `#/route` never reaches the server and the browser carries it
+  across a redirect whose Location has none (RFC 9110, 10.2.2), so a shared deep link lands on the same screen.
+- **Scoped to the host** so preview URLs (`gradbuddy-atlas-git-…` and `gradbuddy-atlas-<hash>-…`) and the domain
+  itself are never redirected; the host value is a pattern, so its dots are escaped as the docs' example does. `www` still redirects in the domain settings.
+  `/api/*` on the old host redirects too: 308 keeps the method and body, but a browser's `sameOrigin` check would
+  refuse a cross-origin POST anyway, and nothing calls the functions by that name.
+- **What a browser kept under the old host stays there** (`localStorage` is per origin: the open flow's projects,
+  hearts, résumé, theme). Nothing carries it over; the owner accepts that.
+- `tests/web/build_stamp.test.mjs` pins the rule and that no redirect exists without a host condition.
+  `tests/ui/serve.mjs` does not mimic it: the harness serves localhost only, where the rule never applies.
+
 ## Accounts for everyone: every route behind the sign-in, everything a person does in their account (`feat/accounts-for-everyone`, 2026-12-02)
 
 The owner's decisions of 2026-12-02, built behind `CONFIG.ACCOUNTS_ENABLED`, which stays off. With it off nothing
@@ -4852,9 +4871,8 @@ One line per item; the section that explains it is named where it helps.
   decisions this item asked for were made on 2026-12-02 and built behind the flag ("Accounts for everyone"): every
   route behind the sign-in, the open flow kept in the account, the open path behind the session. What is left is
   in the owner's steps at the top of this list. The Tally door's duplicate submissions end with the door itself.
-- The domain's loose ends: any printed QR code or shared link names the old address (the Tally door forms return a
-  visitor to `gradbuddy.dev` since 2026-11-29, both copies); whether
-  `gradbuddy-atlas.vercel.app` redirects to the domain one day (it strands what a browser kept there).
+- The domain's loose ends: any printed QR code or shared link names the old address (it redirects since 2026-12-02;
+  the Tally door forms return a visitor to `gradbuddy.dev` since 2026-11-29, both copies).
 - Email beyond the sign-in code, each the owner's call against the line the address was given under: a reply-from
   address on the domain for feedback, one "it is ready" note per intake box, "your projects" sent after the open flow
   (a function of its own behind a flag, a key in the Vercel project, caps like `/api/open`, a line in the contract's
