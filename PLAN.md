@@ -5094,6 +5094,38 @@ writer's baseline (its saved answers cover 12 of 51 cases with or without this c
 the MBA cases; the next paid run sends the new names) and `extraction_baseline_mba.md` (from 2026-11-07, labels
 included; the next `role_coverage --roles mba` writes the new ones with a month of data).
 
+## Sectors in Who to meet's Company box (`feat/network-sectors`, 2026-12-02)
+
+The experience audit's finance-pivot MBA typed "fintech" in the Company box and found nothing: the box listed company
+names only. The shipped role files already carry what an employer is on every posting: `sector` (the Fortune list's,
+or the registry's approximate one for a startup), `industry` (the Fortune industry, or the startup's investor verticals,
+"Fintech;Growth") and, for an MBA employer, `category` ("Investment banking", "Strategy consulting"). So the change is
+in the browser alone; no pipeline file and no data file changed.
+
+- `Network.SECTORS`: 21 sectors, each a rule over those three fields and the words that find it ("bank", "pe",
+  "healthcare", "cpg"); the names are `Copy.network.sectors`. Fintech is a Fintech or Crypto industry, Financial Data
+  Services (Visa, Fiserv, PayPal), or a startup the registry put in Financials. Banking is the two bank categories and
+  the Commercial Banks industry; Consulting the three consulting and accounting categories; the broad ones (Financial
+  services, Technology, Health care…) are the registry's sectors. A company can be in several.
+- `Network.sectorsOf(C)`: the sectors with an employer that has an open posting of the role, most companies first.
+  `targetsOf(type, C, sector)` adds one Pick option per sector ("Fintech", hint "13 companies hiring this role") and,
+  with a sector, lists that sector's companies alone. Faculty has none.
+- `Pick` options take `group: true`: such an option is not in the list until something is typed, is found only when
+  each typed word starts a word of its label or alias (two letters at least: "pe" finds Private equity, "f" finds no
+  sector), and comes first. A company name finds the company as before.
+- Picked, a sector shows one line under the box ("Fintech: 13 companies hiring Strategic Finance."), its first eight
+  companies as buttons (the one prepped pressed; "N more in the Company box"), and "Show all companies". The prep card
+  stays on one company, the sector's first until another is picked. The link keeps it (`sector=fintech`). Nothing
+  else on the screen changes: "Who to look for" still lists the role's top five employers, and the LinkedIn searches
+  still quote the role's title (`label0`).
+- A word that finds no company and no sector says so and names a few sectors to try. The placeholder reads "Type a
+  company or a sector".
+
+Judgment calls: the startup sector is the registry's (`pipeline/merge_registry.py` maps investor verticals and a
+description), so it is approximate (100ms, a health care startup, is in Media, telecom and hospitality); every
+Financials startup counts as a fintech. Browse jobs keeps its own sector filter on the registry's sectors; it does
+not take these groups.
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
@@ -5107,8 +5139,11 @@ included; the next `role_coverage --roles mba` writes the new ones with a month 
   - The role page's count link does not carry the level (role-page steps and Browse jobs' levels use different keys).
   - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
     clicks after two weeks.
-  - Recorded, not designed: sectors in Who to meet ("fintech" finds nothing; employer categories through
-    `build_graph`); classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
+  - Sectors in Who to meet, what is left after "Sectors in Who to meet's Company box": a startup's sector is the
+    registry's guess from its investor verticals (100ms, health care, reads as media); a better one is a registry
+    change (`pipeline/merge_registry.py`, then `build_graph` for every role set). Browse jobs could take the same
+    sector groups for its sector filter.
+  - Recorded, not designed: classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
     and a campus read: a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster today); portfolio guidance for
     finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
   - Polish left from the report: tips cover the first view on a phone; the résumé's file name in capitals; two

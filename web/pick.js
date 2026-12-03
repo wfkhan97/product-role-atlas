@@ -3,7 +3,7 @@
    focus alone never opens it), so it works both as a drop-down and as a search. Keyboard: ↓ ↑ move, Enter picks, Esc closes; typing the
    full label and leaving the box also picks. A classic script (window.Pick) loaded before the screens; the pure
    part `filter` loads in node for tests/web/pick.test.mjs.
-   Pick.mount(el, { options: [{ value, label, hint?, alias? }], value, placeholder, label (aria-label), allowEmpty,
+   Pick.mount(el, { options: [{ value, label, hint?, alias?, group? }], value, placeholder, label (aria-label), allowEmpty,
    onChange(value, option) }) draws into el and returns { get(), set(value), focus(), destroy() }; focus() puts the
    caret in the box (a screen hands focus back after a redraw). The list is a named listbox (the label, else the
    input's own name) wired to the box by aria-controls and aria-activedescendant; rows that are not options are
@@ -23,13 +23,17 @@
   // alias) typed in full first, then a label that starts with all that was typed ("product manager" puts Product
   // Manager before Product Marketing Manager), then one that starts with the first word, then the rest; ties keep the
   // list's order.
+  // A group option (`group: true`, such as a sector in Who to meet's Company box) stands for many options: it is never
+  // in the list until something is typed, it is found only when each word typed starts a word of its label or alias
+  // (two letters at least in all: "pe" finds Private equity, "f" finds none), and the groups found lead the list.
   function filter(options, q) {
     const words = norm(q).split(" ").filter(Boolean);
-    if (!words.length) return options.slice();
+    if (!words.length) return options.filter(o => !o.group);
     const typed = words.join(" ");
     const hit = o => { const l = norm(o.label), h = norm(o.hint), a = norm(o.alias); return words.every(w => l.includes(w) || h.includes(w) || a.includes(w)); };
+    const groupHit = o => { const ws = (norm(o.label) + " " + norm(o.alias)).split(" "); return typed.length >= 2 && words.every(w => ws.some(t => t.startsWith(w))); };
     const rank = o => { const l = norm(o.label), a = norm(o.alias); return l === typed || a === typed ? 0 : l.startsWith(typed) || (a && a.startsWith(typed)) ? 1 : l.startsWith(words[0]) ? 2 : 3; };
-    return options.filter(hit).map((o, i) => [o, rank(o), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
+    return options.filter(o => o.group ? groupHit(o) : hit(o)).map((o, i) => [o, rank(o), i]).sort((a, b) => !!b[0].group - !!a[0].group || a[1] - b[1] || a[2] - b[2]).map(x => x[0]);
   }
   // two or more options with the same label: each says its hint in the label ("Product Marketing Manager (Marketing)")
   // and drops the hint, so the list never shows two rows that read the same; a label used once stays as it is
@@ -77,7 +81,7 @@
     // help: { closest: n, lead, notes: [strings] } turns "No match." into a way on: the lead, the n closest options
     // (Pick.closest; they pick like any option) and the notes (what the list covers, what comes later)
     let suggesting = false;
-    const row = (o, i) => `<li role="option" id="${lid}-${i}" data-i="${i}" aria-selected="${o.value === value}" class="${i === active ? "active" : ""}${o.value === value ? " picked" : ""}">${esc(o.label)}${o.hint ? ` <span class="pick-hint">${esc(o.hint)}</span>` : ""}</li>`;
+    const row = (o, i) => `<li role="option" id="${lid}-${i}" data-i="${i}" aria-selected="${o.value === value}" class="${i === active ? "active" : ""}${o.value === value ? " picked" : ""}${o.group ? " pick-group" : ""}">${esc(o.label)}${o.hint ? ` <span class="pick-hint">${esc(o.hint)}</span>` : ""}</li>`;
     const draw = () => {
       shown = filter(options, open ? input.value : "").slice(0, MAX);
       if (opts.allowEmpty && !input.value) shown = [{ value: "", label: opts.emptyLabel || "—" }, ...shown];

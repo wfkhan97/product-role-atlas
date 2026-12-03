@@ -757,7 +757,25 @@
     noWhere: "No place to look in the data for this type.",
     prep: "Prep a chat",
     company: "Company",
-    companyPlaceholder: "Type a company",
+    companyPlaceholder: "Type a company or a sector",
+    // a sector in the Company box (2026-12-02: "fintech" found nothing): the employers' sector, industry or employer
+    // category in the role's postings (network.js SECTORS); a sector option narrows the box to its companies
+    sectorHint: "{n} companies hiring this role", sectorHintOne: "1 company hiring this role",
+    sectorLine: "{sector}: {n} companies hiring {role}.", sectorLineOne: "{sector}: 1 company hiring {role}.",
+    sectorMore: "{n} more in the Company box.",
+    sectorAll: "Show all companies",
+    companyNoMatch: "No company or sector by that name.", companyClosest: "These come closest:",
+    companySectors: "Try a sector, such as fintech, banking, consulting or health care.",
+    // the sectors' names, as the Company box lists them (network.js SECTORS holds the words that find each)
+    sectors: {
+      fintech: "Fintech", banking: "Banking", investment_banking: "Investment banking", finance: "Financial services",
+      asset_management: "Asset management", private_equity: "Private equity", venture_capital: "Venture capital",
+      insurance: "Insurance", consulting: "Consulting", strategy_consulting: "Strategy consulting",
+      accounting: "Big Four and accounting", tech: "Technology", health: "Health care", consumer: "Consumer goods",
+      retail: "Retail", media: "Media, telecom and hospitality", energy: "Energy and utilities",
+      industrials: "Industrials and manufacturing", transport: "Automotive and transportation", real_estate: "Real estate",
+      business_services: "Business services",
+    },
     professor: "Professor",
     professorPlaceholder: "Type a name",
     openHint: "{n} open",
