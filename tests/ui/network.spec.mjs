@@ -131,7 +131,7 @@ test("@webkit no role saved, no field used, none picked: no role, the Role box e
   await page.locator("#main #nw-prep").waitFor();
   await expect(eyebrow(page)).toHaveText(/^Who to meet · FP&A/);
   expect(await page.evaluate(() => location.hash)).toMatch(/^#\/network\?role=fpa&/);
-  // the source label still finds the role shown by its function (Atlas ROLE_NAMES_MBA, 2026-12-02)
+  // the old title still finds the role shown by its function (the index's title, label0; 2026-12-02)
   const box2 = page.locator("#main #nw-role input");
   await box2.click(); await box2.fill("treasury manager");
   await expect(page.locator("#main #nw-role li[role=option]").first()).toContainText("Treasury");
