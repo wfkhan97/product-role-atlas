@@ -1206,19 +1206,24 @@
       if (v && d) d.textContent = v.line;
     }).catch(() => { });
   }
-  // ---------- 1b. Explore careers (v19 B5, owner's pick S5; "Explore roles & build skills" until 2026-11-01): the launcher ----------
-  // Every role by field on the left two thirds (a prefix search over all of them, the field tiles, a field's roles
-  // under the tiles), the résumé on the right third, sticky; one column under 900 px. The pure parts are
-  // web/launcher.js. With a résumé on file the right third reads it against the three roles the rough read puts
-  // closest (Atlas.roughFit) and the role the person chose, each through the matcher as the rail reads it
-  // (matchRole), and says "N of M", never a score. The hash keeps the field open and the query
-  // (#/skills?field=…&q=…), written with replaceState.
-  const matchCache = new Map();   // roleId|résumé text -> one matcher run per role per résumé: { roleId, label, n, m, band, r, R }
-  async function matchRole(id) {
-    const key = id + "|" + state.resume.text;
+  // ---------- 1b. Recommended for you (#/skills; "Explore careers" until 2026-12-02, v19 B5 before that) ----------
+  // The résumé first, full width: its box, then the person's level as four chips (you.level, else the guess:
+  // levelGuess), then up to ten roles that fit (Launcher.recommend over the rough read, Atlas.roughFit) in two groups,
+  // "Closest to your background" and "A step away", and about ten open postings that fit at that level (Find jobs'
+  // search and Fit order, Jobs.answer through jobsData(), with its worker or without). Each role row fills its band as
+  // the matcher reads the role at the level (matchRole, two at a time) and its open postings at the level once the
+  // postings answer (the all-levels count until then). Under all of it, every role by field as before: the prefix search
+  // over every role, the field tiles, a field's roles. The pure parts are web/launcher.js. The hash keeps the field open
+  // and the query (#/skills?field=…&q=…), written with replaceState.
+  const matchCache = new Map();   // roleId|step|résumé text -> one matcher run per role per level per résumé: { roleId, label, n, m, band, r, R }
+  // step: the role page's level (entry, mid, senior, lead or all); without one, defaultLevel(). A step the role has no
+  // posting at, asked for by Recommended for you, reads the role at every level instead.
+  async function matchRole(id, step) {
+    const level = step || defaultLevel(), key = id + "|" + level + "|" + state.resume.text;
     if (matchCache.has(key)) return matchCache.get(key);
     const R = await Atlas.role(id); const { M, bands, group } = await Atlas.matcher(R);
-    const level = defaultLevel(), slice = level === "all" ? R.jobs : R.jobs.filter(j => Atlas.stepOf(j) === level);
+    let slice = level === "all" ? R.jobs : R.jobs.filter(j => Atlas.stepOf(j) === level);
+    if (step && !slice.length) slice = R.jobs;
     const r = M.match(state.resume.text, { jobs: slice, familyJobs: R.jobs, label: R.role.label }, { level: LEVEL_OPT[level], ladder: R.role.ladder });
     const c = Launcher.coreOf(r.rows);
     const out = { roleId: R.role.id, label: R.role.label, n: c.n, m: c.m, band: Matcher.bandOf(r.overall, bands, group) || null, r, R };
@@ -1228,18 +1233,9 @@
   }
   // a match result's gap rows in the shape gapRows reads (what gapsFor builds for the picker)
   const rowsOf = r => { const rows = r.rows, by = st => rows.filter(x => x.status === st && x.tier !== "diff"); return { coreGaps: rows.filter(x => x.tier === "core" && (x.status === "gap" || x.status === "thin")).sort((a, b) => b.w - a.w), gaps: by("gap"), thin: by("thin") }; };
-  // the roles the résumé reads closest to (the three the rough read ranks first) and the role the person chose, each
-  // read through the matcher; the chosen role is the role screen's or the picker's, else the closest
-  async function closestFits(ix) {
-    const rg = await rough();
-    const ids = Object.entries(rg.scores).filter(([id, sc]) => sc > 0 && ix.roles[id]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id]) => id);
-    let chosen = chosenRole(); if (chosen && !ix.roles[chosen]) chosen = Atlas.productKey(chosen); if (!ix.roles[chosen]) chosen = ids[0] || null;
-    const fits = await Promise.all([...new Set([...ids, ...(chosen ? [chosen] : [])])].map(matchRole));
-    return { text: state.resume.text, chosen: fits.find(f => f.roleId === chosen) || fits[0] || null, rows: Launcher.closestRoles(ix, fits.filter(f => ids.includes(f.roleId)), 3) };
-  }
   async function skillsScreen() {
-    const C = Launcher.COPY;
-    crumbs([[CM.home, "#/home"], [C.heading, null]]); showAside(null);
+    const C = Launcher.COPY, RC = C.rec;
+    crumbs([[CM.home, "#/home"], [CM.bar.skills, null]]); showAside(null);
     page(`<h1>${esc(C.heading)}</h1><p class="lead">${esc(CM.loadingRoles)}</p>`);
     const here = () => Routes.parseRoute(location.hash).name === "skills";
     // The launcher opens for everyone; the map has its own section, Build skills (decision K, 2026-11-10, revising
@@ -1251,7 +1247,7 @@
     const F = Launcher.fields(ix), q0 = Routes.parseRoute(location.hash).query;
     const s = { q: q0.q || "", field: F.some(f => f.id === q0.field) ? q0.field : null, change: false };
     const writeHash = () => { const p = new URLSearchParams(); if (s.q.trim()) p.set("q", s.q.trim()); if (s.field) p.set("field", s.field); const next = "#/skills" + (p.toString() ? "?" + p : ""); if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
-    // ---- the left two thirds: the search, the tiles, a field's roles ----
+    // ---- under the résumé: the search, the tiles, a field's roles ----
     // a row carries its role's postings by level (the index's role) for the level line and the filter
     const ixr = r => { const x = ix.roles[r.id] || {}; return { ...r, set: x.set, byLevel: x.byLevel, ladderKey: x.ladderKey, ladderLevels: x.ladderLevels }; };
     const row = (r, withField) => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(Launcher.fill(C.open, { open: fmt(r.nOpen) }))}</span>${levelLine(ixr(r), ch)}<span class="m">${withField && r.field ? esc(r.field.label) + " · " : ""}${r.asks.length ? esc(Launcher.fill(C.asks, { asks: r.asks.join(", ") })) : ""}</span></a>`;
@@ -1275,22 +1271,94 @@
     };
     // a change of box draws the rows and the note again; the boxes stay, and the focus with them
     const drawList = () => { if (!listed || !$("#lf-list")) return; const { html, f } = rowsHtml(); $("#lf-list").innerHTML = html; $("#lvf-note").innerHTML = levelNote(ch, f); };
-    // ---- the right third: the résumé form, or the light match once it is read ----
-    let light = null;   // closestFits for the résumé on file
+    // ---- the top: the résumé, the level it assumed, the roles and the jobs that fit ----
+    // rec: what the résumé on file gives at the level: the roles (Launcher.recommend), each role's read ({ band, n, m },
+    // or null when the read failed; absent while it runs), the open postings per role key at the level (null until the
+    // postings answer), the jobs that fit and their fits. ticket: a later level or résumé wins over an earlier read.
+    const rec = { text: null, level: null, roles: null, failed: false, reads: new Map(), counts: null, keyOf: id => id, jobs: null, fits: {}, total: 0, jobsFailed: false, ticket: 0 };
+    const four = l => Launcher.FOUR_OF[l] || "associate";
+    const levelWord = l => Copy.jobs.levels[four(l)] || "";
     const you = `<p class="small muted lf-you"><a href="#/you">${esc(C.you)}</a></p>`;
-    const right = () => {
-      if (!state.resume || s.change) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2><p class="small muted">${esc(C.resume.privacy)}</p>${resumeForm()}${you}</section>`;
-      const onFile = `<p class="small muted">${esc(state.resume.name)} · ${esc(Routes.You.aiRead(state.resume) ? C.resume.onFile : C.resume.onFileLocal)} · <button type="button" class="linkish link" id="lf-change">${esc(C.resume.change)}</button></p>`;
-      if (!light || light.text !== state.resume.text) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${onFile}<p class="small muted">${esc(light && light.failed ? C.resume.failed : C.resume.reading)}</p>${you}</section>`;
-      const top = light.chosen; if (!top) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${onFile}<p class="small muted">${esc(C.resume.noClose)}</p>${you}</section>`;
-      const L = Launcher.matchLines(top);
-      const inf = top.r ? Launcher.coreOf(top.r.rows).shown.filter(x => x.status === "inferred").length : 0;   // the model read's part (web/infer.js)
-      return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${onFile}
-        ${L.bandLabel ? `<p><b>${esc(L.bandLabel)}</b> for ${esc(top.label)}.</p>` : ""}
-        <p>${esc(L.line)}</p>${inf ? `<p class="small muted">◈ ${esc(fill(C.resume.inferred, { n: inf }))}</p>` : ""}
-        <p><a class="btn primary" href="#/role/${esc(top.roleId)}/fit">${esc(L.fitLink)}</a></p>
-        ${light.rows.length ? `<h3>${esc(C.resume.closest)}</h3><div class="list">${light.rows.map(x => `<a class="r" href="#/role/${esc(x.id)}/fit"><span class="t">${esc(x.label)}</span><span class="n">${x.n} of ${x.m}</span>${levelLine(ix.roles[x.id] || {}, ch)}</a>`).join("")}</div><p class="small muted">${esc(C.resume.ranked)}</p>` : ""}
-        ${you}</section>`;
+    const resumeBox = () => {
+      if (!state.resume || s.change) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${state.resume ? "" : `<div class="chips lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><button type="button" class="chip" id="lf-add">${esc(RC.noResume)}</button></div>`}<p class="small muted">${esc(C.resume.privacy)}</p>${resumeForm()}</section>`;
+      return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2><p class="small muted">${esc(state.resume.name)} · ${esc(Routes.You.aiRead(state.resume) ? C.resume.onFile : C.resume.onFileLocal)} · <button type="button" class="linkish link" id="lf-change">${esc(C.resume.change)}</button></p></section>`;
+    };
+    // what the results assume, as chips over them: the level, one tap to change (the chip pressed is the level used)
+    const assume = () => {
+      if (!state.resume || s.change || !rec.level) return "";
+      const g = levelGuess(), from = g && four(g.level) === four(rec.level) ? g.from : "you";
+      return `<div class="lf-assume" id="lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><p class="lf-lab">${esc(RC.levelLab)}</p><div class="chips">${Launcher.LEVEL_CHOICES.map(l => `<button type="button" class="chip${four(rec.level) === l ? " on" : ""}" data-level="${l}" aria-pressed="${four(rec.level) === l}">${esc(Copy.jobs.levels[l])}</button>`).join("")}</div><p class="small muted">${esc(RC.from[from] || RC.from.you)}</p></div>`;
+    };
+    const readOf = id => rec.reads.get(id);
+    const countLine = r => { const c = rec.counts && rec.counts[rec.keyOf(r.id)]; return c != null ? fill(RC.openAt, { n: fmt(c), level: levelWord(rec.level) }) : fill(RC.openAll, { n: fmt(r.nOpen) }); };
+    const fitWord = f => f === undefined ? RC.reading : !f ? "" : f.band ? Launcher.BAND_LABEL[f.band] || "" : fill(RC.nOfM, { n: f.n, m: f.m });
+    const roleRow = r => `<a class="r" href="#/role/${esc(r.id)}/fit" data-rec-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fitWord(readOf(r.id)))}</span><span class="m">${esc(r.field.label)} · ${esc(countLine(r))}</span></a>`;
+    const group = (key, h, note, rows) => rows.length ? `<section class="lf-group" data-group="${key}"><h3>${esc(h)}</h3><p class="small muted">${esc(note)}</p><div class="list">${rows.map(roleRow).join("")}</div></section>` : "";
+    const jobsHref = extra => "#/jobs?" + Jobs.stateQuery({ level: four(rec.level), sort: "fit", ...extra }, "newest");
+    const jobRow = j => { const f = rec.fits[j.id]; return `<a class="r" href="${esc(jobsHref({ open: j.id }))}" data-rec-job="${esc(j.id)}"><span class="t">${esc(j.title)}</span><span class="n">${esc(j.company)}</span><span class="m">${esc([Jobs.levelLabel(j), j.location.length > 48 ? j.location.slice(0, 45).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : j.location, f ? fill(RC.jobFit, { n: f.n, m: f.m }) : ""].filter(Boolean).join(" · "))}</span></a>`; };
+    const results = () => {
+      if (!state.resume || s.change) return "";
+      if (!rec.roles) return `<p class="small muted">${esc(rec.failed ? C.resume.failed : C.resume.reading)}</p>`;
+      const { near, far } = rec.roles;
+      const roles = near.length + far.length
+        ? `<h2 class="lf-rh">${esc(fill(RC.rolesHead, { level: levelWord(rec.level) }))}</h2><div class="lf-groups">${group("near", RC.near, RC.nearNote, near)}${group("far", RC.far, RC.farNote, far)}</div><p class="small muted">${esc(RC.ranked)}</p>`
+        : `<p>${esc(RC.rolesNone)}</p>`;
+      const list = rec.jobsFailed ? `<p class="small muted">${esc(RC.jobsFailed)}</p>`
+        : !rec.jobs ? `<p class="small muted">${esc(RC.jobsLoading)}</p>`
+        : rec.jobs.length ? `<div class="list">${rec.jobs.map(jobRow).join("")}</div><p><a class="btn" href="${esc(jobsHref({}))}" id="lf-alljobs">${esc(fill(RC.jobsAll, { n: fmt(rec.total) }))}</a></p>`
+        : `<p class="small muted">${esc(RC.jobsNone)}</p>`;
+      return `<section class="lf-roles">${roles}</section><section class="lf-jobs"><h2 class="lf-rh">${esc(RC.jobsHead)}</h2><p class="small muted">${esc(fill(RC.jobsLead, { level: levelWord(rec.level) }))}</p>${list}</section>`;
+    };
+    // the read of everything at the level: the roles at once, then their reads two at a time in the order shown, and
+    // the postings (one question: the level's postings in the Fit order, with the count per role)
+    async function compute() {
+      const t = ++rec.ticket, text = state.resume.text, live = () => t === rec.ticket && here() && state.resume && state.resume.text === text;
+      let rg;
+      try { rg = await rough(); } catch (e) { console.error(e); if (live()) { rec.failed = true; drawRec(); } return; }
+      if (!live()) return;
+      if (!rec.level) { const g = levelGuess(); rec.level = g ? g.level : "associate"; }
+      rec.roles = Launcher.recommend(ix, rg, { level: rec.level, aim: (state.you || {}).aim });
+      rec.failed = false; rec.reads = new Map(); rec.counts = null; rec.jobs = null; rec.fits = {}; rec.jobsFailed = false;
+      drawSide();
+      const ids = [...rec.roles.near, ...rec.roles.far].map(r => r.id), step = Launcher.STEP_OF[rec.level];
+      let i = 0;
+      const next = async () => {
+        while (i < ids.length) {
+          const id = ids[i++]; let f = null;
+          try { f = await matchRole(id, step); } catch (e) { console.error(e); }
+          if (!live()) return;
+          rec.reads.set(id, f ? { band: f.band, n: f.n, m: f.m } : null); drawRec();
+        }
+      };
+      next(); next();
+      try {
+        const J = await jobsData(); if (!live()) return;
+        const keys = [...new Set(ids.map(id => J.ctx.roleKey(id)))];
+        const ans = await J.search.query({ q: "", filter: Jobs.filterOf({ level: four(rec.level) }), sort: "fit", page: 1, open: "", have: rg.shown ? [...rg.shown] : null, me: rec.level, facets: { role: keys }, quick: [] });
+        if (!ans || !live()) return;
+        rec.keyOf = J.ctx.roleKey; rec.counts = ans.counts.role || {}; rec.fits = ans.fits || {}; rec.total = ans.total;
+        rec.jobs = ans.rows.filter(r => (rec.fits[r.id] || {}).n > 0).slice(0, 10);
+      } catch (e) { console.error(e); if (!live()) return; rec.jobsFailed = true; }
+      drawRec();
+    }
+    const start = () => { if (state.resume && !s.change && rec.text !== state.resume.text) { rec.text = state.resume.text; rec.roles = null; rec.level = null; compute(); } };
+    const drawRec = () => { const el = $("#lf-rec"); if (el) el.innerHTML = results(); };
+    const wireSide = () => {
+      if ($("#drop")) wireResumeForm(() => { s.change = false; drawSide(); start(); });
+      const chg = $("#lf-change"); if (chg) chg.onclick = () => { s.change = true; drawSide(); const p = $("#file-pick"); if (p) p.focus(); };
+      const add = $("#lf-add"); if (add) add.onclick = () => { const p = $("#file-pick"); if (p) p.focus(); };
+      // a level chip: kept as the person's level (you.level, every screen's default), and everything here redrawn at it
+      main.querySelectorAll("#lf-assume [data-level]").forEach(b => b.onclick = () => {
+        const l = b.dataset.level; if (four(rec.level) === l) return;
+        setLevel(l); rec.level = l;
+        b.focus(); compute();
+      });
+    };
+    // a redraw keeps the focus on the level chip the person used (B-12): it is drawn anew with the rest
+    const drawSide = () => {
+      const a = document.activeElement, lvl = a && a.closest && a.closest("#lf-assume [data-level]") ? a.dataset.level : null;
+      $("#lf-side").innerHTML = resumeBox() + assume() + `<div id="lf-rec" aria-live="polite">${results()}</div>` + you; wireSide();
+      const again = lvl && main.querySelector(`#lf-assume [data-level="${lvl}"]`); if (again) again.focus({ preventScroll: true });
     };
     // focus follows the person (B-12): a tile hands it to the field's first role, the way back to the tile it came from
     const wireLeft = () => {
@@ -1298,20 +1366,12 @@
       const back = $("#lf-back"); if (back) back.onclick = () => { const was = s.field; s.field = null; drawLeft(); const t = was && main.querySelector(`#lf-body [data-field="${CSS.escape(was)}"]`); if (t) t.focus(); };
     };
     const drawLeft = () => { $("#lf-body").innerHTML = left(); wireLeft(); if (ch && listed) { drawList(); wireLevelBox($("#lf-body"), ch, drawList); } writeHash(); };
-    const wireRight = () => {
-      if ($("#drop")) wireResumeForm(() => { s.change = false; drawRight(); });
-      const ch = $("#lf-change"); if (ch) ch.onclick = () => { s.change = true; drawRight(); const p = $("#file-pick"); if (p) p.focus(); };
-    };
-    const drawRight = () => {
-      $("#lf-side").innerHTML = right(); wireRight();
-      if (state.resume && !s.change && (!light || light.text !== state.resume.text)) { const text = state.resume.text; closestFits(ix).then(res => { if (!here() || !state.resume || state.resume.text !== text) return; light = res; drawRight(); }).catch(e => { console.error(e); if (here()) { light = { text, failed: true, chosen: null, rows: [] }; $("#lf-side").innerHTML = right(); wireRight(); } }); }
-    };
     page(`<h1>${esc(C.heading)}</h1><p class="lead lf-lead">${esc(Launcher.lead(ix))} <a href="#/explore?view=map" class="lf-map">${esc(C.mapLink)}</a></p>
-      <div class="lf"><div class="lf-side" id="lf-side"></div><section class="lf-main" aria-label="${esc(C.rolesAria)}"><input type="search" class="lf-q" id="lf-q" value="${esc(s.q)}" placeholder="${esc(C.search)}" aria-label="${esc(C.searchLabel)}" autocomplete="off"><div id="lf-body"></div></section></div>`);
+      <div class="lf lf-one"><div class="lf-side" id="lf-side"></div><section class="lf-main" aria-labelledby="lf-browse-h"><h2 class="lf-rh" id="lf-browse-h">${esc(C.browse)}</h2><input type="search" class="lf-q" id="lf-q" value="${esc(s.q)}" placeholder="${esc(C.search)}" aria-label="${esc(C.searchLabel)}" autocomplete="off"><div id="lf-body"></div></section></div>`);
     main.firstElementChild.classList.add("wide", "lf-page");
     let timer = null;
     $("#lf-q").oninput = e => { clearTimeout(timer); timer = setTimeout(() => { s.q = e.target.value; drawLeft(); }, 150); };
-    drawLeft(); drawRight();
+    drawLeft(); drawSide(); start();
   }
 
   // ---------- 1b'. The apprentice map: the sign-in and #/map (the build plan's B2; web/auth.js) ----------
@@ -3259,7 +3319,7 @@
       $("#skip").onclick = () => saveYou();
       $("#next").onclick = onward;
     };
-    const saveYou = () => { state.you = { where: wiz.answers.where || null, stage: wiz.answers.stage || null, fields: [...wiz.answers.fields] }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
+    const saveYou = () => { const { level, aim } = state.you || {}; state.you = { where: wiz.answers.where || null, stage: wiz.answers.stage || null, fields: [...wiz.answers.fields], ...(level ? { level } : {}), ...(aim ? { aim } : {}) }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
     render();
   }
   // What the system knows (owner's choice Y3, B and A): the answers with an edit link each, what the resume gave,
@@ -3497,7 +3557,8 @@
   // web/jobs.js (the owner's search_logic.md); the layout is the J4 mock. The hash is
   // the state (#/jobs?q=…&field=…&open=…), written with replaceState so Back is one step per screen, not per click.
   // With a résumé on file the rough read's skills (rough().shown) give each posting "N of the M skills this posting
-  // asks for", never a percentage, and Fit is the default sort; without one the default is Newest. The only event sent is posting_link, through the
+  // asks for", never a percentage, and Fit is the default sort (at the person's level, levelGuess: a posting two level
+  // words above it goes last, Jobs.sortJobs); without one the default is Newest. The only event sent is posting_link, through the
   // document-level [data-posting] handler above, the way the role screen sends it. With the tech set switched off
   // (CONFIG.TECH_ENABLED) its rows and roles leave the store, before anything counts them, so neither the lead nor a facet
   // names a set the site hides.
@@ -3930,7 +3991,7 @@
       listEl.setAttribute("aria-busy", "true"); clearTimeout(slow);
       if (last) slow = setTimeout(grey, SKEL_AFTER); else grey();
       let ans;
-      const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
+      const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, me: have ? (levelGuess() || {}).level || null : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
       if (T) question.track = { since: T.since, view: s.view || "all" };   // the marks themselves are the store's (setMarks)
       try { ans = await search.query(question); }
       catch (e) { console.error(e); if (ticket === asked && here()) { settle(); listEl.innerHTML = `<p class="lead">${esc(JB.loadFailed)}</p>`; } return; }
@@ -4065,9 +4126,13 @@
   // person's own choice wins from then on (Prefs "explore.level": this browser, and the account with a session). Every
   // role card shows the share of its postings at each level (levelLine), the unchecked levels muted.
   const levelsOn = () => (window.CONFIG || {}).EXPLORE_LEVELS_ENABLED !== false && !!window.Levels;
+  // The person's level (you.level, Recommended for you's chips, 2026-12-02) is the first choice when they picked one;
+  // the boxes are a per-screen override of it: once a box changes, Prefs "explore.level" wins here.
   async function levelChoice() {
+    const saved = window.Prefs ? Prefs.get(Levels.PREF) : null, mine = (state.you || {}).level;
+    if (Levels.clean(saved) == null && Launcher.isLevel(mine)) return { levels: [Launcher.FOUR_OF[mine]], why: "you" };
     const read = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
-    return Levels.choose({ saved: window.Prefs ? Prefs.get(Levels.PREF) : null, read, program: !!(state.you && WHERE[state.you.where]) });
+    return Levels.choose({ saved, read, program: !!(state.you && WHERE[state.you.where]) });
   }
   // the boxes, in the words of the roles' one ladder when they share one, else the shared words (Levels.boxWords), and
   // the note under them
@@ -4194,8 +4259,24 @@
     const ix = await Atlas.index(); return ix.groups.find(x => x.id === state.R.role.group);
   }
   let gamesList = null;
-  // a student looks at the entry grade first; everyone else at every level
-  const defaultLevel = () => (state.you && WHERE[state.you.where]) ? "entry" : "all";
+  // The person's level (2026-12-02): you.level when they picked one (Recommended for you's chips), one of the eight
+  // level ids. defaultLevel is the role page's step (entry, mid, senior, lead or all) for the role page, the fit screen,
+  // Networking and the class gaps: the picked level first, then a student (a program answered) at the entry grade,
+  // everyone else at every level. levelGuess adds what the résumé reads as (Launcher.levelFromResume, once the rough
+  // read is in), for Recommended for you and Find jobs' Fit order: { level, from: "you" | "program" | "resume" } or null.
+  const defaultLevel = () => { const l = (state.you || {}).level; return Launcher.isLevel(l) ? Launcher.STEP_OF[l] : (state.you && WHERE[state.you.where]) ? "entry" : "all"; };
+  function levelGuess() {
+    const y = state.you || {};
+    if (Launcher.isLevel(y.level)) return { level: y.level, from: "you" };
+    if (WHERE[y.where]) return { level: "associate", from: "program" };
+    const l = state.resume ? Launcher.levelFromResume(state.rough) : null;
+    return l ? { level: l, from: "resume" } : null;
+  }
+  function setLevel(l) {
+    if (!Launcher.isLevel(l)) return;
+    state.you = { ...(state.you || {}), level: l }; store.set("you", state.you); syncProfile();
+    if (state.roleId) state.level = Launcher.STEP_OF[l];   // the role held open (role page, fit screen) at the new level too
+  }
   async function roleScreen(id) {
     const g = await loadRole(id); const R = state.R;
     if (!gamesList) gamesList = await games();   // the game's title and minutes for the way in (cached, small)

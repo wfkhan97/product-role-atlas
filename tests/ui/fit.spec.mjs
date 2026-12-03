@@ -181,7 +181,7 @@ test("the counts agree: Find jobs' lead and its count, home, the launcher, Explo
   // product set's roles are counted)
   await gotoHash(page, "#/skills");
   await page.locator("#main #lf-body").waitFor();
-  const roles = num((await text(page.locator("#main p.lead").first())).match(/from (\d+)/)[1]);
+  const roles = num((await text(page.locator("#main p.lead").first())).match(/all (\d+) roles/)[1]);   // "Or browse all {roles} roles" (2026-12-02)
   await gotoHash(page, "#/explore");
   await expect(page.locator("#main p.lead").first()).toContainText(`${roles} roles`);
   await gotoHash(page, "#/home");

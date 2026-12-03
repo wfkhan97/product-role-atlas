@@ -29,6 +29,8 @@
      State.saveMarks(session, kind, keys, o) one kind ("seen", "visited", "applied", "unapplied") on some keys, only
                                              that column per row, in batches of 500; o.keepalive for a link's write
      State.loadVisit(session), saveVisit     the last visit to Find jobs: { at } (null at before the first), or null
+     State.cleanYou(you)                     pure: the About-you answers as the account keeps them (where, stage, fields,
+                                             and level and aim when set; LEVELS, AIM_MAX)
      State.merge(local, remote, opts)        pure: what the browser holds and what the account has, as one. The first
                                              sign-in on a browser (opts.cache false): the browser's items win when set,
                                              hearts and guide.seen are unions, prefs merge key by key (the browser's
@@ -119,7 +121,19 @@
   // the guide's seen screens ({ screen: version }) and the step ticks ({ card id: [booleans] }): small objects
   const cleanSeen = g => isObj(g) ? Object.fromEntries(Object.entries(g).filter(([k, v]) => /^[a-z][a-z_]{0,23}$/.test(k) && Number.isInteger(v) && v >= 1)) : {};
   const cleanSteps = t => isObj(t) ? Object.fromEntries(Object.entries(t).filter(([k, v]) => /^[A-Za-z0-9_:.-]{1,120}$/.test(k) && Array.isArray(v) && v.length <= 40).map(([k, v]) => [k, v.map(x => x === true)])) : {};
-  const youSet = y => !!(y && (y.where || y.stage || (y.fields || []).length));
+  // the About-you answers the account keeps: the program (where), the old search stage (a row from before 2026-12-02
+  // may hold one), the fields, the level (one of the eight level ids every role set grades on, LEVELS) and up to AIM_MAX
+  // roles the person aims at (role ids, as hearts are). Anything else in the object stays in the browser.
+  const LEVELS = ["associate", "mid", "senior", "staff", "group", "director", "vp", "cpo"], AIM_MAX = 3;
+  function you_(y) {
+    const v = isObj(y) ? y : {};
+    const out = { where: v.where || null, stage: v.stage || null, fields: Array.isArray(v.fields) ? v.fields.map(String).slice(0, 12) : [] };
+    if (LEVELS.includes(v.level)) out.level = v.level;
+    const aim = Array.isArray(v.aim) ? [...new Set(v.aim.map(String).filter(id => ROLE_RE.test(id)))].slice(0, AIM_MAX) : [];
+    if (aim.length) out.aim = aim;
+    return out;
+  }
+  const youSet = y => !!(y && (y.where || y.stage || (y.fields || []).length || LEVELS.includes(y.level) || (Array.isArray(y.aim) && y.aim.length)));
   const same = (a, b) => JSON.stringify(a == null ? null : a) === JSON.stringify(b == null ? null : b);
   const treeSet = t => !!(isObj(t) && isObj(t.map));
   // the open tree: the browser's projects stay (they are the ones on screen); the account's marks fill the same cards'
@@ -139,11 +153,11 @@
     const roles = xs => (Array.isArray(xs) ? xs : []).filter(id => ROLE_RE.test(String(id)));
     if (opts && opts.cache) {
       // this browser already holds this account's copy: the account is the source of truth, whole
-      return { you: remote.you || null, hearts: roles(remote.hearts).slice(0, HEARTS_MAX), resume: resumeOf(remote.resume), flow: remote.flow || null, tree: treeSet(remote.tree) ? remote.tree : null,
+      return { you: remote.you ? you_(remote.you) : null, hearts: roles(remote.hearts).slice(0, HEARTS_MAX), resume: resumeOf(remote.resume), flow: remote.flow || null, tree: treeSet(remote.tree) ? remote.tree : null,
         guide: cleanSeen(remote.guide), steps: cleanSteps(remote.steps), prefs: cleanPrefs(remote.prefs), up: { you: null, hearts: [], resume: null, flow: null, tree: null, guide: null, steps: null, prefs: null } };
     }
-    const youLocal = youSet(local.you) ? local.you : null;
-    const you = youLocal || remote.you || null;
+    const youLocal = youSet(local.you) ? you_(local.you) : null;
+    const you = youLocal || (remote.you ? you_(remote.you) : null);
     const hearts = [...new Set([...roles(remote.hearts), ...roles(local.hearts)])].slice(0, HEARTS_MAX);
     const rl = resumeOf(local.resume), rr = resumeOf(remote.resume);
     const resume = rl || rr;
@@ -154,7 +168,7 @@
     const steps = { ...cleanSteps(remote.steps), ...cleanSteps(local.steps) };
     const prefs = cleanPrefs({ ...cleanPrefs(remote.prefs), ...cleanPrefs(local.prefs) });
     const up = {
-      you: youLocal && !same(youLocal, remote.you || null) ? youLocal : null,
+      you: youLocal && !same(youLocal, remote.you ? you_(remote.you) : null) ? youLocal : null,
       hearts: roles(local.hearts).filter(id => !roles(remote.hearts).includes(id)),
       resume: rl && !same(rl, rr) ? rl : null,
       flow: flow && !same(flow, remote.flow || null) ? flow : null,
@@ -176,7 +190,6 @@
       .then(r => r && r.ok ? (method === "GET" ? r.json() : true) : (method === "GET" ? null : false)).catch(() => (method === "GET" ? null : false));
   }
   const upsert = (s, table, keys, row) => call(s, "POST", `${table}?on_conflict=${keys}`, row, "resolution=merge-duplicates,return=minimal").then(v => v === true);
-  const you_ = y => { const v = y || {}; return { where: v.where || null, stage: v.stage || null, fields: Array.isArray(v.fields) ? v.fields.map(String).slice(0, 12) : [] }; };
   function saveProfile(s, you, extra) {
     if (!ok(s)) return Promise.resolve(false);
     const row = { user_id: s.uid, you: you_(you), updated_at: new Date().toISOString() };
@@ -301,5 +314,5 @@
     if (done.every(v => v === true)) heldPrefs = {};
     return done.every(v => v === true);
   }
-  return { STATE, TABLES, JOB_TABLES, ITEMS, loadMarks, saveMarks, loadVisit, saveVisit, levelOfRow, PREF_RE, TEXT_MAX, normalize, hash, readRows, resumeOf, cleanPrefs, merge, saveProfile, saveRead, heart, saveResume, saveItem, savePref, prefs, load, forget, LINE_MAX, SKILLS_MAX, HEARTS_MAX };
+  return { STATE, TABLES, JOB_TABLES, ITEMS, loadMarks, saveMarks, loadVisit, saveVisit, levelOfRow, PREF_RE, TEXT_MAX, LEVELS, AIM_MAX, cleanYou: you_, normalize, hash, readRows, resumeOf, cleanPrefs, merge, saveProfile, saveRead, heart, saveResume, saveItem, savePref, prefs, load, forget, LINE_MAX, SKILLS_MAX, HEARTS_MAX };
 });

@@ -58,6 +58,25 @@ test("merge: the browser's answers win when set, else the server's; hearts are t
   assert.deepEqual(S.merge({ you }, { you }).up.you, null, "the same answers go up again never");
 });
 
+test("the level and the roles aimed at travel with the answers (2026-12-02): kept when valid, dropped when not, never lost by a sign-in", async () => {
+  const { S, calls } = make();
+  assert.deepEqual(S.LEVELS, ["associate", "mid", "senior", "staff", "group", "director", "vp", "cpo"]);
+  assert.deepEqual(S.cleanYou({ where: "business", fields: [], level: "associate", aim: ["fpa", "Bad Id", "fpa", "treasury", "product.pm", "cfo"] }),
+    { where: "business", stage: null, fields: [], level: "associate", aim: ["fpa", "treasury", "product.pm"] }, "a valid level; the aim's valid ids, once each, at most three");
+  assert.deepEqual(S.cleanYou({ level: "boss", aim: "fpa" }), { where: null, stage: null, fields: [] }, "an unknown level and an aim that is not a list are dropped");
+  assert.deepEqual(S.cleanYou({ where: "tech", stage: "looking", fields: ["x"] }), { where: "tech", stage: "looking", fields: ["x"] }, "an old row with a stage reads as before");
+  // a browser with only a level answered still counts as answered, so the first sign-in carries it up
+  const onlyLevel = S.merge({ you: { level: "mid" } }, { you: { where: "tech", stage: null, fields: [] } });
+  assert.deepEqual(onlyLevel.you, { where: null, stage: null, fields: [], level: "mid" });
+  assert.deepEqual(onlyLevel.up.you, onlyLevel.you);
+  const both = { where: "business", stage: null, fields: [], level: "associate", aim: ["fpa"] };
+  assert.deepEqual(S.merge({ you: both }, { you: { where: "business", stage: null, fields: [] } }).up.you, both, "the new keys alone make the answers go up");
+  assert.deepEqual(S.merge({ you: both }, { you: both }).up.you, null);
+  assert.deepEqual(S.merge({}, { you: { ...both, extra: 1 } }, { cache: true }).you, both, "the account's copy, cleaned");
+  assert.equal(await S.saveProfile(SESSION, { ...both, secret: "no" }), true);
+  assert.deepEqual(calls[0].body.you, both, "the row carries the level and the aim");
+});
+
 test("saveProfile and saveRead upsert the person's row with their token; a malformed hash or role sends nothing", async () => {
   const { S, calls } = make();
   assert.equal(await S.saveProfile(SESSION, { where: "business", stage: "looking", fields: ["marketing", "x"], secret: "no" }, { campus: "cornell", resume_hash: HASH }), true);

@@ -77,6 +77,58 @@
     return (fits || []).filter(f => ix.roles[f.roleId]).map(f => ({ id: f.roleId, label: ix.roles[f.roleId].label, n: f.n, m: f.m, band: f.band || null }))
       .sort((a, b) => b.n - a.n || a.m - b.m || byOpen(ix.roles[a.id], ix.roles[b.id])).slice(0, n == null ? 3 : n);
   }
+  // ---------- Recommended for you (2026-12-02): the roles that fit a résumé, at the person's level ----------
+  // The person's level is one of the eight ids every set grades on (web/state.js LEVELS); the screen offers the four
+  // words Find jobs' cards and Level filter use (Jobs.LEVEL_WORDS: senior folds into mid, group into staff, vp and cpo
+  // into director). FOUR_OF gives an id's word, STEP_OF the role page's step (Atlas.STEPS) for the matcher.
+  const LEVEL_IDS = ["associate", "mid", "senior", "staff", "group", "director", "vp", "cpo"];
+  const LEVEL_CHOICES = ["associate", "mid", "staff", "director"];
+  const FOUR_OF = { associate: "associate", mid: "mid", senior: "mid", staff: "staff", group: "staff", director: "director", vp: "director", cpo: "director" };
+  const STEP_OF = { associate: "entry", mid: "mid", senior: "senior", staff: "lead", group: "lead", director: "lead", vp: "lead", cpo: "lead" };
+  const isLevel = l => LEVEL_IDS.includes(l);
+  // the level a résumé reads as, when the person has not said: a student, or under three years of work, is an analyst
+  // or associate; anyone else a manager. A lead or a director is the person's own choice, never a guess.
+  const levelFromResume = rg => !rg ? null : (rg.isStudent || !(rg.years >= 3)) ? "associate" : "mid";
+  // a role's postings at a level word, from the index's count per level id (role.byLevel: every posting the build read,
+  // open or not), or null when the index has no counts for the role
+  const atLevel = (role, four) => !role || !role.byLevel || !Object.keys(role.byLevel).length ? null :Object.entries(role.byLevel).reduce((a, [l, n]) => a + (FOUR_OF[l] === four ? n || 0 : 0), 0);
+  // The roles to recommend: up to REC.n with a rough score over 0 (web/atlas.js roughFit), never two with one label,
+  // never one with no posting at the person's level. Two groups, so the list is not one field: "near", the roles in the
+  // fields of the roles the résumé holds (else the top role's field), at most REC.near; "far", the other fields, at most
+  // REC.perField a field, by score. Places a group leaves empty go to the other. The roles in opts.aim (you.aim) come
+  // first in their group whatever their score. Each row: { id, label, field: { id, label }, nOpen, score, aimed }.
+  const REC = { n: 10, near: 5, perField: 3 };
+  function recommend(ix, rg, opts = {}) {
+    const n = opts.n || REC.n, four = FOUR_OF[opts.level] || null, aim = (opts.aim || []).filter(id => ix.roles[id]);
+    const scores = (rg && rg.scores) || {};
+    const fieldLabel = id => (ix.groups.find(g => g.id === id) || {}).label || "";
+    const ok = r => r && (r.nOpen || 0) > 0 && (!four || atLevel(r, four) !== 0);
+    const seen = new Set(), cands = [];
+    const add = (id, aimed) => {
+      const r = ix.roles[id]; if (!ok(r) && !aimed) return;
+      if (!r || seen.has(r.label)) return; seen.add(r.label);
+      cands.push({ id, label: r.label, field: { id: r.group, label: fieldLabel(r.group) }, nOpen: r.nOpen || 0, score: scores[id] || 0, aimed: !!aimed });
+    };
+    aim.forEach(id => add(id, true));
+    Object.keys(scores).filter(id => scores[id] > 0 && ix.roles[id]).sort((a, b) => scores[b] - scores[a] || byOpen(ix.roles[a], ix.roles[b])).forEach(id => add(id, false));
+    // a held role's field: the index's, else the MBA graph's group (the MBA set's product roles are not in the index:
+    // the product set stands for that field, web/jobs.js fieldLookup)
+    const mbaGroup = id => { for (const g of (ix.M && ix.M.groups) || []) if ((g.families || []).includes(id)) return g.id; return null; };
+    const held = ((rg && rg.held) || []).map(id => (ix.roles[id] || {}).group || mbaGroup(id)).filter(Boolean);
+    const home = new Set(held.length ? held : cands.filter(c => !c.aimed).slice(0, 1).map(c => c.field.id));
+    const near = [], far = [], perField = {};
+    const take = (c, cap) => {
+      const list = home.has(c.field.id) ? near : far;
+      if (cap && !c.aimed && (list === near ? near.length >= REC.near : (perField[c.field.id] || 0) >= REC.perField)) return false;
+      list.push(c); perField[c.field.id] = (perField[c.field.id] || 0) + 1; return true;
+    };
+    const left = [];
+    for (const c of cands) { if (near.length + far.length >= n) break; if (!take(c, true)) left.push(c); }
+    for (const c of left) { if (near.length + far.length >= n) break; take(c, false); }
+    const order = xs => xs.sort((a, b) => (b.aimed ? 1 : 0) - (a.aimed ? 1 : 0) || b.score - a.score);
+    return { near: order(near), far: order(far) };
+  }
+
   // the light match lines for one role: fit as { band, label, n, m } (band from Matcher.bandOf, or null when the
   // role's group has no bands yet). Never a percentage: "N of the M skills most <role> postings ask for".
   function matchLines(fit) {
@@ -90,5 +142,6 @@
     };
   }
 
-  return { COPY, BAND_LABEL, ASKS, fill, fmt, words, matches, fields, searchRoles, roleRow, roleCount, lead, hitsLine, coreOf, closestRoles, matchLines };
+  return { COPY, BAND_LABEL, ASKS, fill, fmt, words, matches, fields, searchRoles, roleRow, roleCount, lead, hitsLine, coreOf, closestRoles, matchLines,
+    LEVEL_IDS, LEVEL_CHOICES, FOUR_OF, STEP_OF, isLevel, levelFromResume, atLevel, REC, recommend };
 });

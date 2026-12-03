@@ -1093,6 +1093,20 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 @media (min-width: 1280px) { .lf .fcards.lf-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 1680px) { .lf .fcards.lf-tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .lf { grid-template-columns: minmax(0, 1fr); gap: 28px; } .lf-side { position: static; } }
+/* Recommended for you (2026-12-02): one column at every width, the résumé and what fits it first, the fields under it */
+.lf.lf-one { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+.lf.lf-one .lf-side { position: static; grid-column: 1; grid-row: auto; max-width: 1100px; }
+.lf.lf-one .lf-main { grid-column: 1; grid-row: auto; }
+.lf-one .lf-step { max-width: 720px; }
+.lf-rh { margin: 28px 0 4px; font-size: var(--text-lg); }
+.lf-main > .lf-rh { margin-top: 0; }
+.lf-assume { margin-top: 20px; } .lf-assume .lf-lab { margin-top: 0; } .lf-assume .chips { margin-top: 6px; } .lf-assume > p.small { margin: 6px 0 0; }
+.lf-step .lf-assume { margin: 10px 0 0; }
+.lf-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 8px 32px; }
+.lf-group h3 { margin: 16px 0 0; font-size: var(--text-md); } .lf-group > p.small { margin: 2px 0 0; }
+.lf-jobs .list, .lf-roles .list { margin-top: 6px; }
+.lf-roles .list .r .n { white-space: nowrap; }
+.lf-jobs p .btn { margin-top: 10px; }
 
 /* ---------- B5 networking ---------- */
 /* Who to meet (owner's pick N6): the guide two thirds of the page, the prep card and the list the right third, sticky

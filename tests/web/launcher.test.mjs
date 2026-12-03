@@ -71,10 +71,60 @@ test("roleRow gives the label, the open count, three ask names and the field", (
 });
 
 test("the lead names the roles and the fields; the hits line is singular for one match", () => {
-  assert.equal(L.lead(IX), "Pick a role from 4 in 3 fields. Add your résumé to see how your skills match up.");
+  assert.equal(L.lead(IX), "Add your résumé and we recommend the roles and jobs that fit you, at your level. Or browse all 4 roles in 3 fields below.");
   assert.equal(L.hitsLine(1), "1 role matches. Pick one to see what its postings ask for.");
   assert.equal(L.hitsLine(3), "3 roles match. Pick one to see what its postings ask for.");
-  assert.equal(L.COPY.heading, "Explore careers");
+  assert.equal(L.COPY.heading, "Roles and jobs that fit your résumé");
+});
+
+// ---------- Recommended for you (2026-12-02) ----------
+// a wider index: four fields, the counts per level id the build writes (role.byLevel)
+const lv = (associate, mid, staff, director) => ({ associate, mid, staff, director });
+const REC_IX = {
+  groups: [{ id: "finance", label: "Finance" }, { id: "analytics", label: "Analytics" }, { id: "strategy", label: "Strategy" }, { id: "marketing", label: "Marketing" }],
+  roles: Object.fromEntries([
+    ["fpa", "FP&A Manager", "finance", lv(130, 200, 40, 30)], ["treasury", "Treasury Manager", "finance", lv(20, 50, 5, 5)], ["corpdev", "Corporate Development Manager", "finance", lv(10, 40, 10, 10)],
+    ["stratfin", "Strategic Finance Manager", "finance", lv(30, 60, 10, 5)], ["controller", "Controller", "finance", lv(0, 0, 10, 40)], ["finmgr", "Financial Manager", "finance", lv(50, 90, 10, 10)],
+    ["bam", "Business Analytics Manager", "analytics", lv(40, 80, 10, 5)], ["bi", "Business Intelligence Manager", "analytics", lv(20, 50, 5, 5)], ["ds", "Data Scientist", "analytics", lv(60, 90, 20, 5)],
+    ["analyst", "Data or Business Analyst", "analytics", lv(200, 50, 5, 0)], ["strat", "Strategy Manager", "strategy", lv(40, 100, 20, 10)], ["cs", "Corporate Strategy Analyst or Associate", "strategy", lv(80, 10, 0, 0)],
+    ["mkt", "Marketing Manager", "marketing", lv(30, 100, 10, 10)], ["pmm", "Product Marketing Manager", "marketing", lv(20, 60, 10, 5)], ["fpa2", "FP&A Manager", "finance", lv(5, 5, 5, 5)],
+  ].map(([id, label, group, byLevel]) => [id, { id, label, group, byLevel, nOpen: Object.values(byLevel).reduce((a, b) => a + b, 0) }])),
+};
+const SCORES = { fpa: 0.9, fpa2: 0.89, treasury: 0.85, corpdev: 0.84, stratfin: 0.83, controller: 0.82, finmgr: 0.81, bam: 0.7, bi: 0.69, ds: 0.6, analyst: 0.65, strat: 0.5, cs: 0.55, mkt: 0.3, pmm: 0.2 };
+
+test("recommend: ten roles in two groups, so a finance résumé also sees other fields; at the level; one row per label", () => {
+  const r = L.recommend(REC_IX, { scores: SCORES, held: ["fpa"] }, { level: "associate" });
+  const all = [...r.near, ...r.far];
+  assert.equal(all.length, 10);
+  assert.ok(r.near.every(x => x.field.id === "finance"), "near: the field of the role the résumé holds");
+  assert.ok(r.near.length <= L.REC.near, "at most five near");
+  assert.ok(r.far.every(x => x.field.id !== "finance") && r.far.length >= 4, "far: the other fields");
+  for (const f of ["analytics", "strategy", "marketing"]) assert.ok(r.far.filter(x => x.field.id === f).length <= L.REC.perField, `at most three from ${f}`);
+  assert.ok(!all.some(x => x.id === "controller"), "a role with no posting at the level is left out");
+  assert.equal(all.filter(x => x.label === "FP&A Manager").length, 1, "one row per label");
+  assert.deepEqual(r.near.map(x => x.id), ["fpa", "treasury", "corpdev", "stratfin", "finmgr"], "by score");
+  assert.deepEqual(r.far.map(x => x.id), ["bam", "bi", "analyst", "cs", "strat"]);
+  assert.ok(L.recommend(REC_IX, { scores: SCORES, held: ["fpa"] }, { level: "director" }).near.some(x => x.id === "controller"), "a director sees the controller");
+  assert.ok(L.recommend(REC_IX, { scores: SCORES, held: [] }, { level: "associate" }).near.every(x => x.field.id === "finance"), "no held role: the top role's field is near");
+  // a role aimed at (you.aim) comes first in its group, whatever its score
+  const aimed = L.recommend(REC_IX, { scores: SCORES, held: ["fpa"] }, { level: "associate", aim: ["pmm"] });
+  assert.equal(aimed.far[0].id, "pmm"); assert.equal(aimed.far[0].aimed, true);
+  assert.deepEqual(L.recommend(REC_IX, { scores: {}, held: [] }, {}), { near: [], far: [] }, "nothing read, nothing listed");
+});
+
+test("the level helpers: four words, the role page's step, the résumé's guess", () => {
+  assert.deepEqual(L.LEVEL_CHOICES, ["associate", "mid", "staff", "director"]);
+  assert.deepEqual(L.LEVEL_IDS.map(l => L.FOUR_OF[l]), ["associate", "mid", "mid", "staff", "staff", "director", "director", "director"]);
+  assert.deepEqual(L.LEVEL_IDS.map(l => L.STEP_OF[l]), ["entry", "mid", "senior", "lead", "lead", "lead", "lead", "lead"]);
+  assert.equal(L.isLevel("staff"), true); assert.equal(L.isLevel("boss"), false);
+  assert.equal(L.levelFromResume({ isStudent: true, years: 6 }), "associate", "a student is an analyst or associate");
+  assert.equal(L.levelFromResume({ isStudent: false, years: 1 }), "associate");
+  assert.equal(L.levelFromResume({ isStudent: false, years: 0 }), "associate", "no years read (placeholder dates) is no seniority");
+  assert.equal(L.levelFromResume({ isStudent: false, years: 9 }), "mid", "a lead or a director is never a guess");
+  assert.equal(L.levelFromResume(null), null);
+  assert.equal(L.atLevel(REC_IX.roles.fpa, "associate"), 130);
+  assert.equal(L.atLevel({ byLevel: { mid: 3, senior: 4 } }, "mid"), 7, "senior folds into mid");
+  assert.equal(L.atLevel({}, "mid"), null, "no counts: unknown, not zero");
 });
 
 // ---------- a résumé on file ----------

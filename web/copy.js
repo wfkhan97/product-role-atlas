@@ -657,10 +657,41 @@
     },
   };
 
-  // ---------- Explore careers (#/skills), the launcher, v19 B5 (named "Explore roles & build skills" until 2026-11-01) ----------
+  // ---------- Recommended for you (#/skills), the launcher, v19 B5 ("Explore careers" until 2026-12-02, "Explore roles &
+  // build skills" until 2026-11-01): the résumé first, the roles and jobs that fit it, then every role by field ----------
   const skills = {
-    heading: "Explore careers",
-    lead: "Pick a role from {roles} in {fields} fields. Add your résumé to see how your skills match up.",
+    heading: "Roles and jobs that fit your résumé",
+    lead: "Add your résumé and we recommend the roles and jobs that fit you, at your level. Or browse all {roles} roles in {fields} fields below.",
+    browse: "Or browse every role",
+    // what the résumé on file gives (2026-12-02): the level chips, the two groups of roles, the jobs that fit
+    rec: {
+      assumeAria: "What these results assume",
+      noResume: "No résumé yet · add it to sort by fit",
+      levelLab: "Your level",
+      from: {
+        resume: "We guessed it from your résumé. Pick another to change it.",
+        program: "We guessed it from your program. Pick another to change it.",
+        you: "Your pick. Every screen opens at this level.",
+      },
+      rolesHead: "Roles that fit you at {level} level",
+      near: "Closest to your background",
+      nearNote: "Roles in the fields your résumé already shows.",
+      far: "A step away",
+      farNote: "Roles in other fields that ask for skills you show.",
+      ranked: "Ranked by how many of each role's main skills your résumé shows. Open one to see your fit.",
+      rolesNone: "No role reads close to your résumé yet. Browse the fields below.",
+      reading: "reading…",
+      nOfM: "{n} of {m}",
+      openAt: "{n} open at {level} level",
+      openAll: "{n} open, all levels",
+      jobsHead: "Jobs that fit you",
+      jobsLead: "Open postings at {level} level. The ones that share the most skills with your résumé come first.",
+      jobFit: "{n} of its {m} skills on your résumé",
+      jobsAll: "See all {n} in Find jobs →",
+      jobsLoading: "Finding the jobs that fit…",
+      jobsNone: "No open posting at this level shares a skill with your résumé yet.",
+      jobsFailed: "Could not load the postings. Reload the page to try again.",
+    },
     search: "Search roles, for example product manager",
     searchLabel: "Search roles",
     pickField: "Pick a field, then a role.",
@@ -1550,8 +1581,8 @@
       skills: {
         fields: { title: "Pick a field", body: "Each tile is a field of jobs. Open one to see its roles and the top three skills each asks for." },
         search: { title: "Or search for a role", body: "Type a job title to jump straight to its role." },
-        resume: { title: "Find roles that fit you", body: "Add your résumé here. We then list the roles closest to it." },
-        resumeFit: { title: "Roles close to your résumé", body: "These roles ask for the skills your résumé shows most. Open one to see your fit." },
+        resume: { title: "Find roles that fit you", body: "Add your résumé here. We then recommend the roles and jobs that fit it, at your level." },
+        resumeFit: { title: "Roles and jobs that fit you", body: "These roles and jobs ask for the skills your résumé shows most, at your level. Open a role to see your fit." },
       },
       role: {
         level: { title: "Pick your level", body: "Each level shows what its postings ask for. Entry covers postings for new graduates." },
