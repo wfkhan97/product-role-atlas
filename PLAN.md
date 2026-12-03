@@ -5301,6 +5301,39 @@ same shape and values.
   files); the open flow's specs and `tests/ui/open_any_field.spec.mjs` (FP&A and Product Manager walked, the same
   request asserted).
 
+## Jobs first, behind its flag (`feat/jobs-first`, 2026-12-02)
+
+The audit's direction (a job or role page that holds fit, project and people; three items in the top bar), started
+before the two weeks of onward-link clicks at the owner's word, so it ships behind `CONFIG.JOBS_FIRST_ENABLED`, off.
+Off, every screen, link and spec is as before: `#/job/…` parses as home, the bar has its five sections, the cards and
+the panel are unchanged. Browser-side only; `web/match.js` untouched, no model call, no migration.
+
+With the flag on:
+- **A job's own page**, `#/job/<id>?key=<jobKey>` (`Jobs.pageHref`; found as the fit screen finds a carried job,
+  `Jobs.jobRef` and the store's `find`). It holds the panel's parts (the facts, the strict visa flag, the way to apply,
+  the skills by kind, now shared helpers `postingFacts`, `postingKinds`, `visaTagOf`), a link to the role page, and
+  the block of three ways onward. A posting today's file does not hold is one line and the way to Browse jobs. The
+  card's "Your fit →" becomes "See everything for this job →" (judgment call: one link on a card); the panel puts it
+  first among its ways onward. Its click is cta `job_page`; the page sends the screen event `job` (a name the table's
+  shape check takes).
+- **The block** (`nextBlock`), the same on the job page and the role page: **Your fit** (computeFit's read of the role,
+  the band; on a job page the job's skills of this role split as the fit screen's columns read them,
+  `Routes.JobsFirst.split`, and "See your whole fit for this job" carrying the job; with no résumé, the way to add one
+  and back), **A project** ("Find projects for this job", the open flow carrying the job), **Who to meet**
+  (Networking's own searches, `Network.where`: the job's company's hiring managers and recruiters, and alumni with a
+  campus flag; on a role page the three biggest employers' hiring managers; "Plan what to say" opens Networking on the
+  role and the company). Clicks are `job_fit`, `job_project`, `job_people` on a job page and `role_fit`,
+  `role_project`, `role_people` on a role page. The role rail drops its Who to meet and project links (the block holds
+  them) and keeps classes and the course check. On the job page the skills list greens what Your fit counts, so the
+  two parts agree (the panel keeps the rough read).
+- **The top bar has three items:** Browse jobs, Recommended for you, Classes (only for an address that opens a
+  roster, as before: two otherwise). Projects and Who to meet keep their home cards and routes; the bar marks no
+  section on them. The footer is unchanged; the guide has no tips on the bar, and home's run with three items.
+
+Decided when it is turned on: whether the card keeps "Your fit →" beside the page link; whether Projects and Who to
+meet leave the home cards too; whether the fit screen's own block of a carried job becomes the job page; tips for the
+job page (none yet: `Guide` has no `job` screen).
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
@@ -5310,8 +5343,9 @@ same shape and values.
   - The `level_set` event's switch (built 2026-12-02, "Roles you're aiming for, one role search, the level
     carried"): the owner applies `pipeline/sql/2026-12-02_level_event.sql`, `list_tables` shows `events.level`, then
     a one-line PR turns `LEVEL_EVENT_ENABLED` on.
-  - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
-    clicks after two weeks.
+  - Jobs first (built 2026-12-02 behind its flag, "Jobs first, behind its flag"): turn `JOBS_FIRST_ENABLED` on after
+    two weeks of onward-link clicks (`job_fit`, `job_project`, `job_people`, `role_jobs`) say people go on from a
+    job; the turning on is a one-line PR.
   - Ithaca's roster on (built 2026-12-02 behind `ITHACA_ROSTER_ENABLED`, off): the owner reads
     `web/data/catalog/ithaca.json` and says whether the scope (Johnson's own classes, career GM, Ithaca sections) widens
     to cross-college electives; then Ithaca's band thresholds (an Ithaca run of `evals/run_classes.mjs`, which reads

@@ -359,6 +359,12 @@
     const k = key != null ? String(key) : row.url ? jobKey(row.url) : "";
     return KEY_RE.test(k) ? { job: row.id, key: k } : { job: row.id };
   }
+  // the job's own page (Jobs first, 2026-12-02, CONFIG.JOBS_FIRST_ENABLED): #/job/<id>?key=<key>, the id in the path and
+  // the key in the query, the same ref jobRefOf gives; null for a row that has no ref
+  function pageHref(row, key) {
+    const ref = jobRefOf(row, key);
+    return ref ? `#/job/${ref.job}${ref.key ? "?key=" + ref.key : ""}` : null;
+  }
   // the ref a link's query names ({ job, key }), or null when it names none or a malformed one
   function jobRef(query) {
     const q = query || {}, id = String(q.job || ""), k = String(q.key || "");
@@ -782,5 +788,5 @@
     };
   }
 
-  return { canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

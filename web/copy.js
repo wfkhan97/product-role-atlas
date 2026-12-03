@@ -689,6 +689,40 @@
       openRole: "Open role ↗", didApply: "Did you apply?", undo: "Undo", undoAria: "Undo: I did not apply",
       newCount: "{n} new", appliedCount: "{n} applied",
     },
+    // Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): the card's and the panel's link to the job's own page
+    toPage: "See everything for this job →",
+  };
+
+  // ---------- Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): a job's own page (#/job/<id>) and the block of three
+  // ways onward it shares with the role page: your fit, a project, who to meet ----------
+  const next = {
+    aria: "Next for this job", ariaRole: "Next for this role",
+    finding: "Finding the job…",
+    gone: "We could not find that job in today's listings.", goneLink: "Browse today's jobs →",
+    roleLink: "See the {role} role →",
+    fit: {
+      heading: "Your fit",
+      noResume: "Add your résumé", noResumeJob: "to see which skills this job asks for are on it.", noResumeRole: "to see which skills this role asks for are on it.",
+      reading: "Reading your résumé…",
+      jobAsks: "This job asks for {m} skills of this role.", jobAsksOne: "This job asks for 1 skill of this role.",
+      jobNone: "This job names none of the skills we read for {role}. Your fit below is for every {role} posting.",
+      roleShows: "You show {n} of the {m} skills most {role} postings ask for.",
+      have: "On your résumé", still: "Still to show", none: "None yet.",
+      more: "+{n} more",
+      whole: "See your whole fit for this job →", wholeRole: "See your whole fit →",
+    },
+    project: {
+      heading: "A project",
+      leadJob: "Answer a few questions and find projects that show what this job asks for.",
+      leadRole: "Answer a few questions and find projects that show what {role} postings ask for.",
+      button: "Find projects for this job →", buttonRole: "Find projects for this role →",
+    },
+    people: {
+      heading: "Who to meet",
+      leadJob: "People at {company} who hire or work as {role}. Each link opens a LinkedIn search.",
+      leadRole: "People who hire for {role} at the employers with the most open postings. Each link opens a LinkedIn search.",
+      prep: "Plan what to say →",
+    },
   };
 
   // ---------- Recommended for you (#/skills), the launcher, v19 B5 ("Explore careers" until 2026-12-02, "Explore roles &
@@ -1790,5 +1824,5 @@
     return table;
   }
 
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
+  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
 });
