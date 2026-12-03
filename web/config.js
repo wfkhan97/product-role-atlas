@@ -161,8 +161,8 @@ window.CONFIG = {
   // The top bar holds three items: Browse jobs, Recommended for you and Classes (for an address that opens a roster);
   // Projects and Who to meet stay on home, the job page and the role page, and their routes work as before. Off: no
   // job page (#/job/… is home), the five sections and every screen as before. Needs no migration, no key, no model.
-  // Turned on once the owner reads the onward-link clicks (PLAN.md, Later).
-  JOBS_FIRST_ENABLED: false,
+  // Turned on 2026-12-03 by the owner, without waiting for two weeks of onward-link clicks (PLAN.md, "Jobs first is on").
+  JOBS_FIRST_ENABLED: true,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,

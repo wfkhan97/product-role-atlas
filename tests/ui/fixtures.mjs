@@ -63,6 +63,12 @@ export async function accountsOff(context) {
   });
 }
 
+// CONFIG flags set in the page only, never in the file (2026-12-03): an init script makes the page's own assignment of
+// CONFIG (web/config.js) take these values, so a spec can keep a case for a flag's other state. Call before page.goto.
+export async function setFlags(context, flags) {
+  await context.addInitScript(f => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) Object.assign(c, f); } }); }, flags);
+}
+
 export const test = base.extend({
   visitor: async ({ browser, baseURL }, use, info) => {
     const contexts = [];

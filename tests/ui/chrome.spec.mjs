@@ -3,7 +3,7 @@
 // here also POST /api/infer (503) and POST */auth/v1/otp, so no email goes out; the feedback rows are caught, never
 // sent. The strings come from web/copy.js, so a copy edit moves the spec with it.
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
 import { sentences, wordCount, MAX_WORDS } from "../../evals/copy_lib.mjs";
 
 const require = createRequire(import.meta.url);
@@ -11,9 +11,10 @@ const Copy = require("../../web/copy.js");
 const hashOf = page => page.evaluate(() => location.hash);
 
 // a visitor past the door, with POST /api/infer at 503 and the GoTrue send answered by `otp` ({ status, body })
-async function visit(visitor, { email = GENERAL_EMAIL, hash = "#/home", otp = { status: 200, body: {} }, storage = {} } = {}) {
+async function visit(visitor, { email = GENERAL_EMAIL, hash = "#/home", otp = { status: 200, body: {} }, storage = {}, flags = null } = {}) {
   const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1", ...storage } });
   const ctx = page.context();
+  if (flags) await setFlags(ctx, flags);
   await ctx.route("**/api/infer", r => r.request().method() === "POST" ? r.fulfill({ status: 503, body: "{}" }) : r.continue());
   page.otpCalls = [];
   await ctx.route(/\/auth\/v1\/otp/, r => { page.otpCalls.push(r.request().postDataJSON()); return r.fulfill({ status: otp.status, contentType: "application/json", body: JSON.stringify(otp.body) }); });
@@ -157,18 +158,33 @@ test("About counts the verbs this visitor has, and names alumni only for a campu
 });
 
 // ---------- the top bar ----------
-test("the current mark: a professor opened from Networking marks Networking", async ({ visitor }) => {
-  const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/network?role=product.pm&type=faculty" });
-  const skip = page.locator("#main button", { hasText: "Skip for now" });
-  await expect(skip.or(page.locator("#main a.r[href^='#/professor/']").first())).toBeVisible({ timeout: 20_000 });
-  if (await skip.isVisible()) await skip.click();
-  await page.locator("#main a.r[href^='#/professor/']").first().click();
-  await expect.poll(() => hashOf(page)).toMatch(/^#\/professor\//);
-  await expect(page.locator("#verbs [aria-current='page']")).toHaveText(Copy.common.bar.network);
-});
+// a professor opened from Networking: the bar of three (Jobs first, on since 2026-12-03) has no Who to meet, so it marks
+// nothing; with the flag off the five sections are back and Who to meet is marked (the crumbs move the mark)
+for (const [state, flags, mark] of [["on", null, null], ["off", { JOBS_FIRST_ENABLED: false }, Copy.common.bar.network]]) {
+  test(`the current mark: a professor opened from Networking marks ${mark ? "Networking" : "no item"} (Jobs first ${state})`, async ({ visitor }) => {
+    const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/network?role=product.pm&type=faculty", flags });
+    const skip = page.locator("#main button", { hasText: "Skip for now" });
+    await expect(skip.or(page.locator("#main a.r[href^='#/professor/']").first())).toBeVisible({ timeout: 20_000 });
+    if (await skip.isVisible()) await skip.click();
+    await page.locator("#main a.r[href^='#/professor/']").first().click();
+    await expect.poll(() => hashOf(page)).toMatch(/^#\/professor\//);
+    if (mark) await expect(page.locator("#verbs [aria-current='page']")).toHaveText(mark);
+    else {
+      await expect(page.locator("#main h1")).toBeVisible();
+      await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveCount(3);
+      await expect(page.locator("#verbs [aria-current='page']")).toHaveCount(0);
+    }
+  });
+}
 
-test("the chrome: the top bar holds the five sections and nothing else; Feedback and Show me around are the footer's, styled as its links", async ({ visitor }) => {
+test("the chrome: the top bar holds the three items and nothing else; Feedback and Show me around are the footer's, styled as its links", async ({ visitor }) => {
   const page = await visit(visitor, { hash: "#/jobs" });
+  // Jobs first (on since 2026-12-03): Browse jobs and Recommended for you, and Classes only for an address that opens a
+  // roster (this one opens none); Projects and Who to meet are home's cards
+  await expect.poll(() => page.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(["jobs", "skills"]);
+  await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveText([Copy.common.bar.jobs, Copy.common.bar.skills]);
+  const campus = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/jobs" });
+  await expect.poll(() => campus.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(["jobs", "skills", "classes"]);
   const style = loc => loc.evaluate(e => { const s = getComputedStyle(e); return { color: s.color, weight: s.fontWeight, size: s.fontSize, line: s.textDecorationLine }; });
   await expect(page.locator("#verbs [data-feedback], #verbs [data-guide]")).toHaveCount(0);
   await expect(page.locator("#foot-feedback")).toBeVisible();

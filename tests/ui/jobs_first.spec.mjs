@@ -1,14 +1,15 @@
-// Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED, off in web/config.js): the flag is turned on in the page only (an
-// init script sets it as config.js assigns CONFIG), never in the file. The Supabase REST calls are stubbed
-// (fixtures.mjs), /api/* answers 503 (no model call), and no project is asked for: the project flow's first step is
-// only read. The walk, as a phone (390 px) and as a desktop:
+// Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED, on in web/config.js since 2026-12-03): the flag is set in the page
+// (an init script sets it as config.js assigns CONFIG), on for the walk and off for the last case, never in the file.
+// The Supabase REST calls are stubbed (fixtures.mjs), /api/* answers 503 (no model call), and no project is asked
+// for: the project flow's first step is only read. The walk, as a phone (390 px) and as a desktop:
 //   - the top bar holds Browse jobs, Recommended for you and Classes; home keeps the Projects and Who to meet cards
 //   - a card's link and the panel's first link open the job's own page; the page holds the facts, the visa flag,
 //     the way to apply, Your fit (the job's skills split), A project and Who to meet, and fits the width
 //   - each of the three leads where it says: the fit screen with the job, the project flow with the job, Networking
 //     at the company
 //   - no résumé: the fit block asks for one; a job today's file does not hold says so; the role page has the block
-//   - with the flag off, #/job/… is home and the card keeps its fit link
+//   - with the flag off, #/job/… is home, the card keeps its fit link, the panel starts at the fit, the role rail keeps
+//     who to meet and a project
 // JF_SHOTS=<dir> saves the job page's screenshot per project there.
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -156,5 +157,13 @@ test("with the flag off: #/job/… is home, the card keeps its fit link, the bar
   await expect(card.locator("a.jfit-link")).toHaveCount(1);
   await gotoHash(page, `#/job/${row.id}?key=${row.key}`);
   await expect(page.locator("#main .verbs")).toBeVisible();
+  await expect(page.locator("#main [data-next-block]")).toHaveCount(0);
+  // the panel's ways onward start at the fit; the role page's rail keeps who to meet and a project, and has no block
+  await gotoHash(page, `#/jobs?role=${row.role}`);
+  await card.locator("[data-open]").click();
+  await expect(page.locator("#jdetail .jnext a")).toHaveText([JB.onward.fit, JB.onward.project, JB.onward.people]);
+  await gotoHash(page, "#/role/product.pm");
+  await expect(page.locator("a[data-rail-people]").first()).toHaveAttribute("href", "#/network?role=product.pm", { timeout: 60_000 });
+  await expect(page.locator("a[data-rail-project]").first()).toHaveAttribute("href", "#/map?role=product.pm");
   await expect(page.locator("#main [data-next-block]")).toHaveCount(0);
 });

@@ -5366,6 +5366,27 @@ posting. The postings file loads when the jobs box is first used or when there a
 The writer eval gains one sample-jobs case per sample résumé (the first role, the builder's answers, two open postings
 of the role by lowest number, two employers): 59 cases.
 
+## Jobs first is on (`feat/jobs-first-on`, 2026-12-03)
+
+The owner turned `JOBS_FIRST_ENABLED` on without waiting for the two weeks of onward-link clicks the section above
+planned. The top bar holds three items: Browse jobs, Recommended for you, and Classes for an address that opens a
+roster (two otherwise); a screen of Projects or Who to meet marks no item. A card links to the job's own page in place
+of its "Your fit →"; the panel puts that page first; the role page holds the block of three and its rail drops Who to
+meet and the project link.
+
+Left undecided, so it stays as built: home keeps the Projects and Who to meet cards; the card has one link (no "Your
+fit →" beside the page link); the guide has no tips for the job page; the fit screen keeps its own box for a carried
+job (it does not become the job page).
+
+The specs written for the flag off now assert the shipped state, and each flag-off path keeps one case with the flag
+set off in the page (`setFlags` in `tests/ui/fixtures.mjs`, or the spec's own init script): the bar's five sections and the Networking
+mark (`chrome.spec`, `phone.spec`), the door passed from the bar's Who to meet (`door.spec`), Build skills in the bar
+(`map.spec`), the card's fit link, the panel from the fit and the role rail's two links (`jobs_first.spec`); the
+open flow as shipped is reached from home's Projects card (`open_tree.spec`). Found while turning it on: on a phone with a résumé, the role page's block draws again with the
+fit read and pushed the level control under the guide's sheet; a quiet redraw now scrolls when the new target sits
+under the sheet (`web/guide.js`). `fit.spec`'s file-name case read the computed style once and could catch the rail's
+first draw as it was replaced (with the flag off too); it now retries. Checks: `npm test`; the whole UI suite.
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
@@ -5376,9 +5397,6 @@ of the role by lowest number, two employers): 59 cases.
   - The `level_set` event's switch (built 2026-12-02, "Roles you're aiming for, one role search, the level
     carried"): the owner applies `pipeline/sql/2026-12-02_level_event.sql`, `list_tables` shows `events.level`, then
     a one-line PR turns `LEVEL_EVENT_ENABLED` on.
-  - Jobs first (built 2026-12-02 behind its flag, "Jobs first, behind its flag"): turn `JOBS_FIRST_ENABLED` on after
-    two weeks of onward-link clicks (`job_fit`, `job_project`, `job_people`, `role_jobs`) say people go on from a
-    job; the turning on is a one-line PR.
   - Ithaca's roster on (built 2026-12-02 behind `ITHACA_ROSTER_ENABLED`, off): the owner reads
     `web/data/catalog/ithaca.json` and says whether the scope (Johnson's own classes, career GM, Ithaca sections) widens
     to cross-college electives; then Ithaca's band thresholds (an Ithaca run of `evals/run_classes.mjs`, which reads

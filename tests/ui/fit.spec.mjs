@@ -123,7 +123,9 @@ test("the rail's Your fit line shows the résumé's file name in its own case, i
   const page = await visit(visitor, { resume: true, hash: `#/role/${ROLE}` });
   const name = page.locator("#aside .rh .fname").first();
   await expect(name).toHaveText("grad_student_new.txt");
-  expect(await name.evaluate(el => getComputedStyle(el).textTransform)).toBe("none");
+  // the rail is drawn twice (the reading line, then the read): a retrying check, since a one-shot read can land on the
+  // first draw's node just as it is replaced, where a detached node's computed style is ""
+  await expect(name).toHaveCSS("text-transform", "none");
   const [n, rail] = [await name.boundingBox(), await page.locator("#aside").boundingBox()];
   if (n && rail && rail.width > 0) expect(n.x + n.width).toBeLessThanOrEqual(rail.x + rail.width + 0.5);
 });
@@ -178,12 +180,16 @@ test("the fit screen ends on a link into Projects with this role picked, not a w
   expect(await page.evaluate(() => (JSON.parse(localStorage.getItem("open.flow") || "{}").roles || [])[0])).toBe(ROLE);
 });
 
-test("the role page: its posting count opens Browse jobs on the role; the rail offers who to meet and a project", async ({ visitor }) => {
+test("the role page: its posting count opens Browse jobs on the role; its block offers who to meet and a project", async ({ visitor }) => {
   const page = await visit(visitor, { hash: `#/role/${ROLE}` });
   const count = page.locator("#main .facts a[data-onward='role_jobs']");
   await expect(count).toHaveAttribute("href", `#/jobs?field=product&role=${encodeURIComponent(ROLE)}`);
-  await expect(page.locator("a[data-rail-people]").first()).toHaveAttribute("href", `#/network?role=${encodeURIComponent(ROLE)}`);
-  await expect(page.locator("a[data-rail-project]").first()).toHaveAttribute("href", `#/map?role=${encodeURIComponent(ROLE)}`);
+  // Jobs first (on since 2026-12-03): the block of three holds who to meet and a project, the rail no longer does
+  // (the rail's two with the flag off: tests/ui/jobs_first.spec.mjs)
+  const block = page.locator('#main [data-next-block="role"]');
+  await expect(block.locator("[data-next-people]")).toHaveAttribute("href", `#/network?role=${encodeURIComponent(ROLE)}`);
+  await expect(block.locator("[data-next-project]")).toHaveAttribute("href", `#/map?role=${encodeURIComponent(ROLE)}`);
+  await expect(page.locator("a[data-rail-people], a[data-rail-project]")).toHaveCount(0);
   // the count carries the level step on screen as Find jobs words it (2026-12-02): entry is associate, mid and senior
   // are mid, lead spans two words and carries none
   for (const [step, word] of [["entry", "associate"], ["senior", "mid"], ["lead", null], ["mid", "mid"]]) {

@@ -4,7 +4,7 @@
 //   - the Tally door has the site's own "Skip for now" under the form, with Tally loaded and with Tally blocked
 //   - right after the Tally return with a Cornell address, the top bar shows Find classes without a reload
 //   - About you on home: the label counts the same steps as the bar
-import { test, expect, gotoHash, waitForScreen } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags } from "./fixtures.mjs";
 
 const seen = page => page.evaluate(() => localStorage.getItem("door.seen"));
 const hashOf = page => page.evaluate(() => location.hash);
@@ -16,16 +16,19 @@ async function landed(page, hash) {
   expect(await seen(page)).toBe("1");
 }
 
+// Jobs first (on since 2026-12-03): the bar holds Browse jobs and Recommended for you here; Who to meet is in the bar
+// only with the flag off, set off in the page for its case
 const CHROME = [
   ["the top bar's Find jobs", "#verbs a[href='#/jobs']", "#/jobs"],
   ["the top bar's Explore careers", "#verbs a[href='#/skills']", "#/skills"],
-  ["the top bar's Networking", "#verbs a[href='#/network']", "#/network"],
+  ["the top bar's Networking (Jobs first off)", "#verbs a[href='#/network']", "#/network", { JOBS_FIRST_ENABLED: false }],
   ["the brand", "header a.brand", "#/home"],
   ["the footer's About", "footer.foot a[href='#/about']", "#/about"],
 ];
-for (const [what, sel, hash] of CHROME) {
+for (const [what, sel, hash, flags] of CHROME) {
   test(`door: ${what} passes the door and lands on ${hash}`, async ({ visitor }) => {
-    const page = await visitor.fresh();
+    const page = flags ? await visitor.open() : await visitor.fresh();
+    if (flags) { await setFlags(page.context(), flags); await page.goto("/#/"); await waitForScreen(page, "door"); }
     expect(await seen(page)).toBeNull();
     await page.locator(sel).click();
     await landed(page, hash);
