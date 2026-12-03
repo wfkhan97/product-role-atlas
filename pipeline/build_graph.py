@@ -444,7 +444,11 @@ def build_roleset(roleset):
     name = {s["id"]: s["name"] for s in T["skills"]}
     soft_or_cred = {s["id"] for s in T["skills"] if s["cluster"] == "credentials"}
     roles_out, files, jid = {}, {}, 0
+    # the title people hold, where the role's name is its function ("FP&A Manager" for FP&A): searches find it, LinkedIn
+    # searches quote it (pipeline/roles_mba.py FAMILY_TITLES; a set without the table has none)
+    titles = getattr(R, "FAMILY_TITLES", {})
     for f, label in R.FAMILY_LABELS.items():
+        title = {"title": titles[f]} if f in titles else {}
         js = by_role.get(f, [])
         rows = []
         for j in js:
@@ -461,13 +465,13 @@ def build_roleset(roleset):
             json.dump({"family": f, "label": label, "generated": generated, "n_jobs": len(rows), "jobs": rows}, fh, ensure_ascii=False)
         files[f] = rel
         if not js:
-            roles_out[f] = {"label": label, "group": R.GROUP_OF[f], "n": 0, "file": rel}
+            roles_out[f] = {"label": label, **title, "group": R.GROUP_OF[f], "n": 0, "file": rel}
             continue
         defining = balance.defining(f, sh, elsewhere, wcount, known)
         asks = [k for k, _ in wcount[f].most_common() if k in known and k not in defining and sh(f, k) >= 0.1]
         lad = collections.Counter(j["ladder"] for j in js)
         roles_out[f] = {
-            "label": label, "group": R.GROUP_OF[f], "n": len(js), "n_open": sum(1 for j in js if j.get("open", True)), "n_companies": len({j["company"] for j in js}), "small": len(js) < balance.SMALL,
+            "label": label, **title, "group": R.GROUP_OF[f], "n": len(js), "n_open": sum(1 for j in js if j.get("open", True)), "n_companies": len({j["company"] for j in js}), "small": len(js) < balance.SMALL,
             "file": rel, "bytes": os.path.getsize(os.path.join(out_dir, rel)),
             "skills_per_posting": statistics.median(len([k for k in j["skills"] if not k.startswith("yoe_")]) for j in js),
             # the role's own field: on nearly every posting and uncommon elsewhere. A reader takes it as given.

@@ -135,7 +135,8 @@ with a message at a missing bucket. Links and files over 50 MB stay local.
 .venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
 .venv/bin/python evals/run_pipeline.py [--roles tech]       # titles, levels, countries, golden postings, graph integrity
 .venv/bin/python -m pipeline.catalog_export                 # the Spring 2027 catalog -> web/data/catalog/cornell_tech.json
-node pipeline/catalog_tags.mjs                              # skill tags per class -> cornell_tech_tags.json (rerun after a taxonomy change)
+.venv/bin/python -m pipeline.catalog_export --campus ithaca # Johnson's graduate classes in Ithaca, from the newest roster snapshot -> ithaca.json
+node pipeline/catalog_tags.mjs                              # skill tags per class, every campus exported here -> <campus>_tags.json (rerun after a taxonomy change)
 .venv/bin/python -m pipeline.funnel --from 2026-11-01       # screens reached, calls to action, returns, visible time, feedback counts
 .venv/bin/python -m pipeline.experiments.postings_read status   # the model read of the backlog: batches and spend (cache in data/experiments/postings_read/)
 .venv/bin/python -m pipeline.standards verify               # the standards index: fetch every source, flag what a person must re-read (about 15 minutes; --no-fetch for the date rules alone)
@@ -159,7 +160,9 @@ pushes each file back as it is written, re-extracts, rebuilds the graph, runs th
 request, which it merges itself when the pipeline evals and the blocking checks pass (a failing run leaves a draft;
 the repository variable `REFRESH_AUTO_MERGE=off` leaves every pull request open). The editorial checks (the taxonomy
 eval and the class picker eval: whether hand-written content still fits the postings) are reported in the pull request
-and never hold it; a failure puts "editorial checks to fix" in the title and fails CI on `main` until it is fixed.
+and never hold it; a failure puts "editorial checks to fix" in the title and fails CI on `main` until it is fixed
+(the refresh starts `ci.yml` on `main` after its merge). Meanwhile a pull request fails an editorial check only when
+the check passes on its base branch (`evals/editorial_ci.sh`); a failure the base shares is a warning in the run.
 
 | Workflow | When | Variable |
 |---|---|---|
@@ -167,7 +170,7 @@ and never hold it; a failure puts "editorial checks to fix" in the title and fai
 | `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
 | `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
-| `ci.yml` | every pull request and push to `main` | |
+| `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
 
 By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
 that blocks GitHub's runners runs on a self-hosted runner: install it (`docs/SELF_HOSTED_RUNNER.md`), then set

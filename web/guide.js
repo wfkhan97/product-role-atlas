@@ -371,8 +371,12 @@
     if (phone()) {
       el.classList.add("guide-ring");
       if (quiet) return;
-      const top = el.getBoundingClientRect().top + win.scrollY - MARGIN;
-      win.scrollTo({ top: Math.max(0, top), behavior: reduced() ? "auto" : "instant" });
+      // as little scroll as shows the target whole above the sheet, so the screen's first view stays when it can (the
+      // audit of 2026-12-02, finding 18: the sheet hid the page and the scroll hid the heading); a target taller than
+      // the room above the sheet starts at the top
+      const r = el.getBoundingClientRect(), sheetTop = ui.card.getBoundingClientRect().top, y = win.scrollY;
+      const want = r.top < MARGIN ? r.top - MARGIN : r.bottom > sheetTop - GAP ? Math.min(r.bottom - (sheetTop - GAP), r.top - MARGIN) : 0;
+      if (want) win.scrollTo({ top: Math.max(0, y + want), behavior: reduced() ? "auto" : "instant" });
     } else {
       // centred, unless target and card do not both fit: then the target's top just under the top bar, so the card
       // has the room below it (a target taller than the window still gets the card in a corner, place's "over")

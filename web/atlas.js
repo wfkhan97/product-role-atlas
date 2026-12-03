@@ -4,7 +4,7 @@
    legal: PLAN.md, "A third role set"); data/subskills*.json; data/bands*.json. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/atlas.js")({ load, Matcher })
-  else root.Atlas = factory({ load: url => fetch(root.assetUrl ? root.assetUrl(url) : url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }), Matcher: root.Matcher, config: () => root.CONFIG || {}, displayNames: true });
+  else root.Atlas = factory({ load: url => fetch(root.assetUrl ? root.assetUrl(url) : url).then(r => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); }), Matcher: root.Matcher, config: () => root.CONFIG || {} });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   const { load, Matcher } = deps;
@@ -78,35 +78,10 @@
   }
   const spellingP = () => fetchJson("data/spelling_us.json").catch(() => null).then(j => { if (!rules) useSpelling(j); return j; });
 
-  // ---------- MBA role names on screen (2026-12-02, experience audit finding 3): a display-time map ----------
-  // The source labels (pipeline/roles_mba.py FAMILY_LABELS) carry a level word: "FP&A Manager", "Investment Banking
-  // Associate", so a student below that level reads the role as not for them. On screen a role is its function; a
-  // name that is the job's title at every level (Product Manager, Chief of Staff, Recruiter) is not in the table and
-  // stays. Applied once in index() in the browser (deps.displayNames); the original stays as `label0`, which the role
-  // searches also match and the LinkedIn searches quote. Ids never change. Node (the site's functions, the owner's
-  // scripts, the evals) keeps the source label unless it asks for the map. The rename at the source is a later change.
-  const ROLE_NAMES_MBA = {
-    strategy_manager: "Strategy", corp_strategy_analyst: "Corporate Strategy", transformation: "Transformation",
-    fpa: "FP&A", strategic_finance: "Strategic Finance", treasury: "Treasury", financial_manager: "Corporate Finance",
-    ib_associate: "Investment Banking", corporate_banking: "Corporate Banking", investment_manager: "Investment Management",
-    pe_associate: "Private Equity", vc_associate: "Venture Capital", corp_dev: "Corporate Development",
-    ma_integration: "M&A Integration", bizops: "Business Operations", operations_manager: "Operations",
-    opex: "Operational Excellence", product_strategy: "Product Strategy", tech_strategy: "Technology Strategy",
-    digital_transformation: "Digital Transformation", business_analytics: "Business Analytics",
-    business_intelligence: "Business Intelligence", marketing_manager: "General Marketing", growth_manager: "Growth",
-    bizdev: "Business Development", partnerships: "Strategic Partnerships", customer_success: "Customer Success",
-    supply_chain: "Supply Chain", procurement: "Procurement", strategic_sourcing: "Strategic Sourcing",
-    hr_manager: "Human Resources", org_dev: "Organizational Development", comp_benefits: "Compensation and Benefits",
-    enterprise_risk: "Enterprise Risk", compliance: "Compliance", governance: "Governance",
-    re_acquisitions: "Real Estate Acquisitions", re_development: "Real Estate Development",
-    ldp: "Leadership Development Program", ai_transformation: "AI Transformation",
-    implementation: "Implementation and Customer Experience", communications: "Communications",
-    demand_gen: "Demand Generation", market_research: "Market Research and Insights",
-    sustainability: "Sustainability and ESG", public_policy: "Public Policy", fraud_risk: "Fraud and Credit Risk",
-  };
-  const displayNames = !!deps.displayNames;
-  // the name a screen shows for an MBA role id (the bare id: "fpa", never "product.pmm" or "tech.…"), else `label`
-  const roleName = (id, label) => displayNames && Object.prototype.hasOwnProperty.call(ROLE_NAMES_MBA, id) ? ROLE_NAMES_MBA[id] : label;
+  // ---------- MBA role names (2026-12-02, experience audit finding 3) ----------
+  // An MBA role is named by its function at the source ("FP&A", pipeline/roles_mba.py FAMILY_LABELS). The title people
+  // hold ("FP&A Manager") comes as the index's `title` (FAMILY_TITLES) and is kept on each role as `label0`, which the
+  // role searches also match and the LinkedIn searches quote; a role with no title has its label there. Ids never change.
 
   function decode(G, jobs) {
     for (const j of jobs) {
@@ -136,7 +111,7 @@
         groups.push({ id: g.id, label: g.label, set: "mba", roles: g.families, nOpen: g.families.reduce((a, f) => a + M.roles[f].n_open, 0), country: M.meta.country, generated: M.meta.generated });
         for (const f of g.families) {
           const r = M.roles[f];
-          roles[f] = { id: f, family: f, set: "mba", group: g.id, label: roleName(f, r.label), label0: r.label, blurb: BLURBS[f] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null, byLevel: r.by_level || {}, ladderKey: "mba:" + r.ladder, ladderLevels: ((M.ladders || {})[r.ladder] || {}).levels || null };
+          roles[f] = { id: f, family: f, set: "mba", group: g.id, label: r.label, label0: r.title || r.label, blurb: BLURBS[f] || "", nOpen: r.n_open, n: r.n, nCompanies: r.n_companies, ladder: r.ladder, defining: new Set(r.defining.map(d => d.id)), definingList: r.defining, asks: r.asks, credentials: r.credentials, small: r.small, file: r.file, entry: r.entry, sponsorship: r.sponsorship || null, byLevel: r.by_level || {}, ladderKey: "mba:" + r.ladder, ladderLevels: ((M.ladders || {})[r.ladder] || {}).levels || null };
         }
       }
       groups.push({ ...PRODUCT_GROUP, roles: [], nOpen: null, country: M.meta.country, generated: null });
@@ -453,5 +428,5 @@
     return files.flatMap(f => decode(g.set === "tech" ? ix.T : ix.M, f.jobs));
   }
 
-  return { index, product, productKey, techKey, shownEverywhere, role, shares, subShares, grid, areas, carriers, AREA_ORDER, BEHAVIOURS_PANEL, stepOf, employerType, matcher, roughFit, useInferred, readCourse, readPosting, courseSplit, COURSE_KINDS, fieldJobs, fieldMatches, genericSkills, fieldChart, CHART, STEPS, EMPLOYER_TYPES, TIER, GROW, fetchJson, us, useSpelling, fieldKeys, roleName, ROLE_NAMES_MBA };
+  return { index, product, productKey, techKey, shownEverywhere, role, shares, subShares, grid, areas, carriers, AREA_ORDER, BEHAVIOURS_PANEL, stepOf, employerType, matcher, roughFit, useInferred, readCourse, readPosting, courseSplit, COURSE_KINDS, fieldJobs, fieldMatches, genericSkills, fieldChart, CHART, STEPS, EMPLOYER_TYPES, TIER, GROW, fetchJson, us, useSpelling, fieldKeys };
 });

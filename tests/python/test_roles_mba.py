@@ -66,6 +66,21 @@ def test_consulting_grades_sit_on_the_consulting_ladder_only_for_consultants():
     assert R.entry("Associate", "McKinsey & Company", "Strategy consulting", None, "management_consultant", "mid") == ("mba", False, "firm")
 
 
+def test_level_tags_that_contradicted_the_title():
+    # 2026-12-02, evals/titles_mba.json set levels-2026-12-02
+    assert read("Business Analyst, Data - Associate / Assistant Vice President", None, "iCapital")[1:] == ("mid", "bank"), "a firm on bank grades"
+    assert read("Assistant Vice President of Strategy", None, "New York Life Insurance")[1:] == ("director", "corporate"), "an insurer's AVP stays a director"
+    assert R.level("Strategy Senior Associate - Chief Administrative Office Data Strategy", "JPMorgan Chase", "Investment banking") == "senior", "an office, not an officer"
+    assert R.level("Chief Compliance Officer", "Block") == "cpo"
+    assert R.level("Associate Director, Strategy and Operations (Chief of Staff) Irvine, CA", "AbbVie", fam="chief_of_staff") == "group"
+    assert R.level("Chief of Staff", "Acme", fam="chief_of_staff") == "mid", "a bare chief of staff is one grade"
+    assert R.level("Senior Associate, Strategic Partner Group", "Hamilton Lane", "Private equity") == "senior"
+    assert R.level("Associate Finance Director, Planning & Growth Finance", "Kraft Heinz") == "group"
+    assert R.level("Associate VP, IT Procurement & Supplier Management", "Humana") == "director"
+    assert R.level("Experienced Business Operations Specialist", "Boeing") == "mid"
+    assert R.level("Senior Associate, Strategic Finance (International)", "Toast") == "mid", "unchanged: a corporate senior associate is mid"
+
+
 def test_a_bank_analyst_covering_the_technology_sector_is_a_banker():
     assert R.family("Analyst, Technology M&A", None, "Goldman Sachs Group") == "ib_associate"
 
