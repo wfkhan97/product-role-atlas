@@ -380,3 +380,38 @@ test("on the real Product Marketing Manager no level row says \"Product Manager\
     if (any) assert.ok(listed.has(l.titles[0].company), `${l.label}: "${l.titles[0].company}" is not a listed employer`);
   }
 });
+
+// ---------- the role the screen opens on (2026-12-02) ----------
+// A finance student who picked no field opened Networking on "Account Executive or SDR": the biggest field's top role.
+// Now: a saved role, else the last field used, else a field picked in About you, else none (the screen asks).
+const ROLES = new Set(["fpa", "financial_manager", "account_executive", "pmm", "product.pm"]);
+const TOP = { finance: "financial_manager", sales: "account_executive", marketing: "pmm", empty: null };
+const dr = o => N.defaultRole({ roleOk: id => ROLES.has(id), topOf: f => TOP[f] ?? null, ...o });
+test("defaultRole: a saved role first, in the order given; an unknown one is skipped", () => {
+  assert.deepEqual(dr({ saved: ["gone", "fpa", "pmm"], lastField: "sales", youFields: ["marketing"] }), { role: "fpa", why: "saved" });
+});
+test("defaultRole: with nothing saved, the top role of the field last used in Find jobs or Explore careers", () => {
+  assert.deepEqual(dr({ saved: [], lastField: "finance", youFields: ["marketing"] }), { role: "financial_manager", why: "last" });
+});
+test("defaultRole: else the top role of the first field picked in About you that has one", () => {
+  assert.deepEqual(dr({ lastField: "nope", youFields: ["empty", "finance"] }), { role: "financial_manager", why: "answers" });
+});
+test("defaultRole: else no role at all, never the biggest field's or the first item's", () => {
+  assert.deepEqual(dr({}), { role: null, why: "none" });
+  assert.deepEqual(dr({ saved: ["gone"], lastField: "empty", youFields: [] }), { role: null, why: "none" });
+  assert.deepEqual(N.defaultRole(), { role: null, why: "none" }, "no input at all");
+});
+test("lastFieldOf: the remembered field only when it is a plain id", () => {
+  assert.equal(N.lastFieldOf({ id: "finance", at: "2026-12-02" }), "finance");
+  for (const v of [null, "finance", { id: 3 }, { id: "<b>" }, { id: "" }, []]) assert.equal(N.lastFieldOf(v), null, JSON.stringify(v));
+  assert.equal(N.LAST_FIELD_KEY, "last.field");
+});
+test("the screen's wiring: the default comes from Network.defaultRole, a null role draws the ask, Find jobs and the field pages remember the field", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /s\.role = defaultRole\(ix\)\.role;/);
+  assert.match(app, /if \(!s\.role\) \{ drawNone\(\); return; \}/);
+  assert.ok(!/return roles\.length \? roles\[0\]\.id : Object\.keys\(ix\.roles\)\[0\]/.test(app), "the old biggest-field fallback is gone");
+  assert.match(app, /if \(\(key === "field" \|\| key === "role"\) && s\.field\) rememberField\(s\.field\);/);
+  assert.equal((app.match(/rememberField\(g\.id\)/g) || []).length, 2, "the field page and its event page");
+  assert.equal(typeof require(path.join(web, "copy.js")).network.pickRole, "string");
+});

@@ -418,9 +418,15 @@
     const fields = M.groups.map(g => g.id).filter(id => ix.groups.some(g => g.id === id));
     const roleLabel = id => (ix.roles[id] || {}).label || id, groupOf = id => (ix.roles[id] || {}).group;
     let you = null; try { you = JSON.parse(localStorage.getItem("you")); } catch { }
-    if (!plan.from || !fields.includes(plan.from)) plan.from = ((you && you.fields) || []).find(f => fields.includes(f)) || (fields.includes("marketing") ? "marketing" : fields[0]);
+    // the person's own first (2026-12-02): the field last used in Find jobs or Explore careers, a field picked in About
+    // you, a role saved (the plan's, the hearts, the class picker's); Marketing to Product Manager only as the example
+    // route when there is none (the two lists need a value; the planner names both and both can be changed)
+    const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, list = x => Array.isArray(x) ? x : [];
+    const lf = read("last.field"), lastField = lf && typeof lf.id === "string" ? lf.id : null;
+    const saved = [...list((read("open.tree") || {}).roles), ...list((read("open.flow") || {}).roles), ...list(read("hearts")).slice().reverse(), ...list(read("classes.roles"))];
+    if (!plan.from || !fields.includes(plan.from)) plan.from = [lastField, ...((you && you.fields) || [])].find(f => f && fields.includes(f)) || (fields.includes("marketing") ? "marketing" : fields[0]);
     const want = opts.role && (ix.roles[opts.role] ? opts.role : ix.roles["product." + opts.role] ? "product." + opts.role : null);
-    if (want) plan.to = want; else if (!plan.to || !ix.roles[plan.to]) plan.to = ix.roles["product.pm"] ? "product.pm" : Object.keys(ix.roles)[0];
+    if (want) plan.to = want; else if (!plan.to || !ix.roles[plan.to]) plan.to = saved.map(id => ix.roles[id] ? id : ix.roles["product." + id] ? "product." + id : null).find(Boolean) || (ix.roles["product.pm"] ? "product.pm" : Object.keys(ix.roles)[0]);
     const render = () => {
       const fieldOpts = fields.map(g => `<option value="${esc(g)}"${g === plan.from ? " selected" : ""}>${esc(groupLabel(g))}</option>`).join("");
       const roleOpts = fields.map(g => { const rs = (ix.groups.find(x => x.id === g) || { roles: [] }).roles.filter(r => ix.roles[r]); return rs.length ? `<optgroup label="${esc(groupLabel(g))}">${rs.map(r => `<option value="${esc(r)}"${r === plan.to ? " selected" : ""}>${esc(roleLabel(r))}</option>`).join("")}</optgroup>` : ""; }).join("");

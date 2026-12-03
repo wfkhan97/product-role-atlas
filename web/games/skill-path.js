@@ -346,10 +346,14 @@
     // (?role=), else Product Manager; a pairing that cannot be played falls back to the largest role of another field
     function defaultPairing() {
       let you = null; try { you = JSON.parse(localStorage.getItem("you")); } catch { }
-      const mine = ((you && you.fields) || []).find(f => fieldOrder.includes(f));
+      // (2026-12-02) the field last used in Find jobs or Explore careers and the roles the player saved come first;
+      // Marketing to Product Manager stays the example pairing when there is none (the game needs a board)
+      const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, list = x => Array.isArray(x) ? x : [];
+      const lf = (read("last.field") || {}).id, saved = [...list((read("open.tree") || {}).roles), ...list((read("open.flow") || {}).roles), ...list(read("hearts")).slice().reverse(), ...list(read("classes.roles"))].filter(x => typeof x === "string");
+      const mine = [lf, ...((you && you.fields) || [])].find(f => typeof f === "string" && fieldOrder.includes(f));
       S.from = "field"; S.startField = mine || (fieldOrder.includes("marketing") ? "marketing" : fieldOrder[0]);
       const q = new URLSearchParams(location.hash.split("?")[1] || "").get("role");
-      const cands = [q, q && "product." + q, "product.pm", ...fieldOrder.filter(g => g !== S.startField).flatMap(g => group(g).roles.slice().sort((a, b) => ((role(b) || {}).nOpen || 0) - ((role(a) || {}).nOpen || 0)))].filter(id => id && role(id));
+      const cands = [q, q && "product." + q, ...saved.flatMap(id => [id, "product." + id]), "product.pm", ...fieldOrder.filter(g => g !== S.startField).flatMap(g => group(g).roles.slice().sort((a, b) => ((role(b) || {}).nOpen || 0) - ((role(a) || {}).nOpen || 0)))].filter(id => id && role(id));
       for (const t of cands) { S.target = t; S.su = null; const su = currentSetup(); if (su && !refusal(ix, S.from, S.startField, t, su)) return; }
     }
 

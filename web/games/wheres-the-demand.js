@@ -117,7 +117,10 @@
     // the field: the profile's first field with a board, else the one chosen last time, else the largest
     let you = null; try { you = JSON.parse(localStorage.getItem("you")); } catch { }
     const has = id => !!fieldOf(id);
-    S.field = ((you && you.fields) || []).find(has) || (has(saved().field) ? saved().field : null) || order(S.ents.fields)[0].id;
+    // (2026-12-02) the field last used in Find jobs or Explore careers comes first; the largest field stays the last
+    // resort, since the game needs a board and its start screen names the field with the others beside it
+    let lf = null; try { lf = (JSON.parse(localStorage.getItem("last.field")) || {}).id; } catch { }
+    S.field = [lf, ...((you && you.fields) || [])].find(f => typeof f === "string" && has(f)) || (has(saved().field) ? saved().field : null) || order(S.ents.fields)[0].id;
     showStart();
 
     // --- start screen: one sentence and Play on the field; the field chips behind it ---

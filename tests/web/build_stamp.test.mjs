@@ -131,3 +131,21 @@ test("vercel.json runs the stamp at build and keeps only stamped addresses for a
   assert.ok(new RegExp("^" + h.source.replace("/(", "/(") + "$").test("/data/graph.json") && !new RegExp("^" + h.source + "$").test("/api/open"), "never a function's answer");
   assert.deepEqual(h.headers, [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }]);
 });
+
+// 2026-12-02: the old vercel.app name answers 308 to the domain, path and query kept; nothing else redirects
+test("vercel.json sends the old host, and only it, to gradbuddy.dev with the path kept", () => {
+  const v = JSON.parse(fs.readFileSync(path.join(web, "vercel.json"), "utf8"));
+  assert.equal(v.redirects.length, 1);
+  for (const r of v.redirects) assert.ok((r.has || []).some(c => c.type === "host"), "every redirect is scoped to a host: previews and the domain are never redirected");
+  const r = v.redirects[0];
+  assert.deepEqual(r.has, [{ type: "host", value: "gradbuddy-atlas\\.vercel\\.app" }]);
+  const host = new RegExp("^" + r.has[0].value + "$");
+  assert.ok(host.test("gradbuddy-atlas.vercel.app"));
+  for (const h of ["gradbuddy.dev", "www.gradbuddy.dev", "gradbuddy-atlas-git-chore-x-wk332.vercel.app", "gradbuddy-atlas-abc123-wk332.vercel.app"]) assert.ok(!host.test(h), h);
+  assert.equal(r.source, "/:path*", "the root and every deeper path, /api/* included");
+  assert.equal(r.destination, "https://gradbuddy.dev/:path*", "the path is kept (the host carries the query string over on its own)");
+  assert.equal(r.permanent, true, "308");
+  assert.equal(r.statusCode, undefined);
+  assert.equal(v.rewrites, undefined);
+  assert.equal(v.routes, undefined, "routes cannot sit beside redirects");
+});

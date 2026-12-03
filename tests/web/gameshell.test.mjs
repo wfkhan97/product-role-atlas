@@ -106,3 +106,13 @@ test("knowLine: the first line of an end screen is the record and the change sin
   assert.equal(knowLine(after, before, "P<M"), "You know <b>1 of the 3</b> things P&lt;M postings ask for · down from 2.");
   assert.equal(knowLine(null, { known: [], total: 0 }, "PM"), "");
 });
+
+test("pickDefault (2026-12-02): a saved role and the field last used come before the profile's fields; Product Manager stays the last resort", () => {
+  const { pickDefault } = require(path.join(web, "gameshell.js"));
+  const ix = { roles: { a: { nOpen: 1 }, b: { nOpen: 9 }, c: { nOpen: 5 }, "product.pm": { nOpen: 2 }, "product.tpm": { nOpen: 1 } }, groups: [{ id: "f1", roles: ["a", "b"] }, { id: "f2", roles: ["c"] }] };
+  assert.equal(pickDefault(ix, { fields: ["f1"] }, null, null, { saved: ["zzz", "c"] }), "c", "a saved role before the profile's field");
+  assert.equal(pickDefault(ix, null, null, null, { saved: ["tpm"] }), "product.tpm", "a bare product id among the saved");
+  assert.equal(pickDefault(ix, { fields: ["f1"] }, null, null, { lastField: "f2" }), "c", "the field last used before the profile's");
+  assert.equal(pickDefault(ix, null, "a", null, { saved: ["c"] }), "a", "the hash still wins");
+  assert.equal(pickDefault(ix, null, null, null, { saved: [], lastField: null }), "product.pm");
+});

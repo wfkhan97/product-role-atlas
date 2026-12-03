@@ -241,7 +241,7 @@ and evals run the code the site runs.
   so a click on the door's own chrome counts as Skip), `You` (`You.back`: a `next` is a hash of this site, never the
   sign-in; the résumé step returns to it), `FitCounts` (the rail's "N of M" and the fit screen's lists from one fit),
   `CourseCore`, `Crumbs` (one breadcrumb rule: the section as the top bar names it, then the screen; Build skills is
-  the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers, what a step lacks,
+  the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
   answers as `/api/open` takes them), `RoleFilters`; the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
@@ -262,7 +262,9 @@ and evals run the code the site runs.
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
   `tests/web/jobs_worker.test.mjs` fails if it does.
 - `launcher.js`, `network.js`, `jobs.js`, `pick.js`, `skillmap.js` — the pure parts of Explore careers, Networking
-  (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept), Find jobs
+  (`Network.sentenceCase`: skill names in lower case mid-sentence, acronyms and proper nouns kept; `Network.defaultRole`:
+  a saved role, else the field last used in Find jobs or Explore careers (`localStorage["last.field"]`), else a field
+  picked in About you, else none), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by
   their own word or the words they stand for, `searchJobsRelaxed` gives the rows that match all but one word when none
   match every word, and `queryHints` names the filters a query's words ask for ("new grad", "remote", "visa"); `fitOf`,
@@ -304,7 +306,8 @@ and evals run the code the site runs.
   press: the box opens empty); `Feedback.send(row)` into the insert-only `feedback` table; the marks in localStorage.
 - `guide.js` — the tips per screen: on a visitor's first visit to a screen, two to four spotlight steps on its
   controls; the door has none. `Guide.STEPS` is the step table (screen, step id, the selectors tried in order, the state
-  a step needs); a step whose target is not in the page is skipped. The seen-state is `localStorage["guide.seen"]`
+  a step needs); a step whose target is not in the page is skipped. `Guide.place` keeps the card off its target and
+  the top bar (a capped height when only a smaller card fits). The seen-state is `localStorage["guide.seen"]`
   (screen → version). A run is due when the flag is on, nothing else is open and the screen is unseen or its version
   is higher. Calls to action: `guide_<screen>` shown, click, done; `guide_skip` done; `guide_relaunch` click. On a
   phone (640 px and under) the card is a bottom sheet and the target gets a ring. The card is a non-modal dialog:

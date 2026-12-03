@@ -428,7 +428,7 @@ test("app.js: the gate in route() runs before any screen, the account's copy goe
   const src = fs.readFileSync(path.join(web, "app.js"), "utf8");
   const r = src.indexOf("function route()"), gate = src.indexOf("if (accountsOn() && !Auth.stored() && !Gate.open(parsed.name))", r), go = src.indexOf("const go = {", r);
   assert.ok(gate > r && gate < go, "the gate comes before the screen table");
-  assert.match(src, /const accountItem = \(item, v\) => item === "flow" \? \(v && typeof v === "object" \? \{ \.\.\.Routes\.OpenFlow\.clean\(v\)/, "the seam for OpenFlow.migrate");
+  assert.match(src, /const accountItem = \(item, v\) => item === "flow" \? \(v && typeof v === "object" \? Routes\.OpenFlow\.migrate\(v\)\.flow : null\) : item === "tree" \? \(v && typeof v === "object" \? Routes\.OpenFlow\.migrateTree\(v\)\.tree/, "the account's flow and tree go through OpenFlow.migrate and migrateTree (wired 2026-12-02, after #271)");
   assert.match(src, /async function signOutAll\(\) \{[\s\S]*?clearLocal\(true\)/);
   assert.match(src, /State\.forget\(s\)[\s\S]{0,300}clearLocal\(true\)/);   // (a failed delete puts back the dirty list and Find jobs' unsent marks first)
   assert.ok(!/Auth\.signOut\(\); location\.hash = "#\/skills"/.test(src), "every sign-out goes through signOutAll");
