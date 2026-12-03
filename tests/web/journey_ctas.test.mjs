@@ -35,7 +35,10 @@ test("a press keeps the role in this browser at once, goes to the person's row o
   assert.match(fn, /Capture\.cta\("heart", "click", \{ role_id: id \}\)/);
   assert.match(fn, /keepHearts\(on \? \[\.\.\.hearts\(\), id\] : hearts\(\)\.filter\(x => x !== id\)\)/);
   assert.match(fn, /if \(on && window\.Capture\) Capture\.cta\("heart", "done", \{ role_id: id \}\)/, "done only when it turned on");
-  assert.match(fn, /if \(stateOn\(\)\) State\.heart\(Auth\.stored\(\), id, on\)/, "the server's row only with accounts on and a session");
+  // 2026-12-02: through the dirty list and pushAccount, which asks Auth.session() for a fresh token (the stored one may
+  // have expired) and sends State.heart(s, id, on) until the account takes it
+  assert.match(fn, /if \(stateOn\(\)\) accountChanged\("heart:" \+ id, true\)/, "the server's row only with accounts on and a session");
+  assert.match(app, /i\.startsWith\("heart:"\) \? State\.heart\(s, i\.slice\(6\), c\.hearts\.includes\(i\.slice\(6\)\)\)/, "sent with the fresh session's token, on or off as this browser holds it");
   assert.match(app, /Capture\.cta\("heart", "shown"/, "shown once per screen that draws a heart");
   assert.match(app, /const heartNote = id => hearted\(id\) && accountsOn\(\) && !Auth\.stored\(\)/, "the sign-in nudge: accounts on, no session, the role hearted");
 });

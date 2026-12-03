@@ -9,13 +9,17 @@
        Off (CONFIG.INFER_ENABLED false), no route (the local python server has no /api), a 503 (no key on the host),
        a timeout or any error: [] and quiet, so the site reads the patterns alone and nothing breaks.
      Infer.forget()  drops the saved answers (the lines they quote are the person's)
+   With CONFIG.ACCOUNTS_ENABLED on (2026-12-02) the call carries the session's token (deps.token), since the route then
+   answers 401 without one; a 401 reads as no answer, like any other refusal.
 
    One upload is one call: the answer is saved in localStorage under a hash of the text (and the set), so the same
    resume read again, on any screen or after a reload, never calls twice. The text leaves the browser in that one
    call and is not stored by the route; the privacy lines beside each resume drop zone and About say so (web/copy.js). */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/infer.js")({ fetch, config, storage })
-  else root.Infer = factory({ fetch: (...a) => root.fetch(...a), config: () => root.CONFIG || {}, storage: () => root.localStorage });
+  else root.Infer = factory({ fetch: (...a) => root.fetch(...a), config: () => root.CONFIG || {}, storage: () => root.localStorage,
+    // accounts for everyone (2026-12-02): with CONFIG.ACCOUNTS_ENABLED on the route wants the session's token
+    token: () => (root.CONFIG || {}).ACCOUNTS_ENABLED && root.Auth ? root.Auth.session().then(s => (s && s.access_token) || null) : null });
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   deps = deps || {};
@@ -69,7 +73,9 @@
       const ctl = typeof AbortController === "function" ? new AbortController() : null;
       const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
       let r;
-      try { r = await deps.fetch(ROUTE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(request(text, found, set)), signal: ctl ? ctl.signal : undefined }); }
+      const token = deps.token ? await deps.token() : null;
+      const headers = token ? { "content-type": "application/json", authorization: "Bearer " + token } : { "content-type": "application/json" };
+      try { r = await deps.fetch(ROUTE, { method: "POST", headers, body: JSON.stringify(request(text, found, set)), signal: ctl ? ctl.signal : undefined }); }
       finally { if (timer) clearTimeout(timer); }
       if ([404, 405, 501, 503].includes(r.status)) { absent = true; return []; }
       if (!r.ok) return [];

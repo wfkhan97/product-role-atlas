@@ -146,3 +146,94 @@ test("the skill tree flag ships off, with the owner's session and LinkedIn addre
   assert.match(src, /const treeCta = buildOn\(\) && skillTreeOn\(\) \?/);
   assert.equal(Copy.map.open.projects.session, "Having trouble or want to dive deeper? Book a {free} or {paid} with Wally.");
 });
+
+// ---------- migrate (2026-12-02): every shape open.flow and open.tree have had, through one pure function ----------
+// A person on a call could not get past the tools step in a browser that had used the site before. No saved shape
+// reproduced it (data/experiments, the bug's notes in PLAN.md), but the saved state now carries a version and goes
+// through migrate, which keeps what is valid and names what it resets; the accounts PR runs server copies through it.
+const V = OpenFlow.VERSION;
+const SHAPE_1112 = { roles: ["pmm"], tech: "no_code", tools: { design_decks: "learn", research: "use" }, accounts: { linkedin: "have" }, email: "a@b.co", posting: "" };
+const SHAPE_1127 = { roles: ["pmm", "bd"], tech: "ai_tools", tools: { research: "use" }, own_tools: "Excel", try_new: true, places: ["linkedin"], own_places: "Substack", portfolio: { has: true, host: "notion", note: "me.com" }, email: "a@b.co", posting: "A posting" };
+test("migrate: nothing saved is a fresh flow with nothing reset; a version is stamped", () => {
+  for (const raw of [null, undefined]) assert.deepEqual(OpenFlow.migrate(raw), { flow: { ...OpenFlow.clean(null), v: V }, reset: [] });
+  assert.equal(V, 1);
+});
+test("migrate: the shape of 2026-11-27 (no version) is kept whole", () => {
+  const m = OpenFlow.migrate(SHAPE_1127);
+  assert.deepEqual(m.reset, []);
+  assert.deepEqual(m.flow, { ...OpenFlow.clean(SHAPE_1127), v: V });
+  assert.deepEqual(OpenFlow.migrate(m.flow), m, "a migrated flow migrates to itself");
+  assert.deepEqual(OpenFlow.migrate(JSON.stringify(SHAPE_1127)), m, "the stored string reads the same");
+});
+test("migrate: the shape of 2026-11-12 keeps roles, tech, email; the `learn` tools and the accounts answer are reset and named", () => {
+  const m = OpenFlow.migrate(SHAPE_1112);
+  assert.deepEqual(m.reset, ["tools", "accounts"]);
+  assert.deepEqual(m.flow.roles, ["pmm"]); assert.equal(m.flow.tech, "no_code"); assert.equal(m.flow.email, "a@b.co");
+  assert.deepEqual(m.flow.tools, { research: "use" }, "the tool in use stays");
+  assert.ok(!("accounts" in m.flow));
+  assert.equal(m.flow.v, V);
+});
+test("migrate: each bad answer is reset alone, the good ones kept", () => {
+  const cases = [
+    [{ roles: "pmm" }, ["roles"]], [{ roles: ["pmm", 3] }, ["roles"]], [{ roles: ["a", "b", "c", "d", "e"] }, ["roles"]],
+    [{ tech: "hacker" }, ["tech"]], [{ tools: ["research"] }, ["tools"]], [{ tools: "x" }, ["tools"]],
+    [{ own_tools: 4 }, ["own_tools"]], [{ own_places: {} }, ["own_places"]], [{ email: 4 }, ["email"]], [{ posting: {} }, ["posting"]],
+    [{ try_new: "yes" }, ["try_new"]], [{ places: "linkedin" }, ["places"]], [{ places: ["linkedin", null] }, ["places"]],
+    [{ portfolio: "notion" }, ["portfolio"]], [{ portfolio: { has: "yes" } }, ["portfolio"]], [{ portfolio: { host: 3 } }, ["portfolio"]],
+  ];
+  for (const [bad, want] of cases) {
+    const m = OpenFlow.migrate({ ...SHAPE_1127, ...bad });
+    assert.deepEqual(m.reset, want, JSON.stringify(bad));
+    assert.equal(m.flow.email === "a@b.co" || want.includes("email"), true);
+    assert.equal(m.flow.own_tools === "Excel" || want.includes("own_tools"), true, "the answers around it stay");
+  }
+});
+test("migrate: a value that is not an object at all is reset whole", () => {
+  for (const raw of ["not json", "[1,2]", 3, [1, 2], true]) {
+    const m = OpenFlow.migrate(raw);
+    assert.deepEqual(m.reset, ["all"], JSON.stringify(raw));
+    assert.deepEqual(m.flow, { ...OpenFlow.clean(null), v: V });
+  }
+});
+
+const MAP = JSON.parse(fs.readFileSync(path.join(path.dirname(web), "tests", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
+const card = (id, title) => ({ id, title, steps: [] });
+test("migrateTree: nothing kept is no tree and nothing reset; a tree without a map of nodes is reset whole", () => {
+  assert.deepEqual(OpenFlow.migrateTree(null), { tree: null, reset: [] });
+  for (const raw of ["x", [], { email: "a@b.co" }, { map: { role: "pmm" } }, { map: { role: { id: "pmm" }, tree: {} } }])
+    assert.deepEqual(OpenFlow.migrateTree(raw), { tree: null, reset: ["tree"] }, JSON.stringify(raw).slice(0, 60));
+});
+test("migrateTree: the tree of 2026-11-11 (email and map alone) is kept, its roles from the map", () => {
+  const m = OpenFlow.migrateTree({ email: "a@b.co", map: MAP });
+  assert.deepEqual(m.reset, []);
+  assert.deepEqual(m.tree.roles, [MAP.role.id]); assert.equal(m.tree.email, "a@b.co"); assert.equal(m.tree.map, MAP); assert.equal(m.tree.v, V);
+});
+test("migrateTree: the tree of 2026-11-12 moves tech and the tools in use into flow; the `learn` tools and accounts are reset", () => {
+  const m = OpenFlow.migrateTree({ email: "a@b.co", map: MAP, roles: ["pmm"], tech: "no_code", tools: { research: "learn", dashboards: "use" }, accounts: { linkedin: "have" }, posting: "", cards: null, mine: {}, asked: null, why: null });
+  assert.deepEqual(m.reset, ["flow.tools", "accounts"]);
+  assert.equal(m.tree.flow.tech, "no_code"); assert.deepEqual(m.tree.flow.tools, { dashboards: "use" });
+  assert.ok(!("accounts" in m.tree) && !("tools" in m.tree));
+  assert.equal(m.tree.tech, "no_code", "the old answers' tech stays for heldAnswers");
+});
+test("migrateTree: the tree of 2026-11-27 is kept whole; bad cards, a pick of no card and bad marks are reset alone", () => {
+  const good = { email: "a@b.co", map: MAP, roles: ["pmm"], posting: "", flow: { tech: "no_code", tools: {}, own_tools: "", try_new: null, places: null, own_places: "", portfolio: { has: null, host: null, note: "" } }, answers: { tech: "no_code" }, cards: [card("p1", "One"), card("p2", "Two")], mine: { p1: { started: "2026-11-28" } }, asked: "2026-11-27", why: null, pick: "p1", seen: ["Old"] };
+  const m = OpenFlow.migrateTree(good);
+  assert.deepEqual(m.reset, []);
+  assert.deepEqual(m.tree, { ...good, v: V });
+  const b = OpenFlow.migrateTree({ ...good, cards: [card("p1", "One"), "x"], pick: "p2", mine: [], seen: "x", why: "boom", answers: "x" });
+  assert.deepEqual(b.reset, ["answers", "cards", "pick", "mine", "seen", "why"]);
+  assert.deepEqual(b.tree.cards, [card("p1", "One")]); assert.equal(b.tree.pick, null); assert.deepEqual(b.tree.mine, {});
+  assert.equal(b.tree.map, MAP, "the map stays");
+});
+test("the open form reads open.flow and open.tree through migrate, says a reset in one line, and saves the version", () => {
+  assert.match(src, /OF\.migrate\(saved != null \? saved/);
+  assert.match(src, /Routes\.OpenFlow\.migrateTree\(store\.get\(OPEN_KEY\)\)/);
+  assert.match(src, /id="sp-reset" role="status">\$\{esc\(O\.reset\)\}/);
+  assert.equal(typeof Copy.map.open.reset, "string");
+});
+test("a Next held back always says what it waits for, beside it and as its description", () => {
+  assert.match(src, /const held = !nextOk && !err;\n\s*need = need \|\| S\.need;/);
+  assert.match(src, /aria-describedby="sp-need"/);
+  for (const k of ["aim", "bring", "tech"]) assert.match(src, new RegExp(`${k}: Copy\\.map\\.open\\.`), k);
+  assert.equal(typeof Copy.map.flow.need, "string");
+});

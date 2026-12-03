@@ -274,9 +274,12 @@
   // a visitor with no session (and, with SKILL_TREE_ENABLED off, for everyone). The answers kept in this browser
   // (open.flow), what each step still lacks, the role the fit screen's link names, the roles' type-ahead, the places a
   // field shows work on and the answers as POST /api/open takes them (web/quests.js cleanAnswers).
-  //   steps(quests)            the steps in order; without the build quests, tech, tools and share are left out
+  //   steps(quests, signedIn)  the steps in order; without the build quests, tech, tools and share are left out; signed
+  //                            in (accounts on), no email step
   //   step(id)                 a step's id from an address: the old "accounts" is "share"
   //   clean(v)                 a stored value as the form reads it (anything else dropped)
+  //   VERSION, migrate(raw)    the saved answers of any older shape: { flow (with v), reset: [names of what was reset] }
+  //   migrateTree(raw)         the same for open.tree: { tree (null when no map is left), reset }
   //   missing(step, c)         what the step lacks for c = { roles, resume, tech, email }, or null; tools and share
   //                            can be skipped
   //   firstMissing(steps, c, before)  the first step that lacks something (only those before `before` when given)
@@ -294,7 +297,9 @@
   const OpenFlow = {
     STEPS: ["roles", "resume", "tech", "tools", "share", "email"],
     LIM,
-    steps: quests => quests ? [...OpenFlow.STEPS] : ["roles", "resume", "email"],
+    // `signedIn` (accounts for everyone, 2026-12-02): the session's address stands in, so the email step goes and the
+    // step before it ends the flow
+    steps: (quests, signedIn) => (quests ? [...OpenFlow.STEPS] : ["roles", "resume", "email"]).filter(s => !(signedIn && s === "email")),
     step: id => id === "accounts" ? "share" : id,
     emailOk: e => { const t = String(e == null ? "" : e).trim(); return t.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t); },
     clean(v) {
@@ -310,6 +315,69 @@
       const try_new = o.try_new === true || o.try_new === false ? o.try_new : null;
       return { roles, tech, tools, own_tools: text(o.own_tools, LIM.ownTools), try_new, places, own_places: text(o.own_places, LIM.ownPlaces), portfolio,
         email: typeof o.email === "string" ? o.email.slice(0, 320) : "", posting: typeof o.posting === "string" ? o.posting.slice(0, 20000) : "" };
+    },
+    // The saved state's version (2026-12-02). Stored answers carry `v`; none before this date did. Two shapes came
+    // before it: the one of 2026-11-12 (tools "use" or "learn", an `accounts` step) and the one of 2026-11-27 (tools
+    // "use", try_new, places, own_places, portfolio). migrate keeps what is valid and resets only what is not, naming
+    // each reset answer; it is pure, so a copy kept on a server goes through the same function.
+    VERSION: 1,
+    migrate(raw) {
+      let o = raw;
+      if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = undefined; } }
+      if (o == null) return { flow: { ...OpenFlow.clean(null), v: OpenFlow.VERSION }, reset: raw == null ? [] : ["all"] };
+      if (typeof o !== "object" || Array.isArray(o)) return { flow: { ...OpenFlow.clean(null), v: OpenFlow.VERSION }, reset: ["all"] };
+      const f = OpenFlow.clean(o), reset = [], has = k => Object.hasOwn(o, k) && o[k] != null;
+      const isStr = x => typeof x === "string", arrOk = (x, n) => Array.isArray(x) && x.every(y => isStr(y) && y) && new Set(x).size === x.length && x.length <= n;
+      if (has("roles") && !arrOk(o.roles, 4)) reset.push("roles");
+      if (has("tech") && f.tech !== o.tech) reset.push("tech");
+      if (has("tools") && (typeof o.tools !== "object" || Array.isArray(o.tools) || Object.keys(o.tools).length !== Object.keys(f.tools).length)) reset.push("tools");
+      if (has("accounts")) reset.push("accounts");   // the step of 2026-11-12; "share" asks it now
+      for (const k of ["own_tools", "own_places", "email", "posting"]) if (has(k) && !isStr(o[k])) reset.push(k);
+      if (has("try_new") && typeof o.try_new !== "boolean") reset.push("try_new");
+      if (has("places") && !arrOk(o.places, 20)) reset.push("places");
+      if (has("portfolio")) {
+        const p = o.portfolio, ok = typeof p === "object" && !Array.isArray(p)
+          && (p.has == null || typeof p.has === "boolean") && (p.host == null || (isStr(p.host) && p.host)) && (p.note == null || isStr(p.note));
+        if (!ok) reset.push("portfolio");
+      }
+      return { flow: { ...f, v: OpenFlow.VERSION }, reset };
+    },
+    // the tree kept in this browser (open.tree): kept when its map has a role and a tree of nodes, else reset whole;
+    // within it, the parts the screens read are checked and the bad ones reset. Older trees kept tech, tools and
+    // accounts beside the map (2026-11-11, 2026-11-12): tech and the "use" tools move into `flow`, accounts goes.
+    migrateTree(raw) {
+      let o = raw;
+      if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = undefined; } }
+      if (o == null && raw == null) return { tree: null, reset: [] };
+      const obj = x => !!x && typeof x === "object" && !Array.isArray(x);
+      if (!obj(o) || !obj(o.map) || !obj(o.map.role) || !o.map.role.id || !obj(o.map.tree) || !Array.isArray(o.map.tree.nodes)) return { tree: null, reset: ["tree"] };
+      const t = { ...o }, reset = [], isStr = x => typeof x === "string";
+      if (!isStr(t.email)) { if (t.email != null) reset.push("email"); t.email = ""; }
+      if (!(Array.isArray(t.roles) && t.roles.length && t.roles.every(x => isStr(x) && x))) { if (t.roles != null) reset.push("roles"); t.roles = [t.map.role.id]; }
+      if (!isStr(t.posting)) { if (t.posting != null) reset.push("posting"); t.posting = ""; }
+      const old = {};
+      if (t.tech != null) old.tech = t.tech;
+      if (t.tools != null) old.tools = t.tools;
+      if (t.flow != null || Object.keys(old).length) {
+        const m = OpenFlow.migrate(obj(t.flow) ? { ...old, ...t.flow } : t.flow != null ? t.flow : old);
+        for (const k of m.reset) if (k !== "accounts") reset.push("flow." + k);
+        t.flow = { ...m.flow }; for (const k of ["roles", "email", "posting", "v"]) delete t.flow[k];   // the tree keeps its own
+      }
+      if (t.accounts != null) reset.push("accounts");
+      delete t.tools; delete t.accounts;
+      if (t.answers != null && !obj(t.answers)) { reset.push("answers"); t.answers = null; }
+      if (t.cards != null) {
+        const ok = Array.isArray(t.cards) ? t.cards.filter(c => obj(c) && isStr(c.id) && c.id && isStr(c.title)) : [];
+        if (!Array.isArray(t.cards) || ok.length !== t.cards.length) reset.push("cards");
+        t.cards = ok.length ? ok : null;
+      }
+      if (t.pick != null && !(t.cards || []).some(c => c.id === t.pick)) { reset.push("pick"); t.pick = null; }
+      if (t.mine != null && !obj(t.mine)) { reset.push("mine"); t.mine = {}; }
+      if (t.seen != null && !(Array.isArray(t.seen) && t.seen.every(isStr))) { reset.push("seen"); t.seen = []; }
+      if (t.why != null && !["limited", "failed"].includes(t.why)) { reset.push("why"); t.why = null; }
+      if (t.asked != null && !isStr(t.asked)) { reset.push("asked"); t.asked = null; }
+      t.v = OpenFlow.VERSION;
+      return { tree: t, reset };
     },
     missing(step, c) {
       const x = c || {};
@@ -515,7 +583,18 @@
   const POSTINGS = false;
   // what the person told us and the resume they dropped stay in this browser; the resume text alone leaves it, once
   // per upload, for the model read (inferResume below, web/infer.js), and the route stores nothing
-  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } } };
+  // With accounts on (2026-12-02) a write of a key the account keeps (ACCOUNT_ITEM) also goes up, a moment later
+  // (accountChanged, below); with the flag off the hook does nothing.
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } if (ACCOUNT_ITEM[k]) accountChanged(ACCOUNT_ITEM[k]); } };
+  // the browser's keys the account keeps, by the item web/state.js names (hearts go up one by one, State.heart; the
+  // step ticks, map.steps.<card>, are the item "steps")
+  const PREFS_KEY = "account.prefs", ACCOUNT_UID_KEY = "account.uid";
+  const ACCOUNT_ITEM = { you: "you", resume: "resume", "open.flow": "flow", "open.tree": "tree", "guide.seen": "guide", [PREFS_KEY]: "prefs" };
+  const SYNCED_KEYS = ["you", "resume", "hearts", "open.flow", "open.tree", "guide.seen", PREFS_KEY];
+  // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
+  // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
+  // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
+  const PERSONAL_KEYS = ["infer.answers", "posting", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the stage and the program group, a role or field id.
@@ -551,7 +630,9 @@
     if (window.Capture) Capture.cta("heart", "click", { role_id: id });
     keepHearts(on ? [...hearts(), id] : hearts().filter(x => x !== id));
     if (on && window.Capture) Capture.cta("heart", "done", { role_id: id });
-    if (stateOn()) State.heart(Auth.stored(), id, on);
+    // with a fresh token (pushAccount asks Auth.session()), and in the dirty list until the account took it: a heart
+    // whose save failed is kept here and sent again, never dropped by the next load
+    if (stateOn()) accountChanged("heart:" + id, true);
     paintHearts(document);
   }
   // every heart of that id on the page follows the list; the note under the open role too
@@ -567,26 +648,189 @@
   // a role row with its heart beside it (the heart is no part of the row's link)
   const heartRow = (id, label, rowHtml) => `<div class="rw">${rowHtml}${heartHtml(id, { label })}</div>`;
   const hashOf = r => r.hash ? Promise.resolve(r.hash) : State.hash(r.text).then(h => { if (h && state.resume === r) { r.hash = h; store.set("resume", r); } return h; });
-  const syncProfile = () => { if (!stateOn()) return; State.saveProfile(Auth.stored(), state.you, { resume_hash: (state.resume || {}).hash || null }); };
+  const syncProfile = () => { if (stateOn()) accountChanged("you"); };   // the answers and the résumé's hash, a moment later
   async function saveReadFor(m, r) {
     if (!stateOn() || !m || !m.r || !r) return;
     try {
       const h = await hashOf(r); if (!h || state.resume !== r) return;
       const { skills, gaps } = State.readRows(m.r);
-      await State.saveRead(Auth.stored(), { resume_hash: h, role_id: m.roleId, band: m.band, skills, gaps, inferred: r.inferred || [] });
+      const s = await Auth.session(); if (!s) return;
+      await State.saveRead(s, { resume_hash: h, role_id: m.roleId, band: m.band, skills, gaps, inferred: r.inferred || [] });
       syncProfile();
     } catch (e) { console.error(e); }
   }
-  async function restoreState(s) {
-    if (!accountsOn() || !window.State || !s) return;
-    try {
+  // ---------- the account (accounts for everyone, 2026-12-02; web/state.js, pipeline/sql/2026-12-02_accounts.sql) ----------
+  // With CONFIG.ACCOUNTS_ENABLED on, the account keeps what a person does (About you, the hearts, the reads, the
+  // résumé's text, the open flow's answers and projects, the step ticks, the guide's seen screens, the preferences),
+  // and this browser's copy is a cache of it, marked with the uid it belongs to (account.uid).
+  //   The first sign-in on a browser that holds anything (no account.uid): State.merge carries this browser's copy up
+  //   (its items win where set; hearts, guide.seen and prefs are unions), and only once every upload went through are
+  //   the anonymous copies cleared and the merged copy written back as this account's cache. A failed upload leaves
+  //   everything as it was, and the next page load tries again.
+  //   A browser that holds this account's cache: the account wins whole (another device may have changed it); an item
+  //   changed here while the load was in flight keeps this browser's value and goes up after.
+  //   Another person's cache (account.uid differs), and every sign-out: the account's keys and the other personal ones
+  //   (PERSONAL_KEYS) are cleared first, so nobody sees the previous person's.
+  //   An offline or refused load changes nothing here. Every change after goes up a moment later (accountChanged).
+  const rawGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const rawPut = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+  const rawDrop = k => { try { localStorage.removeItem(k); } catch { } };
+  const STEPS_PREFIX = "map.steps.";
+  const stepKeys = () => { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(STEPS_PREFIX)) out.push(k); } } catch { } return out; };
+  const accountOwner = () => { try { return localStorage.getItem(ACCOUNT_UID_KEY); } catch { return null; } };
+  // An item as the account hands it back, through the same reader the browser's own copy goes through: the flow and
+  // the tree pass through Routes.OpenFlow.migrate and migrateTree, exactly as the localStorage copies do where they are
+  // read, so an account's copy in an older shape keeps what is valid.
+  const accountItem = (item, v) => item === "flow" ? (v && typeof v === "object" ? Routes.OpenFlow.migrate(v).flow : null) : item === "tree" ? (v && typeof v === "object" ? Routes.OpenFlow.migrateTree(v).tree : null) : v;
+  function localCopy() {
+    const steps = {};
+    for (const k of stepKeys()) { const v = rawGet(k); if (Array.isArray(v)) steps[k.slice(STEPS_PREFIX.length)] = v; }
+    return { you: rawGet("you"), hearts: hearts(), resume: rawGet("resume"), flow: rawGet("open.flow"), tree: rawGet("open.tree"), guide: rawGet("guide.seen") || {}, steps, prefs: rawGet(PREFS_KEY) || {} };
+  }
+  function writeLocal(m) {
+    rawPut("you", m.you); rawPut("hearts", m.hearts && m.hearts.length ? m.hearts : null); rawPut("resume", m.resume);
+    rawPut("open.flow", accountItem("flow", m.flow)); rawPut("open.tree", accountItem("tree", m.tree));
+    rawPut("guide.seen", m.guide && Object.keys(m.guide).length ? m.guide : null); rawPut(PREFS_KEY, m.prefs && Object.keys(m.prefs).length ? m.prefs : null);
+    for (const k of stepKeys()) rawDrop(k);
+    for (const [id, v] of Object.entries(m.steps || {})) rawPut(STEPS_PREFIX + id, v);
+  }
+  // The dirty list (account.dirty): the items changed here that the account has not taken yet, kept across a reload so
+  // a change made on bad Wi-Fi is never lost to the next load. An item is "you", "resume", "flow", "tree", "guide",
+  // "steps", "prefs" or "heart:<role id>" (that heart as this browser holds it, on or off). Written when an item
+  // changes, cleared item by item when its save answers true; `dirtySeq` holds the change count so a change made while
+  // its save was in flight stays dirty.
+  const DIRTY_KEY = "account.dirty";
+  const dirtyList = () => { const v = rawGet(DIRTY_KEY); return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; };
+  const dirtySeq = {};
+  function markDirty(item) { dirtySeq[item] = (dirtySeq[item] || 0) + 1; const d = dirtyList(); if (!d.includes(item)) rawPut(DIRTY_KEY, [...d, item]); }
+  function cleanDirty(item) { const d = dirtyList().filter(x => x !== item); rawPut(DIRTY_KEY, d.length ? d : null); }
+  // Find jobs' marks not yet through (2026-12-02, jobsScreen): { uid, ops }, kept like the dirty list. A sign-out with
+  // some still unsent keeps them (clearLocal's keepUnsent) for the same uid's next sign-in; another uid's sign-in
+  // clears them (clearLocal(true) in syncAccount), and no other uid ever reads them (pendingOps checks the uid).
+  const TRACK_PENDING_KEY = "jobs.marks.pending";
+  const trackUnsent = () => { const p = rawGet(TRACK_PENDING_KEY); return !!(p && p.ops && typeof p.ops === "object" && Object.keys(p.ops).length); };
+  // this browser's value of every dirty item laid over `m` (the account's copy in cache mode)
+  function keepDirty(m) {
+    const here = localCopy();
+    for (const k of dirtyList()) {
+      if (k.startsWith("heart:")) { const id = k.slice(6), on = here.hearts.includes(id); m.hearts = on ? [...new Set([...(m.hearts || []), id])] : (m.hearts || []).filter(x => x !== id); }
+      else if (k in here) m[k] = here[k];
+    }
+    return m;
+  }
+  // the copies the account keeps (after their upload, or at sign-out), and with `all` every personal key too. A
+  // sign-out with unsent changes passes `keepUnsent`: the account's copy, its uid mark and the dirty list stay (the same
+  // uid's next sign-in sends them; another uid's clears them first), the other personal keys go.
+  function clearLocal(all, keepUnsent) {
+    if (!keepUnsent) {
+      for (const k of SYNCED_KEYS) rawDrop(k);
+      for (const k of stepKeys()) rawDrop(k);
+    }
+    if (!all) return;
+    for (const k of PERSONAL_KEYS) rawDrop(k);
+    if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); rawDrop(TRACK_PENDING_KEY); }
+    try { sessionStorage.removeItem("quests.extras"); } catch { }
+    if (window.Infer) Infer.forget();
+  }
+  // what the screens hold in memory, read again from this browser's copy
+  function reloadMemory() {
+    state.you = store.get("you"); state.resume = store.get("resume");
+    Atlas.useInferred(state.resume ? state.resume.text : null, (state.resume && state.resume.inferred) || []);
+    state.rough = null; state.match = null; state.fit = null; matchCache.clear(); for (const k of Object.keys(gapsCache)) delete gapsCache[k];
+    openHeld = null; wiz = null; mapHeld = null; mapUi = null;   // (trackHeld is the uid's own: trackOpen checks it)
+  }
+  let syncing = null, syncedUid = null, pushTimer = null;
+  // Find jobs' marks held for this page load and person (trackOpen, by the Find jobs screen): { uid, marks, since, visitP }
+  let trackHeld = null;
+  // one sync at a time; resolves true when the copy here changed (the screen draws again), false otherwise
+  function syncAccount() {
+    if (!accountsOn() || !window.State) return Promise.resolve(false);
+    return syncing ||= (async () => {
+      const s = await Auth.session(); if (!s) return false;
+      let owner = accountOwner();
+      if (owner && owner !== s.uid) { clearLocal(true); reloadMemory(); owner = null; }   // another person's copy
       const remote = await State.load(s);
-      const m = State.merge({ you: state.you, hearts: hearts() }, remote || {});
-      if (m.you && !(state.you && (state.you.where || state.you.stage || (state.you.fields || []).length))) { state.you = m.you; store.set("you", m.you); }
-      keepHearts(m.hearts);
-      if (m.up.you) State.saveProfile(s, m.up.you, { resume_hash: (state.resume || {}).hash || null });
-      for (const id of m.up.hearts) State.heart(s, id, true);
-    } catch (e) { console.error(e); }
+      if (!remote) return false;   // offline or refused: this browser's copy stays as it is
+      const cache = owner === s.uid, before = JSON.stringify(localCopy());
+      const m = State.merge(cache ? {} : localCopy(), remote, { cache });
+      if (cache) keepDirty(m);   // what changed here and has not reached the account keeps this browser's value
+      else {
+        const up = m.up, hash = ((m.resume || {}).hash) || null;
+        const ups = [];
+        if (up.you) ups.push(State.saveProfile(s, up.you, { resume_hash: hash }));
+        for (const id of up.hearts) ups.push(State.heart(s, id, true));
+        if (up.resume) ups.push(State.saveResume(s, up.resume));
+        for (const k of ["flow", "tree", "guide", "steps", "prefs"]) if (up[k]) ups.push(State.saveItem(s, k, up[k]));
+        const done = await Promise.all(ups);
+        if (!done.every(Boolean)) return false;   // the anonymous copy stays; the next load carries it up again
+        clearLocal(false);   // the anonymous copies, now that the account holds them
+        rawDrop(DIRTY_KEY);   // all of it went up with the merge
+      }
+      writeLocal(m);
+      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }
+      syncedUid = s.uid;
+      const changed = JSON.stringify(localCopy()) !== before;
+      if (changed) reloadMemory();   // a screen mid-draw keeps its objects when nothing changed
+      if (dirtyList().length) { clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, 50); }
+      if (trackOn() && trackUnsent()) trackResume().catch(e => console.error(e));   // Find jobs' marks left unsent last time
+      return changed;
+    })().catch(e => { console.error(e); return false; }).finally(() => { syncing = null; });
+  }
+  // a key the account keeps changed here: it is marked dirty at once and goes up a moment later (several changes, one
+  // request per item); `now` sends without the wait (a heart)
+  function accountChanged(item, now) {
+    try { if (!accountsOn() || !window.State || !Auth.stored()) return; } catch { return; }
+    markDirty(item); clearTimeout(pushTimer); pushTimer = setTimeout(pushAccount, now ? 0 : 600);
+  }
+  // Every dirty item, with a fresh token; an item leaves the list only when its save answered true and it did not
+  // change again meanwhile. Resolves true when nothing is left dirty.
+  async function pushAccount() {
+    clearTimeout(pushTimer);
+    if (syncing) { await syncing; }
+    const s = await Auth.session(); if (!s) return false;
+    if (syncedUid !== s.uid) { await syncAccount(); return !dirtyList().length; }   // the first sync carries this browser's copy up whole
+    const items = dirtyList(); if (!items.length) return true;
+    const seq = Object.fromEntries(items.map(i => [i, dirtySeq[i] || 0])), c = localCopy();
+    const save = i => i === "you" ? State.saveProfile(s, c.you, { resume_hash: (c.resume || {}).hash || null })
+      : i === "resume" ? State.saveResume(s, c.resume)
+      : i.startsWith("heart:") ? State.heart(s, i.slice(6), c.hearts.includes(i.slice(6)))
+      : State.saveItem(s, i, c[i]);
+    const done = await Promise.all(items.map(i => Promise.resolve().then(() => save(i)).catch(e => { console.error(e); return false; })));
+    items.forEach((i, n) => { if (done[n] === true && (dirtySeq[i] || 0) === seq[i]) cleanDirty(i); });
+    return !dirtyList().length;
+  }
+  window.addEventListener("gradbuddy:stored", e => { if (e.detail === "guide.seen") accountChanged("guide"); });
+  // A small preference kept with the account (for "the Explore careers level choice" and the like): this browser's copy
+  // at once, the account's with a session. Keys as web/state.js PREF_RE takes them ("explore.level").
+  const pref = key => { const p = store.get(PREFS_KEY); return p && typeof p === "object" && Object.hasOwn(p, key) ? p[key] : null; };
+  function setPref(key, value) {
+    if (!window.State || !State.PREF_RE.test(String(key || ""))) return false;
+    const p = { ...(store.get(PREFS_KEY) || {}) };
+    if (value == null) delete p[key]; else p[key] = value;
+    store.set(PREFS_KEY, Object.keys(p).length ? p : null);
+    return true;
+  }
+  window.Prefs = { get: pref, set: setPref };
+  // Sign out, from the top bar or the map: the session goes, and with accounts on every copy of the person's too
+  // With accounts on it first sends what is still dirty (one push, at most three seconds). If something is left unsent
+  // the person still signs out, but this browser keeps the account's copy, its uid mark and the dirty list, so the same
+  // person's next sign-in sends them; another person's sign-in clears them first (syncAccount). Every screen is the
+  // sign-in meanwhile, so nothing of it shows.
+  const FLUSH_MS = 3000;
+  async function signOutAll() {
+    mapHeld = null; mapUi = null;
+    clearTimeout(pushTimer);
+    // Find jobs' marks not yet through (jobs.marks.pending) count as unsent too: they go up in the same three seconds,
+    // and what is left stays with its uid for that person's next sign-in (trackResume), as the dirty list does
+    const flushes = [];
+    if (accountsOn() && dirtyList().length) flushes.push(pushAccount().catch(() => false));
+    if (trackOn() && trackUnsent()) flushes.push(trackResume().catch(() => false));
+    if (flushes.length) await Promise.race([Promise.all(flushes), new Promise(r => setTimeout(() => r(false), FLUSH_MS))]);
+    clearTimeout(pushTimer);
+    const unsent = dirtyList().length > 0 || trackUnsent();
+    trackHeld = null;
+    await Auth.signOut();
+    if (accountsOn()) { clearLocal(true, unsent); syncedUid = null; reloadMemory(); }
   }
   let restoredOnce = false;   // the page load's restore runs from route(), once every definition below exists
   const waitCtx = () => ({ role_id: state.roleId, stage: (state.you || {}).stage, program: (state.you || {}).where, fields: (state.you || {}).fields || [] });
@@ -617,7 +861,8 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
-    const verbs = Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
+    // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
+    const verbs = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
     el.innerHTML = verbs.map(v => `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(Door.COPY.bar[v.key] || v.title)}</a>`).join("") + feedbackLink(name) + guideLink(name) + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
     const out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
@@ -635,9 +880,9 @@
     if (!accountsOn()) return "";
     const S = Copy.signin, s = Auth.stored();
     if (s) return `<span class="who" title="${esc(s.email || "")}">${esc(s.email || S.signedIn)}<button type="button" class="linkish link" data-signout>${esc(S.signOut)}</button></span>`;
-    return name === "signin" || name === "door" ? "" : `<span class="who"><a class="toplink" href="#/signin?next=${encodeURIComponent(location.hash || "#/home")}">${esc(S.signIn)}</a></span>`;
+    return name === "signin" || name === "door" ? "" : `<span class="who"><a class="toplink" href="${esc(Gate.signinHash(location.hash))}">${esc(S.signIn)}</a></span>`;
   }
-  async function signOutNow() { mapHeld = null; mapUi = null; await Auth.signOut(); if (Routes.parseRoute(location.hash).name === "map") location.hash = "#/skills"; else route(); }
+  async function signOutNow() { await signOutAll(); if (Routes.parseRoute(location.hash).name === "map") location.hash = "#/skills"; else route(); }
   // the Tally forms on screen (web/doors.js handles): dropped when the route changes, so no clock or listener outlives
   // its screen
   const mounts = new Set();
@@ -765,9 +1010,7 @@
   const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") });
   const guideLink = name => guideShown(name) ? `<button type="button" class="toplink linkish" data-guide title="${esc(Copy.guide.relaunchAria)}">${esc(Copy.guide.relaunch)}</button>` : "";
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
-  // where the sign-in returns to: a hash of this site, never the sign-in itself
-  const nextHash = q => Routes.You.back(q) || "#/home";   // the same rule as the résumé step's `next` (Routes.You.back)
-  const signinHref = () => `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
+  const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
   let screenNow = null;   // the screen route() drew last (the door's chrome reads it)
   let bouncedFrom = null; // the roster screen route() just sent home (Door.reach): home says why, once
@@ -779,11 +1022,25 @@
     // the map's own address the sign-in was asked from (maps.next, kept by signinScreen) comes back after the link
     if (landed) { let back = "#/map"; if (landed === "session") { try { back = MapGate.landing(localStorage.getItem("maps.next")); localStorage.removeItem("maps.next"); } catch { } } history.replaceState(null, "", location.pathname + location.search + (landed === "session" ? back : "#/signin?expired=1")); if (landed === "session") noteSignedIn(); }
     const parsed = Routes.parseRoute(location.hash);
-    if (!restoredOnce) { restoredOnce = true; if (stateOn()) restoreState(Auth.stored()); }   // step 3: the server's copy, once per page
+    // Accounts for everyone (2026-12-02): with no session on file every route but the sign-in and About is the
+    // sign-in, which comes back to this exact address (Gate.signinHash validates it; Gate.landing after the code or the
+    // link). A session on file is enough to pass, so a returning person is never sent away while its refresh is in
+    // flight or the network is down; a refresh GoTrue refuses forgets it (web/auth.js session), and the page goes to
+    // the sign-in then (below). With a session the door is home: the sign-in replaced it.
+    if (accountsOn() && !Auth.stored() && !Gate.open(parsed.name)) { unmount(true); toHash(Gate.signinHash(location.hash)); return; }
+    if (accountsOn() && parsed.name === "door") { toHash("#/home"); return; }
+    if (!restoredOnce) {   // the account's copy, once per page (step 3; 2026-12-02 the whole account)
+      restoredOnce = true;
+      if (stateOn()) syncAccount().then(changed => {
+        if (!Auth.stored()) { if (!Gate.open(Routes.parseRoute(location.hash).name)) toHash(Gate.signinHash(location.hash)); return; }   // the refresh was refused
+        if (changed && !document.querySelector("#main input:focus, #main textarea:focus")) route();   // the account's copy differs: draw again
+      });
+    }
     unmount(true);
     // a deep link bounces to the door once (v19 B2): the hash stays, the door draws over it, and Continue or Skip
     // (Door.next) lands on the hash. The sign-in and the map never bounce: an invited person comes from the email.
-    const invited = mapsOn() && (parsed.name === "signin" || parsed.name === "map");
+    // With accounts on there is no door to bounce to.
+    const invited = accountsOn() || (mapsOn() && (parsed.name === "signin" || parsed.name === "map"));
     // #/classes and #/professor/<slug> are home for a visitor whose address opens no roster (Door.reach, 2026-11-04):
     // the URL is rewritten too, so the address bar never says a screen the person cannot reach
     const name0 = !invited && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
@@ -989,19 +1246,35 @@
     // E1). No sign-in line here since 2026-11-12: the sign-in opens by its own address (#/signin) only.
     const ix = await Atlas.index(); await Atlas.product().catch(console.error);   // the Product tile carries its roles
     if (!here()) return;
+    const ch = levelsOn() ? await levelChoice() : null;   // the level filter on the role lists (3a' below)
+    if (!here()) return;
     const F = Launcher.fields(ix), q0 = Routes.parseRoute(location.hash).query;
     const s = { q: q0.q || "", field: F.some(f => f.id === q0.field) ? q0.field : null, change: false };
     const writeHash = () => { const p = new URLSearchParams(); if (s.q.trim()) p.set("q", s.q.trim()); if (s.field) p.set("field", s.field); const next = "#/skills" + (p.toString() ? "?" + p : ""); if (location.hash !== next) history.replaceState(null, "", location.pathname + location.search + next); };
     // ---- the left two thirds: the search, the tiles, a field's roles ----
-    const row = (r, withField) => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(Launcher.fill(C.open, { open: fmt(r.nOpen) }))}</span><span class="m">${withField && r.field ? esc(r.field.label) + " · " : ""}${r.asks.length ? esc(Launcher.fill(C.asks, { asks: r.asks.join(", ") })) : ""}</span></a>`;
+    // a row carries its role's postings by level (the index's role) for the level line and the filter
+    const ixr = r => { const x = ix.roles[r.id] || {}; return { ...r, set: x.set, byLevel: x.byLevel, ladderKey: x.ladderKey, ladderLevels: x.ladderLevels }; };
+    const row = (r, withField) => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(Launcher.fill(C.open, { open: fmt(r.nOpen) }))}</span>${levelLine(ixr(r), ch)}<span class="m">${withField && r.field ? esc(r.field.label) + " · " : ""}${r.asks.length ? esc(Launcher.fill(C.asks, { asks: r.asks.join(", ") })) : ""}</span></a>`;
     const tiles = on => `<div class="fcards lf-tiles">${F.map(f => `<button type="button" class="fcard${on === f.id ? " on" : ""}" data-field="${esc(f.id)}" aria-pressed="${on === f.id}"><span class="t">${esc(f.label)}</span><span class="n">${esc(Launcher.fill(f.roles.length === 1 ? C.tileOne : C.tile, { roles: f.roles.length, open: fmt(f.nOpen) }))}</span></button>`).join("")}</div>`;
+    // the rows a list shows: every one, or with the level filter those with postings at a checked level (3a')
+    const byOpen = (a, b) => b.nOpen - a.nOpen;
+    let listed = null;   // { rows, withField } of the list on screen, for a change of box
+    const rowsHtml = () => { const f = levelRoles(listed.rows.map(ixr), ch, byOpen); return { html: f.shown.map(r => row(r, listed.withField)).join(""), f }; };
+    const list = (rows, withField) => {
+      listed = { rows, withField };
+      if (!ch) return `<div class="list">${rows.map(r => row(r, withField)).join("")}</div>`;
+      return `${levelBox(rows.map(ixr), ch)}<div class="list" id="lf-list"></div>`;   // drawList fills it
+    };
     const left = () => {
-      if (s.q.trim()) { const hits = Launcher.searchRoles(ix, s.q); return hits.length ? `<p class="lf-lab">${esc(Launcher.hitsLine(hits.length))}</p><div class="list">${hits.map(r => row(r, true)).join("")}</div>` : `<p class="lf-lab">${esc(C.noHit)}</p>${tiles(null)}`; }
+      listed = null;
+      if (s.q.trim()) { const hits = Launcher.searchRoles(ix, s.q); return hits.length ? `<p class="lf-lab">${esc(Launcher.hitsLine(hits.length))}</p>${list(hits, true)}` : `<p class="lf-lab">${esc(C.noHit)}</p>${tiles(null)}`; }
       // a picked field's roles take the tiles' place (owner, 2026-11-01), with the way back to the tiles above them
       const f = F.find(x => x.id === s.field);
-      if (f) return `<p class="lf-lab"><button type="button" class="linkish link lf-back" id="lf-back">${esc(C.backToFields)}</button></p><section class="lf-field"><h2>${esc(f.label)}</h2><p class="small muted">${esc(Launcher.fill(f.roles.length === 1 ? C.fieldLineOne : C.fieldLine, { roles: f.roles.length, open: fmt(f.nOpen) }))}</p><div class="list">${f.roles.map(r => row(r, false)).join("")}</div></section>`;
+      if (f) return `<p class="lf-lab"><button type="button" class="linkish link lf-back" id="lf-back">${esc(C.backToFields)}</button></p><section class="lf-field"><h2>${esc(f.label)}</h2><p class="small muted">${esc(Launcher.fill(f.roles.length === 1 ? C.fieldLineOne : C.fieldLine, { roles: f.roles.length, open: fmt(f.nOpen) }))}</p>${list(f.roles, false)}</section>`;
       return `<p class="lf-lab">${esc(C.pickField)}</p>${tiles(null)}`;
     };
+    // a change of box draws the rows and the note again; the boxes stay, and the focus with them
+    const drawList = () => { if (!listed || !$("#lf-list")) return; const { html, f } = rowsHtml(); $("#lf-list").innerHTML = html; $("#lvf-note").innerHTML = levelNote(ch, f); };
     // ---- the right third: the résumé form, or the light match once it is read ----
     let light = null;   // closestFits for the résumé on file
     const you = `<p class="small muted lf-you"><a href="#/you">${esc(C.you)}</a></p>`;
@@ -1016,7 +1289,7 @@
         ${L.bandLabel ? `<p><b>${esc(L.bandLabel)}</b> for ${esc(top.label)}.</p>` : ""}
         <p>${esc(L.line)}</p>${inf ? `<p class="small muted">◈ ${esc(fill(C.resume.inferred, { n: inf }))}</p>` : ""}
         <p><a class="btn primary" href="#/role/${esc(top.roleId)}/fit">${esc(L.fitLink)}</a></p>
-        ${light.rows.length ? `<h3>${esc(C.resume.closest)}</h3><div class="list">${light.rows.map(x => `<a class="r" href="#/role/${esc(x.id)}/fit"><span class="t">${esc(x.label)}</span><span class="n">${x.n} of ${x.m}</span></a>`).join("")}</div><p class="small muted">${esc(C.resume.ranked)}</p>` : ""}
+        ${light.rows.length ? `<h3>${esc(C.resume.closest)}</h3><div class="list">${light.rows.map(x => `<a class="r" href="#/role/${esc(x.id)}/fit"><span class="t">${esc(x.label)}</span><span class="n">${x.n} of ${x.m}</span>${levelLine(ix.roles[x.id] || {}, ch)}</a>`).join("")}</div><p class="small muted">${esc(C.resume.ranked)}</p>` : ""}
         ${you}</section>`;
     };
     // focus follows the person (B-12): a tile hands it to the field's first role, the way back to the tile it came from
@@ -1024,7 +1297,7 @@
       main.querySelectorAll("[data-field]").forEach(b => b.onclick = () => { s.field = b.dataset.field; s.q = ""; $("#lf-q").value = ""; drawLeft(); const r = main.querySelector("#lf-body .lf-field a.r"); if (r) r.focus(); });
       const back = $("#lf-back"); if (back) back.onclick = () => { const was = s.field; s.field = null; drawLeft(); const t = was && main.querySelector(`#lf-body [data-field="${CSS.escape(was)}"]`); if (t) t.focus(); };
     };
-    const drawLeft = () => { $("#lf-body").innerHTML = left(); wireLeft(); writeHash(); };
+    const drawLeft = () => { $("#lf-body").innerHTML = left(); wireLeft(); if (ch && listed) { drawList(); wireLevelBox($("#lf-body"), ch, drawList); } writeHash(); };
     const wireRight = () => {
       if ($("#drop")) wireResumeForm(() => { s.change = false; drawRight(); });
       const ch = $("#lf-change"); if (ch) ch.onclick = () => { s.change = true; drawRight(); const p = $("#file-pick"); if (p) p.focus(); };
@@ -1107,8 +1380,11 @@
   }
   // the code flow (step 2): the email, then the six-digit code, then back to where the person came from (?next=);
   // a session on file goes there at once. The verified address is kept as the door's, so the campus rule reads it.
+  // With accounts for everyone (2026-12-02) the page is the way into every route: `next` is the address asked for
+  // (Gate.landing: an in-app hash, else Find jobs), kept in this browser as the email goes out (Auth.rememberNext), so the
+  // email's link (web/signin.html) comes back to it too. A failed send says why; web/auth.js logs it (capture).
   function codeSignin() {
-    const S = Copy.signin, next = nextHash(Routes.parseRoute(location.hash).query.next);
+    const S = Copy.signin, next = Gate.landing(Routes.parseRoute(location.hash).query.next);
     if (Auth.stored()) { toHash(next); return; }
     if (window.Capture) Capture.cta("signin", "shown");
     let email = doorKept().email || "";
@@ -1119,13 +1395,14 @@
              <form class="si" id="si" novalidate><input type="text" id="si-code" class="si-code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="${esc(S.codePlaceholder)}" aria-label="${esc(S.code)}"><button class="btn primary" type="submit" id="si-send">${esc(S.verify)}</button></form>
              <p class="si-again"><button type="button" class="linkish link" id="si-again">${esc(S.another)}</button><button type="button" class="linkish link" id="si-change">${esc(S.changeEmail)}</button></p>`}
         <div class="si-out" id="si-out" aria-live="polite"></div>
-        <p class="small muted si-note">${esc(S.codeNote)} <a href="#/skills">${esc(S.explore)}</a></p>`, true);
+        <p class="small muted si-note">${esc(S.codeNote)}</p>`, true);   // no "without one" link: every route needs the session
       const here = () => Routes.parseRoute(location.hash).name === "signin";
       const send = $("#si-send"), out = $("#si-out");
       if (step === "email") {
         $("#si").onsubmit = async e => {
           e.preventDefault(); email = $("#si-email").value.trim();
           send.disabled = true; out.innerHTML = `<p class="small muted">${esc(S.sending)}</p>`;
+          Auth.rememberNext(next);
           const r = await Auth.sendCode(email);
           if (!here()) return;
           if (r.ok) { if (window.Capture) Capture.cta("signin", "click"); draw("code"); } else draw("email", r.message || S.failed);
@@ -1141,7 +1418,8 @@
           try { localStorage.setItem("door.email", r.session.email || email); localStorage.setItem("door.seen", "1"); } catch { }
           if (window.Capture) Capture.cta("signin", "done");
           noteSignedIn();
-          await restoreState(r.session);   // the server's copy fills this browser; this browser's answers go up
+          try { localStorage.removeItem(Auth.NEXT_KEY); } catch { }   // the code lands here; no link will read it
+          await syncAccount();   // this browser's copy goes up at a first sign-in, else the account's comes down
           out.innerHTML = `<p class="small">${esc(fill(S.done, { email: r.session.email || email }))}</p>`;
           toHash(next); if (location.hash === next) route();
         };
@@ -1196,7 +1474,7 @@
       page(`<h1>${esc(MC.heading)}</h1><p class="lead">${esc(g.gate === "failed" ? MC.failed : MC.waiting)}</p><p class="small muted">${out}</p>`, true);
       main.firstElementChild.classList.add("roomy");
     }
-    $("#map-out").onclick = async () => { mapHeld = null; mapUi = null; await Auth.signOut(); location.hash = "#/skills"; };
+    $("#map-out").onclick = async () => { await signOutAll(); location.hash = "#/skills"; };
   }
   // ---------- the self-serve tree (the visitor journey, step 4, 2026-11-05) ----------
   // A signed-in person with no map builds one here: the résumé on file (or the drop zone), a field, the role the tree
@@ -1269,9 +1547,15 @@
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
         // the function stops at 80 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
+        // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
+        const sess = accountsOn() ? await Auth.session() : null;
+        const headers = sess ? { "content-type": "application/json", authorization: "Bearer " + sess.access_token } : { "content-type": "application/json" };
         let r, kit;
-        try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
+        try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
         finally { clearTimeout(timer); }
+        // a token GoTrue no longer takes: this browser's session goes (its copy stays the account's cache) and the
+        // sign-in comes back here
+        if (r.status === 401 && accountsOn()) { await Auth.signOut(); setTimeout(() => toHash(Gate.signinHash(location.hash)), 0); }
         if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
         const j = await r.json(), cards = [];
         let m = { ...held.map, cards: [], worlds: [] };
@@ -1289,7 +1573,18 @@
     el.onerror = () => { apprenticeP = null; el.remove(); rej(new Error("apprentice.js did not load")); };
     document.head.appendChild(el);
   }));
-  const openTree = () => { const h = openHeld || (openHeld = store.get(OPEN_KEY)); return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null; };
+  // the tree kept here, through Routes.OpenFlow.migrateTree once per page: an older or broken copy is mended and saved
+  // back, and what was reset is noted for the flow's one line (openResetNote)
+  let openResetNote = false;
+  const openTree = () => {
+    if (!openHeld) {
+      const m = Routes.OpenFlow.migrateTree(store.get(OPEN_KEY));
+      if (m.reset.length) { openResetNote = true; store.set(OPEN_KEY, m.tree); }
+      openHeld = m.tree;
+    }
+    const h = openHeld;
+    return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null;
+  };
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
   // (2026-11-27): #/map/projects and #/map/projects/<id> while projects are held here; every other address of the map
   // (#/map, #/map/tree, #/map/quests, #/map/start, ?build=1) lands on them, a bare #/map on the one picked; with
@@ -1341,12 +1636,23 @@
     if (Routes.parseRoute(location.hash).name !== "map") return;
     const F = treeRoles(ix, true), roles = OF.named(roleIndex(F, ix));
     const roleOf = id => roles.find(r => r.id === id) || null;
-    const steps = OF.steps(openQuestsOn());
+    // signed in with accounts on (2026-12-02): no email step; the session's address is the flow's (the waitlist row, the
+    // held tree, the request)
+    const sess = accountsOn() ? Auth.stored() : null, signed = !!(sess && sess.email);
+    const steps = OF.steps(openQuestsOn(), signed);
     // the answers: this browser's, else the tree held here (a rebuild starts from it); unknown roles dropped
+    // through OF.migrate: an older shape keeps what is valid, and anything reset (or a role the site no longer has)
+    // is said in one line above the question until the person moves on
     const saved = store.get(OPEN_FLOW_KEY);
-    const flow = OF.clean(saved || (held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: held.posting } : null));
-    flow.roles = flow.roles.filter(roleOf);
+    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: held.posting } : null);
+    const flow = mig.flow;
+    const known = flow.roles.filter(roleOf);
+    if (known.length !== flow.roles.length) mig.reset.push("roles");
+    flow.roles = known;
+    if (mig.reset.length) openResetNote = true;
+    if (signed) flow.email = sess.email;
     if (!flow.email) flow.email = (held || {}).email || doorKept().email || "";
+    const lastStep = steps[steps.length - 1], ends = step => step === lastStep;   // the step whose Next finds the projects
     const picked = R0.query.role;   // the fit screen's link names the role
     if (picked && roleOf(picked)) flow.roles = OF.preselect(flow.roles, picked, id => (roleOf(id) || {}).field);
     const save = () => store.set(OPEN_FLOW_KEY, flow);
@@ -1360,9 +1666,9 @@
     { const want = atFind() ? stepNow() : steps[0], reach = OF.firstMissing(steps, ctx(), want) || want;
       if (!atFind() || location.hash !== "#/map/find/" + reach) history.replaceState(null, "", to(reach)); }
     const focusAsk = () => { const h = main.querySelector(".sp-ask"); if (h) h.focus({ preventScroll: true }); };
-    const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; draw(); window.scrollTo(0, 0); focusAsk(); };
+    const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
     const missLine = k => ({ roles: O.roles.noRole, resume: O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
-    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>` : ""}`;
+    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>` : ""}`;
     const ask = (text, lead) => `<h2 class="sp-ask" tabindex="-1">${esc(text)}</h2>${lead ? `<p class="sp-hint">${esc(lead)}</p>` : ""}`;
     const errHtml = () => s.err ? esc(s.err) + (s.errStep && s.errStep !== stepNow() ? ` <button type="button" class="linkish link" id="sp-fix">${esc(O.last.goThere)}</button>` : "") : "";
     const field0 = () => flow.roles.length ? roleOf(flow.roles[0]).field : null;
@@ -1379,8 +1685,13 @@
       const back = $("#sp-back"); if (back) back.onclick = () => go(steps[steps.indexOf(step) - 1]);
       const fix = $("#sp-fix"); if (fix) fix.onclick = () => go(s.errStep);
       const nx = $("#sp-go");
+      // with no email step, the last step's button is "Find my projects" and says where the search is
+      if (nx && ends(step) && step !== "email") {
+        nx.textContent = s.busy ? O.finding : O.find; nx.disabled = s.busy;
+        if (!$("#sp-status")) nx.insertAdjacentHTML("afterend", `<span class="small muted" id="sp-status" aria-live="polite"></span>`);
+      }
       if (nx) nx.onclick = () => {
-        if (step === "email") { find(); return; }
+        if (step === "email" || ends(step)) { find(); return; }
         const m = OF.missing(step, ctx());
         if (m) { s.err = missLine(m); s.errStep = step; draw(); const b = $("#sp-go"); if (b) b.focus(); return; }
         go(steps[steps.indexOf(step) + 1]);
@@ -1514,7 +1825,7 @@
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
         openHeld = { email, map, roles: [...flow.roles], posting: (flow.posting || "").slice(0, 20000), flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
-      } catch (e) { console.error(e); s.busy = false; if (atFind()) { s.err = O.failed; s.errStep = "email"; draw(); } return; }
+      } catch (e) { console.error(e); s.busy = false; if (atFind()) { s.err = O.failed; s.errStep = lastStep; draw(); } return; }
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
       s.busy = false;
       if (!atFind()) return;
@@ -1898,10 +2209,14 @@
   // draw steps c to e from the answers `flow` (Routes.OpenFlow.clean); `h` is the question's heading tag (the open
   // form has its own h1 above it). Their wire functions set the answer and call back (`saved` for typed text, which
   // never redraws, `changed` for a tap, which does).
-  function stepFrame({ steps, step, inner, nextOk = true, nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false }) {
+  // A Next held back (nextOk false) always says what it waits for (`need`, plain text) beside it, and names that line
+  // as its description, so a screen reader hears it too (2026-12-02).
+  function stepFrame({ steps, step, inner, nextOk = true, need = "", nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false }) {
     const S = Copy.map.flow, i = steps.indexOf(step), m = steps.length;
     const back = i > 0 ? `<button type="button" class="linkish link" id="sp-back">${esc(S.back)}</button>` : "<span></span>";
-    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}>${esc(nextLabel)}</button>${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
+    const held = !nextOk && !err;
+    need = need || S.need;
+    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}${held ? ` aria-describedby="sp-need"` : ""}>${esc(nextLabel)}</button>${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${held ? `<span class="small muted sp-need" id="sp-need">${esc(need)}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
     return `<div class="sp${wide ? " wide" : ""}"><div class="sp-prog" role="progressbar" aria-label="${esc(S.progressAria)}" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${i + 1}"><i style="width:${Math.round((i + 1) / m * 100)}%"></i></div>
         <div class="sp-nav">${back}<span class="small muted">${esc(fill(S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
@@ -1981,7 +2296,9 @@
     const fieldNow = () => flow.roles[0] ? roleOf(flow.roles[0]).field : null;
     const go = step => { history.pushState(null, "", location.pathname + location.search + "#/map/start/" + step); s.err = ""; s.msg = ""; draw(); window.scrollTo(0, 0); };
     const canGo = step => step === "aim" || ((flow.roles.length > 0) && (step === "bring" || !!state.resume));
-    const frame = (step, inner, nextOk = true, nextLabel = S.next) => stepFrame({ steps: START_STEPS, step, inner, nextOk, nextLabel, err: s.err ? esc(s.err) : "", foot: out, wide: step === "pick", noNext: step === "pick" });
+    // what a held Next waits for, said beside it (the open form's lines)
+    const NEED = { aim: Copy.map.open.roles.noRole, bring: Copy.map.open.resume.noResume, tech: Copy.map.open.noTech };
+    const frame = (step, inner, nextOk = true, nextLabel = S.next) => stepFrame({ steps: START_STEPS, step, inner, nextOk, need: NEED[step] || "", nextLabel, err: s.err ? esc(s.err) : "", foot: out, wide: step === "pick", noNext: step === "pick" });
     const draw = () => {
       if (!here()) return;
       let step = stepNow();
@@ -1990,7 +2307,7 @@
       const html = ({ aim: aimHtml, bring: bringHtml, tech: techHtml, tools: toolsHtml, share: shareHtml, pick: pickHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page");
-      const o = $("#map-out"); if (o) o.onclick = async () => { mapHeld = null; mapUi = null; await Auth.signOut(); location.hash = "#/skills"; };
+      const o = $("#map-out"); if (o) o.onclick = async () => { await signOutAll(); location.hash = "#/skills"; };
       const back = $("#sp-back"); if (back) back.onclick = () => go(START_STEPS[START_STEPS.indexOf(step) - 1]);
       const nx = $("#sp-go"); if (nx) nx.onclick = () => { if (step === "bring" && !state.resume) { s.err = S.bring.noResume; draw(); return; } go(START_STEPS[START_STEPS.indexOf(step) + 1]); };
       ({ aim: wireAim, bring: wireBring, tech: wireTech, tools: wireTools, share: wireShare, pick: wirePick })[step]();
@@ -2205,7 +2522,7 @@
   // the steps ticked on a card, kept in this browser only (a convenience; nothing goes up)
   const stepsKey = id => "map.steps." + id;
   const ticksOf = id => { try { const v = JSON.parse(localStorage.getItem(stepsKey(id))); return Array.isArray(v) ? v : []; } catch { return []; } };
-  const keepTicks = (id, v) => { try { localStorage.setItem(stepsKey(id), JSON.stringify(v)); } catch { } };
+  const keepTicks = (id, v) => { try { localStorage.setItem(stepsKey(id), JSON.stringify(v)); } catch { } accountChanged("steps"); };
 
   // The person's own marks, one feedback file per card, read once per page load and kept beside the map (mapHeld)
   async function readMine(map) {
@@ -2654,15 +2971,20 @@
     return data.professors.map(p => { const mine = Catalog.instructorCards(cards, { slug: p.slug, name: p.name }); return { slug: p.slug, name: p.name, title: p.title, affiliation: p.affiliation, codes: [...new Set(mine.flatMap(c => c.codes))], gaps: gaps ? Catalog.instructorGaps(mine, covered).map(g => ({ id: g.id, name: g.name })) : [] }; })
       .filter(p => p.codes.length).sort((a, b) => b.gaps.length - a.gaps.length || a.name.localeCompare(b.name));
   }
-  // the role to open with: the one chosen elsewhere, else the top role of the field the answers and résumé point to,
-  // else of the biggest field
-  async function defaultRole(ix) {
-    const ff = (state.you || state.resume) ? await fitFields().catch(() => null) : null;
-    const first = ff && [...ff.fields][0];
-    const g = ix.groups.find(x => x.id === first) || ix.groups.filter(x => x.nOpen != null).sort((a, b) => b.nOpen - a.nOpen)[0] || ix.groups[0];
-    const roles = g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen);
-    return roles.length ? roles[0].id : Object.keys(ix.roles)[0];
+  // the role to open with when the address names none (Network.defaultRole, 2026-12-02): a role the person saved (the
+  // Build skills plan's roles, the hearts, most recent first, the class picker's, the role opened last), else the top
+  // role of the field last used in Find jobs or Explore careers, else of a field picked in About you, else none
+  const savedRoleIds = () => {
+    const plan = ((openTree() || {}).roles) || ((store.get(OPEN_FLOW_KEY) || {}).roles) || [];
+    return [...(Array.isArray(plan) ? plan : []), ...hearts().slice().reverse(), ...(store.get("classes.roles") || []), state.roleId].filter(x => typeof x === "string" && x);
+  };
+  function defaultRole(ix) {
+    const ok = id => !!(id && ix.roles[id]), norm = id => ok(id) ? id : Atlas.productKey(id);
+    const topOf = f => { const g = ix.groups.find(x => x.id === f); const rs = g ? g.roles.map(id => ix.roles[id]).filter(Boolean).sort((a, b) => b.nOpen - a.nOpen) : []; return rs.length ? rs[0].id : null; };
+    return Network.defaultRole({ saved: savedRoleIds().map(norm), lastField: Network.lastFieldOf(store.get(Network.LAST_FIELD_KEY)), youFields: (state.you || {}).fields || [], roleOk: ok, topOf });
   }
+  // Find jobs' field filter and Explore careers' field page remember the field for the rung above
+  const rememberField = id => { if (typeof id === "string" && id) store.set(Network.LAST_FIELD_KEY, { id, at: todayIso() }); };
   // whether any About you question has an answer: the shell's AtlasUI.youAnswered when it is there, else the same
   // read of state.you (where, stage or a field)
   const youAnsweredHere = () => window.AtlasUI && typeof AtlasUI.youAnswered === "function" ? !!AtlasUI.youAnswered() : (y => !!(y.where || y.stage || (y.fields || []).length))(state.you || {});
@@ -2691,7 +3013,7 @@
     // alumni searches carry the flag's school filter (Network.SCHOOLS)
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
     const s = { role: q.role, type: q.type, key: q.target || null };
-    if (!roleOk(s.role)) s.role = roleOk(chosen) ? chosen : await defaultRole(ix);
+    if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the Role choices: every role, field by field, the biggest roles first; the field is the hint the search reads too
     // about and lean: what Pick.closest reads when nothing matches (the usability pass of 2026-11-06: "data" and
@@ -2782,6 +3104,17 @@
     };
     const redraw = () => keepScroll(draw);
     const reload = () => load().then(r => { if (r && here()) { X = r; redraw(); } }).catch(fail);
+    // no role to go on: the Role box empty with its placeholder and one line asking for a role; nothing is searched
+    // until one is picked, and the guide (ready on #nw-prep) waits for the prep card
+    const drawNone = () => {
+      if (location.hash !== "#/network") history.replaceState(null, "", location.pathname + location.search + "#/network");
+      page(`<p class="eyebrow">${esc(C.crumb)}</p><h1>${esc(C.heading)}</h1>
+        <div class="nw-head"><div class="dlabel nw-role"><span>${esc(C.role)}</span><div id="nw-role"></div></div></div>
+        <p class="lead nw-none" id="nw-none">${esc(C.pickRole)}</p>`);
+      main.firstElementChild.classList.add("wide", "nw-page");
+      picks.push(Pick.mount($("#nw-role"), { options: roleOptions, value: null, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } }));
+    };
+    if (!s.role) { drawNone(); return; }
     X = await load(); if (X && here()) draw();
   }
   // a game: its own screen once built; until then, what it will be. A built game is web/games/<slug>.js, loaded
@@ -2964,7 +3297,22 @@
       <div class="confirm-row" id="so-ask" role="group" aria-labelledby="so-q" hidden><p id="so-q">${esc(YOU.startOverAsk)}</p><button type="button" class="btn primary" id="so-yes">${esc(YOU.startOverYes)}</button><button type="button" class="btn quiet" id="so-keep">${esc(YOU.startOverKeep)}</button></div>`);
     wireHearts(main);
     // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
-    const fg = $("#you-forget"); if (fg) fg.onclick = async () => { const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting; const done = await State.forget(Auth.stored()); out.textContent = done ? YOU.forgotten : YOU.forgetFailed; fg.disabled = !done; if (done) keepHearts([]); };
+    // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
+    // and the other personal keys; the session stays, so the account goes on, empty
+    const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
+      const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
+      const unsent = dirtyList();
+      clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
+      const unsentMarks = await trackStop();   // nor a Find jobs mark on its way (2026-12-02); put back if the delete fails
+      const s = await Auth.session(), done = s ? await State.forget(s) : false;
+      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); trackRestore(unsentMarks); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
+      clearLocal(true); reloadMemory();
+      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
+      syncedUid = s.uid;
+      await you();   // nothing answered now: About you opens on its first question, under the line that says it is done
+      const box = main.querySelector(".page") || main;
+      box.insertAdjacentHTML("afterbegin", `<p class="notice" role="status" id="you-forget-out">${esc(YOU.forgotten)}</p>`);
+    };
     // Start over asks once (2026-11-06): Keep changes nothing and gives focus back to the button
     const so = $("#start-over"), ask = $("#so-ask");
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
@@ -3194,6 +3542,114 @@
   // the role chosen elsewhere, for the role filter when a person arrives with none set: the role screen's (state.R),
   // else the first the class picker keeps in this browser (classes.roles), the same id gapsFor is handed
   const chosenRole = () => state.roleId || (store.get("classes.roles") || [])[0] || null;
+  // ---------- Find jobs remembers (2026-12-02; CONFIG.JOBS_TRACK_ENABLED, web/state.js, pipeline/sql/2026-12-02_jobs_tracking.sql) ----------
+  // With the flag on and a session, the person's marks ({ key: level }: web/jobs.js jobKey, MARK) load once per screen
+  // open (State.loadMarks, a page of 1000 rows at a time) and go whole to the store with each change (search.setMarks),
+  // where the Not seen and Applied filter and the counts are worked out over every row. A change shows at once and is
+  // kept in this browser (TRACK_PENDING_KEY, with the uid) until its write goes through: one that fails (offline) stays
+  // and goes again at the next change, the next screen open or the next sign-in or load (trackResume, from
+  // syncAccount), so no mark, Applied least of all, is lost to a dropped request. Sign-out tries them with the dirty
+  // list and keeps what is left the same way (signOutAll, clearLocal's keepUnsent); Forget puts them back if its delete
+  // fails. The previous visit (State.loadVisit) is read at the first open of a page load, and the time of that open written;
+  // later opens of the same page load keep the day read, so a New badge does not vanish when the person goes to a role
+  // and comes back. With the flag off or no session none of this runs and no request is made.
+  const trackOn = () => !!((window.CONFIG || {}).JOBS_TRACK_ENABLED && accountsOn() && window.State && Auth.stored());
+  // the writes not yet through: { uid, ops: { key: { s: 1 (seen), v: 1 (visited), a: true (applied) | false (undone) } } }
+  const pendingOps = uid => { const p = rawGet(TRACK_PENDING_KEY); return p && p.uid === uid && p.ops && typeof p.ops === "object" ? p.ops : {}; };
+  const keepOps = (uid, ops) => rawPut(TRACK_PENDING_KEY, Object.keys(ops).length ? { uid, ops } : null);
+  // a level with the writes not yet through laid over it
+  const withOps = (level, o) => { let l = level || 0; if (!o) return l; if (o.s) l = Math.max(l, 1); if (o.v) l = Math.max(l, 2); if (o.a === true) l = 3; else if (o.a === false && l === 3) l = 2; return l; };
+  // the marks held for this uid (a fresh holder for another uid); pending writes of another uid are dropped, never read
+  const trackHold = uid => {
+    const p = rawGet(TRACK_PENDING_KEY); if (p && p.uid !== uid) rawPut(TRACK_PENDING_KEY, null);
+    if (!trackHeld || trackHeld.uid !== uid) trackHeld = { uid, marks: new Map(), since: null, visitP: null };
+    return trackHeld;
+  };
+  // the writes this uid left unsent (a sign-out offline, a closed tab), sent at its next sign-in or load, Find jobs
+  // opened or not
+  async function trackResume() {
+    if (!trackUnsent()) return true;
+    const s = await Auth.session(); if (!s) return false;
+    trackHold(s.uid);
+    await trackFlush();
+    return !trackUnsent();
+  }
+  async function trackOpen() {
+    const s = await Auth.session(); if (!s) return null;
+    const T = trackHold(s.uid);
+    // the previous visit, then this one written, once per page load (an open while the first is reading waits for it);
+    // a failed read writes nothing, so the stored visit is not lost, and the next open reads again
+    T.visitP ||= State.loadVisit(s).then(v => {
+      if (!v) { T.visitP = null; return; }
+      T.since = Jobs.visitDay(v.at);
+      return State.saveVisit(s, new Date().toISOString());
+    });
+    const [marks] = await Promise.all([State.loadMarks(s), T.visitP]);
+    if (trackHeld !== T) return null;   // signed out or another person while the reads ran
+    if (marks) T.marks = new Map(Object.entries(marks));   // offline: the marks this page load already had
+    const ops = pendingOps(s.uid);
+    for (const [k, o] of Object.entries(ops)) { const l = withOps(T.marks.get(k), o); if (l) T.marks.set(k, l); }
+    if (Object.keys(ops).length) trackFlush();
+    return T;
+  }
+  // one mark on one key: kind "seen", "visited", "applied" or "unapplied" (Undo); the level after it. A mark already
+  // reached (a panel opened again) writes nothing.
+  function trackMark(key, kind, opts) {
+    const T = trackHeld; if (!T || !Jobs.KEY_RE.test(key)) return 0;
+    const before = T.marks.get(key) || 0;
+    const after = kind === "unapplied" ? (before === 3 ? 2 : before) : Math.max(before, Jobs.MARK[kind] || 0);
+    if (after === before) return before;
+    const ops = pendingOps(T.uid), o = ops[key] || {};
+    if (kind === "seen") o.s = 1; else if (kind === "visited") o.v = 1; else o.a = kind === "applied";
+    ops[key] = o; keepOps(T.uid, ops);
+    T.marks.set(key, after);
+    trackFlush(opts);
+    return after;
+  }
+  // send what is pending, one kind of mark per request (State.saveMarks names only that kind's column), and drop each
+  // write that went through unless it changed while it was on its way; one flush at a time, another after if asked
+  let trackFlushing = null, trackAgain = false;
+  function trackFlush(opts) {
+    if (trackFlushing) { trackAgain = true; return trackFlushing; }
+    return trackFlushing = (async () => {
+      do {
+        trackAgain = false;
+        const T = trackHeld; if (!T) return;
+        const s = await Auth.session(); if (!s || s.uid !== T.uid || trackHeld !== T) return;
+        const ops = pendingOps(T.uid), keys = Object.keys(ops); if (!keys.length) return;
+        const by = { seen: [], visited: [], applied: [], unapplied: [] };
+        for (const k of keys) { const o = ops[k]; if (o.s) by.seen.push(k); if (o.v) by.visited.push(k); if (o.a === true) by.applied.push(k); else if (o.a === false) by.unapplied.push(k); }
+        const done = {};
+        for (const kind of ["seen", "visited", "applied", "unapplied"]) if (by[kind].length) done[kind] = await State.saveMarks(s, kind, by[kind], opts);
+        if (trackHeld !== T) return;   // Forget or a sign-out while the writes ran: nothing of theirs is kept
+        const now = pendingOps(T.uid);
+        for (const k of keys) {
+          const o = now[k], w = ops[k]; if (!o) continue;
+          // only what this round sent: a mark made meanwhile on the same key waits for the next round
+          if (o.s && w.s && done.seen) delete o.s;
+          if (o.v && w.v && done.visited) delete o.v;
+          if (o.a !== undefined && o.a === w.a && done[o.a ? "applied" : "unapplied"]) delete o.a;
+          if (!o.s && !o.v && o.a === undefined) delete now[k];
+        }
+        keepOps(T.uid, now);
+        if (Object.values(done).some(v => !v)) return;   // kept; the next change or load sends them again
+      } while (trackAgain);
+    })().catch(e => console.error(e)).finally(() => { trackFlushing = null; });
+  }
+  // before Forget deletes the rows: no write of this page may land after it. Resolves to the unsent writes taken out
+  // ({ uid, ops } or null), which trackRestore puts back when the delete fails, as Forget does with the dirty list.
+  async function trackStop() {
+    const p = rawGet(TRACK_PENDING_KEY);
+    trackHeld = null; rawPut(TRACK_PENDING_KEY, null);
+    if (trackFlushing) await trackFlushing;
+    return p && p.ops && typeof p.ops === "object" && Object.keys(p.ops).length ? p : null;
+  }
+  // the unsent writes back after a failed Forget, under any written since (a newer op on the same key wins)
+  function trackRestore(p) {
+    if (!p) return;
+    const now = rawGet(TRACK_PENDING_KEY), ops = { ...p.ops, ...(now && now.uid === p.uid && now.ops ? now.ops : {}) };
+    rawPut(TRACK_PENDING_KEY, { uid: p.uid, ops });
+  }
   async function jobsScreen() {
     crumbs([[CM.home, "#/home"], [JB.heading, null]]); showAside(null);
     // while the file loads (14 MB before compression): the page's own layout in grey, so nothing jumps when the
@@ -3204,10 +3660,15 @@
       <div class="jobs-grid" aria-hidden="true"><div class="jmain"><div class="jlist">${bone.repeat(4)}</div></div><div class="jrail">${K("w50")}${K("w90")}${K("w70")}${K("w90")}${K("w50")}</div></div>`);
     main.querySelector(".page").classList.add("jobs-page");
     let J;
+    // the person's marks and last visit, read while the file loads (trackOpen; nothing with the flag off)
+    const tracking = trackOn(), tP = tracking ? trackOpen().catch(e => { console.error(e); return null; }) : null;
     try { J = await jobsData(); } catch (e) { console.error(e); page(`<h1>${esc(JB.heading)}</h1><p class="lead">${esc(JB.loadFailed)}</p>`); return; }
     const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
+    const T = tP ? await tP : null, TR = JB.track;
     if (Routes.parseRoute(location.hash).name !== "jobs") return;   // the person moved on while the file loaded
     const { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows, nCompanies, search } = J;
+    // the store's marks are this person's, or none (a sign-out, a read that failed), before the first question
+    if (tracking) await search.setMarks(T ? Object.fromEntries(T.marks) : {}).catch(e => console.error(e));
     const byId = new Map();   // the rows this screen holds: the page drawn and the posting open
     const have = rg ? rg.shown : null;   // the skill ids the résumé shows, or null without one
     const fieldLabel = id => labelIn(fields, id);
@@ -3223,6 +3684,7 @@
     if (s.role) s.role = ctx.roleKey(s.role);   // then the role's key: role=product_manager is product.pm's filter
     if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = "";
     if (s.sort === "fit" && !have) s.sort = sort0;
+    if (!T) s.view = "";   // the filter over the marks is a signed-in person's, with the flag on
     const writeHash = () => {
       const q = Jobs.stateQuery(s, sort0);   // the default sort stays out of the link; any other is a choice and stays in it
       const next = "#/jobs" + (q ? "?" + q : "");
@@ -3233,11 +3695,12 @@
       : `<a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteNoResume)}</a> ${esc(JB.noteNoResumeAfter)}`;
     const sortOptions = () => Jobs.sortChoices(have).map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
     page(`<h1>${esc(JB.heading)}</h1>
-      <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>
+      <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>${T && D.generated ? `
+      <p class="small muted jupdated">${esc(fill(TR.updated, { date: Jobs.dayLabel(D.generated) }))}</p>` : ""}
       <form class="jsearch" id="jsearch" role="search"><input type="search" name="q" value="${esc(s.q)}" placeholder="${esc(JB.searchPlaceholder)}" aria-label="${esc(JB.searchAria)}"><input type="search" name="loc" value="${esc(s.loc)}" placeholder="${esc(JB.locPlaceholder)}" aria-label="${esc(JB.locAria)}"><button type="submit" class="btn primary">${esc(JB.search)}</button></form>
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
-        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p><label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div><div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
+        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p><label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
         <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1"><div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
@@ -3252,6 +3715,19 @@
     let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
     // a posting that lists many cities keeps its whole location in the panel; the card cuts it at a break
     const shortLoc = loc => loc.length > 64 ? loc.slice(0, 60).replace(/[\s;,]+[^\s;,]*$/, "") + "…" : loc;
+    // ---- the person's marks on a card and in the panel (T: trackOpen, with the flag on and a session) ----
+    // keyById: the key of each row the screen held (the answers' keys); a row with no key takes no mark and no button
+    const keyById = new Map();
+    const levelOf = id => { const k = keyById.get(id); return T && k ? T.marks.get(k) || 0 : 0; };
+    // the mark in words (never a colour alone) and New, then "Open role" and, once visited, "Did you apply?" or Undo
+    const markTags = r => {
+      const l = levelOf(r.id), name = Jobs.MARKS[l];
+      return (Jobs.isNew(r, T.since) ? `<span class="tag good jnew">${esc(TR.isNew)}<span class="sr-only"> ${esc(TR.isNewAria)}</span></span>` : "")
+        + (l ? `<span class="tag jmark" data-mark="${name}"><span class="sr-only">${esc(TR.markAria)} </span>${esc(TR.marks[name])}</span>` : "");
+    };
+    const applyBtn = r => { const l = levelOf(r.id); return l === 2 ? `<button type="button" class="btn jask" data-apply="${esc(r.id)}">${esc(TR.didApply)}</button>` : l === 3 ? `<button type="button" class="linkish link" data-unapply="${esc(r.id)}" aria-label="${esc(TR.undoAria)}">${esc(TR.undo)}</button>` : ""; };
+    const cardTrack = r => !keyById.get(r.id) ? markTags(r) : `${markTags(r)}<a class="link jvisit" href="${esc(r.url)}" target="_blank" rel="noopener" data-visit="${esc(r.id)}" data-posting="${esc(r.role)}">${esc(TR.openRole)}</a>${applyBtn(r)}`;
+    const panelActs = r => `<a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-posting="${esc(r.role)}"${T && keyById.get(r.id) ? ` data-visit="${esc(r.id)}"` : ""}>${esc(fill(JB.openAt, { company: r.company }))}</a>${T ? applyBtn(r) + markTags(r) : ""}`;
     const card = r => {
       const w = jobWho(r), fit = fits && fits.get(r.id);
       return `<article class="jcard${s.open === r.id ? " on" : ""}" data-id="${esc(r.id)}">
@@ -3259,7 +3735,8 @@
         <p class="facts">${[...Jobs.cardFacts(r, ctx, shortLoc(r.location)), Jobs.dateLine(r)].filter(Boolean).map(esc).join(" · ")}</p>
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small jfit">${esc(Jobs.fitLine(fit))}</p>` : ""}
-        ${chips(r)}
+        ${chips(r)}${T ? `
+        <div class="jtrack" data-track="${esc(r.id)}">${cardTrack(r)}</div>` : ""}
       </article>`;
     };
     const panel = r => {
@@ -3272,7 +3749,7 @@
         <p class="facts">${facts.map(esc).join(" · ")}</p>
         ${w ? `<p class="small jwho">${esc(w)}.</p>` : ""}
         ${fit ? `<p class="small">${esc(Jobs.fitLine(fit))}</p>` : `<p class="small muted"><a href="${esc(resumeHref())}" data-resume-link>${esc(JB.addResume)}</a> ${esc(JB.addResumeAfter)}</p>`}
-        <p class="jacts"><a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener" data-posting="${esc(r.role)}">${esc(fill(JB.openAt, { company: r.company }))}</a></p>
+        <p class="jacts"${T ? ` data-acts="${esc(r.id)}"` : ""}>${panelActs(r)}</p>
         <h3>${esc(r.skills.length === 1 ? JB.skillAsks : fill(JB.skillsAsk, { n: fmt(r.skills.length) }))}</h3>${kinds}
         ${n ? `<p class="small muted">${esc(n === 1 ? JB.dupeOne : fill(JB.dupes, { n: fmt(n) }))} ${esc(fill(JB.dupeAfter, { company: r.company, where: r.location ? fill(JB.dupeWhere, { location: r.location }) : "" }))}</p>` : ""}
       </div></dialog>`;
@@ -3298,6 +3775,39 @@
       d.addEventListener("close", () => { if (d.isConnected && !d.open && panelFor === r.id) closePanel(); });
       showPanelDialog(d);
       aside.querySelector(".close").onclick = closePanel;
+      // the marks: the panel's links and buttons, and Seen for the posting it shows (2026-12-02)
+      if (T) { d.addEventListener("click", trackClick); d.addEventListener("auxclick", trackClick); markRow(r.id, "seen"); }
+    };
+    // ---- a mark set here: the store gets the marks, every card and panel of that key shows it, the count follows ----
+    // The list is not asked again, so a card stays where it is under the Not seen or Applied filter until the next
+    // search or filter; the count line's applied number follows at once when the posting is in the list (answer openIn).
+    const inList = id => !!last && (last.rows.some(x => x.id === id) || (!!last.open && last.open.id === id && !!last.openIn));
+    const repaintTrack = id => {
+      const r = byId.get(id); if (!r) return;
+      pageEl.querySelectorAll(`[data-track="${CSS.escape(id)}"]`).forEach(el => { el.innerHTML = cardTrack(r); });
+      aside.querySelectorAll(`[data-acts="${CSS.escape(id)}"]`).forEach(el => { el.innerHTML = panelActs(r); });
+    };
+    const markRow = (id, kind, opts, el) => {
+      const key = keyById.get(id); if (!T || !key || trackHeld !== T) return;
+      const before = T.marks.get(key) || 0, after = trackMark(key, kind, opts);
+      if (after === before) return;
+      search.setMarks(Object.fromEntries(T.marks)).catch(e => console.error(e));
+      if ((before === 3) !== (after === 3) && last && last.nApplied != null && inList(id)) { last.nApplied += after === 3 ? 1 : -1; paintCount(); }
+      const box = el && el.closest("[data-track], [data-acts]");
+      for (const [rid, k] of keyById) if (k === key) repaintTrack(rid);
+      // focus goes to the button that took the pressed one's place: Undo after "Did you apply?", and back
+      const next = box && box.querySelector(after === 3 ? "[data-unapply]" : "[data-apply]"); if (next) next.focus();
+    };
+    // a click (or a middle click on a link) on a card's or the panel's marks; true when it was one
+    const trackClick = e => {
+      if (!T || (e.type === "auxclick" && e.button !== 1)) return false;
+      const t = e.target, v = t.closest("[data-visit]");
+      // the link opens as it always does: the write goes on its own (keepalive), nothing waits for it
+      if (v) { markRow(v.dataset.visit, "visited", { keepalive: true }); return true; }
+      if (e.type !== "click") return false;
+      const a = t.closest("[data-apply]"); if (a) { markRow(a.dataset.apply, "applied", null, a); return true; }
+      const u = t.closest("[data-unapply]"); if (u) { markRow(u.dataset.unapply, "unapplied", null, u); return true; }
+      return false;
     };
     const openPosting = id => { s.open = id; mark(); drawPanel(); writeHash(); const h = $("#jdetail-h"); if (h) h.focus(); };
     // ---- the rail: each facet with the count it would leave on; one that would leave none is plain ----
@@ -3348,6 +3858,7 @@
       if (s.years) out.push(["years", labelIn(Jobs.YEARS, s.years)]); if (s.sector) out.push(["sector", s.sector]);
       if (s.group) out.push(["group", labelIn(Jobs.EMPLOYERS, s.group)]); if (s.company) out.push(["company", s.company]);
       if (s.remote) out.push(["remote", JB.remoteFacet]); if (s.sponsor) out.push(["sponsor", JB.sponsorChip[s.sponsor] || s.sponsor]); if (s.noclear) out.push(["noclear", JB.noclearFacet]);
+      if (T && s.view) out.push(["view", TR.views[s.view]]);   // the empty state's chips; over the list, the control shows it
       return out;
     };
     // the Level facet's words follow the picked field: the tech set's while a tech field is on, else the business ones
@@ -3372,6 +3883,15 @@
     };
     const notes = relaxed => (relaxed ? `<p class="small muted">${esc(JB.relaxed)}</p>` : "") + (hints.length ? `<p class="small jhint">${hints.map(hintHtml).join(" ")}</p>` : "");
     const useHint = h => { if (h.key === "remote") s.remote = true; else s[h.key] = h.val; s.q = Jobs.dropWords(s.q, h.at); syncInputs(); change(); };
+    // the count line: the postings (or the page of them), with the marks "6 new · 4 applied" (New only once there was a
+    // visit before this one), the repeats folded, and Clear filters while anything is on
+    const paintCount = () => {
+      const a = last; if (!a) return;
+      const active = !!(s.q.trim() || s.loc.trim() || Jobs.isFiltered(Jobs.filterOf(s)) || s.view);
+      const marks = T && a.nApplied != null ? [T.since ? fill(TR.newCount, { n: fmt(a.nNew) }) : null, fill(TR.appliedCount, { n: fmt(a.nApplied) })].filter(Boolean).map(x => " · " + esc(x)).join("") : "";
+      const nFolded = a.folded;   // the lead counts these too (2026-11-06)
+      $("#jcount").innerHTML = esc(a.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(a.from), to: fmt(a.to), total: fmt(a.total) }) : a.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(a.total) })) + marks + (nFolded ? " · " + esc(nFolded === 1 ? JB.foldedOne : fill(JB.folded, { n: fmt(nFolded) })) : "") + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
+    };
     const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${activeChips().map(chipHtml).join("")}</div></div>`;
     // ---- the draw: ask (search, filter, dedupe, sort, page: Jobs.answer, off this thread), then show the answer ----
     // Focus after a draw (B-12): the rail, the chips and the pager are drawn anew, so the control the person used is
@@ -3410,20 +3930,22 @@
       listEl.setAttribute("aria-busy", "true"); clearTimeout(slow);
       if (last) slow = setTimeout(grey, SKEL_AFTER); else grey();
       let ans;
-      try { ans = await search.query({ q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) }); }
+      const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
+      if (T) question.track = { since: T.since, view: s.view || "all" };   // the marks themselves are the store's (setMarks)
+      try { ans = await search.query(question); }
       catch (e) { console.error(e); if (ticket === asked && here()) { settle(); listEl.innerHTML = `<p class="lead">${esc(JB.loadFailed)}</p>`; } return; }
       if (!ans || ticket !== asked || !here()) return;   // a later draw's answer wins, or the person moved on
       settle();
       const want = focusKeyOf(document.activeElement);
-      const f = Jobs.filterOf(s), pg = ans;
+      const pg = ans;
       // the rows held: this page's, the open posting's, and one a person opened while this answer was on its way
       const kept = s.open ? byId.get(s.open) : null;
       byId.clear(); for (const r of pg.rows) byId.set(r.id, r); if (ans.open) byId.set(ans.open.id, ans.open); if (kept && !byId.has(kept.id)) byId.set(kept.id, kept);
       last = ans; dupes = ans.dupes; fits = ans.fits ? new Map(Object.entries(ans.fits)) : null; s.page = pg.page;
-      const active = !!(s.q.trim() || s.loc.trim() || Jobs.isFiltered(f));
-      const nFolded = ans.folded;   // the lead counts these too (2026-11-06)
-      $("#jcount").innerHTML = esc(pg.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(pg.from), to: fmt(pg.to), total: fmt(pg.total) }) : pg.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(pg.total) })) + (nFolded ? " · " + esc(nFolded === 1 ? JB.foldedOne : fill(JB.folded, { n: fmt(nFolded) })) : "") + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
-      const on = pg.rows.length ? activeChips().filter(([k]) => k !== "q" && k !== "loc") : [];
+      if (ans.keys) for (const [id, k] of Object.entries(ans.keys)) keyById.set(id, k);
+      paintCount();
+      const jv = $("#jview"); if (jv) jv.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String((s.view || "all") === b.dataset.view)));
+      const on = pg.rows.length ? activeChips().filter(([k]) => k !== "q" && k !== "loc" && k !== "view") : [];
       $("#jactive").innerHTML = on.map(chipHtml).join(""); $("#jactive").hidden = !on.length;
       hints = Jobs.queryHints(s.q, ctx.year).filter(h => !hintOn(h));
       const nt = $("#jnotes"); nt.innerHTML = notes(ans.relaxed && pg.rows.length > 0); nt.hidden = !nt.innerHTML;
@@ -3439,6 +3961,7 @@
       else if (key === "field") { s.field = s.field === val ? "" : val; if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = ""; }
       else if (key === "role") { s.role = s.role === val ? "" : val; if (s.role && !(s.field && Jobs.roleInField(s.role, s.field, ctx))) s.field = fieldOf(s.role); }
       else s[key] = s[key] === val ? "" : val;
+      if ((key === "field" || key === "role") && s.field) rememberField(s.field);   // Networking's default role (both draw paths: s is this page's)
       change();
     };
     // ---- the wiring: one listener on the page, gone with it ----
@@ -3447,8 +3970,11 @@
     form.onsubmit = e => { e.preventDefault(); clearTimeout(timer); readForm(); };
     form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(readForm, 300); });
     $("#jsort").onchange = e => { s.sort = e.target.value; change(); };
+    if (T) pageEl.addEventListener("auxclick", trackClick);
     pageEl.addEventListener("click", e => {
       const t = e.target;
+      if (trackClick(e)) return;   // a card's Open role, Did you apply? or Undo (the marks, 2026-12-02)
+      const vb = T && t.closest("[data-view]"); if (vb) { const v = vb.dataset.view === "all" ? "" : vb.dataset.view; if (v !== s.view) { s.view = v; change(); } return; }
       // on a phone the filters sit after the postings (markup order): this link, shown only there, scrolls to them and moves focus there (usability pass 2026-11-06)
       if (t.closest("[data-to-filters]")) { const r = $("#jfilters"); r.scrollIntoView({ block: "start" }); r.focus({ preventScroll: true }); return; }
       if (t.closest("[data-clear]")) { const b = Jobs.blankState(); for (const k of Jobs.KEYS) if (k !== "sort" && k !== "open") s[k] = b[k]; Object.assign(opened, openedFor()); moreCompanies = false; syncInputs(); draw(); return; }
@@ -3533,15 +4059,70 @@
     if (ix.groups.find(g => g.id === "product").nOpen == null) Atlas.product().then(() => { if (location.hash.startsWith("#/explore")) render(); }).catch(console.error);
   }
 
+  // ---------- 3a'. the level filter (web/levels.js; PLAN.md "Explore careers filters by level", 2026-12-02) ----------
+  // On a field's roles (#/field/<id>) and on Explore careers' role lists (#/skills, a field picked or a search). Four
+  // boxes, Find jobs' level words; the first choice is the résumé's (Levels.defaultLevels), else all four, and a
+  // person's own choice wins from then on (Prefs "explore.level": this browser, and the account with a session). Every
+  // role card shows the share of its postings at each level (levelLine), the unchecked levels muted.
+  const levelsOn = () => (window.CONFIG || {}).EXPLORE_LEVELS_ENABLED !== false && !!window.Levels;
+  async function levelChoice() {
+    const read = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
+    return Levels.choose({ saved: window.Prefs ? Prefs.get(Levels.PREF) : null, read, program: !!(state.you && WHERE[state.you.where]) });
+  }
+  // the boxes, in the words of the roles' one ladder when they share one, else the shared words (Levels.boxWords), and
+  // the note under them
+  const levelBox = (roles, ch) => {
+    const { words: L, ladder } = Levels.boxWords(roles), LV = Copy.explore.levels;
+    return `<fieldset class="lvf" id="lvf" data-ladder="${esc(ladder || "mixed")}"><legend>${esc(LV.legend)}</legend><div class="lvf-boxes">${Levels.IDS.map(id => `<label><input type="checkbox" name="lv" value="${esc(id)}"${ch.levels.includes(id) ? " checked" : ""}> ${esc(L[id])}</label>`).join("")}</div><p class="small muted lvf-note" id="lvf-note"></p></fieldset>`;
+  };
+  // the note: why these boxes are checked, how many roles they hide, or that none is checked, with the way back to all
+  function levelNote(ch, f) {
+    const LV = Copy.explore.levels, parts = [];
+    if (f.none) parts.push(esc(LV.none));
+    else if (!f.all) {
+      if (ch.why === "resume") parts.push(esc(LV.fromResume));
+      if (f.hidden.length) parts.push(esc(f.hidden.length === 1 ? LV.hiddenOne : fill(LV.hidden, { n: fmt(f.hidden.length) })));
+      parts.push(esc(LV.sorted));
+    }
+    if (!f.all) parts.push(`<button type="button" class="linkish link" data-lv-all>${esc(LV.showAll)}</button>`);
+    return `${parts.join(" ")} ${tip(LV.measure)}`;
+  }
+  // a role card's levels in its own ladder's words: each level it has postings at, with its share; muted when its box
+  // is unchecked
+  const levelLine = (r, ch) => {
+    if (!levelsOn()) return "";
+    const L = Levels.roleWords(r), xs = Levels.cardLevels(Levels.countsOf(r), ch ? ch.levels : Levels.IDS);
+    return xs.length ? `<span class="lv">${xs.map(x => `<span${x.on ? "" : ` class="off"`}>${esc(L[x.id])} ${esc(x.share)}</span>`).join(" · ")}</span>` : "";
+  };
+  // the roles a choice shows, biggest at the checked levels first when not every level is checked (byOpen otherwise)
+  function levelRoles(roles, ch, byOpen) {
+    const f = Levels.filterRoles(roles, ch.levels);
+    if (!f.all) f.shown = f.shown.slice().sort((a, b) => Levels.atLevels(Levels.countsOf(b), ch.levels) - Levels.atLevels(Levels.countsOf(a), ch.levels) || byOpen(a, b));
+    return f;
+  }
+  // a change of box: the choice is the person's from now on and kept; Show all levels checks every box
+  function wireLevelBox(root, ch, redraw) {
+    const box = root.querySelector("#lvf"); if (!box) return;
+    const keep = levels => { ch.levels = levels; ch.why = "saved"; if (window.Prefs) Prefs.set(Levels.PREF, levels); };
+    box.addEventListener("change", e => { if (!e.target.matches('input[name="lv"]')) return; keep([...box.querySelectorAll('input[name="lv"]:checked')].map(i => i.value)); redraw(); });
+    box.addEventListener("click", e => {   // the note, with its Show all levels, is in the fieldset
+      if (!e.target.closest("[data-lv-all]")) return;
+      box.querySelectorAll('input[name="lv"]').forEach(i => { i.checked = true; });
+      keep(Levels.IDS.slice()); redraw(); box.querySelector('input[name="lv"]').focus();
+    });
+  }
+
   // ---------- 3b. a field: its roles ----------
   async function field(id) {
     const ix = await Atlas.index();
     const g = ix.groups.find(x => x.id === id);
     if (!g) return explore();
+    rememberField(g.id);   // Explore careers' field page: Networking opens on its top role when nothing is saved
     if (g.set === "product") await Atlas.product();
     const FD = Copy.explore.field;
     crumbs([[Copy.explore.crumb, "#/explore"], [g.label, null]]); showAside(null);
-    const roles = g.roles.map(r => ix.roles[r]).sort((a, b) => b.nOpen - a.nOpen);
+    const byOpen = (a, b) => b.nOpen - a.nOpen;
+    const roles = g.roles.map(r => ix.roles[r]).sort(byOpen);
     const line = r => {
       const byId = r.set === "tech" ? ix.techSkillById : ix.skillById;   // the tech set's skills are in its own index
       const names = (r.definingList.length ? r.definingList : r.asks).slice(0, 2).map(x => (byId[x.id] || (state.R && state.R.skillById[x.id]) || { name: x.id }).name.replace(/\s*\(.*?\)/g, ""));
@@ -3556,23 +4137,22 @@
     const closed = g.set !== "product" ? FD.recent : FD.open;
     // the chart and the skill map are the product and MBA sets' until their evals cover the tech set: a tech field lists its roles
     const charted = g.set !== "tech";
+    const ch = levelsOn() ? await levelChoice() : null;
+    const card = r => heartRow(r.id, r.label, `<a class="r" href="#/role/${esc(r.id)}" data-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fill(CM.nOpen, { n: fmt(r.nOpen) }))}</span>${levelLine(r, ch)}<span class="m">${r.blurb ? esc(r.blurb) + " " : ""}${esc(productLine(g, r, line))}${mark(r)}</span></a>`);
     page(`<div class="field-split"><div>
       <h1>${esc(g.label)}</h1>
       <p class="lead">${esc(roles.length === 1 ? FD.role : fill(FD.roles, { n: fmt(roles.length) }))} · <span data-measure="${when}">${esc(fill(FD.openPostings, { n: fmt(roles.reduce((a, r) => a + r.nOpen, 0)) }))}</span>. ${esc(FD.biggestFirst)}${anyMark ? " " + esc(FD.green) : ""}${charted ? ` <a href="#/explore?field=${esc(g.id)}" data-map>${esc(fill(FD.map, { field: g.label }))}</a>` : ""}</p>
-      <div class="list">${roles.map(r => heartRow(r.id, r.label, `<a class="r" href="#/role/${esc(r.id)}" data-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fill(CM.nOpen, { n: fmt(r.nOpen) }))}</span><span class="m">${r.blurb ? esc(r.blurb) + " " : ""}${esc(productLine(g, r, line))}${mark(r)}</span></a>`)).join("")}</div>
+      ${ch ? levelBox(roles, ch) : ""}<div class="list" id="fd-roles">${ch ? "" : roles.map(card).join("")}</div>
       ${charted ? `<p class="mt-3 small muted">${esc(FD.hover)}</p>` : ""}
       </div><div${charted ? "" : " hidden"}>
       <div class="chart-stage" id="chart"></div>
       <p class="small muted chart-x">${esc(fill(FD.axis, { field: g.label }))} <span class="mark" data-measure="${esc(fill(FD.axisMeasure, { postings: closed, field: g.label }))}">ⓘ</span>${rg ? ` · <span class="sw have"></span> ${esc(FD.have)} · <span class="sw todo"></span> ${esc(FD.todo)}` : ""}</p>
       </div></div>`);
     main.firstElementChild.classList.add("wide");
-    wireHearts(main);
-    if (!charted) return;
-    SkillMap.chart($("#chart"), { field: g.id, label: g.label, roles, shown: rg ? rg.shown : null, aside, showAside });
     // a pointer that hovers lights a role's skills while over its row; a tap (SkillMap.tapped) lights them on the first
     // tap and opens the role on the second, and a tap outside the rows and the chart puts the light out (2026-11-08)
-    let tapLit = null;
-    main.querySelectorAll("[data-role]").forEach(a => {
+    let tapLit = null, lit = false;   // lit: the chart is drawn, so the rows light it
+    const lightRows = () => main.querySelectorAll("#fd-roles [data-role]").forEach(a => {
       a.onpointerenter = e => { if (e.pointerType !== "touch") SkillMap.chartLight(a.dataset.role); };
       a.onpointerleave = e => { if (e.pointerType !== "touch" && !tapLit) SkillMap.chartLight(null); };
       a.addEventListener("click", e => {
@@ -3580,6 +4160,17 @@
         e.preventDefault(); tapLit = a.dataset.role; SkillMap.chartLight(tapLit);
       });
     });
+    // the role cards at the checked levels (the level filter, above): drawn again on a change of box
+    const drawRoles = () => {
+      const list = $("#fd-roles"), f = levelRoles(roles, ch, byOpen);
+      list.innerHTML = f.shown.map(card).join(""); $("#lvf-note").innerHTML = levelNote(ch, f);
+      wireHearts(list, true); if (lit) { tapLit = null; SkillMap.chartLight(null); lightRows(); }
+    };
+    if (ch) { drawRoles(); wireLevelBox(main, ch, drawRoles); }
+    wireHearts(main);
+    if (!charted) return;
+    SkillMap.chart($("#chart"), { field: g.id, label: g.label, roles, shown: rg ? rg.shown : null, aside, showAside });
+    lit = true; lightRows();
     main.firstElementChild.addEventListener("click", e => {
       if (tapLit && SkillMap.tapped() && !e.target.closest("[data-role]") && !e.target.closest("#chart")) { tapLit = null; SkillMap.chartLight(null); }
     });
@@ -4317,8 +4908,9 @@
     const ix = await Atlas.index(); const g = ix.groups.find(x => x.id === gid);
     const GENERIC = await Atlas.genericSkills();
     if (!g) return explore();
+    rememberField(g.id);
     if (g.set === "product") await Atlas.product();
-    const kind = (location.hash.split("?")[1] || "networking").split("&")[0];
+    const kind =(location.hash.split("?")[1] || "networking").split("&")[0];
     crumbs([[Copy.explore.crumb, "#/explore"], [g.label, "#/field/" + g.id], [EV.crumb, null]]); showAside(null);
     const roles = g.roles.map(r => ix.roles[r]).sort((a, b) => b.nOpen - a.nOpen);
     const nameOf = id => (ix.skillById[id] || (productNames ? { name: productNames[id] } : null) || { name: id }).name;

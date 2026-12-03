@@ -10,7 +10,8 @@
 
      request   { text, found: [skill ids the patterns already credited], set: "mba" | "product" | "both" | "all" }
                ("all" adds the tech set's own skills; the site sends it only with CONFIG.TECH_ENABLED on)
-     response  { inferred: [{ id, line, why }], model, ms }     503 without ANTHROPIC_API_KEY, 4xx on a bad request
+     response  { inferred: [{ id, line, why }], model, ms }     503 without ANTHROPIC_API_KEY, 4xx on a bad request;
+               with CONFIG.ACCOUNTS_ENABLED on (2026-12-02), 401 no_session without the bearer token of a session
      GET       { ok: true, key: <whether ANTHROPIC_API_KEY is set> }   a health line for curl after a deploy
 
    Privacy: the text is read once, sent to the model, and dropped. Nothing here stores it or logs it (an error logs its
@@ -185,14 +186,41 @@ async function readBody(req) {
   return JSON.parse(raw || "{}");
 }
 
-async function handler(req, res) {
+// Accounts for everyone (2026-12-02): with CONFIG.ACCOUNTS_ENABLED on in web/config.js (bundled, web/vercel.json), a
+// read needs a session: the bearer token GoTrue knows (GET /auth/v1/user with the publishable key, as web/api/tree.js
+// userOf asks). Kept here rather than required from tree.js, so this function does not bundle the atlas.
+function accountsOn(file = path.join(__dirname, "..", "config.js")) {
+  try { return /^\s*ACCOUNTS_ENABLED:\s*true\b/m.test(fs.readFileSync(file, "utf8")); } catch { return false; }
+}
+function siteAuth(file = path.join(__dirname, "..", "config.js")) {
+  const t = fs.readFileSync(file, "utf8"), val = k => (t.match(new RegExp(`${k}:\\s*"([^"]+)"`)) || [])[1] || "";
+  return { url: val("SUPABASE_URL").replace(/\/$/, ""), key: val("SUPABASE_PUBLISHABLE_KEY") };
+}
+// true when GoTrue knows the token; false for none or a refused one; a GoTrue failure throws
+async function signedIn(req, { fetchImpl = fetch, cfg = siteAuth(), signal } = {}) {
+  const m = /^Bearer\s+(\S+)$/i.exec(String((req.headers || {}).authorization || ""));
+  if (!m) return false;
+  const r = await fetchImpl(`${cfg.url}/auth/v1/user`, { headers: { apikey: cfg.key, authorization: `Bearer ${m[1]}` }, signal });
+  if (r.status === 401 || r.status === 403) return false;
+  if (!r.ok) throw Object.assign(new Error(`gotrue ${r.status}`), { status: r.status });
+  const u = await r.json().catch(() => null);
+  return !!(u && typeof u.id === "string" && /^[0-9a-f-]{36}$/i.test(u.id));
+}
+
+async function handler(req, res, deps = {}) {
   // GET: a health line for checking a deploy with curl: whether the key is set, never the key
   if (req.method === "GET") return send(res, 200, { ok: true, key: !!provider().key() });
   if (req.method !== "POST") { res.setHeader("allow", "GET, POST"); return send(res, 405, { error: "method_not_allowed" }); }
   if (!sameOrigin(req)) return send(res, 403, { error: "cross_origin" });
   if (+((req.headers || {})["content-length"] || 0) > LIMITS.body) return send(res, 413, { error: "body_too_large" });
-  const p = provider(), apiKey = p.key();
+  const p = provider(), apiKey = deps.apiKey != null ? deps.apiKey : p.key();
   if (!apiKey) return send(res, 503, { error: "not_configured" });
+  if (deps.accounts != null ? deps.accounts : accountsOn()) {
+    let who = false;
+    try { who = await signedIn(req, { fetchImpl: deps.fetchImpl || fetch, cfg: deps.cfg || siteAuth() }); }
+    catch (e) { console.error("infer session check failed:", e.status || e.message); return send(res, 502, { error: "upstream" }); }
+    if (!who) return send(res, 401, { error: "no_session" });
+  }
   let body; try { body = await readBody(req); } catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? "body_too_large" : "bad_json" }); }
   const input = checkInput(body); if (input.error) return send(res, input.status, { error: input.error });
   try {
@@ -205,4 +233,4 @@ async function handler(req, res) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { norm, PROMPT, SCHEMA, MODEL, LIMITS, PROVIDERS, loadTaxonomy, skillsFor, taxonomyBlock, userMessage, partsFor, anthropicBody, callAnthropic, groundLine, validate, checkInput, sameOrigin, send, readBody, infer, handler });
+Object.assign(module.exports, { norm, PROMPT, SCHEMA, MODEL, LIMITS, PROVIDERS, loadTaxonomy, skillsFor, taxonomyBlock, userMessage, partsFor, anthropicBody, callAnthropic, groundLine, validate, checkInput, sameOrigin, send, readBody, infer, accountsOn, signedIn, handler });

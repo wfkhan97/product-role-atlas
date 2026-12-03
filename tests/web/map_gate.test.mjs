@@ -47,8 +47,9 @@ test("errorFromHash: a spent or expired link; takeHash keeps a session and says 
   assert.equal(A.takeHash("#error=access_denied&error_code=otp_expired"), "error");
 });
 
-test("redirectTo: the site's own address, its query and hash dropped, then #/map", () => {
-  assert.equal(Pure.redirectTo({ origin: "https://site.example", pathname: "/atlas/", search: "?x=1", hash: "#/signin" }), "https://site.example/atlas/#/map");
+test("redirectTo: the site's own address, its query and hash dropped, then signin.html (2026-12-02: the email's link page of the origin that asked; it was #/map, the implicit flow's landing)", () => {
+  assert.equal(Pure.redirectTo({ origin: "https://site.example", pathname: "/atlas/", search: "?x=1", hash: "#/signin" }), "https://site.example/atlas/signin.html");
+  assert.equal(Pure.redirectTo({ origin: "https://site.example", pathname: "/atlas/index.html", search: "", hash: "" }), "https://site.example/atlas/signin.html");
 });
 
 test("refusedMessage: an address with no invite reads as the refused copy; too many emails as the wait; any other answer as the service line, never the connection", () => {
@@ -127,7 +128,7 @@ test("sendLink posts /auth/v1/otp with create_user false and the redirect; refus
   assert.equal(calls.length, 1);
   const [base, q] = calls[0].url.split("?");
   assert.equal(base, "https://x.supabase.co/auth/v1/otp");
-  assert.equal(new URLSearchParams(q).get("redirect_to"), "https://site.example/atlas/#/map");
+  assert.equal(new URLSearchParams(q).get("redirect_to"), "https://site.example/atlas/signin.html");   // 2026-12-02: the link page, which lands on maps.next or #/map with accounts off
   assert.deepEqual(calls[0].body, { email: "student@example.com", create_user: false });
   assert.equal(calls[0].init.method, "POST");
   assert.equal(calls[0].init.headers.apikey, "pk");
@@ -141,11 +142,11 @@ test("sendLink posts /auth/v1/otp with create_user false and the redirect; refus
 });
 
 // ---------- the code flow (the visitor journey, step 2, 2026-11-05) ----------
-test("sendCode posts /auth/v1/otp with create_user true and no redirect; sign-ups off reads as the refused copy, a rate limit as the wait, another answer as the service line, no network as the connection line", async () => {
+test("sendCode posts /auth/v1/otp with create_user true and the link page as redirect_to; sign-ups off reads as the refused copy, a rate limit as the wait, another answer as the service line, no network as the connection line", async () => {
   const S = Copy.signin;
   const ok = makeAuth(async () => reply(200, {}));
   assert.deepEqual(await ok.A.sendCode(" Student@Example.com "), { ok: true });
-  assert.equal(ok.calls[0].url, "https://x.supabase.co/auth/v1/otp", "no redirect_to: the code is typed on the page");
+  assert.equal(ok.calls[0].url, "https://x.supabase.co/auth/v1/otp?redirect_to=" + encodeURIComponent("https://site.example/atlas/signin.html"), "2026-12-02: the email carries the link too, to this origin's signin.html (it sent no redirect_to while the email held the code alone)");
   assert.deepEqual(ok.calls[0].body, { email: "Student@Example.com", create_user: true });
   assert.equal(ok.calls[0].init.headers.apikey, "pk");
   assert.deepEqual(await makeAuth(async () => reply(422, { code: 422, msg: "Signups not allowed for otp" })).A.sendCode("a@b.co"), { ok: false, message: S.codeRefused });

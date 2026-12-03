@@ -51,10 +51,10 @@ test("merge: the browser's answers win when set, else the server's; hearts are t
   const m = S.merge({ you, hearts: ["pmm", "bad id", "fpa"] }, { you: { where: "tech", stage: null, fields: [] }, hearts: ["fpa", "cfo"] });
   assert.deepEqual(m.you, you);
   assert.deepEqual(m.hearts, ["fpa", "cfo", "pmm"]);
-  assert.deepEqual(m.up, { you, hearts: ["pmm"] });
+  assert.deepEqual({ you: m.up.you, hearts: m.up.hearts }, { you, hearts: ["pmm"] });   // 2026-12-02: `up` names every item the account keeps (tests/web/accounts.test.mjs)
   const empty = S.merge({ you: { where: null, stage: null, fields: [] }, hearts: [] }, { you: { where: "tech", stage: null, fields: [] }, hearts: ["fpa"] });
   assert.deepEqual(empty.you, { where: "tech", stage: null, fields: [] }, "unanswered locally: the server's answers");
-  assert.deepEqual(empty.up, { you: null, hearts: [] });
+  assert.deepEqual({ you: empty.up.you, hearts: empty.up.hearts }, { you: null, hearts: [] });
   assert.deepEqual(S.merge({ you }, { you }).up.you, null, "the same answers go up again never");
 });
 
@@ -86,13 +86,15 @@ test("heart adds with an upsert and removes with a delete on the person's own ro
 });
 
 test("load reads the three tables and shapes them; forget deletes the person's rows; a refused answer reads as null or false", async () => {
-  const data = { profiles: [{ you: { where: "business", stage: null, fields: ["marketing"], extra: 1 }, campus: "cornell", resume_hash: HASH }], hearts: [{ role_id: "pmm" }, { role_id: "fpa" }], reads: [{ role_id: "pmm", resume_hash: HASH, band: "related", created_at: "2026-11-05T00:00:00Z" }] };
+  const data = { profiles: [{ you: { where: "business", stage: null, fields: ["marketing"], extra: 1 }, campus: "cornell", resume_hash: HASH }], hearts: [{ role_id: "pmm" }, { role_id: "fpa" }], reads: [{ role_id: "pmm", resume_hash: HASH, band: "related", created_at: "2026-11-05T00:00:00Z" }], resumes: [], user_state: [] };   // the two tables of 2026-12-02, empty here
   const { S, calls } = make(async (url, init) => init.method === "GET" ? { ok: true, json: async () => data[/rest\/v1\/(\w+)/.exec(url)[1]] } : { ok: true });
   const got = await S.load(SESSION);
-  assert.deepEqual(got, { you: { where: "business", stage: null, fields: ["marketing"] }, campus: "cornell", resume_hash: HASH, hearts: ["pmm", "fpa"], reads: [{ role_id: "pmm", resume_hash: HASH, band: "related", created_at: "2026-11-05T00:00:00Z" }] });
+  const { resume, flow, tree, guide, steps, prefs, ...old } = got;   // 2026-12-02: the five items of accounts.test.mjs, empty here
+  assert.deepEqual([resume, flow, tree, guide, steps, prefs], [null, null, null, {}, {}, {}]);
+  assert.deepEqual(old, { you: { where: "business", stage: null, fields: ["marketing"] }, campus: "cornell", resume_hash: HASH, hearts: ["pmm", "fpa"], reads: [{ role_id: "pmm", resume_hash: HASH, band: "related", created_at: "2026-11-05T00:00:00Z" }] });
   assert.ok(calls.every(c => c.method === "GET" && c.url.includes(`user_id=eq.${UID}`) && c.headers.Authorization === "Bearer tok"));
   assert.equal(await S.forget(SESSION), true);
-  assert.deepEqual(calls.slice(3).map(c => [c.method, c.url.replace("https://x.supabase.co/rest/v1/", "")]), [["DELETE", `reads?user_id=eq.${UID}`], ["DELETE", `hearts?user_id=eq.${UID}`], ["DELETE", `profiles?user_id=eq.${UID}`]]);
+  assert.deepEqual(calls.slice(5).map(c => [c.method, c.url.replace("https://x.supabase.co/rest/v1/", "")]), [["DELETE", `reads?user_id=eq.${UID}`], ["DELETE", `hearts?user_id=eq.${UID}`], ["DELETE", `profiles?user_id=eq.${UID}`], ["DELETE", `resumes?user_id=eq.${UID}`], ["DELETE", `user_state?user_id=eq.${UID}`]]);   // 2026-12-02: five tables
   const refused = make(async () => ({ ok: false, status: 401 }));
   assert.equal(await refused.S.load(SESSION), null);
   assert.equal(await refused.S.forget(SESSION), false);

@@ -3,30 +3,51 @@
    session on file). No Supabase library: GoTrue and Storage are plain fetch calls against CONFIG.SUPABASE_URL with the
    publishable key, and the session's own token where a policy needs the person (storage.objects, owner's migration
    pipeline/sql/2026-11-03_maps.sql).
-     Auth.sendLink(email)                     a magic link to an invited address only ({ create_user: false }); resolves
+     Auth.sendLink(email)                     the email to an invited address only ({ create_user: false }); resolves
                                               { ok: true } or { ok: false, message } (the refused copy or the plain
                                               failure copy), never rejects
      Auth.sendCode(email)                     the visitor journey's sign-in (step 2, 2026-11-05): a six-digit code by
                                               email to any address ({ create_user: true }; GoTrue's email OTP, the
                                               template carrying {{ .Token }}); the same answers as sendLink
+                                              Both send redirect_to=<this origin and directory>/signin.html (redirectTo,
+                                              2026-12-02): the template's link is {{ .RedirectTo }}?token_hash=…, so the
+                                              email opens the link page of the site that asked (a preview's, too)
      Auth.verifyCode(email, code)             the code typed on the page (/auth/v1/verify, type "email"): keeps the
                                               session and resolves { ok: true, session }, or { ok: false, message }
-     Auth.takeHash(hash)                      the link's landing (#access_token=…, the implicit flow, also after #/map):
-                                              stores the session and says "session"; an expired or used link says
-                                              "error"; anything else null. route() calls it before it parses the hash
+     Auth.takeHash(hash)                      an old link's landing (#access_token=…, the implicit flow of the template
+                                              before 2026-12-02, which sent {{ .ConfirmationURL }} to #/map): stores the
+                                              session and says "session"; an expired or used link says "error"; anything
+                                              else null. route() calls it before it parses the hash. No email sent after
+                                              the new template lands here; kept for a link already in an inbox
      Auth.stored()                            the session on file (localStorage maps.session), no request
      Auth.session()                           the same, refreshed first when it ends within five minutes; null when none
      Auth.readMap(session)                    maps/<uid>/map.json, or null when there is none yet; rejects on any other error
      Auth.readFeedback(session, cardId)       maps/<uid>/feedback/<card>.json, or null
      Auth.writeFeedback(session, cardId, obj) writes it (x-upsert); resolves true, rejects on an error
      Auth.signOut()                           forgets the session here and tells GoTrue, best effort
-   The pure parts load in node (tests/web/map_gate.test.mjs): sessionFromHash, errorFromHash, redirectTo, feedbackPath,
-   cleanLink, feedbackObject, refusedMessage, codeMessage, MapGate.next, MapGate.signinHash and MapGate.landing. Nothing a
-   person types leaves the browser but the email on #/signin and a feedback file: the card id, the choice, the link to
-   the live thing (shipped only), the date. */
+     Auth.verifyLink(tokenHash)               the email's link (2026-12-02, web/signin.html): POST /auth/v1/verify with
+                                              { type: "email", token_hash }, only when the person presses the button
+                                              there, never on load (a mail scanner opens the link first). { ok: true,
+                                              session }, or { ok: false, used: true, message } for a spent or expired
+                                              link (403 otp_expired), or { ok: false, message }
+     Auth.rememberNext(hash) / takeNext()     the address a sign-in returns to, kept in this browser when the email goes
+                                              out (signin.next, an hour), since the email's link is the same for everyone
+   Accounts for everyone (2026-12-02, CONFIG.ACCOUNTS_ENABLED): Gate is the rule of the sign-in in front of every route.
+     Gate.nextOf(hash)      an in-app hash a sign-in may return to (#/…, at most 512 characters, never the sign-in, the
+                            door, a hash carrying tokens or another site), else null
+     Gate.signinHash(from)  #/signin?next=<from> when `from` is such a hash, else #/signin
+     Gate.landing(next)     where the sign-in goes after it: `next` when it is such a hash, else Gate.FIRST (#/jobs: an
+                            email, then jobs; the owner, 2026-12-02)
+     Gate.open(name)        the routes that need no session: the sign-in and About (its privacy text)
+   A failed email (sendLink, sendCode) calls deps.onEmailFailure(kind) with "limit" (GoTrue's rate answers) or "send"
+   (a 5xx: the SMTP sender or GoTrue failed), never with the address; the browser logs it as a capture event.
+   The pure parts load in node (tests/web/map_gate.test.mjs, tests/web/accounts.test.mjs): sessionFromHash,
+   errorFromHash, redirectTo, feedbackPath, cleanLink, feedbackObject, refusedMessage, codeMessage, emailFailure,
+   MapGate.next, MapGate.signinHash, MapGate.landing and Gate. Nothing a person types leaves the browser but the email
+   on #/signin and a feedback file: the card id, the choice, the link to the live thing (shipped only), the date. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = deps => factory(Object.assign({ copy: () => require("./copy.js") }, deps || {}));   // node: require("web/auth.js")({ fetch, config, storage, now })
-  else { root.Auth = factory({ fetch: (...a) => root.fetch(...a), config: () => root.CONFIG || {}, storage: () => root.localStorage, now: () => Date.now(), copy: () => root.Copy }); root.MapGate = root.Auth.MapGate; }
+  else { root.Auth = factory({ fetch: (...a) => root.fetch(...a), config: () => root.CONFIG || {}, storage: () => root.localStorage, now: () => Date.now(), copy: () => root.Copy, onEmailFailure: kind => { if (root.Capture && (root.CONFIG || {}).ACCOUNTS_ENABLED) root.Capture.event("signin_email_" + kind, { screen: "signin" }); } }); root.MapGate = root.Auth.MapGate; root.Gate = root.Auth.Gate; }
 })(typeof self !== "undefined" ? self : this, function (deps) {
   "use strict";
   deps = deps || {};
@@ -82,7 +103,13 @@
     return { error: p.get("error"), code: p.get("error_code") || "", description: p.get("error_description") || "" };
   }
   // where the link lands: the site's own address, its query and hash dropped, then #/map
-  const redirectTo = loc => `${loc.origin}${loc.pathname}#/map`;
+  // (2026-12-02) The email's link page on the origin that asked: <origin><the page's directory>signin.html, no query
+  // and no hash. sendCode and sendLink send it as redirect_to on /auth/v1/otp, and the template's link is
+  // {{ .RedirectTo }}?token_hash={{ .TokenHash }}, so a preview's email opens the preview's own page. GoTrue keeps it
+  // only when it is allowed (same host as the Site URL, or the Redirect URLs list); otherwise {{ .RedirectTo }} is the
+  // request's Referer when allowed, else the Site URL, and index.html forwards ?token_hash= to signin.html. It carries
+  // no query or hash: the template appends "?token_hash=…", and the list is matched with the hash cut off.
+  const redirectTo = loc => `${loc.origin}${String(loc.pathname || "/").replace(/[^/]*$/, "")}signin.html`;
   // the object path of one card's feedback
   function feedbackPath(uid, cardId) {
     if (!UID_RE.test(String(uid || ""))) throw new Error("No user id");
@@ -121,6 +148,18 @@
     const m = /after (\d+) seconds?/i.exec(text);
     return m ? fill(S.rateWait, { n: m[1] }) : S.rateLimited;
   }
+  // a failed send as the owner's log names it: "limit" for GoTrue's rate answers (429, over_email_send_rate_limit,
+  // "only request this after N seconds"), "send" for a 5xx (the SMTP sender refused, or GoTrue failed), else null (a
+  // refusal such as sign-ups off, or a bad address)
+  function emailFailure(status, errorBody) {
+    const text = answerText(errorBody);
+    if (status === 429 || /over_email_send_rate_limit|over_request_rate_limit|rate limit|only request this after/i.test(text)) return "limit";
+    if (status >= 500 || /error sending|smtp/i.test(text)) return "send";
+    return null;
+  }
+  // the line for a 5xx on a send: with accounts on, "We can't send sign-in emails right now" (copy.js signin.sendDown,
+  // the accounts overlay); off, the service line's words
+  const sendDown = () => { const S = copy().signin || {}; return S.sendDown || S.serviceFailed; };
   function refusedMessage(errorBody) {
     const S = copy().signin || {}, text = answerText(errorBody);
     return limitLine(text) || (/signups not allowed|otp_disabled|user not found/i.test(text) ? S.refused : S.serviceFailed);
@@ -148,6 +187,24 @@
     },
     signinHash: from => MAP_HASH.test(String(from || "")) ? "#/signin?next=" + encodeURIComponent(String(from)) : "#/signin",
     landing: next => MAP_HASH.test(String(next || "")) ? String(next) : "#/map",
+  };
+  // Accounts for everyone (2026-12-02): MapGate's `next`, for any route of the app. An in-app hash only: "#/" and a
+  // route of letters, digits, "_", "-", ".", "%" and "/" (a role id is product.pm), then an optional query of the URL's
+  // own punctuation, at most 512 characters; never the sign-in (a loop), the door (the sign-in replaces it), a hash
+  // that carries tokens, or anything that is not a hash of this site (another origin, javascript:, a second "#").
+  const NEXT_MAX = 512;
+  const NEXT_RE = /^#\/[a-z][a-z0-9_.%\-/]*(\?[a-z0-9_=&.%+\-]*)?$/i;
+  const Gate = {
+    NEXT_MAX,
+    FIRST: "#/jobs",   // where a sign-in with no address to return to lands: Find jobs, not home (the owner, 2026-12-02)
+    nextOf(hash) {
+      const h = String(hash == null ? "" : hash);
+      if (!h || h.length > NEXT_MAX || !NEXT_RE.test(h) || /^#\/signin\b/i.test(h) || /access_token|refresh_token|token_hash/i.test(h) || /\/\//.test(h)) return null;
+      return h;
+    },
+    signinHash: from => { const n = Gate.nextOf(from); return n ? "#/signin?next=" + encodeURIComponent(n) : "#/signin"; },
+    landing: next => Gate.nextOf(next) || Gate.FIRST,
+    open: name => name === "signin" || name === "about",
   };
 
   // ---------- the session, kept in localStorage ----------
@@ -179,9 +236,12 @@
       const q = loc ? "?redirect_to=" + encodeURIComponent(redirectTo(loc)) : "";
       const r = await deps.fetch(`${base()}/auth/v1/otp${q}`, { method: "POST", headers: headers(null, { "Content-Type": "application/json" }), body: JSON.stringify({ email: e, create_user: false }) });
       if (r && r.ok) return { ok: true };
-      return { ok: false, message: refusedMessage(r ? await bodyOf(r) : "") };
+      const b = r ? await bodyOf(r) : "", kind = emailFailure(r && r.status, b);
+      if (kind) failed(kind);
+      return { ok: false, message: kind === "send" && !limitLine(answerText(b)) ? sendDown() : refusedMessage(b) };
     } catch { return { ok: false, message: S.failed }; }
   }
+  const failed = kind => { try { if (deps.onEmailFailure) deps.onEmailFailure(kind); } catch { } };
   const CODE_RE = /^\d{6}$/;
   // the code flow (2026-11-05): a six-digit code to any address, then the code typed on the page becomes the session
   async function sendCode(email) {
@@ -189,10 +249,49 @@
     const e = String(email || "").trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 320) return { ok: false, message: S.invalid };
     try {
-      const r = await deps.fetch(`${base()}/auth/v1/otp`, { method: "POST", headers: headers(null, { "Content-Type": "application/json" }), body: JSON.stringify({ email: e, create_user: true }) });
+      const loc = deps.location ? deps.location() : (typeof location !== "undefined" ? location : null);
+      const q = loc ? "?redirect_to=" + encodeURIComponent(redirectTo(loc)) : "";   // the email's link (redirectTo above)
+      const r = await deps.fetch(`${base()}/auth/v1/otp${q}`, { method: "POST", headers: headers(null, { "Content-Type": "application/json" }), body: JSON.stringify({ email: e, create_user: true }) });
       if (r && r.ok) return { ok: true };
-      return { ok: false, message: codeMessage(r ? await bodyOf(r) : "", false) };
+      const b = r ? await bodyOf(r) : "", kind = emailFailure(r && r.status, b);
+      if (kind) failed(kind);
+      return { ok: false, message: kind === "send" && !limitLine(answerText(b)) ? sendDown() : codeMessage(b, false) };
     } catch { return { ok: false, message: S.failed }; }
+  }
+  // The email's link (2026-12-02): the token's hash, verified when the person presses "Sign me in" on web/signin.html.
+  // The same single-use token as the code: GoTrue's type "email" finds it as the signup confirmation or the magic link.
+  const TOKEN_HASH_RE = /^[A-Za-z0-9_-]{16,256}$/;
+  async function verifyLink(tokenHash) {
+    const S = copy().signin || {};
+    const t = String(tokenHash || "").trim();
+    if (!TOKEN_HASH_RE.test(t)) return { ok: false, used: true, message: S.linkUsed };
+    try {
+      const r = await deps.fetch(`${base()}/auth/v1/verify`, { method: "POST", headers: headers(null, { "Content-Type": "application/json" }), body: JSON.stringify({ type: "email", token_hash: t }) });
+      const b = r ? await bodyOf(r) : "";
+      if (!r || !r.ok || !b || !b.access_token) {
+        const text = answerText(b);
+        if ((r && (r.status === 403 || r.status === 404 || r.status === 410)) || /otp_expired|expired|invalid/i.test(text)) return { ok: false, used: true, message: S.linkUsed };
+        return { ok: false, message: limitLine(text) || S.serviceFailed };
+      }
+      const jwt = jwtPayload(b.access_token), uid = (b.user && b.user.id) || jwt.sub;
+      if (!uid) return { ok: false, message: S.failed };
+      const session = { access_token: b.access_token, refresh_token: b.refresh_token || "", expires_at: Number(b.expires_at) || Math.floor(now() / 1000) + (Number(b.expires_in) || 3600), uid, email: (b.user && b.user.email) || jwt.email || "" };
+      keep(session);
+      return { ok: true, session };
+    } catch { return { ok: false, message: S.failed }; }
+  }
+  // where the sign-in returns to, kept when the email goes out: the email's link opens a page that knows no `next`
+  const NEXT_KEY = "signin.next", NEXT_TTL_MS = 60 * 60 * 1000;
+  function rememberNext(hash) {
+    try { const s = store(); if (!s) return; const n = Gate.nextOf(hash); if (n) s.setItem(NEXT_KEY, JSON.stringify({ next: n, at: now() })); else s.removeItem(NEXT_KEY); } catch { }
+  }
+  // the hash kept within the hour, once (it is removed), else null: a link opened on another browser or device lands home
+  function takeNext() {
+    try {
+      const s = store(); if (!s) return null;
+      const v = JSON.parse(s.getItem(NEXT_KEY)); s.removeItem(NEXT_KEY);
+      return v && typeof v.at === "number" && now() - v.at <= NEXT_TTL_MS ? Gate.nextOf(v.next) : null;
+    } catch { return null; }
   }
   async function verifyCode(email, code) {
     const S = copy().signin || {};
@@ -253,6 +352,6 @@
     try { await deps.fetch(`${base()}/auth/v1/logout`, { method: "POST", headers: headers(s.access_token) }); } catch { }
   }
 
-  return { KEY, BUCKET, CHOICES, LINK_MAX, sessionFromHash, errorFromHash, redirectTo, feedbackPath, cleanLink, feedbackObject, refusedMessage, codeMessage, MapGate,
-    takeHash, stored, session, sendLink, sendCode, verifyCode, readMap, readFeedback, writeFeedback, signOut };
+  return { KEY, BUCKET, CHOICES, LINK_MAX, NEXT_KEY, sessionFromHash, errorFromHash, redirectTo, feedbackPath, cleanLink, feedbackObject, refusedMessage, codeMessage, emailFailure, MapGate, Gate,
+    takeHash, stored, session, sendLink, sendCode, verifyCode, verifyLink, rememberNext, takeNext, readMap, readFeedback, writeFeedback, signOut };
 });

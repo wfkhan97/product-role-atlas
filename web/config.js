@@ -3,8 +3,9 @@
    no screen opens a database client. The Supabase URL and publishable key serve web/capture.js, which posts funnel
    events with them, and web/auth.js, the magic link and the private maps bucket (MAPS_ENABLED); the key is safe for
    browsers (row-level security: anonymous insert on the capture tables, a person's own folder in `maps`).
-   AUTH_ENABLED stays off: nothing behind the picker is private. The apprentice maps are the one private thing, and
-   their sign-in is MAPS_ENABLED's, not this switch's. */
+   AUTH_ENABLED stays off: nothing behind the picker is private. The apprentice maps are private, and their sign-in is
+   MAPS_ENABLED's, not this switch's; the sign-in for everyone, and the account that keeps a person's résumé text and
+   work, is ACCOUNTS_ENABLED's (off: nothing of a person's is stored but what the maps and the capture tables say). */
 window.CONFIG = {
   SUPABASE_URL: "https://qqkzbzwmpkrmlicoxijy.supabase.co",
   SUPABASE_PUBLISHABLE_KEY: "sb_publishable_3wfHOcJvv4MxXeEzd-wsNA_tLKjpqzc",
@@ -128,22 +129,43 @@ window.CONFIG = {
   // data/graph_tech.json and its fields join the field list, its roles open as "tech.<id>" with their own matcher. On
   // since every product eval has its tech counterpart (2026-11-06); with no graph_tech.json the site shows no tech field.
   TECH_ENABLED: true,
+  // Explore careers' level filter (2026-12-02; web/levels.js, PLAN.md "Explore careers filters by level"): on, a field's
+  // roles and Explore careers' role lists carry four level boxes and every role card its share of postings per level.
+  // On from the start (it changes a screen everyone sees, so turning it off is this one line); needs no migration: the
+  // choice is a preference (Prefs "explore.level"), kept in this browser and, with accounts on, on the account.
+  EXPLORE_LEVELS_ENABLED: true,
   // Find jobs off the main thread (2026-11-28; web/jobs_worker.js, Jobs.client in web/jobs.js): on, a Web Worker
   // fetches, parses and searches data/jobs_open.json (14 MB) and the page asks it by message, so the page does not
   // freeze while the file loads or a search runs. Off, or where no worker can run or it fails: the same code runs on
   // the page, which freezes as it did before. Needs no migration and no key. Off until the owner has tried the
   // worker on a phone and in Safari and Firefox (the tests run Chromium only); flips in a one-line PR.
   JOBS_WORKER_ENABLED: true,
+  // Find jobs remembers (2026-12-02; PLAN.md, "Find jobs remembers what you saw, visited and applied to"): on, with a
+  // session, each card says Seen (its panel opened), Visited ("Open role" clicked) or Applied (the person said so, with
+  // Undo); a filter shows All, Not seen or Applied; postings our scrape first saw on or after the day of the last visit
+  // say New; the count line adds "6 new · 4 applied", and a line gives the date the listings were updated. The marks
+  // are the person's own rows, keyed by the posting's ATS id or URL (web/jobs.js jobKey), and Forget deletes them.
+  // Off, or with no session: the screen is as before and no request is made. Needs ACCOUNTS_ENABLED on and
+  // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
+  // does not ask those tables. The flip is its own one-line PR.
+  JOBS_TRACK_ENABLED: false,
   CATALOG_TERM: "SP27",
   // the waitlist and the funnel counts (web/capture.js): off, no funnel row or event leaves the browser
   CAPTURE_ENABLED: true,
   // the visitor journey's logging (PLAN.md, "The visitor journey", step 1): the visitor id, the screen on every event,
   // the heartbeat and the cta rows. On since 2026-11-05, when pipeline/sql/2026-11-05_journey.sql was applied.
   JOURNEY_ENABLED: true,
-  // the visitor journey's sign-in (step 2): email plus a six-digit code for anyone, at the first personal act (the
-  // résumé read), the address and Sign out in the top bar, the door's own form instead of Tally's. Off until the
-  // owner has, in the gradbuddy-catalog project: a custom SMTP sender, sign-ups on, the magic-link email template
-  // carrying {{ .Token }} (PLAN.md, "The visitor journey", step 2).
+  // Accounts for everyone (2026-12-02; PLAN.md, "Accounts for everyone"): on, every route but the sign-in, About and
+  // web/signin.html shows the sign-in and comes back to the address asked for (Auth.Gate); the door and its Tally form
+  // give way to it. Anyone signs in with an email: a six-digit code or the email's link, which opens web/signin.html
+  // and signs in only on a press. The account keeps About you, the hearts, the reads, the résumé's text, the open
+  // flow's answers and projects with their marks and ticks, the guide's seen screens and a preferences object
+  // (web/state.js), until Forget on About you; a first sign-in carries this browser's copy up. /api/open and
+  // /api/infer answer 401 without a session and /api/open counts writes per person. The copy that promised the résumé
+  // is never stored is replaced (Copy.withAccounts). Off: everything as before 2026-12-02, nothing of that stored.
+  // Needs, in the gradbuddy-catalog project: pipeline/sql/2026-12-02_accounts.sql applied (list_tables shows resumes
+  // and user_state), the Magic Link and Confirm signup templates of the PR (both a code and the link to signin.html),
+  // and "Allow new users to sign up" on. The flip is its own one-line PR.
   ACCOUNTS_ENABLED: false,
   // Stamped addresses (2026-11-29; web/build_stamp.mjs, web/assets.js): on, the host's build stamps a hash of each
   // static file into the address it is asked for at, and vercel.json lets the browser keep a stamped file for a year,

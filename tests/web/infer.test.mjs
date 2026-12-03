@@ -137,7 +137,9 @@ test("infer: the provider's answer validated; a refusal is no answer; the API ke
   await assert.rejects(API.infer({ text: TEXT }, { apiKey: "k", fetchImpl: async () => ({ ok: false, status: 529 }) }), /529/);
 });
 test("the handler: POST only, same origin only, a clean 503 without a key, bad input refused before any call", async () => {
-  const run = async (req) => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = JSON.parse(b); } }; await API.handler({ headers: {}, ...req }, res); return res; };
+  // accounts: false, stated: the checks before the session's (tests/web/accounts.test.mjs has the 401), whatever
+  // web/config.js ships
+  const run = async (req) => { const res = { headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(b) { this.body = JSON.parse(b); } }; await API.handler({ headers: {}, ...req }, res, { accounts: false }); return res; };
   const saved = process.env.ANTHROPIC_API_KEY;
   try {
     delete process.env.ANTHROPIC_API_KEY;

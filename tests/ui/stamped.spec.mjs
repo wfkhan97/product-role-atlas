@@ -16,6 +16,10 @@ let dir, server, base;
 test.beforeAll(async ({}, info) => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "stamped-ui-"));
   fs.cpSync(path.join(ROOT, "web"), dir, { recursive: true });
+  // the copy's accounts flag off, whatever web/config.js holds: this spec is about the open site's files (the fixtures'
+  // accountsOff does the same for the other specs; a route here would hide the browser cache this spec measures)
+  const cfg = path.join(dir, "config.js");
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,"));
   execFileSync("node", [path.join(dir, "build_stamp.mjs"), "--force"]);
   const port = 8900 + info.workerIndex + (info.project.name === "phone" ? 0 : 50);
   base = `http://localhost:${port}`;

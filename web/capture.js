@@ -45,7 +45,10 @@
   const OLD_EVENTS = ["start", "start_stage", "you_done", "resume_read", "explore", "field", "role", "fit", "course_read", "event_prep", "classes", "posting_link", "play", ...OLD_SOURCES.map(s => "waitlist_" + s),
     "door", "door_passed", "home_jobs", "home_skills", "home_classes", "home_network", ...SURFACES.map(s => "intake_" + s)];
   // the journey (2026-11-05): the other screens, the heartbeat, the three steps of a call to action
-  const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done"];
+  // accounts for everyone (2026-12-02): a sign-in email that did not go out, by why (web/auth.js emailFailure): limit
+  // (GoTrue's rate answers: Supabase's hour or Resend's day) or send (a 5xx: the SMTP sender or GoTrue failed). The row
+  // carries the screen and the visitor, never the address.
+  const JOURNEY_EVENTS = ["home", "jobs", "network", "you", "course", "about", "professor", "signin", "map", "heartbeat", "cta_shown", "cta_click", "cta_done", "signin_email_limit", "signin_email_send"];
   const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS]);
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when

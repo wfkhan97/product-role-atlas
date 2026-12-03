@@ -22,6 +22,15 @@
    failure never spends one of a person's four or a room's share (2026-11-29). The day's count stays: the call may
    have cost, and that count is the one that bounds the spend.
 
+   Accounts for everyone (2026-12-02, CONFIG.ACCOUNTS_ENABLED, read from web/config.js): on, the flow sits behind the
+   sign-in and so does this function. It answers 401 no_session without the bearer token of a session GoTrue knows
+   (web/api/tree.js userOf), takes the address from the session (the body's email is not needed), and counts per
+   person instead of per email and per network address:
+     open/user/<hash of the uid>.json   { date, n }   one person: OPEN_QUESTS_USER_CAP writes a day (default: the email
+                                                      cap's value, so the room's OPEN_QUESTS_EMAIL_CAP still holds)
+     open/day.json                      { date, n }   everyone, as before
+   A failed write gives the person's count back, as it gave the email's. Off, everything above is as it was.
+
      request   { email, text, roles: [role ids of one field, the first is the main role: "pmm", "product.pm",
                  "tech.software_engineer"], posting?: text,
                  answers?: { tech, tools, own_tools, try_new, places, own_places, portfolio } (Quests.cleanAnswers),
@@ -30,7 +39,8 @@
      response  { ok: true, projects: [...], model, dropped }   (a project's shape: web/api/quests.js)
                404 off · 403 cross_origin · 400 email_required | text_required | text_too_short | roles_required |
                too_many_roles | dup_role | unknown_role | mixed_fields · 413 · 429 rate_limited { scope: "email" |
-               "ip" | "day" } · 422 no_valid · 503 not_configured · 502 upstream · 504 timeout
+               "ip" | "day", or with accounts "user" | "day" } · 401 no_session (accounts on) · 422 no_valid ·
+               503 not_configured · 502 upstream · 504 timeout
      GET       { ok: true, enabled, key, storage }
 
    The log line holds the model, the stop reasons, the token usage and the rule counts; never the request, the email,
@@ -49,6 +59,8 @@ const BUCKET = "maps";
 const LIMITS = { body: 200000, timeoutMs: 80000 };
 const num = (v, d) => { const n = +v; return Number.isInteger(n) && n >= 0 ? n : d; };
 const caps = (env = process.env) => ({ email: num(env.OPEN_QUESTS_EMAIL_CAP, 4), ip: num(env.OPEN_QUESTS_IP_CAP, 8), day: num(env.OPEN_QUESTS_DAILY_CAP, 150) });
+// one person's writes a day with accounts on: its own variable, else the email cap's value (the room's setting holds)
+const userCap = (env = process.env) => num(env.OPEN_QUESTS_USER_CAP, num(env.OPEN_QUESTS_EMAIL_CAP, 4));
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const today = () => new Date().toISOString().slice(0, 10);
 const hash = s => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 40);
@@ -65,10 +77,11 @@ function answersOf(b, kit) {
   if (a.tech == null) a.tech = b.tech;
   return Quests.cleanAnswers(a, kit);
 }
-function checkInput(body, kit) {
+// `sessionEmail`: with accounts on, the session's address stands in for the body's (none is required)
+function checkInput(body, kit, sessionEmail) {
   const b = body && typeof body === "object" ? body : null;
-  const email = b && typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
-  if (!EMAIL_RE.test(email) || email.length > 320) return { error: "email_required", status: 400 };
+  const email = sessionEmail != null ? String(sessionEmail).trim().toLowerCase() : b && typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
+  if (sessionEmail == null && (!EMAIL_RE.test(email) || email.length > 320)) return { error: "email_required", status: 400 };
   const t = Tree.checkInput(b); if (t.error) return t;
   return { email, text: t.text, roles: t.roles, posting: t.posting, answers: answersOf(b, kit), ...Quests.cleanAsk(b) };
 }
@@ -90,9 +103,15 @@ async function writeCount(name, obj, { fetchImpl = fetch, cfg, key, signal } = {
   if (!r.ok) throw Object.assign(new Error(`storage ${r.status}`), { status: r.status });
   return true;
 }
-// The three counts for one request: the first that is full names its scope; none full, all three go up by one.
-async function count({ email, ip }, day, cap, io) {
-  const names = [["email", `email/${hash(email)}.json`], ["ip", `ip/${hash(ip)}.json`], ["day", "day.json"]];
+// The counts one request is held to, as [scope, object name]: the person's and the day's with accounts on (`uid`),
+// else the email's, the network address's and the day's. The day's is always last.
+function scopes({ email, ip, uid }) {
+  if (uid) return [["user", `user/${hash(uid)}.json`], ["day", "day.json"]];
+  return [["email", `email/${hash(email)}.json`], ["ip", `ip/${hash(ip)}.json`], ["day", "day.json"]];
+}
+// The counts for one request: the first that is full names its scope; none full, every one goes up by one.
+async function count(who, day, cap, io) {
+  const names = scopes(who);
   const held = await Promise.all(names.map(([, n]) => readCount(n, io)));
   const full = names.findIndex(([scope], i) => Quests.dayCount(held[i], day) >= cap[scope]);
   if (full >= 0) return { limited: names[full][0] };
@@ -100,12 +119,12 @@ async function count({ email, ip }, day, cap, io) {
   return { limited: null };
 }
 
-// A write that failed: the email's and the network address's counts go back down by one; the day's count stays.
-// Its own short timeout (the request's signal may be the one that ran out) and never an error of its own.
-async function refund({ email, ip }, day, io) {
+// A write that failed: every count but the day's goes back down by one (the person's, or the email's and the network
+// address's). Its own short timeout (the request's signal may be the one that ran out) and never an error of its own.
+async function refund(who, day, io) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000), o = { ...io, signal: ctl.signal };
   try {
-    await Promise.all([`email/${hash(email)}.json`, `ip/${hash(ip)}.json`].map(async n => {
+    await Promise.all(scopes(who).filter(([scope]) => scope !== "day").map(([, n]) => n).map(async n => {
       const held = await readCount(n, o), k = Quests.dayCount(held, day);
       if (k > 0) await writeCount(n, { date: day, n: k - 1 }, o);
     }));
@@ -119,7 +138,8 @@ async function handler(req, res, deps = {}) {
   const key = deps.key != null ? deps.key : process.env.CATALOG_SERVICE_ROLE_KEY || "";
   const apiKey = deps.apiKey != null ? deps.apiKey : process.env.ANTHROPIC_API_KEY || "";
   const on = deps.enabled != null ? deps.enabled : enabled();
-  const kit = deps.kit || QuestsApi.theKit(), cap = deps.caps || caps();
+  const kit = deps.kit || QuestsApi.theKit(), cap = { user: userCap(), ...(deps.caps || caps()) };
+  const accounts = deps.accounts != null ? deps.accounts : Tree.accountsOn();
   if (req.method === "GET") {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
     try { return send(res, 200, { ok: true, enabled: on, key: !!apiKey, storage: await Tree.probeStorage({ fetchImpl, cfg, key, signal: ctl.signal }) }); } finally { clearTimeout(t); }
@@ -129,8 +149,17 @@ async function handler(req, res, deps = {}) {
   if (!sameOrigin(req)) return send(res, 403, { error: "cross_origin" });
   if (+((req.headers || {})["content-length"] || 0) > LIMITS.body) return send(res, 413, { error: "body_too_large" });
   if (!key || !apiKey) return send(res, 503, { error: "not_configured" });
+  // with accounts on, the caller is a session GoTrue knows, or nothing runs and nothing counts
+  let user = null;
+  if (accounts) {
+    const ctl0 = new AbortController(), t0 = setTimeout(() => ctl0.abort(), 8000);
+    try { user = await Tree.sessionUser(req, { fetchImpl, cfg, signal: ctl0.signal }); }
+    catch (e) { console.error("open session check failed:", e.name === "AbortError" ? "timeout" : e.status || e.message); return send(res, 502, { error: "upstream" }); }
+    finally { clearTimeout(t0); }
+    if (!user) return send(res, 401, { error: "no_session" });
+  }
   let raw; try { raw = await readBody(req); } catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? "body_too_large" : "bad_json" }); }
-  const input = checkInput(raw, kit); if (input.error) return send(res, input.status, { error: input.error });
+  const input = checkInput(raw, kit, user ? user.email || "" : null); if (input.error) return send(res, input.status, { error: input.error });
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   const io = { fetchImpl, cfg, key, signal: ctl.signal };
   const t0 = Date.now();
@@ -140,7 +169,7 @@ async function handler(req, res, deps = {}) {
     let built;
     try { built = await Tree.buildMap(input, { A: deps.A }); }
     catch (e) { if (e.code) return send(res, 400, { error: e.code }); throw e; }
-    const who = { email: input.email, ip: ipOf(req) }, day = today();
+    const who = user ? { uid: user.uid } : { email: input.email, ip: ipOf(req) }, day = today();
     const c = await count(who, day, cap, io);
     if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
     counted = { who, day };
@@ -156,4 +185,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, caps, enabled, answersOf, checkInput, ipOf, hash, readCount, writeCount, count, refund, handler });
+Object.assign(module.exports, { LIMITS, caps, userCap, enabled, answersOf, checkInput, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });

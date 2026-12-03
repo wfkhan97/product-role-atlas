@@ -355,5 +355,25 @@
     ? C.profs.map(p => ({ key: p.slug, label: p.name, hint: C.read ? (p.covers.length ? fill(COPY.coversHint, { n: p.covers.length }) : p.codes.slice(0, 2).join(", ")) : p.asks.length ? fill(COPY.teachesOf, { n: p.asks.length, m: C.asks.length }) : p.codes.slice(0, 2).join(", "), row: p }))
     : C.employers.map(e => ({ key: e.company, label: e.company, hint: fill(COPY.openHint, { n: fmt(e.nOpen) }), row: { company: e.company } }));
 
-  return { TYPES, COPY, SCHOOLS, CORNELL_SCHOOLS, LEVELS, schoolsOf, schoolOf, types, typeOf, ctx, askRows, who, where, say, approach: say, companyOf, targetsOf, jobsHref, askable, liPeople, liAlumni, fill, an, join, short, inText, sentenceCase, levelLabel };
+  // The role the screen opens on when the address names none (2026-12-02; before, the biggest field's top role: a
+  // finance student who picked no field got "Account Executive or SDR"). In this order:
+  //   1. a role the person saved: `saved`, the plan's roles, the hearts, the class picker's, the role last opened
+  //   2. the top role of the field they last used in Find jobs or Explore careers (`lastField`), else of a field they
+  //      picked in About you (`youFields`, in their order; the gate's questions say they pick the role)
+  //   3. none: the screen asks for one (role null, why "none")
+  // `roleOk(id)` says the site has the role; `topOf(field)` is the field's role with the most open postings, or null.
+  // Never the first item of a list the person did not choose. Returns { role, why: "saved" | "last" | "answers" | "none" }.
+  function defaultRole({ saved = [], lastField = null, youFields = [], roleOk = () => false, topOf = () => null } = {}) {
+    for (const id of saved || []) if (typeof id === "string" && roleOk(id)) return { role: id, why: "saved" };
+    const fromField = f => { if (typeof f !== "string" || !f) return null; const r = topOf(f); return r && roleOk(r) ? r : null; };
+    const last = fromField(lastField); if (last) return { role: last, why: "last" };
+    for (const f of youFields || []) { const r = fromField(f); if (r) return { role: r, why: "answers" }; }
+    return { role: null, why: "none" };
+  }
+  // the field remembered from Find jobs and Explore careers (localStorage "last.field": { id, at }): read back only when
+  // it is a plain id
+  const LAST_FIELD_KEY = "last.field";
+  const lastFieldOf = v => v && typeof v === "object" && typeof v.id === "string" && /^[a-z0-9_.-]{1,40}$/.test(v.id) ? v.id : null;
+
+  return { TYPES, COPY, SCHOOLS, CORNELL_SCHOOLS, LEVELS, schoolsOf, schoolOf, types, typeOf, ctx, askRows, who, where, say, approach: say, companyOf, targetsOf, jobsHref, askable, liPeople, liAlumni, fill, an, join, short, inText, sentenceCase, levelLabel, defaultRole, LAST_FIELD_KEY, lastFieldOf };
 });

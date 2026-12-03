@@ -5,7 +5,10 @@
 //   - the recruiter's posting links are entry-level postings for a new grad's chat
 //   - the Product Marketing Manager's level rows never say "Product Manager"
 //   - a professor's row names the skills in lower case mid-sentence, an acronym or a proper noun aside
+import { createRequire } from "node:module";
 import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+
+const Copy = createRequire(import.meta.url)("../../web/copy.js");
 
 async function visit(visitor, hash, { email = GENERAL_EMAIL } = {}) {
   const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1" } });
@@ -85,4 +88,75 @@ test("the Company box: the list shows each count as a hint, and a pick leaves th
   expect(name).not.toMatch(/open/);
   await first.click();
   await expect(page.locator("#main #nw-target input")).toHaveValue(name);
+});
+
+// ---------- the role the screen opens on (2026-12-02, @webkit: the desktop-webkit project runs these too) ----------
+// A finance student who answered the questions but picked no field opened on "Account Executive or SDR", the biggest
+// field's top role. The order now: a saved role, the field last used in Find jobs or Explore careers, a field picked in
+// About you, else no role and a line asking for one.
+const NC = Copy.network;
+const FINANCE_STUDENT = JSON.stringify({ where: "business", stage: "looking", fields: [] });
+async function openAt(visitor, storage, { guide = false, worker = null } = {}) {
+  const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", ...storage } });
+  await page.context().addInitScript(([on, w]) => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.GUIDE_ENABLED = on; if (w !== null) c.JOBS_WORKER_ENABLED = w; } } }); }, [guide, worker]);
+  await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
+  return page;
+}
+const eyebrow = page => page.locator("#main .eyebrow").first();
+const pickFpa = async page => {
+  const box = page.locator("#main #nw-role input");
+  await box.click(); await box.fill("FP&A");
+  await page.locator("#main #nw-role li[role=option]").first().click();
+};
+test("@webkit no role saved, no field used, none picked: no role, the Role box empty with its placeholder and one line asking; nothing searched", async ({ visitor }) => {
+  const page = await openAt(visitor, { you: FINANCE_STUDENT });
+  await page.goto("/#/network");
+  await expect(page.locator("#main #nw-none")).toHaveText(NC.pickRole);
+  const box = page.locator("#main #nw-role input");
+  await expect(box).toHaveValue("");
+  await expect(box).toHaveAttribute("placeholder", NC.rolePlaceholder);
+  await expect(page.locator("#main #nw-prep, #main .nw-outs, #main .nw-tabs")).toHaveCount(0);
+  await expect(eyebrow(page)).toHaveText(NC.crumb);   // no role named (the Role box's own list holds every role)
+  expect(await page.evaluate(() => location.hash)).toBe("#/network");
+  await pickFpa(page);   // a role picked: the screen draws for it
+  await page.locator("#main #nw-prep").waitFor();
+  await expect(eyebrow(page)).toHaveText(/^Networking · FP&A/);
+  expect(await page.evaluate(() => location.hash)).toMatch(/^#\/network\?role=fpa&/);
+});
+test("@webkit a field picked in About you: its top role (Finance: Financial Manager, never Account Executive)", async ({ visitor }) => {
+  const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["finance"] }) });
+  await page.goto("/#/network");
+  await page.locator("#main #nw-prep").waitFor();
+  await expect(eyebrow(page)).toHaveText("Networking · Financial Manager");
+});
+for (const worker of [false, true]) test(`@webkit the field last used wins over About you's: a Find jobs field filter (its worker ${worker ? "on" : "off"}), then an Explore careers field page`, async ({ visitor }) => {
+  const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] }) }, { worker });
+  await page.goto("/#/jobs");
+  await page.locator('#main [data-key="field"][data-val="finance"]').first().click();
+  expect(page.workers().length, "Find jobs drew through its worker, or on the page").toBe(worker ? 1 : 0);
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("last.field")) || {}).id)).toBe("finance");
+  await gotoHash(page, "#/network");
+  await page.locator("#main #nw-prep").waitFor();
+  await expect(eyebrow(page)).toHaveText("Networking · Financial Manager");
+  await gotoHash(page, "#/field/people");
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("last.field")) || {}).id)).toBe("people");
+  await gotoHash(page, "#/network");
+  await expect(eyebrow(page)).toHaveText("Networking · Human Resources Manager");
+});
+test("@webkit a saved role wins over every field: the hearts, the most recent first", async ({ visitor }) => {
+  const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["finance"] }), hearts: JSON.stringify(["pmm", "fpa"]), "last.field": JSON.stringify({ id: "people", at: "2026-12-01" }) });
+  await page.goto("/#/network");
+  await page.locator("#main #nw-prep").waitFor();
+  await expect(eyebrow(page)).toHaveText("Networking · FP&A Manager");
+});
+test("@webkit the guide waits on the empty screen and runs once a role is picked, from the Role box", async ({ visitor }, info) => {
+  test.skip(info.project.name === "phone", "the guide's phone sheet is guide.spec.mjs's");
+  const page = await openAt(visitor, { you: FINANCE_STUDENT }, { guide: true });
+  await page.goto("/#/network");
+  await page.locator("#main #nw-none").waitFor();
+  await page.waitForTimeout(2500);
+  await expect(page.locator(".guide-card")).toHaveCount(0);
+  await pickFpa(page);
+  await expect(page.locator(".guide-card")).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("#guide-t")).toHaveText(Copy.guide.steps.network.role.title);
 });
