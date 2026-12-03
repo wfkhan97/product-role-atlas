@@ -115,3 +115,13 @@ test("the open tree is on with a booking form id (owner, 2026-11-11), and so is 
   assert.ok(Preview.bookingHref(C.BOOKING_TALLY, {}), "the id reads as a Tally form id");
   assert.equal(C.QUESTS_ENABLED, true);
 });
+
+test("work: what a role's hiring asks to see, build shows first, cut at a comma, lower case unless an acronym, null with no entry", () => {
+  const st = { roles: { r: { shows: [show("a", "foundation", [], ["A variance table, with notes"]), show("b", "build", [], ["A 30-minute pitch", "A spreadsheet model: inputs"]), show("c", "build", [], ["SQL answers"])] } } };
+  assert.deepEqual(Preview.work(st, ["x", "r"]), { role: "r", items: ["a spreadsheet model", "SQL answers"] });
+  assert.deepEqual(Preview.work(st, ["r"], 3).items, ["a spreadsheet model", "SQL answers", "a variance table"]);
+  assert.equal(Preview.work(st, ["x"]), null);
+  const fpa = Preview.work(STANDARDS, ["fpa"]);
+  assert.equal(fpa.role, "fpa"); assert.equal(fpa.items.length, 2);
+  for (const t of fpa.items) assert.ok(!Preview.hasDuration(t) && /^[a-z]/.test(t), t);
+});

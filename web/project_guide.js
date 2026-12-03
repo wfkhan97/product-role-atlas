@@ -7,7 +7,9 @@
                                                         (Claude, ChatGPT, Codex…): how to coach the person one step
                                                         at a time, then the project; the guide carries it too,
                                                         without the tools' addresses (its own list links them)
-     portfolio(card, { kit, answers })                  the "Add it to your portfolio" part: { kind, host, lines, prompt }
+     portfolio(card, { kit, answers, files })           the "Add it to your portfolio" part: { kind, host, lines, prompt }
+     wordsFor(files)                                    WORDS, or with `files` the words for work made as files
+                                                        (WORDS.files over WORDS); html and brief take `files` too
      HOSTS                                              each portfolio host id of the kit and its kind: code, builder,
                                                         other (a host the table lacks is "other")
      WORDS                                              every fixed sentence the file says (the copy rule reads them)
@@ -153,7 +155,29 @@
       "Put the link in the Featured section of your LinkedIn profile, with the title and one line.",
       "A one-page portfolio site can be a later project of its own.",
     ],
+    // a role whose work is files (finance, consulting, marketing…: `files` set by the caller, 2026-12-02): the same
+    // parts, said for a model, a memo or a deck that goes out as a PDF, on LinkedIn or to a coffee chat
+    files: {
+      liveLead: "Give it one link that opens without a sign-in, or save it as a PDF you can send.",
+      none: [
+        "No portfolio site? The project still counts.",
+        "Save it as a PDF: one page, or a short deck.",
+        "Feature it on your LinkedIn profile, send it with a short note, or bring it to a coffee chat.",
+      ],
+      noShare: "Post it on LinkedIn with one line on what you found, or send the PDF to someone in the role.",
+      readyLead: "Check each one before you send it to anyone.",
+      finalRule: "After the last step, help me save it as a PDF, pick who gets it and write the post.",
+      checks: [
+        "Anyone can open it: the link without a sign-in, or the PDF on any computer.",
+        "The first page says what it is and which role it is for.",
+        "Every number on it is one you could defend in an interview.",
+        "It reads well on a phone and on paper.",
+        "Your name and a way to reach you are on it.",
+      ],
+    },
   };
+  // the words that differ for work made as files
+  const wordsFor = files => files ? { ...WORDS, ...WORDS.files, briefRules: WORDS.briefRules.map(r => r.startsWith("After the last step") ? WORDS.files.finalRule : r) } : WORDS;
   // each portfolio host of web/data/build_kit.json and the template it gets
   const HOSTS = {
     github_pages: "code", vercel: "code", netlify: "code",
@@ -162,9 +186,9 @@
   };
 
   const hostOf = (kit, id) => list((kit || {}).portfolio_hosts).find(h => h.id === id) || null;
-  function portfolio(card, { kit = null, answers = null } = {}) {
+  function portfolio(card, { kit = null, answers = null, files = false } = {}) {
     const pf = ((answers || {}).portfolio) || {}, id = str(pf.host) || null;
-    if (!id) return { kind: "none", host: null, lines: WORDS.none.slice(), prompt: null };
+    if (!id) return { kind: "none", host: null, lines: wordsFor(files).none.slice(), prompt: null };
     const h = hostOf(kit, id), label = (h && h.label) || id, kind = HOSTS[id] || "other";
     const c = card || {};
     if (kind === "code") {
@@ -186,8 +210,8 @@
   // lines inside a fence) and a line of backticks in a value cannot close the fence.
   const one = s => str(s);
   const fence = s => "````text\n" + String(s == null ? "" : s).replace(/\u0000/g, "").replace(/`{4,}/g, "```").trim() + "\n````";
-  function brief(card, { kit = null, role = null, answers = null, skills = null, urls = true } = {}) {
-    const c = card || {}, W = WORDS, out = [];
+  function brief(card, { kit = null, role = null, answers = null, skills = null, urls = true, files = false } = {}) {
+    const c = card || {}, W = wordsFor(files), out = [];
     const roleLabel = str((role || {}).label) || str((role || {}).id), level = W.levels[c.project_level] || "";
     const sk = list(skills).filter(Boolean).map(one);
     out.push(`# ${fill(W.briefTitle, { title: one(c.title) || W.kicker })}`, "", W.briefIntro);
@@ -210,7 +234,7 @@
     if (str(c.prompt)) out.push("", `## ${W.briefPrompt}`, W.briefPromptLead, "", fence(c.prompt));
     const live = list(c.live_on).map(l => `- ${one(l.name)}${one(l.note) ? `: ${one(l.note)}` : ""}`);
     if (live.length) out.push("", `## ${W.briefLive}`, ...live);
-    const pf = portfolio(c, { kit, answers }), note = one(((answers || {}).portfolio || {}).note);
+    const pf = portfolio(c, { kit, answers, files }), note = one(((answers || {}).portfolio || {}).note);
     out.push("", `## ${W.briefPortfolio}`, ...pf.lines.map(l => `- ${l}`));
     if (pf.prompt) out.push("", fence(pf.prompt), "", ...list(pf.after).map(l => `- ${l}`));
     if (pf.host && note) out.push(`- ${fill(W.yourSite, { note })}`);
@@ -266,13 +290,13 @@ Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"),func
   const copyRow = (id, label) => `<div class="row"><button type="button" data-copy="${id}" hidden>${esc(label)}</button><span class="muted" id="${id}-ok" aria-live="polite" data-ok="${esc(WORDS.copied)}" data-no="${esc(WORDS.copyFailed)}"></span></div>`;
   const paras = xs => list(xs).map(x => `<p>${esc(x)}</p>`).join("");
 
-  function html(card, { kit = null, role = null, answers = null, date = null, skills = null } = {}) {
-    const c = card || {}, W = WORDS;
+  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false } = {}) {
+    const c = card || {}, W = wordsFor(files);
     const roleLabel = str((role || {}).label) || str((role || {}).id);
     const level = W.levels[c.project_level] || "";
     const tools = list(c.build_with).map(b => `<h3>${esc(b.name)}</h3>${list(b.tools).length ? `<ul>${list(b.tools).map(t => `<li>${link(t.name, t.url)}${t.own ? ` <span class="tag">(${esc(W.yours)})</span>` : t.free ? ` <span class="tag">(${esc(t.free)})</span>` : ""}</li>`).join("")}</ul>` : ""}`).join("") || `<p>${esc(W.noTools)}</p>`;
     const live = list(c.live_on).map(l => `<p><b>${link(l.name, l.url)}</b>${str(l.note) ? `: ${esc(l.note)}` : ""}</p>`).join("");
-    const pf = portfolio(c, { kit, answers }), note = str(((answers || {}).portfolio || {}).note);
+    const pf = portfolio(c, { kit, answers, files }), note = str(((answers || {}).portfolio || {}).note);
     const pfHtml = `${paras(pf.lines)}${pf.prompt ? `<pre id="g-site">${esc(pf.prompt)}</pre>${copyRow("g-site", W.copyPortfolio)}${paras(pf.after)}` : ""}${pf.host && note ? `<p class="muted">${esc(fill(W.yourSite, { note }))}</p>` : ""}`;
     const sh = c.share;
     const shareHtml = sh && (str(sh.how) || str(sh.post))
@@ -303,7 +327,7 @@ ${sk.length ? `<p class="muted">${esc(W.builds)} ${esc(sk.join(", "))}</p>` : ""
 <h2>${esc(W.coach)}</h2>
 <p class="muted">${esc(W.coachLead)}</p>
 ${copyRow("g-brief", W.copyBrief)}
-<details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false }))}</pre></details>
+<details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false, files }))}</pre></details>
 
 <h2>${esc(W.why)}</h2>
 <h3>${esc(roleLabel ? fill(W.forRole, { role: roleLabel }) : W.whyRole)}</h3>
@@ -346,5 +370,5 @@ ${str(c.reflect) ? `<h3>${esc(W.reflect)}</h3><p><b>${esc(c.reflect)}</b></p><p 
 </html>
 `;
   }
-  return { html, brief, filename, portfolio, HOSTS, WORDS, esc, safeUrl, slug };
+  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug };
 });

@@ -5269,6 +5269,38 @@ had. Browser-side only; no model call, nothing new sent anywhere, `web/match.js`
 Not done: the job's text to the writer (Later). The home block's project line has no spec (the open tree's stored
 shape is long to fake).
 
+## The portfolio flow for any field (`feat/portfolio-any-field`, 2026-12-02)
+
+The audit's finding on portfolio guidance for finance and other non-tech fields (a Cornell MBA moving within finance,
+at associate level): "How technical do you feel?" offered four coding answers, and the share step and the project's
+Share part spoke of public links, portfolio sites and GitHub. Browser-side only; no model call; the writer
+(`web/quests.js`, `web/api/*.js`, `web/data/build_kit.json`) untouched, so `/api/open` gets the same answers in the
+same shape and values.
+
+- **Which fields.** `Routes.OpenFlow.codeField(kit, field)`: a field is a code field when a kit kind marked `code`
+  serves it (software, data and AI, security, analytics, product). Every other field (finance, banking, consulting,
+  marketing, operations, sales, people, risk, supply chain, impact, design, legal) gets the files wording. Read from
+  the kit, not a list of fields in code. No field yet: the wording of before.
+- **The tech step** asks "Do you use code in your work?", with "<role> hiring asks to see work like <two artifacts>"
+  from the role's shows (`Preview.work`: the first artifact of each show, build before foundation, none with a
+  duration; the first picked role that has a standards entry), and the same four values in other words ("No, I don't
+  code" … "I write code, such as Python or SQL"). Code roles keep "How technical do you feel?".
+- **The share step** opens with a line that work like <the first artifact> can also go out as a file: a PDF or a short
+  deck, a LinkedIn feature, a coffee chat. The taps stay the kit's places; "Do you have a personal website?" is marked
+  optional. No figure, no source, no duration.
+- **The project's Share part, the guide and the brief** take `files` (`ProjectGuide.wordsFor`): "Give it one link that
+  opens without a sign-in, or save it as a PDF you can send", the no-site lines, the five checks and the brief's last
+  coaching rule said for a PDF.
+- **The example shelf:** a picked field with no examples of its own (finance has none) shows those of fields of its
+  kind first, so a finance visitor no longer sees a Python notebook first.
+- Judgment calls: the four tech values keep their meaning (comfort with code), so an Excel modeller answers "No, I
+  don't code" rather than being mapped onto a code value the writer would misread. The tech step stays required, as
+  before. "Start a side project" (`#/map/start`, `QUESTS_ENABLED` off) still draws the code wording: the shared steps
+  take the words as an argument, and that screen passes none.
+- Checks: `npm test`; `node evals/copy.mjs --baseline`; `node evals/quests.mjs --reuse` (loads none of the changed
+  files); the open flow's specs and `tests/ui/open_any_field.spec.mjs` (FP&A and Product Manager walked, the same
+  request asserted).
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
@@ -5290,8 +5322,11 @@ shape is long to fake).
     registry's guess from its investor verticals (100ms, health care, reads as media); a better one is a registry
     change (`pipeline/merge_registry.py`, then `build_graph` for every role set). Browse jobs could take the same
     sector groups for its sector filter.
-  - Recorded, not designed: portfolio guidance for
-    finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
+  - Portfolio guidance for non-tech fields, the part that needs the writer (2026-12-02, "The portfolio flow for any field"): a question on
+    spreadsheet depth for a files field (a new answer value, so `web/quests.js` `TECH`/`TECH_WORDS`, the prompt and a
+    model rerun of `evals/quests.mjs`); places for a PDF sent to a person and a coffee chat (new `places` in
+    `build_kit.json` with a type the writer allows, the same rerun); finance examples on the shelf
+    (`pipeline/project_examples.mjs` from new saved answers); the files wording in `#/map/start`.
 - **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
   `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL
   rules cannot read).

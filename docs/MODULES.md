@@ -387,7 +387,9 @@ and evals run the code the site runs.
   `openScreen`, `drawOpenNext` with `SKILL_TREE_ENABLED` on; behind `OPEN_TREE_ENABLED`): `pick(map, { standards,
   skillById })` gives up to two projects, a title and a line each, from the role's shows in `data/standards.json`
   ranked by the tree's unshown skills, then from the tree's own artifact skills; `hasDuration` keeps out any line that
-  states a length of time; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
+  states a length of time; `work(standards, roleIds, n)` names what a role's hiring asks to see (the first artifact of
+  each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
+  files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
   model, no network.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
@@ -417,7 +419,9 @@ and evals run the code the site runs.
   project as Markdown for an AI assistant, coaching rules first (the page copies it or saves it as `.md`, and the
   guide carries it); `filename(card, ext)`; `portfolio` writes
   "Add it to your portfolio" from the host's template in `HOSTS` (code, builder, other; a code host gets a prompt),
-  never from a model; `WORDS` holds every fixed sentence; `esc` and `safeUrl` guard every value. Pure, no network.
+  never from a model; `WORDS` holds every fixed sentence; `files: true` (a role whose field has no code kind in the
+  kit, `Routes.OpenFlow.codeField`) takes `WORDS.files` through `wordsFor`: a PDF, LinkedIn and a coffee chat where a
+  code role reads a public link; `esc` and `safeUrl` guard every value. Pure, no network.
 - `infer.js` — the browser side of the model read: `Infer.read(text, found, set)` calls `/api/infer`, keeps the answer per
   résumé text and set, `Infer.forget()`. The set is `"both"`, or `"all"` with `TECH_ENABLED` on: the route's list then
   adds the tech set's own skills, and `found` adds what the tech patterns found (`Atlas.roughFit`'s `shownT`).
