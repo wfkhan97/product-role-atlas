@@ -5129,6 +5129,46 @@ Seven small findings of the experience audit (18, 20 to 23, 16, 25), each the sm
 - The Projects home card: "Find portfolio projects that build the skills your target roles ask for. Share what you
   ship to get referrals." (the open flow's words, "find projects").
 
+## Classes for Ithaca: a campus read and Johnson's roster behind a switch (`feat/ithaca-classes`, 2026-12-02)
+
+The audit of 2026-12-02 found that a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster as if it were theirs:
+the door's flag (`cornell`) named one campus, and a flagged visitor had no "change campus". Decisions:
+
+1. **Ithaca is a campus entry, not a flag.** `cornell.edu` is both campuses, so the email cannot tell them apart. The
+   Ithaca entry of `web/data/sp27_campus.json` carries the `cornell` flag; `Catalog.campusFor` keeps the stored campus
+   when it is one of the flag's, else the flag's first campus with a roster (Cornell Tech). No question is asked: a
+   Cornell address still opens on Cornell Tech, and "change campus" now shows whenever the person has two campuses to
+   pick from (`Catalog.campusChoices`; never IE's for a Cornell address). The door and the gate are unchanged.
+2. **A campus with no roster says so and offers the ones that are here.** Ithaca's picker: "We have Cornell Tech's
+   Spring 2027 classes. Ithaca's are not here yet." and a button, "See Cornell Tech's classes anyway"
+   (`Catalog.otherRosters`). The look lasts the page's life and is never stored as the person's campus; the roster
+   then carries "These are Cornell Tech's classes, not Ithaca's." with "Back to Ithaca". The rail says "Ithaca's
+   Spring 2027 classes are not here yet." instead of listing Cornell Tech's classes. A professor opened from a look
+   reads the campus looked at.
+3. **A real source existed, so the roster is built.** The research folder's re-scrape (`rescrape_sp27.py`) keeps every
+   Spring 2027 class of every location: `raw_roster_api/snapshots/<date>/subjects/*.json`, the public roster API's
+   answers, newest 2026-11-15. `pipeline.catalog_export --campus ithaca` reads the newest snapshot and keeps Johnson's
+   graduate classes (career `GM`) with a section at the Ithaca location (`ITH`), and those sections only: 103 classes
+   (NBA 78, MGMT 8, NRE 6, NACCT 4, NMI 4, NCC 3), 159 sections, 114 instructor rows. Roster facts only: no professor
+   profiles, no prior terms, no grading breakdown, no syllabus digest. Eligibility reads the roster's "Enrollment limited
+   to" notes: no restriction listed when any Ithaca section has none (86), else `limited_see_roster_note` with the
+   roster's words (17). `node pipeline/catalog_tags.mjs ithaca` read the tags: 89 of 103 classes name a skill, median 3.
+   The scope (Johnson's own classes, not the cross-college electives an MBA can take) is the first cut; the owner can
+   widen it.
+4. **The roster ships behind a switch.** `ITHACA_ROSTER_ENABLED` in `web/config.js`, off; the entry names it
+   (`catalog_enabled_by`), and `Catalog.campuses()` lists the entry with `catalog: false` while it is off. So today the
+   campus read is live and Ithaca reads as a campus with no roster. Not done for Ithaca: band thresholds of its own (it
+   uses Cornell Tech's 0.270 and 0.083, noted in the entry), pre-enrollment dates (none read), `field_subjects` (no
+   tie-break), an Ithaca counterpart of `evals/run_classes.mjs`, and "Faculty on campus" (Networking reads the flag's
+   roster, Cornell Tech's).
+5. **`pipeline/catalog_tags.mjs` takes a campus** and with none reads every campus whose local file the export wrote,
+   writing `<campus>_tags.json`. The neutral home card title joins three campus names with commas.
+
+Checks: `npm test` 752 (751 pass, 1 skipped: the live tag read needs the local Cornell Tech file); `pytest
+tests/python/test_catalog_export.py` 5 pass; `node evals/copy.mjs --baseline` zero offenders (copy.js 1,755 strings,
+the campus file 218); `node evals/run_classes.mjs` passes (Cornell Tech, unchanged); UI: `classes.spec.mjs` and
+`first_paint.spec.mjs` 42 pass, the new `classes_campus.spec.mjs` 10 pass (both viewports).
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
@@ -5142,9 +5182,14 @@ Seven small findings of the experience audit (18, 20 to 23, 16, 25), each the sm
   - The role page's count link does not carry the level (role-page steps and Browse jobs' levels use different keys).
   - Jobs first (a job or role page that holds fit, project and people; three nav items), decided on the onward-link
     clicks after two weeks.
+  - Ithaca's roster on (built 2026-12-02 behind `ITHACA_ROSTER_ENABLED`, off): the owner reads
+    `web/data/catalog/ithaca.json` and says whether the scope (Johnson's own classes, career GM, Ithaca sections) widens
+    to cross-college electives; then Ithaca's band thresholds (an Ithaca run of `evals/run_classes.mjs`, which reads
+    Cornell Tech only), then the one-line flip. Ithaca's pre-enrollment dates, if wanted, go in its campus entry by hand
+    from a page someone has read. The roster ages with the research folder's snapshot (newest 2026-11-15): a fresh
+    snapshot there, then `catalog_export --campus ithaca` and `catalog_tags.mjs ithaca`.
   - Recorded, not designed: sectors in Who to meet ("fintech" finds nothing; employer categories through
-    `build_graph`); classes for the Ithaca campus, spring first (a second campus entry by `pipeline.catalog_export`
-    and a campus read: a `cornell.edu` MBA in Ithaca is shown Cornell Tech's roster today); portfolio guidance for
+    `build_graph`); portfolio guidance for
     finance and other non-tech fields ("How technical do you feel?" and the share step assume a tech portfolio).
 - **Find jobs' marks on the scraper's own id** (2026-12-02, "Find jobs remembers"): carry `external_id` through
   `build_graph` and `pipeline.jobs_open` as a column and key the marks on it where present (a key per posting the URL

@@ -242,7 +242,8 @@ test("the person's campus: stored first, else the picker program's, else the one
 });
 
 test("the neutral home card names the term and every campus", () => {
-  assert.equal(C.neutralCardTitle(FILE.campuses), "Spring 2027 classes · Cornell Tech and IE New York");
+  assert.equal(C.neutralCardTitle(FILE.campuses), "Spring 2027 classes · Cornell Tech, Ithaca and IE New York");
+  assert.equal(C.neutralCardTitle(FILE.campuses.filter(c => c.id !== "ithaca")), "Spring 2027 classes · Cornell Tech and IE New York");
 });
 
 // ---------- the picker's facets (PLAN.md v18, step 2) ----------
@@ -432,13 +433,13 @@ test("combineRoles: a gap when any role leaves it open, weight summed over the r
 test("campuses() lists a campus whose entry names a switch only while that switch is on in the config; the file itself keeps the entry", async () => {
   const mk = cfg => require(path.join(web, "catalog.js"))({ config: () => cfg, load: () => structuredClone(FILE) });
   assert.equal(FILE.campuses.find(c => c.id === "ienyc").enabled_by, "IENYC_ENABLED", "the IE entry names its switch");
-  assert.deepEqual((await mk({}).campuses()).map(c => c.id), ["cornell_tech"], "no config: the switch is off");
-  assert.deepEqual((await mk({ IENYC_ENABLED: false }).campuses()).map(c => c.id), ["cornell_tech"]);
-  assert.deepEqual((await mk({ IENYC_ENABLED: true }).campuses()).map(c => c.id), ["cornell_tech", "ienyc"]);
+  assert.deepEqual((await mk({}).campuses()).map(c => c.id), ["cornell_tech", "ithaca"], "no config: the switch is off");
+  assert.deepEqual((await mk({ IENYC_ENABLED: false }).campuses()).map(c => c.id), ["cornell_tech", "ithaca"]);
+  assert.deepEqual((await mk({ IENYC_ENABLED: true }).campuses()).map(c => c.id), ["cornell_tech", "ithaca", "ienyc"]);
   const only = await mk({}).campuses();
   assert.equal(C.campusFor(only, { stored: "ienyc" }).id, "cornell_tech", "an IE choice kept in a browser falls back to the one campus listed");
   assert.equal(C.campusFor(only, { programId: "ie_mif" }).id, "cornell_tech");
-  assert.equal(C.neutralCardTitle(only), "Spring 2027 classes · Cornell Tech");
+  assert.equal(C.neutralCardTitle(only), "Spring 2027 classes · Cornell Tech and Ithaca");
 });
 
 // ---------- the collapsible facets and the eligibility label (owner feedback 2026-11-01) ----------
@@ -570,4 +571,41 @@ test("an empty list names the filters that emptied it, in the order the screen d
   assert.deepEqual(C.activeFilters({ days: ["M"], instructor: "Pat" }), [Copy.fill(CL.filterNamed, { name: CL.facets.days }), Copy.fill(CL.filterNamed, { name: CL.facets.professor })], "a facet alone empties the list: the line names the facet, not the search");
   assert.deepEqual(C.activeFilters({ coversGap: true, credits: ["3"], elig: ["x"] }).length, 3);
   assert.ok(!CL.noMatch.includes("search"), "the bare line no longer tells the person to clear a search that may be empty");
+});
+
+// ---------- Ithaca: a campus that shares cornell.edu, its roster behind a switch (2026-12-02) ----------
+test("the Ithaca entry: the cornell flag, its own files, and the switch that shows its roster; off, it reads as a campus with no roster", async () => {
+  const ith = FILE.campuses.find(c => c.id === "ithaca");
+  assert.equal(ith.flag, "cornell", "Ithaca shares cornell.edu");
+  assert.equal(ith.catalog, true); assert.equal(ith.catalog_enabled_by, "ITHACA_ROSTER_ENABLED");
+  assert.equal(ith.catalog_file, "data/catalog/ithaca.json"); assert.equal(ith.tags_file, "data/catalog/ithaca_tags.json");
+  assert.match(ith.closed_notice, /Cornell Tech/); assert.match(ith.closed_notice, /Ithaca/);
+  assert.equal(ith.pre_enrollment, null, "no dates read for Ithaca: none said");
+  const mk = cfg => require(path.join(web, "catalog.js"))({ config: () => cfg, load: () => structuredClone(FILE) });
+  const off = await mk({}).campuses(), on = await mk({ ITHACA_ROSTER_ENABLED: true }).campuses();
+  assert.equal(off.find(c => c.id === "ithaca").catalog, false, "switch off: no roster");
+  assert.equal(on.find(c => c.id === "ithaca").catalog, true, "switch on: the roster");
+  assert.equal(off.find(c => c.id === "cornell_tech").catalog, true, "Cornell Tech names no switch: unchanged");
+  assert.equal(C.datesLine(ith, "2026-12-02"), "", "no dates line");
+});
+
+test("campusFor with a flag two campuses share: the stored one when it is the flag's, else the flag's campus with a roster", () => {
+  const list = [{ id: "cornell_tech", flag: "cornell", catalog: true, programs: [] }, { id: "ithaca", flag: "cornell", catalog: false, programs: [] }, { id: "ienyc", flag: "ienyc", catalog: true, programs: [] }];
+  assert.equal(C.campusFor(list, { flag: "cornell" }).id, "cornell_tech", "nothing stored: the campus with a roster");
+  assert.equal(C.campusFor(list, { flag: "cornell", stored: "ithaca" }).id, "ithaca", "an Ithaca person who said so stays in Ithaca, roster or not");
+  assert.equal(C.campusFor(list, { flag: "cornell", stored: "cornell_tech" }).id, "cornell_tech");
+  assert.equal(C.campusFor(list, { flag: "cornell", stored: "ienyc" }).id, "cornell_tech", "a stored campus of another flag does not win");
+  assert.equal(C.campusFor(list, { flag: "ienyc", stored: "ithaca" }).id, "ienyc");
+});
+
+test("campusChoices and otherRosters: a cornell.edu person picks Cornell Tech or Ithaca, and Ithaca with no roster offers Cornell Tech's", () => {
+  const list = [{ id: "cornell_tech", flag: "cornell", catalog: true, catalog_file: "a.json" }, { id: "ithaca", flag: "cornell", catalog: false, catalog_file: "b.json" }, { id: "ienyc", flag: "ienyc", catalog: true, catalog_file: "c.json" }];
+  assert.deepEqual(C.campusChoices(list, "cornell").map(c => c.id), ["cornell_tech", "ithaca"]);
+  assert.deepEqual(C.campusChoices(list, "ienyc").map(c => c.id), ["ienyc"], "one choice: no change link");
+  assert.deepEqual(C.campusChoices(list, null).map(c => c.id), ["cornell_tech", "ithaca", "ienyc"], "no flag: every campus");
+  assert.deepEqual(C.otherRosters(list, list[1], "cornell").map(c => c.id), ["cornell_tech"], "never IE's for a cornell.edu address");
+  assert.deepEqual(C.otherRosters(list, list[0], "cornell").map(c => c.id), [], "Ithaca has no roster: nothing to offer from Cornell Tech");
+  assert.deepEqual(C.otherRosters(list.map(c => ({ ...c, catalog: true })), list[0], "cornell").map(c => c.id), ["ithaca"]);
+  assert.deepEqual(C.otherRosters(list, list[1], null).map(c => c.id), ["cornell_tech", "ienyc"]);
+  assert.deepEqual(C.otherRosters([{ id: "x", catalog: true }], null, null), [], "a roster with no file is never offered");
 });

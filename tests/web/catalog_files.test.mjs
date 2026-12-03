@@ -84,3 +84,50 @@ test("the tags equal a live read of the local catalog under the same rule", asyn
     assert.deepEqual(TAGS.tags_tech[cls.code], { found: keep(rt, rt.found), teaches: keep(rt, rt.teaches) }, `${cls.code}: tech tags differ from a live read`);
   }
 });
+
+// ---------- Ithaca (pipeline.catalog_export --campus ithaca, 2026-12-02): Johnson's graduate classes taught there ----------
+const ITH = readJson("catalog/ithaca.json");
+const ITH_TAGS = readJson("catalog/ithaca_tags.json");
+const ithCodes = new Set(ITH.classes.map(c => c.code));
+
+test("Ithaca's public file: Johnson's graduate classes with Ithaca sections only, roster facts, no hidden column", () => {
+  assert.equal(ITH.campus, "ithaca"); assert.equal(ITH.term, "SP27");
+  assert.match(ITH.rosterDate, /^\d{4}-\d{2}-\d{2}$/, "the snapshot's date");
+  assert.ok(ITH.classes.length >= 50, `${ITH.classes.length} classes`);
+  assert.equal(ithCodes.size, ITH.classes.length, "codes are unique");
+  const text = fs.readFileSync(path.join(web, "data", "catalog", "ithaca.json"), "utf8");
+  assert.ok(!text.includes("roster_syllabus_md") && !text.includes("research_note"), "a hidden column name is in the text");
+  for (const c of ITH.classes) {
+    assert.equal(c.career, "GM", `${c.code}: Johnson's graduate career`);
+    assert.equal(c.location_scope, "ithaca");
+    assert.ok(["no_enrollment_restriction_listed", "limited_see_roster_note"].includes(c.eligibility_category), `${c.code}: ${c.eligibility_category}`);
+    assert.equal(c.eligibility_category === "limited_see_roster_note", !!c.enrollment_limited_to, `${c.code}: a limited class carries the roster's words, an open one none`);
+    assert.match(c.roster_url, /^https:\/\/classes\.cornell\.edu\/browse\/roster\/SP27\/class\//);
+  }
+  for (const s of ITH.sections) assert.equal(s.location, "ITH", `section ${s.class_nbr} is not in Ithaca`);
+  assert.deepEqual(ITH.professors, [], "no professor profiles: the research covers Cornell Tech's instructors");
+  assert.deepEqual(ITH.priors, []);
+  for (const i of ITH.instructors) { assert.ok(ithCodes.has(i.class_code)); assert.equal(i.professor_slug, null); }
+  const nbrs = new Set(ITH.sections.map(s => s.class_nbr));
+  for (const s of ITH.sections) assert.ok(ithCodes.has(s.class_code), `section for unknown class ${s.class_code}`);
+  for (const m of ITH.meetings) assert.ok(nbrs.has(m.class_nbr), `meeting for unknown section ${m.class_nbr}`);
+  for (const x of ITH.crosslists) assert.ok(ithCodes.has(x.code), `crosslist from unknown class ${x.code}`);
+});
+
+test("Ithaca's tags: one entry per code in both readings, read with the taxonomy as it is now", () => {
+  assert.equal(ITH_TAGS.campus, "ithaca");
+  for (const name of ["tags", "tags_tech"]) assert.deepEqual(Object.keys(ITH_TAGS[name]).sort(), [...ithCodes].sort(), `${name}: one entry per class code`);
+  for (const t of Object.values(ITH_TAGS.tags)) for (const id of t.teaches) assert.ok(t.found.includes(id));
+  const hint = "stale tags: rerun node pipeline/catalog_tags.mjs";
+  assert.equal(ITH_TAGS.taxonomy_sha256, sha256("taxonomy_mba.json"), hint);
+  assert.equal(ITH_TAGS.taxonomy_product_sha256, sha256("taxonomy.json"), hint);
+  assert.equal(ITH_TAGS.taxonomy_tech_sha256, sha256("taxonomy_tech.json"), hint);
+});
+
+test("every campus entry with a roster names files that exist, and its tags file covers its roster", () => {
+  for (const c of readJson("sp27_campus.json").campuses.filter(c => c.catalog)) {
+    const f = readJson(c.catalog_file.replace(/^data\//, "")), t = readJson(c.tags_file.replace(/^data\//, ""));
+    assert.equal(f.campus, c.id, `${c.catalog_file} is ${c.id}'s`); assert.equal(t.campus, c.id, `${c.tags_file} is ${c.id}'s`);
+    assert.deepEqual(Object.keys(t.tags).sort(), f.classes.map(x => x.code).sort(), `${c.id}: tags cover the roster`);
+  }
+});

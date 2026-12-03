@@ -119,12 +119,14 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `start` the year 2026 to 2029 a graduate title names) and `jobs_meta.json` (the counts, per set and without the tech set). A row's skills leave out credentials and
   the industries that do not define its MBA or tech role. No snippet, no sub-skills. Runs after `build_graph` of any
   set, no network; refresh-product, refresh-mba and refresh-tech all run it.
-- `pipeline/catalog_export.py`, `catalog_tags.mjs` — the Spring 2027 catalog as public files. `catalog_export` runs
-  the course catalog's loader dry and writes `web/data/catalog/cornell_tech.json` (committed) and
-  `web/data/local/catalog_full.json` (this machine; the only copy with the syllabus digest). `catalog_tags` reads the
-  local file, runs `Atlas.readCourse` per class twice (the MBA taxonomy into `tags`, the tech set's into `tags_tech`) and
-  writes `cornell_tech_tags.json` with the three taxonomy files' hashes; the picker joins the two readings when a tech
-  role is chosen (`Catalog.tagsFor`);
+- `pipeline/catalog_export.py`, `catalog_tags.mjs` — the Spring 2027 catalog as public files, one pair per campus.
+  `catalog_export` runs the course catalog's loader dry and writes `web/data/catalog/cornell_tech.json` (committed) and
+  `web/data/local/catalog_full.json` (this machine; the only copy with the syllabus digest); `--campus ithaca` reads the
+  newest public-roster snapshot of the same research folder instead and writes `ithaca.json` (Johnson's graduate
+  classes, career GM, with their Ithaca sections; roster facts only) and `catalog_full_ithaca.json`. `catalog_tags`
+  reads each local file (or the campus named), runs `Atlas.readCourse` per class twice (the MBA taxonomy into `tags`,
+  the tech set's into `tags_tech`) and writes `<campus>_tags.json` with the three taxonomy files' hashes; the picker
+  joins the two readings when a tech role is chosen (`Catalog.tagsFor`);
   `tests/web/catalog_files.test.mjs` fails when a hash is stale.
 - `pipeline/funnel.py` — the funnel from the catalog project's tables for a date range: sessions and the share
   reaching each event, applications by source, the door funnel, drop-off by day and screen, calls to action
@@ -295,7 +297,11 @@ and evals run the code the site runs.
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the
   screens. Every campus-specific string is data in
   `sp27_campus.json`, one entry per campus: a new campus is a new entry, never a code change. `enabled_by` names the
-  flag that lists a campus; `catalog_file` and `tags_file` the two public files. No sign-in; the picker reads the
+  flag that lists a campus, `catalog_enabled_by` the flag that shows its roster (off, it reads as a campus with no
+  roster); `catalog_file` and `tags_file` the two public files. Campuses can share a door flag (cornell: Cornell Tech
+  and Ithaca): `Catalog.campusFor` keeps the stored campus when it is the flag's, "change campus" shows whenever
+  `campusChoices` holds two, and a campus with no roster offers the others' (`otherRosters`) as a look for the page's
+  life, under a line that says whose classes they are. No sign-in; the picker reads the
   person's gaps for the chosen roles and says which each class covers. `evals/run_classes.mjs` checks the matching. `Catalog.datesLine(campus, today)` drops a window or roster line whose date has passed (`roster_updates_closes`).
 - `doors.js` — the door and the intake boxes as Tally forms with the native form as the fallback: `Doors.mount(el,
   kind, opts)` (a light and a dark form per kind in `CONFIG.TALLY`, swapped on a theme change), `returnQuery`,
