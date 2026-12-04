@@ -1222,6 +1222,10 @@
     if (!(history.state && history.state.sk)) rawReplace({ sk: loadId + ":" + (++entrySeq) }, "", location.href);
     const entry = entryNow = history.state.sk;
     restoreY = RESTORES.has(name) && scrollAt.has(entry) ? scrollAt.get(entry) : null;
+    // a tip still due on the screen opened a moment after the draw and scrolled to its target, so the place put back
+    // was lost again (2026-12-04; the spec's check passed only when it read the scroll before the tip): an arrival
+    // that puts a place back opens no tip. The screen stays due, and a fresh visit shows it
+    const placed = !!restoreY;
     const arrive = () => { if (entryNow !== entry) return; const y = restoreY; restoreY = null; if (y) window.scrollTo(0, y); };
     screenNow = name; SkillMap.leave(); leaveRail(); topBar(name);
     // every route is a screen event (2026-11-05, web/capture.js SCREENS; the drop-off report counts them): the launcher
@@ -1230,7 +1234,7 @@
     const ctx = { door: { surface: "door" }, field: { field_id: id }, event: { field_id: id }, role: { role_id: id }, play: { role_id: slug } }[name] || {};
     const ev = window.Capture ? Capture.screen(name) : null;
     if (ev) track(ev, ctx);
-    go().then(() => { arrive(); if (Routes.parseRoute(location.hash).name !== name) return; if (!(guideOn() && Guide.after(name, guideCtx()))) maybePrompt(name); }).catch(e => { arrive(); fail(e); });
+    go().then(() => { arrive(); if (Routes.parseRoute(location.hash).name !== name) return; if (!(guideOn() && Guide.after(name, placed ? { ...guideCtx(), busy: true } : guideCtx()))) maybePrompt(name); }).catch(e => { arrive(); fail(e); });
   }
   window.addEventListener("hashchange", route);
   { const ff = $("#foot-feedback"); if (ff) { ff.textContent = FB.link; ff.hidden = !feedbackOn(); ff.onclick = () => openFeedback({ prompted: false }); } }

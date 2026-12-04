@@ -184,21 +184,34 @@ test("the strict visa filter at 0 says so in words, not as a greyed button", asy
 test("Back to Browse jobs and to a role page restores the scroll; a fresh visit starts at the top", async ({ visitor }) => {
   const page = await general(visitor);
   const y = () => page.evaluate(() => Math.round(window.scrollY));
+  // a first visit opens the screen's tip, and the tip scrolls to its target: the person scrolls after that (the
+  // check scrolled before it and then read whatever the tip left, 2026-12-04)
+  const tip = page.locator(".guide-card");
   await gotoHash(page, "#/jobs");
   await page.locator(".jcard").first().waitFor();
-  await page.evaluate(() => window.scrollTo(0, 700));
+  await tip.waitFor();
+  await page.waitForTimeout(800);   // the tip's own scroll has ended
+  await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" }));
   await expect.poll(y).toBe(700);
   await gotoHash(page, "#/role/product.pm");
   await waitForScreen(page, "role");
-  await expect.poll(y, "a fresh screen starts at the top").toBe(0);
-  await page.evaluate(() => window.scrollTo(0, 400));
+  await tip.waitFor();
+  await page.waitForTimeout(800);
+  await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
   await expect.poll(y).toBe(400);
   await page.goBack();
   await page.locator(".jcard").first().waitFor();
   await expect.poll(y, "Back to Browse jobs").toBe(700);
+  // and it stays: the screen's tip is still due here (nobody closed it), and a tip that opened after the draw
+  // scrolled the page to its target (2026-12-04). An arrival that puts a place back opens no tip
+  await page.waitForTimeout(1200);
+  expect(await y(), "Back to Browse jobs, after the tip's delay").toBe(700);
+  await expect(page.locator(".guide-card")).toHaveCount(0);
   await page.goForward();
   await waitForScreen(page, "role");
   await expect.poll(y, "Forward to the role page").toBe(400);
+  await page.waitForTimeout(1200);
+  expect(await y(), "Forward to the role page, after the tip's delay").toBe(400);
   // the same address opened anew is a new history entry: the top
   await gotoHash(page, "#/jobs");
   await page.locator(".jcard").first().waitFor();
