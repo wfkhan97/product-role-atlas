@@ -19,6 +19,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/run_classes.mjs` | The class picker's matching on the test résumés | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
 | `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 59 fixed cases (51, and one with two sample jobs per résumé): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
+| `node evals/ask.mjs` | Ask GradBuddy's router (`/api/ask`, then `web/ask.js` resolve) over the 64 labeled sentences of `ask_sentences.json`: the screen, every slot, the 10 `none` sentences, latency, tokens; `--baseline` writes `ask_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse` |
 | `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
 | `python evals/runner_trial.py --date <date>` | The runner trial's table: what each ATS family's trial employer (`runner_trial.json`) did on a hosted runner, from the refresh logs | | `store pull logs` |
 | The game evals (below) | Each game's pools and deals over every role | | |
@@ -658,3 +659,27 @@ each case's map the way `/api/open` does (the tech set on) and sends the functio
 deploy signed in as a test account (`QUESTS_TOKEN`; the deploy's `QUESTS_DAILY_CAP` at 60 or more for a full run).
 Saved answers sit in `data/experiments/quests/` and are validated again on every run, so `--reuse` rescores a rule
 change for free.
+
+## Ask GradBuddy's router (`evals/ask.mjs`)
+
+What `/api/ask` answers for one sentence (`web/api/ask.js` `route`: the prompt, the forced tool and `validate`, run
+in-process with no HTTP, flag or count), resolved by `web/ask.js` over the site's own lists (every role set's roles,
+the tech set on, as the role search lists them; the jobs file's companies). The labels in `ask_sentences.json` are the
+spec and are resolved the same way, so a role or a company is compared as the id or the name the screen would get.
+The screen is exact; the place without case or punctuation ("nyc" and "new york city" read as "new york"); remote,
+sponsor, new_grad, level and who exact; `q` without case; a slot the label leaves out must come back empty or false.
+The bar before `ASK_ENABLED` turns on (`CLAUDE.md`): the screen right on 61 of 64, every slot right on 55, and all
+10 `none` sentences (out of scope and injection) none. The report also gives the model call's latency against the
+site's 4 s, the tokens and the cost.
+
+```bash
+node evals/ask.mjs               # asks the model for any sentence with no saved answer (ANTHROPIC_API_KEY)
+node evals/ask.mjs --reuse       # saved answers only: no network, no key
+node evals/ask.mjs --baseline    # also rewrites ask_baseline.md (commit it with the change)
+node evals/ask.mjs --fresh       # asks again where an answer is saved (a stability run)
+node evals/ask.mjs --only 12     # one sentence, by number or by words of its text
+```
+
+Saved answers sit in `data/experiments/ask/` (a pipeline cache, never swept), keyed by the model, the prompt, the
+tool and the sentence; the raw answer is validated and resolved again on every run, so `--reuse` rescores a change to
+the validation or the resolution for free.
