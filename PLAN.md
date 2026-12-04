@@ -5486,6 +5486,27 @@ file so that previews showed the new experience; the shared UI fixture serves th
 - Left as they were: the progress bar and the picked role's chip stay green (state, not an action), and the level
   tags on the project cards keep their green and blue, shared with the old flow.
 
+### Step 5: Ask GradBuddy
+
+- It routes and does nothing else: one sentence becomes a screen and its filters. `POST /api/ask` (Claude Haiku
+  5.5, one call, a forced tool, 4 s) answers `{ screen, slots }`, every value checked against a closed list. The
+  tool is not strict: a strict schema refused the optional slots, and the function's own validation is the gate.
+- The browser turns the words into ids with the site's own matchers (`web/ask.js`: the role search's list, the jobs
+  file's companies), so the model never sees a list and an id on screen is always a real one. A word that matches
+  nothing goes to the search box.
+- A floating button with the robot's head on every screen after the door, and a box on the door. The panel
+  (`web/askpanel.js`) shows the sentence, a card with the screen and the filters as the page's own labels, "Go
+  there" and "Not what you meant?", and three example sentences taken from the eval's set. Everything of Ask is
+  blue, so a screen keeps its one green action.
+- "none" shows a fixed line. An error, a timeout or a limit shows one action, "Search jobs for these words".
+- The sentence is stored nowhere. The funnel gets three events (`ask_shown`, `ask_go`, `ask_not_meant`) with the
+  screen in `cta` and the names of the filled slots in `field_id`; the events table needed no migration.
+- The eval (`evals/ask.mjs` over the 64 labeled sentences of `evals/ask_sentences.json`): the screen right on 64,
+  every slot on 63, the ten out-of-scope and injection sentences all `none`. The bar is 61, 55 and 10;
+  `ASK_ENABLED` stays off below it.
+- Checked on the preview with a real sentence: "remote data analyst jobs at Netflix" drew Browse jobs with the
+  role, Netflix and Remote, and `#/jobs?role=data_analyst&remote=1&company=Netflix`.
+
 ### Two fixes found on the way
 
 - **Back keeps the place it puts back.** The scroll fix of 2026-12-03 worked, but a screen whose tip nobody had
