@@ -178,3 +178,40 @@ test("the strict visa filter at 0 says so in words, not as a greyed button", asy
   await expect(page.locator("#jquick .chip.none")).toHaveText(JB.quickNone.sponsor);
   await expect(page.locator("#jquick [data-key='sponsor'], #jquick [aria-disabled='true'][data-key]")).toHaveCount(0);
 });
+
+// Back landed at the top of Browse jobs (the Urbee session, 2026-12-03, D2): Back and Forward come back to where the
+// person was; an address opened anew starts at the top
+test("Back to Browse jobs and to a role page restores the scroll; a fresh visit starts at the top", async ({ visitor }) => {
+  const page = await general(visitor);
+  const y = () => page.evaluate(() => Math.round(window.scrollY));
+  await gotoHash(page, "#/jobs");
+  await page.locator(".jcard").first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await expect.poll(y).toBe(700);
+  await gotoHash(page, "#/role/product.pm");
+  await waitForScreen(page, "role");
+  await expect.poll(y, "a fresh screen starts at the top").toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await expect.poll(y).toBe(400);
+  await page.goBack();
+  await page.locator(".jcard").first().waitFor();
+  await expect.poll(y, "Back to Browse jobs").toBe(700);
+  await page.goForward();
+  await waitForScreen(page, "role");
+  await expect.poll(y, "Forward to the role page").toBe(400);
+  // the same address opened anew is a new history entry: the top
+  await gotoHash(page, "#/jobs");
+  await page.locator(".jcard").first().waitFor();
+  await expect.poll(y, "a fresh visit to Browse jobs").toBe(0);
+});
+
+// the Urbee session's quick fixes (2026-12-03, Q4, Q5, Q8) and the tab's title (D4)
+test("Browse jobs: the quick filters carry their label, the visa one says Sponsors, the count line names no copies, the title is the screen's", async ({ visitor }) => {
+  const page = await general(visitor);
+  await gotoHash(page, "#/jobs");
+  await page.locator(".jcard").first().waitFor();
+  await expect(page.locator("#jquick > :first-child")).toHaveText("Quick filters:");
+  await expect(page.locator("#jquick .chip").first()).toContainText(/^Sponsors/);
+  await expect(page.locator("#jcount")).not.toContainText("cop");
+  await expect(page).toHaveTitle("Browse jobs · GradBuddy");
+});

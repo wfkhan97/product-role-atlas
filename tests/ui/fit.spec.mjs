@@ -232,15 +232,16 @@ for (const [where, hash] of [["Networking", `#/network?role=${ROLE}`]]) {
 // ---------- one number per thing (B-16) ----------
 test("the counts agree: Find jobs' lead and its count, home, the launcher, Explore, the role page and the skill card", async ({ visitor }) => {
   const page = await visit(visitor, { hash: "#/jobs" });
-  // Find jobs: the lead's number is the count shown plus the repeats folded into one
+  // Find jobs: the lead's number is the count shown plus the repeats folded into one, which the count line no longer
+  // says (2026-12-03): the count is never above the lead
   await expect(page.locator("#main p.lead").first()).toContainText("Search");
   const lead = await text(page.locator("#main p.lead").first());
   const total = num(lead.match(/Search ([\d,]+) open/)[1]);
   await expect(page.locator("#jcount")).toContainText("of");
   const count = await text(page.locator("#jcount"));
   const shown = num(count.match(/of ([\d,]+) postings/)[1]);
-  const folded = num((count.match(/([\d,]+) more (?:are copies|is a copy) of a job listed here/) || [0, "0"])[1]);
-  expect(shown + folded).toBe(total);
+  expect(count).not.toMatch(/cop(?:y|ies) of a job/);
+  expect(shown).toBeGreaterThan(0); expect(shown).toBeLessThanOrEqual(total);
   // the role count: the launcher, Explore, home and the skill card say the same number (home names none until the
   // product set's roles are counted)
   await gotoHash(page, "#/skills");

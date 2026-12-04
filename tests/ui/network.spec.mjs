@@ -118,6 +118,43 @@ test("the Company box: the list shows each count as a hint, and a pick leaves th
   await expect(page.locator("#main #nw-target input")).toHaveValue(name);
 });
 
+// the company a person came with was dropped by a tab change (the Urbee session, 2026-12-03, D1: target=Netflix became
+// target=Amazon): it holds across the four employer tabs, in the box and in the address, and comes back after a visit
+// to Faculty on campus; the professor picked there comes back with that tab
+test("the company picked survives a change between the employer tabs and a visit to Faculty on campus", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=product.pm&type=hm", { email: CAMPUS_EMAIL });
+  const box = page.locator("#main #nw-target input"), tab = id => page.locator(`#main .nw-tabs [data-type="${id}"]`);
+  const target = () => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"));
+  // a company that is not the default one: the third by open postings
+  const top = await box.inputValue();
+  const name = (await page.locator("#main .nw-emps .r .t").nth(2).textContent()).trim();
+  expect(name).not.toBe(top);
+  // that company arriving in the address, as a job's "who to meet" link brings it
+  await gotoHash(page, "#/home"); await waitForScreen(page, "home");
+  await gotoHash(page, `#/network?role=product.pm&type=hm&target=${encodeURIComponent(name)}`);
+  await page.locator("#main #nw-prep").waitFor();
+  await expect(box).toHaveValue(name);
+  for (const id of ["inrole", "recruiter", "alum", "hm"]) {
+    await tab(id).click();
+    await expect(tab(id)).toHaveAttribute("aria-selected", "true");
+    await expect(box, `the Company box on "${id}"`).toHaveValue(name);
+    expect(await target(), `the address on "${id}"`).toBe(name);
+  }
+  // Faculty on campus picks a professor; the second one is picked, and the company is back on the way out
+  await tab("faculty").click();
+  await expect(tab("faculty")).toHaveAttribute("aria-selected", "true");
+  await expect(box).not.toHaveValue(name);
+  const prof = (await page.locator("#main .nw-emps a.r .t").nth(1).textContent()).trim();
+  await box.click(); await box.fill(prof);
+  await page.locator("#main #nw-target li[role=option]").first().click();
+  await expect(box).toHaveValue(prof);
+  await tab("inrole").click();
+  await expect(box, "the company after Faculty on campus").toHaveValue(name);
+  expect(await target()).toBe(name);
+  await tab("faculty").click();
+  await expect(box, "the professor, back on the faculty tab").toHaveValue(prof);
+});
+
 const NC0 = Copy.network;
 // a sector in the Company box (2026-12-02: a finance-pivot MBA typed "fintech" and found nothing): the sector leads the
 // list with its count; picked, it names its companies as buttons, preps the first, and the box lists them alone; a
