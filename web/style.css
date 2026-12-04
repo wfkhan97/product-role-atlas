@@ -1837,3 +1837,32 @@ h2.sp-ask:focus { outline: none; }
      keeps the scale it had (web/skillmap.js draw: the width decides), only the empty bands above and below go */
   .sm-stage { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
 }
+
+/* ---------- the guided front door's intake and wait (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; app.js openForm, waitPage) ---------- */
+.fd-picked { align-items: center; }
+.fd-co { margin-top: var(--space-5); }
+.fd-explore { margin: var(--space-5) 0 0; }
+.fd-typed { margin-top: var(--space-4); }
+.fd-need, .fd-later { margin: var(--space-1) 0 0; }
+.fd-email { margin-top: var(--space-5); }
+.fd-tune { margin: var(--space-4) 0 0; }
+.fd-wait { max-width: 640px; }
+.fd-wait .lead { margin-bottom: var(--space-4); }
+.fd-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.fd-line { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-3-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--muted-foreground); }
+.fd-line .pm { width: 20px; height: 20px; display: inline-grid; place-items: center; }
+.fd-line.now { color: var(--foreground); border-color: var(--primary); }
+.fd-line.now .pm { border-radius: 50%; border: 2px solid var(--primary-tint); border-top-color: var(--primary); animation: spin var(--duration-slow) linear infinite; }
+.fd-line.done { color: var(--foreground); }
+.fd-line.done .pm, .fd-line.done .fd-st { color: var(--accent-foreground); }
+.fd-st { font-size: var(--text-sm); }
+@media (prefers-reduced-motion: reduce) { .fd-line.now .pm { animation: none; border-color: var(--primary); } }
+.fd-facts { margin-top: var(--space-6); }
+.fd-facts-h { font-size: var(--text-lg); margin: 0 0 var(--space-2); }
+.fd-nums { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-8); }
+.fd-num { margin: 0; color: var(--muted-foreground); }
+.fd-num b { display: block; font-size: var(--text-2xl); color: var(--heading-foreground); }
+.fd-most { margin: var(--space-3) 0 0; }
+.fd-fail { margin: var(--space-3) 0; color: var(--foreground); }
+.fd-go { margin: var(--space-3) 0; }
+@media (max-width: 640px) { .fd-line { grid-template-columns: 20px 1fr; } .fd-st { grid-column: 2; } }

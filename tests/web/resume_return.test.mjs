@@ -54,7 +54,9 @@ test("the page wizard's label counts the same steps as its bar (You.steps), on e
 
 test("the rail counts the wizard's questions, and every screen string spells it résumé", () => {
   assert.equal(Copy.fill(Copy.role.rail.orAnswer, { n: Q }), `Or answer ${Q} questions`);
-  const off = strings(Copy).filter(e => /\bresumes?\b/i.test(e.text)).map(e => e.path);
+  // the front door's strings (Copy.map.front, 2026-12-04) spell it "resume": the owner's rule of 2026-12-03 for every
+  // string that build touches; the rest of the site keeps the accents until it is changed too
+  const off = strings(Copy).filter(e => /\bresumes?\b/i.test(e.text) && !e.path.startsWith("map.front.")).map(e => e.path);
   assert.deepEqual(off, []);
 });
 

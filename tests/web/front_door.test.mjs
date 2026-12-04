@@ -1,0 +1,120 @@
+// web/app.js Routes.OpenFlow with the guided front door (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.2): three
+// questions with the email on the third, the step a person comes back to, the company kept on the flow and the tree,
+// the typed lines held to the writer's own floor, the company box's hits, the wait's facts from a role's own file, the
+// role chips real ids, and no tips on the intake or the wait.
+import test from "node:test";
+import assert from "node:assert/strict";
+import path from "path";
+import { require, web, realAtlas } from "./_load.mjs";
+
+const { OpenFlow } = require(path.join(web, "app.js"));
+const Copy = require(path.join(web, "copy.js"));
+
+test("steps: the front door asks roles, resume, tech; off, the six steps as before; tools and share are the tune steps", () => {
+  assert.deepEqual(OpenFlow.steps(true, false, true), ["roles", "resume", "tech"]);
+  assert.deepEqual(OpenFlow.steps(true, true, true), ["roles", "resume", "tech"], "signed in: the same three");
+  assert.deepEqual(OpenFlow.steps(true, false, false), ["roles", "resume", "tech", "tools", "share", "email"]);
+  assert.deepEqual(OpenFlow.steps(true), OpenFlow.steps(true, false, false), "no third argument: as before");
+  assert.deepEqual(OpenFlow.steps(false, false, true), ["roles", "resume", "email"], "the front door needs the build quests");
+  assert.deepEqual(OpenFlow.TUNE, ["tools", "share"]);
+});
+
+test("missing and firstMissing with the front door: the tech step lacks its answer, then the email", () => {
+  const S = OpenFlow.steps(true, false, true);
+  assert.equal(OpenFlow.missing("tech", { tech: null, email: "" }, true), "tech");
+  assert.equal(OpenFlow.missing("tech", { tech: "no_code", email: "nope" }, true), "email");
+  assert.equal(OpenFlow.missing("tech", { tech: "no_code", email: "a@b.co" }, true), null);
+  assert.equal(OpenFlow.missing("tech", { tech: "no_code", email: "" }), null, "off: the tech step asks no email");
+  assert.equal(OpenFlow.firstMissing(S, { roles: ["pmm"], resume: true, tech: "no_code", email: "" }, undefined, true), "tech");
+  assert.equal(OpenFlow.firstMissing(S, { roles: ["pmm"], resume: true, tech: "no_code", email: "a@b.co" }, undefined, true), null);
+});
+
+test("land: a person who left comes back on the first question without an answer; a named step is kept unless an earlier one lacks", () => {
+  const S = OpenFlow.steps(true, false, true);
+  const none = { roles: [], resume: false, tech: null, email: "" };
+  assert.equal(OpenFlow.land(S, none, null, true), "roles");
+  assert.equal(OpenFlow.land(S, { ...none, roles: ["pmm"] }, null, true), "resume", "left on question 2: back on question 2");
+  assert.equal(OpenFlow.land(S, { ...none, roles: ["pmm"], resume: true }, null, true), "tech");
+  assert.equal(OpenFlow.land(S, { roles: ["pmm"], resume: true, tech: "no_code", email: "a@b.co" }, null, true), "tech", "all answered: the last, whose button writes");
+  assert.equal(OpenFlow.land(S, { ...none, roles: ["pmm"] }, "roles", true), "roles", "Back to question 1 stays there");
+  assert.equal(OpenFlow.land(S, { ...none, roles: ["pmm"] }, "tech", true), "resume", "a later step is not reached past a missing answer");
+});
+
+test("clean and migrate: the company is a name of 120 characters at most, kept only when there is one; a bad one is reset and named", () => {
+  assert.equal(OpenFlow.clean({ company: " Google " }).company, "Google");
+  for (const bad of [undefined, null, "", "   ", 7, ["Google"], "x".repeat(121)]) assert.ok(!("company" in OpenFlow.clean({ company: bad })), JSON.stringify(bad));
+  assert.ok(!("company" in OpenFlow.clean(null)), "a flow without one reads as before");
+  const m = OpenFlow.migrate({ roles: ["product.pm"], company: "Netflix" });
+  assert.deepEqual(m.reset, []);
+  assert.equal(m.flow.company, "Netflix");
+  assert.deepEqual(OpenFlow.migrate(m.flow), m, "a migrated flow migrates to itself");
+  for (const bad of [5, "", { name: "Netflix" }]) { const r = OpenFlow.migrate({ roles: ["pmm"], company: bad }); assert.deepEqual(r.reset, ["company"], JSON.stringify(bad)); assert.ok(!("company" in r.flow)); }
+});
+
+test("migrateTree: the tree keeps its company; a bad one is reset, the tree kept; the flow on the tree never carries one", () => {
+  const tree = { map: { role: { id: "product.pm" }, tree: { nodes: [] } }, roles: ["product.pm"], email: "", posting: "", jobs: [], company: "Netflix" };
+  assert.deepEqual(OpenFlow.migrateTree(tree).reset, []);
+  assert.equal(OpenFlow.migrateTree(tree).tree.company, "Netflix");
+  const bad = OpenFlow.migrateTree({ ...tree, company: 3 });
+  assert.deepEqual(bad.reset, ["company"]); assert.ok(!("company" in bad.tree)); assert.ok(bad.tree.map);
+  assert.ok(!("company" in OpenFlow.migrateTree({ ...tree, flow: { tech: "no_code", company: "Netflix" } }).tree.flow));
+});
+
+test("typed lines: held to the writer's own floor on the resume text, counted in characters after trimming", () => {
+  const Tree = require(path.join(web, "api", "tree.js"));
+  assert.equal(OpenFlow.MIN_TEXT, Tree.LIMITS.minText, "the floor /api/open applies through Tree.checkInput");
+  assert.equal(OpenFlow.typedShort(""), 80);
+  assert.equal(OpenFlow.typedShort("  " + "x".repeat(79) + "  "), 1);
+  assert.equal(OpenFlow.typedShort("x".repeat(80)), 0);
+  assert.equal(OpenFlow.typedShort(null), 80);
+  assert.equal(Tree.checkInput({ text: "x".repeat(79), roles: ["pmm"] }).error, "text_too_short");
+  assert.ok(!Tree.checkInput({ text: "x".repeat(80), roles: ["pmm"] }).error);
+});
+
+test("companyHits: each typed word starts a word of the name; the name that starts with it first, then the most postings", () => {
+  const counts = { Google: 12, "Goldman Sachs": 30, "Alphabet Google Cloud": 4, Netflix: 9, Gone: 0 };
+  assert.deepEqual(OpenFlow.companyHits(counts, "go").map(h => h.name), ["Goldman Sachs", "Google", "Alphabet Google Cloud"], "no company with no open posting");
+  assert.deepEqual(OpenFlow.companyHits(counts, "google cl"), [{ name: "Alphabet Google Cloud", n: 4 }]);
+  assert.deepEqual(OpenFlow.companyHits(counts, "  "), []);
+  assert.ok(OpenFlow.companyHits(Object.fromEntries(Array.from({ length: 20 }, (_, i) => ["Acme " + i, 1])), "acme").length <= 6);
+});
+
+test("roleFacts: the role page's two counts and the two skills its open postings ask for most, a credential left out; nothing, null", () => {
+  const byId = { a: { name: "Alpha", cluster: "craft" }, b: { name: "Beta", cluster: "leadership" }, d: { name: "A degree", cluster: "credentials" }, c: { name: "Gamma", cluster: "craft" } };
+  const R = { role: { nOpen: 10, nCompanies: 4 }, skillById: byId, jobs: [{ open: true, w: 1, skills: ["d", "a", "b"] }, { open: true, w: 1, skills: ["d", "a", "c"] }, { open: true, w: 1, skills: ["d", "b"] }, { open: false, w: 1, skills: ["c", "c"] }] };
+  assert.deepEqual(OpenFlow.roleFacts(R), { open: 10, employers: 4, top: ["Alpha", "Beta"] });
+  assert.equal(OpenFlow.roleFacts(null), null);
+  assert.equal(OpenFlow.roleFacts({ role: {}, jobs: [], skillById: {} }), null);
+  assert.deepEqual(OpenFlow.roleFacts({ role: { nOpen: 3 }, jobs: [] }), { open: 3, employers: null, top: [] });
+});
+
+test("roleFacts on a real role file: the counts the role page shows", async () => {
+  const A = realAtlas(), R = await A.role("pmm"), f = OpenFlow.roleFacts(R);
+  assert.equal(f.open, R.role.nOpen); assert.equal(f.employers, R.role.nCompanies);
+  assert.equal(f.top.length, 2);
+});
+
+test("the role chips are real role ids of the three sets", async () => {
+  const A = realAtlas(), ix = await A.index(); await A.product();
+  const tech = new Set(Object.keys(require(path.join(web, "data", "graph_tech.json")).roles).map(id => "tech." + id));
+  for (const id of OpenFlow.ROLE_CHIPS) assert.ok(ix.roles[id] || tech.has(id), id);
+});
+
+test("the words: \"resume\" without accents, the tech answers as today, the wait's one duration is the spec's own sentence", () => {
+  const F = Copy.map.front, all = JSON.stringify(F);
+  assert.ok(!/résumé/i.test(all));
+  assert.equal(F.questionOf, "Question {n} of {m}");
+  assert.equal(F.wait.title, "I am writing your three projects.");
+  assert.equal(F.wait.lead, "This takes about one minute. Keep this tab open.");
+  assert.equal(F.resume.typed, "No resume on this device? Write two lines about your experience.");
+  assert.match(F.resume.lead, /Without it I can only write generic projects\.$/);
+  assert.equal(F.roles.explore, "Not sure yet? Explore roles first");
+  assert.equal(F.tune.link, "Tune these projects");
+  assert.equal((all.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 1, "no other duration");
+  assert.deepEqual(Object.keys(Copy.map.flow.tech.options), ["no_code", "ai_tools", "read_code", "write_code"]);
+});
+
+test("no tips on the intake or the wait: the guide has no steps for #/map", () => {
+  const Guide = require(path.join(web, "guide.js"))({ config: () => ({ GUIDE_ENABLED: true }), copy: Copy });
+  assert.equal(Guide.has("map"), false);
+});

@@ -55,10 +55,16 @@ export const unexpected = errors => errors.filter(e => !EXPECTED_CONSOLE.some(re
 // ACCOUNTS_ENABLED false, whatever the file holds, so the flip of that one line changes no spec written for the open
 // site; a spec of the signed-in site sets it on in the page (tests/ui/accounts.spec.mjs: an init script, which runs
 // after config.js assigns CONFIG and wins over this). The functions behind /api/* still read the real file.
+// The front door's three flags the same way (2026-12-04): FRONT_DOOR_ENABLED, SIDE_MENU_ENABLED and ASK_ENABLED are
+// served false, whatever the file holds, so every spec written for the site as on main runs against it; a spec of the
+// front door turns its flag on in the page (setFlags, an init script, which wins). FRONT_FLAGS=file serves the file as
+// it is, to run the old specs against the flags the file holds.
+const FRONT_FLAGS = ["FRONT_DOOR_ENABLED", "SIDE_MENU_ENABLED", "ASK_ENABLED"];
 export async function accountsOff(context) {
   await context.route(/\/config\.js(\?[^#]*)?$/, async route => {
     const r = await route.fetch();
-    const body = (await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,");
+    let body = (await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,");
+    if (process.env.FRONT_FLAGS !== "file") for (const k of FRONT_FLAGS) body = body.replace(new RegExp(`^(\\s*)${k}:\\s*true,`, "m"), `$1${k}: false,`);
     return route.fulfill({ response: r, body });
   });
 }

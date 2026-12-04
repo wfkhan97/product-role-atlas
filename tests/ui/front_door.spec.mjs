@@ -1,0 +1,243 @@
+// The guided front door's intake and wait (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.2 and 3.3), set on in
+// the page with setFlags (the fixture serves the file's front-door flags off to every other spec). Three questions at
+// #/map/find/<step>, "Question n of 3"; the wait at #/map/projects whose lines turn Done on the write's own events;
+// "Tune these projects" after the first set. /api/open is stubbed with projects as the function returns them, so no
+// model is called; /api/infer answers 503 (the patterns' read alone).
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+import { test, expect, unexpected, setFlags, axe } from "./fixtures.mjs";
+
+const require = createRequire(import.meta.url);
+const Copy = require("../../web/copy.js"), O = Copy.map.open, FD = Copy.map.front, P = O.projects;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit.json"), "utf8"));
+const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
+const EMAIL = "ui-harness@gmail.com";
+const ON = { FRONT_DOOR_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: true, SESSION_URL: null, BOOKING_TALLY: null };
+const tools = kind => KIT.kinds.find(k => k.id === kind).examples.slice(0, 2).map(e => ({ name: e.name, url: e.url, free: e.free, own: false }));
+const project = (i, title, kind, level) => ({
+  id: `p${i}`, level, title, ship: "A public page that compares how three apps pitch their product.",
+  atlas_skills: ["positioning_messaging", "gtm"], steps: ["Pick three apps.", "Copy each home page headline.", "Compare them in a table.", "Publish the page and share the link."],
+  prompt: "Help me write a positioning teardown of three products. Compare their headlines and the proof each offers.",
+  build_with: { kind, examples: tools(kind).map(t => t.name), tools: tools(kind) }, live_on: { place: "linkedin" },
+  share: { place: "linkedin", how: "Post the page with one screenshot.", post: "I compared how three apps pitch themselves." },
+  why_role: { text: "The role owns positioning.", posting_quote: null }, why_person: { text: "You sold software, so you know these buyers.", resume_quote: null },
+});
+const SET1 = [project(1, "A positioning teardown of three apps", "design_decks", "beginner"), project(2, "A launch brief for a partner program", "research", "beginner"), project(3, "A pricing page test plan", "dashboards", "intermediate")];
+const SET2 = [project(4, "A churn interview guide", "research", "beginner"), project(5, "A competitor price sheet", "design_decks", "beginner"), project(6, "A webinar funnel dashboard", "dashboards", "intermediate")];
+const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claude-opus-5-5", dropped: [] } });
+
+// `answer(body, n)`: the stub's reply to the nth write ({ status, body, hold })
+async function open(visitor, hash, { storage = {}, answer = () => ok(SET1) } = {}) {
+  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage } });
+  page.asked = [];
+  const ctx = page.context();
+  await setFlags(ctx, ON);
+  await ctx.route("**/api/**", async r => {
+    const p = new URL(r.request().url()).pathname;
+    if (p !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+    const body = r.request().postDataJSON(); page.asked.push(body);
+    const a = answer(body, page.asked.length);
+    if (a.hold) await a.hold;
+    return r.fulfill({ status: a.status || 200, contentType: "application/json", body: JSON.stringify(a.body || {}) });
+  });
+  await ctx.route(/\.supabase\.co\//, r => r.fulfill({ status: r.request().method() === "POST" ? 201 : 200, contentType: "application/json", body: r.request().method() === "POST" ? "" : "[]" }));
+  await page.goto("/" + hash);
+  await page.locator("#main .page h1").first().waitFor({ state: "visible" });
+  return page;
+}
+const hashOf = page => page.evaluate(() => location.hash);
+const step = page => hashOf(page).then(h => (/^#\/map\/find\/(\w+)/.exec(h) || [])[1] || null);
+const at = async (page, name) => { await expect.poll(() => step(page)).toBe(name); await page.locator(".sp-ask").first().waitFor(); };
+const place = page => page.locator(".sp-nav .small.muted");
+const cards = page => page.locator("#pj-row .pj-card");
+const pickRole = async (page, id = "pmm") => { await at(page, "roles"); await page.click(`[data-fdrole="${id}"]`); await expect(page.locator(".fd-picked .sp-role")).toHaveCount(1); };
+
+test("three questions, each \"Question n of 3\"; Back keeps the answers; leaving on question 2 and coming back to #/map lands on question 2; no tips", async ({ visitor }) => {
+  const page = await open(visitor, "#/map");
+  await at(page, "roles");
+  await expect(place(page)).toHaveText(Copy.fill(FD.questionOf, { n: 1, m: 3 }));
+  await expect(page.locator(".sp-ask")).toHaveText(FD.roles.title);
+  await expect(page.locator("#fd-q"), "the role search").toBeVisible();
+  await expect(page.locator("#sp-jq"), "no sample-jobs search").toHaveCount(0);
+  await expect(page.locator("#sp-posting"), "no paste box").toHaveCount(0);
+  await expect(page.locator("#pj-shelf"), "no example shelf under question 1").toHaveCount(0);
+  await expect(page.locator(".fd-explore a")).toHaveAttribute("href", "#/explore");
+  // the search finds a role by name
+  await page.fill("#fd-q", "data scientist");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".fd-picked .sp-role")).toHaveText(["Data Scientist"]);
+  await page.click("#fd-change");
+  await expect(page.locator(".fd-picked")).toHaveCount(0);
+  await pickRole(page, "pmm");
+  await page.click("#sp-go");
+  await at(page, "resume");
+  await expect(place(page)).toHaveText(Copy.fill(FD.questionOf, { n: 2, m: 3 }));
+  await expect(page.locator("#main")).toContainText(FD.resume.lead);
+  // Next with nothing says what is missing and stays
+  await page.click("#sp-go");
+  await expect(page.locator("#sp-err")).toHaveText(FD.resume.none);
+  await page.fill("#fd-typed", "Analyst at a bank.");
+  await page.click("#sp-back");
+  await at(page, "roles");
+  await expect(page.locator(".fd-picked .sp-role"), "the role is kept").toHaveCount(1);
+  await page.click("#sp-go");
+  await at(page, "resume");
+  await expect(page.locator("#fd-typed"), "the typed lines are kept too").toHaveValue("Analyst at a bank.");
+  // leave in the middle, come back to #/map: question 2
+  await page.evaluate(() => { location.hash = "#/about"; });
+  await page.locator("#main .page h1").first().waitFor();
+  await page.evaluate(() => { location.hash = "#/map"; });
+  await at(page, "resume");
+  await page.evaluate(() => { location.hash = "#/map/find"; });
+  await at(page, "resume");
+  await page.reload(); await at(page, "resume");
+  await expect(page.locator(".guide-card, dialog.guide")).toHaveCount(0);
+  expect((await axe(page, "front door question 2")).filter(v => v.impact === "critical" || v.impact === "serious").map(v => v.id)).toEqual([]);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("two typed lines: short says how many characters are left; long enough becomes the resume; question 3 has the email and stays put on a pick", async ({ visitor }) => {
+  const page = await open(visitor, "#/map");
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  await expect(page.locator("#fd-typed-n")).toHaveText(Copy.fill(FD.resume.min, { n: 80 }));
+  const short = "Two years as an analyst at a bank.";
+  await page.fill("#fd-typed", short);
+  await expect(page.locator("#fd-typed-n")).toHaveText(Copy.fill(FD.resume.short, { n: 80 - short.length }));
+  await page.click("#sp-go");
+  await expect(page.locator("#sp-err")).toHaveText(Copy.fill(FD.resume.short, { n: 80 - short.length }));
+  await expect.poll(() => step(page)).toBe("resume");
+  const long = short + " I built its weekly risk dashboard in Excel and SQL for the trading desk.";
+  await page.fill("#fd-typed", long);
+  await expect(page.locator("#fd-typed-n")).toHaveText(FD.resume.enough);
+  await page.click("#sp-go");
+  await at(page, "tech");
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("resume")));
+  expect(kept.text).toBe(long);
+  expect(kept.name).toBe(FD.resume.typedName);
+  await expect(place(page)).toHaveText(Copy.fill(FD.questionOf, { n: 3, m: 3 }));
+  await expect(page.locator("[data-tech]")).toHaveCount(4);
+  await expect(page.locator("#sp-email")).toHaveValue(EMAIL);
+  await page.click(`[data-tech="ai_tools"]`);
+  await expect(page.locator(`[data-tech="ai_tools"]`)).toHaveAttribute("aria-checked", "true");
+  expect(await step(page), "a pick does not leave the step").toBe("tech");
+  await page.fill("#sp-email", "nope");
+  await page.click("#sp-go");
+  await expect(page.locator("#sp-err")).toHaveText(O.badEmail);
+  await page.fill("#sp-email", EMAIL);
+  await expect(page.locator("#sp-go")).toHaveText(FD.tech.write);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("the wait: its lines turn Done on the write's events, the role's facts show, then the cards; tools and share go as an untouched flow gives them", async ({ visitor }) => {
+  let release; const hold = new Promise(r => { release = r; });
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME }, answer: () => ({ ...ok(SET1), hold }) });
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`);
+  await page.click("#sp-go");
+  await expect(page.locator("#fd-wait h1")).toHaveText(FD.wait.title);
+  await expect(page.locator("#fd-wait")).toContainText(FD.wait.lead);
+  await expect.poll(() => page.asked.length).toBe(1);
+  const lines = page.locator(".fd-line");
+  await expect(lines).toHaveCount(3);
+  await expect(lines.nth(0)).toHaveClass(/done/);
+  await expect(lines.nth(1), "the request was sent").toHaveClass(/done/);
+  await expect(lines.nth(2), "no answer yet").toHaveClass(/now/);
+  await expect(lines.nth(2).locator(".fd-st")).toHaveText(FD.wait.now);
+  await expect(page.locator("#fd-facts .fd-num").first()).toBeVisible();
+  await expect(page.locator("#fd-facts")).toContainText(FD.wait.most);
+  await page.emulateMedia({ colorScheme: "dark" });   // the dark theme follows the device's here
+  expect((await axe(page, "front door wait")).filter(v => v.impact === "critical" || v.impact === "serious").map(v => v.id)).toEqual([]);
+  expect(page.asked[0].answers).toMatchObject({ tech: "no_code", tools: {}, own_tools: "", try_new: null, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } });
+  expect(page.asked[0]).toMatchObject({ email: EMAIL, roles: ["pmm"] });
+  release();
+  await expect(cards(page)).toHaveCount(3);
+  await expect(page.locator("#fd-tune")).toHaveText(FD.tune.link);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("a failed write: one sentence and Try again; trying again writes the projects", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME }, answer: (b, n) => n === 1 ? { status: 500, body: { error: "upstream" } } : ok(SET1) });
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`);
+  await page.click("#sp-go");
+  await expect(page.locator("#fd-fail")).toHaveText(FD.wait.failed);
+  await expect(page.locator("#fd-wait button")).toHaveCount(1);
+  await expect(page.locator("#fd-retry")).toHaveText(FD.wait.retry);
+  await page.click("#fd-retry");
+  await expect(cards(page)).toHaveCount(3);
+  expect(page.asked.length).toBe(2);
+});
+
+test("a limit names its scope in one sentence", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME }, answer: () => ({ status: 429, body: { error: "rate_limited", scope: "ip" } }) });
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`); await page.click("#sp-go");
+  await expect(page.locator("#fd-fail")).toHaveText(FD.wait.limitedIp);
+  await expect(page.locator("#fd-retry")).toBeVisible();
+});
+
+test("Tune these projects: tools, then share, then a new set with the new answers and the old titles to avoid", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME }, answer: (b, n) => ok(n === 1 ? SET1 : SET2) });
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`); await page.click("#sp-go");
+  await expect(cards(page)).toHaveCount(3);
+  await page.click("#fd-tune");
+  await at(page, "tools");
+  await page.fill("#sp-own-tools", "PowerPoint");
+  await page.click(`[data-kind="design_decks"]`);
+  await page.click("#sp-go");
+  await at(page, "share");
+  await expect(page.locator("#sp-go")).toHaveText(FD.tune.write);
+  await page.click("#sp-go");
+  await expect.poll(() => page.asked.length).toBe(2);
+  expect(page.asked[1].answers).toMatchObject({ tech: "no_code", tools: { design_decks: "use" }, own_tools: "PowerPoint" });
+  expect(page.asked[1].avoid).toEqual(expect.arrayContaining(SET1.map(p => p.title)));
+  await expect(cards(page).first().locator("h2")).toHaveText(SET2[0].title);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("a company picked on question 1: the request carries that company's newest postings in the role as its jobs", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await pickRole(page, "product.pm");
+  await page.click("#fd-co");
+  await page.fill("#fd-co", "a");
+  const first = page.locator("#fd-co-list [data-co]").first();
+  await first.waitFor({ timeout: 30_000 });
+  const name = await first.getAttribute("data-co");
+  await first.click();
+  await expect(page.locator("#fd-co-on")).toContainText(name);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")))).company).toBe(name);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-back"); await at(page, "roles");
+  await expect(page.locator("#fd-co-on"), "Back keeps the company").toContainText(name);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`); await page.click("#sp-go");
+  await expect.poll(() => page.asked.length).toBe(1);
+  const jobs = page.asked[0].jobs || [];
+  expect(jobs.length).toBeGreaterThan(0);
+  expect(jobs.length).toBeLessThanOrEqual(3);
+  for (const j of jobs) expect(j.company).toBe(name);
+  await expect(cards(page)).toHaveCount(3);
+  expect((await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")))).company).toBe(name);
+});
+
+test("a link that names a role (from a job or the fit screen) opens on question 1 with the role picked, though the resume is on file", async ({ visitor }) => {
+  const page = await open(visitor, "#/map?role=pmm", { storage: { resume: RESUME } });
+  await at(page, "roles");
+  await expect(page.locator(".fd-picked .sp-role")).toHaveCount(1);
+  await expect(page.locator("#fd-co")).toBeVisible();
+});
