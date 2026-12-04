@@ -5417,6 +5417,74 @@ Checks: `npm test`; `node evals/copy.mjs --baseline`; the whole UI suite (`netwo
 tabs; `jobs.spec`: the scroll on Back and Forward, the label, the chip, the count line and the title). Seven cases of
 `classes.spec`, `games.spec` and `guide.spec` failed in the whole run and passed with their files run alone.
 
+## The guided front door (`feat/front-door`, 2026-12-04)
+
+The redesign the Urbee session asked for (sections 3 to 5 and 8 of its findings), built in the order of the spec
+the owner and Cowork wrote on 2026-12-03. Three flags in `web/config.js`, each turned on in its own one-line pull
+request: `FRONT_DOOR_ENABLED` (the door, the three questions, the wait, the new home, the gate, the robot, the color
+roles), `SIDE_MENU_ENABLED` (the side menu; needs the first) and `ASK_ENABLED` (the button, the panel and
+`/api/ask`). With all three off every screen is as before. While the branch was built the first two were on in the
+file so that previews showed the new experience; the shared UI fixture serves the three off to every older spec
+(`FRONT_FLAGS=file` shows them the file), and the front specs turn them on with `setFlags`.
+
+### Step 1: three questions, a company target and the wait
+
+- The intake runs on the open flow's own state and addresses. Question 1 is the role (the role search, chips for
+  common roles) and an optional company: a type-ahead over the companies with open postings for the role, kept as
+  `flow.company`. Its newest postings join the sample jobs the writer already takes. Question 2 is the resume: a
+  file, or typed lines that reach the writer's floor of 80 characters. Question 3 is how technical, with the email.
+- Tools and where to share are no longer asked first. "Tune these projects" asks them after the first set.
+- The wait's three lines turn Done on the resume read, the request sent and the answer arrived. A failed write is
+  one sentence and Try again.
+- `web/quests.js` and the writer's prompt are untouched, so the writer's eval was not owed.
+- The strings this build shows say "resume" and "practice" (the owner, 2026-12-03). `Copy.withFront` rewrites every
+  string that way while the flag is on; when the flag is on for good the spellings go into the strings and the
+  function goes.
+- "Who asks for this" on a picked project lists the target company's asking postings first, then the rest by
+  newest, never by employer name (`Routes.OpenFlow.asksLive`). A company with no posting that names a project skill
+  is not listed first: the heading stays true.
+
+### Step 2: the door, home and the gate
+
+- `#/` is the robot, one bubble, two buttons and three examples, each labeled as an example (three across from
+  900 px).
+- `#/home` before the intake is the gate card; after it, the goal as chips with Change, the three cards, then
+  "Jobs that fit you" and "Who to meet".
+- The gate (`Routes.FrontGate`): the door, Browse jobs, a job's page, Explore roles, About you, a course page and
+  the games are open. Your projects, Who to meet, Classes, the Fit sort and the fit screen wait for the finished
+  intake. A gated address shows home's gate card naming the screen.
+- After question 3 the person always lands on home: the wait, then the cards. A person a gated section sent through
+  the questions gets one line above the cards, "Go on to <section>", once (Cowork, 2026-12-04; the spec had the
+  person land on the section itself, with no word about projects).
+- Question 3's email is kept as the old door kept its own (`door.email`), so a campus address opens Classes and the
+  alumni and faculty tabs.
+- About you, with the flag on, is the goal with Change and Forget. Forget clears the flow, the projects and the
+  resume in this browser and keeps the email.
+- Typed lines say so: "Reading what you wrote", and the chip "Two lines on file".
+
+### Step 3: the side menu that folds
+
+- The spec's "Home C". Items: Your projects, Jobs, Who to meet; under More, Classes and Explore roles; at the foot
+  the goal with Change. A thin top bar holds the menu button, the robot's head and the name.
+- Open at 1024 px and wider, folded to its icons on Browse jobs, where the filter rail needs the room. A press of
+  the button is kept in `localStorage["front.menu"]` as two choices, one for Browse jobs and one for the rest.
+  Under 1024 px it is closed and opens over the page; nothing is kept there.
+- A section that waits for the intake shows a lock. The link goes where the bar's goes, and the gate catches it.
+- The door has no menu. With `SIDE_MENU_ENABLED` off the top bar holds the same items and More.
+
+### Two fixes found on the way
+
+- **Back keeps the place it puts back.** The scroll fix of 2026-12-03 worked, but a screen whose tip nobody had
+  closed opened the tip a moment after the draw, and the tip scrolled to its target. `jobs.spec`'s check failed on
+  `main` for that reason and passed only when it read the scroll before the tip. An arrival that puts a place back
+  now opens no tip; the screen stays due and a fresh visit shows it. The check scrolls after the first tip, as a
+  person does, and reads the place again after the tip's delay.
+- **The writer's time limit.** Two writes on the preview took 65 and 45 seconds and the call stopped at 80. The
+  function may now run 150 s (`web/vercel.json`), its call stops at 140 s (`web/api/open.js`) and the browser gives
+  up at 155 s (`OPEN_WRITE_MS`). The Vercel plan takes it: the preview built. No prompt and no answer value
+  changed. The writer's eval was not rerun: `--reuse` finds no saved answer for the current data (0 of 59 cases),
+  so a baseline from it would be empty.
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
