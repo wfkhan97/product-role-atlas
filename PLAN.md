@@ -5387,6 +5387,36 @@ fit read and pushed the level control under the guide's sheet; a quiet redraw no
 under the sheet (`web/guide.js`). `fit.spec`'s file-name case read the computed style once and could catch the rail's
 first draw as it was replaced (with the flag off too); it now retries. Checks: `npm test`; the whole UI suite.
 
+## The Urbee session's defects (`fix/urbee-session-defects`, 2026-12-03)
+
+Sections 2 and 4 of the session's findings (`2026-12-03_urbee_session_findings.md`, in the research folder), the
+small ones only; the redesign the report asks for is another thread's.
+
+- **Who to meet keeps the company (D1).** A tab change set the target to nothing, so the first employer took its
+  place: a person who came from a Netflix job read Amazon. The screen now keeps the company and the professor picked
+  last: the company holds across the four employer tabs and comes back after Faculty on campus, the professor comes
+  back with that tab, and another role starts both over. They are kept in the screen, not in the address: the address
+  still says the one target on show.
+- **Back and Forward come back to where the person was (D2).** `page()` starts every draw at the top. `route()` now
+  stamps each history entry once (`history.state.sk`), keeps the window's scroll per stamp, and puts it back when the
+  screen has drawn, on Browse jobs, a field page and a role page. An entry met for the first time starts at the top,
+  and so does a reloaded page (the positions are not stored). The screens write their state with
+  `replaceState(null, …)`; a wrapper keeps the stamp through that. The browser's own restoration is off (`manual`):
+  it ran before the screen had drawn.
+- **Copy.** The door's "Inside:" sentence names projects first (the owner's words, so `OWNER_WORDS` in
+  `evals/copy_lib.mjs` holds the new text). The tab's title is "GradBuddy", and a screen's is "Browse jobs ·
+  GradBuddy". On Browse jobs the quick filter says "Sponsors", the three chips follow the label "Quick filters:", and
+  the count line no longer says how many postings are copies of one listed (the lead still counts them, so the count
+  can be under the lead's number with nothing saying why).
+- **The sample-jobs list (D5) did not reproduce.** At 1440 and 1024 px, with Product Manager picked and "Disney"
+  typed, the list shows its five hits whole (it never holds more, so it has no scroll of its own), the wheel scrolls
+  the page over it and the arrow keys reach every hit. Nothing changed. What the recording may show: the list opens
+  under the fold (its last rows sit below a 900 px window until the page is scrolled).
+
+Checks: `npm test`; `node evals/copy.mjs --baseline`; the whole UI suite (`network.spec`: the company through the
+tabs; `jobs.spec`: the scroll on Back and Forward, the label, the chip, the count line and the title). Seven cases of
+`classes.spec`, `games.spec` and `guide.spec` failed in the whole run and passed with their files run alone.
+
 ## Later
 
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):

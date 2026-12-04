@@ -1151,6 +1151,19 @@
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
   let screenNow = null;   // the screen route() drew last (the door's chrome reads it)
   let bouncedFrom = null; // the roster screen route() just sent home (Door.reach): home says why, once
+  // Back and Forward come back to where the person was (2026-12-03: page() starts every draw at the top, so Back from
+  // a posting's role landed at the top of Browse jobs). Each history entry is stamped once (history.state.sk; a new
+  // entry has none), the window's scroll is kept per stamp, and route() puts it back once the screen has drawn, on
+  // the screens of RESTORES. An entry met for the first time starts at the top, as before; so does a reloaded page
+  // (the stamps carry the load's own prefix, and the positions are not stored). The screens write their state into
+  // the address with replaceState(null, …): the wrapper keeps the entry's stamp through that.
+  const RESTORES = new Set(["jobs", "field", "role"]);
+  const scrollAt = new Map(), loadId = Date.now().toString(36);
+  let entryNow = null, entrySeq = 0, restoreY = null;   // restoreY: the position a draw under way will go back to
+  const rawReplace = history.replaceState.bind(history);
+  history.replaceState = (st, t, u) => rawReplace(st == null && history.state && history.state.sk ? { sk: history.state.sk } : st, t, u);
+  try { history.scrollRestoration = "manual"; } catch { }
+  window.addEventListener("scroll", () => { if (entryNow && restoreY == null) scrollAt.set(entryNow, window.scrollY); }, { passive: true });
   function route() {
     if (!CAMPUSES) { campusesP.then(route); return; }   // the campus gate reads the campus list: once, before the first draw
     // a magic link lands with its tokens in the hash (#access_token=…, or #/map#access_token=…): web/auth.js keeps the
@@ -1189,6 +1202,10 @@
     // #/jobs, #/skills and #/network exist so the hrefs never change: #/jobs is Find jobs (B4), #/skills the launcher
     // and #/network Who to meet (B5); #/explore, a field and the event screen stay at their routes
     const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen, job: () => jobScreen(id) }[name];
+    if (!(history.state && history.state.sk)) rawReplace({ sk: loadId + ":" + (++entrySeq) }, "", location.href);
+    const entry = entryNow = history.state.sk;
+    restoreY = RESTORES.has(name) && scrollAt.has(entry) ? scrollAt.get(entry) : null;
+    const arrive = () => { if (entryNow !== entry) return; const y = restoreY; restoreY = null; if (y) window.scrollTo(0, y); };
     screenNow = name; SkillMap.leave(); leaveRail(); topBar(name);
     // every route is a screen event (2026-11-05, web/capture.js SCREENS; the drop-off report counts them): the launcher
     // sends the same event Explore sends, since it is the screen that picks a role; the door sends `door` (v19 B7) and
@@ -1196,7 +1213,7 @@
     const ctx = { door: { surface: "door" }, field: { field_id: id }, event: { field_id: id }, role: { role_id: id }, play: { role_id: slug } }[name] || {};
     const ev = window.Capture ? Capture.screen(name) : null;
     if (ev) track(ev, ctx);
-    go().then(() => { if (Routes.parseRoute(location.hash).name !== name) return; if (!(guideOn() && Guide.after(name, guideCtx()))) maybePrompt(name); }).catch(fail);
+    go().then(() => { arrive(); if (Routes.parseRoute(location.hash).name !== name) return; if (!(guideOn() && Guide.after(name, guideCtx()))) maybePrompt(name); }).catch(e => { arrive(); fail(e); });
   }
   window.addEventListener("hashchange", route);
   { const ff = $("#foot-feedback"); if (ff) { ff.textContent = FB.link; ff.hidden = !feedbackOn(); ff.onclick = () => openFeedback({ prompted: false }); } }
@@ -3771,6 +3788,10 @@
     const s = { role: q.role, type: q.type, key: q.target || null, sector: q.sector || null };
     if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
+    // the company and the professor picked last (2026-12-03: a tab change dropped the company, so a person who came
+    // from a Netflix job read Amazon): the company holds across the employer tabs and comes back after Faculty on
+    // campus, the professor comes back with that tab; another role starts both over
+    const kept = { co: null, prof: null };
     // the Role choices: every role, field by field, the biggest roles first; the field is the hint the search reads too
     // about and lean: what Pick.closest reads when nothing matches (the usability pass of 2026-11-06: "data" and
     // "software" found nothing): the role's blurb and the craft skills its postings ask for at the core share; lean, how
@@ -3809,6 +3830,7 @@
       if (people.length && !people.some(t => t.key === s.key)) s.key = people[0].key;
       if (!people.length) s.key = null;
       const target = people.length ? people.find(t => t.key === s.key).row : null;
+      if (s.key) kept[s.type === "faculty" ? "prof" : "co"] = s.key;
       writeHash();
       const W = Network.who(s.type, K), outs = Network.where(s.type, K, target), S = Network.say(s.type, K, target);
       // the types are tabs (usability pass 2026-11-06, the Networking tabs): one Tab stop (the type chosen), the arrow
@@ -3854,7 +3876,7 @@
       // ---- the wiring ----
       wireWait(main, redraw);
       const lvd = main.querySelector(".nw-lv-more"); if (lvd) lvd.ontoggle = () => { s.lvMore = lvd.open; };
-      const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } });
+      const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; kept.co = kept.prof = null; s.focusNext = "role"; reload(); } } });
       picks.push(rolePick);
       // a sector option picked: the sector, its first company prepped; a company: that company
       const faculty = s.type === "faculty";
@@ -3864,7 +3886,7 @@
       main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
       const allCos = main.querySelector("[data-sector-all]");
       if (allCos) allCos.onclick = () => { s.sector = null; s.focusNext = "target"; redraw(); };
-      const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = null; s.focusNext = "type"; redraw(); };
+      const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = (id === "faculty" ? kept.prof : kept.co) || null; s.focusNext = "type"; redraw(); };
       main.querySelectorAll("[data-type]").forEach(b => b.onclick = () => choose(b.dataset.type));
       main.querySelector(".nw-tabs").onkeydown = e => {
         const ids = types.map(t => t.id), i = ids.indexOf(e.target.dataset.type); if (i < 0) return;
@@ -4704,7 +4726,7 @@
     // ---- the quick filters under the search box (2026-11-08): the same state as their rail rows, with the same
     // data-key and data-val, so one click handler and toggleFacet serve both; each shows the count it would leave on ----
     const QUICK = [["sponsor", "yes", JB.quick.sponsor], ["entry", "grads", JB.quick.grads], ["remote", true, JB.quick.remote]];
-    const quick = ans => QUICK.map(([key, val, label], i) => {
+    const quick = ans => `<span class="lbl">${esc(JB.quickLabel)}</span>` + QUICK.map(([key, val, label], i) => {
       const on = key === "remote" ? !!s.remote : s[key] === val, n = ans.quick[i] || 0, dead = !on && !n;
       // the strict visa filter at 0 says so in words, not as a greyed chip (owner, 2026-12-02: never offer "Doesn't rule
       // out a visa" here); it is not a control then, so it takes no Tab stop
@@ -4724,13 +4746,12 @@
     const notes = relaxed => (relaxed ? `<p class="small muted">${esc(JB.relaxed)}</p>` : "") + (hints.length ? `<p class="small jhint">${hints.map(hintHtml).join(" ")}</p>` : "");
     const useHint = h => { if (h.key === "remote") s.remote = true; else s[h.key] = h.val; s.q = Jobs.dropWords(s.q, h.at); syncInputs(); change(); };
     // the count line: the postings (or the page of them), with the marks "6 new · 4 applied" (New only once there was a
-    // visit before this one), the repeats folded, and Clear filters while anything is on
+    // visit before this one), and Clear filters while anything is on (the copies folded are not said: 2026-12-03)
     const paintCount = () => {
       const a = last; if (!a) return;
       const active = !!(s.q.trim() || s.loc.trim() || Jobs.isFiltered(Jobs.filterOf(s)) || s.view);
       const marks = T && a.nApplied != null ? [T.since ? fill(TR.newCount, { n: fmt(a.nNew) }) : null, fill(TR.appliedCount, { n: fmt(a.nApplied) })].filter(Boolean).map(x => " · " + esc(x)).join("") : "";
-      const nFolded = a.folded;   // the lead counts these too (2026-11-06)
-      $("#jcount").innerHTML = esc(a.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(a.from), to: fmt(a.to), total: fmt(a.total) }) : a.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(a.total) })) + marks + (nFolded ? " · " + esc(nFolded === 1 ? JB.foldedOne : fill(JB.folded, { n: fmt(nFolded) })) : "") + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
+      $("#jcount").innerHTML = esc(a.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(a.from), to: fmt(a.to), total: fmt(a.total) }) : a.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(a.total) })) + marks + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
     };
     const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${activeChips().map(chipHtml).join("")}</div></div>`;
     // ---- the draw: ask (search, filter, dedupe, sort, page: Jobs.answer, off this thread), then show the answer ----

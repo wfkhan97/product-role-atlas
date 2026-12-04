@@ -625,7 +625,7 @@ test("visaFlag: what the posting says, strictly; silence is no flag", () => {
   assert.equal(J.visaFlag(null), null);
   const W = require(path.join(web, "copy.js")).jobs;
   assert.deepEqual(W.visa, { yes: "Sponsors a visa", no: "Does not sponsor" });
-  assert.equal(W.quick.sponsor, "Says it sponsors a visa", "the quick filter stays the strict one");
+  assert.equal(W.quick.sponsor, "Sponsors", "the quick filter stays the strict one");
   assert.ok(!/rule/i.test(JSON.stringify([W.quick, W.quickNone, W.visa])), "no quick filter, zero line or flag offers \"Doesn't rule out a visa\"");
 });
 

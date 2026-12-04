@@ -23,7 +23,7 @@
 
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
-    title: "Role atlas · GradBuddy",
+    title: "GradBuddy",
     home: "Home",
     back: "← Back",
     backHome: "← Home",
@@ -106,7 +106,7 @@
     // intro[0] and inside are the owner's words verbatim (2026-11-01), over the 20-word rule: evals/copy_lib.mjs
     // OWNER_WORDS lets exactly these texts through; any edit to them meets the rule again
     intro: ["GradBuddy helps students with the things they care about most: finding jobs, taking advantage of networking opportunities, making classwork relevant, and more.", "We spent the past few weeks on a few of those pieces & we want to share."],
-    inside: "Inside: find jobs for grad students, learn what skills different roles require (and how you stack up), search classes by career relevance, and identify people to network with.",
+    inside: "Inside: get portfolio projects written for the role you want, find jobs for grad students, see what skills each role asks for, search classes by career relevance, and find people to meet.",
     email: "Your email", emailPlaceholder: "user@school.edu",
     where: "What are you studying?", pick: "Pick one",
     // under the email (2026-11-06): {schools} are the campuses with a loaded roster (app.js Door.schoolLine), the only
@@ -659,7 +659,7 @@
     sponsor: { yes: "Says it sponsors", open: "Doesn't rule it out" },
     sponsorChip: { yes: "Says it sponsors a visa", open: "Doesn't rule out a visa" },
     // the quick filters under the search box: the same filters as their rows on the rail
-    quickAria: "Quick filters", quick: { sponsor: "Says it sponsors a visa", grads: "New graduates", remote: "Remote" },
+    quickAria: "Quick filters", quickLabel: "Quick filters:", quick: { sponsor: "Sponsors", grads: "New graduates", remote: "Remote" },
     // the visa quick filter when no posting in view says it sponsors: said in words, not a greyed chip (2026-12-02)
     quickNone: { sponsor: "0 say they sponsor a visa" },
     more: "more…",
@@ -673,9 +673,6 @@
     hintWhat: { grads: "jobs for new graduates", intern: "internships", later: "jobs that start in {year} or later", remote: "remote jobs", sponsor: "jobs that sponsor a visa" },
     empty: "No posting matches all of this.", removeOne: "Remove one:", remove: "Remove {label}",
     showing: "Showing {from}–{to} of {total} postings", posting: "1 posting", postings: "{n} postings",
-    // beside the count (2026-11-06): the list shows a repeated title at one employer once, and this line counts the
-    // copies it leaves out (plain words: the audit of 2026-12-02, finding 22)
-    folded: "{n} more are copies of a job listed here", foldedOne: "1 more is a copy of a job listed here",
     clearFilters: "Clear filters",
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
     // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
