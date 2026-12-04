@@ -29,6 +29,10 @@
       "includeFiles": "{config.js,data/{build_kit,standards,role_blurbs,spelling_us}.json,data/{taxonomy,graph,subskills,bands,roles}*.json,data/graph_{mba,tech}/*.json}",
       "maxDuration": 150
     },
+    "api/ask.js": {
+      "includeFiles": "config.js",
+      "maxDuration": 10
+    },
     "api/quests.js": {
       "includeFiles": "{config.js,data/build_kit.json,data/standards.json}",
       "maxDuration": 90
