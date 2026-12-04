@@ -110,7 +110,9 @@ test("the words: \"resume\" without accents, the tech answers as today, the wait
   assert.match(F.resume.lead, /Without it I can only write generic projects\.$/);
   assert.equal(F.roles.explore, "Not sure yet? Explore roles first");
   assert.equal(F.tune.link, "Tune these projects");
-  assert.equal((all.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 1, "no other duration");
+  // the spec's own two sentences with a duration (3.3, the wait; 3.1 and 3.4, the door and the gate card): no other
+  assert.equal(F.door.time, "Three questions. About two minutes.");
+  assert.equal((all.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 2, "no other duration");
   assert.deepEqual(Object.keys(Copy.map.flow.tech.options), ["no_code", "ai_tools", "read_code", "write_code"]);
 });
 

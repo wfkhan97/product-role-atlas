@@ -1254,6 +1254,50 @@
         write: "Write a new set",
         back: "Back to your projects",
       },
+      // the door (#/, spec 3.1): the robot and one bubble; the shelf's three examples, each labeled as one
+      door: {
+        headline: "Three portfolio projects, written for the job you want.",
+        lead: "Tell me the role you want and show me your resume. I write three projects that close the gap between the two.",
+        start: "Get my three projects",
+        browse: "Just browse jobs",
+        time: "Three questions. About two minutes.",
+        examples: "Projects I wrote for other students",
+        examplesLead: "Examples, written for sample resumes. Yours come from your own resume.",
+        tag: "Example",
+        sample: "written for a sample resume",
+      },
+      // home after the intake (#/home, spec 3.4): the goal as chips over the cards, then two ways onward
+      home: {
+        lead: "Projects for {role}, written for your resume and your answers. Pick the one you want to build.",
+        goalAria: "Your goal",
+        resumeOn: "Resume on file",
+        change: "Change",
+        jobs: { title: "Jobs that fit you", line: "Open {role} jobs, sorted by how well your resume fits each one.", link: "See jobs" },
+        people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for {role}, and what to say.", lineAt: "Hiring managers, recruiters and alumni at {company}, and what to say to each.", link: "See people" },
+        nextAria: "What to do next",
+      },
+      // home before the intake, and the gate (spec 3.4 and 3.5): what is open now, and what each section needs
+      gate: {
+        title: "You have not told me your goal yet.",
+        named: "{screen} opens after the three questions.",
+        lead: "Tell me the role you want and show me your resume. I write three portfolio projects for you, and the rest of GradBuddy opens.",
+        openNow: "Open now",
+        later: "Opens after the three questions",
+        screens: { projects: "Your projects", network: "Who to meet", classes: "Classes", skills: "Recommended for you", fit: "Your fit for a role" },
+        needs: { goalResume: "It needs your goal and your resume.", goal: "It needs your goal." },
+        open: {
+          jobs: { title: "Browse jobs", line: "Search the open jobs for grad students by title, company, place and sponsorship.", link: "Browse jobs" },
+          examples: { title: "Example projects", line: "See what a project looks like. Our AI wrote these for sample resumes, not for you.", link: "See examples" },
+          explore: { title: "Explore roles", line: "See what each role asks for, field by field.", link: "Explore roles" },
+        },
+        locked: {
+          fit: { title: "Jobs that fit you", line: "The same jobs, sorted by how well your resume fits each one.", needs: "Needs your goal and your resume" },
+          people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for your role, and what to say.", needs: "Needs your goal" },
+          classes: { title: "Classes", line: "Spring 2027 classes that are relevant to the job you want.", needs: "Needs your goal", needsSchool: "Needs your goal and a {schools} email" },
+        },
+      },
+      // the top bar with the front door (the side menu, behind its own flag, replaces it later)
+      bar: { projects: "Your projects", jobs: "Jobs", network: "Who to meet", more: "More", classes: "Classes", explore: "Explore roles" },
     },
     open: {
       heading: "Find projects for your portfolio",

@@ -512,7 +512,32 @@
       return { have: rows.filter(x => JF_SHOWN.includes(x.status)).sort(byW), still: rows.filter(x => !JF_SHOWN.includes(x.status)).sort(byW) };
     },
   };
-  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst };
+  // The guided front door's gate (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.5). Open to everyone: the door,
+  // home (which is the gate itself before the intake), Browse jobs and a job's page, Explore roles and its field, event
+  // and role pages, a course read and the games a role page links to, About, About you (it asks the program and the
+  // fields, which the intake does not, and Browse jobs' resume links lead there), the sign-in and the intake itself
+  // (#/map, #/map/find/…). Needs the finished intake: the projects (#/map/projects…), Who to meet, Classes and a
+  // professor, Recommended for you and the fit screen. Pure; tests/web/front_gate.test.mjs.
+  //   shut(hash, done)     the gated section an address names (a key of NEEDS), or null when it is open or `done`
+  //   back(hash, nextOf)   the address to come back to after question 3: a gated one only, as `nextOf` (web/auth.js
+  //                        Gate.nextOf: a same-site hash, no token, no sign-in) passes it; else null
+  //   NEEDS                what each gated section needs, a key of Copy.map.front.gate.needs
+  const FrontGate = {
+    OPEN: ["door", "home", "jobs", "job", "explore", "field", "event", "role", "course", "play", "about", "you", "signin", "map"],
+    SHUT: { network: "network", classes: "classes", professor: "classes", skills: "skills", fit: "fit" },
+    NEEDS: { projects: "goalResume", network: "goal", classes: "goal", skills: "goalResume", fit: "goalResume" },
+    shut(hash, done) {
+      if (done) return null;
+      const R = parseRoute(hash);
+      if (R.name === "map") return R.parts[1] === "projects" ? "projects" : null;
+      return Object.hasOwn(FrontGate.SHUT, R.name) ? FrontGate.SHUT[R.name] : null;
+    },
+    back(hash, nextOf) {
+      const h = typeof nextOf === "function" ? nextOf(hash) : null;
+      return h && FrontGate.shut(h, false) ? h : null;
+    },
+  };
+  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst, FrontGate };
 });
 (function () {
   "use strict";
@@ -950,6 +975,9 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
+    // the front door (CONFIG.FRONT_DOOR_ENABLED, 2026-12-04): its own items and More (frontBar); the side menu, behind
+    // SIDE_MENU_ENABLED, replaces this later
+    if (frontDoorOn()) { el.innerHTML = (accountsOn() && !Auth.stored() ? "" : frontBar()) + whoHtml(name); markVerb(null); topFoot(name); return; }   // no section yet with accounts on and no session, as below
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
     const verbs0 = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
     // Jobs first (CONFIG.JOBS_FIRST_ENABLED): three items, Browse jobs, Recommended for you and Classes; Projects and
@@ -961,11 +989,25 @@
     const short = k => (Copy.common.barShort || {})[k];
     el.innerHTML = verbs.map(v => { const long = Door.COPY.bar[v.key] || v.title, s = short(v.key); return s ? `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}" data-short="${esc(s)}" aria-label="${esc(long)}"><span class="bar-long">${esc(long)}</span></a>` : `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(long)}</a>`; }).join("") + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
-    const out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
+    topFoot(name);
+  }
+  // what every bar shares: Sign out, and the footer's Feedback and Show me around
+  function topFoot(name) {
+    const el = $("#verbs"), out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
     const ff = $("#foot-feedback"); if (ff) ff.hidden = !feedbackOn() || name === "door";
     const fg = $("#foot-guide"); if (fg) fg.hidden = !guideShown(name);
   }
+  // The front door's bar: Your projects (home), Jobs, Who to meet, and More (a <details>: Classes, Explore roles). The
+  // mark follows the screen (FRONT_SECTION), not the crumbs' section. Escape or a press outside closes More.
+  const FRONT_SECTION = { home: "projects", map: "projects", jobs: "jobs", job: "jobs", network: "network", event: "network", classes: "classes", professor: "classes", explore: "explore", field: "explore", role: "explore", fit: "explore", course: "explore", play: "explore" };
+  function frontBar() {
+    const B = Copy.map.front.bar, a = (k, href) => `<a class="toplink" href="${href}" data-verb="${k}">${esc(B[k])}</a>`;
+    return `${a("projects", "#/home")}${a("jobs", "#/jobs")}${a("network", "#/network")}<details class="fd-more" id="fd-more"><summary class="toplink">${esc(B.more)}</summary><div class="fd-more-list">${a("classes", "#/classes")}${a("explore", "#/explore")}</div></details>`;
+  }
+  document.addEventListener("click", e => { const m = document.querySelector("#fd-more[open]"); if (m && !m.contains(e.target)) m.open = false; });
+  document.addEventListener("keydown", e => { const m = document.querySelector("#fd-more[open]"); if (e.key === "Escape" && m) { m.open = false; m.querySelector("summary").focus(); } });
   function markVerb(on) {
+    if (frontDoorOn()) on = FRONT_SECTION[screenNow] || null;
     for (const a of document.querySelectorAll("#verbs a.toplink[data-verb]")) { const is = a.dataset.verb === on; a.classList.toggle("on", is); if (is) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   }
   // the signed-in address and Sign out at the bar's end, or Sign in; nothing when accounts are off (the map's own
@@ -1101,8 +1143,9 @@
   // the feedback prompt waits), and "Show me around" beside Feedback in the footer (out of the top bar, 2026-12-02), which replays the
   // screen's tips. Shown only with CONFIG.GUIDE_ENABLED and on a screen with tips (never the door).
   const guideOn = () => !!((window.CONFIG || {}).GUIDE_ENABLED && window.Guide);
-  const guideShown = name => guideOn() && name !== "door" && Guide.has(name);
-  const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") });
+  const guideShown = name => guideOn() && name !== "door" && Guide.has(name) && !(frontDoorOn() && name === "home");   // the front door's home: no tips
+  // the front door's door and home open no tip (spec 3.1; the session of 2026-12-03 found home's covering the page): busy
+  const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") || (frontDoorOn() && (screenNow === "home" || screenNow === "door")) });
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
   const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
@@ -1137,10 +1180,12 @@
     const invited = accountsOn() || (mapsOn() && (parsed.name === "signin" || parsed.name === "map"));
     // #/classes and #/professor/<slug> are home for a visitor whose address opens no roster (Door.reach, 2026-11-04):
     // the URL is rewritten too, so the address bar never says a screen the person cannot reach
-    const name0 = !invited && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
+    // The front door (CONFIG.FRONT_DOOR_ENABLED) bounces no address: an open screen draws, a gated one shows the gate
+    const name0 = !invited && !frontDoorOn() && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
     const name = Door.reach(name0, campusGate().open), { id, slug } = parsed.params;
     // home then says why, once (bouncedFrom: home() reads it and clears it)
     if (name !== name0) { bouncedFrom = name0; toHash("#/home"); return; }
+    if (frontGate(location.hash)) return;   // the front door's gate: a gated address before the intake is home's gate card
     // #/jobs, #/skills and #/network exist so the hrefs never change: #/jobs is Find jobs (B4), #/skills the launcher
     // and #/network Who to meet (B5); #/explore, a field and the event screen stay at their routes
     const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen, job: () => jobScreen(id) }[name];
@@ -1211,6 +1256,7 @@
   // (Door.next); Continue with an address also sends it with the source `door` (Doors.nativeSubmit), Skip sends
   // nothing. `door_passed` goes out when either button goes through, or when Tally reports the form submitted.
   async function door() {
+    if (frontDoorOn()) return frontDoor();   // the guided front door (1a below): the robot, no form
     crumbs([]); showAside(null);
     const kept = doorKept();
     const C = Door.COPY, school = Door.schoolLine(CAMPUSES || []);
@@ -1287,6 +1333,7 @@
     return `<section class="home-hand" id="home-hand" aria-labelledby="home-hand-h"><h2 id="home-hand-h">${esc(H.heading)}</h2><div class="list">${rows.join("")}</div></section>`;
   }
   async function home() {
+    if (frontDoorOn()) return frontHome();   // the guided front door (1a below): the projects, or the gate card
     crumbs([]); showAside(null);
     if (window.Doors) {
       const ret = Doors.returnQuery(location.hash);
@@ -1335,6 +1382,97 @@
       const v = Door.verbs(doorKept().email, homeCounts(ix, n), null, CAMPUSES || []).find(x => x.key === "skills"), d = main.querySelector('a.verb[data-verb="skills"] .d');
       if (v && d) d.textContent = v.line;
     }).catch(() => { });
+  }
+  // ---------- 1a. the guided front door (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.1, 3.4 and 3.5) ----------
+  // The robot (mascot C, "the small robot" of the canvas): plain shapes, filled through the classes of style.css
+  // (.fd-bot-*) from the color tokens, so the dark theme takes it too. Whole for the door and the gate card; `head`
+  // alone (the body left off) for anything small. Decoration only: aria-hidden.
+  function robot(size, { head = false } = {}) {
+    const vb = head ? "6 2 84 68" : "0 0 96 96", h = head ? Math.round(size * 68 / 84) : size;
+    return `<svg class="fd-bot" width="${size}" height="${h}" viewBox="${vb}" aria-hidden="true" focusable="false"><path class="fd-bot-ant" d="M48 12v10"/><circle class="fd-bot-tip" cx="48" cy="9" r="5"/><rect class="fd-bot-dark" x="10" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-dark" x="78" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-head" x="18" y="22" width="60" height="46" rx="14"/><rect class="fd-bot-visor" x="26" y="34" width="44" height="20" rx="10"/><circle class="fd-bot-eye" cx="40" cy="44" r="4"/><circle class="fd-bot-eye" cx="56" cy="44" r="4"/><path class="fd-bot-mouth" d="M40 61h16"/>${head ? "" : `<rect class="fd-bot-dark" x="30" y="72" width="36" height="16" rx="6"/>`}</svg>`;
+  }
+  // what a locked section needs: a lock beside the words (amber, the color of locked: spec 3.9)
+  const lockIcon = `<svg class="fd-lock" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+  // The gate (route() calls frontGate once per route, after Door.reach): an address Routes.FrontGate shuts before the
+  // intake is finished goes to home, whose green card names the section (gatedFrom, once), and the address is kept in
+  // this tab (sessionStorage, a same-site hash only: Gate.nextOf) so question 3 comes back to it (frontNext, once).
+  const FRONT_NEXT = "front.next";
+  let gatedFrom = null;
+  function frontGate(hash) {
+    if (!frontDoorOn()) return false;
+    const key = Routes.FrontGate.shut(hash, frontDone()); if (!key) return false;
+    const back = window.Gate ? Routes.FrontGate.back(hash, Gate.nextOf) : null;
+    try { if (back) sessionStorage.setItem(FRONT_NEXT, back); } catch { }
+    if (window.Capture) Capture.cta("front_gate", "shown");
+    gatedFrom = key; toHash("#/home");
+    return true;
+  }
+  function frontNext() {
+    let h = null;
+    try { h = sessionStorage.getItem(FRONT_NEXT); sessionStorage.removeItem(FRONT_NEXT); } catch { }
+    return (h && window.Gate ? Routes.FrontGate.back(h, Gate.nextOf) : null) || "#/home";
+  }
+  // the door's and the gate card's two buttons: a press counts as the door passed (the door's own; door.seen and
+  // door_passed, as Skip for now) and tells the funnel which way the person went
+  const wireFront = door => main.querySelectorAll("a[data-front]").forEach(a => a.onclick = () => { if (door) skipDoor(); if (window.Capture) Capture.cta(a.dataset.front, "click"); });
+  // The door (#/, spec 3.1): the robot and one bubble, the two ways in and the one line under them, the mount Ask fills
+  // with ASK_ENABLED (#fd-ask-door, hidden until then), and three example projects, each labeled as one. No form, no
+  // email (question 3 asks it) and no tip. A person who finished the intake goes home.
+  async function frontDoor() {
+    crumbs([]); showAside(null);
+    if (frontDone()) { toHash("#/home"); return; }
+    const D = Copy.map.front.door;
+    page(`<section class="door fd-door" aria-labelledby="fd-door-h">
+        <div class="fd-greet">${robot(72)}<div class="fd-bubble"><h1 id="fd-door-h">${esc(D.headline)}</h1><p class="lead">${esc(D.lead)}</p>
+          <p class="fd-acts"><a class="btn primary lg" href="#/map" id="fd-start" data-front="front_projects">${esc(D.start)}</a><a class="btn lg" href="#/jobs" id="fd-browse" data-front="front_browse">${esc(D.browse)}</a></p>
+          <p class="small muted fd-time">${esc(D.time)}</p>
+          <div id="fd-ask-door" hidden></div></div></div>
+        <div id="fd-shelf"></div>
+      </section>`);
+    wireFront(true);
+    const examples = await (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; });
+    const slot = $("#fd-shelf"); if (!slot || Routes.parseRoute(location.hash).name !== "door") return;
+    slot.outerHTML = shelfHtml(examples, null, null, null, { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
+  }
+  // Home (#/home, spec 3.4): after the intake, the projects page's body (projectsScreen with `home`: its wait, its
+  // failure and its cards) under the goal; before it, the gate card (spec 3.5): the robot, the section a gated address
+  // named and what it needs, the one main action, then what is open now and what opens after the three questions.
+  async function frontHome() {
+    crumbs([]); showAside(null);
+    const bounced = bouncedFrom; bouncedFrom = null;
+    const gated = gatedFrom; gatedFrom = null;
+    const held = openTree();
+    if (held) { await projectsScreen(held, null, null, { notice: bounced ? Door.bounceLine(CAMPUSES || []) : "" }); return; }
+    const G = Copy.map.front.gate, D = Copy.map.front.door, L = G.locked, OP = G.open;
+    // a roster screen Door.reach sent here before the intake is Classes, gated
+    const key = gated || (bounced === "classes" || bounced === "professor" ? "classes" : null);
+    const schools = [...new Set((CAMPUSES || []).filter(c => c && c.catalog && c.flag).map(c => Copy.network.schools[c.flag]).filter(Boolean))];
+    const classesNeeds = campusGate().open || !schools.length ? L.classes.needs : fill(L.classes.needsSchool, { schools: schools.join(" or ") });
+    const tile = (k, o, href) => `<div class="fd-tile" data-fd-open="${k}"><h3>${esc(o.title)}</h3><p class="small muted">${esc(o.line)}</p><a href="${href}">${esc(o.link)}</a></div>`;
+    const locked = (k, o, needs) => `<div class="fd-tile fd-locked" data-fd-locked="${k}"><h3>${esc(o.title)}</h3><p class="small muted">${esc(o.line)}</p><p class="small fd-needs">${lockIcon}<span>${esc(needs)}</span></p></div>`;
+    page(`<div class="fd-home fd-gate" id="fd-gate">
+        <section class="fd-card" aria-labelledby="fd-gate-h">${robot(64)}<div class="fd-card-text"><h1 id="fd-gate-h">${esc(key ? fill(G.named, { screen: G.screens[key] }) : G.title)}</h1>${key ? `<p class="fd-needs" id="fd-gate-needs">${lockIcon}<span>${esc(G.needs[Routes.FrontGate.NEEDS[key]])}</span></p>` : ""}<p>${esc(G.lead)}</p><p class="small fd-time">${esc(D.time)}</p></div><a class="btn primary lg" href="#/map" id="fd-start" data-front="front_projects">${esc(D.start)}</a></section>
+        <section class="fd-group" aria-labelledby="fd-open-h"><h2 id="fd-open-h">${esc(G.openNow)}</h2><div class="fd-tiles">${tile("jobs", OP.jobs, "#/jobs")}${tile("examples", OP.examples, "#/")}${tile("explore", OP.explore, "#/explore")}</div></section>
+        <section class="fd-group" aria-labelledby="fd-later-h"><h2 id="fd-later-h">${esc(G.later)}</h2><div class="fd-tiles">${locked("fit", L.fit, L.fit.needs)}${locked("network", L.people, L.people.needs)}${locked("classes", L.classes, classesNeeds)}</div></section>
+      </div>`);
+    main.firstElementChild.classList.add("fd-page");
+    wireFront(false);
+  }
+  // home's goal over the cards: the role, the company when there is one, the resume, the tech answer in the words
+  // question 3 showed, and Change (question 1)
+  function frontGoal(held) {
+    const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
+    const chips = [held.map.role.label || "", held.company || "", state.resume ? H.resumeOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    return `<p class="fd-goal" id="fd-goal" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="fd-goal-change">${esc(H.change)}</a></p>`;
+  }
+  // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
+  // hiring managers at the company, when there is one)
+  function frontOnward(held) {
+    const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = held.company || "";
+    const jobs = "#/jobs?" + Jobs.stateQuery({ role: roleId, sort: "fit" }, "newest");
+    const people = "#/network?" + new URLSearchParams({ role: roleId, ...(co ? { type: "hm", target: co } : {}) });
+    return `<section class="fd-next" aria-label="${esc(H.nextAria)}"><div class="fd-next-item"><h2>${esc(H.jobs.title)}</h2><p class="small muted">${esc(fill(H.jobs.line, { role }))}</p><a href="${esc(jobs)}" id="fd-jobs">${esc(H.jobs.link)}</a></div>
+      <div class="fd-next-item"><h2>${esc(H.people.title)}</h2><p class="small muted">${esc(co ? fill(H.people.lineAt, { company: co }) : fill(H.people.line, { role }))}</p><a href="${esc(people)}" id="fd-people">${esc(H.people.link)}</a></div></section>`;
   }
   // ---------- 1b. Recommended for you (#/skills; "Explore careers" until 2026-12-02, v19 B5 before that) ----------
   // The résumé first, full width: its box, then the person's level as four chips (you.level, else the guess:
@@ -1873,6 +2011,27 @@
   const OPEN_JOB_KEY = "open.job";
   let openShown = false, openStepAt = null;
   let fdTyped = "";   // the front door's typed lines while they are short: kept across Back and Next on this page
+  // The example shelf: three projects the writer wrote for sample résumés (pipeline/project_examples.mjs), the
+  // field's once a field is set or browsed, else one each of the first three fields that have any. Each opens to
+  // what done looks like and its steps with their checks. Something to read before any question is answered.
+  function shelfHtml(examples, kit, F, fieldId, door) {
+    const O = Copy.map.open, E = O.examples, by = (examples && examples.fields) || {};
+    // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
+    // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
+    const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
+    const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
+    const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
+    if (!xs.length) return "";
+    const f = own.length ? (F || []).find(x => x.id === fieldId) : null;
+    // the door's shelf (the front door, 2026-12-04; `door`: its heading, lead and each card's label): every card says
+    // it is an example written for a sample resume, so no one reads it as their own result
+    const tag = door ? `<span class="pj-ex-label small"><b class="fd-tag">${esc(door.tag)}</b> · ${esc(door.sample)}</span>` : "";
+    const card = x => `<details class="pj-ex"><summary>${tag}<span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
+          ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
+          <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+          <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
+    return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(door ? door.heading : f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2><p class="small muted">${esc(door ? door.lead : E.lead)}</p>${xs.map(card).join("")}</section>`;
+  }
   async function openForm(held) {
     const prevStep = openStepAt;
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
@@ -1979,25 +2138,8 @@
     };
 
     // ---------- a. the roles: the main role (a search, or a field and its roles as chips), then more of its field ----------
-    // The example shelf: three projects the writer wrote for sample résumés (pipeline/project_examples.mjs), the
-    // field's once a field is set or browsed, else one each of the first three fields that have any. Each opens to
-    // what done looks like and its steps with their checks. Something to read before any question is answered.
-    function shelfHtml(fieldId) {
-      const E = O.examples, by = (examples && examples.fields) || {};
-      // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
-      // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
-      const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
-      const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
-      const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
-      if (!xs.length) return "";
-      const f = own.length ? F.find(x => x.id === fieldId) : null;
-      const card = x => `<details class="pj-ex"><summary><span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
-          ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
-          <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
-          <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
-      return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2><p class="small muted">${esc(E.lead)}</p>${xs.map(card).join("")}</section>`;
-    }
-    function rolesHtml() { const f0 = field0(); return rolesFrame() + (examplesOn() ? shelfHtml(f0 || s.browse) : ""); }
+    // the example shelf under the first question: shelfHtml, below openForm's caller (the door draws it too)
+    function rolesHtml() { const f0 = field0(); return rolesFrame() + (examplesOn() ? shelfHtml(examples, kit, F, f0 || s.browse) : ""); }
     function rolesFrame() {
       const A = S.aim, R = O.roles, f0 = field0(), full = flow.roles.length >= 4;
       const chips = flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).name)}<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(A.remove, { role: roleOf(id).name }))}">×</button></span>`).join("");
@@ -2376,7 +2518,10 @@
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
       s.busy = false;
       if (!atFind()) return;
-      const next = skillTreeOn() ? "#/map/tree" : "#/map/projects";
+      // the front door: home (its wait, then the cards), or the gated address kept before the intake (frontNext), where
+      // the write starts at once so the cards wait at home
+      const next = skillTreeOn() ? "#/map/tree" : front ? frontNext() : "#/map/projects";
+      if (front && next !== "#/home") writeOpen(openHeld);
       toHash(next); if (location.hash === next) route();
     };
 
@@ -2445,10 +2590,13 @@
     factsByRole.set(roleId, p);
     p.then(f => { factsByRole.set(roleId, f); put(f); });
   }
-  async function projectsScreen(held, id, part) {
+  // `home` (the front door, 2026-12-04): the same body at #/home, framed as home ({ notice }: a line over it), with the
+  // goal as chips over the cards and the two ways onward under them; else null, the projects page
+  async function projectsScreen(held, id, part, home) {
     const O = Copy.map.open, P = O.projects;
+    const here = home ? () => Routes.parseRoute(location.hash).name === "home" : atProjects;
     const [ix, kit] = await Promise.all([Atlas.index().catch(e => { console.error(e); return null; }), buildKit().catch(e => { console.error(e); return null; })]);
-    if (!atProjects()) return;
+    if (!here()) return;
     if (id) { pickedScreen(held, id, ix, kit, part); return; }
     const role = held.map.role.label || "";
     const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0 };
@@ -2477,8 +2625,8 @@
         <div class="pj-row" id="pj-row">${inner}</div>
         ${n > 1 ? `<div class="pj-ctl"><button type="button" class="btn pj-arrow" id="pj-prev" aria-label="${esc(P.prev)}">←</button><span class="pj-dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="pj-dot" data-dot="${i}" aria-label="${esc(fill(P.dotAria, { n: i + 1 }))}"${i === ui.at ? ` aria-current="true"` : ""}></button>`).join("")}</span><button type="button" class="btn pj-arrow" id="pj-next" aria-label="${esc(P.next)}">→</button></div>` : ""}</div>`;
     const draw = async () => {
-      if (!atProjects()) return;
-      crumbs([[P.heading, null]]); showAside(null);
+      if (!here()) return;
+      crumbs(home ? [] : [[P.heading, null]]); showAside(null);
       const cards = cardsNow();
       // the front door: the wait while writing, and a failed first write as one sentence and Try again
       if (front && (writing() || (!cards.length && held.why))) {
@@ -2492,20 +2640,20 @@
       let body;
       if (writing()) body = `<div class="wait pj-wait" id="open-writing" role="status">${UI.spinner()}<div><b>${esc(held.ask ? P.rewriting : P.writing)}</b><p class="small muted">${esc(P.keepOpen)}</p></div></div>`;
       else if (cards.length) {
-        body = `<p class="lead">${esc(fill(P.lead, { role }))}</p>${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${whyHtml()}
+        body = `<p class="lead">${esc(fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${whyHtml()}
           ${front ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
           <section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}">${esc(ui.feedback)}</textarea>
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
         standards = await standardsFile();
-        if (!atProjects()) return;
+        if (!here()) return;
         const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
         const fb = o => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: opts.indexOf(o) + 1, m: opts.length }))}"><h2>${esc(o.title)}</h2><p class="pj-ship">${esc(o.text)}</p>${o.skills.length ? `<p class="pj-skills"><b>${esc(P.builds)}</b> ${o.skills.map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>` : ""}</article>`;
         body = `<div id="open-preview"><h2 class="pj-sub">${esc(P.fallbackHeading)}</h2><p class="small muted">${esc(fill(P.fallbackLead, { role }))}</p>${opts.length ? carousel(opts.map(fb).join(""), opts.length) : ""}</div>${whyHtml()}`;
         if (window.Capture && opts.length) Capture.cta("open_preview", "shown");
       }
-      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${body}${foot()}</div>`);
+      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
@@ -2537,13 +2685,13 @@
       const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || ui.feedback }) : first();
       const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null; toHash("#/map/find/roles"); route(); };
     }
-    const after = async p => { await draw(); const r = await p; if (!atProjects() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
+    const after = async p => { await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
     const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] }));
     const first = () => after(writeOpen(held));
     // the first write: nothing written yet and no failure kept (a reload during a write asks again); a write already
     // under way is waited for
     // the front door's wait draws again on each of the write's events
-    if (front) openStageHook = () => { if (atProjects() && openHeld === held && writing()) draw(); };
+    if (front) openStageHook = () => { if (here() && openHeld === held && writing()) draw(); };
     if (openWriting) after(openWriting);
     // the front door with no resume and nothing written: back to the question it lacks
     else if (front && !state.resume && !(held.cards || []).length) { toHash("#/map/find/resume"); if (location.hash === "#/map/find/resume") route(); }
@@ -4352,14 +4500,16 @@
     const roleOk = id => !!id && D.roles.includes(id);
     // the state: the hash, with the chosen role when the person arrives with nothing set; a link that names no sort
     // opens on Fit with a résumé and on Newest without one
-    const sort0 = Jobs.defaultSort(have), s = Jobs.parseState(location.hash, sort0);
+    // the front door (2026-12-04): the Fit sort waits for the intake (Routes.FrontGate), so it is not offered before it
+    const sortHave = frontDoorOn() && !frontDone() ? null : have;
+    const sort0 = Jobs.defaultSort(sortHave), s = Jobs.parseState(location.hash, sort0);
     if (!location.hash.includes("?")) { let r = chosenRole(); if (r && !roleOk(r)) r = Atlas.productKey(r); if (roleOk(r)) s.role = r; }
     if (s.role && !roleOk(s.role)) s.role = "";
     if (s.field && !fields.some(([id]) => id === s.field)) s.field = "";
     if (s.role && !s.field) s.field = fieldOf(s.role);   // the id's own field: a link to the MBA pmm opens Marketing
     if (s.role) s.role = ctx.roleKey(s.role);   // then the role's key: role=product_manager is product.pm's filter
     if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = "";
-    if (s.sort === "fit" && !have) s.sort = sort0;
+    if (s.sort === "fit" && !sortHave) s.sort = sort0;
     if (!T) s.view = "";   // the filter over the marks is a signed-in person's, with the flag on
     const writeHash = () => {
       const q = Jobs.stateQuery(s, sort0);   // the default sort stays out of the link; any other is a choice and stays in it
@@ -4369,7 +4519,7 @@
     const note = have
       ? `${esc(JB.noteResume)} <a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteResumeLink)}</a>.`
       : `<a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteNoResume)}</a> ${esc(JB.noteNoResumeAfter)}`;
-    const sortOptions = () => Jobs.sortChoices(have).map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
+    const sortOptions = () => Jobs.sortChoices(sortHave).map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
     page(`<h1>${esc(JB.heading)}</h1>
       <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>${T && D.generated ? `
       <p class="small muted jupdated">${esc(fill(TR.updated, { date: Jobs.dayLabel(D.generated) }))}</p>` : ""}

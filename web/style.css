@@ -1866,3 +1866,57 @@ h2.sp-ask:focus { outline: none; }
 .fd-fail { margin: var(--space-3) 0; color: var(--foreground); }
 .fd-go { margin: var(--space-3) 0; }
 @media (max-width: 640px) { .fd-line { grid-template-columns: 20px 1fr; } .fd-st { grid-column: 2; } }
+/* the guided front door, step 2 (2026-12-04): the robot, the door, home's goal and ways onward, the gate card and its
+   groups, the bar's More. Green is the one main action, amber what a locked section needs (spec 3.9). */
+.fd-bot { flex: none; }
+.fd-bot-head { fill: var(--primary); }
+.fd-bot-dark { fill: color-mix(in oklch, var(--primary) 70%, black); }
+.fd-bot-visor { fill: color-mix(in oklch, var(--primary) 25%, black); }
+.fd-bot-eye { fill: #fff; }
+.fd-bot-mouth { stroke: var(--primary-foreground); stroke-width: 3; stroke-linecap: round; fill: none; }
+.fd-bot-ant { stroke: var(--subtle-foreground); stroke-width: 4; stroke-linecap: round; fill: none; }
+.fd-bot-tip { fill: var(--warning); }
+.fd-lock { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.door.fd-door { max-width: 880px; }
+.fd-greet { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.fd-bubble { flex: 1 1 420px; min-width: 0; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg); background: var(--card); }
+.fd-bubble h1 { font-size: var(--text-3xl); margin: 0 0 var(--space-3); }
+.fd-bubble .lead { margin: 0 0 var(--space-4); }
+.fd-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+.fd-time { margin: var(--space-3) 0 0; }
+.fd-door .pj-shelf { max-width: none; margin-top: var(--space-10); }
+.pj-ex-label { color: var(--muted-foreground); }
+.fd-tag { color: var(--foreground); font-weight: var(--weight-medium); }
+.fd-goal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.fd-chip { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); font-size: var(--text-sm); }
+.fd-goal a { font-size: var(--text-sm); }
+.fd-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--border); }
+.fd-next-item h2 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
+.fd-next-item p { margin: 0 0 var(--space-1); }
+.fd-home { display: grid; gap: var(--space-8); }
+.fd-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); padding: var(--space-7); border: 1px solid var(--primary); border-radius: var(--radius-lg); background: var(--primary-tint); }
+.fd-card-text { flex: 1 1 360px; min-width: 0; display: grid; gap: var(--space-1-5); }
+.fd-card-text h1 { font-size: var(--text-2xl); margin: 0; }
+.fd-card-text p { margin: 0; }
+.fd-card .fd-time { color: var(--foreground); }
+.fd-needs { display: flex; align-items: center; gap: var(--space-1-5); margin: 0; color: var(--warning); }
+.fd-card .fd-needs { color: var(--foreground); font-weight: var(--weight-medium); }
+.fd-card .fd-needs .fd-lock { color: var(--warning); }
+.fd-group h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.fd-tile { display: grid; align-content: start; gap: var(--space-1-5); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.fd-tile h3 { font-size: var(--text-base); margin: 0; }
+.fd-tile p { margin: 0; }
+.fd-tile.fd-locked { border-style: dashed; border-color: var(--subtle-foreground); background: transparent; }
+.fd-more { position: relative; }
+.fd-more summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+.fd-more summary::-webkit-details-marker { display: none; }
+.fd-more summary::after { content: "▾"; font-size: var(--text-sm); }
+.fd-more-list { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: var(--z-pop); display: grid; gap: var(--space-1); min-width: 180px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); box-shadow: var(--shadow-panel); }
+.fd-more-list .toplink { display: flex; align-items: center; min-height: var(--control-sm); }
+@media (max-width: 640px) {
+  .fd-bubble { padding: var(--space-4); }
+  .fd-bubble h1 { font-size: var(--text-2xl); }
+  .fd-card { padding: var(--space-5); }
+  .fd-more-list { right: auto; left: 0; }
+}
