@@ -197,6 +197,23 @@ window.CONFIG = {
   // to the site's /api/infer route, which asks a model for the skills it shows without naming them and stores nothing.
   // Off, or with no ANTHROPIC_API_KEY on the host (a 503), the resume never leaves the browser and the patterns read alone.
   INFER_ENABLED: true,
+  // The guided front door (2026-12-04; PLAN.md "The guided front door"): on, #/ is the buddy's door ("Get my three
+  // projects", "Just browse jobs", three labeled example projects), the open flow asks three questions (the goal with
+  // an optional company, the resume, how technical, with the email on the third), the wait says what is happening,
+  // #/home is the three project cards with jobs and people under them, and the personal screens wait for the three
+  // questions. Needs OPEN_QUESTS_ENABLED on and SKILL_TREE_ENABLED off, no migration and no key of its own. Off: every
+  // screen as before.
+  // On in the branch while it is built, so every preview shows it; the last commit before the pull request turns it off.
+  FRONT_DOOR_ENABLED: true,
+  // The side menu that folds (2026-12-04): on, with FRONT_DOOR_ENABLED, the sections are a side menu (open at 1024 px
+  // and wider, folded on Browse jobs, the last choice kept in this browser; under 1024 px it opens over the page). Off,
+  // the top bar holds the same items. On in the branch while it is built, off in the pull request.
+  SIDE_MENU_ENABLED: true,
+  // Ask GradBuddy (2026-12-04; web/ask.js, web/api/ask.js, POST /api/ask): on, a button on every screen after the door
+  // turns one sentence into a screen and its filters (Claude Haiku 5.5, route only: it writes no text a person sees).
+  // The function reads this line and answers 404 while it is off. Needs ANTHROPIC_API_KEY and
+  // CATALOG_SERVICE_ROLE_KEY in the Vercel project. Flip only at the bar of evals/ask.mjs (evals/ask_baseline.md).
+  ASK_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).
