@@ -81,7 +81,12 @@ test("desktop, before the intake: open beside the page, the items, the current o
   await expect(page.locator("#fd-side .fd-side-goal")).toContainText(S.noGoal);
   // the robot and the name in the thin bar; the bar's own items are gone
   await expect(page.locator("header.top .fd-brand-bot svg")).toBeVisible();
+  await expect(page.locator("header.top .fd-brand-bot svg"), "the head alone in the bar").toHaveAttribute("viewBox", "0 0 40 40");
+  await expect(page.locator("header.top .brand .mark")).toBeHidden();
   await expect(page.locator("#verbs a.toplink")).toHaveCount(0);
+  // the menu's link is blue (a link: spec 3.9), on Explore roles too, where the page's own links stay as they were
+  expect(await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--secondary)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return getComputedStyle(document.querySelector("#fd-side-start")).color === c; })).toBe(true);
+  await expect(page.locator("body")).not.toHaveClass(/fd-look/);
   expect(await noSideScroll(page)).toBe(true);
   await shot(page, "desktop-open-before-intake");
   await axeBoth(page, "front menu open");
@@ -233,7 +238,10 @@ test("the flag off: the top bar holds the three items and More, as before, and n
   await page.click("#fd-more summary");
   await expect(page.locator("#fd-more .fd-more-list a")).toHaveText([B.classes, B.explore]);
   await expect(page.locator('#verbs a[data-verb="explore"]')).toHaveAttribute("aria-current", "page");
-  await expect(page.locator("#fd-menu-btn, #fd-side, #fd-side-scrim, .fd-brand-bot")).toHaveCount(0);
+  await expect(page.locator("#fd-menu-btn, #fd-side, #fd-side-scrim")).toHaveCount(0);
+  // the robot's head beside the name all the same: it is the front door's bar, menu or not (step 4)
+  await expect(page.locator("header.top .fd-brand-bot svg")).toBeVisible();
+  await expect(page.locator("header.top .fd-brand-bot svg")).toHaveAttribute("viewBox", "0 0 40 40");
   await expect(page.locator("body")).not.toHaveClass(/fd-sm/);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });

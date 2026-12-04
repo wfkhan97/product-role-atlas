@@ -667,7 +667,9 @@
   // ---------- shell helpers ----------
   const main = $("#main"), aside = $("#aside"), shell = $("#shell");
   // every screen's crumbs go through Routes.Crumbs (one rule: section, then screen), and the top bar marks that section
-  function crumbs(given) { const t = Routes.Crumbs.trail(screenNow, given), items = t.items; markVerb(t.section); $("#crumbs").innerHTML = items.map((it, i) => (i ? '<span class="sep">/</span>' : "") + (it[1] ? `<a href="${esc(it[1])}">${esc(it[0])}</a>` : `<span class="here">${esc(it[0])}</span>`)).join(""); document.title = (items.length ? items[items.length - 1][0] + " · " : "") + CM.title; }
+  // (the front door: the projects section is "Your projects", home's, as the bar names it; a screen whose own first
+  // crumb says the same shows it once)
+  function crumbs(given) { const t = Routes.Crumbs.trail(screenNow, given); let items = t.items; if (frontDoorOn() && t.section === "build" && items.length) { const yours = Copy.map.front.bar.projects; items = items.length > 1 && items[1][0] === yours ? items.slice(1) : [[yours, items.length > 1 ? "#/home" : null], ...items.slice(1)]; } markVerb(t.section); $("#crumbs").innerHTML = items.map((it, i) => (i ? '<span class="sep">/</span>' : "") + (it[1] ? `<a href="${esc(it[1])}">${esc(it[0])}</a>` : `<span class="here">${esc(it[0])}</span>`)).join(""); document.title = (items.length ? items[items.length - 1][0] + " · " : "") + CM.title; }
   // The side column has two modes. Elsewhere it is an overlay that opens on a selection (owner's choice 8B). On a
   // role screen it is the rail (owner's decision 2026-10-24): always there, holding the legend, the person's fit and
   // the things to do with the role; a skill or posting card draws over it with "← Back". Under the breakpoint in
@@ -1044,6 +1046,7 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
+    frontLook(name);
     // the front door (CONFIG.FRONT_DOOR_ENABLED, 2026-12-04): its own items and More (frontBar); with SIDE_MENU_ENABLED
     // the side menu holds them instead (frontSide), on every screen but the door, which keeps the bar
     if (frontDoorOn()) {
@@ -1063,6 +1066,17 @@
     el.innerHTML = verbs.map(v => { const long = Door.COPY.bar[v.key] || v.title, s = short(v.key); return s ? `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}" data-short="${esc(s)}" aria-label="${esc(long)}"><span class="bar-long">${esc(long)}</span></a>` : `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(long)}</a>`; }).join("") + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
     topFoot(name);
+  }
+  // The front door's look (step 4, 2026-12-04; the spec's 3.9), per route: body.fd-on whenever the front door is on
+  // (the bar's robot head in place of the square mark, on every screen), body.fd-look on the front door's own screens
+  // (FRONT_LOOK: the door, home and its gate card, the questions, the wait and the projects, About you), where links
+  // are blue and Back is quiet (style.css, "the front door's color roles"). The flag off: neither class, nothing drawn.
+  const FRONT_LOOK = new Set(["door", "home", "map", "you"]);
+  function frontLook(name) {
+    const on = frontDoorOn(), b = document.body.classList;
+    b.toggle("fd-on", on); b.toggle("fd-look", on && FRONT_LOOK.has(name));
+    const brand = $("header.top .brand");
+    if (on && brand && !brand.querySelector(".fd-brand-bot")) { const bot = document.createElement("span"); bot.className = "fd-brand-bot"; bot.innerHTML = robot(28, { head: true }); brand.prepend(bot); }
   }
   // what every bar shares: Sign out, and the footer's Feedback and Show me around
   function topFoot(name) {
@@ -1109,9 +1123,7 @@
     const S = Copy.map.front.side, brand = $("header.top .brand"), shell = $("#shell");
     const btn = document.createElement("button");
     btn.type = "button"; btn.id = "fd-menu-btn"; btn.className = "icon fd-menu-btn"; btn.setAttribute("aria-controls", "fd-side"); btn.innerHTML = sideIcon("menu");
-    brand.before(btn);
-    const bot = document.createElement("span"); bot.className = "fd-brand-bot"; bot.innerHTML = robot(28, { head: true });
-    brand.prepend(bot);
+    brand.before(btn);   // (the robot's head beside the name: frontLook, with the bar's)
     const nav = document.createElement("nav"); nav.id = "fd-side"; nav.className = "fd-side"; nav.setAttribute("aria-label", S.aria);
     shell.prepend(nav);
     const scrim = document.createElement("div"); scrim.className = "fd-side-scrim"; scrim.id = "fd-side-scrim"; scrim.hidden = true;
@@ -1575,11 +1587,15 @@
   }
   // ---------- 1a. the guided front door (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.1, 3.4 and 3.5) ----------
   // The robot (mascot C, "the small robot" of the canvas): plain shapes, filled through the classes of style.css
-  // (.fd-bot-*) from the color tokens, so the dark theme takes it too. Whole for the door and the gate card; `head`
-  // alone (the body left off) for anything small. Decoration only: aria-hidden.
-  function robot(size, { head = false } = {}) {
-    const vb = head ? "6 2 84 68" : "0 0 96 96", h = head ? Math.round(size * 68 / 84) : size;
-    return `<svg class="fd-bot" width="${size}" height="${h}" viewBox="${vb}" aria-hidden="true" focusable="false"><path class="fd-bot-ant" d="M48 12v10"/><circle class="fd-bot-tip" cx="48" cy="9" r="5"/><rect class="fd-bot-dark" x="10" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-dark" x="78" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-head" x="18" y="22" width="60" height="46" rx="14"/><rect class="fd-bot-visor" x="26" y="34" width="44" height="20" rx="10"/><circle class="fd-bot-eye" cx="40" cy="44" r="4"/><circle class="fd-bot-eye" cx="56" cy="44" r="4"/><path class="fd-bot-mouth" d="M40 61h16"/>${head ? "" : `<rect class="fd-bot-dark" x="30" y="72" width="36" height="16" rx="6"/>`}</svg>`;
+  // (.fd-bot-*) from the color tokens, so the dark theme takes it too. Two drawings, as the canvas has them (spec 3.9):
+  // the whole robot (antenna, ears, head, visor, mouth, body; 96 × 96) for the door and the gate card, and `head`, the
+  // canvas's small head (antenna, head, visor and eyes; 40 × 40, no ears, mouth or body) for the bar, the Ask button and
+  // anything under 40 px. Decoration beside the name: aria-hidden, no title. `label` only where the robot is the whole
+  // content of a control: then it is an image with that name.
+  function robot(size, { head = false, label = "" } = {}) {
+    const a11y = label ? `role="img" aria-label="${esc(label)}"` : `aria-hidden="true"`;
+    if (head) return `<svg class="fd-bot fd-bot-sm" width="${size}" height="${size}" viewBox="0 0 40 40" ${a11y} focusable="false"><path class="fd-bot-ant fd-bot-ant-sm" d="M20 3v6"/><circle class="fd-bot-tip" cx="20" cy="3" r="3"/><rect class="fd-bot-head" x="4" y="9" width="32" height="26" rx="9"/><rect class="fd-bot-visor" x="9" y="15" width="22" height="11" rx="5.5"/><circle class="fd-bot-eye" cx="16" cy="20.5" r="2.2"/><circle class="fd-bot-eye" cx="24" cy="20.5" r="2.2"/></svg>`;
+    return `<svg class="fd-bot fd-bot-whole" width="${size}" height="${size}" viewBox="0 0 96 96" ${a11y} focusable="false"><path class="fd-bot-ant" d="M48 12v10"/><circle class="fd-bot-tip" cx="48" cy="9" r="5"/><rect class="fd-bot-dark" x="10" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-dark" x="78" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-head" x="18" y="22" width="60" height="46" rx="14"/><rect class="fd-bot-visor" x="26" y="34" width="44" height="20" rx="10"/><circle class="fd-bot-eye" cx="40" cy="44" r="4"/><circle class="fd-bot-eye" cx="56" cy="44" r="4"/><path class="fd-bot-mouth" d="M40 61h16"/><rect class="fd-bot-dark" x="30" y="72" width="36" height="16" rx="6"/></svg>`;
   }
   // what a locked section needs: a lock beside the words (amber, the color of locked: spec 3.9)
   const lockIcon = `<svg class="fd-lock" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -2290,8 +2306,10 @@
     const focusAsk = () => { const h = main.querySelector(".sp-ask"); if (h) h.focus({ preventScroll: true }); };
     const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
     const missLine = k => ({ roles: O.roles.noRole, resume: front ? FD.resume.none : O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
-    const head = step => `<h1 class="sp-kicker">${esc(tune ? FD.tune.link : O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(tune ? FD.tune.lead : front ? FD.lead : O.lead)}</p>${jobLine()}` : ""}`;
+    const head = step => `<h1 class="sp-kicker">${esc(tune ? FD.tune.link : front ? FD.door.start : O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(tune ? FD.tune.lead : front ? FD.lead : O.lead)}</p>${jobLine()}` : ""}`;
     const of = front && !tune ? FD.questionOf : null;
+    // the front door's questions (step 4, spec 3.9): the main action first, then Back, quiet (stepFrame backLast)
+    const frame = o => stepFrame(front ? { ...o, backLast: true } : o);
     // A job the link carries (Jobs.onward: ?role=…&job=…&key=…) arrives picked as a sample job (settleJobs), listed
     // with the other picks and removable there; the line that named it apart from the answers (open.job) is retired,
     // and a job kept that way before is forgotten.
@@ -2304,7 +2322,7 @@
     const draw = () => {
       if (!atFind()) return;
       const step = stepNow();
-      crumbs([[O.heading, null]]); showAside(null);
+      crumbs([[tune ? FD.tune.link : front ? FD.door.start : O.heading, null]]); showAside(null);
       // the front door's wait (spec 3.3) from the press of the last button: the resume read against the postings,
       // then #/map/projects takes over (projectsScreen); a failed read says so with Try again
       if (front && (s.busy || s.fail)) {
@@ -2316,7 +2334,7 @@
       }
       const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
       const tuneFoot = tune ? `<a href="#/map/projects" id="fd-tune-back">${esc(FD.tune.back)}</a>` : "";
-      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => stepFrame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? fdEmailHtml() : ""), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
+      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
@@ -2352,12 +2370,12 @@
         const f = F.find(x => x.id === s.browse);
         const fieldBtns = F.map(x => `<button type="button" class="chip" data-browse="${esc(x.id)}" aria-pressed="${s.browse === x.id}">${esc(x.label)}</button>`).join("");
         const list = f ? `<p class="sp-or" id="sp-browse-h">${esc(fill(R.fieldRoles, { field: f.label }))}</p><div class="sp-quick" role="group" aria-labelledby="sp-browse-h">${roles.filter(r => r.field === f.id).map(r => `<button type="button" class="chip" data-toggle="${esc(r.id)}" aria-pressed="false">${esc(r.label)}</button>`).join("")}</div>` : "";
-        return stepFrame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}
+        return frame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}
           <p class="sp-or" id="sp-fields-h">${esc(R.browse)}</p><div class="sp-quick sp-fields" role="group" aria-labelledby="sp-fields-h">${fieldBtns}</div>
           <div id="sp-browse">${list}</div>` });
       }
       const fl = fieldLabel(f0), more = roles.filter(r => r.field === f0 && r.id !== flow.roles[0]);
-      return stepFrame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title)}
+      return frame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title)}
         <div class="sp-picked">${chips}</div>
         <p class="sp-or" id="sp-more-h">${esc(fill(R.more, { field: fl }))}</p>
         <div class="sp-quick" id="sp-browse" role="group" aria-labelledby="sp-more-h">${more.map(r => { const on = flow.roles.includes(r.id); return `<button type="button" class="chip" data-toggle="${esc(r.id)}" aria-pressed="${on}"${!on && full ? " disabled" : ""}>${esc(r.label)}</button>`; }).join("")}</div>
@@ -2542,7 +2560,7 @@
     function resumeHtml() {
       const R = O.resume, T = Copy.map.tree, r = state.resume;
       const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>` : resumeForm();
-      return stepFrame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
+      return frame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
     }
     function wireResume() {
       if ($("#drop")) wireResumeForm(() => { s.change = false; s.err = ""; s.errStep = null; draw(); });
@@ -2564,7 +2582,7 @@
         <section class="fd-co" aria-labelledby="fd-co-h"><h3 class="sp-sub" id="fd-co-h">${esc(C.label)}</h3><p class="sp-hint small" id="fd-co-lead">${esc(C.lead)}</p>
         ${flow.company ? `<div class="sp-picked"><span class="chip on" id="fd-co-on">${esc(flow.company)}<button type="button" id="fd-co-drop" aria-label="${esc(fill(C.remove, { company: flow.company }))}">×</button></span></div>`
           : `<div class="sp-ta"><input type="text" id="fd-co" role="combobox" aria-expanded="false" aria-controls="fd-co-list" aria-autocomplete="list" aria-describedby="fd-co-lead" autocomplete="off" value="${esc(s.coq)}" placeholder="${esc(C.hint)}" aria-label="${esc(C.aria)}"><div id="fd-co-hits"></div></div>`}</section>`;
-      return stepFrame({ steps, step: "roles", of, err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}${body}<p class="fd-explore"><a href="#/explore">${esc(R.explore)}</a></p>${jobsHtml()}` });
+      return frame({ steps, step: "roles", of, err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}${body}<p class="fd-explore"><a href="#/explore">${esc(R.explore)}</a></p>${jobsHtml()}` });
     }
     // one role (the first of the flow); another role takes the company and the jobs of the old one with it
     function pickRole(id) {
@@ -2627,7 +2645,7 @@
       const R = FD.resume, T = Copy.map.tree, r = state.resume;
       const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
         : `${resumeForm()}<div class="fd-typed"><label class="tr-lab" for="fd-typed">${esc(R.typed)}</label><textarea id="fd-typed" class="sp-text" rows="3" maxlength="4000" aria-describedby="fd-typed-n" placeholder="${esc(R.typedHint)}">${esc(fdTyped)}</textarea><p class="small muted fd-need" id="fd-typed-n" aria-live="polite">${esc(typedLine())}</p></div>`;
-      return stepFrame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
+      return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
     }
     function wireFdResume() {
       wireResume();   // the drop zone and "Use another", as on the old step
@@ -2672,7 +2690,7 @@
 
     // ---------- f. the email, last, and "Find my projects" ----------
     function emailHtml() {
-      return stepFrame({ steps, step: "email", nextLabel: s.busy ? O.finding : O.find, err: errHtml(), live: true, inner: `${head("email")}${ask(O.last.title)}
+      return frame({ steps, step: "email", nextLabel: s.busy ? O.finding : O.find, err: errHtml(), live: true, inner: `${head("email")}${ask(O.last.title)}
         <label class="tr-lab">${esc(O.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${s.errStep === "email" ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>
         <p class="small sp-privacy">${esc(openQuestsOn() ? O.keepsQuests : O.keeps)}</p>` });
     }
@@ -3173,12 +3191,15 @@
   // A Next held back (nextOk false) always says what it waits for (`need`, plain text) beside it, and names that line
   // as its description, so a screen reader hears it too (2026-12-02).
   // `of` (the front door, 2026-12-04): the place line's template, "Question {n} of {m}" there; "Step {n} of {m}" else
-  function stepFrame({ steps, step, inner, nextOk = true, need = "", nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false, of = null }) {
+  // `backLast` (the front door, step 4, spec 3.9: main, second, quiet): Back leaves the line over the question and sits
+  // after the main button, a quiet button, in the DOM and on screen
+  function stepFrame({ steps, step, inner, nextOk = true, need = "", nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false, of = null, backLast = false }) {
     const S = Copy.map.flow, i = steps.indexOf(step), m = steps.length;
-    const back = i > 0 ? `<button type="button" class="linkish link" id="sp-back">${esc(S.back)}</button>` : "<span></span>";
+    const quietBack = backLast && !noNext && i > 0 ? `<button type="button" class="btn quiet lg sp-back-quiet" id="sp-back">${esc(S.back)}</button>` : "";
+    const back = i > 0 && !quietBack ? `<button type="button" class="linkish link" id="sp-back">${esc(S.back)}</button>` : "<span></span>";
     const held = !nextOk && !err;
     need = need || S.need;
-    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}${held ? ` aria-describedby="sp-need"` : ""}>${esc(nextLabel)}</button>${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${held ? `<span class="small muted sp-need" id="sp-need">${esc(need)}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
+    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}${held ? ` aria-describedby="sp-need"` : ""}>${esc(nextLabel)}</button>${quietBack}${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${held ? `<span class="small muted sp-need" id="sp-need">${esc(need)}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
     return `<div class="sp${wide ? " wide" : ""}"><div class="sp-prog" role="progressbar" aria-label="${esc(S.progressAria)}" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${i + 1}"><i style="width:${Math.round((i + 1) / m * 100)}%"></i></div>
         <div class="sp-nav">${back}<span class="small muted">${esc(fill(of || S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
@@ -4424,12 +4445,13 @@
     if (reading && step) reading.step = step;
     const drop = $("#drop"), btns = document.querySelectorAll("[data-reads]");
     if (!step) {
-      if (drop) { drop.classList.remove("busy"); const box = drop.querySelector(".proc"); if (box) box.remove(); }
+      if (drop) { drop.classList.remove("busy", "typed-read"); const box = drop.querySelector(".proc"); if (box) box.remove(); }
       btns.forEach(b => { if (b.dataset.was) { b.disabled = b.dataset.was === "off"; delete b.dataset.was; } });
       return;
     }
     if (drop) {
-      drop.classList.add("busy");
+      // typed lines read (no file given): the zone's "Drop a PDF…" line steps aside and the steps stand alone (step 4)
+      drop.classList.add("busy"); drop.classList.toggle("typed-read", procTyped);
       let box = drop.querySelector(".proc");
       if (!box) { box = document.createElement("div"); box.className = "proc"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); drop.appendChild(box); }
       box.innerHTML = procHtml(step);

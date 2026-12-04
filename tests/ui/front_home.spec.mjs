@@ -46,6 +46,12 @@ async function open(visitor, hash, { storage = {} } = {}) {
   return page;
 }
 const hashOf = page => page.evaluate(() => location.hash);
+// step 4, the look (spec 3.9): the color a token gives on this page now (a probe in the page), an element's color, and
+// the screen's main actions: every visible .btn.primary in #main, its words once (home's cards repeat "Pick this one")
+const tokenColor = (page, token) => page.evaluate(t => { const s = document.createElement("span"); s.style.color = `var(${t})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }, token);
+const colorOf = loc => loc.evaluate(el => getComputedStyle(el).color);
+const mains = page => page.locator("#main .btn.primary:visible").allTextContents().then(t => [...new Set(t.map(s => s.trim()))]);
+const precedes = (page, a, b) => page.evaluate(([a, b]) => { const x = document.querySelector(a), y = document.querySelector(b); return !!(x && y && x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING); }, [a, b]);
 const serious = async (page, name) => { const v = (await axe(page, name)).filter(v => v.impact === "critical" || v.impact === "serious"); if (process.env.AXE_DEBUG) for (const x of v) for (const n of x.nodes) console.log(name, x.id, n.target.join(" "), n.failureSummary.split("\n").slice(0, 3).join(" | ")); return v.map(v => v.id); };
 // axe in the light theme and the dark one (the device's, which the page follows)
 // (after each switch, the colors' transitions end before axe reads them)
@@ -83,6 +89,19 @@ test("the door: the robot and one bubble, two ways in, the line under them, thre
   await expect(page.locator("#fd-door-h")).toHaveText(D.headline);
   await expect(page.locator(".fd-bubble .lead")).toHaveText(D.lead);
   await expect(page.locator(".fd-greet svg.fd-bot")).toHaveAttribute("aria-hidden", "true");
+  // step 4 (spec 3.9): the whole robot here, the head alone in the bar beside the name (no square mark)
+  await expect(page.locator(".fd-greet svg.fd-bot")).toHaveAttribute("viewBox", "0 0 96 96");
+  await expect(page.locator(".fd-greet svg.fd-bot .fd-bot-mouth, .fd-greet svg.fd-bot rect[y=\"72\"]")).toHaveCount(2);
+  await expect(page.locator("header.top .fd-brand-bot svg")).toBeVisible();
+  await expect(page.locator("header.top .fd-brand-bot svg")).toHaveAttribute("viewBox", "0 0 40 40");
+  await expect(page.locator("header.top .fd-brand-bot svg")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("header.top .fd-brand-bot svg .fd-bot-mouth")).toHaveCount(0);
+  await expect(page.locator("header.top .brand .mark")).toBeHidden();
+  // one main action, then the second: in the DOM and on screen; the second is neutral; links blue
+  expect(await mains(page)).toEqual([D.start]);
+  await expect(page.locator("#fd-browse")).not.toHaveClass(/primary/);
+  expect(await precedes(page, "#fd-start", "#fd-browse")).toBe(true);
+  expect((await page.locator("#fd-browse").boundingBox()).x).toBeGreaterThan((await page.locator("#fd-start").boundingBox()).x - 1);
   await expect(page.locator("#fd-start")).toHaveText(D.start);
   await expect(page.locator("#fd-start")).toHaveAttribute("href", "#/map");
   await expect(page.locator("#fd-browse")).toHaveText(D.browse);
@@ -96,6 +115,8 @@ test("the door: the robot and one bubble, two ways in, the line under them, thre
     await expect(ex.nth(i).locator(".pj-ex-label .fd-tag")).toHaveText(D.tag);
     await expect(ex.nth(i).locator(".pj-ex-label")).toContainText(D.sample);
   }
+  expect(await colorOf(ex.first().locator(".pj-ex-more"))).toBe(await tokenColor(page, "--secondary"));
+  expect(await colorOf(page.locator("footer.foot a.footlink"))).toBe(await tokenColor(page, "--secondary"));
   await expect(page.locator("#door-form, #door-slot, iframe"), "no Tally form, no native door form").toHaveCount(0);
   await expect(page.locator("#main input[type=email]"), "no email on the door").toHaveCount(0);
   await page.waitForTimeout(1500);
@@ -131,6 +152,10 @@ test("home before the intake: the green card, what is open now and what opens af
   const page = await open(visitor, "#/home");
   await expect(page.locator("#fd-gate-h")).toHaveText(G.title);
   await expect(page.locator(".fd-card svg.fd-bot")).toHaveCount(1);
+  await expect(page.locator(".fd-card svg.fd-bot"), "the whole robot on the gate card").toHaveAttribute("viewBox", "0 0 96 96");
+  expect(await mains(page), "one main action on the gate").toEqual([D.start]);
+  expect(await colorOf(page.locator('[data-fd-open="jobs"] a'))).toBe(await tokenColor(page, "--secondary"));
+  expect(await colorOf(page.locator('[data-fd-locked="fit"] .fd-needs'))).toBe(await tokenColor(page, "--warning"));
   await expect(page.locator("#fd-gate-needs")).toHaveCount(0);
   await expect(page.locator(".fd-card #fd-start")).toHaveText(D.start);
   await expect(page.locator("#fd-open-h")).toHaveText(G.openNow);
@@ -219,6 +244,11 @@ test("home after the intake: the goal as chips, the three cards, Jobs that fit y
   await expect(page.locator("#fd-people")).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company }));
   await expect(page.locator(".fd-next h2")).toHaveText([H.jobs.title, H.people.title]);
   await expect(page.locator("#fd-back"), "no line back after a finish from the door").toHaveCount(0);
+  // one main action, repeated on each card ("Pick this one"); None of these is the second, neutral, after the cards
+  expect(await mains(page)).toEqual([Copy.map.open.projects.pick]);
+  await expect(page.locator("#pj-none-open")).not.toHaveClass(/primary/);
+  expect(await precedes(page, "#pj-row", "#pj-none-open")).toBe(true);
+  expect(await colorOf(page.locator("#fd-jobs"))).toBe(await tokenColor(page, "--secondary"));
   // the bar's Who to meet opens on the company too (Cowork's review, 2026-12-04: it opened on Amazon)
   await expect(page.locator('#verbs a[data-verb="network"]')).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company }));
   await expect(page.locator('#verbs a[data-verb="projects"]')).toHaveAttribute("aria-current", "page");
@@ -274,6 +304,7 @@ test("About you: the goal with Change and Forget; Forget clears the flow and the
   await expect(page.locator("#fd-you h1")).toHaveText(Copy.you.heading);
   await expect(page.locator("#fd-you-goal")).toHaveCount(0);
   await expect(page.locator("#fd-you-start")).toHaveAttribute("href", "#/map");
+  expect(await mains(page), "no goal yet: the one main action is to get one").toEqual([D.start]);
   await expect(page.locator("#main .opt[data-opt]"), "no program or fields question").toHaveCount(0);
   await page.click("#fd-you-start");
   await intake(page, { company: true });
@@ -284,6 +315,12 @@ test("About you: the goal with Change and Forget; Forget clears the flow and the
   const chips = page.locator("#fd-you-goal .fd-chip");
   await expect(chips).toHaveText([held.map.role.label, held.company, H.resumeOn, Copy.map.flow.tech.options.no_code]);
   await expect(page.locator("#fd-you-goal-change")).toHaveAttribute("href", "#/map/find/roles");
+  // with a goal: no green button (Forget is neutral, Change a blue link); Forget and its line on one center line
+  expect(await mains(page)).toEqual([]);
+  await expect(page.locator("#fd-you-forget")).not.toHaveClass(/primary/);
+  expect(await colorOf(page.locator("#fd-you-goal-change"))).toBe(await tokenColor(page, "--secondary"));
+  const [fb, fl] = [await page.locator("#fd-you-forget").boundingBox(), await page.locator(".fd-you-forget .small").boundingBox()];
+  if (fl.y < fb.y + fb.height) expect(Math.abs((fb.y + fb.height / 2) - (fl.y + fl.height / 2)), "Forget and its line share a center").toBeLessThan(2);   // beside it (a phone may wrap the line under it)
   await expect(page.locator("#main .opt[data-opt]")).toHaveCount(0);
   if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `about-you-${test.info().project.name}.png`), fullPage: true });
   await axeBoth(page, "front about you");
@@ -325,4 +362,21 @@ test("the door's examples: three across at 900 px, stacked at 899 px", async ({ 
   await page.setViewportSize({ width: 899, height: 900 });
   await expect.poll(async () => { const c = await boxes(); return c[0].y < c[1].y && c[1].y < c[2].y && c[0].x === c[1].x; }).toBe(true);
   if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `door-899-${test.info().project.name}.png`), fullPage: true });
+});
+
+// step 4 (the look) is the front door's alone: with FRONT_DOOR_ENABLED off nothing of it is drawn or styled. The door
+// is the old one, the bar keeps its square mark, no body class is set, and links keep the old green.
+test("the flag off: no robot in the bar, no front door classes, links as before", async ({ visitor }) => {
+  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.seen": "1" } });
+  await setFlags(page.context(), { FRONT_DOOR_ENABLED: false, SIDE_MENU_ENABLED: false, ASK_ENABLED: false });
+  await page.goto("/#/explore");
+  await page.locator("#main .page h1").first().waitFor();
+  await expect(page.locator(".fd-brand-bot, #fd-side")).toHaveCount(0);
+  await expect(page.locator("header.top .brand .mark")).toBeVisible();
+  expect(await page.evaluate(() => [...document.body.classList].filter(c => c.startsWith("fd-")))).toEqual([]);
+  expect(await colorOf(page.locator("footer.foot a.footlink"))).toBe(await tokenColor(page, "--primary"));
+  await page.evaluate(() => { location.hash = "#/about"; });
+  await page.locator("#main .page h1").first().waitFor();
+  const a = page.locator("#main a:not(.btn):not(.link)").first();
+  if (await a.count()) expect(await colorOf(a)).toBe(await tokenColor(page, "--primary"));
 });

@@ -1875,7 +1875,8 @@ h2.sp-ask:focus { outline: none; }
 .fd-bot-visor { fill: color-mix(in oklch, var(--primary) 25%, black); }
 .fd-bot-eye { fill: #fff; }
 .fd-bot-mouth { stroke: var(--primary-foreground); stroke-width: 3; stroke-linecap: round; fill: none; }
-.fd-bot-ant { stroke: var(--subtle-foreground); stroke-width: 4; stroke-linecap: round; fill: none; }
+.fd-bot-ant { stroke: var(--foreground); stroke-width: 4; stroke-linecap: round; fill: none; }   /* the canvas's antenna is the text color */
+.fd-bot-ant-sm { stroke-width: 3; }
 .fd-bot-tip { fill: var(--warning); }
 .fd-lock { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .door.fd-door { max-width: 880px; }
@@ -1937,8 +1938,9 @@ h2.sp-ask:focus { outline: none; }
    closed and opens over the page with the scrim. Nothing here applies without body.fd-sm (the door, the flag off). */
 .fd-menu-btn, .fd-brand-bot { display: none; }
 body.fd-sm .fd-menu-btn { display: grid; flex: none; }
-body.fd-sm .fd-brand-bot { display: inline-flex; }
-body.fd-sm header.top .brand .mark { display: none; }
+/* the robot's head beside the name, in place of the square mark: with the front door on, on every screen (app.js frontLook) */
+body.fd-on .fd-brand-bot { display: inline-flex; }
+body.fd-on header.top .brand .mark { display: none; }
 body.fd-sm #verbs:empty { display: none; }
 .fd-menu-btn svg, .fd-side-i { flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 body.fd-sm { --fd-side-w: 240px; }
@@ -1973,3 +1975,28 @@ body.fd-sm.fd-folded { --fd-side-w: 64px; }
   .fd-side-head { display: flex; }
   .fd-side-scrim { position: fixed; inset: 0; z-index: calc(var(--z-dialog) - 1); background: var(--scrim); }
 }
+/* ---------- the front door's color roles (step 4, 2026-12-04; the spec's 3.9), from the tokens: --primary green for the
+   one main action on a screen (.btn.primary, as everywhere); --secondary blue for links (and, later, Ask); --warning
+   amber for locked and wrong (.fd-needs, the locks, .sp-err); neutral for second actions (.btn), Back and Cancel
+   (.btn.quiet). Only under body.fd-look (app.js frontLook: the door, home and its gate card, the questions, the wait,
+   the projects, About you) and in the side menu (drawn only with the front door on); :where() keeps each rule at the
+   weight of the rule it follows, so a screen's own link colors (the crumbs, the bar) stand. ---------- */
+:where(body.fd-look) a, :where(.fd-side) a { color: var(--secondary); }
+:where(body.fd-look) .link, :where(body.fd-look) .linkish.link, :where(.fd-side) .linkish.link { color: var(--secondary); }
+:where(body.fd-look) .foot .footlink { color: var(--secondary); }
+:where(body.fd-look) .pj-ex-more { color: var(--secondary); }
+:where(body.fd-look) .pj-ex-kind { color: var(--muted-foreground); }   /* a label, not an action */
+/* Back on the questions: quiet, after the main action (stepFrame backLast) */
+.sp-next .sp-back-quiet { padding-left: var(--space-3); padding-right: var(--space-3); }
+/* the wait: the line under way is blue (going somewhere, the Wait mock); done stays green */
+.fd-line.now { border-color: var(--secondary); }
+.fd-line.now .pm { border-color: var(--secondary-tint); border-top-color: var(--secondary); }
+.fd-line.now .fd-st { color: var(--secondary); }
+@media (prefers-reduced-motion: reduce) { .fd-line.now .pm { border-color: var(--secondary); } }
+/* typed lines read with no file given: the steps stand alone, without the zone's "Drop a PDF…" line (app.js processing) */
+.drop.busy.typed-read { text-align: left; }
+.drop.busy.typed-read > p { display: none; }
+.drop.busy.typed-read .proc { margin-top: 0; }
+/* About you: Forget and its line on one center line */
+.fd-you-forget { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.fd-you-forget .small { margin: 0; }

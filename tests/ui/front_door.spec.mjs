@@ -55,6 +55,21 @@ const at = async (page, name) => { await expect.poll(() => step(page)).toBe(name
 const place = page => page.locator(".sp-nav .small.muted");
 const cards = page => page.locator("#pj-row .pj-card");
 const pickRole = async (page, id = "pmm") => { await at(page, "roles"); await page.click(`[data-fdrole="${id}"]`); await expect(page.locator(".fd-picked .sp-role")).toHaveCount(1); };
+// step 4, the look (spec 3.9): the color a token gives on this page now (a probe in the page), an element's color, and
+// the screen's main actions: every visible .btn.primary in #main, its words once (home's cards repeat "Pick this one")
+const tokenColor = (page, token) => page.evaluate(t => { const s = document.createElement("span"); s.style.color = `var(${t})`; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }, token);
+const colorOf = loc => loc.evaluate(el => getComputedStyle(el).color);
+const mains = page => page.locator("#main .btn.primary:visible").allTextContents().then(t => [...new Set(t.map(s => s.trim()))]);
+const precedes = (page, a, b) => page.evaluate(([a, b]) => { const x = document.querySelector(a), y = document.querySelector(b); return !!(x && y && x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING); }, [a, b]);
+const serious = async (page, name) => (await axe(page, name)).filter(v => v.impact === "critical" || v.impact === "serious").map(v => v.id);
+// axe in the light theme and the dark one (the device's, which the page follows; the colors' transitions end first)
+async function axeBoth(page, name) {
+  await page.emulateMedia({ colorScheme: "light" }); await page.waitForTimeout(400);
+  expect(await serious(page, name + " light")).toEqual([]);
+  await page.emulateMedia({ colorScheme: "dark" }); await page.waitForTimeout(400);
+  expect(await serious(page, name + " dark")).toEqual([]);
+  await page.emulateMedia({ colorScheme: "light" });
+}
 
 test("three questions, each \"Question n of 3\"; Back keeps the answers; leaving on question 2 and coming back to #/map lands on question 2; no tips", async ({ visitor }) => {
   const page = await open(visitor, "#/map");
@@ -66,6 +81,15 @@ test("three questions, each \"Question n of 3\"; Back keeps the answers; leaving
   await expect(page.locator("#sp-posting"), "no paste box").toHaveCount(0);
   await expect(page.locator("#pj-shelf"), "no example shelf under question 1").toHaveCount(0);
   await expect(page.locator(".fd-explore a")).toHaveAttribute("href", "#/explore");
+  // step 4 (spec 3.9): the front door's own words over the question and in the crumbs; one main action (Next), no
+  // Back on question 1; the link blue; axe in both themes
+  await expect(page.locator(".sp-kicker")).toHaveText(FD.door.start);
+  await expect(page.locator("#crumbs")).toHaveText(new RegExp(`^${FD.bar.projects}\\s*/\\s*${FD.door.start}$`));
+  await expect(page.locator("#crumbs")).not.toContainText(O.heading);
+  expect(await mains(page)).toEqual([Copy.map.flow.next]);
+  await expect(page.locator("#sp-back")).toHaveCount(0);
+  expect(await colorOf(page.locator(".fd-explore a"))).toBe(await tokenColor(page, "--secondary"));
+  await axeBoth(page, "front door question 1");
   // the search finds a role by name
   await page.fill("#fd-q", "data scientist");
   await page.keyboard.press("Enter");
@@ -80,6 +104,14 @@ test("three questions, each \"Question n of 3\"; Back keeps the answers; leaving
   // Next with nothing says what is missing and stays
   await page.click("#sp-go");
   await expect(page.locator("#sp-err")).toHaveText(FD.resume.none);
+  // the main action, then Back, quiet (main, second, quiet: in the DOM and on screen); the error line amber
+  expect(await mains(page)).toEqual([Copy.map.flow.next]);
+  await expect(page.locator("#sp-back")).toHaveClass(/\bbtn\b.*\bquiet\b/);
+  await expect(page.locator("#sp-back")).not.toHaveClass(/primary/);
+  expect(await precedes(page, "#sp-go", "#sp-back"), "Back comes after Next").toBe(true);
+  const [go, back] = [await page.locator("#sp-go").boundingBox(), await page.locator("#sp-back").boundingBox()];
+  expect(back.x > go.x || back.y > go.y, "Back sits after Next on screen").toBe(true);
+  expect(await colorOf(page.locator("#sp-err"))).toBe(await tokenColor(page, "--warning"));
   await page.fill("#fd-typed", "Analyst at a bank.");
   await page.click("#sp-back");
   await at(page, "roles");
@@ -130,6 +162,9 @@ test("two typed lines: short says how many characters are left; long enough beco
   await expect(page.locator("#sp-err")).toHaveText(O.badEmail);
   await page.fill("#sp-email", EMAIL);
   await expect(page.locator("#sp-go")).toHaveText(FD.tech.write);
+  expect(await mains(page), "one main action on question 3").toEqual([FD.tech.write]);
+  expect(await precedes(page, "#sp-go", "#sp-back")).toBe(true);
+  await axeBoth(page, "front door question 3");
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
@@ -150,10 +185,11 @@ test("the wait: its lines turn Done on the write's events, the role's facts show
   await expect(lines.nth(1), "the request was sent").toHaveClass(/done/);
   await expect(lines.nth(2), "no answer yet").toHaveClass(/now/);
   await expect(lines.nth(2).locator(".fd-st")).toHaveText(FD.wait.now);
+  expect(await colorOf(lines.nth(2).locator(".fd-st")), "the line under way is blue").toBe(await tokenColor(page, "--secondary"));
+  expect(await mains(page), "no action while it waits").toEqual([]);
   await expect(page.locator("#fd-facts .fd-num").first()).toBeVisible();
   await expect(page.locator("#fd-facts")).toContainText(FD.wait.most);
-  await page.emulateMedia({ colorScheme: "dark" });   // the dark theme follows the device's here
-  expect((await axe(page, "front door wait")).filter(v => v.impact === "critical" || v.impact === "serious").map(v => v.id)).toEqual([]);
+  await axeBoth(page, "front door wait");
   expect(page.asked[0].answers).toMatchObject({ tech: "no_code", tools: {}, own_tools: "", try_new: null, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } });
   expect(page.asked[0]).toMatchObject({ email: EMAIL, roles: ["pmm"] });
   release();
@@ -172,6 +208,7 @@ test("a failed write: one sentence and Try again; trying again writes the projec
   await expect(page.locator("#fd-fail")).toHaveText(FD.wait.failed);
   await expect(page.locator("#fd-wait button")).toHaveCount(1);
   await expect(page.locator("#fd-retry")).toHaveText(FD.wait.retry);
+  expect(await mains(page), "Try again is the one main action").toEqual([FD.wait.retry]);
   await page.click("#fd-retry");
   await expect(cards(page)).toHaveCount(3);
   expect(page.asked.length).toBe(2);
@@ -285,6 +322,10 @@ test("typed lines: \"Reading what you wrote\" while read and on the wait, \"Two 
   const proc = page.locator("#drop .proc");
   await expect(proc).toContainText(FD.resume.reading);
   await expect(proc).not.toContainText(Copy.common.resume.steps.file);
+  // no file was given, so the zone's "Drop a PDF…" line steps aside and the steps stand alone (step 4)
+  await expect(page.locator("#drop")).toHaveClass(/typed-read/);
+  await expect(page.locator("#drop > p").first()).toBeHidden();
+  await expect(page.locator("#file-status")).toBeHidden();
   if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `reading-typed-${info.project.name}.png`) });
   let_infer();
   await at(page, "tech");
