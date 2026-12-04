@@ -5472,6 +5472,20 @@ file so that previews showed the new experience; the shared UI fixture serves th
 - A section that waits for the intake shows a lock. The link goes where the bar's goes, and the gate catches it.
 - The door has no menu. With `SIDE_MENU_ENABLED` off the top bar holds the same items and More.
 
+### Step 4: the robot and the color roles
+
+- Two drawings of the robot from the canvas: the whole robot on the door and the gate card, the small head in the
+  bar and for anything under 40 px.
+- Color roles on the front door's screens, from tokens the site has: `--primary` green for the one main action on a
+  screen, `--secondary` blue for links and for everything of Ask, `--warning` amber for locked and wrong, neutral
+  for second actions and Back. The rules sit under `body.fd-look` (the door, home, the questions, the wait, the
+  projects, About you) and `.fd-side`, so Browse jobs and the role pages keep their colors.
+- One main action per screen, then the second, then the quiet one. Back on questions 2 and 3 is a quiet button
+  after Next (the mock had it on the left). About you with a goal has no main action: Forget removes things, so it
+  stays neutral.
+- Left as they were: the progress bar and the picked role's chip stay green (state, not an action), and the level
+  tags on the project cards keep their green and blue, shared with the old flow.
+
 ### Two fixes found on the way
 
 - **Back keeps the place it puts back.** The scroll fix of 2026-12-03 worked, but a screen whose tip nobody had
