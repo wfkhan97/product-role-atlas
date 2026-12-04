@@ -1628,6 +1628,7 @@ body.guide-room { padding-bottom: 50vh; }
 .sp-more h2 { font-size: var(--text-lg); margin: 0 0 4px; }
 .sp-xlist { list-style: none; margin: 8px 0 0; padding: 0; } .sp-xlist li { padding: 4px 0; font-size: var(--text-base); }
 .sp-privacy { color: var(--accent-foreground); margin-top: 10px; }
+.fd-keeps { margin-top: 10px; }
 .sp-wait { margin-top: 12px; }
 .sp-choices { display: grid; gap: 14px; }
 .sp-choice { padding: 18px 20px; }

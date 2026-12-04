@@ -11,7 +11,7 @@
    The pure tables Door.COPY (app.js), Intake (app.js), Launcher.COPY and Network.COPY are views over this table. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
-  else { root.Copy = factory(); if (root.CONFIG && root.CONFIG.ACCOUNTS_ENABLED) root.Copy.withAccounts(root.Copy); }   // config.js loads first
+  else { root.Copy = factory(); if (root.CONFIG && root.CONFIG.ACCOUNTS_ENABLED) root.Copy.withAccounts(root.Copy); if (root.CONFIG && root.CONFIG.FRONT_DOOR_ENABLED) root.Copy.withFront(root.Copy); }   // config.js loads first
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
@@ -1189,6 +1189,8 @@
       questionOf: "Question {n} of {m}",
       lead: "Three questions. Then I write three projects for the job you want.",
       roles: {
+        // the common-role chips and the picked role, in short: the role's name without its field or its second title
+        chipNames: { pmm: "Product Marketing Manager", data_analyst: "Business Analyst" },
         title: "What role do you want most?",
         lead: "I read the open postings for it. Your projects aim at what those postings ask for.",
         common: "Common roles",
@@ -1221,7 +1223,7 @@
       },
       tech: {
         email: "Your email",
-        keeps: "Your email reaches us. Our AI reads your resume once to write your projects. We keep neither. Your projects stay in this browser.",
+        keeps: "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.",
         later: "After your first three projects, you can say which tools you use and where you share your work.",
         write: "Write my projects",
       },
@@ -1959,5 +1961,15 @@
     return table;
   }
 
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
+  // The front door's spelling (CONFIG.FRONT_DOOR_ENABLED, owner 2026-12-04): with the flag on, every string a screen
+  // shows says "resume" without accents and "practice" for the verb too, so the new path and the screens it leads to
+  // spell one way (the session of 2026-12-03, Q13). Called by the browser's loader above; off, the table is as it was.
+  // When the flag is on for good, the strings themselves change and this goes.
+  function withFront(table) {
+    const plain = t => t.replace(/résumé/g, "resume").replace(/Résumé/g, "Resume").replace(/\b([Pp])ractis(e|es|ed|ing)\b/g, "$1ractic$2");
+    const walk = o => { for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === "string") o[k] = plain(v); else if (v && typeof v === "object") walk(v); } };
+    walk(table);
+    return table;
+  }
+  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts, withFront };
 });

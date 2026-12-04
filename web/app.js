@@ -326,6 +326,23 @@
     },
     // the company box's hits: the companies with open postings in the picked roles ({ name: n }) whose words each
     // start with a typed word, the name that starts with what was typed first, then the most postings, then the name
+    // "Who asks for this", the open postings, with the front door (owner 2026-12-04): of a role's open postings that
+    // name a skill the project builds, the target company's own first (`max` at most), then the rest, one per employer
+    // (`max` at most): the ones asking for more of the skills first, then the newest, then an order that follows no
+    // name (a hash of the posting's address), so the list never reads as A to Z. The counts stay Quests.whoAsks's.
+    // [{ company, title, url }]
+    asksLive(jobs, skillIds, company, max = 3) {
+      const want = new Set((Array.isArray(skillIds) ? skillIds : []).flatMap(id => { const t = String(id || ""); return [t, t.replace(/^[a-z]+\./, "")]; }).filter(Boolean));
+      const hits = j => (Array.isArray(j.skills) ? j.skills : []).filter(k => want.has(k) || want.has(String(k).replace(/^[a-z]+\./, ""))).length;
+      const open = (Array.isArray(jobs) ? jobs : []).map(j => ({ j, k: hits(j) })).filter(x => x.k > 0 && x.j.open && /^https?:\/\/[^\s"'<>]+$/i.test(String(x.j.url || "")) && x.j.company && x.j.title);
+      const day = j => String(j.first_seen || j.posted || ""), hash = j => { let h = 5381; for (const ch of String(j.url)) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return h; };
+      const order = (a, b) => b.k - a.k || day(b.j).localeCompare(day(a.j)) || hash(a.j) - hash(b.j);
+      const co = String(company || "").trim().toLowerCase(), own = x => !!co && String(x.j.company).trim().toLowerCase() === co;
+      const row = j => ({ company: String(j.company), title: String(j.title), url: String(j.url) });
+      const seen = new Set(), rest = [];
+      for (const { j } of open.filter(x => !own(x)).sort(order)) { if (seen.has(j.company)) continue; seen.add(j.company); rest.push(row(j)); if (rest.length >= max) break; }
+      return [...open.filter(own).sort(order).slice(0, max).map(x => row(x.j)), ...rest];
+    },
     companyHits(counts, q, max = 6) {
       const typed = normWords(q); if (!typed) return [];
       const ws = typed.split(" ");
@@ -2371,8 +2388,8 @@
       const R = FD.roles, C = FD.company, chips = OF.ROLE_CHIPS.filter(roleOf);
       let body;
       if (!flow.roles.length) body = `<div class="sp-ta fd-search" id="fd-search"></div>
-        <p class="sp-or" id="fd-chips-h">${esc(R.common)}</p><div class="sp-quick" role="group" aria-labelledby="fd-chips-h">${chips.map(id => `<button type="button" class="chip" data-fdrole="${esc(id)}">${esc(roleOf(id).name)}</button>`).join("")}</div>`;
-      else body = `<div class="sp-picked fd-picked">${flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).name)}</span>`).join("")} <button type="button" class="linkish link" id="fd-change">${esc(R.change)}</button></div>
+        <p class="sp-or" id="fd-chips-h">${esc(R.common)}</p><div class="sp-quick" role="group" aria-labelledby="fd-chips-h">${chips.map(id => `<button type="button" class="chip" data-fdrole="${esc(id)}">${esc(R.chipNames[id] || roleOf(id).name)}</button>`).join("")}</div>`;
+      else body = `<div class="sp-picked fd-picked">${flow.roles.map(id => `<span class="chip on sp-role">${esc(R.chipNames[id] || roleOf(id).name)}</span>`).join("")} <button type="button" class="linkish link" id="fd-change">${esc(R.change)}</button></div>
         <section class="fd-co" aria-labelledby="fd-co-h"><h3 class="sp-sub" id="fd-co-h">${esc(C.label)}</h3><p class="sp-hint small" id="fd-co-lead">${esc(C.lead)}</p>
         ${flow.company ? `<div class="sp-picked"><span class="chip on" id="fd-co-on">${esc(flow.company)}<button type="button" id="fd-co-drop" aria-label="${esc(fill(C.remove, { company: flow.company }))}">×</button></span></div>`
           : `<div class="sp-ta"><input type="text" id="fd-co" role="combobox" aria-expanded="false" aria-controls="fd-co-list" aria-autocomplete="list" aria-describedby="fd-co-lead" autocomplete="off" value="${esc(s.coq)}" placeholder="${esc(C.hint)}" aria-label="${esc(C.aria)}"><div id="fd-co-hits"></div></div>`}</section>`;
@@ -2443,7 +2460,12 @@
     }
     function wireFdResume() {
       wireResume();   // the drop zone and "Use another", as on the old step
-      const t = $("#fd-typed"); if (t) t.oninput = () => { fdTyped = t.value; const n = $("#fd-typed-n"); if (n) n.textContent = typedLine(); };
+      // the line that asks for a resume or two lines goes as soon as either is under way: a file starts to read, or
+      // the box holds enough
+      const clear = () => { if (s.err && s.errStep === "resume") { s.err = ""; s.errStep = null; const e = $("#sp-err"); if (e) e.remove(); } };
+      const t = $("#fd-typed"); if (t) t.oninput = () => { fdTyped = t.value; const n = $("#fd-typed-n"); if (n) n.textContent = typedLine(); if (!OF.typedShort(fdTyped)) clear(); };
+      const pick = $("#file-pick"); if (pick) pick.addEventListener("change", clear);
+      const drop = $("#drop"); if (drop) drop.addEventListener("drop", clear);
     }
     // Next on the resume step with no file kept: the typed lines, or what is missing
     async function typedNext() {
@@ -2463,7 +2485,7 @@
     function fdEmailHtml() {
       const T = FD.tech, bad = s.errStep === "tech" && !!flow.tech && !OF.emailOk(flow.email);
       return `${signed ? "" : `<label class="tr-lab fd-email">${esc(T.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${bad ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>`}
-        <p class="small sp-privacy">${esc(T.keeps)}</p><p class="small muted fd-later">${esc(T.later)}</p>`;
+        <p class="small muted fd-keeps">${esc(T.keeps)}</p><p class="small muted fd-later">${esc(T.later)}</p>`;
     }
     function wireFdEmail() { const em = $("#sp-email"); if (!em) return; em.oninput = () => { flow.email = em.value; save(); }; em.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } }; }
     // "Tune these projects" (after the first set): the tools and share answers go onto the tree held here and a new set
@@ -2556,7 +2578,8 @@
   // Pick. The picked project's page has the steps (ticks kept here), the starter prompt, the share suggestion and the
   // project guide to download (web/project_guide.js). Everything stays in open.tree.
   const atProjects = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "projects"; };
-  const levelWord = c => Copy.map.open.projects.levels[c.project_level] || "";
+  // the front door: the card's words on the project's page too (one word per level, owner 2026-12-04)
+  const levelWord = c => { const P = Copy.map.open.projects; return (frontDoorOn() && P.levelsPlain[c.project_level]) || P.levels[c.project_level] || ""; };
   // a skill's name: the tree's, the atlas's, the product graph's; an id none of them knows is read as words, never shown raw
   const idWords = id => { const w = String(id || "").replace(/^[a-z]+\./, "").replace(/_/g, " ").trim(); return w ? w[0].toUpperCase() + w.slice(1) : ""; };
   const skillNames = (held, c, ix) => { const t = held.map.tree || {}, names = Object.fromEntries([...(t.nodes || []), ...(t.behaviours || []), ...(t.more || [])].map(n => [n.id, n.name])); return (c.atlas_skills || []).map(id => names[id] || ((ix && ix.skillById[id]) || {}).name || (productNames || {})[id] || idWords(id)); };
@@ -2805,7 +2828,7 @@
       </div>`);
       // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
       if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
-        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
+        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (A && frontDoorOn()) A.live = Routes.OpenFlow.asksLive(R.jobs, c.atlas_skills, held.company); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
         el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { n: fmt(A.n), m: fmt(A.total), role, employers: fmt(A.employers) }))}</p>
           ${A.sectors.length ? `<p class="pj-skills">${A.sectors.map(s => `<span class="chip">${esc(s.name)}</span>`).join(" ")}</p>` : ""}
           ${A.live.length ? `<h3>${esc(K.asksLive)}</h3><ul class="pj-others">${A.live.map(j => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(fill(K.asksAt, { title: j.title, company: j.company }))}</a></li>`).join("")}</ul>` : ""}

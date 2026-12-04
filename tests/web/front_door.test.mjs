@@ -120,3 +120,41 @@ test("no tips on the intake or the wait: the guide has no steps for #/map", () =
   const Guide = require(path.join(web, "guide.js"))({ config: () => ({ GUIDE_ENABLED: true }), copy: Copy });
   assert.equal(Guide.has("map"), false);
 });
+
+// The copy pass after step 2 (owner, 2026-12-04, from Cowork's walk of the preview).
+test("the copy pass: the privacy line, the chips' short names, one spelling with the flag on", () => {
+  const F = Copy.map.front;
+  assert.equal(F.tech.keeps, "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.");
+  assert.deepEqual(F.roles.chipNames, { pmm: "Product Marketing Manager", data_analyst: "Business Analyst" });
+  for (const id of Object.keys(F.roles.chipNames)) assert.ok(OpenFlow.ROLE_CHIPS.includes(id), `${id} is a chip`);
+  // withFront: a fresh table, every string without accents and with the American verb; the stored table is untouched
+  const p = require.resolve(path.join(web, "copy.js")), held = require.cache[p]; delete require.cache[p];
+  const on = require(p); require.cache[p] = held; on.withFront(on);
+  const strings = []; (function walk(o) { for (const v of Object.values(o)) { if (typeof v === "string") strings.push(v); else if (v && typeof v === "object") walk(v); } })(on);
+  assert.ok(strings.length > 1500);
+  assert.equal(strings.filter(t => /r[ée]sum[ée]/i.test(t) && /é/.test(t)).length, 0, "no accent left");
+  assert.equal(strings.filter(t => /practis/i.test(t)).length, 0);
+  assert.equal(on.map.open.picked.practise, "What you'll practice");
+  assert.match(Copy.map.open.picked.practise, /practise/, "off: as it was");
+  const app = require("fs").readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /frontDoorOn\(\) && P\.levelsPlain\[c\.project_level\]/, "the project's page says the card's level words");
+  assert.match(app, /class="small muted fd-keeps"/, "the privacy line is muted, not green");
+});
+
+test("asksLive: the company's own asking postings first, then the rest, which do not follow the employer's name; whoAsks is as it was", () => {
+  const Q = require(path.join(web, "quests.js"));
+  const j = (company, title, skills, extra = {}) => ({ company, title, skills, open: true, url: `https://jobs.example.com/${company}/${title}`.replace(/\s+/g, "-"), ...extra });
+  const jobs = [
+    j("Acme", "PMM", ["gtm"], { first_seen: "2026-11-01" }), j("Birch", "PMM", ["gtm"], { first_seen: "2026-11-20" }),
+    j("Cedar", "PMM", ["product.gtm"], { first_seen: "2026-11-10" }), j("Zeta", "PMM", ["gtm"], { first_seen: "2026-10-01" }),
+    j("Zeta", "Senior PMM", ["gtm", "positioning_messaging"], { first_seen: "2026-09-01" }), j("Zeta", "Closed", ["gtm"], { open: false }),
+    j("Dune", "PMM", ["gtm"], { url: "javascript:alert(1)" }), j("Elm", "PMM", ["sql"]),
+  ];
+  const skills = ["gtm", "positioning_messaging"], names = xs => xs.map(x => `${x.company}/${x.title}`);
+  assert.deepEqual(Q.whoAsks(jobs, skills).live.map(x => x.company), ["Zeta", "Acme", "Birch"], "whoAsks: by name, as before");
+  assert.deepEqual(names(OpenFlow.asksLive(jobs, skills, " zeta ")), ["Zeta/Senior PMM", "Zeta/PMM", "Birch/PMM", "Cedar/PMM", "Acme/PMM"], "the company's two open postings, then the newest of the rest");
+  assert.deepEqual(names(OpenFlow.asksLive(jobs, skills, "Nobody")), ["Zeta/Senior PMM", "Birch/PMM", "Cedar/PMM"]);
+  assert.deepEqual(names(OpenFlow.asksLive(jobs, skills, null)), ["Zeta/Senior PMM", "Birch/PMM", "Cedar/PMM"]);
+  assert.deepEqual(OpenFlow.asksLive(jobs, [], "Zeta"), []);
+  assert.deepEqual(OpenFlow.asksLive(null, skills, "Zeta"), []);
+});

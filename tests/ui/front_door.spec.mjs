@@ -241,3 +241,31 @@ test("a link that names a role (from a job or the fit screen) opens on question 
   await expect(page.locator(".fd-picked .sp-role")).toHaveCount(1);
   await expect(page.locator("#fd-co")).toBeVisible();
 });
+
+// The copy pass after step 2 (owner, 2026-12-04): the chips' short names, question 2's line that goes once the box holds
+// enough, question 3's privacy line in the muted color, and one spelling on the screens the flow leads to.
+test("the copy pass: short chip names, question 2's line clears at 80 characters, the privacy line is muted, no accent on the path", async ({ visitor }) => {
+  const page = await open(visitor, "#/map");
+  await at(page, "roles");
+  await expect(page.locator('[data-fdrole="pmm"]')).toHaveText("Product Marketing Manager");
+  await expect(page.locator('[data-fdrole="data_analyst"]')).toHaveText("Business Analyst");
+  await pickRole(page);
+  await expect(page.locator(".fd-picked .sp-role")).toHaveText("Product Marketing Manager");
+  await page.click("#sp-go");
+  await at(page, "resume");
+  await page.click("#sp-go");
+  await expect(page.locator("#sp-err")).toHaveText(FD.resume.none);
+  await page.fill("#fd-typed", "x".repeat(79));
+  await expect(page.locator("#sp-err")).toHaveCount(1);
+  await page.fill("#fd-typed", "Two years as an analyst at a bank. I built its risk dashboard in Excel and SQL there.");
+  await expect(page.locator("#sp-err"), "the line goes with enough typed").toHaveCount(0);
+  await expect(page.locator("#fd-typed-n")).toHaveText(FD.resume.enough);
+  await page.click("#sp-go");
+  await at(page, "tech");
+  const keeps = page.locator(".fd-keeps");
+  await expect(keeps).toHaveText("We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.");
+  const colors = await keeps.evaluate(el => { const p = document.createElement("p"); p.className = "small muted"; el.after(p); const c = [getComputedStyle(el).color, getComputedStyle(p).color]; p.remove(); return c; });
+  expect(colors[0], "the muted text color").toBe(colors[1]);
+  expect(await page.evaluate(() => { const out = []; (function walk(o) { for (const v of Object.values(o)) { if (typeof v === "string") { if (/é|practis/.test(v)) out.push(v); } else if (v && typeof v === "object") walk(v); } })(window.Copy); return out; }), "no accent and no British verb in what a screen says").toEqual([]);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
