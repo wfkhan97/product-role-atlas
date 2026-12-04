@@ -5537,8 +5537,9 @@ With the front door on; off, Browse jobs is as before.
 - **The writer's time limit.** Two writes on the preview took 65 and 45 seconds and the call stopped at 80. The
   function may now run 150 s (`web/vercel.json`), its call stops at 140 s (`web/api/open.js`) and the browser gives
   up at 155 s (`OPEN_WRITE_MS`). The Vercel plan takes it: the preview built. No prompt and no answer value
-  changed. The writer's eval was not rerun: `--reuse` finds no saved answer for the current data (0 of 59 cases),
-  so a baseline from it would be empty.
+  changed. `--reuse` finds no saved answer for the current data (0 of 59 cases), so the writer's eval ran for real
+  on the owner's word (2026-12-04): 59 of 59 cases asked, 176 of 177 projects kept (one dropped by `no_duration`),
+  no retries, $6.92; `evals/quests_baseline.md` holds it.
 
 ## Later
 
