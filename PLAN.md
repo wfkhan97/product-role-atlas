@@ -5541,8 +5541,37 @@ With the front door on; off, Browse jobs is as before.
   on the owner's word (2026-12-04): 59 of 59 cases asked, 176 of 177 projects kept (one dropped by `no_duration`),
   no retries, $6.92; `evals/quests_baseline.md` holds it.
 
+### The UI suite, both ways
+
+The owner's bar: before any flag turns on, the whole UI suite passes with the three flags on. `FRONT_FLAGS` (the
+fixture, `tests/ui/fixtures.mjs`) now has three states: unset serves the three flags false, `on` serves them true
+whatever the file holds, `file` serves the file. `FRONT_ON` tells a spec which site the run serves.
+
+- **A screen the front door replaces** (the old home and its About-you steps, the old door, the six-step flow): the
+  spec skips itself with the flags on and names what replaces it; it runs as before with them off. 140 runs retire
+  this way. They are deleted when the flags have flipped for good.
+- **A screen it keeps**: the fixture seeds a finished intake (`HELD_TREE`) so the gate is open, and the spec states
+  both expectations where the screen differs (the menu's items, "resume", More filters, Newest's company mix).
+- **Counts** (2026-12-04, whole suite): flags off 826 pass, 0 fail, 106 skipped, every test as before; flags on 686
+  pass, 0 fail, 246 skipped (the same 106, and the 140).
+- **Three faults the pass found, fixed** (front door on only): About you had lost the account's Forget when accounts
+  are on (it now shows the account's, which also clears this browser, in place of its own); the role page's rail
+  offered "Or answer 2 questions", a link to questions About you no longer asks (not drawn); the crumbs named
+  sections as the old bar did (the section crumb now takes the menu's name and address, `frontCrumbs`; the tab's
+  title keeps the screen's own name).
+- `stamped.spec` writes the flags into its own copy of `web/`, so it no longer follows the file.
+
 ## Later
 
+- **From the guided front door (2026-12-04), not built**:
+  - With the flags on, no UI spec covers: a picked project's download and brief, "None of these" (the rewrite), the
+    writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second device, the no-model
+    projects when the writer fails, and home drawn while the product graph loads. The old flow's specs covered
+    them and are retired with the flags on.
+  - The front door's home has no "change email" link after a Classes bounce; the email changes only through Change.
+  - `#/skills` keeps "Recommended for you" as its crumb: the menu has no item for it.
+  - About's line "A button on About you forgets it all" is true with accounts on only; reword it at the accounts flip.
+  - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked

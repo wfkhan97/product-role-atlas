@@ -88,6 +88,11 @@ test("the rail names what its N of M counts and the full count, with links to th
 // ---------- the rail's "Or answer {n} questions" and the event screen's "Add your résumé" come back ----------
 test("the rail's \"Or answer\" link opens the questions and comes back to the role after them", async ({ visitor }) => {
   const page = await visit(visitor, { hash: `#/role/${ROLE}` });
+  if (FRONT_ON) {   // the front door's About you asks no questions, so the rail offers the resume only
+    await page.locator("#aside #rail-drop").waitFor({ state: "attached" });
+    await expect(page.locator("#aside a[data-answer-link]")).toHaveCount(0);
+    return;
+  }
   const link = page.locator("#aside a", { hasText: /^Or answer \d+ questions$/ });
   await link.waitFor({ state: "attached" });
   expect(decodeURIComponent((await link.getAttribute("href")).split("next=")[1])).toBe(`#/role/${ROLE}`);   // drawn with its return, no click-time rewrite

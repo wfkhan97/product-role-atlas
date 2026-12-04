@@ -235,13 +235,24 @@ test("the theme button names what a press does, every press changes the page, an
 test("the crumbs follow one rule: the section as the top bar names it, then the screen", async ({ visitor }) => {
   const page = await visit(visitor, { email: CAMPUS_EMAIL });
   const crumbs = () => page.locator("#crumbs a, #crumbs .here").allInnerTexts();
-  for (const [hash, want] of [["#/jobs", [Copy.common.bar.jobs]], ["#/skills", [Copy.common.bar.skills]], ["#/network", [Copy.common.bar.network]], ["#/classes", [Copy.common.bar.classes]], ["#/about", [Copy.about.heading]]]) {
+  // the front door: the section as the menu names it (Copy.map.front.bar); #/skills has no item in the menu and keeps its name
+  const FB = Copy.map.front.bar;
+  const sections = FRONT_ON
+    ? [["#/jobs", [FB.jobs]], ["#/skills", [Copy.common.bar.skills]], ["#/network", [FB.network]], ["#/classes", [FB.classes]], ["#/explore", [FB.explore, Copy.explore.crumb]], ["#/about", [Copy.about.heading]]]
+    : [["#/jobs", [Copy.common.bar.jobs]], ["#/skills", [Copy.common.bar.skills]], ["#/network", [Copy.common.bar.network]], ["#/classes", [Copy.common.bar.classes]], ["#/about", [Copy.about.heading]]];
+  for (const [hash, want] of sections) {
     await gotoHash(page, hash);
     await page.locator("#main h1").first().waitFor();
     await expect.poll(crumbs, hash).toEqual(want);
   }
   await gotoHash(page, "#/role/product.pm");
   await page.locator("#main h1").first().waitFor();
+  if (FRONT_ON) {
+    await expect.poll(async () => (await crumbs())[0]).toBe(FB.explore);
+    await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", "#/explore");
+    await expect(page.locator('#fd-side [aria-current="page"]')).toHaveAttribute("title", FB.explore);
+    return;
+  }
   await expect.poll(async () => (await crumbs())[0]).toBe(Copy.common.bar.skills);
   await expect(page.locator("#verbs [aria-current='page']")).toHaveText(Copy.common.bar.skills);
 });

@@ -252,6 +252,7 @@
   const SECTION_HREF = { build: "#/map" };
   const Crumbs = {
     SECTION_OF,
+    SECTION_HREF,
     trail(name, items) {
       if (name === "door" || name === "home") return { section: null, items: [] };
       let rest = (items || []).filter(it => it && it[0] !== Copy.common.home);
@@ -666,10 +667,27 @@
 
   // ---------- shell helpers ----------
   const main = $("#main"), aside = $("#aside"), shell = $("#shell");
-  // every screen's crumbs go through Routes.Crumbs (one rule: section, then screen), and the top bar marks that section
-  // (the front door: the projects section is "Your projects", home's, as the bar names it; a screen whose own first
-  // crumb says the same shows it once)
-  function crumbs(given) { const t = Routes.Crumbs.trail(screenNow, given); let items = t.items; if (frontDoorOn() && t.section === "build" && items.length) { const yours = Copy.map.front.bar.projects; items = items.length > 1 && items[1][0] === yours ? items.slice(1) : [[yours, items.length > 1 ? "#/home" : null], ...items.slice(1)]; } markVerb(t.section); $("#crumbs").innerHTML = items.map((it, i) => (i ? '<span class="sep">/</span>' : "") + (it[1] ? `<a href="${esc(it[1])}">${esc(it[0])}</a>` : `<span class="here">${esc(it[0])}</span>`)).join(""); document.title = (items.length ? items[items.length - 1][0] + " · " : "") + CM.title; }
+  // every screen's crumbs go through Routes.Crumbs (one rule: section, then screen), and the top bar marks that section.
+  // With the front door the section crumb is named and linked as the menu names it (frontCrumbs).
+  // The tab's title is the last crumb; a section's own screen keeps its own name there ("Browse jobs", where the menu
+  // says "Jobs"), the projects section apart, which is "Your projects" in both.
+  function crumbs(given) { const t = Routes.Crumbs.trail(screenNow, given); const items = frontDoorOn() ? frontCrumbs(t) : t.items; markVerb(t.section); $("#crumbs").innerHTML = items.map((it, i) => (i ? '<span class="sep">/</span>' : "") + (it[1] ? `<a href="${esc(it[1])}">${esc(it[0])}</a>` : `<span class="here">${esc(it[0])}</span>`)).join(""); const named = items.length === 1 && t.items.length === 1 && t.section !== "build" ? t.items : items; document.title = (named.length ? named[named.length - 1][0] + " · " : "") + CM.title; }
+  // The front door's crumbs (2026-12-04): the section crumb takes the menu's name for that section (Copy.map.front.bar)
+  // and, where it linked to the section's own address, the menu item's address (Routes.FrontMenu.ITEMS). The menu
+  // item is the one the menu marks for the screen (FRONT_SECTION), or, when the trail's section is another one (a
+  // professor opened from Who to meet), the one it marks for that section's screen; a section the menu has no item for
+  // (#/skills) keeps the bar's name. A screen whose own first crumb says the same name shows it once.
+  function frontCrumbs(t) {
+    const items = t.items;
+    if (!t.section || !items.length) return items;
+    const key = FRONT_SECTION[Routes.Crumbs.SECTION_OF[screenNow] === t.section ? screenNow : t.section];
+    const m = Routes.FrontMenu.ITEMS.find(i => i.key === key);
+    if (!m) return items;
+    const label = Copy.map.front.bar[key];
+    if (items.length > 1 && items[1][0] === label) return items.slice(1);
+    const own = Routes.Crumbs.SECTION_HREF[t.section] || "#/" + t.section;
+    return [[label, items[0][1] === own ? m.href : items[0][1]], ...items.slice(1)];
+  }
   // The side column has two modes. Elsewhere it is an overlay that opens on a selection (owner's choice 8B). On a
   // role screen it is the rail (owner's decision 2026-10-24): always there, holding the legend, the person's fit and
   // the things to do with the role; a skill or posting card draws over it with "← Back". Under the breakpoint in
@@ -4365,6 +4383,32 @@
     const saveYou = () => { const { level, aim } = state.you || {}; state.you = { where: wiz.answers.where || null, fields: [...wiz.answers.fields], ...(level ? { level } : {}), ...(aim ? { aim } : {}) }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
     render();
   }
+  // the account's saved line and its Forget (accounts on): on About you's summary and, with the front door, on its
+  // About you (frontYou), the one section and the one handler
+  function accountForgetHtml() {
+    return stateOn() ? `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="linkish link" id="you-forget">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p><p class="small" id="you-forget-out" aria-live="polite"></p></section>` : "";
+  }
+  // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
+  // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
+  // and the other personal keys; the session stays, so the account goes on, empty
+  function wireAccountForget() {
+    const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
+      const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
+      const unsent = dirtyList();
+      clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
+      const unsentMarks = await trackStop();   // nor a Find jobs mark on its way (2026-12-02); put back if the delete fails
+      const s = await Auth.session(), done = s ? await State.forget(s) : false;
+      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); trackRestore(unsentMarks); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
+      clearLocal(true); reloadMemory();
+      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
+      syncedUid = s.uid;
+      if (frontDoorOn()) topBar("you");   // the menu's foot showed the goal just forgotten
+      await you();   // nothing answered now: About you opens on its first question, under the line that says it is done
+      const was = $("#you-forget-out"); if (was) was.remove();   // the front door's About you draws the section again: one line says it
+      const box = main.querySelector(".page") || main;
+      box.insertAdjacentHTML("afterbegin", `<p class="notice" role="status" id="you-forget-out">${esc(YOU.forgotten)}</p>`);
+    };
+  }
   // What the system knows (owner's choice Y3, B and A): the answers with an edit link each, what the resume gave,
   // and the fields it all points to with the reason for each. "About you" in the top bar opens this, not question 1.
   async function youSummary(ix) {
@@ -4388,27 +4432,11 @@
       <h2>${esc(YOU.savedRoles)}</h2>${savedRows.length ? `<div class="list">${savedRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noSaved)}</p>`}
       <h2>${esc(YOU.fitFields)}</h2>${fieldRows.length ? `<div class="list">${fieldRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noFitFields)}</p>`}
       ${knowRows.length ? `<h2>${esc(YOU.games)}</h2><p class="small muted">${esc(YOU.gamesLead)}</p><div class="list you-know">${knowRows.join("")}</div>` : ""}
-      ${stateOn() ? `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="linkish link" id="you-forget">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p><p class="small" id="you-forget-out" aria-live="polite"></p></section>` : ""}
+      ${accountForgetHtml()}
       <div class="mt-5 row"><a class="btn primary" href="#/explore">${esc(YOU.exploreFields)}</a><button type="button" class="btn quiet" id="start-over" aria-expanded="false" aria-controls="so-ask">${esc(YOU.startOver)}</button></div>
       <div class="confirm-row" id="so-ask" role="group" aria-labelledby="so-q" hidden><p id="so-q">${esc(YOU.startOverAsk)}</p><button type="button" class="btn primary" id="so-yes">${esc(YOU.startOverYes)}</button><button type="button" class="btn quiet" id="so-keep">${esc(YOU.startOverKeep)}</button></div>`);
     wireHearts(main);
-    // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
-    // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
-    // and the other personal keys; the session stays, so the account goes on, empty
-    const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
-      const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
-      const unsent = dirtyList();
-      clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
-      const unsentMarks = await trackStop();   // nor a Find jobs mark on its way (2026-12-02); put back if the delete fails
-      const s = await Auth.session(), done = s ? await State.forget(s) : false;
-      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); trackRestore(unsentMarks); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
-      clearLocal(true); reloadMemory();
-      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
-      syncedUid = s.uid;
-      await you();   // nothing answered now: About you opens on its first question, under the line that says it is done
-      const box = main.querySelector(".page") || main;
-      box.insertAdjacentHTML("afterbegin", `<p class="notice" role="status" id="you-forget-out">${esc(YOU.forgotten)}</p>`);
-    };
+    wireAccountForget();
     // Start over asks once (2026-11-06): Keep changes nothing and gives focus back to the button
     const so = $("#start-over"), ask = $("#so-ask");
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
@@ -4417,14 +4445,16 @@
   }
   // About you with the front door (Cowork's review, 2026-12-04): the goal as home shows it (role, company, resume, how
   // technical) with Change (question 1), and Forget, which clears what the open flow holds in this browser (forgetOpen:
-  // open.tree, open.flow) and the resume on file (forgetResume). The program and fields questions are not asked.
+  // open.tree, open.flow) and the resume on file (forgetResume). The program and fields questions are not asked. With
+  // the account on, the account's Forget stands in for it: it deletes the account's rows and clears this browser too.
   function frontYou(forgotten) {
     const F = Copy.map.front, Y = F.you, held = openTree();
     const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY));
     page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
       ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
       <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
-      ${kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>` : ""}</div>`);
+      ${stateOn() ? accountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>` : ""}</div>`);
+    wireAccountForget();
     const fg = $("#fd-you-forget"); if (fg) fg.onclick = () => { forgetOpen(); forgetResume(); topBar("you"); frontYou(true); const o = $("#fd-you-out"); if (o) o.focus(); };
   }
   // one line on Explore that says what we know and why each field is there (owner's choices Y3 A and E3)
@@ -6025,7 +6055,8 @@
     const cta = `<section class="rs"><div class="acts">${jf ? "" : `<a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>`}${openOn() && !jf ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
     const drop = `<div id="rail-drop">${resumeZone(RF.dropShort)}</div>`;
     if (!state.resume) {
-      if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
+      // with the front door, no "Or answer 2 questions": its About you asks no questions (the goal), so the link led nowhere
+      if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}${frontDoorOn() ? "" : `<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p>`}</section>` + cta;
       // answers, no resume: the answers as a strip, then the drop (the entry-grade facts and the "Add your resume"
       // sentences went on 2026-11-01)
       const strip = `<div class="strip"><span class="dotg"></span><span>${[y.where ? esc(WHERE_SHORT[y.where]) : null, (y.fields || []).length ? `<b>${esc(join((y.fields || []).map(id => ((state.ixGroups || []).find(x => x.id === id) || { label: id }).label)))}</b>` : null].filter(Boolean).join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;

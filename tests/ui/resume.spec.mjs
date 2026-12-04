@@ -94,6 +94,12 @@ test("About you from the top bar keeps the old ending: the whole wizard ends on 
 });
 
 test("the role rail counts the wizard's questions", async ({ visitor }) => {
+  if (FRONT_ON) {   // the front door's About you asks no questions: the rail offers the resume, no "Or answer" link
+    const page = await visit(visitor, { hash: "#/role/pm" });
+    await page.locator("#aside #rail-drop").waitFor({ state: "attached" });
+    await expect(page.locator("a[data-answer-link]")).toHaveCount(0);
+    return;
+  }
   const page = await visit(visitor, { hash: "#/you?step=0" });
   const bars = await page.locator("#main .steps i").count();
   await gotoHash(page, "#/role/pm");
