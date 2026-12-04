@@ -269,3 +269,23 @@ test("app.js runs no search or filter of its own: every question goes through th
   const config = fs.readFileSync(path.join(web, "config.js"), "utf8");
   assert.match(config, /JOBS_WORKER_ENABLED: (true|false),/);
 });
+
+// the front door's Newest (2026-12-04, spec 3.8, finding S5): query.mix crosses to the store like every other part of
+// the question, so the worker and the page give one order; over the real file page one is not the companies of A
+test("mix: the host answers the same mixed Newest as answer() on the page; page one mixes the alphabet; pages agree", async () => {
+  const q = { ...QUERY, q: "", filter: {}, page: 1, mix: true };
+  const onPage = J.answer(STORE, q), plain = J.answer(STORE, { ...q, mix: false });
+  const h = hosted(async () => FILE);
+  await h.on({ type: "load", id: 1, url: "u", tech: true });
+  h.on({ type: "ctx", id: 2, tables: tables(h.out[0].meta) });
+  h.on({ type: "query", id: 3, query: q }); await tick();
+  assert.deepEqual(h.out[2].answer.rows.map(r => r.id), onPage.rows.map(r => r.id), "the worker's order is the page's");
+  const letters = a => new Set(a.rows.map(r => r.company[0].toUpperCase())).size;
+  assert.ok(letters(onPage) > 8, "page one, mixed: " + letters(onPage) + " first letters");
+  assert.ok(letters(onPage) > letters(plain), `mixed ${letters(onPage)} letters, plain ${letters(plain)}`);
+  assert.deepEqual(J.answer(STORE, q).rows.map(r => r.id), onPage.rows.map(r => r.id), "the same order on the next ask");
+  const day = r => (J.dateOf(r) || { date: "" }).date, p2 = J.answer(STORE, { ...q, page: 2 });
+  const both = [...onPage.rows, ...p2.rows];
+  assert.equal(new Set(both.map(r => r.id)).size, both.length, "page two repeats nothing of page one");
+  for (let i = 1; i < both.length; i++) assert.ok(!day(both[i]) || day(both[i - 1]) >= day(both[i]), "the days still newest first");
+});

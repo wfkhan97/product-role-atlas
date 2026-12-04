@@ -77,7 +77,22 @@
   // Fit with a résumé, Newest without one
   const SORTS = ["fit", "newest", "best", "company"];
   const defaultSort = have => have ? "fit" : "newest";
-  const sortChoices = have => have ? SORTS : SORTS.filter(v => v !== "fit");
+  // o.words (the front door, 2026-12-04, spec 3.8): Best match is how well a posting matches the search words, so it
+  // is offered only while there are some; o.words false drops it. Without o, every sort as before.
+  const sortChoices = (have, o) => (have ? SORTS : SORTS.filter(v => v !== "fit")).filter(v => !(o && o.words === false && v === "best"));
+  // ---------- the rail thinned (the front door, 2026-12-04, spec 3.8) ----------
+  // Level and Company stay open; every other group is behind "More filters (n)". MORE_GROUP names the group of each
+  // key of the chips over the list (remote and noclear are the one Work group); n is how many of those groups hold a
+  // chip that is on (moreCount), so a choice the closed part holds is always counted, and counted once per group.
+  const FRONT_OPEN = ["level", "company"];
+  const MORE_GROUP = { field: "field", role: "role", entry: "entry", years: "years", sector: "sector", group: "group", sponsor: "sponsor", remote: "work", noclear: "work" };
+  const moreCount = keys => new Set((keys || []).map(k => MORE_GROUP[k]).filter(Boolean)).size;
+  // one chip per choice: a role picked from the rail (or carried by a link or Ask) sets its field too, and the chips
+  // show the role alone. fieldMine says the person picked the field itself; then it is a choice of its own and keeps
+  // its chip.
+  const chipShown = (key, state, fieldMine) => !(key === "field" && state && state.role && !fieldMine);
+  // the keys a link from Ask GradBuddy may set (web/ask.js href): Clear on the note sets these back
+  const ASK_KEYS = ["role", "company", "loc", "remote", "sponsor", "entry", "level", "q"];
   // the years a person has: a posting fits when it asks for that many or fewer, or names no number (owner's decision
   // on the skills audit, 2026-11-06: years of experience is a filter, not a skill)
   const YEARS = ["2", "5", "8"].map(id => [id, W.years[id]]);
@@ -531,7 +546,21 @@
     const day = r => (dateOf(r) || { date: "" }).date;
     const out = rows.slice();
     if (mode === "company") out.sort(tie);
-    else if (mode === "newest") out.sort((a, b) => { const x = day(a), y = day(b); return x === y ? best(a, b) : !x ? 1 : !y ? -1 : x < y ? 1 : -1; });
+    else if (mode === "newest") {
+      const byDay = (a, b) => { const x = day(a), y = day(b); return x === y ? 0 : !x ? 1 : !y ? -1 : x < y ? 1 : -1; };
+      out.sort((a, b) => byDay(a, b) || best(a, b));
+      // opts.mix (the front door, 2026-12-04; spec 3.8, finding S5): inside one day the companies take turns, so page one
+      // is not the companies that start with A. Each company's postings of the day keep the order above (rank 0 is its
+      // first); all the day's rank-0 postings come first, then the rank-1, and so on. Inside a rank, companies go in
+      // the order of hash64(day|company): fixed for the file, so every load and every page agree, and different from
+      // one day to the next, so no company is always first. No Math.random, nothing of the clock.
+      if (opts && opts.mix) {
+        const rank = new Map(), pos = new Map(), seen = new Map(), salt = new Map();
+        out.forEach((r, i) => { const k = day(r) + "|" + r.company, n = seen.get(k) || 0; seen.set(k, n + 1); rank.set(r, n); pos.set(r, i); if (!salt.has(k)) salt.set(k, hash64(k)); });
+        const h = r => salt.get(day(r) + "|" + r.company);
+        out.sort((a, b) => byDay(a, b) || rank.get(a) - rank.get(b) || (h(a) < h(b) ? -1 : h(a) > h(b) ? 1 : 0) || pos.get(a) - pos.get(b));
+      }
+    }
     else if (mode === "fit") out.sort((a, b) => reach(a, b) || byFit(a, b) || byStrength(a, b) || tie(a, b));
     else out.sort(best);
     return out;
@@ -720,6 +749,7 @@
   // page, then the numbers the rail and the quick filters show beside it.
   // query = { q, filter (filterOf), sort, page, open (a posting id or ""), have (the résumé's skill ids, or null),
   //           me (the person's level, one of the eight ids, or null: sortJobs' opts.me),
+  //           mix (true: Newest mixes companies inside a day, sortJobs' opts.mix; the front door's screen sends it),
   //           facets: { facet: [values] } (facetCounts for each), quick: [[key, value]] }
   // answer = { rows, from, to, total, pages, page (pageOf of the list), relaxed, folded (postings folded as copies),
   //            dupes and fits (for the page's rows and the open posting; fits null without a résumé), open (that row
@@ -742,7 +772,7 @@
     if (track && track.view && track.view !== "all") kept = kept.filter(r => viewHit(levelOf(r), track.view));
     const d = dedupe(kept);
     const fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r, have, store.meta.skill_ids)])) : null;
-    const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me }), q.page);
+    const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me, mix: !!q.mix }), q.page);
     const open = q.open ? store.byId.get(q.open) || null : null;
     const shown = pg.rows.map(r => r.id).concat(open ? [open.id] : []), dupes = {}, pageFits = fits ? {} : null;
     for (const id of shown) { if (d.dupes[id]) dupes[id] = d.dupes[id]; if (fits && fits.has(id)) pageFits[id] = fits.get(id); }
@@ -888,5 +918,5 @@
     };
   }
 
-  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, FRONT_OPEN, MORE_GROUP, moreCount, chipShown, ASK_KEYS, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

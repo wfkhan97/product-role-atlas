@@ -5508,6 +5508,25 @@ file so that previews showed the new experience; the shared UI fixture serves th
 - Checked on the preview with a real sentence: "remote data analyst jobs at Netflix" drew Browse jobs with the
   role, Netflix and Remote, and `#/jobs?role=data_analyst&remote=1&company=Netflix`.
 
+### Step 6: Browse jobs, thinned
+
+With the front door on; off, Browse jobs is as before.
+
+- The skill chips on cards are hidden. "Show skills on cards" brings them back; the choice is kept in
+  `localStorage["jobs.skills"]`.
+- The rail shows Level and Company open, then "More filters (n)". n counts the groups behind the button that hold a
+  chip in the chip row, so a choice is never hidden without a sign.
+- One chip per choice: a role click shows the role, and the field it set stays in the address only. A field the
+  person picked first keeps its own chip.
+- Newest mixes companies inside a day: the companies take turns (every company's first posting of the day, then
+  every second), ordered inside a turn by a hash of the day and the company. A hash alone left a large company's
+  postings of one day in a block. No clock and no random number, so paging is stable, and the worker gives the same
+  order (`Jobs.sortJobs`, `mix`).
+- "Best match" is offered only while the search box has words.
+- After Ask's "Go there" a blue note under the heading says what Ask set, with Change and Clear. The address Ask
+  opened is held in memory only; a reload or a plain visit shows no note, and the note goes when the person changes
+  a filter.
+
 ### Two fixes found on the way
 
 - **Back keeps the place it puts back.** The scroll fix of 2026-12-03 worked, but a screen whose tip nobody had

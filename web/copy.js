@@ -674,6 +674,17 @@
     empty: "No posting matches all of this.", removeOne: "Remove one:", remove: "Remove {label}",
     showing: "Showing {from}–{to} of {total} postings", posting: "1 posting", postings: "{n} postings",
     clearFilters: "Clear filters",
+    // Browse jobs, thinned (the front door, 2026-12-04, spec 3.8; app.js jobsScreen with FRONT_DOOR_ENABLED): the box
+    // for the skill chips on cards, the button over the rest of the rail (n: how many of its groups hold a choice), and
+    // the note of what Ask set, on the arrival from its "Go there". Here, not under map: the map's copy says no "clear".
+    front: {
+      showSkills: "Show skills on cards",
+      more: "More filters",
+      moreN: "More filters ({n})",
+      askSet: "From your question, I set:",
+      askChange: "Change",
+      askClear: "Clear",
+    },
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
     // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
     // filter over the marks, New since the last visit, the counts beside the count line and the date of the data

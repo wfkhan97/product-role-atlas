@@ -2051,3 +2051,16 @@ body.ask-on .foot { padding-bottom: calc(var(--space-4) + 64px + env(safe-area-i
 .ask-row input { flex: 1 1 auto; min-width: 0; }
 .ask-row input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; border-color: var(--secondary); }
 .ask-busy { margin: 0; }
+
+/* Browse jobs, thinned (the front door, 2026-12-04, spec 3.8): the skills box beside the sort, the "More filters"
+   button over the rest of the rail, and the note of what Ask set, blue as everything of Ask */
+.jskills { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); color: var(--muted-foreground); white-space: nowrap; cursor: pointer; }
+.jskills input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.jhead .jskills { margin-left: auto; }
+.frow.jmore { justify-content: flex-start; margin-top: var(--space-2); padding: var(--space-2) 2px; border-top: 1px solid var(--border); border-radius: 0; font-weight: var(--weight-medium); color: var(--foreground); }
+.frow.jmore::after { content: "+"; margin-left: auto; color: var(--muted-foreground); }
+.frow.jmore[aria-expanded="true"]::after { content: "–"; }
+.jmore-body[hidden] { display: none; }
+.jask-note { display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--secondary); border-radius: var(--radius-md); background: var(--secondary-tint); }
+.jask-acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.jask-note .linkish.link { color: var(--secondary); }
