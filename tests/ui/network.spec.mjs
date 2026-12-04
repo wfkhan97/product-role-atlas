@@ -6,7 +6,7 @@
 //   - the Product Marketing Manager's level rows never say "Product Manager"
 //   - a professor's row names the skills in lower case mid-sentence, an acronym or a proper noun aside
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const Copy = createRequire(import.meta.url)("../../web/copy.js");
 
@@ -228,12 +228,17 @@ async function openAt(visitor, storage, { guide = false, worker = null } = {}) {
   return page;
 }
 const eyebrow = page => page.locator("#main .eyebrow").first();
+// with the front door Who to meet waits for the intake (Routes.FrontGate), whose goal is a saved role and comes first
+// in Network.defaultRole: the rungs under it (no role, a field, the hearts) are not reached there (their order:
+// tests/web/network.test.mjs; Who to meet on the goal: front_home.spec.mjs, front_menu.spec.mjs)
+const GOAL_FIRST = "the front door's goal is the saved role Who to meet opens on; the rungs under it are tests/web/network.test.mjs's";
 const pickFpa = async page => {
   const box = page.locator("#main #nw-role input");
   await box.click(); await box.fill("FP&A");
   await page.locator("#main #nw-role li[role=option]").first().click();
 };
 test("@webkit no role saved, no field used, none picked: no role, the Role box empty with its placeholder and one line asking; nothing searched", async ({ visitor }) => {
+  test.skip(FRONT_ON, GOAL_FIRST);
   const page = await openAt(visitor, { you: FINANCE_STUDENT });
   await page.goto("/#/network");
   await expect(page.locator("#main #nw-none")).toHaveText(NC.pickRole);
@@ -255,12 +260,14 @@ test("@webkit no role saved, no field used, none picked: no role, the Role box e
   await expect(eyebrow(page)).toHaveText("Who to meet · Treasury");
 });
 test("@webkit a field picked in About you: its top role (Finance: Financial Manager, shown as Corporate Finance; never Account Executive)", async ({ visitor }) => {
+  test.skip(FRONT_ON, GOAL_FIRST);
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["finance"] }) });
   await page.goto("/#/network");
   await page.locator("#main #nw-prep").waitFor();
   await expect(eyebrow(page)).toHaveText("Who to meet · Corporate Finance");
 });
 for (const worker of [false, true]) test(`@webkit the field last used wins over About you's: a Find jobs field filter (its worker ${worker ? "on" : "off"}), then an Explore careers field page`, async ({ visitor }) => {
+  test.skip(FRONT_ON, GOAL_FIRST);
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] }) }, { worker });
   await page.goto("/#/jobs");
   await page.locator('#main [data-key="field"][data-val="finance"]').first().click();
@@ -275,12 +282,14 @@ for (const worker of [false, true]) test(`@webkit the field last used wins over 
   await expect(eyebrow(page)).toHaveText("Who to meet · Human Resources");
 });
 test("@webkit a saved role wins over every field: the hearts, the most recent first", async ({ visitor }) => {
+  test.skip(FRONT_ON, GOAL_FIRST);
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["finance"] }), hearts: JSON.stringify(["pmm", "fpa"]), "last.field": JSON.stringify({ id: "people", at: "2026-12-01" }) });
   await page.goto("/#/network");
   await page.locator("#main #nw-prep").waitFor();
   await expect(eyebrow(page)).toHaveText("Who to meet · FP&A");
 });
 test("@webkit the guide waits on the empty screen and runs once a role is picked, from the Role box", async ({ visitor }, info) => {
+  test.skip(FRONT_ON, GOAL_FIRST);
   test.skip(info.project.name === "phone", "the guide's phone sheet is guide.spec.mjs's");
   const page = await openAt(visitor, { you: FINANCE_STUDENT }, { guide: true });
   await page.goto("/#/network");

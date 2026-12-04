@@ -7,7 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect } from "./fixtures.mjs";
+import { test, expect, FRONT_ON } from "./fixtures.mjs";
+
+// the six-step flow, which the front door replaces: run with the front door off only
+test.skip(() => FRONT_ON, "the front door's three questions replace the six-step flow whose saved shapes these walk (front_door.spec.mjs)");
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), O = Copy.map.open;
@@ -40,7 +43,7 @@ for (const [name, flow, tree, resetShown] of SHAPES) {
     const storage = { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME };
     if (flow != null) storage["open.flow"] = typeof flow === "string" ? flow : JSON.stringify(flow);
     if (tree != null) storage["open.tree"] = JSON.stringify(tree);
-    const page = await visitor.open({ storage });
+    const page = await visitor.open({ storage, intake: false });
     const ctx = page.context(), asked = [];
     await ctx.addInitScript(...flags);
     await ctx.route("**/api/**", async r => {
@@ -82,7 +85,7 @@ for (const [name, flow, tree, resetShown] of SHAPES) {
 
 test("@webkit a reload after a reset keeps the answers and shows no line again", async ({ visitor }, info) => {
   test.skip(info.project.name === "phone", "a desktop is enough");
-  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME, "open.flow": JSON.stringify({ roles: ["pmm"], tech: "no_code", tools: { research: "learn" }, accounts: {} }) } });
+  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME, "open.flow": JSON.stringify({ roles: ["pmm"], tech: "no_code", tools: { research: "learn" }, accounts: {} }) }, intake: false });
   await page.context().addInitScript(...flags);
   await page.context().route("**/api/**", r => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
   await page.goto("/#/map/find/tools");

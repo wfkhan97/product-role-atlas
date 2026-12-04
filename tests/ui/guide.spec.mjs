@@ -7,11 +7,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, axe, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, axe, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON, pageCopy } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const Copy = require("../../web/copy.js");
+const Copy = pageCopy();   // the strings as the page shows them (the front door's spelling with FRONT_ON)
 const GuideTable = require("../../web/guide.js")({});
 const G = Copy.guide;
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -31,7 +31,7 @@ const FLAG_OFF = () => {
 // a page in one state: email (null: fresh, the door), a résumé or not, the guide's seen-state, more storage
 async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#/home", seen = null, storage = {}, flag = true } = {}) {
   const kv = { ...(email ? { "door.email": email, "door.where": "", "door.seen": "1" } : {}), ...(resume ? { resume: RESUME } : {}), ...(seen ? { "guide.seen": JSON.stringify(seen) } : {}), ...storage };
-  const page = await visitor.open({ storage: kv });
+  const page = await visitor.open({ storage: kv, intake: !!email });   // fresh: no finished intake either
   const ctx = page.context();
   await ctx.addInitScript(flag ? FLAG_ON : FLAG_OFF);
   await ctx.route("**/api/infer", r => r.request().method() === "POST" ? r.fulfill({ status: 503, body: "{}" }) : r.continue());
@@ -43,6 +43,9 @@ async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#
 const ctaRows = page => page.rows.filter(r => /^cta_/.test(r.name) && /^guide_/.test(r.cta || "")).map(r => `${r.name} ${r.cta} ${r.screen}`);
 const card = page => page.locator(".guide-card");
 const isPhone = info => info.project.name === "phone";
+// with the front door home has no tips (guideShown, web/app.js) and About you is the goal, not the questions
+const NO_HOME_TIPS = "the front door's home shows no tips: the projects, not the verbs or About you's questions (front_home.spec.mjs)";
+const NO_YOU_TIPS = "the front door's About you is the goal with Change and Forget, not the questions or the summary (front_home.spec.mjs)";
 
 // the steps the table gives this state, kept when a target is in the page: in the DOM, a box larger than zero, inside
 // the page's width (read here in the test, not from the guide)
@@ -115,6 +118,7 @@ test("door (fresh): no tip, no guide row, no seen-state (the door's own copy is 
 
 for (const [label, email] of [["general", GENERAL_EMAIL], ["campus", CAMPUS_EMAIL]]) {
   test(`home (${label}): the verbs, About you's questions, then the relaunch link (the footer's, 2026-12-02)`, async ({ visitor }, info) => {
+    test.skip(FRONT_ON, NO_HOME_TIPS);
     const page = await visit(visitor, { email });
     const steps = await walk(page, info, "home", C(false), { min: 3 });
     expect(steps.map(s => s.id)).toEqual(["verbs", "you", "relaunch"]);
@@ -126,7 +130,7 @@ for (const [label, email] of [["general", GENERAL_EMAIL], ["campus", CAMPUS_EMAI
 // heading. Now the page scrolls only as far as shows the target whole above the sheet: none for a target in view.
 test("a phone's first tip keeps the first view: the target whole above the sheet, the heading in view", async ({ visitor }, info) => {
   test.skip(!isPhone(info), "the sheet is a phone's");
-  for (const [hash, h] of [["#/home", "#main h1"], ["#/jobs", "#main h1"]]) {
+  for (const [hash, h] of [...(FRONT_ON ? [] : [["#/home", "#main h1"]]), ["#/jobs", "#main h1"]]) {   // the front door's home has no tip
     const page = await visit(visitor, { hash });
     await expect(card(page)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".guide-ring")).toHaveCount(1);
@@ -140,6 +144,7 @@ test("a phone's first tip keeps the first view: the target whole above the sheet
 });
 
 test("home (general, every question answered): no About you tip on the summary box", async ({ visitor }, info) => {
+  test.skip(FRONT_ON, NO_HOME_TIPS);
   const page = await visit(visitor, { storage: { you: JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] }) } });
   const steps = await walk(page, info, "home", C(false), { min: 2, absent: ["you"] });
   expect(steps.map(s => s.id)).toEqual(["verbs", "relaunch"]);
@@ -222,11 +227,13 @@ test("network (general, at the questions gate): the prep card never draws, so no
   expect(await page.evaluate(() => localStorage.getItem("guide.seen"))).toBeNull();
 });
 test("you (general, the questions): the answers and the bar; no summary steps", async ({ visitor }, info) => {
+  test.skip(FRONT_ON, NO_YOU_TIPS);
   const page = await visit(visitor, { hash: "#/you" });
   const steps = await walk(page, info, "you", C(false), { min: 2, absent: ["answers", "resume"] });
   expect(steps.map(s => s.id)).toEqual(["opts", "steps"]);
 });
 test("you (general, a résumé: the summary): the answers and the résumé link; no wizard steps", async ({ visitor }, info) => {
+  test.skip(FRONT_ON, NO_YOU_TIPS);
   const page = await visit(visitor, { resume: true, hash: "#/you" });
   const steps = await walk(page, info, "you", C(true), { min: 2, absent: ["opts", "steps"] });
   expect(steps.map(s => s.id)).toEqual(["answers", "resume"]);
@@ -345,22 +352,23 @@ test("Tab and Shift+Tab stay among the card's buttons", async ({ visitor }) => {
 });
 
 test("a version bump re-shows a seen screen once", async ({ visitor }, info) => {
-  const page = await visit(visitor, { hash: "#/jobs", seen: { home: 1, jobs: 2 } });   // jobs ships at 2 since the quick filters
+  const S = FRONT_ON ? "about" : "home";   // the screen bumped: the front door's home has no tips, About has
+  const page = await visit(visitor, { hash: "#/jobs", seen: { [S]: 1, jobs: 2 } });   // jobs ships at 2 since the quick filters
   await page.locator("#jsearch").waitFor();
   await page.waitForTimeout(3500);
   await expect(card(page)).toHaveCount(0);
   // the table's version raised in the page (a lower stored version is 0, which reads as unseen)
-  await page.evaluate(() => { Guide.SCREENS.home.version = 2; });
-  await gotoHash(page, "#/home");
+  await page.evaluate(s => { Guide.SCREENS[s].version = 2; }, S);
+  await gotoHash(page, `#/${S}`);
   await expect(card(page)).toBeVisible({ timeout: 15_000 });
   await page.locator('.guide-card [data-g="skip"]').click();
-  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("guide.seen")))).toEqual({ home: 2, jobs: 2 });
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("guide.seen")))).toEqual({ [S]: 2, jobs: 2 });
   await gotoHash(page, "#/jobs");
   await page.locator("#jsearch").waitFor();
-  await gotoHash(page, "#/home");
+  await gotoHash(page, `#/${S}`);
   await page.waitForTimeout(3500);
   await expect(card(page)).toHaveCount(0);
-  expect(ctaRows(page)).toEqual(["cta_shown guide_home home", "cta_done guide_skip home"]);
+  expect(ctaRows(page)).toEqual([`cta_shown guide_${S} ${S}`, `cta_done guide_skip ${S}`]);
   void info;
 });
 
@@ -430,6 +438,7 @@ test("the feedback prompt does not open while a run is due or open; it does on a
 // ---------- accessibility ----------
 for (const [screen, hash, resume] of [["home", "#/home", false], ["jobs", "#/jobs", false], ["role", `#/role/${ROLE}`, true]]) {
   test(`axe (WCAG 2.1 A and AA): the guide open on ${screen} adds no violation`, async ({ visitor }) => {
+    test.skip(FRONT_ON && screen === "home", NO_HOME_TIPS);
     const page = await visit(visitor, { hash, resume });
     await expect(card(page)).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(600);

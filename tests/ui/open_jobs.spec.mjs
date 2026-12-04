@@ -10,7 +10,10 @@ import path from "node:path";
 import vm from "node:vm";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected } from "./fixtures.mjs";
+import { test, expect, unexpected, FRONT_ON } from "./fixtures.mjs";
+
+// the six-step flow, which the front door replaces: run with the front door off only
+test.skip(() => FRONT_ON, "the front door's question 1 takes a company, not sample jobs (front_door.spec.mjs: a company's newest postings as the jobs)");
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), O = Copy.map.open, JO = O.jobs;
@@ -43,7 +46,7 @@ const project = i => ({
 });
 
 async function visitorAt(visitor, hash, config = ON) {
-  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME } });
+  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME }, intake: false });
   page.asked = [];
   const ctx = page.context();
   await ctx.addInitScript(...flags(config));

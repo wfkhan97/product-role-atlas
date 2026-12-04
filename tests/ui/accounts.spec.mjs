@@ -5,12 +5,11 @@
 // on load, one on the press, a spent link); the first sign-in carrying this browser's copy up and a second person
 // seeing none of it; Forget's DELETE per table; the email-limit line and its one capture row; a returning session
 // kept offline and a refused refresh sent to the sign-in.
-import { createRequire } from "node:module";
-import { test, expect } from "./fixtures.mjs";
+import { test, expect, FRONT_ON, pageCopy } from "./fixtures.mjs";
 
-const require = createRequire(import.meta.url);
 // the copy as the page has it with the flag on: a fresh table with the overlay, never the shared one other specs read
-const Copy = (() => { const p = require.resolve("../../web/copy.js"), held = require.cache[p]; delete require.cache[p]; const c = require(p); if (held) require.cache[p] = held; else delete require.cache[p]; return c.withAccounts(c); })();
+// (pageCopy: and the front door's spelling with FRONT_ON)
+const Copy = pageCopy(c => c.withAccounts(c));
 const S = Copy.signin;
 const ON = () => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.ACCOUNTS_ENABLED = true; c.GUIDE_ENABLED = false; c.FEEDBACK_ENABLED = false; } } }); };
 const PEOPLE = {
@@ -347,6 +346,7 @@ const PROJECTS = [1, 2, 3].map(i => ({ id: `p${i}`, level: i < 3 ? "beginner" : 
   build_with: { kind: "writing", examples: [], tools: [] }, live_on: { place: "linkedin" }, share: { place: "linkedin", how: "Post the page.", post: "I compared three apps." },
   why_role: { text: "Product marketers own positioning.", posting_quote: null }, why_person: { text: "You sold logistics software.", resume_quote: null } }));
 test("signed in, the open flow asks no email: five steps, the last finds the projects with the session's address", async ({ visitor }) => {
+  test.skip(FRONT_ON, "the front door's three questions replace the open flow's steps (front_door.spec.mjs, which runs with accounts off)");
   test.setTimeout(120_000);
   const page = await world(visitor, { storage: { resume: JSON.stringify(RESUME) } });
   page.openAnswer = { ok: true, projects: PROJECTS, model: "claude-opus-5-5", dropped: [] };
@@ -373,6 +373,7 @@ test("signed in, the open flow asks no email: five steps, the last finds the pro
 });
 
 test("a résumé dropped while signed in goes to the account, and a second device shows it and the picked project after sign-in, with no reload", async ({ visitor }) => {
+  test.skip(FRONT_ON, "the front door's three questions replace the open flow's steps (front_door.spec.mjs, which runs with accounts off)");
   test.setTimeout(150_000);
   const db = {};
   const a = await world(visitor, { db });

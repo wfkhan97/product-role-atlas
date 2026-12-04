@@ -7,13 +7,11 @@
 // model call), and the guide reads every screen as seen.
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect, GENERAL_EMAIL, pageCopy } from "./fixtures.mjs";
 
-const require = createRequire(import.meta.url);
-const Copy = require("../../web/copy.js");
+const Copy = pageCopy();   // as the page shows them (the front door's spelling with FRONT_ON)
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web");
 const M = JSON.parse(fs.readFileSync(path.join(WEB, "data", "graph_mba.json"), "utf8"));
 const LV = Copy.explore.levels, WORDS = Copy.jobs.levels;

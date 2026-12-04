@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, waitForScreen, gotoHash, GENERAL_EMAIL, unexpected } from "./fixtures.mjs";
+import { test, expect, waitForScreen, gotoHash, GENERAL_EMAIL, unexpected, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -131,6 +131,7 @@ test("a level chip sends level_set only with LEVEL_EVENT_ENABLED on, with the le
 });
 
 test("the open flow's roles step has no role search (2026-12-02): a role is a field and a chip, and the box that follows searches jobs", async ({ visitor }) => {
+  test.skip(FRONT_ON, "the front door's question 1 replaces the roles step: a role search, chips and a company (front_door.spec.mjs)");
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", "guide.seen": GUIDE_SEEN } });
   await page.goto("/#/map");
   await page.locator(".sp-ask").waitFor();

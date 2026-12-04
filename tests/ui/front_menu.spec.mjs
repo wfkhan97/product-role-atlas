@@ -32,7 +32,7 @@ const project = (i, title, kind, level) => ({
 const SET1 = [project(1, "A positioning teardown of three apps", "design_decks", "beginner"), project(2, "A launch brief for a partner program", "research", "beginner"), project(3, "A pricing page test plan", "dashboards", "intermediate")];
 
 async function open(visitor, hash, { storage = {}, flags = ON } = {}) {
-  const page = await visitor.open({ storage });
+  const page = await visitor.open({ storage, intake: false });
   const ctx = page.context();
   await setFlags(ctx, flags);
   await ctx.route("**/api/**", async r => {

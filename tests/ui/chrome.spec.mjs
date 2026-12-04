@@ -3,7 +3,7 @@
 // here also POST /api/infer (503) and POST */auth/v1/otp, so no email goes out; the feedback rows are caught, never
 // sent. The strings come from web/copy.js, so a copy edit moves the spec with it.
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 import { sentences, wordCount, MAX_WORDS } from "../../evals/copy_lib.mjs";
 
 const require = createRequire(import.meta.url);
@@ -168,7 +168,13 @@ for (const [state, flags, mark] of [["on", null, null], ["off", { JOBS_FIRST_ENA
     if (await skip.isVisible()) await skip.click();
     await page.locator("#main a.r[href^='#/professor/']").first().click();
     await expect.poll(() => hashOf(page)).toMatch(/^#\/professor\//);
-    if (mark) await expect(page.locator("#verbs [aria-current='page']")).toHaveText(mark);
+    // with the front door the side menu holds the sections and marks a screen's own (FRONT_SECTION in web/app.js: a
+    // professor is Classes'), Jobs first on or off
+    if (FRONT_ON) {
+      await expect(page.locator("#main h1")).toBeVisible();
+      await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveCount(0);
+      await expect(page.locator("#fd-side [aria-current='page'] .fd-side-t")).toHaveText(Copy.map.front.bar.classes);
+    } else if (mark) await expect(page.locator("#verbs [aria-current='page']")).toHaveText(mark);
     else {
       await expect(page.locator("#main h1")).toBeVisible();
       await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveCount(3);
@@ -179,12 +185,19 @@ for (const [state, flags, mark] of [["on", null, null], ["off", { JOBS_FIRST_ENA
 
 test("the chrome: the top bar holds the three items and nothing else; Feedback and Show me around are the footer's, styled as its links", async ({ visitor }) => {
   const page = await visit(visitor, { hash: "#/jobs" });
-  // Jobs first (on since 2026-12-03): Browse jobs and Recommended for you, and Classes only for an address that opens a
-  // roster (this one opens none); Projects and Who to meet are home's cards
-  await expect.poll(() => page.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(["jobs", "skills"]);
-  await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveText([Copy.common.bar.jobs, Copy.common.bar.skills]);
-  const campus = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/jobs" });
-  await expect.poll(() => campus.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(["jobs", "skills", "classes"]);
+  if (FRONT_ON) {
+    // the front door: the side menu holds the sections and the bar none (front_menu.spec.mjs: the menu's items)
+    await page.locator("#jsearch").waitFor();
+    await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveCount(0);
+    await expect(page.locator("#fd-side .fd-side-t")).toHaveText([Copy.map.front.bar.projects, Copy.map.front.bar.jobs, Copy.map.front.bar.network, Copy.map.front.bar.classes, Copy.map.front.bar.explore]);
+  } else {
+    // Jobs first (on since 2026-12-03): Browse jobs and Recommended for you, and Classes only for an address that opens a
+    // roster (this one opens none); Projects and Who to meet are home's cards
+    await expect.poll(() => page.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(["jobs", "skills"]);
+    await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveText([Copy.common.bar.jobs, Copy.common.bar.skills]);
+    const campus = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/jobs" });
+    await expect.poll(() => campus.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(["jobs", "skills", "classes"]);
+  }
   const style = loc => loc.evaluate(e => { const s = getComputedStyle(e); return { color: s.color, weight: s.fontWeight, size: s.fontSize, line: s.textDecorationLine }; });
   await expect(page.locator("#verbs [data-feedback], #verbs [data-guide]")).toHaveCount(0);
   await expect(page.locator("#foot-feedback")).toBeVisible();

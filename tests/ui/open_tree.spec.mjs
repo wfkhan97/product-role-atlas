@@ -10,7 +10,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected } from "./fixtures.mjs";
+import { test, expect, unexpected, FRONT_ON } from "./fixtures.mjs";
+
+// the steps of the open form, which the front door's three questions replace
+const OLD_STEPS = "the front door's three questions replace the open form's steps (front_door.spec.mjs)";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), MC = Copy.map, O = MC.open;
@@ -24,7 +27,7 @@ const flags = extra => [x => { let v; Object.defineProperty(window, "CONFIG", { 
 const shot = async (page, name) => { if (process.env.OPEN_SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}-${test.info().project.name}.png`), fullPage: true }); } };
 
 async function visitorAt(visitor, hash, config = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: false, BOOKING_TALLY: null, SKILL_TREE_ENABLED: true }, storage = {}, open = null) {
-  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME, ...storage } });
+  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME, ...storage }, intake: false });
   page.posts = []; page.api = [];
   const ctx = page.context();
   if (config) await ctx.addInitScript(...flags(config));
@@ -66,6 +69,7 @@ test("flag off: #/map with no session is the invited sign-in, as before", async 
 });
 
 test("the steps, build quests off: the fit screen's role, the résumé, the email; a missing email is said beside the button; the projects come before the tree", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_STEPS);
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm");
   await at(page, "roles");
   await expect(page.locator("#main h1")).toHaveText(O.heading);
@@ -162,6 +166,7 @@ async function redraw(page) {
 async function toResume(page) { await at(page, "roles"); await next(page); await at(page, "resume"); }
 
 test("one choice of a file keeps the résumé: no Read button, the step says it is on file and Next goes on", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_STEPS);
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm", undefined, NONE);
   await toResume(page);
   await expect(page.locator("#tr-read, #read")).toHaveCount(0);
@@ -273,6 +278,7 @@ test("a role outside the standards file still gets two projects, from the tree",
 });
 
 test("as config.js ships: home's Projects card opens the form, and no sign-in shows on it, the launcher, home or the door; #/signin still opens", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_STEPS);
   const page = await visitorAt(visitor, "#/skills", null);
   await page.locator("#lf-body").waitFor();
   await expect(page.locator("#main .lf-slot")).toHaveCount(0);
@@ -289,7 +295,7 @@ test("as config.js ships: home's Projects card opens the form, and no sign-in sh
   await expect(page.locator("#main .home-page")).not.toContainText(Copy.home.verbs.build.invite);
   await expect(page.locator('#main a[href^="#/signin"]')).toHaveCount(0);
   await page.goto("/#/signin"); await page.locator("#main #si").waitFor();
-  const door = await visitor.open({ storage: {} });
+  const door = await visitor.open({ storage: {}, intake: false });
   await door.goto("/#/"); await door.locator("#main section.door").waitFor();
   await expect(door.locator("#door-invited")).toHaveCount(0);
   await expect(door.locator('#main a[href^="#/signin"]')).toHaveCount(0);
@@ -309,6 +315,7 @@ const PROJECTS = [project(1, "A positioning teardown of three freight apps", ["p
 const QUESTS_ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, BOOKING_TALLY: "wA1b2C", SKILL_TREE_ENABLED: true };
 
 test("build quests on: six steps, the answers go with the résumé, the writing line and then three quests come before the tree; each opens on the Quests page", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_STEPS);
   let release; const hold = new Promise(r => { release = r; });
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm", QUESTS_ON, {}, { hold, body: { ok: true, projects: PROJECTS, model: "claude-opus-5-5", dropped: [] } });
   await at(page, "roles");

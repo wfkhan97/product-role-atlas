@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const Copy = createRequire(import.meta.url)("../../web/copy.js");
 
@@ -45,7 +45,7 @@ const inside = b => b && b.x >= -0.5 && b.right <= W + 0.5;
 // ---------- no route scrolls sideways ----------
 // each route with the selector it draws once its content is in (the field cards, the postings, the board…)
 const ROUTES = [
-  ["#/home", "#main .home-page .verbs a.verb"],
+  ["#/home", FRONT_ON ? "#main #fd-goal" : "#main .home-page .verbs a.verb"],   // the front door's home: the goal over the projects
   ["#/jobs", "#main .jcard"],
   ["#/skills", "#main .lf-tiles .fcard"],
   ["#/explore", "#main .fcards .fcard"],
@@ -109,6 +109,7 @@ for (const [hash, ready, resume] of EXPLORE_375) {
 // About you's summary (the guide's verifier, 2026-11-06): with every question answered and a résumé, the answers and the
 // résumé sat side by side and the résumé's row ran to x=402 (the page 404 px wide)
 test("overflow: #/you as the summary, every question answered and a résumé, is no wider than the phone", async ({ visitor }) => {
+  test.skip(FRONT_ON, "the front door's About you is the goal, not the summary (front_home.spec.mjs); #/you is in the overflow list above");
   const you = JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] });
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", resume: RESUME, you } });
   await page.goto("/#/you");
@@ -261,6 +262,14 @@ for (const [hash, off] of [["#/classes", false], ["#/network?role=product.pm", f
     await page.locator("#main h1").first().waitFor();
     const top = await box(page, ".top");
     expect(top.h, `the bar's height (two rows: ${TWO_ROWS} px)`).toBeLessThanOrEqual(TWO_ROWS);
+    if (FRONT_ON) {
+      // the front door's thin bar: the menu button, the robot and the name; the sections are the side menu's, closed
+      // here until the button opens it (front_menu.spec.mjs), whatever Jobs first says
+      await expect(page.locator("#verbs a.toplink")).toHaveCount(0);
+      await expect(page.locator("#fd-menu-btn")).toBeVisible();
+      expect(await scrollWidth(page)).toBe(W);
+      return;
+    }
     const verbs = page.locator("#verbs a.toplink[href^='#/']:not([href^='#/signin'])");
     await expect.poll(() => verbs.evaluateAll(as => as.map(a => a.dataset.verb))).toEqual(off ? ["jobs", "skills", "build", "classes", "network"] : ["jobs", "skills", "classes"]);
     for (const v of await verbs.all()) await expect(v).toBeVisible();

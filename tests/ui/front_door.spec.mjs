@@ -32,7 +32,7 @@ const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claud
 
 // `answer(body, n)`: the stub's reply to the nth write ({ status, body, hold })
 async function open(visitor, hash, { storage = {}, answer = () => ok(SET1), flags = ON } = {}) {
-  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage } });
+  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage }, intake: false });
   page.asked = [];
   const ctx = page.context();
   await setFlags(ctx, flags);

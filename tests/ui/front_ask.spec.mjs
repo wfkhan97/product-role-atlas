@@ -25,7 +25,7 @@ const ANSWERS = {
 };
 
 async function open(visitor, hash, { flags = ON, storage = {} } = {}) {
-  const page = await visitor.open({ storage: { "guide.seen": GUIDE_SEEN, ...storage } });
+  const page = await visitor.open({ storage: { "guide.seen": GUIDE_SEEN, ...storage }, intake: false });
   page.asked = []; page.events = [];
   const ctx = page.context();
   await setFlags(ctx, flags);

@@ -9,7 +9,7 @@
 // Then the two rules a slow answer needs, with a worker made slow here: grey cards (UI.skel) while an answer is on
 // its way, and a later question's answer wins. The messages themselves are unit tests (tests/web/jobs_worker.test.mjs).
 // Every context stubs the Supabase REST POSTs (fixtures.mjs); nothing here submits an email.
-import { test, expect, gotoHash, waitForScreen, unexpected, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, unexpected, GENERAL_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 // every guide screen read as seen: the guide's card takes focus a moment after a screen draws (tests/ui/guide.spec.mjs covers the guide)
 const GUIDE_SEEN = JSON.stringify(Object.fromEntries(["home", "you", "jobs", "skills", "role", "fit", "network", "explore", "field", "classes", "map"].map(k => [k, 99])));
@@ -38,14 +38,17 @@ const hash = page => page.evaluate(() => decodeURIComponent(location.hash));
 const total = async page => Number(((await page.locator("#jcount").textContent()).match(/of ([\d,]+)|^([\d,]+) posting/) || []).slice(1).find(Boolean).replace(/,/g, ""));
 const fetchedByPage = page => page.evaluate(() => performance.getEntriesByType("resource").some(e => /data\/jobs_open\.json/.test(e.name)));
 // what the page would show, worked out in the page from the file with the pure functions the screen used before it
-// asked a store: the names a search reads (a role's, a skill's) come from the graph index, as the screen takes them
-const expected = (page, q, sort) => page.evaluate(async ([q, sort]) => {
+// asked a store: the names a search reads (a role's, a skill's) come from the graph index, as the screen takes them;
+// with the front door Newest mixes companies inside a day (sortJobs' opts.mix), as the screen asks it
+const expected = (page, q, sort) => page.evaluate(async ([q, sort, mix]) => {
   const J = window.Jobs, file = await (await fetch("data/jobs_open.json")).json(), rows = J.rowsOf(file), ix = await window.Atlas.index();
   const skill = i => { const id = file.skill_ids[i], sk = ix.skillById[id] || ix.techSkillById[id]; return sk ? sk.name : id; };
   const ctx = { roleName: r => window.Atlas.us((file.role_labels || {})[r.role] || (ix.roles[r.role] || {}).label || r.role), skillNames: r => r.skills.map(skill) };
-  const d = J.dedupe(J.searchJobsRelaxed(rows, q, ctx).rows), pg = J.pageOf(J.sortJobs(d.rows, sort), 1);
+  const d = J.dedupe(J.searchJobsRelaxed(rows, q, ctx).rows), pg = J.pageOf(J.sortJobs(d.rows, sort, undefined, { mix }), 1);
   return { total: pg.total, ids: pg.rows.map(r => r.id) };
-}, [q, sort]);
+}, [q, sort, FRONT_ON]);
+// with the front door the rail shows Level and Company, the rest behind "More filters"
+const moreFilters = async page => { if (FRONT_ON && (await page.locator("[data-more-filters]").getAttribute("aria-expanded")) !== "true") await page.locator("[data-more-filters]").click(); };
 
 for (const p of PATHS) {
   test(`${p.name}: postings show, with the count of the whole file`, async ({ visitor }) => {
@@ -104,6 +107,7 @@ for (const p of PATHS) {
   test(`${p.name}: the field, the role and the location narrow the list; the pager turns the page`, async ({ visitor }) => {
     const page = await openJobs(visitor, p);
     const all = await total(page);
+    await moreFilters(page);
     await page.locator('#jrail details[data-group="field"] .frow[data-val="product"]').click();
     await expect.poll(() => hash(page)).toBe("#/jobs?field=product");
     await expect(page.locator('#jrail .frow[data-key="field"][data-val="product"]')).toHaveAttribute("aria-pressed", "true");

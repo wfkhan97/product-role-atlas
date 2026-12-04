@@ -9,7 +9,10 @@
 //     on "Not for this job"
 //   - home: nothing kept, no block; a résumé or a saved role draws it; the marks' line only with the marks on
 import { createRequire } from "node:module";
-import { test, expect as baseExpect, gotoHash, waitForScreen, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect as baseExpect, gotoHash, waitForScreen, GENERAL_EMAIL, FRONT_ON } from "./fixtures.mjs";
+
+// the front door's home is the goal, the projects, Jobs that fit you and Who to meet: no block of what is in hand
+const NO_HAND = "the front door's home has the goal and the projects, not the block of what is in hand (front_home.spec.mjs)";
 
 // the 14 MB file loads cold in these tests
 const expect = baseExpect.configure({ timeout: 30_000 });
@@ -104,6 +107,7 @@ test("the project flow takes the carried job as a sample job, with its role pick
 });
 
 test("home: nothing kept draws no block; a résumé and a saved role draw it, each line a link; with the marks off no jobs line", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_HAND);
   const bare = await visit(visitor);
   await expect(bare.locator("#main .verbs")).toBeVisible();
   await expect(bare.locator("#home-hand")).toHaveCount(0);
@@ -127,6 +131,7 @@ const UID = "11111111-aaaa-4aaa-8aaa-111111111111";
 const SESSION = JSON.stringify({ access_token: "tok-one", refresh_token: "r-one", expires_at: Math.floor(Date.now() / 1000) + 86400, uid: UID, email: "one@cornell.edu" });
 const flags = () => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.ACCOUNTS_ENABLED = true; c.JOBS_TRACK_ENABLED = true; c.GUIDE_ENABLED = false; c.FEEDBACK_ENABLED = false; } } }); };
 test("home with the marks on: the jobs line counts applied and opened and links to the Applied view; the visit is not written", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_HAND);
   const at = new Date().toISOString();
   const db = {
     user_state: [{ guide_seen: JSON.parse(SEEN), project_steps: {}, prefs: {}, open_flow: null, open_tree: null }],

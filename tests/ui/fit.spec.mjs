@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -251,8 +251,11 @@ test("the counts agree: Find jobs' lead and its count, home, the launcher, Explo
   await expect(page.locator("#main p.lead").first()).toContainText(`${roles} roles`);
   await gotoHash(page, "#/home");
   await waitForScreen(page, "home");
-  await expect(page.locator('#main a.verb[data-verb="skills"]')).toContainText(`Explore ${roles} roles`);
-  await expect(page.locator('#main a.verb[data-verb="skills"]')).not.toContainText("over");
+  // home's Explore careers card (the front door's home has the projects and no such card)
+  if (!FRONT_ON) {
+    await expect(page.locator('#main a.verb[data-verb="skills"]')).toContainText(`Explore ${roles} roles`);
+    await expect(page.locator('#main a.verb[data-verb="skills"]')).not.toContainText("over");
+  }
   await page.evaluate(() => sessionStorage.setItem("explore-view", JSON.stringify("map")));
   await gotoHash(page, "#/explore");
   await page.locator("#main #sm-find").waitFor();

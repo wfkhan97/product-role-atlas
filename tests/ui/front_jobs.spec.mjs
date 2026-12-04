@@ -14,7 +14,7 @@ const OFF = { ...ON, FRONT_DOOR_ENABLED: false, SIDE_MENU_ENABLED: false, ASK_EN
 const SENTENCE = "PM jobs in New York that sponsor visas";
 
 async function open(visitor, hash, { flags = ON } = {}) {
-  const page = await visitor.open({ storage: { "guide.seen": GUIDE_SEEN, "door.seen": "1" } });
+  const page = await visitor.open({ storage: { "guide.seen": GUIDE_SEEN, "door.seen": "1" }, intake: false });
   const ctx = page.context();
   await setFlags(ctx, flags);
   await ctx.route("**/api/**", async r => {

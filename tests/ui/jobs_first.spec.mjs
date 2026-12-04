@@ -12,12 +12,11 @@
 //     who to meet and a project
 // JF_SHOTS=<dir> saves the job page's screenshot per project there.
 import path from "node:path";
-import { createRequire } from "node:module";
-import { test, expect as baseExpect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect as baseExpect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON, pageCopy } from "./fixtures.mjs";
 
 // the 14 MB file loads cold in these tests
 const expect = baseExpect.configure({ timeout: 30_000 });
-const Copy = createRequire(import.meta.url)("../../web/copy.js"), JB = Copy.jobs, N = Copy.next, FT = Copy.fit;
+const Copy = pageCopy(), JB = Copy.jobs, N = Copy.next, FT = Copy.fit;   // as the page shows them (the front door's spelling with FRONT_ON)
 const TEXT = "Product Manager, Acme, 2021 – 2024. Led the roadmap for a payments product; ran A/B tests, wrote SQL for product analytics, interviewed customers and wrote requirements.";
 const RESUME = JSON.stringify({ text: TEXT, name: "my_resume.txt", words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const SEEN = JSON.stringify(Object.fromEntries(["home", "you", "jobs", "skills", "role", "fit", "network", "explore", "field", "classes", "map"].map(k => [k, 99])));
@@ -45,9 +44,12 @@ async function firstJob(page, role = "product.pm") {
   return { card, row };
 }
 const fitsWidth = page => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
+// with the front door the side menu holds the sections whatever Jobs first says, and home is the projects
+const NO_BAR = "the front door's side menu holds the sections and home is the projects, whatever Jobs first says (front_menu.spec.mjs, front_home.spec.mjs)";
 const barKeys = page => page.locator("#verbs a.toplink[data-verb]").evaluateAll(as => as.map(a => a.dataset.verb));
 
 test("the top bar holds three items; home keeps the Projects and Who to meet cards", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_BAR);
   const page = await visit(visitor, { email: CAMPUS_EMAIL });
   await expect.poll(() => barKeys(page)).toEqual(["jobs", "skills", "classes"]);
   await expect(page.locator('#main .verbs a[href="#/network"]')).toHaveCount(1);
@@ -80,7 +82,8 @@ test("card → the job's own page → its fit, a project and who to meet; the pa
   await expect(page.locator("#main h1.job-t")).toHaveText(row.title, { timeout: 60_000 });
   await expect(page.locator("#main .eyebrow").first()).toContainText(row.company);
   await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", `#/jobs?role=${row.role}&open=${row.id}`);
-  await expect(page.locator("#verbs a.toplink.on")).toHaveAttribute("data-verb", "jobs");
+  if (FRONT_ON) await expect(page.locator("#fd-side [aria-current='page']")).toHaveAttribute("data-side", "jobs");   // the side menu marks it
+  else await expect(page.locator("#verbs a.toplink.on")).toHaveAttribute("data-verb", "jobs");
   const block = page.locator('#main [data-next-block="job"]');
   await expect(block.locator(".next-card")).toHaveCount(3);
   // Your fit: the read, the job's skills split, the whole fit with the job carried
@@ -140,6 +143,7 @@ test("the role page holds the same block for the role; the rail keeps its course
 });
 
 test("the guide's home tips run with three items in the bar", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_BAR);
   const page = await visit(visitor, { init: GUIDE_ON, seen: null, email: CAMPUS_EMAIL });
   await expect.poll(() => barKeys(page)).toEqual(["jobs", "skills", "classes"]);
   const card = page.locator(".guide-card");
@@ -150,6 +154,7 @@ test("the guide's home tips run with three items in the bar", async ({ visitor }
 });
 
 test("with the flag off: #/job/… is home, the card keeps its fit link, the bar its five sections", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_BAR);
   const page = await visit(visitor, { on: false, resume: true });
   await expect.poll(() => barKeys(page)).toEqual(["jobs", "skills", "build", "network"]);
   const { card, row } = await firstJob(page);

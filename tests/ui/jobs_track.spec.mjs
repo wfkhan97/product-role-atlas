@@ -7,14 +7,13 @@
 // Open role: Visited and "Did you apply?" on the card and the panel; Applied; Undo back to Visited), the card's words,
 // the filter's three values and the link, New against a stored last visit and the visit written after it is read, the
 // count line, the "Listings updated" line, Forget deleting both tables' rows, and the flag off: no new line, no request.
-import { createRequire } from "node:module";
-import { test, expect as baseExpect } from "./fixtures.mjs";
+import { test, expect as baseExpect, FRONT_ON, HELD_TREE, pageCopy } from "./fixtures.mjs";
 
 // an answer over the whole file takes a few seconds on a loaded machine (each filter here asks for one)
 const expect = baseExpect.configure({ timeout: 30_000 });
-const require = createRequire(import.meta.url);
 // the copy as the page has it with accounts on: a fresh table with the overlay (tests/ui/accounts.spec.mjs does the same)
-const Copy = (() => { const p = require.resolve("../../web/copy.js"), held = require.cache[p]; delete require.cache[p]; const c = require(p); if (held) require.cache[p] = held; else delete require.cache[p]; return c.withAccounts(c); })();
+// (pageCopy: and the front door's spelling with FRONT_ON)
+const Copy = pageCopy(c => c.withAccounts(c));
 
 const UID = "11111111-aaaa-4aaa-8aaa-111111111111";
 const SESSION = JSON.stringify({ access_token: "tok-one", refresh_token: "r-one", expires_at: Math.floor(Date.now() / 1000) + 86400, uid: UID, email: "one@cornell.edu" });
@@ -28,7 +27,8 @@ async function world(visitor, { worker, track = true, accounts = true, db = {}, 
   const page = await visitor.open({ storage: { "guide.seen": GUIDE_SEEN, "door.email": "one@cornell.edu", "door.where": "", "door.seen": "1", ...(session ? { "maps.session": SESSION, "account.uid": UID } : {}) } });
   page.calls = []; page.db = db;
   // the account holds what this browser's cache holds, so the sync on load changes nothing and draws nothing again
-  db.user_state ||= [{ guide_seen: JSON.parse(GUIDE_SEEN), project_steps: {}, prefs: {}, open_flow: null, open_tree: null }];
+  // the account's copy wins at sign-in: with the front door it holds the finished intake, as this browser's does
+  db.user_state ||= [{ guide_seen: JSON.parse(GUIDE_SEEN), project_steps: {}, prefs: {}, open_flow: null, open_tree: FRONT_ON ? JSON.parse(HELD_TREE) : null }];
   const ctx = page.context();
   // every host but this one and Supabase is refused: an "Open role" link opens a tab that loads nothing
   await ctx.route(u => !/^(localhost|127\.0\.0\.1)$/.test(u.hostname) && !/\.supabase\.co$/.test(u.hostname), r => r.abort());
@@ -70,14 +70,17 @@ const keysOf = page => page.evaluate(async () => {
   const st = await (window.__trackStore ||= fetch("data/jobs_open.json").then(r => r.json()).then(f => window.Jobs.openStore(f, !!(window.CONFIG || {}).TECH_ENABLED)));
   return Object.fromEntries([...document.querySelectorAll("#jlist .jcard")].map(c => [c.dataset.id, window.Jobs.jobKey(st.byId.get(c.dataset.id).url)]));
 });
-// what the store gives for a question, worked out in the page from the file (Jobs.answer over a store of its own)
-const expected = (page, marks, since, view) => page.evaluate(async ([marks, since, view]) => {
+// what the store gives for a question, worked out in the page from the file (Jobs.answer over a store of its own); with
+// the front door Newest mixes companies inside a day (`mix`), as the screen asks it
+const expected = (page, marks, since, view) => page.evaluate(async ([marks, since, view, mix]) => {
   const J = window.Jobs, st = await (window.__trackStore ||= fetch("data/jobs_open.json").then(r => r.json()).then(f => J.openStore(f, !!(window.CONFIG || {}).TECH_ENABLED)));
   st.marks = J.marksOf(marks);
-  const a = J.answer(st, { q: "", filter: {}, sort: "newest", page: 1, open: "", track: { since, view } });
+  const a = J.answer(st, { q: "", filter: {}, sort: "newest", page: 1, open: "", track: { since, view }, mix });
   return { total: a.total, nNew: a.nNew, nApplied: a.nApplied, ids: a.rows.map(r => r.id), isNew: Object.fromEntries(a.rows.map(r => [r.id, J.isNew(r, since)])) };
-}, [marks, since, view]);
+}, [marks, since, view, FRONT_ON]);
 const num = n => n.toLocaleString("en-US");
+// home drawn: its page, or with the front door the goal over the projects
+const HOME = FRONT_ON ? "#main #fd-goal" : "#main .home-page";
 
 for (const worker of [false, true]) {
   const W = worker ? "worker" : "on the page";
@@ -212,7 +215,7 @@ for (const worker of [false, true]) {
     expect(reads).toBeGreaterThanOrEqual(0); expect(writes).toBeGreaterThan(reads);
     expect(new Date(db.job_visits[0].last_visit).getTime()).toBeGreaterThanOrEqual(before - 1000);
     // the badges hold for the rest of this page load: a role and back reads no visit again
-    await page.evaluate(() => { location.hash = "#/home"; }); await page.locator("#main .home-page").waitFor();
+    await page.evaluate(() => { location.hash = "#/home"; }); await page.locator(HOME).waitFor();
     await page.evaluate(() => { location.hash = "#/jobs"; }); await page.locator("#jlist .jcard").first().waitFor();
     await expect(page.locator("#jcount")).toContainText(`${num(want.nNew)} new`);
     expect(page.calls.filter(c => c === "GET job_visits")).toHaveLength(1);
@@ -286,7 +289,7 @@ const signOut = async page => {
 const signInAgain = async (page, session) => {
   await page.evaluate(s => localStorage.setItem("maps.session", s), session);
   await page.goto("/#/home"); await page.reload();
-  await page.locator("#main .home-page").waitFor({ timeout: 60_000 });
+  await page.locator(HOME).waitFor({ timeout: 60_000 });
 };
 
 test("sign-out with an Applied unsent keeps it, with its uid, and the same person's next sign-in sends it", async ({ visitor }) => {

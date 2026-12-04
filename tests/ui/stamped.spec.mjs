@@ -8,6 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { frontConfig, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 test.describe.configure({ mode: "serial" });
@@ -17,9 +18,10 @@ test.beforeAll(async ({}, info) => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "stamped-ui-"));
   fs.cpSync(path.join(ROOT, "web"), dir, { recursive: true });
   // the copy's accounts flag off, whatever web/config.js holds: this spec is about the open site's files (the fixtures'
-  // accountsOff does the same for the other specs; a route here would hide the browser cache this spec measures)
+  // accountsOff does the same for the other specs; a route here would hide the browser cache this spec measures); the
+  // front door's three flags as FRONT_FLAGS says, as the fixtures serve them, written before the copy is stamped
   const cfg = path.join(dir, "config.js");
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, "utf8").replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,"));
+  fs.writeFileSync(cfg, frontConfig(fs.readFileSync(cfg, "utf8").replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,")));
   execFileSync("node", [path.join(dir, "build_stamp.mjs"), "--force"]);
   const port = 8900 + info.workerIndex + (info.project.name === "phone" ? 0 : 50);
   base = `http://localhost:${port}`;
@@ -37,7 +39,7 @@ test("stamped: every script, stylesheet and data file is asked for with its stam
   const ctx = await browser.newContext({ ...info.project.use, baseURL: base }); await ctx.addInitScript(init, seen);
   const page = await ctx.newPage(); const errors = []; page.on("pageerror", e => errors.push(String(e)));
   await page.goto("/#/home");
-  await expect(page.locator("#main .verbs")).toBeVisible();
+  await expect(page.locator(FRONT_ON ? "#main #fd-gate" : "#main .verbs")).toBeVisible();   // the front door's home before the intake: the gate card
   await page.evaluate(() => { location.hash = "#/jobs"; });
   await expect(page.locator("#jlist .jcard").first()).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => { location.hash = "#/explore"; });

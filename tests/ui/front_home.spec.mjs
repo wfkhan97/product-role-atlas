@@ -31,7 +31,7 @@ const project = (i, title, kind, level) => ({
 const SET1 = [project(1, "A positioning teardown of three apps", "design_decks", "beginner"), project(2, "A launch brief for a partner program", "research", "beginner"), project(3, "A pricing page test plan", "dashboards", "intermediate")];
 
 async function open(visitor, hash, { storage = {} } = {}) {
-  const page = await visitor.open({ storage });
+  const page = await visitor.open({ storage, intake: false });
   page.asked = [];
   const ctx = page.context();
   await setFlags(ctx, ON);
@@ -266,6 +266,28 @@ test("home after the intake: the goal as chips, the three cards, Jobs that fit y
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
+// a card picked on home: the picked page as the open flow had it (its own spec, open_projects.spec.mjs, walks the six
+// steps, so it skips itself with FRONT_FLAGS=on)
+test("a card picked on home opens its page: the steps and the prompt, a tick kept across a reload, nothing asked again", async ({ visitor }) => {
+  const page = await open(visitor, "#/", { storage: { resume: RESUME } });
+  await page.click("#fd-start");
+  await intake(page);
+  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
+  await page.locator("#pj-row .pj-card").nth(1).locator("[data-pick]").click();
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/map\/projects\/side-a-launch-brief/);
+  await expect(page.locator(".pj-one h1")).toHaveText(SET1[1].title);
+  await expect(page.locator(".pj-steps li")).toHaveCount(SET1[1].steps.length);
+  await expect(page.locator("#pj-prompt")).toHaveText(SET1[1].prompt);
+  await page.locator(".pj-steps input[data-step='1']").check();
+  await page.reload();
+  await expect(page.locator(".pj-one h1")).toHaveText(SET1[1].title);
+  await expect(page.locator(".pj-steps input[data-step='1']")).toBeChecked();
+  await page.evaluate(() => { location.hash = "#/home"; });
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  expect(page.asked.length, "nothing asked again").toBe(1);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
 // Cowork's review (2026-12-04): question 3's email does what the old door's did. Kept as door.email in this browser,
 // the campus rule reads it: a cornell.edu address opens Classes and Who to meet's alumni and faculty tabs; another does
 // not. The visit starts at #/classes, so home's line leads back to Classes when the address opens it, and only then.
@@ -367,7 +389,7 @@ test("the door's examples: three across at 900 px, stacked at 899 px", async ({ 
 // step 4 (the look) is the front door's alone: with FRONT_DOOR_ENABLED off nothing of it is drawn or styled. The door
 // is the old one, the bar keeps its square mark, no body class is set, and links keep the old green.
 test("the flag off: no robot in the bar, no front door classes, links as before", async ({ visitor }) => {
-  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.seen": "1" } });
+  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.seen": "1" }, intake: false });
   await setFlags(page.context(), { FRONT_DOOR_ENABLED: false, SIDE_MENU_ENABLED: false, ASK_ENABLED: false });
   await page.goto("/#/explore");
   await page.locator("#main .page h1").first().waitFor();

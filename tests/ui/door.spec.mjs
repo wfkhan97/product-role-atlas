@@ -4,7 +4,11 @@
 //   - the Tally door has the site's own "Skip for now" under the form, with Tally loaded and with Tally blocked
 //   - right after the Tally return with a Cornell address, the top bar shows Find classes without a reload
 //   - About you on home: the label counts the same steps as the bar
-import { test, expect, gotoHash, waitForScreen, setFlags } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, FRONT_ON } from "./fixtures.mjs";
+
+// with the front door the old door (the email, Tally, Skip for now) and the old home's About you are gone: #/ is the
+// robot and two ways in, home before the intake the gate card (front_door.spec.mjs, front_home.spec.mjs)
+const OLD_DOOR = "the front door replaces the old door and home (front_door.spec.mjs, front_home.spec.mjs)";
 
 const seen = page => page.evaluate(() => localStorage.getItem("door.seen"));
 const hashOf = page => page.evaluate(() => location.hash);
@@ -27,7 +31,9 @@ const CHROME = [
 ];
 for (const [what, sel, hash, flags] of CHROME) {
   test(`door: ${what} passes the door and lands on ${hash}`, async ({ visitor }) => {
-    const page = flags ? await visitor.open() : await visitor.fresh();
+    test.skip(FRONT_ON && hash === "#/skills", "the front door's bar and menu have no Explore careers (front_menu.spec.mjs: its items)");
+    test.skip(FRONT_ON && hash === "#/network", "with the front door Who to meet waits for the intake: the gate (front_home.spec.mjs)");
+    const page = flags ? await visitor.open({ intake: false }) : await visitor.fresh();
     if (flags) { await setFlags(page.context(), flags); await page.goto("/#/"); await waitForScreen(page, "door"); }
     expect(await seen(page)).toBeNull();
     await page.locator(sel).click();
@@ -36,6 +42,7 @@ for (const [what, sel, hash, flags] of CHROME) {
 }
 
 test("door: a cold deep link still meets the door once, and its top bar link to the same screen passes it", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_DOOR);
   const page = await visitor.open();
   await page.goto("/#/jobs");
   await waitForScreen(page, "door");
@@ -45,6 +52,7 @@ test("door: a cold deep link still meets the door once, and its top bar link to 
 
 for (const blocked of [false, true]) {
   test(`door: the site's own Skip under the Tally slot passes the door (Tally ${blocked ? "blocked" : "as it loads"})`, async ({ visitor }) => {
+    test.skip(FRONT_ON, OLD_DOOR);
     const page = await visitor.open();
     if (blocked) await page.context().route(/tally\.so/, r => r.abort());
     await page.goto("/#/");
@@ -66,6 +74,7 @@ for (const blocked of [false, true]) {
 }
 
 test("door: the native line under the email names the campus whose address opens Classes", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_DOOR);
   const page = await visitor.open();
   await page.context().route(/tally\.so/, r => r.abort());
   await page.goto("/#/");
@@ -77,12 +86,14 @@ test("door: the native line under the email names the campus whose address opens
 });
 
 test("home: right after the Tally return with a Cornell address, the top bar shows Classes", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_DOOR);
   const page = await visitor.campus();   // #/home?email=…@cornell.edu&where= in a fresh browser, no reload
   await expect(page.locator("#verbs a[href='#/classes']")).toBeVisible();
   expect(await hashOf(page)).toBe("#/home");
 });
 
 test("home: About you's label counts the same steps as its bar, at every step, and never asks the search stage", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_DOOR);
   const page = await visitor.general();
   const body = page.locator("#home-you-body");
   const check = async i => {
@@ -113,6 +124,7 @@ test("door: the product graph is asked for only after the files home waits on ha
 });
 
 test("door: home draws while the product graph is still on its way", async ({ visitor }) => {
+  test.skip(FRONT_ON, OLD_DOOR);
   const page = await visitor.fresh();
   let release; const held = new Promise(r => { release = r; });
   await page.route("**/data/graph.json", async r => { await held; await r.continue(); });

@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -67,12 +67,14 @@ test("the Product field filter lists the MBA set's Product Manager postings", as
 });
 
 const sortMenu = page => page.$eval("#jsort", el => ({ value: el.value, options: [...el.options].map(o => o.value) }));
+// with the front door Best match is offered only while the search box has words (front_jobs.spec.mjs)
+const BEST = FRONT_ON ? [] : ["best"];
 
 test("without a résumé the list opens on Newest, the first choice of the sort", async ({ visitor }) => {
   const page = await general(visitor);
   await gotoHash(page, "#/jobs");
   await page.locator(".jcard").first().waitFor();
-  expect(await sortMenu(page)).toEqual({ value: "newest", options: ["newest", "best", "company"] });
+  expect(await sortMenu(page)).toEqual({ value: "newest", options: ["newest", ...BEST, "company"] });
   expect(await page.evaluate(() => location.hash), "the default sort stays out of the link").toBe("#/jobs");
   // the cards run newest first: no dated card sits under an older one
   const days = await page.evaluate(async () => {
@@ -89,7 +91,7 @@ test("with a résumé the list opens on Fit and Newest is the second choice", as
   await waitForScreen(page, "home");
   await gotoHash(page, "#/jobs");
   await page.locator(".jcard").first().waitFor();
-  expect(await sortMenu(page)).toEqual({ value: "fit", options: ["fit", "newest", "best", "company"] });
+  expect(await sortMenu(page)).toEqual({ value: "fit", options: ["fit", "newest", ...BEST, "company"] });
   await page.locator("#jsort").selectOption("newest");
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#/jobs?sort=newest");
 });
