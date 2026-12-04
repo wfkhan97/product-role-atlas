@@ -2000,3 +2000,54 @@ body.fd-sm.fd-folded { --fd-side-w: 64px; }
 /* About you: Forget and its line on one center line */
 .fd-you-forget { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .fd-you-forget .small { margin: 0; }
+/* ---------- Ask GradBuddy (CONFIG.ASK_ENABLED with the front door, the spec's section 4; app.js askChrome, web/askpanel.js).
+   Everything of Ask is blue (spec 3.9): the button is --secondary with the robot's head in its foreground, the panel's
+   border, its card and its main button ("Go there", and the fallback's one action) are blue, so the screen keeps its
+   one green main action. The button sits bottom right, inside the safe area, under every fixed control the screens
+   have (z 7: the filter rail and its tab, the drawer, the tips, the side menu over the page and the dialogs all draw
+   over it), and the footer leaves room under it so the page's last line scrolls clear of it. ---------- */
+body.ask-on .foot { padding-bottom: calc(var(--space-4) + 64px + env(safe-area-inset-bottom)); }
+.ask-btn { position: fixed; right: calc(var(--space-4) + env(safe-area-inset-right)); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 7; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--secondary); color: var(--secondary-foreground); box-shadow: var(--shadow-pop); cursor: pointer; }
+.ask-btn:hover { background: color-mix(in oklch, var(--secondary) 86%, var(--foreground)); }
+.ask-btn:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
+.ask-btn[hidden], .ask-panel[hidden] { display: none; }
+.ask-btn .fd-bot-head { fill: var(--secondary-foreground); }
+.ask-btn .fd-bot-visor { fill: var(--secondary); }
+.ask-btn .fd-bot-eye { fill: var(--secondary-foreground); }
+.ask-btn .fd-bot-ant { stroke: var(--secondary-foreground); }
+.ask-head .fd-bot-head { fill: var(--secondary); }
+.ask-head .fd-bot-visor { fill: color-mix(in oklch, var(--secondary) 25%, black); }
+.ask-panel { position: fixed; right: calc(var(--space-4) + env(safe-area-inset-right)); bottom: calc(var(--space-4) + 56px + var(--space-3) + env(safe-area-inset-bottom)); z-index: 7; width: min(400px, calc(100vw - 2 * var(--space-4) - env(safe-area-inset-left) - env(safe-area-inset-right))); max-height: calc(100dvh - var(--topbar-height) - 56px - 3 * var(--space-4) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--card); color: var(--card-foreground); border: 1px solid var(--secondary); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); }
+.ask-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ask-head h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); }
+.ask-panel a, .ask-panel .linkish.link, .ask-door a:not(.btn), .ask-door .linkish.link { color: var(--secondary); }
+.ask-body, .ask-door { display: grid; gap: var(--space-3); min-width: 0; }
+.ask-door { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.ask-door[hidden] { display: none; }
+.ask-said { justify-self: end; max-width: 85%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg); background: var(--muted); overflow-wrap: anywhere; }
+.ask-said[hidden], .ask-ex[hidden] { display: none; }
+.ask-out:empty { display: none; }
+.ask-card { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--secondary); border-radius: var(--radius-md); background: var(--secondary-tint); }
+.ask-card p { margin: 0; }
+.ask-card-lab { color: var(--foreground); }
+.ask-card-screen { font-weight: var(--weight-semibold); color: var(--heading-foreground); }
+.ask-chips { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin: 0; padding: 0; list-style: none; }
+.ask-chip { padding: var(--space-1) var(--space-2-5); border: 1px solid var(--secondary); border-radius: var(--radius-full); background: var(--card); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.ask-card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.btn.ask-go { background: var(--secondary); border-color: var(--secondary); color: var(--secondary-foreground); font-weight: var(--weight-medium); }
+.btn.ask-go:hover { background: color-mix(in oklch, var(--secondary) 86%, var(--foreground)); color: var(--secondary-foreground); }
+.btn.ask-send { border-color: var(--secondary); color: var(--secondary); font-weight: var(--weight-medium); }
+.btn.ask-send:hover { background: var(--secondary-tint); }
+.btn.ask-send:disabled { opacity: 0.6; cursor: default; }
+.ask-none, .ask-fail p { margin: 0; }
+.ask-fail { display: grid; justify-items: start; gap: var(--space-2); }
+.ask-ex { display: grid; gap: var(--space-1-5); }
+.ask-ex-list { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
+.ask-ex-b { min-height: var(--control-md); text-align: left; }
+.ask-ex-b:hover { border-color: var(--secondary); }
+.ask-form { display: grid; gap: var(--space-1-5); margin: 0; }
+.ask-lab { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.ask-row { display: flex; gap: var(--space-2); }
+.ask-row input { flex: 1 1 auto; min-width: 0; }
+.ask-row input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; border-color: var(--secondary); }
+.ask-busy { margin: 0; }

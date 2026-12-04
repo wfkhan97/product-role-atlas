@@ -7,6 +7,7 @@
      Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, program, fields } (stage null)
      Capture.screen(name)                 the route on screen; every event after carries it (the drop-off report reads it)
      Capture.cta(id, step, ctx)           cta_shown · cta_click · cta_done for one call to action (the conversion report)
+     Capture.ask(step, screen, slots)     ask_shown · ask_go · ask_not_meant: Ask's screen and its slot names, no value
      Capture.action()                     one meaningful action more in this browser (localStorage); returns the count.
                                           The feedback prompt (step 6) reads Capture.actions(); nothing is sent.
      Capture.visible()                    the visible, active milliseconds this browser has spent on the site, summed from
@@ -57,7 +58,14 @@
   const LEVEL_EVENTS = ["level_set"];
   const LEVEL_VALUES = ["associate", "mid", "staff", "director"];
   const levelEvents = () => !!cfg().LEVEL_EVENT_ENABLED;
-  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS, ...LEVEL_EVENTS]);
+  // Ask GradBuddy (2026-12-04, CONFIG.ASK_ENABLED; web/askpanel.js): three events, ask_shown when an answer card shows,
+  // ask_go when "Go there" is pressed, ask_not_meant when "Not what you meant?" is. Each carries the screen the card
+  // opens in `cta` (one of ASK_SCREENS) and the names of the filled slots in `field_id` (ASK_SLOTS, in that order,
+  // joined by "+"), and nothing else of the person's: never a value, never the sentence. The table needs no migration.
+  const ASK_EVENTS = ["ask_shown", "ask_go", "ask_not_meant"];
+  const ASK_SCREENS = ["jobs", "projects", "people", "classes", "roles", "about"];
+  const ASK_SLOTS = ["role", "company", "place", "remote", "sponsor", "new_grad", "level", "who", "q"];
+  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS, ...LEVEL_EVENTS, ...ASK_EVENTS]);
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when
   // it is set, so the rows of before that migration are unchanged
@@ -117,6 +125,11 @@
     if (uid) row.user_id = uid;
     if (CTA_RE.test(String(ctx.cta || ""))) row.cta = String(ctx.cta);
     if (name === "heartbeat") row.ms = Math.max(0, Math.min(BEAT_CAP * 2, Math.round(Number(ctx.ms) || 0)));
+    if (ASK_EVENTS.includes(name)) {
+      if (!ASK_SCREENS.includes(ctx.cta)) return Promise.resolve(false);
+      const slots = Array.isArray(ctx.slots) ? ctx.slots : [];
+      Object.assign(row, { program: null, role_id: null, field_id: ASK_SLOTS.filter(k => slots.includes(k)).join("+") || null, cta: ctx.cta });
+    }
     if (LEVEL_EVENTS.includes(name)) {
       if (!levelEvents() || !LEVEL_VALUES.includes(ctx.level)) return Promise.resolve(false);
       row.level = ctx.level;
@@ -135,6 +148,11 @@
     if (surface) row.surface = surface;
     const after = afterEvent(source);
     return post("waitlist", row, 409).then(ok => { if (after) event(after, ctx); return ok; });
+  }
+  // one of Ask's three steps (shown, go, not_meant) for a resolved answer's screen and its slot names (Ask.slotNames)
+  function ask(step, screen, slots) {
+    const name = "ask_" + step;
+    return ASK_EVENTS.includes(name) ? event(name, { cta: screen, slots }) : Promise.resolve(false);
   }
   // one call to action's step: cta_shown when it draws, cta_click when it is pressed, cta_done when it went through
   function cta(id, step, ctx) {
@@ -177,5 +195,5 @@
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") active(); beat.last = now(); });
     every(() => tick(now(), doc.visibilityState === "visible", lastActive), opts.interval || 5000);
   }
-  return { event, waitlist, session, visitor, screen, cta, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
+  return { event, waitlist, session, visitor, screen, cta, ask, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, ASK_EVENTS, ASK_SCREENS, ASK_SLOTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
 });

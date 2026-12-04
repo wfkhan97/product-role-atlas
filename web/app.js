@@ -1046,7 +1046,7 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
-    frontLook(name);
+    frontLook(name); askChrome(name);
     // the front door (CONFIG.FRONT_DOOR_ENABLED, 2026-12-04): its own items and More (frontBar); with SIDE_MENU_ENABLED
     // the side menu holds them instead (frontSide), on every screen but the door, which keeps the bar
     if (frontDoorOn()) {
@@ -1322,7 +1322,7 @@
   const guideOn = () => !!((window.CONFIG || {}).GUIDE_ENABLED && window.Guide);
   const guideShown = name => guideOn() && name !== "door" && Guide.has(name) && !(frontDoorOn() && name === "home");   // the front door's home: no tips
   // the front door's door and home open no tip (spec 3.1; the session of 2026-12-03 found home's covering the page): busy
-  const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") || (frontDoorOn() && (screenNow === "home" || screenNow === "door")) });
+  const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || askIsOpen() || !!document.querySelector("#drawer") || (frontDoorOn() && (screenNow === "home" || screenNow === "door")) });
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
   const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
@@ -1644,9 +1644,84 @@
         <div id="fd-shelf"></div>
       </section>`);
     wireFront(true);
+    askDoor();
     const examples = await (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; });
     const slot = $("#fd-shelf"); if (!slot || Routes.parseRoute(location.hash).name !== "door") return;
     slot.outerHTML = shelfHtml(examples, null, null, null, { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
+  }
+  // ---------- 1b. Ask GradBuddy (step 5, 2026-12-04, CONFIG.ASK_ENABLED with the front door; the spec's section 4) ----------
+  // Route only. A floating button, bottom right, on every screen but the door (the robot's head, blue: Ask's color),
+  // opens a panel beside the page: a non-modal dialog, labelled by its heading, focus in on open, Escape or its × close
+  // it and focus goes back to the button. On the door the same body is a box under the two buttons (#fd-ask-door).
+  // The body is web/askpanel.js: the sentence goes to /api/ask with the goal held here (the role's label and the
+  // company, words only), web/ask.js resolves the answer's words with the role search's own list (every role set the
+  // site shows) and the jobs file's companies (loaded only when the answer names a company), and the card draws the
+  // page's own labels. "Go there" is a link to the screen's address: a gated one goes through the gate as any gated
+  // address does (frontGate). The funnel gets three events with the screen and the slot names (Capture.ask). Nothing
+  // of it is built with the flag off, or with the front door off.
+  const askOn = () => frontDoorOn() && !!(window.CONFIG || {}).ASK_ENABLED && !!(window.Ask && window.AskPanel);
+  let askRolesP = null, askCosP = null, askEls = null;
+  const askRoles = () => askRolesP ||= Promise.all([Atlas.index(), Atlas.product().catch(() => null)]).then(([ix]) => roleIndex(treeRoles(ix, true), ix)).catch(e => { askRolesP = null; throw e; });
+  const askCompanies = () => askCosP ||= jobsData().then(J => J.search.query(Jobs.sampleQuery("", ""))).then(a => (a && a.companies) || {}).catch(e => { askCosP = null; throw e; });
+  // the goal this browser holds, as words: the first role's label and the company question 1 named
+  async function askCtx() {
+    const held = openTree(); if (!held) return {};
+    const ix = await Atlas.index(), id = (held.roles || [])[0] || (held.map && held.map.role && held.map.role.id);
+    return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: held.company || "" };
+  }
+  async function askRead(text) {
+    const res = await AskPanel.request(text, await askCtx().catch(() => ({})));
+    if (!res.ok) return res;
+    const slots = res.answer.slots || {};
+    const [roles, companies] = await Promise.all([askRoles(), slots.company ? askCompanies().catch(() => ({})) : {}]);
+    return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies }) };
+  }
+  const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
+  // the body in `el` (the panel's, or the door's box); `go` runs when the person leaves by Go there or the fallback
+  function askMount(el, id, extra) {
+    const leave = href => { if (extra.go) extra.go(); if (location.hash === href) setTimeout(route, 0); };   // the same address draws again
+    return AskPanel.mount(el, { id, copy: Copy.map.front.ask, Copy, ask: askRead, ...extra,
+      onShown: r => askEvent("shown", r), onRedo: r => askEvent("not_meant", r),
+      onGo: (r, href) => { askEvent("go", r); leave(href); }, onFallback: href => leave(href) });
+  }
+  function askBuild() {
+    if (askEls) return askEls;
+    const K = Copy.map.front.ask;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.id = "ask-btn"; btn.className = "ask-btn"; btn.hidden = true;
+    btn.setAttribute("aria-controls", "ask-panel"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-haspopup", "dialog");
+    btn.innerHTML = robot(34, { head: true, label: K.button });
+    const panel = document.createElement("section");
+    panel.id = "ask-panel"; panel.className = "ask-panel"; panel.hidden = true;
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-labelledby", "ask-h"); panel.setAttribute("aria-describedby", "ask-lead");
+    panel.innerHTML = `<div class="ask-head"><h2 id="ask-h">${robot(24, { head: true })}<span>${esc(K.heading)}</span></h2>${UI.close(K.close, { id: "ask-x" })}</div>
+      <p class="small muted m-0" id="ask-lead">${esc(K.lead)}</p><div class="ask-body" id="ask-body"></div>`;
+    document.body.append(panel, btn);
+    btn.onclick = () => panel.hidden ? askOpen() : askClose(true);
+    panel.querySelector("#ask-x").onclick = () => askClose(true);
+    panel.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); askClose(true); } });
+    const body = askMount(panel.querySelector("#ask-body"), "ask", { go: () => askClose(false) });
+    return (askEls = { btn, panel, body });
+  }
+  function askOpen() { const A = askBuild(); A.panel.hidden = false; A.btn.setAttribute("aria-expanded", "true"); A.body.focus(); }
+  function askClose(back) { if (!askEls || askEls.panel.hidden) return; askEls.panel.hidden = true; askEls.btn.setAttribute("aria-expanded", "false"); if (back) askEls.btn.focus(); }
+  const askIsOpen = () => !!(askEls && !askEls.panel.hidden);
+  // per route (topBar): the button on every screen but the door; the panel put away on the door or with the flag off
+  function askChrome(name) {
+    const on = askOn() && name !== "door";
+    document.body.classList.toggle("ask-on", on);
+    if (!on && !askEls) return;
+    const A = askBuild();
+    A.btn.hidden = !on;
+    if (!on) askClose(false);
+  }
+  // the door's box (#fd-ask-door, under the two buttons): the label, the box and Go; the answer draws under it. Leaving
+  // by it passes the door as the door's own buttons do
+  function askDoor() {
+    const slot = $("#fd-ask-door"); if (!slot || !askOn()) return;
+    const K = Copy.map.front.ask;
+    slot.hidden = false; slot.classList.add("ask-door");
+    askMount(slot, "ask-door", { label: K.doorLabel, send: K.doorSend, examples: false, go: () => skipDoor() });
   }
   // Home (#/home, spec 3.4): after the intake, the projects page's body (projectsScreen with `home`: its wait, its
   // failure and its cards) under the goal; before it, the gate card (spec 3.5): the robot, the section a gated address
