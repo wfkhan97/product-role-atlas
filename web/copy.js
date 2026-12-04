@@ -1297,6 +1297,16 @@
       },
       // the top bar with the front door (the side menu, behind its own flag, replaces it later)
       bar: { projects: "Your projects", jobs: "Jobs", network: "Who to meet", more: "More", classes: "Classes", explore: "Explore roles" },
+      // the side menu that folds (CONFIG.SIDE_MENU_ENABLED, spec 3.6): its name, the menu button's three states, what a
+      // lock says to a screen reader, and the foot before the intake (after it, the goal as home shows it)
+      side: {
+        aria: "Menu",
+        open: "Open the menu",
+        fold: "Fold the menu",
+        close: "Close the menu",
+        locked: "Opens after the three questions",
+        noGoal: "You have not picked a goal yet.",
+      },
     },
     open: {
       heading: "Find projects for your portfolio",

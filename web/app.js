@@ -554,7 +554,42 @@
       return h && FrontGate.shut(h, false) ? h : null;
     },
   };
-  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst, FrontGate };
+  // The front door's side menu (2026-12-04, CONFIG.SIDE_MENU_ENABLED with FRONT_DOOR_ENABLED; the spec's 3.6, "Home C":
+  // a side menu that folds). Pure; tests/web/front_menu.test.mjs.
+  //   WIDE                  the width (px) from which the menu sits beside the page; under it, it is closed and opens
+  //                         over the page, and no choice made there is kept
+  //   ITEMS                 the sections in order: three, then two under More (`more`); `key` is the bar's and
+  //                         FRONT_SECTION's, `href` the bar's own (frontBar)
+  //   items(done, on)       ITEMS with `locked` (a section Routes.FrontGate keeps for the finished intake: before it,
+  //                         the menu shows the lock, and the link goes where the bar's goes) and `current` (`on`)
+  //   shown(name)           whether a screen has the menu: every one but the door
+  //   place(name)           which kept choice a screen reads: "jobs" on Browse jobs, "rest" anywhere else
+  //   read(raw)             the kept choices from localStorage[KEY] (JSON { jobs, rest }, each true for open, false for
+  //                         folded): a value that is not a boolean is dropped, unreadable text is none
+  //   keep(raw, name, open) the text to store after a press of the menu button at WIDE or wider on screen `name`
+  //   open(width, name, kept) whether the menu is open: under WIDE, never (closed until the button opens it); at WIDE
+  //                         and wider, the choice kept for the screen's place, else open, except on Browse jobs, where
+  //                         it starts folded (the filter rail needs the room)
+  const FrontMenu = {
+    KEY: "front.menu",
+    WIDE: 1024,
+    ITEMS: [{ key: "projects", href: "#/home" }, { key: "jobs", href: "#/jobs" }, { key: "network", href: "#/network" }, { key: "classes", href: "#/classes", more: true }, { key: "explore", href: "#/explore", more: true }],
+    items: (done, on) => FrontMenu.ITEMS.map(i => ({ ...i, more: !!i.more, locked: !done && Object.hasOwn(FrontGate.NEEDS, i.key), current: i.key === on })),
+    shown: name => name !== "door",
+    place: name => name === "jobs" ? "jobs" : "rest",
+    read(raw) {
+      let o = null; try { o = JSON.parse(raw || "null"); } catch { return {}; }
+      if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+      return Object.fromEntries(["jobs", "rest"].filter(k => typeof o[k] === "boolean").map(k => [k, o[k]]));
+    },
+    keep: (raw, name, open) => JSON.stringify({ ...FrontMenu.read(raw), [FrontMenu.place(name)]: !!open }),
+    open(width, name, kept) {
+      if (!(width >= FrontMenu.WIDE)) return false;
+      const k = (kept || {})[FrontMenu.place(name)];
+      return typeof k === "boolean" ? k : FrontMenu.place(name) !== "jobs";
+    },
+  };
+  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst, FrontGate, FrontMenu };
 });
 (function () {
   "use strict";
@@ -992,9 +1027,13 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
-    // the front door (CONFIG.FRONT_DOOR_ENABLED, 2026-12-04): its own items and More (frontBar); the side menu, behind
-    // SIDE_MENU_ENABLED, replaces this later
-    if (frontDoorOn()) { el.innerHTML = (accountsOn() && !Auth.stored() ? "" : frontBar()) + whoHtml(name); markVerb(null); topFoot(name); return; }   // no section yet with accounts on and no session, as below
+    // the front door (CONFIG.FRONT_DOOR_ENABLED, 2026-12-04): its own items and More (frontBar); with SIDE_MENU_ENABLED
+    // the side menu holds them instead (frontSide), on every screen but the door, which keeps the bar
+    if (frontDoorOn()) {
+      const none = accountsOn() && !Auth.stored(), side = sideMenuOn() && !none && Routes.FrontMenu.shown(name);
+      el.innerHTML = (none || side ? "" : frontBar()) + whoHtml(name);   // no section yet with accounts on and no session, as below
+      frontSide(side, name); markVerb(null); topFoot(name); return;
+    }
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
     const verbs0 = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
     // Jobs first (CONFIG.JOBS_FIRST_ENABLED): three items, Browse jobs, Recommended for you and Classes; Projects and
@@ -1023,6 +1062,95 @@
   }
   document.addEventListener("click", e => { const m = document.querySelector("#fd-more[open]"); if (m && !m.contains(e.target)) m.open = false; });
   document.addEventListener("keydown", e => { const m = document.querySelector("#fd-more[open]"); if (e.key === "Escape" && m) { m.open = false; m.querySelector("summary").focus(); } });
+  // The side menu that folds (2026-12-04, CONFIG.SIDE_MENU_ENABLED with the front door; the spec's 3.6, "Home C"). The
+  // bar's items (Routes.FrontMenu.ITEMS: three, then Classes and Explore roles under More) with an icon each, the
+  // current one marked (FRONT_SECTION), a lock on a section that waits for the intake (the link goes where the bar's
+  // goes: the gate catches it), and at the foot the goal with Change (frontGoal, as home shows it). The thin top bar
+  // holds the menu button and the robot's head beside the name. At 1024 px and wider the menu sits beside the page,
+  // open or folded to its icons (Routes.FrontMenu.open: open, folded on Browse jobs; a press of the button is kept in
+  // this browser, localStorage "front.menu", one choice for Browse jobs and one for the rest). Under 1024 px it is
+  // closed and the button opens it over the page, with a scrim: Escape, the scrim, its × or an item close it, and
+  // focus goes back to the button. Nothing of it is drawn on the door, or with the flag off.
+  const sideMenuOn = () => frontDoorOn() && !!(window.CONFIG || {}).SIDE_MENU_ENABLED;
+  const SIDE_ICON = {
+    projects: `<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>`,
+    jobs: `<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>`,
+    network: `<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>`,
+    classes: `<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>`,
+    explore: `<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>`,
+    menu: `<path d="M4 7h16M4 12h16M4 17h16"/>`,
+  };
+  const sideIcon = k => `<svg class="fd-side-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SIDE_ICON[k]}</svg>`;
+  let side = null, sideName = null, sideOverlay = false;   // side: the menu's elements once built; sideOverlay: open over the page (under 1024 px)
+  const sideWide = () => window.innerWidth >= Routes.FrontMenu.WIDE;
+  const sideKept = () => { try { return localStorage.getItem(Routes.FrontMenu.KEY); } catch { return null; } };
+  function sideBuild() {
+    if (side) return side;
+    const S = Copy.map.front.side, brand = $("header.top .brand"), shell = $("#shell");
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.id = "fd-menu-btn"; btn.className = "icon fd-menu-btn"; btn.setAttribute("aria-controls", "fd-side"); btn.innerHTML = sideIcon("menu");
+    brand.before(btn);
+    const bot = document.createElement("span"); bot.className = "fd-brand-bot"; bot.innerHTML = robot(28, { head: true });
+    brand.prepend(bot);
+    const nav = document.createElement("nav"); nav.id = "fd-side"; nav.className = "fd-side"; nav.setAttribute("aria-label", S.aria);
+    shell.prepend(nav);
+    const scrim = document.createElement("div"); scrim.className = "fd-side-scrim"; scrim.id = "fd-side-scrim"; scrim.hidden = true;
+    document.body.append(scrim);
+    btn.onclick = () => {
+      if (!sideWide()) { if (sideOverlay) sideClose(); else sideOpen(); return; }
+      const open = !document.body.classList.contains("fd-folded");
+      try { localStorage.setItem(Routes.FrontMenu.KEY, Routes.FrontMenu.keep(sideKept(), sideName, !open)); } catch { }
+      sideApply();
+    };
+    scrim.onclick = () => sideClose();
+    nav.addEventListener("click", e => { if (!sideOverlay) return; if (e.target.closest("a[href], .fd-side-x")) sideClose(); });
+    // Escape closes the menu over the page; Tab stays inside it while it is open (it covers the page)
+    nav.addEventListener("keydown", e => {
+      if (!sideOverlay) return;
+      if (e.key === "Escape") { e.preventDefault(); sideClose(); return; }
+      if (e.key !== "Tab") return;
+      const f = [...nav.querySelectorAll("a[href], button")].filter(x => x.offsetParent !== null); if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    window.matchMedia(`(min-width: ${Routes.FrontMenu.WIDE}px)`).addEventListener("change", () => { sideOverlay = false; sideApply(); });
+    return (side = { btn, nav, scrim });
+  }
+  function sideOpen() { sideOverlay = true; sideApply(); const a = side.nav.querySelector("a[href]"); if (a) a.focus(); }
+  function sideClose() { if (!sideOverlay) return; sideOverlay = false; sideApply(); side.btn.focus(); }
+  // the classes and the button's state for the width, the screen and the kept choice
+  function sideApply() {
+    if (!side) return;
+    const S = Copy.map.front.side, wide = sideWide(), b = document.body.classList, on = b.contains("fd-sm");
+    const open = on && (wide ? Routes.FrontMenu.open(window.innerWidth, sideName, Routes.FrontMenu.read(sideKept())) : sideOverlay);
+    if (wide || !on) sideOverlay = false;
+    b.toggle("fd-folded", on && wide && !open);
+    b.toggle("fd-side-open", on && !wide && sideOverlay);
+    side.scrim.hidden = !(on && !wide && sideOverlay);
+    side.btn.hidden = !on; side.nav.hidden = !on;
+    side.btn.setAttribute("aria-expanded", String(!!open));
+    side.btn.setAttribute("aria-label", wide ? (open ? S.fold : S.open) : (open ? S.close : S.open));
+  }
+  // per route: built once, drawn for the screen (its mark, its locks, the goal), or put away on the door
+  function frontSide(show, name) {
+    if (!show && !side) return;   // the flag off, or the door before any other screen: nothing is built
+    sideBuild();
+    sideName = name; sideOverlay = false;
+    document.body.classList.toggle("fd-sm", show);
+    if (show) {
+      const S = Copy.map.front.side, B = Copy.map.front.bar, H = Copy.map.front.home, D = Copy.map.front.door;
+      const items = Routes.FrontMenu.items(frontDone(), FRONT_SECTION[name] || null);
+      const link = i => `<a class="fd-side-link${i.current ? " on" : ""}" href="${i.href}" data-side="${i.key}" title="${esc(B[i.key])}"${i.current ? ' aria-current="page"' : ""}${i.locked ? " data-locked" : ""}>${sideIcon(i.key)}<span class="fd-side-t">${esc(B[i.key])}</span>${i.locked ? `${lockIcon}<span class="sr-only">${esc(S.locked)}</span>` : ""}</a>`;
+      const held = openTree();
+      const goal = held ? frontGoal(held, "fd-side-goal") : `<p class="small m-0">${esc(S.noGoal)}</p><a class="small" href="#/map" id="fd-side-start">${esc(D.start)}</a>`;
+      side.nav.innerHTML = `<div class="fd-side-head"><button type="button" class="close fd-side-x" aria-label="${esc(S.close)}">×</button></div>
+        <div class="fd-side-list">${items.filter(i => !i.more).map(link).join("")}</div>
+        <div class="fd-side-list fd-side-more"><span class="fd-side-h small muted">${esc(B.more)}</span>${items.filter(i => i.more).map(link).join("")}</div>
+        <div class="fd-side-goal"><span class="small muted">${esc(H.goalAria)}</span>${goal}</div>`;
+    }
+    sideApply();
+  }
   function markVerb(on) {
     if (frontDoorOn()) on = FRONT_SECTION[screenNow] || null;
     for (const a of document.querySelectorAll("#verbs a.toplink[data-verb]")) { const is = a.dataset.verb === on; a.classList.toggle("on", is); if (is) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
@@ -1498,10 +1626,11 @@
   }
   // home's goal over the cards: the role, the company when there is one, the resume, the tech answer in the words
   // question 3 showed, and Change (question 1)
-  function frontGoal(held) {
+  // (`id`: the side menu's foot draws the same goal under its own ids, fd-side-goal)
+  function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
     const chips = [held.map.role.label || "", held.company || "", state.resume ? H.resumeOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
-    return `<p class="fd-goal" id="fd-goal" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="fd-goal-change">${esc(H.change)}</a></p>`;
+    return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
   // hiring managers at the company, when there is one)
@@ -1951,7 +2080,7 @@
   const heldAnswers = held => held.answers || { tech: held.tech || null };
   // One write: the first one, or "None of these" (`ask`: { feedback, avoid }) with what should be different and the
   // titles already shown. The new cards replace the old ones and the pick; a failure keeps the old cards.
-  const OPEN_WRITE_MS = 95000;
+  const OPEN_WRITE_MS = 155000;
   function writeOpen(held, ask) {
     return openWriting ||= (async () => {
       const cta = ask ? "open_none" : "open_quests";
@@ -1964,7 +2093,7 @@
         const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
         if (jobs.length) body.jobs = jobs;
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
-        // the function stops at 80 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
+        // the function stops at 140 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
         const sess = accountsOn() ? await Auth.session() : null;
