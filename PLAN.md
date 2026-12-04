@@ -5490,7 +5490,8 @@ file so that previews showed the new experience; the shared UI fixture serves th
 
 - It routes and does nothing else: one sentence becomes a screen and its filters. `POST /api/ask` (Claude Haiku
   5.5, one call, a forced tool, 4 s) answers `{ screen, slots }`, every value checked against a closed list. The
-  tool is not strict: a strict schema refused the optional slots, and the function's own validation is the gate.
+  tool is not strict: a strict schema held the slots to the schema's order, so a model that wrote the level before
+  the place lost the place and made up a `who`. The function's own validation is the gate.
 - The browser turns the words into ids with the site's own matchers (`web/ask.js`: the role search's list, the jobs
   file's companies), so the model never sees a list and an id on screen is always a real one. A word that matches
   nothing goes to the search box.
