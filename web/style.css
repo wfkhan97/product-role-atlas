@@ -1886,11 +1886,21 @@ h2.sp-ask:focus { outline: none; }
 .fd-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
 .fd-time { margin: var(--space-3) 0 0; }
 .fd-door .pj-shelf { max-width: none; margin-top: var(--space-10); }
+/* the door's three examples side by side from 900 px (Cowork's review, 2026-12-04); one opened grows in its column */
+@media (min-width: 900px) {
+  .fd-door .pj-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-4); align-items: start; }
+  .fd-door .pj-shelf > h2, .fd-door .pj-shelf > p { grid-column: 1 / -1; }
+}
 .pj-ex-label { color: var(--muted-foreground); }
 .fd-tag { color: var(--foreground); font-weight: var(--weight-medium); }
 .fd-goal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
 .fd-chip { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); font-size: var(--text-sm); }
 .fd-goal a { font-size: var(--text-sm); }
+/* home's line back to the section a gated address asked for, over the cards */
+.fd-back { margin: 0 0 var(--space-4); }
+/* About you with the front door: the goal, then Forget */
+.fd-you-goal h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
+.fd-you-forget { margin-top: var(--space-6); }
 .fd-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--border); }
 .fd-next-item h2 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
 .fd-next-item p { margin: 0 0 var(--space-1); }

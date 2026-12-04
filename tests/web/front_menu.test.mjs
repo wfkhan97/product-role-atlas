@@ -19,6 +19,16 @@ test("the items: three, then Classes and Explore roles under More, with the bar'
   for (const i of items) assert.ok(Copy.map.front.bar[i.key], i.key);
 });
 
+test("people: Who to meet's address for the goal held, one helper for home's See people, the bar and the menu", () => {
+  assert.equal(FrontMenu.people("pmm", "Acme Corp"), "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: "Acme Corp" }));
+  assert.equal(FrontMenu.people("pmm", ""), "#/network?role=pmm");
+  assert.equal(FrontMenu.people("pmm", "  "), "#/network?role=pmm");
+  assert.equal(FrontMenu.people(null, null), "#/network");
+  // the gate reads the address as Who to meet, and question 3's kept address passes it
+  assert.equal(FrontGate.shut(FrontMenu.people("pmm", "Acme & Co"), false), "network");
+  assert.equal(FrontGate.shut(FrontMenu.people("pmm", "Acme & Co"), true), null);
+});
+
 test("before the intake Your projects, Who to meet and Classes are locked, as the gate keeps them; after it none is", () => {
   assert.deepEqual(FrontMenu.items(false, null).filter(i => i.locked).map(i => i.key), ["projects", "network", "classes"]);
   assert.deepEqual(FrontMenu.items(true, null).filter(i => i.locked), []);

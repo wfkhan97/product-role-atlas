@@ -1,14 +1,15 @@
 // The guided front door, step 2 (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.1, 3.4 and 3.5), set on in the
 // page with setFlags (the fixture serves the file's front-door flags off to every other spec): the door (#/) with the
 // robot, one bubble, two ways in and three labeled examples; home before the intake (the gate card, what is open now,
-// what opens after the three questions and what each needs); a gated address shows the gate naming it and comes back
-// after question 3; home after the intake (the goal as chips, the three cards, Jobs that fit you and Who to meet).
+// what opens after the three questions and what each needs); a gated address shows the gate naming it, and after
+// question 3 home has the cards and one line back to it; home after the intake (the goal as chips, the three cards,
+// Jobs that fit you and Who to meet); question 3's email read by the campus rule; About you; the door's examples.
 // /api/open is stubbed with projects as the function returns them, so no model is called; /api/infer answers 503.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected, setFlags, axe } from "./fixtures.mjs";
+import { test, expect, unexpected, setFlags, axe, CAMPUS_EMAIL, GENERAL_EMAIL } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), FD = Copy.map.front, D = FD.door, G = FD.gate, H = FD.home;
@@ -56,7 +57,7 @@ async function axeBoth(page, name) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 // the three questions, answered with the resume on file (role pmm, unless `role`; a company when `company` is true)
-async function intake(page, { company = false } = {}) {
+async function intake(page, { company = false, email = EMAIL } = {}) {
   await expect.poll(() => hashOf(page)).toBe("#/map/find/roles");
   await page.click(`[data-fdrole="pmm"]`);
   await expect(page.locator(".fd-picked .sp-role")).toHaveCount(1);
@@ -72,7 +73,7 @@ async function intake(page, { company = false } = {}) {
   await page.click("#sp-go"); await expect.poll(() => hashOf(page)).toBe("#/map/find/resume");
   await page.click("#sp-go"); await expect.poll(() => hashOf(page)).toBe("#/map/find/tech");
   await page.click(`[data-tech="no_code"]`);
-  await page.fill("#sp-email", EMAIL);
+  await page.fill("#sp-email", email);
   await page.click("#sp-go");
   return name;
 }
@@ -153,7 +154,9 @@ test("home before the intake: the green card, what is open now and what opens af
   await axeBoth(page, "front home before the intake");
 });
 
-test("a gated address before the intake shows the gate naming it; the three questions come back to it", async ({ visitor }) => {
+// Cowork's review (2026-12-04): question 3 lands on home as every finish does, the wait and then the cards, with one
+// line over the cards back to the section asked for; the line shows for that return only
+test("a gated address before the intake shows the gate naming it; after the three questions home has the cards and a line back to it", async ({ visitor }) => {
   const page = await open(visitor, "#/classes", { storage: { resume: RESUME, "door.email": EMAIL } });
   await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.classes }));
   await page.evaluate(() => { location.hash = "#/network?role=pmm"; });
@@ -163,14 +166,42 @@ test("a gated address before the intake shows the gate naming it; the three ques
   await axeBoth(page, "front gate");
   await page.click(".fd-card #fd-start");
   await intake(page);
-  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toMatch(/^#\/network\?role=pmm/);
+  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
   await expect(page.locator("#fd-gate")).toHaveCount(0);
-  await expect.poll(() => page.asked.length, { message: "the write starts at once" }).toBe(1);
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await expect.poll(() => page.asked.length, { message: "one write" }).toBe(1);
+  const back = page.locator("#fd-back-go");
+  await expect(back).toHaveText(Copy.fill(H.onward, { screen: FD.bar.network }));
+  await expect(back).toHaveAttribute("href", "#/network?role=pmm");
+  expect(await page.locator("#fd-back").evaluate(el => !!(el.compareDocumentPosition(document.querySelector("#pj-row")) & Node.DOCUMENT_POSITION_FOLLOWING)), "the line is over the cards").toBe(true);
+  if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `home-gated-return-${test.info().project.name}.png`), fullPage: true });
+  await axeBoth(page, "front home after a gated return");
+  await back.click();
+  await page.locator("#nw-role").waitFor({ timeout: 30_000 });
   expect(await page.evaluate(() => sessionStorage.getItem("front.next")), "used once").toBeNull();
-  // home then holds the cards
+  // home again: the cards, no line
   await page.evaluate(() => { location.hash = "#/home"; });
   await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await expect(page.locator("#fd-back")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("front.next"))).toBeNull();
   expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("the line back goes once home is left another way; a normal finish has no line", async ({ visitor }) => {
+  const page = await open(visitor, "#/role/pmm/fit", { storage: { resume: RESUME } });
+  await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.fit }));
+  await page.click(".fd-card #fd-start");
+  await intake(page);
+  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await expect(page.locator("#fd-back-go")).toHaveText(Copy.fill(H.onward, { screen: G.screens.fit }));
+  await expect(page.locator("#fd-back-go")).toHaveAttribute("href", "#/role/pmm/fit");
+  await page.evaluate(() => { location.hash = "#/jobs"; });
+  await expect(page.locator("#jsort")).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => sessionStorage.getItem("front.next"))).toBeNull();
+  await page.evaluate(() => { location.hash = "#/home"; });
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await expect(page.locator("#fd-back")).toHaveCount(0);
 });
 
 test("home after the intake: the goal as chips, the three cards, Jobs that fit you and Who to meet; #/ goes home", async ({ visitor }) => {
@@ -187,6 +218,9 @@ test("home after the intake: the goal as chips, the three cards, Jobs that fit y
   await expect(page.locator("#fd-jobs")).toHaveAttribute("href", "#/jobs?role=pmm&sort=fit");
   await expect(page.locator("#fd-people")).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company }));
   await expect(page.locator(".fd-next h2")).toHaveText([H.jobs.title, H.people.title]);
+  await expect(page.locator("#fd-back"), "no line back after a finish from the door").toHaveCount(0);
+  // the bar's Who to meet opens on the company too (Cowork's review, 2026-12-04: it opened on Amazon)
+  await expect(page.locator('#verbs a[data-verb="network"]')).toHaveAttribute("href", "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company }));
   await expect(page.locator('#verbs a[data-verb="projects"]')).toHaveAttribute("aria-current", "page");
   await axeBoth(page, "front home after the intake");
   // Browse jobs now offers the Fit sort
@@ -200,4 +234,95 @@ test("home after the intake: the goal as chips, the three cards, Jobs that fit y
   await page.locator("#nw-role").waitFor({ timeout: 30_000 });
   await expect(page.locator("#fd-gate")).toHaveCount(0);
   expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+// Cowork's review (2026-12-04): question 3's email does what the old door's did. Kept as door.email in this browser,
+// the campus rule reads it: a cornell.edu address opens Classes and Who to meet's alumni and faculty tabs; another does
+// not. The visit starts at #/classes, so home's line leads back to Classes when the address opens it, and only then.
+for (const [what, email, campus] of [["a campus address opens Classes and the alumni and faculty tabs", CAMPUS_EMAIL, true], ["another address opens neither", GENERAL_EMAIL, false]]) {
+  test(`question 3's email: ${what}`, async ({ visitor }) => {
+    const page = await open(visitor, "#/classes", { storage: { resume: RESUME } });
+    await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.classes }));
+    await page.click(".fd-card #fd-start");
+    await intake(page, { email });
+    await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
+    await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+    expect(await page.evaluate(() => localStorage.getItem("door.email"))).toBe(email);
+    await expect(page.locator("#fd-back-go")).toHaveCount(campus ? 1 : 0);
+    if (campus) { await expect(page.locator("#fd-back-go")).toHaveText(Copy.fill(H.onward, { screen: FD.bar.classes })); await page.click("#fd-back-go"); }
+    else await page.evaluate(() => { location.hash = "#/classes"; });
+    if (campus) {
+      await page.locator("#main #cls-list").waitFor({ timeout: 30_000 });
+      expect(await hashOf(page)).toBe("#/classes");
+    } else {
+      await expect.poll(() => hashOf(page)).toBe("#/home");
+      await expect(page.locator(".home-bounce")).toContainText("Classes is for");
+    }
+    await page.evaluate(() => { location.hash = "#/network?role=pmm"; });
+    await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
+    const tab = id => page.locator(`#main .nw-tabs [data-type="${id}"]`);
+    await expect(tab("hm")).toHaveCount(1);
+    await expect(tab("alum")).toHaveCount(campus ? 1 : 0);
+    await expect(tab("faculty")).toHaveCount(campus ? 1 : 0);
+    expect(unexpected(page.consoleErrors)).toEqual([]);
+  });
+}
+
+// Cowork's review (2026-12-04): About you is the goal with Change and Forget; the program and fields steps are not asked
+test("About you: the goal with Change and Forget; Forget clears the flow and the resume here; no program question", async ({ visitor }) => {
+  const page = await open(visitor, "#/you", { storage: { resume: RESUME } });
+  await expect(page.locator("#fd-you h1")).toHaveText(Copy.you.heading);
+  await expect(page.locator("#fd-you-goal")).toHaveCount(0);
+  await expect(page.locator("#fd-you-start")).toHaveAttribute("href", "#/map");
+  await expect(page.locator("#main .opt[data-opt]"), "no program or fields question").toHaveCount(0);
+  await page.click("#fd-you-start");
+  await intake(page, { company: true });
+  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await page.evaluate(() => { location.hash = "#/you"; });
+  const held = await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")));
+  const chips = page.locator("#fd-you-goal .fd-chip");
+  await expect(chips).toHaveText([held.map.role.label, held.company, H.resumeOn, Copy.map.flow.tech.options.no_code]);
+  await expect(page.locator("#fd-you-goal-change")).toHaveAttribute("href", "#/map/find/roles");
+  await expect(page.locator("#main .opt[data-opt]")).toHaveCount(0);
+  if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `about-you-${test.info().project.name}.png`), fullPage: true });
+  await axeBoth(page, "front about you");
+  // #/you?step=0 is the goal too; the resume step stays, where the resume links lead
+  await page.evaluate(() => { location.hash = "#/you?step=0"; });
+  await expect(page.locator("#fd-you-goal")).toHaveCount(1);
+  await expect(page.locator("#main .opt[data-opt]")).toHaveCount(0);
+  await page.evaluate(() => { location.hash = "#/you?step=2"; });
+  await expect(page.locator("#main #drop")).toHaveCount(1);
+  await page.click("#back");
+  await expect.poll(() => hashOf(page)).toBe("#/you");
+  await expect(page.locator("#fd-you-goal")).toHaveCount(1);
+  await page.click("#fd-you-forget");
+  await expect(page.locator("#fd-you-out")).toHaveText(FD.you.forgotten);
+  await expect(page.locator("#fd-you-goal")).toHaveCount(0);
+  await expect(page.locator("#fd-you-forget")).toHaveCount(0);
+  const left = await page.evaluate(() => ["open.tree", "open.flow", "resume"].map(k => localStorage.getItem(k)));
+  expect(left.map(v => v == null || v === "null")).toEqual([true, true, true]);
+  // the email the door kept stays (the old door's, read by the campus rule)
+  expect(await page.evaluate(() => localStorage.getItem("door.email"))).toBe(EMAIL);
+  // home is the gate card again
+  await page.evaluate(() => { location.hash = "#/home"; });
+  await expect(page.locator("#fd-gate-h")).toHaveText(G.title);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+// Cowork's review (2026-12-04): the door's three examples side by side from 900 px, one above another under it
+test("the door's examples: three across at 900 px, stacked at 899 px", async ({ visitor }) => {
+  const page = await open(visitor, "#/");
+  await page.setViewportSize({ width: 900, height: 900 });
+  const ex = page.locator("#pj-shelf .pj-ex");
+  await expect(ex).toHaveCount(3);
+  const boxes = async () => Promise.all([0, 1, 2].map(i => ex.nth(i).boundingBox()));
+  let b = await boxes();
+  expect(b[0].y).toBe(b[1].y); expect(b[1].y).toBe(b[2].y);
+  expect(b[0].x).toBeLessThan(b[1].x); expect(b[1].x).toBeLessThan(b[2].x);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `door-900-${test.info().project.name}.png`), fullPage: true });
+  await page.setViewportSize({ width: 899, height: 900 });
+  await expect.poll(async () => { const c = await boxes(); return c[0].y < c[1].y && c[1].y < c[2].y && c[0].x === c[1].x; }).toBe(true);
+  if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `door-899-${test.info().project.name}.png`), fullPage: true });
 });

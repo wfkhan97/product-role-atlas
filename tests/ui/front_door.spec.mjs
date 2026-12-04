@@ -31,11 +31,11 @@ const SET2 = [project(4, "A churn interview guide", "research", "beginner"), pro
 const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claude-opus-5-5", dropped: [] } });
 
 // `answer(body, n)`: the stub's reply to the nth write ({ status, body, hold })
-async function open(visitor, hash, { storage = {}, answer = () => ok(SET1) } = {}) {
+async function open(visitor, hash, { storage = {}, answer = () => ok(SET1), flags = ON } = {}) {
   const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage } });
   page.asked = [];
   const ctx = page.context();
-  await setFlags(ctx, ON);
+  await setFlags(ctx, flags);
   await ctx.route("**/api/**", async r => {
     const p = new URL(r.request().url()).pathname;
     if (p !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
@@ -267,5 +267,40 @@ test("the copy pass: short chip names, question 2's line clears at 80 characters
   const colors = await keeps.evaluate(el => { const p = document.createElement("p"); p.className = "small muted"; el.after(p); const c = [getComputedStyle(el).color, getComputedStyle(p).color]; p.remove(); return c; });
   expect(colors[0], "the muted text color").toBe(colors[1]);
   expect(await page.evaluate(() => { const out = []; (function walk(o) { for (const v of Object.values(o)) { if (typeof v === "string") { if (/é|practis/.test(v)) out.push(v); } else if (v && typeof v === "object") walk(v); } })(window.Copy); return out; }), "no accent and no British verb in what a screen says").toEqual([]);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+// Cowork's review (2026-12-04): typed lines in place of a file are said as such, in the steps while they are read, on
+// the wait and on the goal (home, the menu's foot, About you)
+test("typed lines: \"Reading what you wrote\" while read and on the wait, \"Two lines on file\" on home, the menu and About you", async ({ visitor }, info) => {
+  let release; const hold = new Promise(r => { release = r; });
+  const page = await open(visitor, "#/map", { answer: () => ({ ...ok(SET1), hold }), flags: { ...ON, SIDE_MENU_ENABLED: true, GUIDE_ENABLED: false } });
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  // the model read held, so the steps stay on screen
+  let let_infer; const inferHold = new Promise(r => { let_infer = r; });
+  await page.route(/\/api\/infer$/, async r => { await inferHold; return r.fulfill({ status: 503, contentType: "application/json", body: "{}" }); });
+  await page.fill("#fd-typed", "Two years as an analyst at a bank. I built its weekly risk dashboard in Excel and SQL.");
+  await page.click("#sp-go");
+  const proc = page.locator("#drop .proc");
+  await expect(proc).toContainText(FD.resume.reading);
+  await expect(proc).not.toContainText(Copy.common.resume.steps.file);
+  if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `reading-typed-${info.project.name}.png`) });
+  let_infer();
+  await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`);
+  await page.click("#sp-go");
+  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
+  const first = page.locator("#fd-lines .fd-line").first();
+  await expect(first).toContainText(Copy.fill(FD.wait.readTyped, { role: "Product Marketing Manager" }).split(" open ")[0]);
+  await expect(first).not.toContainText("your resume");
+  if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `wait-typed-${info.project.name}.png`), fullPage: true });
+  release();
+  await expect(cards(page)).toHaveCount(3);
+  await expect(page.locator("#fd-goal .fd-chip").nth(1)).toHaveText(FD.home.typedOn);
+  await expect(page.locator("#fd-goal")).not.toContainText(FD.home.resumeOn);
+  await expect(page.locator("#fd-side-goal .fd-chip").nth(1)).toHaveText(FD.home.typedOn);
+  await page.evaluate(() => { location.hash = "#/you"; });
+  await expect(page.locator("#fd-you-goal .fd-chip").nth(1)).toHaveText(FD.home.typedOn);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });

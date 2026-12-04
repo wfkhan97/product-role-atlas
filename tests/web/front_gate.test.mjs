@@ -47,7 +47,7 @@ test("the table covers every screen once, and every gated section names what it 
   for (const key of new Set(Object.values(FrontGate.SHUT))) assert.ok(Object.hasOwn(FrontGate.NEEDS, key), key);
 });
 
-test("back: a gated same-site address comes back after question 3; an open one, a token, another site or the sign-in do not", () => {
+test("back: a gated same-site address is kept for the line after question 3; an open one, a token, another site or the sign-in do not", () => {
   const n = Gate.nextOf;
   assert.equal(FrontGate.back("#/network?role=pmm&type=hm&target=Acme%20Corp", n), "#/network?role=pmm&type=hm&target=Acme%20Corp");
   assert.equal(FrontGate.back("#/classes", n), "#/classes");
@@ -66,12 +66,31 @@ test("route() asks the gate once, right after Door.reach, and the front door bou
   assert.equal((r.match(/frontGate\(/g) || []).length, 1);
   assert.match(app, /async function door\(\) \{\n    if \(frontDoorOn\(\)\) return frontDoor\(\);/);
   assert.match(app, /async function home\(\) \{\n    if \(frontDoorOn\(\)\) return frontHome\(\);/);
-  // question 3 lands on home, or on the gated address kept
-  assert.match(app, /const next = skillTreeOn\(\) \? "#\/map\/tree" : front \? frontNext\(\) : "#\/map\/projects";/);
+  // question 3 lands on home always (Cowork's review, 2026-12-04: the wait and the cards first); a gated address kept is
+  // a line over the cards (frontBack), dropped once home is left after the intake
+  assert.match(app, /const next = skillTreeOn\(\) \? "#\/map\/tree" : front \? "#\/home" : "#\/map\/projects";/);
+  assert.ok(!/frontNext\(/.test(app), "no landing on the kept address");
+  assert.match(r, /if \(frontGate\(location\.hash\)\) return;[^\n]*\n    if \(name !== "home" && frontDoorOn\(\) && frontDone\(\)\) frontBackDrop\(\);/);
+});
+
+test("onward: the line over home's cards names a gated section kept before the intake; none for the projects, an open address or a bad one", () => {
+  const n = Gate.nextOf;
+  assert.deepEqual(FrontGate.onward("#/network?role=pmm&type=hm&target=Acme%20Corp", n), { href: "#/network?role=pmm&type=hm&target=Acme%20Corp", key: "network" });
+  assert.deepEqual(FrontGate.onward("#/classes", n), { href: "#/classes", key: "classes" });
+  assert.deepEqual(FrontGate.onward("#/professor/jane", n), { href: "#/professor/jane", key: "classes" });
+  assert.deepEqual(FrontGate.onward("#/skills", n), { href: "#/skills", key: "skills" });
+  assert.deepEqual(FrontGate.onward("#/role/pmm/fit", n), { href: "#/role/pmm/fit", key: "fit" });
+  for (const h of ["#/map/projects", "#/map/projects/p1", "#/jobs", "#/home", "#/network#access_token=x", "https://evil.example/#/network", null, ""])
+    assert.equal(FrontGate.onward(h, n), null, String(h));
+  assert.equal(FrontGate.onward("#/network", null), null, "no validator: nothing");
+  // every section the line can name has a name: the bar's, else the gate's
+  const F = Copy.map.front;
+  for (const key of new Set(Object.values(FrontGate.SHUT))) assert.equal(typeof (F.bar[key] || F.gate.screens[key]), "string", key);
+  assert.equal(Copy.fill(F.home.onward, { screen: F.bar.network }), "Go on to Who to meet");
 });
 
 test("the door's, home's and the gate's strings: resume with no accents, the spec's words, the writing rule", () => {
-  const F = Copy.map.front, D = F.door, part = { door: F.door, home: F.home, gate: F.gate, bar: F.bar };
+  const F = Copy.map.front, D = F.door, part = { door: F.door, home: F.home, gate: F.gate, bar: F.bar, you: F.you };
   assert.ok(!/résumé/i.test(JSON.stringify(part)));
   assert.equal(D.headline, "Three portfolio projects, written for the job you want.");
   assert.equal(D.lead, "Tell me the role you want and show me your resume. I write three projects that close the gap between the two.");
@@ -84,6 +103,7 @@ test("the door's, home's and the gate's strings: resume with no accents, the spe
   assert.equal(F.gate.openNow, "Open now");
   assert.equal(F.gate.later, "Opens after the three questions");
   assert.equal(F.home.resumeOn, "Resume on file");
+  assert.equal(F.home.typedOn, "Two lines on file");
   assert.equal(F.home.jobs.title, "Jobs that fit you");
   assert.equal(F.home.people.title, "Who to meet");
   assert.deepEqual(checkAll(strings(part)), []);

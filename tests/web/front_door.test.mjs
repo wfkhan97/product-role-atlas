@@ -71,6 +71,15 @@ test("typed lines: held to the writer's own floor on the resume text, counted in
   assert.ok(!Tree.checkInput({ text: "x".repeat(80), roles: ["pmm"] }).error);
 });
 
+test("typedResume: the typed lines of question 2, by their mark or, kept before it, their name; a file is not", () => {
+  assert.equal(OpenFlow.typedResume({ text: "x", name: "a.pdf", typed: true }), true);
+  assert.equal(OpenFlow.typedResume({ text: "x", name: Copy.map.front.resume.typedName }), true);
+  assert.equal(OpenFlow.typedResume({ text: "x", name: "resume.pdf" }), false);
+  assert.equal(OpenFlow.typedResume(null), false);
+  assert.equal(Copy.map.front.resume.reading, "Reading what you wrote");
+  assert.equal(Copy.map.front.home.typedOn, "Two lines on file");
+});
+
 test("companyHits: each typed word starts a word of the name; the name that starts with it first, then the most postings", () => {
   const counts = { Google: 12, "Goldman Sachs": 30, "Alphabet Google Cloud": 4, Netflix: 9, Gone: 0 };
   assert.deepEqual(OpenFlow.companyHits(counts, "go").map(h => h.name), ["Goldman Sachs", "Google", "Alphabet Google Cloud"], "no company with no open posting");

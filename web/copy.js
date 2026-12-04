@@ -1219,6 +1219,8 @@
         shortOne: "Write 1 more character.",
         enough: "That is enough. Press Next to use these lines.",
         typedName: "Your typed lines",
+        // the steps while the typed lines are read (in place of the file reader's "Reading your file")
+        reading: "Reading what you wrote",
         none: "Add your resume or write two lines to go on.",
       },
       tech: {
@@ -1231,6 +1233,7 @@
         title: "I am writing your three projects.",
         lead: "This takes about one minute. Keep this tab open.",
         read: "Read your resume against the open {role} postings",
+        readTyped: "Read what you wrote against the open {role} postings",
         send: "Send your answers to the writer",
         write: "Write three projects that build the skills you still need",
         done: "Done",
@@ -1270,6 +1273,9 @@
         lead: "Projects for {role}, written for your resume and your answers. Pick the one you want to build.",
         goalAria: "Your goal",
         resumeOn: "Resume on file",
+        typedOn: "Two lines on file",
+        // over the cards after question 3, for a person a gated section sent through the questions
+        onward: "Go on to {screen}",
         change: "Change",
         jobs: { title: "Jobs that fit you", line: "Open {role} jobs, sorted by how well your resume fits each one.", link: "See jobs" },
         people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for {role}, and what to say.", lineAt: "Hiring managers, recruiters and alumni at {company}, and what to say to each.", link: "See people" },
@@ -1294,6 +1300,13 @@
           people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for your role, and what to say.", needs: "Needs your goal" },
           classes: { title: "Classes", line: "Spring 2027 classes that are relevant to the job you want.", needs: "Needs your goal", needsSchool: "Needs your goal and a {schools} email" },
         },
+      },
+      // About you with the front door (#/you): the goal with Change, and Forget for what this browser keeps
+      you: {
+        lead: "Your goal is what I write your projects for. Change it here, or forget it.",
+        forget: "Forget",
+        forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
+        forgotten: "Forgotten. This browser no longer keeps your goal, your resume or your projects.",
       },
       // the top bar with the front door (the side menu, behind its own flag, replaces it later)
       bar: { projects: "Your projects", jobs: "Jobs", network: "Who to meet", more: "More", classes: "Classes", explore: "Explore roles" },

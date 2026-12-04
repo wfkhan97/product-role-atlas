@@ -364,6 +364,8 @@
       const out = { open: num(R.role.nOpen), employers: num(R.role.nCompanies), top };
       return out.open || out.employers || top.length ? out : null;
     },
+    // the resume on file is the typed lines of question 2 (takeTyped marks it; one kept before the mark has their name)
+    typedResume: r => !!r && typeof r === "object" && (r.typed === true || r.name === Copy.map.front.resume.typedName),
     step: id => id === "accounts" ? "share" : id,
     emailOk: e => { const t = String(e == null ? "" : e).trim(); return t.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t); },
     clean(v) {
@@ -536,8 +538,9 @@
   // (#/map, #/map/find/…). Needs the finished intake: the projects (#/map/projects…), Who to meet, Classes and a
   // professor, Recommended for you and the fit screen. Pure; tests/web/front_gate.test.mjs.
   //   shut(hash, done)     the gated section an address names (a key of NEEDS), or null when it is open or `done`
-  //   back(hash, nextOf)   the address to come back to after question 3: a gated one only, as `nextOf` (web/auth.js
-  //                        Gate.nextOf: a same-site hash, no token, no sign-in) passes it; else null
+  //   back(hash, nextOf)   the address home's line leads back to after question 3: a gated one only, as `nextOf`
+  //                        (web/auth.js Gate.nextOf: a same-site hash, no token, no sign-in) passes it; else null
+  //   onward(hash, nextOf) that line's address and section ({ href, key }), none for the projects
   //   NEEDS                what each gated section needs, a key of Copy.map.front.gate.needs
   const FrontGate = {
     OPEN: ["door", "home", "jobs", "job", "explore", "field", "event", "role", "course", "play", "about", "you", "signin", "map"],
@@ -552,6 +555,13 @@
     back(hash, nextOf) {
       const h = typeof nextOf === "function" ? nextOf(hash) : null;
       return h && FrontGate.shut(h, false) ? h : null;
+    },
+    // the line over home's cards after question 3, for a person a gated address sent through the intake (Cowork's
+    // review, 2026-12-04: the wait and the cards come first): { href: the address kept, key: its section }, or null;
+    // none for the projects, which home itself holds
+    onward(hash, nextOf) {
+      const h = FrontGate.back(hash, nextOf), key = h ? FrontGate.shut(h, false) : null;
+      return key && key !== "projects" ? { href: h, key } : null;
     },
   };
   // The front door's side menu (2026-12-04, CONFIG.SIDE_MENU_ENABLED with FRONT_DOOR_ENABLED; the spec's 3.6, "Home C":
@@ -583,6 +593,13 @@
       return Object.fromEntries(["jobs", "rest"].filter(k => typeof o[k] === "boolean").map(k => [k, o[k]]));
     },
     keep: (raw, name, open) => JSON.stringify({ ...FrontMenu.read(raw), [FrontMenu.place(name)]: !!open }),
+    // Who to meet's address for the goal (home's "See people", the bar's and the menu's Who to meet): the role, and
+    // the hiring managers at the company when there is one; nothing held, the bare section
+    people(roleId, company) {
+      const role = typeof roleId === "string" ? roleId.trim() : "", co = typeof company === "string" ? company.trim() : "";
+      const p = new URLSearchParams({ ...(role ? { role } : {}), ...(co ? { type: "hm", target: co } : {}) });
+      return "#/network" + (p.toString() ? "?" + p : "");
+    },
     open(width, name, kept) {
       if (!(width >= FrontMenu.WIDE)) return false;
       const k = (kept || {})[FrontMenu.place(name)];
@@ -1057,9 +1074,12 @@
   // mark follows the screen (FRONT_SECTION), not the crumbs' section. Escape or a press outside closes More.
   const FRONT_SECTION = { home: "projects", map: "projects", jobs: "jobs", job: "jobs", network: "network", event: "network", classes: "classes", professor: "classes", explore: "explore", field: "explore", role: "explore", fit: "explore", course: "explore", play: "explore" };
   function frontBar() {
-    const B = Copy.map.front.bar, a = (k, href) => `<a class="toplink" href="${href}" data-verb="${k}">${esc(B[k])}</a>`;
-    return `${a("projects", "#/home")}${a("jobs", "#/jobs")}${a("network", "#/network")}<details class="fd-more" id="fd-more"><summary class="toplink">${esc(B.more)}</summary><div class="fd-more-list">${a("classes", "#/classes")}${a("explore", "#/explore")}</div></details>`;
+    const B = Copy.map.front.bar, a = (k, href) => `<a class="toplink" href="${esc(href)}" data-verb="${k}">${esc(B[k])}</a>`;
+    return `${a("projects", "#/home")}${a("jobs", "#/jobs")}${a("network", peopleHref(openTree()))}<details class="fd-more" id="fd-more"><summary class="toplink">${esc(B.more)}</summary><div class="fd-more-list">${a("classes", "#/classes")}${a("explore", "#/explore")}</div></details>`;
   }
+  // Who to meet on the goal held here (Routes.FrontMenu.people): the role, and the company when question 1 named one;
+  // home's "See people", the bar and the side menu all link to it
+  const peopleHref = held => held ? Routes.FrontMenu.people((held.roles || [])[0] || held.map.role.id, held.company || "") : "#/network";
   document.addEventListener("click", e => { const m = document.querySelector("#fd-more[open]"); if (m && !m.contains(e.target)) m.open = false; });
   document.addEventListener("keydown", e => { const m = document.querySelector("#fd-more[open]"); if (e.key === "Escape" && m) { m.open = false; m.querySelector("summary").focus(); } });
   // The side menu that folds (2026-12-04, CONFIG.SIDE_MENU_ENABLED with the front door; the spec's 3.6, "Home C"). The
@@ -1140,9 +1160,9 @@
     document.body.classList.toggle("fd-sm", show);
     if (show) {
       const S = Copy.map.front.side, B = Copy.map.front.bar, H = Copy.map.front.home, D = Copy.map.front.door;
-      const items = Routes.FrontMenu.items(frontDone(), FRONT_SECTION[name] || null);
-      const link = i => `<a class="fd-side-link${i.current ? " on" : ""}" href="${i.href}" data-side="${i.key}" title="${esc(B[i.key])}"${i.current ? ' aria-current="page"' : ""}${i.locked ? " data-locked" : ""}>${sideIcon(i.key)}<span class="fd-side-t">${esc(B[i.key])}</span>${i.locked ? `${lockIcon}<span class="sr-only">${esc(S.locked)}</span>` : ""}</a>`;
       const held = openTree();
+      const items = Routes.FrontMenu.items(frontDone(), FRONT_SECTION[name] || null).map(i => i.key === "network" ? { ...i, href: peopleHref(held) } : i);
+      const link = i => `<a class="fd-side-link${i.current ? " on" : ""}" href="${esc(i.href)}" data-side="${i.key}" title="${esc(B[i.key])}"${i.current ? ' aria-current="page"' : ""}${i.locked ? " data-locked" : ""}>${sideIcon(i.key)}<span class="fd-side-t">${esc(B[i.key])}</span>${i.locked ? `${lockIcon}<span class="sr-only">${esc(S.locked)}</span>` : ""}</a>`;
       const goal = held ? frontGoal(held, "fd-side-goal") : `<p class="small m-0">${esc(S.noGoal)}</p><a class="small" href="#/map" id="fd-side-start">${esc(D.start)}</a>`;
       side.nav.innerHTML = `<div class="fd-side-head"><button type="button" class="close fd-side-x" aria-label="${esc(S.close)}">×</button></div>
         <div class="fd-side-list">${items.filter(i => !i.more).map(link).join("")}</div>
@@ -1340,10 +1360,14 @@
     // the URL is rewritten too, so the address bar never says a screen the person cannot reach
     // The front door (CONFIG.FRONT_DOOR_ENABLED) bounces no address: an open screen draws, a gated one shows the gate
     const name0 = !invited && !frontDoorOn() && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
+    // a roster screen before the intake, with the front door: kept as the gate keeps an address, so the line over
+    // home's cards can lead back to it once question 3's email opens it
+    if (frontDoorOn() && !frontDone() && Door.reach(name0, campusGate().open) !== name0) frontKeep(location.hash);
     const name = Door.reach(name0, campusGate().open), { id, slug } = parsed.params;
     // home then says why, once (bouncedFrom: home() reads it and clears it)
     if (name !== name0) { bouncedFrom = name0; toHash("#/home"); return; }
     if (frontGate(location.hash)) return;   // the front door's gate: a gated address before the intake is home's gate card
+    if (name !== "home" && frontDoorOn() && frontDone()) frontBackDrop();   // home's line back to it shows for that return only
     // #/jobs, #/skills and #/network exist so the hrefs never change: #/jobs is Find jobs (B4), #/skills the launcher
     // and #/network Who to meet (B5); #/explore, a field and the event screen stay at their routes
     const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen, job: () => jobScreen(id) }[name];
@@ -1561,22 +1585,30 @@
   const lockIcon = `<svg class="fd-lock" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
   // The gate (route() calls frontGate once per route, after Door.reach): an address Routes.FrontGate shuts before the
   // intake is finished goes to home, whose green card names the section (gatedFrom, once), and the address is kept in
-  // this tab (sessionStorage, a same-site hash only: Gate.nextOf) so question 3 comes back to it (frontNext, once).
+  // this tab (sessionStorage, a same-site hash only: Gate.nextOf). Question 3 lands on home as every finish does (the
+  // wait, then the cards); over the cards one line links back to the section asked for (frontBack). The address is
+  // dropped when that link is used or home is left after the intake (route()).
   const FRONT_NEXT = "front.next";
   let gatedFrom = null;
   function frontGate(hash) {
     if (!frontDoorOn()) return false;
     const key = Routes.FrontGate.shut(hash, frontDone()); if (!key) return false;
-    const back = window.Gate ? Routes.FrontGate.back(hash, Gate.nextOf) : null;
-    try { if (back) sessionStorage.setItem(FRONT_NEXT, back); } catch { }
+    frontKeep(hash);
     if (window.Capture) Capture.cta("front_gate", "shown");
     gatedFrom = key; toHash("#/home");
     return true;
   }
-  function frontNext() {
+  // the gated address kept for the line back (a same-site hash only: Routes.FrontGate.back)
+  const frontKeep = hash => { const back = window.Gate ? Routes.FrontGate.back(hash, Gate.nextOf) : null; try { if (back) sessionStorage.setItem(FRONT_NEXT, back); } catch { } };
+  const frontBackDrop = () => { try { sessionStorage.removeItem(FRONT_NEXT); } catch { } };
+  // the line over home's cards: "Go on to <section>" with the address kept (Routes.FrontGate.onward), or ""
+  function frontBack() {
     let h = null;
-    try { h = sessionStorage.getItem(FRONT_NEXT); sessionStorage.removeItem(FRONT_NEXT); } catch { }
-    return (h && window.Gate ? Routes.FrontGate.back(h, Gate.nextOf) : null) || "#/home";
+    try { h = sessionStorage.getItem(FRONT_NEXT); } catch { }
+    const o = h && window.Gate ? Routes.FrontGate.onward(h, Gate.nextOf) : null;
+    if (!o || (o.key === "classes" && !campusGate().open)) return "";   // Classes only for an address that opens it (Door.reach)
+    const F = Copy.map.front, screen = F.bar[o.key] || F.gate.screens[o.key];
+    return `<p class="fd-back" id="fd-back"><a href="${esc(o.href)}" id="fd-back-go">${esc(fill(F.home.onward, { screen }))}</a></p>`;
   }
   // the door's and the gate card's two buttons: a press counts as the door passed (the door's own; door.seen and
   // door_passed, as Skip for now) and tells the funnel which way the person went
@@ -1629,7 +1661,7 @@
   // (`id`: the side menu's foot draws the same goal under its own ids, fd-side-goal)
   function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
-    const chips = [held.map.role.label || "", held.company || "", state.resume ? H.resumeOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    const chips = [held.map.role.label || "", held.company || "", state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
@@ -1637,7 +1669,7 @@
   function frontOnward(held) {
     const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = held.company || "";
     const jobs = "#/jobs?" + Jobs.stateQuery({ role: roleId, sort: "fit" }, "newest");
-    const people = "#/network?" + new URLSearchParams({ role: roleId, ...(co ? { type: "hm", target: co } : {}) });
+    const people = peopleHref(held);
     return `<section class="fd-next" aria-label="${esc(H.nextAria)}"><div class="fd-next-item"><h2>${esc(H.jobs.title)}</h2><p class="small muted">${esc(fill(H.jobs.line, { role }))}</p><a href="${esc(jobs)}" id="fd-jobs">${esc(H.jobs.link)}</a></div>
       <div class="fd-next-item"><h2>${esc(H.people.title)}</h2><p class="small muted">${esc(co ? fill(H.people.lineAt, { company: co }) : fill(H.people.line, { role }))}</p><a href="${esc(people)}" id="fd-people">${esc(H.people.link)}</a></div></section>`;
   }
@@ -2135,6 +2167,12 @@
     const h = openHeld;
     return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null;
   };
+  // Forget on the projects (and on About you with the front door): the tree, its cards and the answers kept in this
+  // browser (open.tree, open.flow), the typed lines not yet kept, and a gated address waiting for question 3
+  function forgetOpen() {
+    openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null;
+    fdTyped = ""; frontBackDrop();
+  }
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
   // (2026-11-27): #/map/projects and #/map/projects/<id> while projects are held here; every other address of the map
   // (#/map, #/map/tree, #/map/quests, #/map/start, ?build=1) lands on them, a bare #/map on the one picked; with
@@ -2652,6 +2690,11 @@
       const at = OF.firstMissing(steps, ctx(), undefined, front), m = at ? OF.missing(at, ctx(), front) : null;
       if (m) { s.err = missLine(m); s.errStep = front ? at : m; draw(); const f = m === "email" ? $("#sp-email") : $("#sp-fix") || (front ? $("#sp-go") : null); if (f) f.focus(); return; }
       const email = flow.email.trim();
+      // the front door's question 3 is the door's email (Cowork's review, 2026-12-04): kept in this browser as the old
+      // door's Continue keeps it (keepDoor: door.email, the program kept as it was, door.seen), so the campus rule
+      // (campusGate) reads it and a campus address opens Classes and Who to meet's alumni and faculty tabs. Nothing
+      // more is sent: the waitlist row below is the flow's own.
+      if (front && !signed) keepDoor(email, doorKept().where);
       if (window.Capture) Capture.cta("open_tree", "click");
       s.busy = true; s.err = ""; s.errStep = null; draw();
       const st = $("#sp-status"); if (st) st.textContent = O.finding;
@@ -2690,10 +2733,9 @@
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
       s.busy = false;
       if (!atFind()) return;
-      // the front door: home (its wait, then the cards), or the gated address kept before the intake (frontNext), where
-      // the write starts at once so the cards wait at home
-      const next = skillTreeOn() ? "#/map/tree" : front ? frontNext() : "#/map/projects";
-      if (front && next !== "#/home") writeOpen(openHeld);
+      // the front door: home, its wait, then the cards; a gated address kept before the intake gets a line there
+      // (frontBack), never the landing
+      const next = skillTreeOn() ? "#/map/tree" : front ? "#/home" : "#/map/projects";
       toHash(next); if (location.hash === next) route();
     };
 
@@ -2743,7 +2785,7 @@
     const line = (text, st) => `<li class="fd-line ${st}"><span class="pm" aria-hidden="true">${st === "done" ? "✓" : st === "next" ? "·" : ""}</span><span class="fd-what">${esc(text)}</span><b class="fd-st">${esc(W[st])}</b></li>`;
     const g = o.grounded ? "done" : "now", sn = o.sent ? "done" : o.grounded ? "now" : "next", a = o.arrived ? "done" : o.sent ? "now" : "next";
     return `<div class="fd-wait" id="fd-wait"><h1>${esc(W.title)}</h1><p class="lead">${esc(W.lead)}</p>
-      <div role="status" aria-live="polite"><ul class="fd-lines" id="fd-lines">${line(fill(W.read, { role: o.role }), g)}${line(W.send, sn)}${line(W.write, a)}</ul></div>
+      <div role="status" aria-live="polite"><ul class="fd-lines" id="fd-lines">${line(fill(Routes.OpenFlow.typedResume(state.resume) ? W.readTyped : W.read, { role: o.role }), g)}${line(W.send, sn)}${line(W.write, a)}</ul></div>
       <section class="fd-facts" id="fd-facts"></section></div>`;
   }
   // the one sentence a failed write gets: which limit ran out (the function's 429 names it), a timeout, or a failure
@@ -2826,7 +2868,7 @@
         body = `<div id="open-preview"><h2 class="pj-sub">${esc(P.fallbackHeading)}</h2><p class="small muted">${esc(fill(P.fallbackLead, { role }))}</p>${opts.length ? carousel(opts.map(fb).join(""), opts.length) : ""}</div>${whyHtml()}`;
         if (window.Capture && opts.length) Capture.cta("open_preview", "shown");
       }
-      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
+      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
@@ -2856,7 +2898,8 @@
       const fb = $("#pj-fb"); if (fb) fb.oninput = () => { ui.feedback = fb.value; };
       const rw = $("#pj-rewrite"); if (rw) rw.onclick = () => rewrite({ feedback: ui.feedback });
       const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || ui.feedback }) : first();
-      const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null; toHash("#/map/find/roles"); route(); };
+      const forget = $("#open-forget"); if (forget) forget.onclick = () => { forgetOpen(); toHash("#/map/find/roles"); route(); };
+      const bk = $("#fd-back-go"); if (bk) bk.onclick = () => frontBackDrop();
     }
     const after = async p => { await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
     const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] }));
@@ -4183,6 +4226,8 @@
     crumbs([[YOU.crumb, null]]); showAside(null);
     const { query } = Routes.parseRoute(location.hash);
     const editing = query.step != null;
+    // the front door: About you is the goal (frontYou); only the resume step stays, where the resume links lead
+    if (frontDoorOn() && !(editing && Number(query.step) === Q.length)) { wiz = null; return frontYou(); }
     if (!editing && !wiz && (state.you || state.resume)) return youSummary(ix);
     if (wiz && wiz.hash !== location.hash && editing) wiz = null;   // a new link into the wizard starts it again
     if (!wiz) wiz = { hash: location.hash, step: editing ? Math.max(0, Math.min(Q.length, Number(query.step) || 0)) : 0, back: editing, after: Routes.You.after(query.next, editing), next: Routes.You.returnTo(query.next), answers: { ...(state.you || {}), fields: new Set((state.you || {}).fields || []) } };
@@ -4214,7 +4259,7 @@
       // a chosen file is kept and moves on as Next does; Next moves on with the résumé on file, or none
       const onward = () => { saveYou(); location.hash = after; if (location.hash === after) you(); };
       wireResumeForm(onward);
-      $("#back").onclick = () => { if (leave()) return; backward(); render(); };
+      $("#back").onclick = () => { if (leave()) return; if (frontDoorOn()) { wiz = null; location.hash = "#/you"; return; } backward(); render(); };   // the front door asks no program or fields
       $("#skip").onclick = () => saveYou();
       $("#next").onclick = onward;
     };
@@ -4270,6 +4315,18 @@
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
     $("#so-keep").onclick = () => { ask.hidden = true; so.setAttribute("aria-expanded", "false"); so.focus(); };
     $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
+  }
+  // About you with the front door (Cowork's review, 2026-12-04): the goal as home shows it (role, company, resume, how
+  // technical) with Change (question 1), and Forget, which clears what the open flow holds in this browser (forgetOpen:
+  // open.tree, open.flow) and the resume on file (forgetResume). The program and fields questions are not asked.
+  function frontYou(forgotten) {
+    const F = Copy.map.front, Y = F.you, held = openTree();
+    const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY));
+    page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
+      ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
+      <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
+      ${kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>` : ""}</div>`);
+    const fg = $("#fd-you-forget"); if (fg) fg.onclick = () => { forgetOpen(); forgetResume(); topBar("you"); frontYou(true); const o = $("#fd-you-out"); if (o) o.focus(); };
   }
   // one line on Explore that says what we know and why each field is there (owner's choices Y3 A and E3)
   function profileStrip(ix, why) {
@@ -4354,7 +4411,7 @@
       if (after && screenAt() === at) after();
     })) return;
     if (reading) processing(reading.step);   // drawn again mid-read: the buttons wait too
-    const forget = $("#forget"); if (forget) forget.onclick = () => { state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); note = null; fileStatus(RF.forgotten); };
+    const forget = $("#forget"); if (forget) forget.onclick = () => { forgetResume(); note = null; fileStatus(RF.forgotten); };
   }
   // The processing state (owner, 2026-11-01: an upload that waits on the model read looked like it had not taken, so
   // people uploaded again). The drop zone turns into the list of steps with the one running marked, every button marked
@@ -4362,7 +4419,7 @@
   // until the read is done; `step` null restores the zone and each button as it was. The steps: file (the reader),
   // match (the patterns' read), infer (the model read, up to 20 s).
   const STEPS = ["file", "match", "infer"];
-  const procHtml = step => { const i = STEPS.indexOf(step); return `<ul>${STEPS.map((k, j) => `<li class="${j < i ? "done" : j === i ? "now" : ""}"><span class="pm" aria-hidden="true">${j < i ? "✓" : j === i ? "" : "·"}</span>${esc(RF.steps[k])}</li>`).join("")}</ul><p class="small muted">${esc(RF.wait)}</p>`; };
+  const procHtml = step => { const i = STEPS.indexOf(step), say = k => k === "file" && procTyped ? Copy.map.front.resume.reading : RF.steps[k]; return `<ul>${STEPS.map((k, j) => `<li class="${j < i ? "done" : j === i ? "now" : ""}"><span class="pm" aria-hidden="true">${j < i ? "✓" : j === i ? "" : "·"}</span>${esc(say(k))}</li>`).join("")}</ul><p class="small muted">${esc(RF.wait)}</p>`; };
   function processing(step) {
     if (reading && step) reading.step = step;
     const drop = $("#drop"), btns = document.querySelectorAll("[data-reads]");
@@ -4387,12 +4444,20 @@
     if (accountsOn() && !Auth.stored() && !state.resume) { toHash(signinHref()); return Promise.resolve(false); }
     return taking || (taking = takeResumeNow(r).finally(() => { taking = null; }));
   }
+  // the resume form's "Forget it" (and About you's Forget with the front door): the resume on file, what was read from
+  // it and the model's read, in this browser
+  function forgetResume() { state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); }
   // two typed lines in place of a file (the front door's question 2, 2026-12-04): kept as the resume on file the way a
-  // file's text is, once they reach the writer's floor (Routes.OpenFlow.MIN_TEXT characters; a file's floor is 40 words)
+  // file's text is, once they reach the writer's floor (Routes.OpenFlow.MIN_TEXT characters; a file's floor is 40 words).
+  // Marked `typed`, so the steps while it is read say "Reading what you wrote" (procTyped) and the goal says "Two lines
+  // on file" (Routes.OpenFlow.typedResume)
+  let procTyped = false;
   function takeTyped(text) {
     const t = String(text == null ? "" : text).trim();
     if (Routes.OpenFlow.typedShort(t) > 0) return Promise.resolve(false);
-    return taking || (taking = takeResumeNow({ text: t, name: Copy.map.front.resume.typedName, words: wordsOf(t) }).finally(() => { taking = null; }));
+    if (taking) return taking;
+    procTyped = true;
+    return (taking = takeResumeNow({ text: t, name: Copy.map.front.resume.typedName, words: wordsOf(t), typed: true }).finally(() => { taking = null; procTyped = false; }));
   }
   async function takeResumeNow(r) {
     processing("match");

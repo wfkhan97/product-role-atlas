@@ -191,11 +191,17 @@ test("the door has no menu: the bar's items as before, no menu button", async ({
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
-test("desktop, after the intake: no locks, Your projects marked on home, the goal and Change at the foot", async ({ visitor }, info) => {
+test("desktop, after the intake: no locks, Your projects marked on home, the goal and Change at the foot, Who to meet on the company", async ({ visitor }, info) => {
   desktopOnly(info);
   const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
   await expect.poll(() => hashOf(page)).toBe("#/map/find/roles");
   await page.click(`[data-fdrole="pmm"]`);
+  // a company on question 1 (Cowork's review, 2026-12-04: the menu's Who to meet opened on Amazon)
+  await page.click("#fd-co"); await page.fill("#fd-co", "a");
+  const first = page.locator("#fd-co-list [data-co]").first();
+  await first.waitFor({ timeout: 30_000 });
+  const company = await first.getAttribute("data-co");
+  await first.click();
   await page.click("#sp-go"); await expect.poll(() => hashOf(page)).toBe("#/map/find/resume");
   await page.click("#sp-go"); await expect.poll(() => hashOf(page)).toBe("#/map/find/tech");
   await page.click(`[data-tech="no_code"]`);
@@ -209,8 +215,15 @@ test("desktop, after the intake: no locks, Your projects marked on home, the goa
   await expect(page.locator("#fd-side-goal .fd-chip").first()).toHaveText(held.map.role.label);
   await expect(page.locator("#fd-side-goal-change")).toHaveAttribute("href", "#/map/find/roles");
   await expect(page.locator("#fd-goal"), "home's own goal is still drawn once").toHaveCount(1);
+  // Who to meet in the menu opens on the company, as home's See people does: one address
+  const people = "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company });
+  await expect(page.locator("#fd-people")).toHaveAttribute("href", people);
+  await expect(page.locator('#fd-side a[data-side="network"]')).toHaveAttribute("href", people);
   expect(await noSideScroll(page)).toBe(true);
   await shot(page, "desktop-open-after-intake");
+  await page.click('#fd-side a[data-side="network"]');
+  await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
+  await expect(page.locator("#main #nw-target input")).toHaveValue(company);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
