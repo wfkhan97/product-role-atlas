@@ -84,6 +84,10 @@ test("D: the flag on with the box empty sends the same bytes as the flag off, wi
   const off = await open(visitor, "#/map", { flags: OFF, storage: { resume: RESUME } });
   await walk(off, async () => { await expect(off.locator("#fd-extras")).toHaveCount(0); });
   expect(on.raw[0]).toBe(off.raw[0]);
+  // and the body is the one of before the box existed: its keys in writeOpen's order, with nothing after them
+  const keys = Object.keys(JSON.parse(on.raw[0]));
+  expect(keys.slice(0, 5)).toEqual(["email", "text", "roles", "posting", "answers"]);
+  expect(keys.slice(5).filter(k => k !== "jobs")).toEqual([]);
   expect(Object.keys(on.asked[0])).not.toContain("extras");
   await expect(on.locator("#fd-goal")).not.toContainText(H.extrasOn);
   expect(ctas(on)).not.toContain("open_extras:click");
