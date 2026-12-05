@@ -221,6 +221,13 @@ window.CONFIG = {
   // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
   // one-line PR.
   ASK_LOG_ENABLED: false,
+  // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
+  // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
+  // prompt for the person's own AI assistant. The text stays in this browser (open.extras, never the account) and goes
+  // with the resume to POST /api/open at each write, which hands it to the project writer's <extra> and stores none of
+  // it. Off: no box, no button, and the request is the same bytes as before. /api/open takes `extras` whatever this
+  // says: this line is the switch. No migration and no key of its own.
+  OPEN_EXTRAS_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

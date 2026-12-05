@@ -6,7 +6,7 @@
    (web/quests.js request and validate, web/api/quests.js write: one retry when nothing passed) and returns the ones
    that pass. "None of these" sends the same request again with `feedback` and `avoid`. The field the kit is read for
    is the built map's, never the request's. The browser keeps the projects (localStorage); nothing here stores a
-   project, the résumé, the feedback or the email. The posting and the sample jobs go to the writer with the résumé
+   project, the résumé, the extra text about the person, the feedback or the email. The posting and the sample jobs go to the writer with the résumé
    (Quests.personBlock <jobs> and <posting>), so a project's why_role can speak to the job; nothing keeps them.
 
    No one is signed in, so the limits are the gate. Each is a small count in the private `maps` bucket under open/,
@@ -38,7 +38,12 @@
                  jobs?: [{ title, company, role }] (the sample jobs picked, at most three, each role one of `roles`;
                  Quests.checkJobs: any other shape is 400 bad_jobs),
                  answers?: { tech, tools, own_tools, try_new, places, own_places, portfolio } (Quests.cleanAnswers),
-                 feedback?: text (at most 600 characters), avoid?: [titles already shown, at most 6] }
+                 feedback?: text (at most 600 characters), avoid?: [titles already shown, at most 6],
+                 extras?: text (more about the person, typed or pasted under the resume on the front door's question
+                 2, 2026-12-05; cleaned and held to Quests.LIMITS.extras as /api/quests holds its own, then the
+                 writer's <extra>; absent or not text, "" as before) }
+               The browser sends `extras` only while CONFIG.OPEN_EXTRAS_ENABLED is on and the box holds text; this
+               function takes it whatever the flag says (the browser's flag is the switch).
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
      response  { ok: true, projects: [...], model, dropped }   (a project's shape: web/api/quests.js)
                404 off · 403 cross_origin · 400 email_required | text_required | text_too_short | roles_required |
@@ -48,7 +53,7 @@
      GET       { ok: true, enabled, key, storage }
 
    The log line holds the model, the stop reasons, the token usage and the rule counts; never the request, the email,
-   the feedback or a word of the answer. */
+   the feedback, the extra text or a word of the answer. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -88,7 +93,9 @@ function checkInput(body, kit, sessionEmail) {
   if (sessionEmail == null && (!EMAIL_RE.test(email) || email.length > 320)) return { error: "email_required", status: 400 };
   const t = Tree.checkInput(b); if (t.error) return t;
   const j = Quests.checkJobs(b.jobs, t.roles); if (j.error) return { error: j.error, status: 400 };
-  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b) };
+  // more about the person (2026-12-05): cleaned exactly as /api/quests cleans its extras; none is ""
+  const extras = Quests.clipExtras([typeof b.extras === "string" ? b.extras : ""], Quests.LIMITS.extras).text;
+  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras };
 }
 // the caller's network address as the platform reports it (Vercel sets both headers); "unknown" shares one count
 function ipOf(req) {
@@ -178,7 +185,7 @@ async function handler(req, res, deps = {}) {
     const c = await count(who, day, cap, io);
     if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
     counted = { who, day };
-    const out = await QuestsApi.write({ map: built.map, resume: input.text, extras: "", answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
+    const out = await QuestsApi.write({ map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
     console.log(JSON.stringify({ fn: "open", model: out.model, stops: out.stops, calls: out.calls, usage: out.usage, kept: out.projects.length, dropped: out.dropped.map(d => d.rules), ms: Date.now() - t0 }));
     if (!out.projects.length) { await refund(counted.who, counted.day, io); return send(res, 422, { error: "no_valid" }); }
     return send(res, 200, { ok: true, projects: out.projects, model: out.model, dropped: out.dropped.map(d => d.rules) });

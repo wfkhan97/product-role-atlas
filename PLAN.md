@@ -5672,8 +5672,42 @@ Monday's path, and the funnel could not say where a person stops. All four are t
 - Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
   resume read (on screen for a moment; the line during the write is tested).
 
+## More about you, under the resume (`feat/open-extras`, 2026-12-05)
+
+Harsh's two points, taken together (the findings of 2026-12-04, M5 and M6): a resume leaves out most of what a
+person has built, and the person's AI assistant already holds a fuller picture. Question 2's typed box cannot carry
+it, since it shows only with no file on file and stands in for the resume. Behind `OPEN_EXTRAS_ENABLED`
+(`web/config.js`, off; it needs the front door). Off, no screen and no request changes.
+
+- **The screen.** Under the resume on question 2, with a file on file or not: "Add more about you (optional)", 4,000
+  characters with a count, and "Copy a prompt for your AI assistant". A browser that refuses the clipboard gets the
+  prompt in a box to select by hand. The box never stands in for the resume: Next reads the file or the typed lines.
+- **Where the text lives.** In this browser, under `open.extras`: not in `open.flow` or `open.tree`, which the
+  account keeps when accounts turn on. Forget, Start over and sign-out clear it. The tree keeps one boolean, whether
+  its last write carried some (`extras`), for home's chip "More about you added".
+- **The request.** `writeOpen` reads the key at each send (the first write, "None of these", Try again, Tune) and
+  adds `extras` last in the body, only with text. A request with none is the same bytes as before (a UI test compares
+  the raw bodies). `/api/open` cleans it as `/api/quests` cleans its own (`Quests.clipExtras`, 20,000) and hands it
+  to the writer where it passed `""`; it takes the field whatever the flag says, so the browser's flag is the switch.
+  Its log line never holds it. `web/quests.js` is untouched: `personBlock` already wrote `<extra>` and the prompt
+  already says to aim with it and never repeat its private details.
+- **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
+  write sent with some). About's privacy section gains a sentence while the flag is on (`about.privacyExtras`).
+- **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
+  line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The line under
+  the box says "I send it with your resume each time I write your projects", not "once": a rewrite sends it again.
+- **The eval** (`evals/quests.mjs`): three cases with extra text, each naming a tool or a project its resume lacks
+  (Airtable, Streamlit, ReadEasy). 9 of 9 projects kept; 5 of 9 are on the aim only the extra text gives (fintech, a
+  supplier scorecard, plain-language health tools); none names the tool, as the prompt's rule on private details
+  asks. The 59 older cases kept their saved answers, so the run asked 3 ($0.38).
+- **Known limit, on purpose.** The text reaches the writer only. `Apprentice.ground` still reads the resume alone,
+  so the skills "still to show" and the tree do not move.
+
 ## Later
 
+- **From More about you (2026-12-05)**: the extra text aims the projects and nothing else. The read of which skills
+  the resume shows (`Apprentice.ground`) does not see it; files (a LinkedIn PDF, an essay) and a GitHub import are the
+  next steps of the same input.
 - **From the guided front door (2026-12-04), not built**:
   - After Monday: a browser that loses its connection during a write shows the failure screen even when the server
     finished, and "Try again" spends a second write. Keep the finished write where a retry can find it.

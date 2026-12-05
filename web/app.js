@@ -457,6 +457,8 @@
       if (t.pasted != null && !isStr(t.pasted)) { reset.push("pasted"); t.pasted = null; }
       // the target company the tree was built for (the front door, 2026-12-04)
       if (t.company != null && !OpenFlow.companyOk(t.company)) { reset.push("company"); delete t.company; }
+      // whether the last write carried more about the person (2026-12-05): a boolean, never the text
+      if (t.extras != null && typeof t.extras !== "boolean") { reset.push("extras"); delete t.extras; }
       const old = {};
       if (t.tech != null) old.tech = t.tech;
       if (t.tools != null) old.tools = t.tools;
@@ -816,7 +818,7 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
@@ -1835,12 +1837,13 @@
   }
   // home's goal over the cards: the role, the company when there is one, the job or jobs the person carried in or
   // picked (2026-12-05: marked on the tree, never the company's own postings; a tree built before has no mark and no
-  // chip), the resume, the tech answer in the words question 3 showed, and Change (question 1)
+  // chip), the resume, more about you when the last write carried some (2026-12-05), the tech answer in the words
+  // question 3 showed, and Change (question 1)
   // (`id`: the side menu's foot draws the same goal under its own ids, fd-side-goal)
   function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
     const job = Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs));
-    const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
@@ -2246,6 +2249,13 @@
   // resume read against the postings); frontDone() says so for the screens that wait on it.
   const frontDoorOn = () => !!(window.CONFIG || {}).FRONT_DOOR_ENABLED && openQuestsOn() && !skillTreeOn();
   const frontDone = () => !!openTree();
+  // More about you (2026-12-05, CONFIG.OPEN_EXTRAS_ENABLED, with the front door): an optional box under the resume on
+  // question 2. The text is kept as typed in this browser only (open.extras: never in open.flow or open.tree, which the
+  // account keeps; cleared by Forget, Start over and sign-out) and read at each write's send (writeOpen); the tree keeps
+  // only whether a write carried some (held.extras, home's chip). Never in an event, a log line or the Ask log.
+  const openExtrasOn = () => frontDoorOn() && !!(window.CONFIG || {}).OPEN_EXTRAS_ENABLED;
+  const OPEN_EXTRAS_KEY = "open.extras", EXTRAS_MAX = 4000;
+  const extrasTyped = () => { const v = store.get(OPEN_EXTRAS_KEY); return typeof v === "string" ? v : ""; };
   // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
   // posting): the open form reads ?role=; with the tree on it opens on ?build=1. `ref` is a carried job's { job, key }
   // (the fit screen of a job passes it on)
@@ -2304,6 +2314,11 @@
         const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
         if (jobs.length) body.jobs = jobs;
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
+        // more about the person (2026-12-05): read from this browser at the send, so every write of the tree (the first,
+        // "None of these", Try again, Tune) carries it; the key last and only with text, so a write without any is the
+        // same bytes as before. One count that a write carried some, never the text.
+        const extras = openExtrasOn() ? extrasTyped().trim().slice(0, EXTRAS_MAX) : "";
+        if (extras) { body.extras = extras; if (window.Capture) Capture.cta("open_extras", "click"); }
         // the function stops at 140 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
@@ -2325,7 +2340,9 @@
         held.seen = [...new Set([...(held.seen || []), ...(held.cards || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
         // how many projects the writer's checks dropped from this write (the answer's `dropped`, one list of rules per
         // project): the front door says so over two cards (2026-12-04); the answer values themselves are untouched
-        held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null; openKeep(held);
+        held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null;
+        if (openExtrasOn()) held.extras = !!extras;   // whether these cards were written with more about the person (home's chip)
+        openKeep(held);
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
       } catch (e) {
@@ -2354,9 +2371,9 @@
     return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null;
   };
   // Forget on the projects (and on About you with the front door): the tree, its cards and the answers kept in this
-  // browser (open.tree, open.flow), the typed lines not yet kept, and a gated address waiting for question 3
+  // browser (open.tree, open.flow, open.extras), the typed lines not yet kept, and a gated address waiting for question 3
   function forgetOpen() {
-    openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null;
+    openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); store.set(OPEN_EXTRAS_KEY, null); mapUi = null;
     fdTyped = ""; frontBackDrop();
   }
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
@@ -2832,9 +2849,33 @@
       const R = FD.resume, T = Copy.map.tree, r = state.resume;
       const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
         : `${resumeForm()}<div class="fd-typed"><label class="tr-lab" for="fd-typed">${esc(R.typed)}</label><textarea id="fd-typed" class="sp-text" rows="3" maxlength="4000" aria-describedby="fd-typed-n" placeholder="${esc(R.typedHint)}">${esc(fdTyped)}</textarea><p class="small muted fd-need" id="fd-typed-n" aria-live="polite">${esc(typedLine())}</p></div>`;
-      return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
+      return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}${openExtrasOn() ? extrasHtml() : ""}` });
+    }
+    // More about you (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05): under the resume zone with a file on file or not, apart
+    // from the typed lines (it never stands in for the resume, so Next reads only those), and kept as typed
+    // (open.extras). The copy button is a second action: Next stays the one main button on the screen.
+    const extrasCount = n => fill(FD.extras.count, { n: fmt(n), max: fmt(EXTRAS_MAX) });
+    function extrasHtml() {
+      const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX);
+      return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(X.lead)}</p>
+        <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-keeps fd-extras-n">${esc(v)}</textarea>
+        <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p><p class="small muted fd-extras-keeps" id="fd-extras-keeps">${esc(X.keeps)}</p>
+        <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
+        <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea></div>`;
+    }
+    function wireExtras() {
+      const t = $("#fd-extras"), n = $("#fd-extras-n"), b = $("#fd-extras-copy"); if (!t) return;
+      t.oninput = () => { store.set(OPEN_EXTRAS_KEY, t.value ? t.value.slice(0, EXTRAS_MAX) : null); if (n) n.textContent = extrasCount(t.value.length); };
+      // the prompt for the person's own AI assistant; a copy the browser refuses keeps copyText's line and shows the
+      // prompt to select by hand. One count of the press, never more.
+      if (b) b.onclick = async () => {
+        if (window.Capture) Capture.cta("extras_prompt", "click");
+        const ok = await copyText(FD.extras.prompt, $("#fd-extras-out"), { copied: FD.extras.copied, stay: true });
+        const box = $("#fd-extras-prompt"); if (box && !ok) { box.hidden = false; box.focus(); box.select(); }
+      };
     }
     function wireFdResume() {
+      if (openExtrasOn()) wireExtras();
       wireResume();   // the drop zone and "Use another", as on the old step
       // the line that asks for a resume or two lines goes as soon as either is under way: a file starts to read, or
       // the box holds enough
@@ -2970,17 +3011,19 @@
   const toolTag = t => t.own ? ` <span class="pj-tag">(${esc(Copy.map.open.projects.yours)})</span>` : t.free ? ` <span class="pj-tag">(${esc(t.free)})</span>` : "";
   const toolWords = t => `${esc(t.name)}${toolTag(t)}`;
   // copy a text to the clipboard; the line beside the button says it went, then clears; a copy the browser refused
-  // says to copy by hand and stays
+  // says to copy by hand and stays. `say` (2026-12-05, more about you): { copied } in place of the plain "Copied.", and
+  // `stay` keeps it on; the answer is whether the copy went, so a caller can offer the text to copy by hand
   const COPIED_MS = 4000;
-  async function copyText(text, out) {
+  async function copyText(text, out, say = {}) {
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch {
       try { const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch { ok = false; }
     }
-    if (!out) return;
-    out.textContent = ok ? Copy.map.open.picked.copied : Copy.map.open.picked.copyFailed;
+    if (!out) return ok;
+    out.textContent = ok ? say.copied || Copy.map.open.picked.copied : Copy.map.open.picked.copyFailed;
     clearTimeout(out._t);
-    if (ok) out._t = setTimeout(() => { out.textContent = ""; }, COPIED_MS);
+    if (ok && !say.stay) out._t = setTimeout(() => { out.textContent = ""; }, COPIED_MS);
+    return ok;
   }
   // ---------- the wait (the front door, 2026-12-04; spec 3.3) ----------
   // One screen from the third question's button until the cards draw: what is happening, three lines that turn Done on
@@ -3763,7 +3806,7 @@
       <div id="map-print-sheet"></div>`);
     main.firstElementChild.classList.add("wide", "map-page");
     $("#map-print").onclick = () => window.print();
-    const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null; route(); };
+    const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); store.set(OPEN_EXTRAS_KEY, null); mapUi = null; route(); };
     drawBody();
     if (held && !held.mineRead) {
       held.mineRead = true;
@@ -4566,15 +4609,16 @@
     const so = $("#start-over"), ask = $("#so-ask");
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
     $("#so-keep").onclick = () => { ask.hidden = true; so.setAttribute("aria-expanded", "false"); so.focus(); };
-    $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
+    $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); store.set(OPEN_EXTRAS_KEY, null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
   }
   // About you with the front door (Cowork's review, 2026-12-04): the goal as home shows it (role, company, resume, how
   // technical) with Change (question 1), and Forget, which clears what the open flow holds in this browser (forgetOpen:
-  // open.tree, open.flow) and the resume on file (forgetResume). The program and fields questions are not asked. With
-  // the account on, the account's Forget stands in for it: it deletes the account's rows and clears this browser too.
+  // open.tree, open.flow, open.extras) and the resume on file (forgetResume). The program and fields questions are not
+  // asked. With the account on, the account's Forget stands in for it: it deletes the account's rows and clears this
+  // browser too.
   function frontYou(forgotten) {
     const F = Copy.map.front, Y = F.you, held = openTree();
-    const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY));
+    const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY) || (openExtrasOn() && extrasTyped()));
     page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
       ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
       <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
@@ -6556,7 +6600,7 @@
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
       <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}${frontDoorOn() ? " " + esc(AB.privacyFront) : ""}</p>
-      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
+      <p class="small">${esc(AB.privacyEmail)}${openExtrasOn() ? " " + esc(AB.privacyExtras) : ""}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell
