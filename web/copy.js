@@ -837,10 +837,12 @@
     sectorAll: "Show all companies",
     companyNoMatch: "No company or sector by that name.", companyClosest: "These come closest:",
     companySectors: "Try a sector, such as fintech, banking, consulting or health care.",
-    // the company the address or the goal asked for, when the role has no open posting there (2026-12-05: the screen
-    // showed another company without a word); with a sector in the address, when the company is not in it
-    companyMissing: "{asked} has no open {role} postings. Showing {shown}.",
-    companyNotInSector: "{asked} is not one of the {sector} companies hiring {role}. Showing {shown}.",
+    // the company the address, Ask or the goal asked for is kept (the owner, 2026-12-05: never another company in its
+    // place). The role has no open posting there: noOpen when our postings name the company at all, noData when they
+    // never do; with a sector in the address, notInSector for a company of the list outside the sector
+    companyNoOpen: "{company} has no open {role} postings right now. These talking points come from the role in general.",
+    companyNoData: "We have no postings for {company}. These talking points come from the role in general.",
+    companyNotInSector: "{company} is not one of the {sector} companies hiring {role}.",
     // the sectors' names, as the Company box lists them (network.js SECTORS holds the words that find each)
     sectors: {
       fintech: "Fintech", banking: "Banking", investment_banking: "Investment banking", finance: "Financial services",

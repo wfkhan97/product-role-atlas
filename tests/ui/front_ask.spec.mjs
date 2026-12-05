@@ -264,7 +264,7 @@ test("the analyst role has one name: Ask's card, question 1's chip and the role 
 
 // The goal's role wins a role word that matches several roles (the owner, 2026-12-05: "analytics" read as Business
 // Analytics for a person whose goal was Data or Business Analyst); and "Who should I talk to at Netflix" lands on Who to
-// meet with one line that names Netflix and the company shown, since the goal's role has no open posting there.
+// meet with Netflix kept (2026-12-05) and one line saying the goal's role has no open posting there.
 test("with the goal Data or Business Analyst: \"analytics\" is the goal's role, and Netflix is named on Who to meet", async ({ visitor }) => {
   const tree = JSON.stringify({ ...JSON.parse(HELD_TREE), roles: ["data_analyst"] });
   // About you answered, as the owner's browser had it: with none, Who to meet asks its questions before any role
@@ -278,10 +278,9 @@ test("with the goal Data or Business Analyst: \"analytics\" is the goal's role, 
   await expect(page.locator("#ask-screen")).toHaveText(FD.bar.network, { timeout: 30_000 });
   await page.click("#ask-go");
   await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
-  const shown = await page.locator("#main #nw-target input").inputValue();
-  expect(shown).not.toBe("Netflix");
-  await expect(page.locator("#main #nw-missed")).toHaveText(Copy.fill(Copy.network.companyMissing, { asked: "Netflix", role: "Data or Business Analyst", shown }));
-  await expect.poll(async () => new URLSearchParams((await hashOf(page)).split("?")[1]).get("target")).toBe(shown);
+  await expect(page.locator("#main #nw-target input")).toHaveValue("Netflix");
+  await expect(page.locator("#main #nw-note")).toHaveText(Copy.fill(Copy.network.companyNoOpen, { company: "Netflix", role: "Data or Business Analyst" }));
+  await expect.poll(async () => new URLSearchParams((await hashOf(page)).split("?")[1]).get("target")).toBe("Netflix");
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
