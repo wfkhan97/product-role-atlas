@@ -5656,8 +5656,7 @@ Monday's path, and the funnel could not say where a person stops. All four are t
 - **A carried job is named.** A tree's jobs are of two kinds: the ones the person carried in or picked, and the
   postings the company target adds by itself. Each job on a new tree says which (`picked`, true or false; never
   sent: the request's jobs stay title, company and role). Home's chips and the wait gain "For: <title> at <company>",
-  or "For <n> jobs you picked". A tree built before has no mark and shows no chip. The mark is written with the
-  front door off too (every job true); nothing reads it there.
+  or "For <n> jobs you picked". A tree built before, or with the front door off, has no mark and shows no chip.
 - **A fault found on the way.** With a tree held and no answers kept (`open.flow` gone: an account's copy, cleared
   storage), question 1 got back every job of the tree, so the company's own postings showed as jobs the person
   picked. It now gets back the marked ones (`OpenFlow.flowJobIds`); a tree with no mark behaves as before.

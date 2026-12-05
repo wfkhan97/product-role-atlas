@@ -320,8 +320,8 @@ test("askLog: nothing leaves with ASK_LOG_ENABLED off, or with CAPTURE_ENABLED o
     assert.equal(calls.length, 0);
   }
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*ASK_LOG_ENABLED: false,/m, "off until the migration is applied");
-  assert.match(cfg, /2026-12-05_ask_log\.sql applied \(list_tables shows ask_log\) before it flips[^\n]*\n[^\n]*\n\s*ASK_LOG_ENABLED: false,/, "the comment over the flag names the migration and list_tables");
+  assert.match(cfg, /^\s*ASK_LOG_ENABLED: true,/m, "on since 2026-12-05: the migration is applied");
+  assert.match(cfg, /2026-12-05_ask_log\.sql applied \(list_tables shows ask_log\) before it flips[^\n]*\n[^\n]*\n\s*ASK_LOG_ENABLED: true,/, "the comment over the flag names the migration and list_tables");
 });
 
 test("the Ask log's migration: one insert-only table, anon may insert and never select, the columns the browser sends with the checks it keeps, no email", async () => {

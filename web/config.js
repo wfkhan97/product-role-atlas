@@ -220,7 +220,7 @@ window.CONFIG = {
   // or with CAPTURE_ENABLED off: no row and no line. /api/ask stores nothing either way. Needs
   // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
   // one-line PR.
-  ASK_LOG_ENABLED: false,
+  ASK_LOG_ENABLED: true,
   // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
   // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
   // prompt for the person's own AI assistant. The text stays in this browser (open.extras, never the account) and goes
