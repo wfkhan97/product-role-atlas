@@ -5665,6 +5665,52 @@ Two faults the owner met on production with the goal Data or Business Analyst.
 Checks: `npm test`; `node evals/ask.mjs --baseline`; `node evals/copy.mjs --baseline`; `network.spec` and
 `front_ask.spec` alone, with `FRONT_FLAGS` on and unset.
 
+## Privacy lines live on the About page alone; About brought up to date (`feat/privacy-on-about`, 2026-12-05)
+
+The owner's decision of 2026-12-05: what we keep, what we do not keep and what stays in the browser is said in one
+place, the About page's Privacy part. Every other screen lost its line, and the code that drew it.
+
+- **Gone from the screens**: the line under Ask's box on the door and in the panel (`map.front.ask.saved`; the
+  panel's `note` option and its `aria-describedby` went with it; the Ask log keeps writing its rows), question 3's line
+  at the email (`map.front.tech.keeps`), "We keep your email." beside Forget on About you (`map.front.you.emailKept`),
+  the Feedback box's line (`feedback.privacy`), the old door's and the intake box's lines (`door.privacy`,
+  `intake.privacy`), the open flow's email step (`map.open.keeps`, `keepsQuests`), the open tree's line beside Forget
+  (`map.open.kept`, `keptQuests`), the ticks' line on a project and in the downloaded guide (`map.open.picked.stepsNote`,
+  `ProjectGuide` `stepsLead`'s second sentence), the side-project flow's extras line (`map.flow.bring.privacy`), the
+  résumé boxes' "read in your browser … we do not store it" (`READ_HERE` on Recommended for you and the fit screen's
+  posting box; the second and third sentences of `you.resumeLead`, `role.rail.dropLead`, `fit.addLead`), "Nothing
+  leaves your browser." (`common.noLeave` on Check a course; the course tip's last sentence), the heart's "Kept in this
+  browser." (`heart.kept`), the account lines `you.savedLine` and the second sentences of `you.forgotten` and
+  `signin.codeNote`, the games' storage note (`games.storage`, `GameShell.STORAGE_NOTE`), the class picker's campus
+  `privacy_line` (`web/data/sp27_campus.json`, "We send nothing.") and the campus line's "stays in this browser"
+  (`classes.campusStays`, now "You can change your campus any time on this screen."). The accounts table
+  (`Copy.accounts.over`) lost the entries for the lines that went.
+- **The one exception**: home's "Your projects live in this browser only." (`map.open.projects.kept`), which tells a
+  person their projects are not on another device.
+- **Kept, as how a feature works**: the Forget and Start over lines (what a press removes), "read in your browser and
+  once by our AI reader" beside a résumé on file, the course box's "We read it in your browser", the sign-in's "The
+  code signs you in on this browser."; the Tally forms carry a privacy line of their own, set in Tally (the old door
+  and the intake boxes), not in this repository.
+- **About stays open to everyone** (`Routes.FrontGate.OPEN`, `Auth.Gate`) and its link stays in the foot of every
+  screen; the door's foot now shows Feedback too (it was hidden there), so "write to us through Feedback" works with no
+  goal and no email.
+- **About, brought up to date**: the projects first (three portfolio projects written for the role a person wants,
+  from their résumé), then Browse jobs, Who to meet and, for a campus address, Classes; "Recommended for you" is no
+  longer a thing to do there; the "Product roles" section went (the roles fact already counts the product set's
+  roles, so nothing was folded). The Privacy part is five paragraphs in the owner's words, drawn whole whatever the
+  flags (it used to hang lines on `LEVEL_EVENT_ENABLED`, `ACCOUNTS_ENABLED`, `FEEDBACK_ENABLED` and `ASK_ENABLED` with
+  `ASK_LOG_ENABLED`). One wording change: "Your projects are saved in your browser" reads "We save your projects in
+  your browser" (the writing rule's active voice). The first paragraph runs over 20 words in the owner's words
+  (`evals/copy_lib.mjs` `OWNER_WORDS`).
+- **Written as if two things are on** (the owner: "Write the Privacy part as if both are on."): the email linked to
+  what a person does on the site (today a `waitlist` row has no visitor id; only a Feedback row with a typed email
+  carries one), and a log of "What should be different?" (today the sentence goes to `/api/open` as `feedback` and is
+  kept nowhere). Both are another session's work of the same night; until they land, those two sentences say more
+  than `main` does.
+
+Checks: `npm test`; `node evals/copy.mjs --baseline`; the touched specs (`chrome`, `front_ask`, `front_door`,
+`front_home`, `open_tree`, `quests`, `accounts`, `fit`) with `FRONT_FLAGS=file` and unset.
+
 ## Later
 
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser

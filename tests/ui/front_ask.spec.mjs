@@ -10,6 +10,8 @@ import { test, expect, unexpected, setFlags, axe, HELD_TREE } from "./fixtures.m
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), FD = Copy.map.front, K = FD.ask, G = FD.gate;
+// About as the page shows it with the front door on (the flags here are ON): "resume" without accents (Copy.withFront)
+const AB = Copy.withFront({ about: JSON.parse(JSON.stringify(Copy.about)) }).about;
 const GUIDE_SEEN = JSON.stringify(Object.fromEntries(["home", "you", "jobs", "skills", "role", "fit", "network", "explore", "field", "classes", "map"].map(k => [k, 99])));
 const ON = { FRONT_DOOR_ENABLED: true, SIDE_MENU_ENABLED: true, ASK_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false };
 const BAD = "<img src=x onerror=window.__asked=1>";
@@ -311,19 +313,22 @@ for (const width of [390, 768, 1024, 1280]) {
 // ---------- the Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog) ----------
 const LOG_ON = { ...ON, ASK_LOG_ENABLED: true };
 const ROW_KEYS = ["ask_id", "event", "ms", "screen", "slots", "text", "visitor"];
-test("Ask log on: the line under the box on the door and in the panel; each step of a sentence posts one ask_log row under one id", async ({ visitor }) => {
+// No line under the box says the sentence is kept: what we keep is said on the About page alone (owner, 2026-12-05)
+const noNote = async page => {
+  await expect(page.locator("#ask-door-note, #ask-note, .ask-note")).toHaveCount(0);
+  for (const q of await page.locator("#ask-door-q, #ask-q").all()) await expect(q).not.toHaveAttribute("aria-describedby", /./);
+  await expect(page.locator("#fd-ask-door, #ask-panel").getByText("I save what you type")).toHaveCount(0);
+};
+test("Ask log on: no line under the box on the door or in the panel; each step of a sentence posts one ask_log row under one id", async ({ visitor }) => {
   const page = await open(visitor, "#/", { flags: LOG_ON });
   await expect(page.locator("#fd-ask-door")).toBeVisible();
-  await expect(page.locator("#ask-door-note")).toHaveText(K.saved);
-  await expect(page.locator("#ask-door-note")).toHaveClass(/muted/);
-  await expect(page.locator("#ask-door-q")).toHaveAttribute("aria-describedby", "ask-door-note");
-  expect(await page.evaluate(() => !!(document.querySelector("#ask-door-q").compareDocumentPosition(document.querySelector("#ask-door-note")) & Node.DOCUMENT_POSITION_FOLLOWING)), "under the box").toBe(true);
-  await axeBoth(page, "the door's Ask box with the log's line");
+  await noNote(page);
+  await axeBoth(page, "the door's Ask box with the log on");
   await page.evaluate(() => { location.hash = "#/home"; });
   await page.locator("#ask-btn").waitFor();
   await page.click("#ask-btn");
-  await expect(page.locator("#ask-note")).toHaveText(K.saved);
-  await expect(page.locator("#ask-note")).toHaveClass(/muted/);
+  await expect(page.locator("#ask-panel")).toBeVisible();
+  await noNote(page);
   // a card, Not what you meant?, an example (a second sentence), Go there
   await ask(page, "  PM jobs in New York that sponsor visas  ");
   await expect(page.locator("#ask-card")).toBeVisible();
@@ -362,7 +367,7 @@ test("Ask log on: the line under the box on the door and in the panel; each step
   expect(JSON.stringify(page.events)).not.toMatch(/New York|salary|slow one/);
   // About says what is kept
   await page.evaluate(() => { location.hash = "#/about"; });
-  await expect(page.getByText(Copy.about.privacyAsk)).toBeVisible();
+  await expect(page.getByText(AB.privacyTyped)).toBeVisible();
   expect(unexpected(page.consoleErrors.filter(e => !/status of 504/.test(e.text)))).toEqual([]);
 });
 
@@ -378,12 +383,11 @@ test("Ask log: a sentence of more than 200 characters is cut to 200 in the row (
   expect(page.asked[0].text.length).toBe(200);
 });
 
-test("Ask log off, or capture off: no line under the box, no ask_log request, no About line", async ({ visitor }) => {
+test("Ask log off, or capture off: no line under the box, no ask_log request; About's Privacy part is the same whole part (no flag conditions)", async ({ visitor }) => {
   for (const flags of [{ ...ON, ASK_LOG_ENABLED: false }, { ...LOG_ON, CAPTURE_ENABLED: false }]) {
     const page = await open(visitor, "#/", { flags });
     await expect(page.locator("#fd-ask-door")).toBeVisible();
-    await expect(page.locator("#ask-door-note, .ask-note")).toHaveCount(0);
-    await expect(page.locator("#ask-door-q")).not.toHaveAttribute("aria-describedby", /./);
+    await noNote(page);
     await page.evaluate(() => { location.hash = "#/home"; });
     await page.locator("#ask-btn").waitFor();
     await ask(page, "PM jobs in New York that sponsor visas");
@@ -396,6 +400,6 @@ test("Ask log off, or capture off: no line under the box, no ask_log request, no
     expect(page.logged, JSON.stringify(flags)).toEqual([]);
     await page.evaluate(() => { location.hash = "#/about"; });
     await page.locator("#main h1").first().waitFor();
-    await expect(page.getByText(Copy.about.privacyAsk)).toHaveCount(0);
+    await expect(page.locator("#about-privacy p")).toHaveText([AB.privacyEmail, AB.privacyTyped, AB.privacyResume, AB.privacySell, AB.privacyRemove]);
   }
 });

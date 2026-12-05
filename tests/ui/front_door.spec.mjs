@@ -280,9 +280,9 @@ test("a link that names a role (from a job or the fit screen) opens on question 
 });
 
 // The copy pass after step 2 (owner, 2026-12-04): the chips say each role's own name (the owner's list, item 5: one
-// name for the analyst role), question 2's line that goes once the box holds enough, question 3's privacy line in the
-// muted color, and one spelling on the screens the flow leads to.
-test("the copy pass: the chips say the roles' own names, question 2's line clears at 80 characters, the privacy line is muted, no accent on the path", async ({ visitor }) => {
+// name for the analyst role), question 2's line that goes once the box holds enough, and one spelling on the screens the
+// flow leads to. Question 3 has no privacy line: what we keep is said on the About page alone (owner, 2026-12-05).
+test("the copy pass: the chips say the roles' own names, question 2's line clears at 80 characters, no privacy line at question 3, no accent on the path", async ({ visitor }) => {
   const page = await open(visitor, "#/map");
   await at(page, "roles");
   await expect(page.locator('[data-fdrole="pmm"]')).toHaveText("Product Marketing Manager");
@@ -304,10 +304,9 @@ test("the copy pass: the chips say the roles' own names, question 2's line clear
   await expect(page.locator("#fd-typed-n")).toHaveText(FD.resume.enough);
   await page.click("#sp-go");
   await at(page, "tech");
-  const keeps = page.locator(".fd-keeps");
-  await expect(keeps).toHaveText("We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.");
-  const colors = await keeps.evaluate(el => { const p = document.createElement("p"); p.className = "small muted"; el.after(p); const c = [getComputedStyle(el).color, getComputedStyle(p).color]; p.remove(); return c; });
-  expect(colors[0], "the muted text color").toBe(colors[1]);
+  await expect(page.locator("#sp-email")).toBeVisible();
+  await expect(page.locator(".fd-keeps")).toHaveCount(0);
+  await expect(page.locator("#main")).not.toContainText(/We keep|We do not keep|stay in this browser/);
   expect(await page.evaluate(() => { const out = []; (function walk(o) { for (const v of Object.values(o)) { if (typeof v === "string") { if (/é|practis/.test(v)) out.push(v); } else if (v && typeof v === "object") walk(v); } })(window.Copy); return out; }), "no accent and no British verb in what a screen says").toEqual([]);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });

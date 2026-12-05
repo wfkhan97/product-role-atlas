@@ -14,7 +14,8 @@ const css = fs.readFileSync(path.join(web, "style.css"), "utf8");
 const captureFactory = require(path.join(web, "capture.js"));
 
 test("the copy table holds the heart's words, the fit screen's tree box and the saved roles on About you and Explore", () => {
-  for (const k of ["save", "saved", "saveAria", "unsaveAria", "kept", "signIn"]) assert.equal(typeof Copy.heart[k], "string", k);
+  for (const k of ["save", "saved", "saveAria", "unsaveAria", "signIn"]) assert.equal(typeof Copy.heart[k], "string", k);
+  assert.equal(Copy.heart.kept, undefined, "no \"Kept in this browser\" under a heart (About alone, 2026-12-05)");
   assert.match(Copy.heart.saveAria, /\{role\}/); assert.match(Copy.heart.unsaveAria, /\{role\}/);
   for (const k of ["heading", "lead", "button"]) assert.equal(typeof Copy.fit.tree[k], "string", k);
   assert.match(Copy.fit.tree.lead, /\{role\}/);
