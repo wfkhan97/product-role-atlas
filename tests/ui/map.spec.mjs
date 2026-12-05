@@ -6,12 +6,10 @@
 // data/experiments/scratch/map-redesign/shots/ (gitignored).
 import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected } from "./fixtures.mjs";
+import { test, expect, unexpected, FRONT_ON, pageCopy } from "./fixtures.mjs";
 
-const require = createRequire(import.meta.url);
-const Copy = require("../../web/copy.js"), MC = Copy.map;
+const Copy = pageCopy(), MC = Copy.map;   // as the page shows them (the front door's spelling with FRONT_ON)
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const EXAMPLE = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
 const SHOTS = path.join(ROOT, "data", "experiments", "scratch", "map-redesign", "shots");
@@ -252,8 +250,8 @@ test("Build skills (Jobs first off): a visitor with no session sees Build skills
 
 // 2026-11-12: the welcome screen's "Invited to Build skills?" line is gone (no visible sign-in while accounts are off)
 test("The welcome screen draws no sign-in line", async ({ visitor }, info) => {
-  const page = await visitor.open({ storage: {} });
-  await page.goto("/#/home");
+  const page = await visitor.open({ storage: {}, intake: false });
+  await page.goto(FRONT_ON ? "/#/" : "/#/home");   // the front door bounces no address to the door: it is #/
   await page.locator("#main section.door").waitFor();
   await expect(page.locator("#door-invited")).toHaveCount(0);
   await expect(page.locator('#main a[href^="#/signin"]')).toHaveCount(0);

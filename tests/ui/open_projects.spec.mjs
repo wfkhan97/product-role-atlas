@@ -8,7 +8,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected } from "./fixtures.mjs";
+import { test, expect, unexpected, FRONT_ON } from "./fixtures.mjs";
+
+// the six-step flow, which the front door replaces: run with the front door off only
+test.skip(() => FRONT_ON, "the front door's three questions replace the six-step flow; its projects are home's (front_door.spec.mjs, front_home.spec.mjs)");
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), MC = Copy.map, O = MC.open, P = O.projects, K = O.picked, F = MC.flow;
@@ -40,7 +43,7 @@ const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claud
 async function visitorAt(visitor, hash, { config = ON, storage = {}, answer = () => ok(SET1), session = null } = {}) {
   const base = { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME };
   if (session) Object.assign(base, { "maps.session": JSON.stringify(session), "door.email": session.email });
-  const page = await visitor.open({ storage: { ...base, ...storage } });
+  const page = await visitor.open({ storage: { ...base, ...storage }, intake: false });
   page.asked = []; page.api = []; page.posts = [];
   const ctx = page.context();
   await ctx.addInitScript(...flags(config));

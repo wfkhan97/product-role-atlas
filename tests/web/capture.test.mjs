@@ -269,3 +269,81 @@ test("level_set: nothing leaves while LEVEL_EVENT_ENABLED is off; on, the level 
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
   assert.match(cfg, /^\s*LEVEL_EVENT_ENABLED: false,/m, "off until the migration is applied");
 });
+
+// ---------- the Ask log (2026-12-05): behind ASK_LOG_ENABLED until pipeline/sql/2026-12-05_ask_log.sql is applied ----------
+const LOG_CFG = { ...CFG, ASK_LOG_ENABLED: true };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+test("askId: a v4 uuid, from crypto.randomUUID when there is one, else getRandomValues, else Math.random; a fresh one each call", () => {
+  const plain = make().C;
+  const a = plain.askId(), b = plain.askId();
+  assert.match(a, UUID); assert.notEqual(a, b);
+  const viaUUID = factory({ random: () => ({ randomUUID: () => "0F8FAD5B-D9CB-469F-A165-70867728950E", getRandomValues: () => { throw new Error("not used"); } }) });
+  assert.equal(viaUUID.askId(), "0f8fad5b-d9cb-469f-a165-70867728950e");
+  const viaBytes = factory({ random: () => ({ getRandomValues: b => b.fill(255) }) });
+  assert.equal(viaBytes.askId(), "ffffffff-ffff-4fff-bfff-ffffffffffff");
+});
+
+test("askLog: one row to ask_log with exactly ask_id, visitor, text, screen, slots, event and ms; the sentence trimmed and cut to 200", async () => {
+  const local = memStorage();
+  const { C, calls } = make({ config: LOG_CFG, storage: memStorage(), local, user: "0f8fad5b-d9cb-469f-a165-70867728950e" });
+  assert.equal(C.askLogOn(), true);
+  const id = C.askId();
+  const long = "  " + "a".repeat(250) + "  ";
+  assert.equal(await C.askLog({ id, event: "shown", text: long, screen: "jobs", slots: { role: "pm", place: " New York ", sponsor: true, remote: false, level: "", q: 7, email: "a@b.co", screen: "jobs" }, ms: 812.6 }), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/ask_log");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer pk");
+  const row = calls[0].body;
+  assert.deepEqual(Object.keys(row).sort(), ["ask_id", "event", "ms", "screen", "slots", "text", "visitor"], "no email, no session, no account id");
+  assert.equal(row.ask_id, id); assert.equal(row.visitor, C.visitor()); assert.match(row.visitor, /^[0-9a-f]{24}$/);
+  assert.equal(row.text, "a".repeat(200)); assert.equal(row.screen, "jobs"); assert.equal(row.event, "shown"); assert.equal(row.ms, 813);
+  assert.deepEqual(row.slots, { role: "pm", place: "New York", sponsor: true }, "slot keys only, a word or true");
+  // the later steps of the same sentence carry the same id; a screen off Ask's list is null; ms is clamped
+  await C.askLog({ id, event: "go", text: "pm jobs", screen: "jobs", slots: {}, ms: -5 });
+  await C.askLog({ id, event: "not_meant", text: "pm jobs", screen: "nowhere", ms: 1e9 });
+  await C.askLog({ id, event: "none", text: "salary?", screen: "none", slots: null, ms: 10 });
+  await C.askLog({ id, event: "error", text: "slow", screen: null, slots: { q: "x".repeat(100) }, ms: 10 });
+  assert.deepEqual(calls.slice(1).map(c => [c.body.ask_id, c.body.event, c.body.screen, c.body.ms]), [[id, "go", "jobs", 0], [id, "not_meant", null, C.ASK_LOG_MS], [id, "none", "none", 10], [id, "error", null, 10]]);
+  assert.equal(calls[4].body.slots.q.length, 80);
+  assert.deepEqual(C.ASK_LOG_EVENTS, ["shown", "go", "not_meant", "none", "error"]);
+  // refused before any fetch: a step off the list, an id not a v4 uuid, an empty sentence
+  for (const bad of [{ id, event: "sent", text: "x" }, { id: "abc", event: "go", text: "x" }, { id, event: "go", text: "   " }, { id, event: "go" }]) assert.equal(await C.askLog(bad), false, JSON.stringify(bad));
+  assert.equal(calls.length, 5);
+  assert.equal(calls.filter(c => !/ask_log$/.test(c.url)).length, 0, "the log writes no event row");
+});
+
+test("askLog: nothing leaves with ASK_LOG_ENABLED off, or with CAPTURE_ENABLED off (or no Supabase key); askLogOn says the same", async () => {
+  for (const config of [CFG, { ...LOG_CFG, CAPTURE_ENABLED: false }, { ...LOG_CFG, SUPABASE_PUBLISHABLE_KEY: "" }]) {
+    const { C, calls } = make({ config, storage: memStorage(), local: memStorage() });
+    assert.equal(C.askLogOn(), false);
+    assert.equal(await C.askLog({ id: C.askId(), event: "shown", text: "pm jobs", screen: "jobs", ms: 1 }), false);
+    assert.equal(calls.length, 0);
+  }
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*ASK_LOG_ENABLED: false,/m, "off until the migration is applied");
+  assert.match(cfg, /2026-12-05_ask_log\.sql applied \(list_tables shows ask_log\) before it flips[^\n]*\n[^\n]*\n\s*ASK_LOG_ENABLED: false,/, "the comment over the flag names the migration and list_tables");
+});
+
+test("the Ask log's migration: one insert-only table, anon may insert and never select, the columns the browser sends with the checks it keeps, no email", async () => {
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-05_ask_log.sql"), "utf8"), code = sql.replace(/--[^\n]*/g, "");
+  assert.match(code, /create table if not exists public\.ask_log/);
+  const cols = [...code.matchAll(/^\s{2}([a-z_]+) (?:bigint|timestamptz|uuid|text|jsonb|integer)\b/gm)].map(m => m[1]);
+  assert.deepEqual(cols, ["id", "created_at", "ask_id", "visitor", "text", "screen", "slots", "event", "ms"]);
+  const { C, calls } = make({ config: LOG_CFG, storage: memStorage(), local: memStorage() });
+  await C.askLog({ id: C.askId(), event: "shown", text: "x", screen: "jobs", slots: { role: "pm" }, ms: 1 });
+  for (const k of Object.keys(calls[0].body)) assert.ok(cols.includes(k), `${k} is a column`);
+  assert.match(code, /char_length\(text\) between 1 and 200/);
+  const events = [.../event in \(([^)]*)\)/.exec(code)[1].matchAll(/'([a-z_]+)'/g)].map(m => m[1]);
+  assert.deepEqual(events, C.ASK_LOG_EVENTS, "the table's steps are the browser's");
+  const shape = new RegExp(/screen ~ '([^']+)'/.exec(code)[1]);
+  for (const s of [...C.ASK_SCREENS, "none"]) assert.match(s, shape);
+  assert.match(code, /jsonb_typeof\(slots\) = 'object' and char_length\(slots::text\) <= 2000/);
+  assert.match(code, new RegExp(`ms >= 0 and ms <= ${C.ASK_LOG_MS}`));
+  assert.match(code, /visitor ~ '\^\[0-9a-f\]\{24\}\$'/);
+  assert.match(code, /enable row level security/);
+  assert.match(code, /revoke all on public\.ask_log from anon, authenticated;\s*grant insert on public\.ask_log to anon;/);
+  assert.match(code, /for insert to anon\s+with check \(/);
+  assert.ok(!/grant select|for select|for update|for delete/.test(code), "nothing readable or changeable from the browser");
+  for (const c of cols) assert.doesNotMatch(c, /email|user|session/, "no email, no account id, no session id");
+  assert.doesNotMatch(code, /drop table|drop column|delete from|alter table public\.(events|waitlist|feedback)/i, "nothing of an earlier table changes");
+});

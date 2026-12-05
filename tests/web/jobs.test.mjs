@@ -607,6 +607,24 @@ test("roleKey: two ids that share a label filter as one role", () => {
   assert.deepEqual(ids(J.filterJobs(R, { role: "product_manager" }, { fieldOf: kctx.fieldOf })), ["x2"], "a ctx without roleKey compares ids");
 });
 
+test("facetCounts asList: copies of one posting (title, company, place) count once, at the level of the copy the list keeps", () => {
+  const ctx = { year: 2026 };
+  const R = [row("a1", { level: "mid" }), row("a2", { set: "product", level: "mid" }), row("b1", { title: "Analyst", level: "associate" }), row("c1", { title: "Lead", level: "staff" }), row("c2", { title: "Lead", set: "product", level: "mid", remote: true })];
+  const levels = ["", "associate", "mid", "staff"];
+  const L = { asList: true };
+  assert.deepEqual(J.facetCounts(R, {}, "level", levels, ctx), { "": 5, associate: 1, mid: 3, staff: 1 }, "without it every row counts");
+  assert.deepEqual(J.facetCounts(R, {}, "level", levels, ctx, L), { "": 3, associate: 1, mid: 1, staff: 1 }, "a1 and a2 are one posting; c1 and c2 one posting, at c1's level: the levels add up to the postings");
+  // the list's own steps: every filter but Level, the dedupe, then Level on the copy kept
+  const list = f => J.dedupe(J.filterJobs(R, { ...f, level: "" }, ctx)).rows.filter(r => !f.level || J.levelWord(r) === f.level);
+  for (const v of levels.slice(1)) assert.equal(J.facetCounts(R, {}, "level", [v], ctx, L)[v], list({ level: v }).length, v);
+  // a filter that keeps only c2 makes c2 the copy shown: then the posting is at c2's level
+  assert.deepEqual(J.facetCounts(R, { remote: true }, "level", levels, ctx, L), { "": 1, associate: 0, mid: 1, staff: 0 });
+  assert.deepEqual(J.facetCounts(R, { level: "staff" }, "remote", [true], ctx, L), { true: 0 }, "remote with Level staff: c2 alone is kept, at mid");
+  assert.deepEqual(J.facetCounts(R, { level: "mid" }, "remote", [true], ctx, L), { true: 1 });
+  assert.deepEqual(J.facetCounts(R, { level: "mid" }, "company", ["Acme"], ctx, L), { Acme: 1 }, "a1 (one posting with a2); c1 is staff");
+  assert.deepEqual(J.facetCounts(R, { level: "staff" }, "location", ["new york"], ctx, L), { "new york": 1 });
+});
+
 test("facetCounts in one pass gives what one filter per value gives, on the real file", () => {
   const file = JSON.parse(fs.readFileSync(path.join(web, "data", "jobs_open.json"), "utf8"));
   const rows = J.rowsOf(file).filter((_, i) => i % 7 === 0);   // a seventh of the file keeps the test quick
@@ -626,7 +644,8 @@ test("visaFlag: what the posting says, strictly; silence is no flag", () => {
   const W = require(path.join(web, "copy.js")).jobs;
   assert.deepEqual(W.visa, { yes: "Sponsors a visa", no: "Does not sponsor" });
   assert.equal(W.quick.sponsor, "Sponsors", "the quick filter stays the strict one");
-  assert.ok(!/rule/i.test(JSON.stringify([W.quick, W.quickNone, W.visa])), "no quick filter, zero line or flag offers \"Doesn't rule out a visa\"");
+  assert.ok(!/rule/i.test(JSON.stringify([W.quick, W.visa])), "no quick filter or flag offers \"Doesn't rule out a visa\"");
+  assert.equal(W.quickNone, undefined, "the visa quick filter at 0 reads \"Sponsors 0\" like every count, no sentence of its own (2026-12-04)");
 });
 
 test("onward: the fit, a project and who to meet for a posting's role, in that order; none without a role", () => {
@@ -760,4 +779,75 @@ test("findRow: the row of the id when its key agrees, else the row of the key (i
   assert.equal(J.findRow(S, { job: "m1", key: "ffffffffffffffff" }), null, "neither: no row, never the wrong one");
   assert.equal(J.findRow(S, { job: "m9" }), null);
   assert.equal(J.findRow(S, null), null);
+});
+
+// ---------- Browse jobs, thinned (the front door, 2026-12-04, spec 3.8) ----------
+// S5 of the session of 2026-12-03: Newest looked alphabetical, because postings carry a day and a tie fell to company
+// A to Z. With opts.mix the companies take turns inside a day (each company's first posting of the day, then each one's
+// second), in an order fixed by a hash of the day and the company: the same on every call, never the alphabet.
+test("newest with mix: days still newest first; inside a day the companies take turns; stable; without mix as before", () => {
+  const rows = [];
+  for (const co of ["Acme", "Alpha", "Apex", "Bain", "Zed"]) for (let i = 0; i < 3; i++) rows.push(row(`${co}-${i}`, { company: co, posted: "2026-11-20", title: "Consultant " + i }));
+  rows.push(row("older", { company: "Acme", posted: "2026-11-01" }), row("undated", { company: "Acme" }), row("newer", { company: "Zed", posted: "2026-11-25" }));
+  const plain = ids(J.sortJobs(rows, "newest")), mixed = ids(J.sortJobs(rows, "newest", null, { mix: true }));
+  assert.deepEqual(ids(J.sortJobs(rows, "newest", null, {})), plain, "no mix: today's order");
+  assert.deepEqual(plain.slice(1, 4), ["Acme-0", "Acme-1", "Acme-2"], "today: a day's ties fall to company A to Z, so Acme's three first");
+  assert.equal(mixed[0], "newer"); assert.deepEqual(mixed.slice(-2), ["older", "undated"], "days newest first, the undated last");
+  const day = mixed.slice(1, 16), co = id => id.split("-")[0];
+  assert.deepEqual(new Set(day.slice(0, 5).map(co)).size, 5, "the first five of the day are five companies: " + day.slice(0, 5));
+  assert.ok(day.slice(0, 5).every(id => id.endsWith("-0")) && day.slice(5, 10).every(id => id.endsWith("-1")), "each company's best posting of the day first: " + day);
+  assert.deepEqual(day.slice(5, 10).map(co), day.slice(0, 5).map(co), "the same company order in every turn of the day");
+  assert.notDeepEqual(day.slice(0, 5).map(co), ["Acme", "Alpha", "Apex", "Bain", "Zed"], "not the alphabet");
+  assert.deepEqual(ids(J.sortJobs([...rows].reverse(), "newest", null, { mix: true })), mixed, "the order of the input does not matter");
+  assert.deepEqual(ids(J.sortJobs(rows, "newest", null, { mix: true })), mixed, "the same on every call (no Math.random)");
+  assert.deepEqual(ids(J.sortJobs(rows, "best", null, { mix: true })), ids(J.sortJobs(rows, "best")), "mix touches Newest only");
+  // pages are slices of the one order, so page two follows page one with nothing repeated or lost
+  const all = J.sortJobs(rows, "newest", null, { mix: true }), p1 = J.pageOf(all, 1, 7).rows, p2 = J.pageOf(all, 2, 7).rows;
+  assert.deepEqual(ids([...p1, ...p2]), mixed.slice(0, 14));
+});
+
+test("answer passes query.mix to the Newest order", () => {
+  const S = { rows: [], byId: new Map(), meta: { skill_ids: SKILLS }, ctx };
+  for (const co of ["Acme", "Bain", "Cole"]) for (let i = 0; i < 2; i++) { const r = row(`${co}-${i}`, { company: co, posted: "2026-11-20", title: "Consultant " + i }); S.rows.push(r); S.byId.set(r.id, r); }
+  const q = { q: "", filter: J.blankFilter(), sort: "newest", page: 1, open: "", have: null, facets: {}, quick: [] };
+  assert.deepEqual(ids(J.answer(S, q).rows), ids(J.sortJobs(S.rows, "newest")));
+  assert.deepEqual(ids(J.answer(S, { ...q, mix: true }).rows), ids(J.sortJobs(S.rows, "newest", null, { mix: true })));
+});
+
+// S6: Best match is how well a posting matches the search words, so the front door offers it only with words
+test("sortChoices: Best match only with search words when the front door asks; as before without the option", () => {
+  assert.deepEqual(J.sortChoices(null), ["newest", "best", "company"]);
+  assert.deepEqual(J.sortChoices(new Set(["x"])), ["fit", "newest", "best", "company"]);
+  assert.deepEqual(J.sortChoices(null, { words: false }), ["newest", "company"]);
+  assert.deepEqual(J.sortChoices(null, { words: true }), ["newest", "best", "company"]);
+  assert.deepEqual(J.sortChoices(new Set(["x"]), { words: false }), ["fit", "newest", "company"]);
+  assert.ok(J.sortChoices(null, { words: false }).includes(J.defaultSort(null)), "the default is always offered, so a fallback lands on it");
+});
+
+// Q6 and T2: one chip per choice, and the rail's More filters (n) counts the groups behind it that hold one
+test("chipShown: a role set by a click shows alone; a field the person picked keeps its chip", () => {
+  const s = { field: "product", role: "product.pm" };
+  assert.equal(J.chipShown("field", s, false), false, "the role's own field is no chip of its own");
+  assert.equal(J.chipShown("role", s, false), true);
+  assert.equal(J.chipShown("field", s, true), true, "a field picked first is a choice");
+  assert.equal(J.chipShown("field", { field: "product", role: "" }, false), true, "a field alone is a chip");
+  for (const k of ["level", "company", "remote", "q"]) assert.equal(J.chipShown(k, s, false), true);
+});
+
+test("moreCount: groups behind More filters with a choice, Level and Company never, Work once for its two keys", () => {
+  assert.deepEqual(J.FRONT_OPEN, ["level", "company"]);
+  assert.equal(J.moreCount([]), 0);
+  assert.equal(J.moreCount(["level", "company", "q", "loc", "view"]), 0, "the open groups and the search are not behind it");
+  assert.equal(J.moreCount(["role"]), 1, "a role click: one chip, one group");
+  assert.equal(J.moreCount(["field", "role"]), 2);
+  assert.equal(J.moreCount(["remote", "noclear"]), 1, "remote and no clearance are the one Work group");
+  assert.equal(J.moreCount(["field", "role", "entry", "years", "sector", "group", "sponsor", "remote", "level", "company"]), 8);
+  // every key the chips can carry has a group: open, behind More, or the search
+  for (const k of J.KEYS.filter(k => !["sort", "page", "open", "view", "q", "loc"].includes(k))) assert.ok(J.FRONT_OPEN.includes(k) || J.MORE_GROUP[k], k);
+});
+
+test("ASK_KEYS are the keys Ask's link sets (web/ask.js href), all of them state keys", () => {
+  for (const k of J.ASK_KEYS) assert.ok(J.KEYS.includes(k), k);
+  const q = J.stateQuery({ role: "product.pm", company: "Acme", loc: "New York", remote: true, sponsor: "yes", entry: "grads", level: "mid", q: "growth" });
+  assert.deepEqual([...new URLSearchParams(q).keys()].sort(), [...J.ASK_KEYS].sort());
 });

@@ -8,7 +8,10 @@
 //   - Start over asks first, and Keep changes nothing
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+
+// with the front door About you is the goal with Change and Forget: no wizard, no summary (front_home.spec.mjs)
+const NO_WIZARD = "the front door's About you is the goal with Change and Forget, not the wizard (front_home.spec.mjs)";
 
 const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "evals", "resumes", "grad_student_new.txt");
 // the body web/api/infer.js sends on a 200: { inferred: [{ id, line, why }], model, ms }
@@ -80,6 +83,7 @@ for (const [name, next] of [["another origin", "https://evil.example/#/jobs"], [
 }
 
 test("About you from the top bar keeps the old ending: the whole wizard ends on Explore", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_WIZARD);
   const page = await visit(visitor, { hash: "#/you" });
   for (let k = 0; k < 2; k++) { await page.locator("#main .opt").first().click(); }
   await page.locator("#main .opt").first().click();
@@ -90,6 +94,12 @@ test("About you from the top bar keeps the old ending: the whole wizard ends on 
 });
 
 test("the role rail counts the wizard's questions", async ({ visitor }) => {
+  if (FRONT_ON) {   // the front door's About you asks no questions: the rail offers the resume, no "Or answer" link
+    const page = await visit(visitor, { hash: "#/role/pm" });
+    await page.locator("#aside #rail-drop").waitFor({ state: "attached" });
+    await expect(page.locator("a[data-answer-link]")).toHaveCount(0);
+    return;
+  }
   const page = await visit(visitor, { hash: "#/you?step=0" });
   const bars = await page.locator("#main .steps i").count();
   await gotoHash(page, "#/role/pm");
@@ -99,6 +109,7 @@ test("the role rail counts the wizard's questions", async ({ visitor }) => {
 });
 
 test("the #/you wizard's label counts the same steps as its bar, on every step", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_WIZARD);
   const page = await visit(visitor, { hash: "#/you?step=0" });
   for (let i = 0; i < 3; i++) {   // two questions and the résumé (the search stage went, 2026-12-02)
     await gotoHash(page, `#/you?step=${i}`);
@@ -119,6 +130,7 @@ for (const status of [503, 200]) {
     await expect(line).toContainText("read in your browser");
     expect(page.inferCalls).toBe(1);
     if (status === 200) await expect(line).toContainText("AI reader"); else await expect(line).not.toContainText("AI reader");
+    if (FRONT_ON) return;   // About you's summary row: the front door's About you is the goal (front_home.spec.mjs)
     await gotoHash(page, "#/you");
     const row = page.locator("#main .list .r", { hasText: "grad_student_new.txt" });
     await expect(row).toContainText("read in your browser");
@@ -127,6 +139,7 @@ for (const status of [503, 200]) {
 }
 
 test("Start over asks first; Keep changes nothing; Start over then forgets", async ({ visitor }) => {
+  test.skip(FRONT_ON, NO_WIZARD);
   const resume = JSON.stringify({ text: "x ".repeat(60), name: "kept.txt", words: 60, inferred: [] });
   const you = JSON.stringify({ where: "business", stage: "looking", fields: [] });
   const page = await visit(visitor, { storage: { resume, you }, hash: "#/you" });

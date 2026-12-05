@@ -11,7 +11,7 @@
    The pure tables Door.COPY (app.js), Intake (app.js), Launcher.COPY and Network.COPY are views over this table. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
-  else { root.Copy = factory(); if (root.CONFIG && root.CONFIG.ACCOUNTS_ENABLED) root.Copy.withAccounts(root.Copy); }   // config.js loads first
+  else { root.Copy = factory(); if (root.CONFIG && root.CONFIG.ACCOUNTS_ENABLED) root.Copy.withAccounts(root.Copy); if (root.CONFIG && root.CONFIG.FRONT_DOOR_ENABLED) root.Copy.withFront(root.Copy); }   // config.js loads first
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
@@ -660,8 +660,6 @@
     sponsorChip: { yes: "Says it sponsors a visa", open: "Doesn't rule out a visa" },
     // the quick filters under the search box: the same filters as their rows on the rail
     quickAria: "Quick filters", quickLabel: "Quick filters:", quick: { sponsor: "Sponsors", grads: "New graduates", remote: "Remote" },
-    // the visa quick filter when no posting in view says it sponsors: said in words, not a greyed chip (2026-12-02)
-    quickNone: { sponsor: "0 say they sponsor a visa" },
     more: "more…",
     // the empty state and the count
     quoted: "“{q}”", inLoc: "in {loc}",
@@ -674,6 +672,17 @@
     empty: "No posting matches all of this.", removeOne: "Remove one:", remove: "Remove {label}",
     showing: "Showing {from}–{to} of {total} postings", posting: "1 posting", postings: "{n} postings",
     clearFilters: "Clear filters",
+    // Browse jobs, thinned (the front door, 2026-12-04, spec 3.8; app.js jobsScreen with FRONT_DOOR_ENABLED): the box
+    // for the skill chips on cards, the button over the rest of the rail (n: how many of its groups hold a choice), and
+    // the note of what Ask set, on the arrival from its "Go there". Here, not under map: the map's copy says no "clear".
+    front: {
+      showSkills: "Show skills on cards",
+      more: "More filters",
+      moreN: "More filters ({n})",
+      askSet: "From your question, I set:",
+      askChange: "Change",
+      askClear: "Clear",
+    },
     previous: "Previous {n}", pageOf: "Page {p} of {n}", next: "Next {n}",
     // what the screen remembers for a signed-in person (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): each card's mark, the
     // filter over the marks, New since the last visit, the counts beside the count line and the date of the data
@@ -1183,6 +1192,179 @@
     // Since 2026-11-12 the form asks one question per screen (#/map/find/<step>, app.js openForm): it finds projects
     // for a portfolio, and the skill tree is what they come from. Steps c to e reuse flow.tech, flow.tools and
     // flow.accounts; the rest is here.
+    // The guided front door's intake and wait (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; app.js openForm, waitPage):
+    // three questions, then one wait screen. "resume" has no accents in this group (the spec's spelling rule).
+    front: {
+      questionOf: "Question {n} of {m}",
+      lead: "Three questions. Then I write three projects for the job you want.",
+      roles: {
+        title: "What role do you want most?",
+        lead: "I read the open postings for it. Your projects aim at what those postings ask for.",
+        common: "Common roles",
+        change: "Change",
+        explore: "Not sure yet? Explore roles first",
+      },
+      company: {
+        label: "A company you want (optional)",
+        aria: "A company you want",
+        lead: "With a company, I read its own open postings first.",
+        hint: "Type a company name",
+        listAria: "Companies with open postings in this role",
+        loading: "Loading the companies…",
+        none: "No company with open postings in this role matches that.",
+        failed: "The companies did not load. You can go on without one.",
+        open: "{n} open",
+        remove: "Remove {company}",
+      },
+      resume: {
+        title: "Show me your resume.",
+        lead: "I use it to see which skills you already show, so no project repeats them. Without it I can only write generic projects.",
+        typed: "No resume on this device? Write two lines about your experience.",
+        typedHint: "Two years as an analyst at a bank. I built its risk dashboard in Excel and SQL.",
+        min: "Write at least {n} characters.",
+        short: "Write {n} more characters.",
+        shortOne: "Write 1 more character.",
+        enough: "That is enough. Press Next to use these lines.",
+        typedName: "Your typed lines",
+        // the steps while the typed lines are read (in place of the file reader's "Reading your file")
+        reading: "Reading what you wrote",
+        none: "Add your resume or write two lines to go on.",
+      },
+      tech: {
+        email: "Your email",
+        keeps: "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.",
+        later: "After your first three projects, you can say which tools you use and where you share your work.",
+        write: "Write my projects",
+      },
+      wait: {
+        title: "I am writing your three projects.",
+        lead: "This takes about one minute. Keep this tab open.",
+        read: "Read your resume against the open {role} postings",
+        readTyped: "Read what you wrote against the open {role} postings",
+        send: "Send your answers to the writer",
+        write: "Write three projects that build the skills you still need",
+        done: "Done",
+        now: "Now",
+        next: "Next",
+        factsTitle: "While you wait: what {role} postings ask for",
+        open: "open {role} postings",
+        employers: "employers hiring for the role",
+        most: "Asked for most:",
+        failed: "I could not write your projects just now.",
+        timeout: "The writer took too long to answer, so I stopped waiting.",
+        limited: "This email has reached today's limit on new projects, so come back tomorrow.",
+        limitedIp: "This network has reached today's limit on new projects, so try another connection.",
+        limitedDay: "We reached today's limit on new projects for everyone, so come back tomorrow.",
+        retry: "Try again",
+      },
+      tune: {
+        link: "Tune these projects",
+        lead: "Say which tools you use and where you share your work. Then get a new set.",
+        write: "Write a new set",
+        back: "Back to your projects",
+      },
+      // the door (#/, spec 3.1): the robot and one bubble; the shelf's three examples, each labeled as one
+      door: {
+        headline: "Three portfolio projects, written for the job you want.",
+        lead: "Tell me the role you want and show me your resume. I write three projects that close the gap between the two.",
+        start: "Get my three projects",
+        browse: "Just browse jobs",
+        time: "Three questions. About two minutes.",
+        examples: "Projects I wrote for other students",
+        examplesLead: "Examples, written for sample resumes. Yours come from your own resume.",
+        tag: "Example",
+        sample: "written for a sample resume",
+      },
+      // home after the intake (#/home, spec 3.4): the goal as chips over the cards, then two ways onward
+      home: {
+        lead: "Projects for {role}, written for your resume and your answers. Pick the one you want to build.",
+        goalAria: "Your goal",
+        resumeOn: "Resume on file",
+        typedOn: "Two lines on file",
+        // over the cards after question 3, for a person a gated section sent through the questions
+        onward: "Go on to {screen}",
+        change: "Change",
+        jobs: { title: "Jobs that fit you", line: "Open {role} jobs, sorted by how well your resume fits each one.", link: "See jobs" },
+        people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for {role}, and what to say.", lineAt: "Hiring managers, recruiters and alumni at {company}, and what to say to each.", link: "See people" },
+        nextAria: "What to do next",
+        // over two cards when the writer's checks dropped the third (the write's `dropped`; owner's words, 2026-12-04)
+        two: "One project did not pass my checks, so here are two.",
+      },
+      // home before the intake, and the gate (spec 3.4 and 3.5): what is open now, and what each section needs
+      gate: {
+        title: "You have not told me your goal yet.",
+        named: "{screen} opens after the three questions.",
+        lead: "Tell me the role you want and show me your resume. I write three portfolio projects for you, and the rest of GradBuddy opens.",
+        openNow: "Open now",
+        later: "Opens after the three questions",
+        screens: { projects: "Your projects", network: "Who to meet", classes: "Classes", skills: "Recommended for you", fit: "Your fit for a role" },
+        needs: { goalResume: "It needs your goal and your resume.", goal: "It needs your goal." },
+        open: {
+          jobs: { title: "Browse jobs", line: "Search the open jobs for grad students by title, company, place and sponsorship.", link: "Browse jobs" },
+          examples: { title: "Example projects", line: "See what a project looks like. Our AI wrote these for sample resumes, not for you.", link: "See examples" },
+          explore: { title: "Explore roles", line: "See what each role asks for, field by field.", link: "Explore roles" },
+        },
+        locked: {
+          fit: { title: "Jobs that fit you", line: "The same jobs, sorted by how well your resume fits each one.", needs: "Needs your goal and your resume" },
+          people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for your role, and what to say.", needs: "Needs your goal" },
+          classes: { title: "Classes", line: "Spring 2027 classes that are relevant to the job you want.", needs: "Needs your goal", needsSchool: "Needs your goal and a {schools} email" },
+        },
+      },
+      // About you with the front door (#/you): the goal with Change, and Forget for what this browser keeps
+      you: {
+        lead: "Your goal is what I write your projects for. Change it here, or forget it.",
+        forget: "Forget",
+        forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
+        // shown with Forget, before it is pressed: what stays (forgetOpen and forgetResume leave door.email, question 3's
+        // address); with the account on, its delete takes the rows and never the sign-in
+        emailKept: "We keep your email.",
+        accountKept: "Your account and its email stay, so you can sign in again.",
+        // Forget asks once (owner, 2026-12-04)
+        forgetAsk: "Forget your goal, your resume and your projects?",
+        accountAsk: "Delete all of it from your account and this browser?",
+        forgetYes: "Forget",
+        forgetKeep: "Keep",
+        forgotten: "Forgotten. This browser no longer keeps your goal, your resume or your projects.",
+      },
+      // the top bar with the front door (the side menu, behind its own flag, replaces it later)
+      bar: { projects: "Your projects", jobs: "Jobs", network: "Who to meet", more: "More", classes: "Classes", explore: "Explore roles" },
+      // the side menu that folds (CONFIG.SIDE_MENU_ENABLED, spec 3.6): its name, the menu button's three states, what a
+      // lock says to a screen reader, and the foot before the intake (after it, the goal as home shows it)
+      side: {
+        aria: "Menu",
+        open: "Open the menu",
+        fold: "Fold the menu",
+        close: "Close the menu",
+        locked: "Opens after the three questions",
+        noGoal: "You have not picked a goal yet.",
+      },
+      // Ask GradBuddy (CONFIG.ASK_ENABLED, spec section 4): the button, the panel, the door's box. Route only: it opens a
+      // screen and sets its filters. The examples are sentences of evals/ask_sentences.json, so the eval covers them.
+      ask: {
+        button: "Ask GradBuddy",
+        heading: "Ask GradBuddy",
+        lead: "Say where you want to go. I open the screen and set its filters.",
+        close: "Close Ask GradBuddy",
+        label: "Where do you want to go?",
+        doorLabel: "Looking for something else? Say it in a sentence.",
+        placeholder: "PM jobs in New York that sponsor visas",
+        send: "Ask",
+        doorSend: "Go",
+        you: "You asked:",
+        busy: "Reading your sentence…",
+        card: "I can open this for you",
+        filters: "Filters",
+        go: "Go there",
+        notMeant: "Not what you meant?",
+        none: "I can open a screen and set its filters. I cannot answer that yet.",
+        failed: "I could not read that one.",
+        fallback: "Search jobs for these words",
+        examplesLabel: "Try one of these",
+        examples: ["PM jobs in New York that sponsor visas", "Who should I talk to at Netflix", "Classes for product managers"],
+        // under the box, in the panel and on the door, only while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED)
+        saved: "I save what you type here to improve GradBuddy. Do not type private details.",
+      },
+    },
     open: {
       heading: "Find projects for your portfolio",
       lead: "A few questions, one per screen. We pick projects from what your target roles ask for and what your résumé shows.",
@@ -1666,6 +1848,8 @@
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
+    // drawn while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED, with Ask on; 2026-12-05)
+    privacyAsk: "We keep what you type into Ask GradBuddy, with the screen it opened and what you pressed next. It carries the random id of this browser, never your email.",
     product: "Product roles",
     productLoading: "Loading the product set…",
     productLine: "{n} open postings worldwide, {us} in the US (the count Explore shows). {families} product role families at {companies} companies, refreshed {date}.",
@@ -1846,5 +2030,15 @@
     return table;
   }
 
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts };
+  // The front door's spelling (CONFIG.FRONT_DOOR_ENABLED, owner 2026-12-04): with the flag on, every string a screen
+  // shows says "resume" without accents and "practice" for the verb too, so the new path and the screens it leads to
+  // spell one way (the session of 2026-12-03, Q13). Called by the browser's loader above; off, the table is as it was.
+  // When the flag is on for good, the strings themselves change and this goes.
+  function withFront(table) {
+    const plain = t => t.replace(/résumé/g, "resume").replace(/Résumé/g, "Resume").replace(/\b([Pp])ractis(e|es|ed|ing)\b/g, "$1ractic$2");
+    const walk = o => { for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === "string") o[k] = plain(v); else if (v && typeof v === "object") walk(v); } };
+    walk(table);
+    return table;
+  }
+  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts, withFront };
 });

@@ -387,7 +387,8 @@ test("the shell: guide.js loads after feedback.js and before app.js; the flag is
 test("app.js: one hook in route() (the guide first, the feedback prompt otherwise), the prompt yields to an open run, the footer's link", () => {
   const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
   assert.equal((app.match(/Guide\.after\(/g) || []).length, 1, "one call");
-  assert.match(app, /if \(!\(guideOn\(\) && Guide\.after\(name, guideCtx\(\)\)\)\) maybePrompt\(name\);/);
+  // an arrival that puts a scroll place back passes `busy`, so no tip opens and moves the page (2026-12-04)
+  assert.match(app, /if \(!\(guideOn\(\) && Guide\.after\(name, placed \? \{ \.\.\.guideCtx\(\), busy: true \} : guideCtx\(\)\)\)\) maybePrompt\(name\);/);
   assert.match(app, /if \(window\.Guide && Guide\.isOpen\(\)\) return false;/);
   assert.match(app, /\.join\(""\) \+ whoHtml\(name\);/, "the top bar: the sections and the sign-in, no Feedback or Show me around (2026-12-02)");
   assert.ok(!/data-guide[ >]/.test(app), "no Show me around in the top bar");

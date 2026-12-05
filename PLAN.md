@@ -5417,8 +5417,245 @@ Checks: `npm test`; `node evals/copy.mjs --baseline`; the whole UI suite (`netwo
 tabs; `jobs.spec`: the scroll on Back and Forward, the label, the chip, the count line and the title). Seven cases of
 `classes.spec`, `games.spec` and `guide.spec` failed in the whole run and passed with their files run alone.
 
+## The guided front door (`feat/front-door`, 2026-12-04)
+
+The redesign the Urbee session asked for (sections 3 to 5 and 8 of its findings), built in the order of the spec
+the owner and Cowork wrote on 2026-12-03. Three flags in `web/config.js`, each turned on in its own one-line pull
+request: `FRONT_DOOR_ENABLED` (the door, the three questions, the wait, the new home, the gate, the robot, the color
+roles), `SIDE_MENU_ENABLED` (the side menu; needs the first) and `ASK_ENABLED` (the button, the panel and
+`/api/ask`). With all three off every screen is as before. While the branch was built the first two were on in the
+file so that previews showed the new experience; the shared UI fixture serves the three off to every older spec
+(`FRONT_FLAGS=file` shows them the file), and the front specs turn them on with `setFlags`.
+
+### Step 1: three questions, a company target and the wait
+
+- The intake runs on the open flow's own state and addresses. Question 1 is the role (the role search, chips for
+  common roles) and an optional company: a type-ahead over the companies with open postings for the role, kept as
+  `flow.company`. Its newest postings join the sample jobs the writer already takes. Question 2 is the resume: a
+  file, or typed lines that reach the writer's floor of 80 characters. Question 3 is how technical, with the email.
+- Tools and where to share are no longer asked first. "Tune these projects" asks them after the first set.
+- The wait's three lines turn Done on the resume read, the request sent and the answer arrived. A failed write is
+  one sentence and Try again.
+- `web/quests.js` and the writer's prompt are untouched, so the writer's eval was not owed.
+- The strings this build shows say "resume" and "practice" (the owner, 2026-12-03). `Copy.withFront` rewrites every
+  string that way while the flag is on; when the flag is on for good the spellings go into the strings and the
+  function goes.
+- "Who asks for this" on a picked project lists the target company's asking postings first, then the rest by
+  newest, never by employer name (`Routes.OpenFlow.asksLive`). A company with no posting that names a project skill
+  is not listed first: the heading stays true.
+
+### Step 2: the door, home and the gate
+
+- `#/` is the robot, one bubble, two buttons and three examples, each labeled as an example (three across from
+  900 px).
+- `#/home` before the intake is the gate card; after it, the goal as chips with Change, the three cards, then
+  "Jobs that fit you" and "Who to meet".
+- The gate (`Routes.FrontGate`): the door, Browse jobs, a job's page, Explore roles, About you, a course page and
+  the games are open. Your projects, Who to meet, Classes, the Fit sort and the fit screen wait for the finished
+  intake. A gated address shows home's gate card naming the screen.
+- After question 3 the person always lands on home: the wait, then the cards. A person a gated section sent through
+  the questions gets one line above the cards, "Go on to <section>", once (Cowork, 2026-12-04; the spec had the
+  person land on the section itself, with no word about projects).
+- Question 3's email is kept as the old door kept its own (`door.email`), so a campus address opens Classes and the
+  alumni and faculty tabs.
+- About you, with the flag on, is the goal with Change and Forget. Forget clears the flow, the projects and the
+  resume in this browser and keeps the email.
+- Typed lines say so: "Reading what you wrote", and the chip "Two lines on file".
+
+### Step 3: the side menu that folds
+
+- The spec's "Home C". Items: Your projects, Jobs, Who to meet; under More, Classes and Explore roles; at the foot
+  the goal with Change. A thin top bar holds the menu button, the robot's head and the name.
+- Open at 1024 px and wider, folded to its icons on Browse jobs, where the filter rail needs the room. A press of
+  the button is kept in `localStorage["front.menu"]` as two choices, one for Browse jobs and one for the rest.
+  Under 1024 px it is closed and opens over the page; nothing is kept there.
+- A section that waits for the intake shows a lock. The link goes where the bar's goes, and the gate catches it.
+- The door has no menu. With `SIDE_MENU_ENABLED` off the top bar holds the same items and More.
+
+### Step 4: the robot and the color roles
+
+- Two drawings of the robot from the canvas: the whole robot on the door and the gate card, the small head in the
+  bar and for anything under 40 px.
+- Color roles on the front door's screens, from tokens the site has: `--primary` green for the one main action on a
+  screen, `--secondary` blue for links and for everything of Ask, `--warning` amber for locked and wrong, neutral
+  for second actions and Back. The rules sit under `body.fd-look` (the door, home, the questions, the wait, the
+  projects, About you) and `.fd-side`, so Browse jobs and the role pages keep their colors.
+- One main action per screen, then the second, then the quiet one. Back on questions 2 and 3 is a quiet button
+  after Next (the mock had it on the left). About you with a goal has no main action: Forget removes things, so it
+  stays neutral.
+- Left as they were: the progress bar and the picked role's chip stay green (state, not an action), and the level
+  tags on the project cards keep their green and blue, shared with the old flow.
+
+### Step 5: Ask GradBuddy
+
+- It routes and does nothing else: one sentence becomes a screen and its filters. `POST /api/ask` (Claude Haiku
+  5.5, one call, a forced tool, 4 s) answers `{ screen, slots }`, every value checked against a closed list. The
+  tool is not strict: a strict schema held the slots to the schema's order, so a model that wrote the level before
+  the place lost the place and made up a `who`. The function's own validation is the gate.
+- The browser turns the words into ids with the site's own matchers (`web/ask.js`: the role search's list, the jobs
+  file's companies), so the model never sees a list and an id on screen is always a real one. A word that matches
+  nothing goes to the search box.
+- A floating button with the robot's head on every screen after the door, and a box on the door. The panel
+  (`web/askpanel.js`) shows the sentence, a card with the screen and the filters as the page's own labels, "Go
+  there" and "Not what you meant?", and three example sentences taken from the eval's set. Everything of Ask is
+  blue, so a screen keeps its one green action.
+- "none" shows a fixed line. An error, a timeout or a limit shows one action, "Search jobs for these words".
+- The sentence is stored nowhere. The funnel gets three events (`ask_shown`, `ask_go`, `ask_not_meant`) with the
+  screen in `cta` and the names of the filled slots in `field_id`; the events table needed no migration.
+- The eval (`evals/ask.mjs` over the 64 labeled sentences of `evals/ask_sentences.json`): the screen right on 64,
+  every slot on 63, the ten out-of-scope and injection sentences all `none`. The bar is 61, 55 and 10;
+  `ASK_ENABLED` stays off below it.
+- Checked on the preview with a real sentence: "remote data analyst jobs at Netflix" drew Browse jobs with the
+  role, Netflix and Remote, and `#/jobs?role=data_analyst&remote=1&company=Netflix`.
+
+### Step 6: Browse jobs, thinned
+
+With the front door on; off, Browse jobs is as before.
+
+- The skill chips on cards are hidden. "Show skills on cards" brings them back; the choice is kept in
+  `localStorage["jobs.skills"]`.
+- The rail shows Level and Company open, then "More filters (n)". n counts the groups behind the button that hold a
+  chip in the chip row, so a choice is never hidden without a sign.
+- One chip per choice: a role click shows the role, and the field it set stays in the address only. A field the
+  person picked first keeps its own chip.
+- Newest mixes companies inside a day: the companies take turns (every company's first posting of the day, then
+  every second), ordered inside a turn by a hash of the day and the company. A hash alone left a large company's
+  postings of one day in a block. No clock and no random number, so paging is stable, and the worker gives the same
+  order (`Jobs.sortJobs`, `mix`).
+- "Best match" is offered only while the search box has words.
+- After Ask's "Go there" a blue note under the heading says what Ask set, with Change and Clear. The address Ask
+  opened is held in memory only; a reload or a plain visit shows no note, and the note goes when the person changes
+  a filter.
+
+### Two fixes found on the way
+
+- **Back keeps the place it puts back.** The scroll fix of 2026-12-03 worked, but a screen whose tip nobody had
+  closed opened the tip a moment after the draw, and the tip scrolled to its target. `jobs.spec`'s check failed on
+  `main` for that reason and passed only when it read the scroll before the tip. An arrival that puts a place back
+  now opens no tip; the screen stays due and a fresh visit shows it. The check scrolls after the first tip, as a
+  person does, and reads the place again after the tip's delay.
+- **The writer's time limit.** Two writes on the preview took 65 and 45 seconds and the call stopped at 80. The
+  function may now run 150 s (`web/vercel.json`), its call stops at 140 s (`web/api/open.js`) and the browser gives
+  up at 155 s (`OPEN_WRITE_MS`). The Vercel plan takes it: the preview built. No prompt and no answer value
+  changed. `--reuse` finds no saved answer for the current data (0 of 59 cases), so the writer's eval ran for real
+  on the owner's word (2026-12-04): 59 of 59 cases asked, 176 of 177 projects kept (one dropped by `no_duration`),
+  no retries, $6.92; `evals/quests_baseline.md` holds it.
+
+### The UI suite, both ways
+
+The owner's bar: before any flag turns on, the whole UI suite passes with the three flags on. `FRONT_FLAGS` (the
+fixture, `tests/ui/fixtures.mjs`) now has three states: unset serves the three flags false, `on` serves them true
+whatever the file holds, `file` serves the file. `FRONT_ON` tells a spec which site the run serves.
+
+- **A screen the front door replaces** (the old home and its About-you steps, the old door, the six-step flow): the
+  spec skips itself with the flags on and names what replaces it; it runs as before with them off. 140 runs retire
+  this way. They are deleted when the flags have flipped for good.
+- **A screen it keeps**: the fixture seeds a finished intake (`HELD_TREE`) so the gate is open, and the spec states
+  both expectations where the screen differs (the menu's items, "resume", More filters, Newest's company mix).
+- **Counts** (2026-12-04, whole suite): flags off 826 pass, 0 fail, 106 skipped, every test as before; flags on 686
+  pass, 0 fail, 246 skipped (the same 106, and the 140).
+- **Three faults the pass found, fixed** (front door on only): About you had lost the account's Forget when accounts
+  are on (it now shows the account's, which also clears this browser, in place of its own); the role page's rail
+  offered "Or answer 2 questions", a link to questions About you no longer asks (not drawn); the crumbs named
+  sections as the old bar did (the section crumb now takes the menu's name and address, `frontCrumbs`; the tab's
+  title keeps the screen's own name).
+- `stamped.spec` writes the flags into its own copy of `web/`, so it no longer follows the file.
+
+### Cowork's check of the preview: eight fixes
+
+Cowork ran the spec's section 8 check on the preview (2026-12-04): the path, the menu, Ask and Browse jobs passed
+and ten writes at once all answered. Eight things to fix before the flags turn on:
+
+1. **Two projects.** Three of ten identical writes came back with two (the writer's `no_duration` rule dropped one).
+   The write now keeps how many it dropped beside the cards (`held.dropped`, a count; no answer value changes), and
+   two cards from such a write say "One project did not pass my checks, so here are two." on home and on the
+   projects page, after a reload too.
+2. **Tips.** With the front door on no tip opens by itself, on any screen, first visit or new version. "Show me
+   around" is an item under More in the side menu and opens the current screen's tips; a screen with none (home, the
+   door) shows no item. With the side menu off the footer's link stays.
+3. **Forget asks once**, as Start over does, and a line above it says what stays: "We keep your email." (this
+   browser keeps question 3's address); with accounts on, that the account and its email stay.
+4. **The menu's foot during the intake** shows the role and the company picked so far, with Change.
+5. **One name for a role.** Question 1's chips had their own short names ("Business Analyst"); they now say the
+   role's own label, as its page and Ask's card do ("Data or Business Analyst").
+6. **"Sponsors 0"**, not "0 say they sponsor a visa". With the flags off too.
+7. **Level's counts and the count line.** With Product Manager picked the Level counts added up to 7,540 over a line
+   of 3,933. Cause: 7,540 rows match (3,847 `product.pm` and 3,693 of the MBA set's `product_manager`, mostly the
+   same postings); the list folds 3,607 copies, and the rail counted before that fold. 121 postings are read at two
+   levels by the two sets, so counting after the fold alone still gave 4,054. Now the list applies every filter but
+   Level, folds the copies, then reads Level on the copy it keeps, and every number beside the list counts the same
+   way (`facetCounts`' `asList`): 102 + 2,359 + 894 + 578 = 3,933, and each count is what its click shows. Those 121
+   postings sit under one level, the kept copy's. With the flags off too. One answer over the whole file takes
+   about a tenth longer (1.1 s to 1.2 s in node with every facet; 0.15 s to 0.19 s with a role picked).
+8. **Room under the page** for Ask's button, whenever the button is on.
+
+Cowork's second check (2026-12-05) passed, with one more: a bare `#/network` opened on Amazon. Under the front door
+an address that names no tab and no company now opens on the goal's company, as the menu's link does, when the role
+the screen lands on is the goal's own.
+
+The picked project's download was checked on the preview with the flags on (2026-12-05): it sits on the Build part,
+in "Take it with you" above the steps, one HTML file with the project, the steps, the prompt and how to show the
+result, beside the brief for an assistant. It is reached from Build ("Start building"), so no link was added; a UI
+test with the front door on and the project in parts presses it and reads the file.
+
+The guide's specs skip with the flags on (their tips no longer open by themselves; three "no tip" tests and the
+menu's item stand in), so the flags-on run skips more: see the counts in the pull request.
+
+### The Ask log
+
+The owner (2026-12-05): keep what people type into Ask, to see what they ask for and where the router misses. Until
+now Ask kept nothing: the funnel's three `ask_*` events carry the screen and the slot names, never the sentence, and
+`/api/ask` stores nothing. It still stores nothing; the browser writes the log, as it writes the funnel.
+
+- **The table** (`pipeline/sql/2026-12-05_ask_log.sql`): `ask_log`, one row per step of one sentence. The columns are
+  the owner's list: the ask id (a v4 uuid the browser makes once per sentence sent; every step of that sentence
+  carries it), the time, the capture visitor id, the sentence (trimmed, at most 200 characters; the table checks it
+  too), the screen the answer named (`jobs`, `projects`, `people`, `classes`, `roles`, `about`, or `none`; null on an
+  error), the answer's filled slots as a json object (the role as its id, the company as the jobs file names it, the
+  rest as the words or `true`; a word at most 80 characters, the object at most 2,000), the step and the
+  milliseconds; plus a bigint primary key. No email, no session id, no account id. Row-level security as on the
+  capture tables: anon may insert, nobody may read, change or delete from the browser; the owner reads it with the
+  service role.
+- **The steps**: `shown` (a card drew), `none` (nothing matched: the answer's screen is `none` or the card has no
+  address), `error` (the request failed: a status, the five-second timeout, the network) are the outcome of a
+  sentence; `go` ("Go there") and `not_meant` ("Not what you meant?") follow a `shown` under the same id. The
+  fallback "Search jobs for these words" logs nothing more. An answer overtaken by a newer sentence draws nothing and
+  logs nothing.
+- **`ms`** is the time from the press that sent the sentence (Enter, the button or an example; taken before the
+  request) to the step: for `shown`, `none` and `error` the wait for the answer and its reading in the browser; for
+  `go` and `not_meant` the time until that press. Capped at an hour.
+- **The text is on every row**, not only the first, so a row reads alone; it is the same sentence.
+- **`screen` is the answer's**, not the route the person was on (the funnel's events carry that, joined by the
+  visitor id).
+- **The line** under the box, in the muted color, in the panel and on the door: "I save what you type here to
+  improve GradBuddy. Do not type private details." It is drawn exactly when a row can be written: `ASK_LOG_ENABLED`
+  on and capture able to write (`CAPTURE_ENABLED` on, with the Supabase address and key). With capture off no row is
+  written and the line is not drawn, so the page never says it saves what it does not. About GradBuddy's privacy
+  section gains the matching line under the same condition.
+- **The flag**: `ASK_LOG_ENABLED`, false. PostgREST refuses a row for a table it lacks, so it waits for the migration
+  applied and `list_tables` showing `ask_log`; the flip is its own one-line PR. The migration was applied through the
+  Supabase connector on 2026-12-05 and `list_tables` shows `ask_log` (row-level security on, no rows).
+- Wired in `web/app.js` (`askMount`) and `web/askpanel.js` (the `note` line and two callbacks, `onNone` and
+  `onError`); `web/ask.js` is untouched, so `evals/ask_baseline.md` stands.
+
 ## Later
 
+- **From the guided front door (2026-12-04), not built**:
+  - After Monday: a browser that loses its connection during a write shows the failure screen even when the server
+    finished, and "Try again" spends a second write. Keep the finished write where a retry can find it.
+  - After Monday (owner, 2026-12-05): a private return link. The server keeps the work under a long random code, and
+    "Send this to myself" opens the person's own mail app with the link. Then Google and GitHub sign-in through
+    Supabase. No passwords.
+  - With the flags on, no UI spec covers: a picked project's brief, "None of these" (the rewrite), the
+    writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second device, the no-model
+    projects when the writer fails, and home drawn while the product graph loads. The old flow's specs covered
+    them and are retired with the flags on.
+  - The front door's home has no "change email" link after a Classes bounce; the email changes only through Change.
+  - `#/skills` keeps "Recommended for you" as its crumb: the menu has no item for it.
+  - About's line "A button on About you forgets it all" is true with accounts on only; reword it at the accounts flip.
+  - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
+  - The Ask log's switch (2026-12-05, "The Ask log"): the table exists; a one-line PR turns `ASK_LOG_ENABLED` on,
+    after `ASK_ENABLED`, on the owner's word.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked

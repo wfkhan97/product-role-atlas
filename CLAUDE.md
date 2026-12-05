@@ -90,6 +90,10 @@
 - Touching the project writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, `web/data/build_kit.json`) means
   `node evals/quests.mjs --baseline` (`--reuse` rescores a rule change from the saved answers without a call) and
   committing `evals/quests_baseline.md`.
+- Touching Ask GradBuddy's router (`web/api/ask.js`: the prompt, the model, the validation; `web/ask.js`) means
+  `node evals/ask.mjs --baseline` (`--reuse` rescores a change to the validation or the resolution from the saved
+  answers without a call) and committing `evals/ask_baseline.md`. `ASK_ENABLED` stays off below the bar the baseline
+  states. Labels in `evals/ask_sentences.json` are the spec; change one only with the reason in the commit.
 - Touching `web/copy.js` means `node evals/copy.mjs --baseline` and committing `evals/copy_baseline.md`.
 - A change a screen shows means `npm run test:ui` (`tests/README.md`).
 - Secrets go in `.env` (gitignored), the repository's Actions secrets, or the Vercel project's environment; never in

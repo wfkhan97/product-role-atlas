@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -88,6 +88,11 @@ test("the rail names what its N of M counts and the full count, with links to th
 // ---------- the rail's "Or answer {n} questions" and the event screen's "Add your résumé" come back ----------
 test("the rail's \"Or answer\" link opens the questions and comes back to the role after them", async ({ visitor }) => {
   const page = await visit(visitor, { hash: `#/role/${ROLE}` });
+  if (FRONT_ON) {   // the front door's About you asks no questions, so the rail offers the resume only
+    await page.locator("#aside #rail-drop").waitFor({ state: "attached" });
+    await expect(page.locator("#aside a[data-answer-link]")).toHaveCount(0);
+    return;
+  }
   const link = page.locator("#aside a", { hasText: /^Or answer \d+ questions$/ });
   await link.waitFor({ state: "attached" });
   expect(decodeURIComponent((await link.getAttribute("href")).split("next=")[1])).toBe(`#/role/${ROLE}`);   // drawn with its return, no click-time rewrite
@@ -251,8 +256,11 @@ test("the counts agree: Find jobs' lead and its count, home, the launcher, Explo
   await expect(page.locator("#main p.lead").first()).toContainText(`${roles} roles`);
   await gotoHash(page, "#/home");
   await waitForScreen(page, "home");
-  await expect(page.locator('#main a.verb[data-verb="skills"]')).toContainText(`Explore ${roles} roles`);
-  await expect(page.locator('#main a.verb[data-verb="skills"]')).not.toContainText("over");
+  // home's Explore careers card (the front door's home has the projects and no such card)
+  if (!FRONT_ON) {
+    await expect(page.locator('#main a.verb[data-verb="skills"]')).toContainText(`Explore ${roles} roles`);
+    await expect(page.locator('#main a.verb[data-verb="skills"]')).not.toContainText("over");
+  }
   await page.evaluate(() => sessionStorage.setItem("explore-view", JSON.stringify("map")));
   await gotoHash(page, "#/explore");
   await page.locator("#main #sm-find").waitFor();

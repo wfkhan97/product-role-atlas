@@ -215,7 +215,9 @@ and evals run the code the site runs.
   (flag → email domains), `CATALOG_TERM`, the Tally form ids, `SESSION_URL` (the free session under the projects; the paid one is `BOOKING_TALLY`), `LINKEDIN_URL` (the feedback box).
 - `copy.js` — every string a screen owns, one table grouped by screen (`Copy.door`, `.home`, `.intake`, `.you`,
   `.explore`, `.role`, `.fit`, `.jobs`, `.skills`, `.network`, `.classes`, `.signin`, `.heart`, `.feedback`, `.map`,
-  `.about`, `.games`, `.guide`, `.common`). `Copy.fill(template, vars)` fills `{slots}`. Checked by `evals/copy.mjs` and
+  `.about`, `.games`, `.guide`, `.common`; the front door's under `.map.front`). `Copy.fill(template, vars)` fills
+  `{slots}`. `Copy.withFront(table)` rewrites every string in place to "resume" and "practice"; the file runs it at
+  load when `CONFIG.FRONT_DOOR_ENABLED` is on, as it runs `withAccounts` for `ACCOUNTS_ENABLED`. Checked by `evals/copy.mjs` and
   `tests/web/copy.test.mjs`: sentences of at most 20 words, active voice, no utilize, leverage, facilitate, via,
   in order to; never a percentage about a fit.
 - `assets.js` — `assetUrl(path)`: the address a static file is asked for at, the path itself or the path with
@@ -245,15 +247,29 @@ and evals run the code the site runs.
   `CourseCore`, `Crumbs` (one breadcrumb rule: the section as the top bar names it, then the screen; Build skills is
   the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
-  answers as `/api/open` takes them), `RoleFilters`, `JobsFirst` (with `JOBS_FIRST_ENABLED`, on as shipped: `bar`, the top bar's three
+  answers as `/api/open` takes them; with the front door, `FRONT` (roles, résumé, tech, the email on the third),
+  `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `land`
+  (the first question without an answer), `companyHits` (the company box), `roleFacts` (the wait's counts and top
+  skills from a role file), `typedResume` (typed lines, not a file), `flow.company` kept by `clean` and `migrate`
+  (`companyOk`), and `asksLive`: "Who asks for this" with the target company's postings first, then one per employer
+  in an order that follows no name), `FrontGate` (with `FRONT_DOOR_ENABLED`: `OPEN` and `SHUT`, the screens a finished
+  intake opens and what each `NEEDS`; `shut(hash, done)`, `back(hash, nextOf)` the gated address kept in
+  `sessionStorage["front.next"]` through `Gate.nextOf`, `onward` the line over home's cards), `FrontMenu` (with
+  `SIDE_MENU_ENABLED` too: `ITEMS`, `items(done, on)` with locks and the current one, `shown`, `place`, `read` and
+  `keep` for `localStorage["front.menu"]`, `open(width, name, kept)`: from `WIDE` 1024 px, open, folded on Browse
+  jobs, else the kept choice; `people(roleId, company)` Who to meet's address for the goal), `RoleFilters`, `JobsFirst` (with `JOBS_FIRST_ENABLED`, on as shipped: `bar`, the top bar's three
   items; `split`, a fit read on one job's skills as the fit screen's two columns read it; `#/job/<id>` parses as
   `job` only while the flag is on); the job page (`jobScreen`) and the block of three ways onward it shares with the
-  role page (`nextBlock`: Your fit, A project, Who to meet from `Network.where`); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
+  role page (`nextBlock`: Your fit, A project, Who to meet from `Network.where`); the guided front door (`frontDoor`,
+  `frontHome`, `frontYou`, `frontGate` once per route after `Door.reach`, `frontBar` and `frontSide`, `frontLook` for
+  `body.fd-on` and `body.fd-look`, `robot`) and Ask's chrome (`askOn`: `ASK_ENABLED` with the front door; `askChrome`
+  the button and its non-modal panel, `askDoor` the door's box, both bodies `AskPanel.mount` through `askMount`, `askEvent` the funnel's three events, and with `ASK_LOG_ENABLED` the Ask log's rows and line); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
   projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with the writer's parts (done-when, checks, the brief, the own-words step, the question) behind `PROJECT_CHECKS_ENABLED` and "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
   screen passes the step that follows to `wireResumeForm`). `route()` calls `Guide.after` once a screen draws (the feedback
-  prompt waits while a tip is due or open); `topBar` draws "Show me around" beside Feedback.
+  prompt waits while a tip is due or open); Back and Forward put the scroll back on Browse jobs, a field and a role
+  page (`RESTORES`), and an arrival that puts a place back opens no tip (the screen stays due); `topBar` draws "Show me around" beside Feedback.
 - `jobs_worker.js` — Find jobs' Web Worker, a classic script the page starts with `new Worker` (it is not a script of
   `index.html`): it loads `copy.js` and `jobs.js` and hands every message to `Jobs.host`, so `data/jobs_open.json` is
   fetched, parsed and searched off the page's thread. The messages and both ends are in `jobs.js`: `openStore` (the
@@ -283,7 +299,8 @@ and evals run the code the site runs.
   postings when places are left (`titles` from `Jobs.titleCounts`, at least `TITLE_MIN` postings); `mount(el, opts)`
   draws the combobox (↓ ↑ wrap, Enter adds the marked role, Escape empties, `aria-activedescendant`, options that
   cannot be added are `aria-disabled` and skipped). `app.js` `roleSearch` mounts it on Recommended for you ("Roles
-  you're aiming for", `you.aim`) and the start screen's first step (the open flow's roles step has none: its box searches jobs), with the titles asked
+  you're aiming for", `you.aim`), the start screen's first step and the front door's question 1 (the open flow's roles step has none: its box
+  searches jobs), with the titles asked
   through `jobsSearch().titles(q)` (the `titles` message) only when the names leave places. `Routes.OpenFlow.hits` is
   its by-name part.
   `app.js` draws it (`levelBox`, `levelNote`, `levelLine`, `wireLevelBox`) on `#/field/<id>` and the launcher's lists.
@@ -335,12 +352,19 @@ and evals run the code the site runs.
   (`LEVEL_EVENTS`; Recommended for you's level chip) carries the level picked in its own `level` column, one of
   `LEVEL_VALUES`, and is sent only with `CONFIG.LEVEL_EVENT_ENABLED` on (off until `pipeline/sql/2026-12-02_level_event.sql`
   is applied). The `stage` field is always null since 2026-12-02 (the question is gone; the columns stay).
+  `Capture.ask(step, screen, slots)` sends `ask_shown`, `ask_go` or `ask_not_meant` (`ASK_EVENTS`) with the screen in
+  `cta` (one of `ASK_SCREENS`) and the filled slots' names in `field_id` (`ASK_SLOTS` order, joined by `+`), never a
+  value or the sentence; no migration. `Capture.askLog({ id, event, text, screen, slots, ms })` posts one row to
+  `ask_log` (`ASK_LOG_EVENTS`: `shown`, `go`, `not_meant`, `none`, `error`; the sentence trimmed and cut at
+  `ASK_LOG_TEXT`, 200; the screen one of `ASK_SCREENS` or `none`, else null; `askSlots` keeps `ASK_SLOTS` keys with a
+  word or true; `ms` capped at an hour; the visitor id), only while `askLogOn()` (`CONFIG.ASK_LOG_ENABLED` and capture
+  on); `askId()` a v4 uuid per sentence.
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
   press: the box opens empty); `Feedback.send(row)` into the insert-only `feedback` table; the marks in localStorage.
 - `guide.js` — the tips per screen: on a visitor's first visit to a screen, two to four spotlight steps on its
-  controls; the door has none. `Guide.STEPS` is the step table (screen, step id, the selectors tried in order, the state
+  controls; the door and the open flow (`#/map`) have none, nor, with the front door, home. `Guide.STEPS` is the step table (screen, step id, the selectors tried in order, the state
   a step needs); a step whose target is not in the page is skipped. `Guide.place` keeps the card off its target and
   the top bar (a capped height when only a smaller card fits). The seen-state is `localStorage["guide.seen"]`
   (screen → version). A run is due when the flag is on, nothing else is open and the screen is unseen or its version
@@ -432,6 +456,30 @@ and evals run the code the site runs.
 - `infer.js` — the browser side of the model read: `Infer.read(text, found, set)` calls `/api/infer`, keeps the answer per
   résumé text and set, `Infer.forget()`. The set is `"both"`, or `"all"` with `TECH_ENABLED` on: the route's list then
   adds the tech set's own skills, and `found` adds what the tech patterns found (`Atlas.roughFit`'s `shownT`).
+- `ask.js` — `Ask`, the browser's half of Ask GradBuddy, pure (a classic script after `rolesearch.js` and `jobs.js`,
+  before `askpanel.js`): `resolve(answer, { roles, companies })` turns `/api/ask`'s words into ids, the role through
+  `RoleSearch.hits` (its first hit), the company through the jobs file's names (`companyOf`: whole, then a prefix,
+  then whole words in a row, more postings first; a few short forms such as "amex"); a word that matches nothing
+  moves into `q`, so no id is made up. `href(resolved)` the screen's address with the parameters it reads (Browse
+  jobs' `Jobs.stateQuery`, the level folded to its four words; `#/network?role=&type=&target=`, no company for faculty;
+  `#/classes?role=`; `#/role/<id>` or `#/explore`; `#/home` for the projects; `#/you`); `slotNames` the filled slots'
+  names for the funnel.
+- `askpanel.js` — `AskPanel`, Ask's box and card (behind `ASK_ENABLED` with the front door; `app.js` mounts it in the
+  panel and on the door): `card(resolved, Copy)` names the screen and each filter its address carries (`CARRIES`) by
+  the page's own words, escaping the slot words it shows; `fallbackHref(text)` Browse jobs with the sentence searched,
+  the one action of any error; `request(text, ctx)` the POST, given up after 5 s; `cardHtml`, `outcomeHtml` (the card,
+  the fixed line of `none`, the error's action); `mount(el, opts)` wires the box, the examples, "Go there" and
+  "Not what you meant?", with hooks `app.js` turns into the three `Capture.ask` events and the Ask log's rows
+  (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back) and an optional
+  `note` line under the box. The browser stores no sentence: no storage, no address but the search words of Browse
+  jobs (the Ask log, when on, is `app.js` and `capture.js`).
+- `api/ask.js` — Ask GradBuddy's router (README, "Hosting"): `PROMPT` and `TOOL` (one constant each, so the eval sends
+  what the site sends), `anthropicBody` (Haiku 5.5, the forced tool, no thinking, effort low, the prompt cached),
+  `userMessage` (the sentence wrapped as data), `checkInput`, `validate` (the screen one of `SCREENS`, `level` of
+  `LEVELS`, `who` of `WHO`, the word slots short with no control characters or angle brackets, the three flags only
+  when true; screen none clears the slots), `call` and `route` (what `evals/ask.mjs` runs), `count` (the two daily
+  caps under `ask/` in the `maps` bucket, hashed names, before the call). Reads `ASK_ENABLED` from `config.js`; the
+  model never sees a role or company list.
 - `api/open.js` — the open flow's project writer with no session (README, "Hosting"): `checkInput` (with
   `answersOf`: the answers cleaned by `Quests.cleanAnswers`, a bare `tech` taken from an older page; `feedback` and
   `avoid` by `Quests.cleanAsk`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
@@ -488,6 +536,7 @@ and evals run the code the site runs.
 | `2026-11-05_journey.sql` | `visitor`, `user_id`, `screen`, `cta`, `ms` on `events`; the event name's shape only. |
 | `2026-11-05_state.sql` | `profiles`, `hearts`, `reads`: own rows for every verb, nothing for anon. |
 | `2026-11-05_feedback.sql` | `feedback`: anon and authenticated insert, never select. |
+| `2026-12-05_ask_log.sql` | `ask_log`: one row per step of an Ask sentence (ask id, visitor, text, screen, slots, event, ms); anon insert, never select. |
 
 All are applied. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

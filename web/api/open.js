@@ -60,7 +60,7 @@ const QuestsApi = require("./quests.js");
 
 const WEB = path.join(__dirname, "..");
 const BUCKET = "maps";
-const LIMITS = { body: 200000, timeoutMs: 80000 };
+const LIMITS = { body: 200000, timeoutMs: 140000 };
 const num = (v, d) => { const n = +v; return Number.isInteger(n) && n >= 0 ? n : d; };
 const caps = (env = process.env) => ({ email: num(env.OPEN_QUESTS_EMAIL_CAP, 4), ip: num(env.OPEN_QUESTS_IP_CAP, 8), day: num(env.OPEN_QUESTS_DAILY_CAP, 150) });
 // one person's writes a day with accounts on: its own variable, else the email cap's value (the room's setting holds)

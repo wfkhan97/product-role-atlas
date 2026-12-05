@@ -7,6 +7,9 @@
      Capture.waitlist(email, source, ctx) one application row: the email, where the click was, { role_id, program, fields } (stage null)
      Capture.screen(name)                 the route on screen; every event after carries it (the drop-off report reads it)
      Capture.cta(id, step, ctx)           cta_shown · cta_click · cta_done for one call to action (the conversion report)
+     Capture.ask(step, screen, slots)     ask_shown · ask_go · ask_not_meant: Ask's screen and its slot names, no value
+     Capture.askLog({ id, event, text, screen, slots, ms })   the Ask log (CONFIG.ASK_LOG_ENABLED): one row of what was typed
+                                          into Ask, to the ask_log table; Capture.askId() makes the id once per sentence
      Capture.action()                     one meaningful action more in this browser (localStorage); returns the count.
                                           The feedback prompt (step 6) reads Capture.actions(); nothing is sent.
      Capture.visible()                    the visible, active milliseconds this browser has spent on the site, summed from
@@ -15,7 +18,8 @@
                                           event with the milliseconds since the last (at most a minute); a tab left
                                           open counts nothing. Capture.tick(now) is the pure step, for the tests.
    What leaves the browser is exactly these columns. The resume, the syllabus, a pasted posting, a skill list, a file
-   name or anything typed never does; an event carries no text and no skill id (a game's slug rides in role_id for
+   name or anything typed never does (but the sentence typed into Ask, with CONFIG.ASK_LOG_ENABLED on, in its own
+   table: askLog below); an event carries no text and no skill id (a game's slug rides in role_id for
    `play`). The session id is a random string made once per browser session (sessionStorage); the visitor id one made
    once per browser (localStorage, 2026-11-05), so a return visit reads as one; the signed-in person's id rides along
    once the browser holds a session (web/auth.js). Every error is swallowed: capture never breaks a screen. */
@@ -57,7 +61,24 @@
   const LEVEL_EVENTS = ["level_set"];
   const LEVEL_VALUES = ["associate", "mid", "staff", "director"];
   const levelEvents = () => !!cfg().LEVEL_EVENT_ENABLED;
-  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS, ...LEVEL_EVENTS]);
+  // Ask GradBuddy (2026-12-04, CONFIG.ASK_ENABLED; web/askpanel.js): three events, ask_shown when an answer card shows,
+  // ask_go when "Go there" is pressed, ask_not_meant when "Not what you meant?" is. Each carries the screen the card
+  // opens in `cta` (one of ASK_SCREENS) and the names of the filled slots in `field_id` (ASK_SLOTS, in that order,
+  // joined by "+"), and nothing else of the person's: never a value, never the sentence. The table needs no migration.
+  const ASK_EVENTS = ["ask_shown", "ask_go", "ask_not_meant"];
+  const ASK_SCREENS = ["jobs", "projects", "people", "classes", "roles", "about"];
+  const ASK_SLOTS = ["role", "company", "place", "remote", "sponsor", "new_grad", "level", "who", "q"];
+  const EVENTS = new Set([...OLD_EVENTS, ...JOURNEY_EVENTS, ...LEVEL_EVENTS, ...ASK_EVENTS]);
+  // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; pipeline/sql/2026-12-05_ask_log.sql): unlike the events above, this
+  // keeps the sentence. One row per step of one ask, in its own table: the ask id (a v4 uuid made in the browser once
+  // per sentence sent; every later step of that sentence carries it), the visitor id, the sentence (trimmed, at most
+  // ASK_LOG_TEXT characters), the screen the answer named (or `none`; null on an error), the answer's filled slots as an
+  // object (ASK_SLOTS keys only, a word at most 80 characters or true), the step and the milliseconds since the
+  // sentence was sent (at most ASK_LOG_MS). No email, no session id, no account id. Off while the flag or capture is off.
+  const ASK_LOG_EVENTS = ["shown", "go", "not_meant", "none", "error"];
+  const ASK_LOG_TEXT = 200, ASK_LOG_MS = 3600000;
+  const ASK_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const askLogOn = () => enabled() && !!cfg().ASK_LOG_ENABLED;
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when
   // it is set, so the rows of before that migration are unchanged
@@ -117,6 +138,11 @@
     if (uid) row.user_id = uid;
     if (CTA_RE.test(String(ctx.cta || ""))) row.cta = String(ctx.cta);
     if (name === "heartbeat") row.ms = Math.max(0, Math.min(BEAT_CAP * 2, Math.round(Number(ctx.ms) || 0)));
+    if (ASK_EVENTS.includes(name)) {
+      if (!ASK_SCREENS.includes(ctx.cta)) return Promise.resolve(false);
+      const slots = Array.isArray(ctx.slots) ? ctx.slots : [];
+      Object.assign(row, { program: null, role_id: null, field_id: ASK_SLOTS.filter(k => slots.includes(k)).join("+") || null, cta: ctx.cta });
+    }
     if (LEVEL_EVENTS.includes(name)) {
       if (!levelEvents() || !LEVEL_VALUES.includes(ctx.level)) return Promise.resolve(false);
       row.level = ctx.level;
@@ -135,6 +161,45 @@
     if (surface) row.surface = surface;
     const after = afterEvent(source);
     return post("waitlist", row, 409).then(ok => { if (after) event(after, ctx); return ok; });
+  }
+  // one of Ask's three steps (shown, go, not_meant) for a resolved answer's screen and its slot names (Ask.slotNames)
+  function ask(step, screen, slots) {
+    const name = "ask_" + step;
+    return ASK_EVENTS.includes(name) ? event(name, { cta: screen, slots }) : Promise.resolve(false);
+  }
+  // ---------- the Ask log ----------
+  // a fresh ask id: crypto.randomUUID when the browser has it, else a v4 uuid from getRandomValues, else Math.random
+  function askId() {
+    const c = deps.random && deps.random();
+    try { if (c && typeof c.randomUUID === "function") { const u = String(c.randomUUID()).toLowerCase(); if (ASK_ID_RE.test(u)) return u; } } catch { }
+    const b = new Uint8Array(16);
+    if (c && c.getRandomValues) c.getRandomValues(b); else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    const h = Array.from(b, x => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  // the answer's filled slots, as the table keeps them: ASK_SLOTS keys only, in that order; a word (trimmed, at most 80
+  // characters) or true; anything else is left out
+  function askSlots(s) {
+    const out = {};
+    if (!s || typeof s !== "object" || Array.isArray(s)) return out;
+    for (const k of ASK_SLOTS) {
+      const v = s[k];
+      if (v === true) out[k] = true;
+      else if (typeof v === "string" && v.trim()) out[k] = v.trim().slice(0, 80);
+    }
+    return out;
+  }
+  // one row of the Ask log: { id, event, text, screen, slots, ms }; resolves true when the row was accepted, false
+  // otherwise (the flag or capture off, an id or step off the list, an empty sentence), never rejects
+  function askLog(e) {
+    e = e || {};
+    if (!askLogOn() || !ASK_ID_RE.test(String(e.id || "")) || !ASK_LOG_EVENTS.includes(e.event)) return Promise.resolve(false);
+    const text = String(e.text == null ? "" : e.text).trim().slice(0, ASK_LOG_TEXT);
+    if (!text) return Promise.resolve(false);
+    const screen = [...ASK_SCREENS, "none"].includes(e.screen) ? e.screen : null;
+    const ms = Math.max(0, Math.min(ASK_LOG_MS, Math.round(Number(e.ms) || 0)));
+    return post("ask_log", { ask_id: e.id, visitor: visitor(), text, screen, slots: askSlots(e.slots), event: e.event, ms });
   }
   // one call to action's step: cta_shown when it draws, cta_click when it is pressed, cta_done when it went through
   function cta(id, step, ctx) {
@@ -177,5 +242,5 @@
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") active(); beat.last = now(); });
     every(() => tick(now(), doc.visibilityState === "visible", lastActive), opts.interval || 5000);
   }
-  return { event, waitlist, session, visitor, screen, cta, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
+  return { event, waitlist, session, visitor, screen, cta, ask, askId, askLog, askLogOn, askSlots, ASK_LOG_EVENTS, ASK_LOG_TEXT, ASK_LOG_MS, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, ASK_EVENTS, ASK_SCREENS, ASK_SLOTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
 });

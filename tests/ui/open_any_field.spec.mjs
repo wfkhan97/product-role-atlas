@@ -7,7 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected } from "./fixtures.mjs";
+import { test, expect, unexpected, FRONT_ON } from "./fixtures.mjs";
+
+// the six-step flow, which the front door replaces: run with the front door off only
+test.skip(() => FRONT_ON, "the front door's three questions replace the six-step flow and its code and share steps (front_door.spec.mjs)");
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), O = Copy.map.open, K = O.picked, F = Copy.map.flow;
@@ -32,7 +35,7 @@ const SHOTS = path.join(ROOT, "data", "experiments", "scratch", "open-any-field"
 const shot = async (page, name) => { if (process.env.OPEN_SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}-${test.info().project.name}.png`), fullPage: true }); } };
 
 async function visitorAt(visitor, hash) {
-  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME } });
+  const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME }, intake: false });
   page.asked = [];
   const ctx = page.context();
   await ctx.addInitScript(...flags(ON));

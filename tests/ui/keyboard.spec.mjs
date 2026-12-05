@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, axe, GENERAL_EMAIL, CAMPUS_EMAIL } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, axe, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const RESUME_TEXT = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "evals", "resumes", "grad_student_new.txt"), "utf8");
 const RESUME = JSON.stringify({ text: RESUME_TEXT, name: "grad_student_new.txt", words: RESUME_TEXT.split(/\s+/).filter(Boolean).length });
@@ -98,6 +98,7 @@ test("Find jobs: Enter on a card moves focus to the panel's heading; Esc closes 
 test("Find jobs: Enter on a facet redraws the list and focus stays on that facet", async ({ visitor }, info) => {
   desktopOnly(info);
   const page = await visit(visitor, { hash: "#/jobs?field=" });
+  if (FRONT_ON) await page.locator("[data-more-filters]").click();   // the front door keeps Field behind More filters
   const facet = page.locator('#jrail .frow[data-key="field"]').nth(1);
   await facet.waitFor();
   const val = await facet.getAttribute("data-val");

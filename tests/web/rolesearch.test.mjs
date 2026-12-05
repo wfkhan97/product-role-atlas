@@ -98,7 +98,9 @@ test("the store answers the titles message; the client asks it and gets the coun
 
 test("two screens draw the one search: the start screen and Recommended for you; the open flow picks roles by clicking (2026-12-02)", () => {
   const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
-  assert.equal((app.match(/roleSearch\(box, \{/g) || []).length, 2, "two mounts");
+  // three since 2026-12-04: the front door's question 1 (FRONT_DOOR_ENABLED) searches roles; the old open flow still does not
+  assert.equal((app.match(/roleSearch\(box, \{/g) || []).length, 3, "three mounts");
+  assert.match(app, /roleSearch\(box, \{ id: "fd-q", roles, picked: \(\) => flow\.roles,/, "the front door's question 1");
   assert.doesNotMatch(app, /roleSearch\(box, \{ id: "sp-q", roles, picked: \(\) => flow\.roles, field: field0,/, "the open flow has no role search: its box searches jobs");
   assert.match(app, /roleSearch\(box, \{ id: "lf-aim-q", roles: aimRoles, picked: aimIds,/, "Recommended for you: the roles aimed at");
   assert.doesNotMatch(app, /id="sp-hits"/, "no screen keeps its own list");

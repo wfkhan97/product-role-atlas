@@ -49,20 +49,25 @@ test("answer is the screen's old pipeline, step for step: search, filter, dedupe
   const ctx = STORE.ctx, ids = rows => rows.map(r => r.id);
   for (const q of [QUERY, { ...QUERY, q: "", filter: J.filterOf(J.blankState()), page: 1 }, { ...QUERY, q: "machine learning engineer zanzibar", filter: {}, sort: "best", page: 1 }, { ...QUERY, q: "analyst", sort: "fit", page: 1, have: FILE.skill_ids.slice(0, 40) }, { ...QUERY, q: "pm", sort: "company", page: 1, filter: J.filterOf(J.parseState("field=product&loc=new+york")) }]) {
     const a = J.answer(STORE, q);
-    const found = J.searchJobsRelaxed(STORE.rows, q.q, ctx), d = J.dedupe(J.filterJobs(found.rows, q.filter, ctx));
+    // the filters but Level, the dedupe, then Level on the copy the dedupe keeps (2026-12-04, the owner's item 7)
+    const found = J.searchJobsRelaxed(STORE.rows, q.q, ctx), d0 = J.dedupe(J.filterJobs(found.rows, { ...q.filter, level: "" }, ctx));
+    const d = { rows: d0.rows.filter(r => !q.filter.level || J.levelWord(r) === q.filter.level), dupes: d0.dupes };
     const have = q.have ? new Set(q.have) : null, fits = have ? new Map(d.rows.map(r => [r.id, J.fitOf(r, have, FILE.skill_ids)])) : null;
     const pg = J.pageOf(J.sortJobs(d.rows, q.sort, fits), q.page);
     assert.deepEqual(ids(a.rows), ids(pg.rows), `the page of "${q.q}"`);
     assert.deepEqual(a.rows, pg.rows);
     assert.deepEqual([a.from, a.to, a.total, a.pages, a.page, a.relaxed], [pg.from, pg.to, pg.total, pg.pages, pg.page, found.relaxed]);
-    assert.equal(a.folded, Object.values(d.dupes).reduce((x, y) => x + y, 0));
+    assert.equal(a.folded, d.rows.reduce((x, r) => x + (d.dupes[r.id] || 0), 0));
     for (const r of pg.rows) { assert.equal(a.dupes[r.id] || 0, d.dupes[r.id] || 0); if (fits) assert.deepEqual(a.fits[r.id], fits.get(r.id)); }
     assert.equal(a.fits === null, !have);
-    for (const facet of Object.keys(FACETS)) assert.deepEqual(a.counts[facet], J.facetCounts(found.rows, q.filter, facet, FACETS[facet], ctx), facet);
-    const cm = {}; for (const r of J.filterJobs(found.rows, { ...q.filter, company: "" }, ctx)) cm[r.company] = (cm[r.company] || 0) + 1;
-    const sm = {}; for (const r of J.filterJobs(found.rows, { ...q.filter, sector: "" }, ctx)) if (r.sector) sm[r.sector] = (sm[r.sector] || 0) + 1;
+    // the counts beside the list count postings as the list shows them (2026-12-04)
+    const L = { asList: true }, lv = r => !q.filter.level || J.levelWord(r) === q.filter.level;
+    for (const facet of Object.keys(FACETS)) assert.deepEqual(a.counts[facet], J.facetCounts(found.rows, q.filter, facet, FACETS[facet], ctx, L), facet);
+    const per = (rows, fn) => { const m = {}; for (const r of rows) { const k = fn(r); if (k) (m[k] ||= []).push(r); } return Object.fromEntries(Object.entries(m).map(([k, rs]) => [k, J.dedupe(rs).rows.filter(lv).length]).filter(([, n]) => n > 0)); };
+    const cm = per(J.filterJobs(found.rows, { ...q.filter, company: "", level: "" }, ctx), r => r.company);
+    const sm = per(J.filterJobs(found.rows, { ...q.filter, sector: "", level: "" }, ctx), r => r.sector);
     assert.deepEqual(a.companies, cm); assert.deepEqual(a.sectors, sm);
-    assert.deepEqual(a.quick, q.quick.map(([k, v]) => J.facetCounts(found.rows, q.filter, k, [v], ctx)[v] || 0));
+    assert.deepEqual(a.quick, q.quick.map(([k, v]) => J.facetCounts(found.rows, q.filter, k, [v], ctx, L)[v] || 0));
   }
   assert.ok(J.answer(STORE, { ...QUERY, q: "machine learning engineer zanzibar", filter: {} }).relaxed, "the all-but-one pass crosses too");
 });
@@ -268,4 +273,47 @@ test("app.js runs no search or filter of its own: every question goes through th
   assert.ok(!fs.readFileSync(path.join(web, "index.html"), "utf8").includes("jobs_worker.js"), "the worker script is not a page script");
   const config = fs.readFileSync(path.join(web, "config.js"), "utf8");
   assert.match(config, /JOBS_WORKER_ENABLED: (true|false),/);
+});
+
+// the front door's Newest (2026-12-04, spec 3.8, finding S5): query.mix crosses to the store like every other part of
+// the question, so the worker and the page give one order; over the real file page one is not the companies of A
+test("mix: the host answers the same mixed Newest as answer() on the page; page one mixes the alphabet; pages agree", async () => {
+  const q = { ...QUERY, q: "", filter: {}, page: 1, mix: true };
+  const onPage = J.answer(STORE, q), plain = J.answer(STORE, { ...q, mix: false });
+  const h = hosted(async () => FILE);
+  await h.on({ type: "load", id: 1, url: "u", tech: true });
+  h.on({ type: "ctx", id: 2, tables: tables(h.out[0].meta) });
+  h.on({ type: "query", id: 3, query: q }); await tick();
+  assert.deepEqual(h.out[2].answer.rows.map(r => r.id), onPage.rows.map(r => r.id), "the worker's order is the page's");
+  const letters = a => new Set(a.rows.map(r => r.company[0].toUpperCase())).size;
+  assert.ok(letters(onPage) > 8, "page one, mixed: " + letters(onPage) + " first letters");
+  assert.ok(letters(onPage) > letters(plain), `mixed ${letters(onPage)} letters, plain ${letters(plain)}`);
+  assert.deepEqual(J.answer(STORE, q).rows.map(r => r.id), onPage.rows.map(r => r.id), "the same order on the next ask");
+  const day = r => (J.dateOf(r) || { date: "" }).date, p2 = J.answer(STORE, { ...q, page: 2 });
+  const both = [...onPage.rows, ...p2.rows];
+  assert.equal(new Set(both.map(r => r.id)).size, both.length, "page two repeats nothing of page one");
+  for (let i = 1; i < both.length; i++) assert.ok(!day(both[i]) || day(both[i - 1]) >= day(both[i]), "the days still newest first");
+});
+
+// The owner's item 7 (2026-12-04): with Product Manager picked, Level's counts added up to 7,540 under a line of 3,933
+// postings. A Product Manager posting is held by the product set (product.pm) and the MBA set (product_manager), and
+// the counts were taken before the dedupe that folds the two copies (121 postings the two sets read at two levels).
+// Now each count is what its click leaves, and Level is read on the copy the list shows, so the levels add up.
+test("answer's counts are the list's: each value's count is the total its click shows, each posting once", () => {
+  const base = { q: "", sort: "newest", page: 1, open: "", have: null, quick: [["sponsor", "yes"], ["entry", "grads"], ["remote", true]] };
+  const levels = ["", "associate", "mid", "staff", "director"];
+  const a = J.answer(STORE, { ...base, filter: J.filterOf(J.parseState("role=product.pm")), facets: { level: levels, role: ["product.pm"], sponsor: J.SPONSOR } });
+  assert.ok(a.folded > 0, "the role's postings hold copies");
+  assert.equal(a.counts.level[""], a.total, "the whole of Level is the count line");
+  assert.equal(a.counts.role["product.pm"], a.total, "the role's own count is the count line");
+  for (const v of levels.slice(1)) {
+    const b = J.answer(STORE, { ...base, filter: J.filterOf(J.parseState(`role=product.pm&level=${v}`)), facets: {} });
+    assert.equal(a.counts.level[v], b.total, `Level ${v}: the count is what the click shows`);
+  }
+  for (const v of J.SPONSOR) assert.equal(a.counts.sponsor[v], J.answer(STORE, { ...base, filter: J.filterOf(J.parseState(`role=product.pm&sponsor=${v}`)), facets: {} }).total, `sponsor ${v}`);
+  assert.equal(a.quick[0], a.counts.sponsor.yes, "the quick filter counts as its rail row does");
+  const sum = levels.slice(1).reduce((t, v) => t + a.counts.level[v], 0);
+  assert.equal(sum, a.total, "the levels add up to the line: a posting the two sets read at two levels is at the level of the copy shown");
+  const top = Object.entries(a.companies).sort((x, y) => y[1] - x[1])[0];
+  assert.equal(top[1], J.answer(STORE, { ...base, filter: J.filterOf(J.parseState(`role=product.pm&company=${encodeURIComponent(top[0])}`)), facets: {} }).total, "a company's count is what its click shows");
 });

@@ -77,7 +77,22 @@
   // Fit with a résumé, Newest without one
   const SORTS = ["fit", "newest", "best", "company"];
   const defaultSort = have => have ? "fit" : "newest";
-  const sortChoices = have => have ? SORTS : SORTS.filter(v => v !== "fit");
+  // o.words (the front door, 2026-12-04, spec 3.8): Best match is how well a posting matches the search words, so it
+  // is offered only while there are some; o.words false drops it. Without o, every sort as before.
+  const sortChoices = (have, o) => (have ? SORTS : SORTS.filter(v => v !== "fit")).filter(v => !(o && o.words === false && v === "best"));
+  // ---------- the rail thinned (the front door, 2026-12-04, spec 3.8) ----------
+  // Level and Company stay open; every other group is behind "More filters (n)". MORE_GROUP names the group of each
+  // key of the chips over the list (remote and noclear are the one Work group); n is how many of those groups hold a
+  // chip that is on (moreCount), so a choice the closed part holds is always counted, and counted once per group.
+  const FRONT_OPEN = ["level", "company"];
+  const MORE_GROUP = { field: "field", role: "role", entry: "entry", years: "years", sector: "sector", group: "group", sponsor: "sponsor", remote: "work", noclear: "work" };
+  const moreCount = keys => new Set((keys || []).map(k => MORE_GROUP[k]).filter(Boolean)).size;
+  // one chip per choice: a role picked from the rail (or carried by a link or Ask) sets its field too, and the chips
+  // show the role alone. fieldMine says the person picked the field itself; then it is a choice of its own and keeps
+  // its chip.
+  const chipShown = (key, state, fieldMine) => !(key === "field" && state && state.role && !fieldMine);
+  // the keys a link from Ask GradBuddy may set (web/ask.js href): Clear on the note sets these back
+  const ASK_KEYS = ["role", "company", "loc", "remote", "sponsor", "entry", "level", "q"];
   // the years a person has: a posting fits when it asks for that many or fewer, or names no number (owner's decision
   // on the skills audit, 2026-11-06: years of experience is a filter, not a skill)
   const YEARS = ["2", "5", "8"].map(id => [id, W.years[id]]);
@@ -280,7 +295,14 @@
   const TALLY = {
     role: (row, ctx) => keyOf(row.role, ctx), level: row => levelWord(row), sector: row => row.sector, company: row => row.company,
   };
-  function facetCounts(jobs, f, facet, values, ctx) {
+  // opts.asList (2026-12-04): count postings as the list shows them (answer): the filters but Level, then the dedupe
+  // (one posting per title, company and place, its first copy in the file's order), then Level read on that copy. So
+  // a posting two role sets both hold (a Product Manager posting is product.pm and product_manager) counts once, under
+  // one level, and each count is what its click shows. Before, Level's counts for Product Manager added up to 7,540
+  // under a line of 3,933 postings: the copies were counted twice, and 121 postings the two sets read at two levels
+  // would still have counted under both. Without it every row counts, as the unit tests state their cases.
+  function facetCounts(jobs, f, facet, values, ctx, opts) {
+    if (opts && opts.asList) return listCounts(jobs, f, facet, values, ctx);
     const out = {};
     if (facet === "field" || facet === "location") {
       for (const v of values) {
@@ -304,6 +326,52 @@
       const one = Object.assign(blankFilter(), { [facet]: v });
       let c = 0; for (const row of base) if (matches(row, one, ctx, [])) c += 1;
       out[v] = c;
+    }
+    return out;
+  }
+  // the list's own steps (answer): every filter but Level, the dedupe, then Level on the copy the dedupe keeps
+  const levelOk = f => { const lv = (f && f.level) || ""; return lv ? row => levelWord(row) === lv : () => true; };
+  const unleveled = f => Object.assign({}, f || {}, { level: "" });
+  function listRows(rows, f) { const ok = levelOk(f); return dedupe(rows).rows.filter(ok); }
+  // { value: n } of the postings the list would show for each value: rows grouped by key(row) (none: skipped), each
+  // group deduped on its own, in the rows' order, then Level read on what is kept
+  function listTally(rows, key, f) {
+    const ok = levelOk(f), seen = new Set(), n = new Map();
+    for (const r of rows) {
+      const k = key(r); if (k == null || k === "") continue;
+      const sk = k + "\u0001" + dupeKeyOf(r); if (seen.has(sk)) continue; seen.add(sk);
+      if (ok(r)) n.set(k, (n.get(k) || 0) + 1);
+    }
+    return n;
+  }
+  function listCounts(jobs, f, facet, values, ctx) {
+    const out = {};
+    if (facet === "field" || facet === "location") {
+      for (const v of values) {
+        const g = Object.assign(blankFilter(), f || {}, { [facet]: v });
+        if (facet === "field" && g.role && v && !roleInField(g.role, v, ctx)) g.role = "";
+        out[v] = listRows(filterJobs(jobs, unleveled(g), ctx), g).length;
+      }
+      return out;
+    }
+    if (facet === "level") {
+      const shown = dedupe(filterJobs(jobs, unleveled(f), ctx)).rows, n = new Map();
+      for (const r of shown) { const k = levelWord(r); n.set(k, (n.get(k) || 0) + 1); }
+      for (const v of values) out[v] = !v ? shown.length : n.get(v) || 0;
+      return out;
+    }
+    const base = filterJobs(jobs, unleveled(Object.assign({}, f || {}, { [facet]: blankFilter()[facet] })), ctx);
+    const all = () => listRows(base, f).length;
+    const keyFn = TALLY[facet];
+    if (keyFn) {
+      const n = listTally(base, r => keyFn(r, ctx), f);
+      for (const v of values) out[v] = !v ? all() : n.get(facet === "role" ? keyOf(v, ctx) : v) || 0;
+      return out;
+    }
+    for (const v of values) {
+      if (!v) { out[v] = all(); continue; }
+      const one = Object.assign(blankFilter(), { [facet]: v });
+      out[v] = listRows(base.filter(row => matches(row, one, ctx, [])), f).length;
     }
     return out;
   }
@@ -531,7 +599,21 @@
     const day = r => (dateOf(r) || { date: "" }).date;
     const out = rows.slice();
     if (mode === "company") out.sort(tie);
-    else if (mode === "newest") out.sort((a, b) => { const x = day(a), y = day(b); return x === y ? best(a, b) : !x ? 1 : !y ? -1 : x < y ? 1 : -1; });
+    else if (mode === "newest") {
+      const byDay = (a, b) => { const x = day(a), y = day(b); return x === y ? 0 : !x ? 1 : !y ? -1 : x < y ? 1 : -1; };
+      out.sort((a, b) => byDay(a, b) || best(a, b));
+      // opts.mix (the front door, 2026-12-04; spec 3.8, finding S5): inside one day the companies take turns, so page one
+      // is not the companies that start with A. Each company's postings of the day keep the order above (rank 0 is its
+      // first); all the day's rank-0 postings come first, then the rank-1, and so on. Inside a rank, companies go in
+      // the order of hash64(day|company): fixed for the file, so every load and every page agree, and different from
+      // one day to the next, so no company is always first. No Math.random, nothing of the clock.
+      if (opts && opts.mix) {
+        const rank = new Map(), pos = new Map(), seen = new Map(), salt = new Map();
+        out.forEach((r, i) => { const k = day(r) + "|" + r.company, n = seen.get(k) || 0; seen.set(k, n + 1); rank.set(r, n); pos.set(r, i); if (!salt.has(k)) salt.set(k, hash64(k)); });
+        const h = r => salt.get(day(r) + "|" + r.company);
+        out.sort((a, b) => byDay(a, b) || rank.get(a) - rank.get(b) || (h(a) < h(b) ? -1 : h(a) > h(b) ? 1 : 0) || pos.get(a) - pos.get(b));
+      }
+    }
     else if (mode === "fit") out.sort((a, b) => reach(a, b) || byFit(a, b) || byStrength(a, b) || tie(a, b));
     else out.sort(best);
     return out;
@@ -539,10 +621,13 @@
 
   // ---------- the dedupe: one title at one company in one location is one posting ----------
   const dupeKey = r => [r.title, r.company, r.location].map(x => String(x || "").toLowerCase().trim()).join("|");
+  // the key kept per row object, so the counts (facetCounts' asList) build each string once
+  const DUPE_KEYS = new WeakMap();
+  const dupeKeyOf = r => { let k = DUPE_KEYS.get(r); if (k === undefined) { k = dupeKey(r); DUPE_KEYS.set(r, k); } return k; };
   function dedupe(rows) {
     const seen = new Map(), out = [], dupes = {};
     for (const r of rows) {
-      const k = dupeKey(r);
+      const k = dupeKeyOf(r);
       if (seen.has(k)) { const id = seen.get(k); dupes[id] = (dupes[id] || 0) + 1; continue; }
       seen.set(k, r.id); out.push(r);
     }
@@ -720,6 +805,7 @@
   // page, then the numbers the rail and the quick filters show beside it.
   // query = { q, filter (filterOf), sort, page, open (a posting id or ""), have (the résumé's skill ids, or null),
   //           me (the person's level, one of the eight ids, or null: sortJobs' opts.me),
+  //           mix (true: Newest mixes companies inside a day, sortJobs' opts.mix; the front door's screen sends it),
   //           facets: { facet: [values] } (facetCounts for each), quick: [[key, value]] }
   // answer = { rows, from, to, total, pages, page (pageOf of the list), relaxed, folded (postings folded as copies),
   //            dupes and fits (for the page's rows and the open posting; fits null without a résumé), open (that row
@@ -738,24 +824,28 @@
     const keys = track ? keysOf(store) : null, marks = store.marks || new Map();
     const keyOfRow = r => (keys && keys.get(r.id)) || "";
     const levelOf = r => { const k = keyOfRow(r); return k ? marks.get(k) || 0 : 0; };
-    let kept = filterJobs(searched, f, ctx);
+    // the filters but Level, the dedupe, then Level on the copy the dedupe keeps (2026-12-04): a posting two role sets
+    // hold at two levels is one posting at one level, so Level's counts add up to the list (listCounts)
+    let kept = filterJobs(searched, unleveled(f), ctx);
     if (track && track.view && track.view !== "all") kept = kept.filter(r => viewHit(levelOf(r), track.view));
-    const d = dedupe(kept);
+    const d0 = dedupe(kept), d = { rows: d0.rows.filter(levelOk(f)), dupes: d0.dupes };
     const fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r, have, store.meta.skill_ids)])) : null;
-    const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me }), q.page);
+    const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me, mix: !!q.mix }), q.page);
     const open = q.open ? store.byId.get(q.open) || null : null;
     const shown = pg.rows.map(r => r.id).concat(open ? [open.id] : []), dupes = {}, pageFits = fits ? {} : null;
     for (const id of shown) { if (d.dupes[id]) dupes[id] = d.dupes[id]; if (fits && fits.has(id)) pageFits[id] = fits.get(id); }
-    let folded = 0; for (const id in d.dupes) folded += d.dupes[id];
-    const counts = {}; for (const facet of Object.keys(q.facets || {})) counts[facet] = facetCounts(searched, f, facet, q.facets[facet], ctx);
-    const companies = {}; for (const r of filterJobs(searched, Object.assign({}, f, { company: "" }), ctx)) companies[r.company] = (companies[r.company] || 0) + 1;
-    const sectors = {}; for (const r of filterJobs(searched, Object.assign({}, f, { sector: "" }), ctx)) if (r.sector) sectors[r.sector] = (sectors[r.sector] || 0) + 1;
-    const quick = (q.quick || []).map(([key, val]) => facetCounts(searched, f, key, [val], ctx)[val] || 0);
+    let folded = 0; for (const r of d.rows) folded += d.dupes[r.id] || 0;
+    // every number beside the list counts postings as the list shows them (facetCounts' asList)
+    const L = { asList: true }, mapOf = n => Object.fromEntries(n);
+    const counts = {}; for (const facet of Object.keys(q.facets || {})) counts[facet] = facetCounts(searched, f, facet, q.facets[facet], ctx, L);
+    const companies = mapOf(listTally(filterJobs(searched, unleveled(Object.assign({}, f, { company: "" })), ctx), r => r.company, f));
+    const sectors = mapOf(listTally(filterJobs(searched, unleveled(Object.assign({}, f, { sector: "" })), ctx), r => r.sector, f));
+    const quick = (q.quick || []).map(([key, val]) => facetCounts(searched, f, key, [val], ctx, L)[val] || 0);
     const out = { rows: pg.rows, from: pg.from, to: pg.to, total: pg.total, pages: pg.pages, page: pg.page, relaxed: found.relaxed, folded, dupes, fits: pageFits, open, counts, companies, sectors, quick };
     if (track) {
       const pageKeys = {}; for (const id of shown) pageKeys[id] = keys.get(id) || "";
       let nNew = 0; for (const r of d.rows) if (isNew(r, track.since)) nNew += 1;
-      const nApplied = dedupe(kept.filter(r => levelOf(r) === MARK.applied)).rows.length;
+      const nApplied = listRows(kept.filter(r => levelOf(r) === MARK.applied), f).length;
       Object.assign(out, { keys: pageKeys, nNew, nApplied, openIn: !!open && d.rows.some(r => r.id === open.id) });
     }
     return out;
@@ -888,5 +978,5 @@
     };
   }
 
-  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, FRONT_OPEN, MORE_GROUP, moreCount, chipShown, ASK_KEYS, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

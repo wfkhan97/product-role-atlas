@@ -1628,6 +1628,7 @@ body.guide-room { padding-bottom: 50vh; }
 .sp-more h2 { font-size: var(--text-lg); margin: 0 0 4px; }
 .sp-xlist { list-style: none; margin: 8px 0 0; padding: 0; } .sp-xlist li { padding: 4px 0; font-size: var(--text-base); }
 .sp-privacy { color: var(--accent-foreground); margin-top: 10px; }
+.fd-keeps { margin-top: 10px; }
 .sp-wait { margin-top: 12px; }
 .sp-choices { display: grid; gap: 14px; }
 .sp-choice { padding: 18px 20px; }
@@ -1837,3 +1838,237 @@ h2.sp-ask:focus { outline: none; }
      keeps the scale it had (web/skillmap.js draw: the width decides), only the empty bands above and below go */
   .sm-stage { height: auto; aspect-ratio: 4 / 3; min-height: 0; }
 }
+
+/* ---------- the guided front door's intake and wait (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; app.js openForm, waitPage) ---------- */
+.fd-picked { align-items: center; }
+.fd-co { margin-top: var(--space-5); }
+.fd-explore { margin: var(--space-5) 0 0; }
+.fd-typed { margin-top: var(--space-4); }
+.fd-need, .fd-later { margin: var(--space-1) 0 0; }
+.fd-email { margin-top: var(--space-5); }
+.fd-tune { margin: var(--space-4) 0 0; }
+.fd-wait { max-width: 640px; }
+.fd-wait .lead { margin-bottom: var(--space-4); }
+.fd-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.fd-line { display: grid; grid-template-columns: 20px 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-3-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--muted-foreground); }
+.fd-line .pm { width: 20px; height: 20px; display: inline-grid; place-items: center; }
+.fd-line.now { color: var(--foreground); border-color: var(--primary); }
+.fd-line.now .pm { border-radius: 50%; border: 2px solid var(--primary-tint); border-top-color: var(--primary); animation: spin var(--duration-slow) linear infinite; }
+.fd-line.done { color: var(--foreground); }
+.fd-line.done .pm, .fd-line.done .fd-st { color: var(--accent-foreground); }
+.fd-st { font-size: var(--text-sm); }
+@media (prefers-reduced-motion: reduce) { .fd-line.now .pm { animation: none; border-color: var(--primary); } }
+.fd-facts { margin-top: var(--space-6); }
+.fd-facts-h { font-size: var(--text-lg); margin: 0 0 var(--space-2); }
+.fd-nums { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-8); }
+.fd-num { margin: 0; color: var(--muted-foreground); }
+.fd-num b { display: block; font-size: var(--text-2xl); color: var(--heading-foreground); }
+.fd-most { margin: var(--space-3) 0 0; }
+.fd-fail { margin: var(--space-3) 0; color: var(--foreground); }
+.fd-go { margin: var(--space-3) 0; }
+@media (max-width: 640px) { .fd-line { grid-template-columns: 20px 1fr; } .fd-st { grid-column: 2; } }
+/* the guided front door, step 2 (2026-12-04): the robot, the door, home's goal and ways onward, the gate card and its
+   groups, the bar's More. Green is the one main action, amber what a locked section needs (spec 3.9). */
+.fd-bot { flex: none; }
+.fd-bot-head { fill: var(--primary); }
+.fd-bot-dark { fill: color-mix(in oklch, var(--primary) 70%, black); }
+.fd-bot-visor { fill: color-mix(in oklch, var(--primary) 25%, black); }
+.fd-bot-eye { fill: #fff; }
+.fd-bot-mouth { stroke: var(--primary-foreground); stroke-width: 3; stroke-linecap: round; fill: none; }
+.fd-bot-ant { stroke: var(--foreground); stroke-width: 4; stroke-linecap: round; fill: none; }   /* the canvas's antenna is the text color */
+.fd-bot-ant-sm { stroke-width: 3; }
+.fd-bot-tip { fill: var(--warning); }
+.fd-lock { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.door.fd-door { max-width: 880px; }
+.fd-greet { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.fd-bubble { flex: 1 1 420px; min-width: 0; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg); background: var(--card); }
+.fd-bubble h1 { font-size: var(--text-3xl); margin: 0 0 var(--space-3); }
+.fd-bubble .lead { margin: 0 0 var(--space-4); }
+.fd-acts { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: 0; }
+.fd-time { margin: var(--space-3) 0 0; }
+.fd-door .pj-shelf { max-width: none; margin-top: var(--space-10); }
+/* the door's three examples side by side from 900 px (Cowork's review, 2026-12-04); one opened grows in its column */
+@media (min-width: 900px) {
+  .fd-door .pj-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-4); align-items: start; }
+  .fd-door .pj-shelf > h2, .fd-door .pj-shelf > p { grid-column: 1 / -1; }
+}
+.pj-ex-label { color: var(--muted-foreground); }
+.fd-tag { color: var(--foreground); font-weight: var(--weight-medium); }
+.fd-goal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.fd-chip { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); font-size: var(--text-sm); }
+.fd-goal a { font-size: var(--text-sm); }
+/* home's line back to the section a gated address asked for, over the cards */
+.fd-back { margin: 0 0 var(--space-4); }
+/* About you with the front door: the goal, then Forget */
+.fd-you-goal h2 { font-size: var(--text-lg); margin: var(--space-6) 0 var(--space-2); }
+.fd-you-forget { margin-top: var(--space-6); }
+.fd-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-4); margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--border); }
+.fd-next-item h2 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
+.fd-next-item p { margin: 0 0 var(--space-1); }
+.fd-home { display: grid; gap: var(--space-8); }
+.fd-card { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); padding: var(--space-7); border: 1px solid var(--primary); border-radius: var(--radius-lg); background: var(--primary-tint); }
+.fd-card-text { flex: 1 1 360px; min-width: 0; display: grid; gap: var(--space-1-5); }
+.fd-card-text h1 { font-size: var(--text-2xl); margin: 0; }
+.fd-card-text p { margin: 0; }
+.fd-card .fd-time { color: var(--foreground); }
+.fd-needs { display: flex; align-items: center; gap: var(--space-1-5); margin: 0; color: var(--warning); }
+.fd-card .fd-needs { color: var(--foreground); font-weight: var(--weight-medium); }
+.fd-card .fd-needs .fd-lock { color: var(--warning); }
+.fd-group h2 { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.fd-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.fd-tile { display: grid; align-content: start; gap: var(--space-1-5); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.fd-tile h3 { font-size: var(--text-base); margin: 0; }
+.fd-tile p { margin: 0; }
+.fd-tile.fd-locked { border-style: dashed; border-color: var(--subtle-foreground); background: transparent; }
+.fd-more { position: relative; }
+.fd-more summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+.fd-more summary::-webkit-details-marker { display: none; }
+.fd-more summary::after { content: "▾"; font-size: var(--text-sm); }
+.fd-more-list { position: absolute; right: 0; top: calc(100% + var(--space-2)); z-index: var(--z-pop); display: grid; gap: var(--space-1); min-width: 180px; padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); box-shadow: var(--shadow-panel); }
+.fd-more-list .toplink { display: flex; align-items: center; min-height: var(--control-sm); }
+@media (max-width: 640px) {
+  .fd-bubble { padding: var(--space-4); }
+  .fd-bubble h1 { font-size: var(--text-2xl); }
+  .fd-card { padding: var(--space-5); }
+  .fd-more-list { right: auto; left: 0; }
+}
+/* ---------- the front door's side menu that folds (CONFIG.SIDE_MENU_ENABLED, the spec's 3.6; app.js frontSide). The thin
+   bar: the menu button, the robot's head and the name. At 1024 px and wider the menu is the shell's first column, open
+   (240 px) or folded to its icons (64 px; the names stay for screen readers and in a tooltip); under 1024 px it is
+   closed and opens over the page with the scrim. Nothing here applies without body.fd-sm (the door, the flag off). */
+.fd-menu-btn, .fd-brand-bot { display: none; }
+body.fd-sm .fd-menu-btn { display: grid; flex: none; }
+/* the robot's head beside the name, in place of the square mark: with the front door on, on every screen (app.js frontLook) */
+body.fd-on .fd-brand-bot { display: inline-flex; }
+body.fd-on header.top .brand .mark { display: none; }
+body.fd-sm #verbs:empty { display: none; }
+.fd-menu-btn svg, .fd-side-i { flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+body.fd-sm { --fd-side-w: 240px; }
+body.fd-sm.fd-folded { --fd-side-w: 64px; }
+.fd-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; padding: var(--space-4) var(--space-3); background: var(--card); border-right: 1px solid var(--border); overflow-y: auto; overscroll-behavior: contain; }
+.fd-side-head { display: none; justify-content: flex-end; }
+.fd-side-list { display: grid; gap: 2px; }
+.fd-side-more { padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.fd-side-h { padding: var(--space-1) var(--space-3); }
+.fd-side-link { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); color: var(--muted-foreground); font-weight: var(--weight-medium); }
+.fd-side-link:hover { background: var(--muted); color: var(--foreground); }
+.fd-side-link.on { background: var(--primary-tint); color: var(--heading-foreground); }
+.fd-side-link.on .fd-side-i { color: var(--accent-foreground); }
+.fd-side-link .fd-lock { width: 16px; height: 16px; margin-left: auto; color: var(--warning); }
+/* "Show me around" under More is a button (it opens the screen's tips) drawn as the links beside it */
+button.fd-side-link { width: 100%; border: 0; background: none; font: inherit; font-weight: var(--weight-medium); text-align: left; cursor: pointer; }
+.fd-side-goal { margin-top: auto; display: grid; gap: var(--space-1-5); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); }
+.fd-side-goal .fd-goal { margin: 0; }
+@media (min-width: 1024px) {
+  body.fd-sm .shell { grid-template-columns: var(--fd-side-w) minmax(0, 1fr); }
+  body.fd-sm .fd-side { grid-row: 1; grid-column: 1; position: sticky; top: 0; align-self: start; height: 100vh; padding-bottom: calc(var(--space-4) + var(--topbar-height)); }
+  body.fd-sm .shell > .main { grid-row: 1; grid-column: 2; }
+  body.fd-sm .shell.with-aside .main > .page { max-width: min(var(--page-max), calc(100vw - var(--aside-width) - var(--fd-side-w) - 72px)); }
+  body.fd-folded .fd-side { align-items: center; padding-inline: var(--space-2-5); }
+  body.fd-folded .fd-side-h, body.fd-folded .fd-side-goal { display: none; }
+  body.fd-folded .fd-side-t { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  body.fd-folded .fd-side-link { position: relative; justify-content: center; width: 44px; padding: var(--space-2); }
+  body.fd-folded .fd-side-link .fd-lock { position: absolute; top: 2px; right: 2px; width: 13px; height: 13px; margin: 0; }
+}
+@media (min-width: 1181px) { body.fd-sm .shell.with-rail { grid-template-columns: var(--fd-side-w) minmax(0, 1fr) var(--aside-width); } }
+@media (max-width: 1023.98px) {
+  .fd-side { position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, calc(100vw - 48px)); z-index: var(--z-dialog); box-shadow: var(--shadow-panel); }
+  body.fd-sm:not(.fd-side-open) .fd-side { display: none; }
+  .fd-side-head { display: flex; }
+  .fd-side-scrim { position: fixed; inset: 0; z-index: calc(var(--z-dialog) - 1); background: var(--scrim); }
+}
+/* ---------- the front door's color roles (step 4, 2026-12-04; the spec's 3.9), from the tokens: --primary green for the
+   one main action on a screen (.btn.primary, as everywhere); --secondary blue for links (and, later, Ask); --warning
+   amber for locked and wrong (.fd-needs, the locks, .sp-err); neutral for second actions (.btn), Back and Cancel
+   (.btn.quiet). Only under body.fd-look (app.js frontLook: the door, home and its gate card, the questions, the wait,
+   the projects, About you) and in the side menu (drawn only with the front door on); :where() keeps each rule at the
+   weight of the rule it follows, so a screen's own link colors (the crumbs, the bar) stand. ---------- */
+:where(body.fd-look) a, :where(.fd-side) a { color: var(--secondary); }
+:where(body.fd-look) .link, :where(body.fd-look) .linkish.link, :where(.fd-side) .linkish.link { color: var(--secondary); }
+:where(body.fd-look) .foot .footlink { color: var(--secondary); }
+:where(body.fd-look) .pj-ex-more { color: var(--secondary); }
+:where(body.fd-look) .pj-ex-kind { color: var(--muted-foreground); }   /* a label, not an action */
+/* Back on the questions: quiet, after the main action (stepFrame backLast) */
+.sp-next .sp-back-quiet { padding-left: var(--space-3); padding-right: var(--space-3); }
+/* the wait: the line under way is blue (going somewhere, the Wait mock); done stays green */
+.fd-line.now { border-color: var(--secondary); }
+.fd-line.now .pm { border-color: var(--secondary-tint); border-top-color: var(--secondary); }
+.fd-line.now .fd-st { color: var(--secondary); }
+@media (prefers-reduced-motion: reduce) { .fd-line.now .pm { border-color: var(--secondary); } }
+/* typed lines read with no file given: the steps stand alone, without the zone's "Drop a PDF…" line (app.js processing) */
+.drop.busy.typed-read { text-align: left; }
+.drop.busy.typed-read > p { display: none; }
+.drop.busy.typed-read .proc { margin-top: 0; }
+/* About you: Forget and its line on one center line */
+.fd-you-forget { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.fd-you-forget .small { margin: 0; }
+/* ---------- Ask GradBuddy (CONFIG.ASK_ENABLED with the front door, the spec's section 4; app.js askChrome, web/askpanel.js).
+   Everything of Ask is blue (spec 3.9): the button is --secondary with the robot's head in its foreground, the panel's
+   border, its card and its main button ("Go there", and the fallback's one action) are blue, so the screen keeps its
+   one green main action. The button sits bottom right, inside the safe area, under every fixed control the screens
+   have (z 7: the filter rail and its tab, the drawer, the tips, the side menu over the page and the dialogs all draw
+   over it), and the footer leaves room under it so the page's last line scrolls clear of it. ---------- */
+body.ask-on .foot { padding-bottom: calc(var(--space-4) + 64px + env(safe-area-inset-bottom)); }
+/* and the page's last block leaves the button's height under it as well (owner, 2026-12-04: the button covered home's
+   last line on a phone): the main's bottom gap is the button (56px), its offset and a gap, so at the end of the scroll
+   the last block sits above the button even where the page runs under it (every width a page's box reaches the
+   button's column: home's to about 1,450 px, Browse jobs' and Who to meet's at every width) */
+body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-area-inset-bottom)); }
+.ask-btn { position: fixed; right: calc(var(--space-4) + env(safe-area-inset-right)); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 7; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--secondary); color: var(--secondary-foreground); box-shadow: var(--shadow-pop); cursor: pointer; }
+.ask-btn:hover { background: color-mix(in oklch, var(--secondary) 86%, var(--foreground)); }
+.ask-btn:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }
+.ask-btn[hidden], .ask-panel[hidden] { display: none; }
+.ask-btn .fd-bot-head { fill: var(--secondary-foreground); }
+.ask-btn .fd-bot-visor { fill: var(--secondary); }
+.ask-btn .fd-bot-eye { fill: var(--secondary-foreground); }
+.ask-btn .fd-bot-ant { stroke: var(--secondary-foreground); }
+.ask-head .fd-bot-head { fill: var(--secondary); }
+.ask-head .fd-bot-visor { fill: color-mix(in oklch, var(--secondary) 25%, black); }
+.ask-panel { position: fixed; right: calc(var(--space-4) + env(safe-area-inset-right)); bottom: calc(var(--space-4) + 56px + var(--space-3) + env(safe-area-inset-bottom)); z-index: 7; width: min(400px, calc(100vw - 2 * var(--space-4) - env(safe-area-inset-left) - env(safe-area-inset-right))); max-height: calc(100dvh - var(--topbar-height) - 56px - 3 * var(--space-4) - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--card); color: var(--card-foreground); border: 1px solid var(--secondary); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); }
+.ask-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ask-head h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); }
+.ask-panel a, .ask-panel .linkish.link, .ask-door a:not(.btn), .ask-door .linkish.link { color: var(--secondary); }
+.ask-body, .ask-door { display: grid; gap: var(--space-3); min-width: 0; }
+.ask-door { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+.ask-door[hidden] { display: none; }
+.ask-said { justify-self: end; max-width: 85%; margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg); background: var(--muted); overflow-wrap: anywhere; }
+.ask-said[hidden], .ask-ex[hidden] { display: none; }
+.ask-out:empty { display: none; }
+.ask-card { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--secondary); border-radius: var(--radius-md); background: var(--secondary-tint); }
+.ask-card p { margin: 0; }
+.ask-card-lab { color: var(--foreground); }
+.ask-card-screen { font-weight: var(--weight-semibold); color: var(--heading-foreground); }
+.ask-chips { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin: 0; padding: 0; list-style: none; }
+.ask-chip { padding: var(--space-1) var(--space-2-5); border: 1px solid var(--secondary); border-radius: var(--radius-full); background: var(--card); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.ask-card-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+.btn.ask-go { background: var(--secondary); border-color: var(--secondary); color: var(--secondary-foreground); font-weight: var(--weight-medium); }
+.btn.ask-go:hover { background: color-mix(in oklch, var(--secondary) 86%, var(--foreground)); color: var(--secondary-foreground); }
+.btn.ask-send { border-color: var(--secondary); color: var(--secondary); font-weight: var(--weight-medium); }
+.btn.ask-send:hover { background: var(--secondary-tint); }
+.btn.ask-send:disabled { opacity: 0.6; cursor: default; }
+.ask-none, .ask-fail p { margin: 0; }
+.ask-fail { display: grid; justify-items: start; gap: var(--space-2); }
+.ask-ex { display: grid; gap: var(--space-1-5); }
+.ask-ex-list { display: flex; flex-wrap: wrap; gap: var(--space-1-5); }
+.ask-ex-b { min-height: var(--control-md); text-align: left; }
+.ask-ex-b:hover { border-color: var(--secondary); }
+.ask-form { display: grid; gap: var(--space-1-5); margin: 0; }
+.ask-lab { font-size: var(--text-sm); font-weight: var(--weight-medium); }
+.ask-row { display: flex; gap: var(--space-2); }
+.ask-row input { flex: 1 1 auto; min-width: 0; }
+.ask-note { margin: 0; }   /* the Ask log's line under the box (CONFIG.ASK_LOG_ENABLED) */
+.ask-row input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; border-color: var(--secondary); }
+.ask-busy { margin: 0; }
+
+/* Browse jobs, thinned (the front door, 2026-12-04, spec 3.8): the skills box beside the sort, the "More filters"
+   button over the rest of the rail, and the note of what Ask set, blue as everything of Ask */
+.jskills { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-sm); color: var(--muted-foreground); white-space: nowrap; cursor: pointer; }
+.jskills input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.jhead .jskills { margin-left: auto; }
+.frow.jmore { justify-content: flex-start; margin-top: var(--space-2); padding: var(--space-2) 2px; border-top: 1px solid var(--border); border-radius: 0; font-weight: var(--weight-medium); color: var(--foreground); }
+.frow.jmore::after { content: "+"; margin-left: auto; color: var(--muted-foreground); }
+.frow.jmore[aria-expanded="true"]::after { content: "–"; }
+.jmore-body[hidden] { display: none; }
+.jask-note { display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--secondary); border-radius: var(--radius-md); background: var(--secondary-tint); }
+.jask-acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
+.jask-note .linkish.link { color: var(--secondary); }

@@ -9,7 +9,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, gotoHash, waitForScreen } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, FRONT_ON } from "./fixtures.mjs";
 
 const RESUME = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "evals", "resumes", "grad_student_new.txt");
 const hashOf = page => page.evaluate(() => location.hash);
@@ -56,7 +56,9 @@ for (const hash of ["#/classes", "#/professor/keith-cowing"]) {
     const line = page.locator("#main .home-bounce");
     await expect(line).toBeVisible();
     await expect(line).toContainText("Classes is for Cornell email addresses today.");
-    await expect(line.locator("a")).toHaveAttribute("href", "#/");
+    // the old door's link to change the email; the front door's #/ holds no email (question 3 asks it), so none
+    if (FRONT_ON) await expect(line.locator("a")).toHaveCount(0);
+    else await expect(line.locator("a")).toHaveAttribute("href", "#/");
     // home again with no bounce: no line
     await gotoHash(page, "#/jobs"); await page.locator("#main h1").first().waitFor();
     await gotoHash(page, "#/home"); await waitForScreen(page, "home");
@@ -65,6 +67,7 @@ for (const hash of ["#/classes", "#/professor/keith-cowing"]) {
 }
 
 test("bounce: Skip on the door of a #/classes deep link lands home with the line; its link opens the door", async ({ visitor }) => {
+  test.skip(FRONT_ON, "the front door has no Skip and bounces no deep link: a gated address shows the gate (front_home.spec.mjs)");
   const page = await visitor.open();
   await page.goto("/#/classes");
   await waitForScreen(page, "door");
@@ -100,7 +103,7 @@ test("picker: Read my fit with no role keeps a line in the résumé row's place 
   const page = await picker(await visitor.campus());
   await readResume(page);
   const line = page.locator("#cls-norole");
-  await expect(line).toHaveText("Résumé read. Pick a role above to see your gaps.");
+  await expect(line).toHaveText(FRONT_ON ? "Resume read. Pick a role above to see your gaps." : "Résumé read. Pick a role above to see your gaps.");   // the front door's spelling (Copy.withFront)
   await expect.poll(() => focusIn(page, "#cls-add")).toBe(true);
 });
 

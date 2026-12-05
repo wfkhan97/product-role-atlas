@@ -252,6 +252,7 @@
   const SECTION_HREF = { build: "#/map" };
   const Crumbs = {
     SECTION_OF,
+    SECTION_HREF,
     trail(name, items) {
       if (name === "door" || name === "home") return { section: null, items: [] };
       let rest = (items || []).filter(it => it && it[0] !== Copy.common.home);
@@ -296,7 +297,7 @@
   //   shownPlaces(flow, kit, field)  the places tapped, or the kit's default ones (LinkedIn) before any tap
   //   fieldKinds(kit, field, tech)   the kit's kinds for the field (web/quests.js fieldKinds)
   //   answers(flow, kit, field)      { tech, tools, own_tools, try_new, places, own_places, portfolio: { host, note } }
-  const LIM = { ownTools: 300, ownPlaces: 200, note: 120 };
+  const LIM = { ownTools: 300, ownPlaces: 200, note: 120, company: 120 };
   const JOB_RE = /^[pmt]\d{1,9}$/;
   const normWords = s => String(s || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();
   const OpenFlow = {
@@ -304,7 +305,68 @@
     LIM,
     // `signedIn` (accounts for everyone, 2026-12-02): the session's address stands in, so the email step goes and the
     // step before it ends the flow
-    steps: (quests, signedIn) => (quests ? [...OpenFlow.STEPS] : ["roles", "resume", "email"]).filter(s => !(signedIn && s === "email")),
+    // `front` (the guided front door, 2026-12-04, CONFIG.FRONT_DOOR_ENABLED): three questions, the email on the third
+    steps: (quests, signedIn, front) => front && quests ? [...OpenFlow.FRONT] : (quests ? [...OpenFlow.STEPS] : ["roles", "resume", "email"]).filter(s => !(signedIn && s === "email")),
+    // The guided front door's intake (2026-12-04, spec 3.2): the goal, the resume and how technical, each "Question n
+    // of 3"; tools and share are not asked (the flow's untouched values go), and "Tune these projects" opens them
+    // (TUNE) after the first set. ROLE_CHIPS: the common roles under the role search, ids of the three role sets (a
+    // chip whose role the index lacks, as the tech set with TECH_ENABLED off, is not drawn). MIN_TEXT: the writer's
+    // floor on the resume text, in characters after trimming (web/api/tree.js LIMITS.minText, which /api/open applies
+    // through Tree.checkInput; tests/web/front_door.test.mjs holds the two equal).
+    FRONT: ["roles", "resume", "tech"],
+    TUNE: ["tools", "share"],
+    ROLE_CHIPS: ["product.pm", "tech.software_engineer", "data_scientist", "management_consultant", "pmm", "strategy_manager", "data_analyst"],
+    MIN_TEXT: 80,
+    // the characters typed lines still lack to reach MIN_TEXT (0 when they reach it)
+    typedShort: text => Math.max(0, OpenFlow.MIN_TEXT - String(text == null ? "" : text).trim().length),
+    // where a person lands in the intake: on the step the address names, unless an earlier one lacks an answer; with
+    // no step named (#/map, #/map/find), on the first step that lacks one, else the last (its button writes)
+    land(steps, c, at, front) {
+      if (at) return OpenFlow.firstMissing(steps, c, at, front) || at;
+      return OpenFlow.firstMissing(steps, c, undefined, front) || steps[steps.length - 1];
+    },
+    // the company box's hits: the companies with open postings in the picked roles ({ name: n }) whose words each
+    // start with a typed word, the name that starts with what was typed first, then the most postings, then the name
+    // "Who asks for this", the open postings, with the front door (owner 2026-12-04): of a role's open postings that
+    // name a skill the project builds, the target company's own first (`max` at most), then the rest, one per employer
+    // (`max` at most): the ones asking for more of the skills first, then the newest, then an order that follows no
+    // name (a hash of the posting's address), so the list never reads as A to Z. The counts stay Quests.whoAsks's.
+    // [{ company, title, url }]
+    asksLive(jobs, skillIds, company, max = 3) {
+      const want = new Set((Array.isArray(skillIds) ? skillIds : []).flatMap(id => { const t = String(id || ""); return [t, t.replace(/^[a-z]+\./, "")]; }).filter(Boolean));
+      const hits = j => (Array.isArray(j.skills) ? j.skills : []).filter(k => want.has(k) || want.has(String(k).replace(/^[a-z]+\./, ""))).length;
+      const open = (Array.isArray(jobs) ? jobs : []).map(j => ({ j, k: hits(j) })).filter(x => x.k > 0 && x.j.open && /^https?:\/\/[^\s"'<>]+$/i.test(String(x.j.url || "")) && x.j.company && x.j.title);
+      const day = j => String(j.first_seen || j.posted || ""), hash = j => { let h = 5381; for (const ch of String(j.url)) h = (h * 33 ^ ch.charCodeAt(0)) >>> 0; return h; };
+      const order = (a, b) => b.k - a.k || day(b.j).localeCompare(day(a.j)) || hash(a.j) - hash(b.j);
+      const co = String(company || "").trim().toLowerCase(), own = x => !!co && String(x.j.company).trim().toLowerCase() === co;
+      const row = j => ({ company: String(j.company), title: String(j.title), url: String(j.url) });
+      const seen = new Set(), rest = [];
+      for (const { j } of open.filter(x => !own(x)).sort(order)) { if (seen.has(j.company)) continue; seen.add(j.company); rest.push(row(j)); if (rest.length >= max) break; }
+      return [...open.filter(own).sort(order).slice(0, max).map(x => row(x.j)), ...rest];
+    },
+    companyHits(counts, q, max = 6) {
+      const typed = normWords(q); if (!typed) return [];
+      const ws = typed.split(" ");
+      return Object.entries(counts || {}).filter(([name, n]) => n > 0 && ws.every(w => normWords(name).split(" ").some(x => x.startsWith(w))))
+        .map(([name, n]) => ({ name, n, starts: normWords(name).startsWith(typed) }))
+        .sort((a, b) => (b.starts ? 1 : 0) - (a.starts ? 1 : 0) || b.n - a.n || a.name.localeCompare(b.name)).slice(0, max).map(({ name, n }) => ({ name, n }));
+    },
+    // the wait's facts for the picked role, from its own file (Atlas.role): the open postings and the employers as the
+    // role page counts them (nOpen, nCompanies), and the two skills its open postings ask for most (by the postings'
+    // weight, as Atlas.shares counts; a credential such as a degree is not a skill). A number the file lacks is left
+    // out; nothing at all is null.
+    roleFacts(R) {
+      if (!R || !R.role) return null;
+      const num = x => Number.isFinite(x) && x > 0 ? x : null;
+      const cnt = {};
+      for (const j of (R.jobs || []).filter(j => j && j.open !== false)) for (const k of j.skills || []) cnt[k] = (cnt[k] || 0) + (Number.isFinite(j.w) ? j.w : 1);
+      const byId = R.skillById || {};
+      const top = Object.entries(cnt).filter(([id]) => byId[id] && byId[id].name && byId[id].cluster !== "credentials").sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 2).map(([id]) => byId[id].name);
+      const out = { open: num(R.role.nOpen), employers: num(R.role.nCompanies), top };
+      return out.open || out.employers || top.length ? out : null;
+    },
+    // the resume on file is the typed lines of question 2 (takeTyped marks it; one kept before the mark has their name)
+    typedResume: r => !!r && typeof r === "object" && (r.typed === true || r.name === Copy.map.front.resume.typedName),
     step: id => id === "accounts" ? "share" : id,
     emailOk: e => { const t = String(e == null ? "" : e).trim(); return t.length <= 320 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t); },
     clean(v) {
@@ -320,9 +382,14 @@
       const try_new = o.try_new === true || o.try_new === false ? o.try_new : null;
       // jobs (2026-12-02): the sample jobs picked on the roles step, as posting ids (web/jobs.js JOB_ID), never their text
       const jobs = Array.isArray(o.jobs) ? [...new Set(o.jobs.filter(x => typeof x === "string" && JOB_RE.test(x)))].slice(0, 3) : [];
-      return { roles, tech, tools, own_tools: text(o.own_tools, LIM.ownTools), try_new, places, own_places: text(o.own_places, LIM.ownPlaces), portfolio,
+      const out = { roles, tech, tools, own_tools: text(o.own_tools, LIM.ownTools), try_new, places, own_places: text(o.own_places, LIM.ownPlaces), portfolio,
         email: typeof o.email === "string" ? o.email.slice(0, 320) : "", posting: typeof o.posting === "string" ? o.posting.slice(0, 20000) : "", jobs };
+      // company (the front door, 2026-12-04): the target company on question 1, its name as the jobs file spells it;
+      // kept only when there is one, so a flow without it reads as before
+      if (OpenFlow.companyOk(o.company)) out.company = o.company.trim();
+      return out;
     },
+    companyOk: x => typeof x === "string" && !!x.trim() && x.trim().length <= LIM.company,
     // The saved state's version (2026-12-02). Stored answers carry `v`; none before this date did. Two shapes came
     // before it: the one of 2026-11-12 (tools "use" or "learn", an `accounts` step) and the one of 2026-11-27 (tools
     // "use", try_new, places, own_places, portfolio). migrate keeps what is valid and resets only what is not, naming
@@ -343,6 +410,7 @@
       if (has("try_new") && typeof o.try_new !== "boolean") reset.push("try_new");
       if (has("places") && !arrOk(o.places, 20)) reset.push("places");
       if (has("jobs") && !(arrOk(o.jobs, 3) && o.jobs.every(x => JOB_RE.test(x)))) reset.push("jobs");
+      if (has("company") && !OpenFlow.companyOk(o.company)) reset.push("company");
       if (has("portfolio")) {
         const p = o.portfolio, ok = typeof p === "object" && !Array.isArray(p)
           && (p.has == null || typeof p.has === "boolean") && (p.host == null || (isStr(p.host) && p.host)) && (p.note == null || isStr(p.note));
@@ -367,13 +435,15 @@
       // the posting as typed (t.posting is it joined with the jobs' text)
       if (t.jobs != null && !(Array.isArray(t.jobs) && t.jobs.length <= 3 && t.jobs.every(j => obj(j) && JOB_RE.test(j.id) && isStr(j.title) && j.title && isStr(j.company) && isStr(j.role) && j.role))) { reset.push("jobs"); t.jobs = []; }
       if (t.pasted != null && !isStr(t.pasted)) { reset.push("pasted"); t.pasted = null; }
+      // the target company the tree was built for (the front door, 2026-12-04)
+      if (t.company != null && !OpenFlow.companyOk(t.company)) { reset.push("company"); delete t.company; }
       const old = {};
       if (t.tech != null) old.tech = t.tech;
       if (t.tools != null) old.tools = t.tools;
       if (t.flow != null || Object.keys(old).length) {
         const m = OpenFlow.migrate(obj(t.flow) ? { ...old, ...t.flow } : t.flow != null ? t.flow : old);
         for (const k of m.reset) if (k !== "accounts") reset.push("flow." + k);
-        t.flow = { ...m.flow }; for (const k of ["roles", "email", "posting", "jobs", "v"]) delete t.flow[k];   // the tree keeps its own
+        t.flow = { ...m.flow }; for (const k of ["roles", "email", "posting", "jobs", "company", "v"]) delete t.flow[k];   // the tree keeps its own
       }
       if (t.accounts != null) reset.push("accounts");
       delete t.tools; delete t.accounts;
@@ -388,19 +458,23 @@
       if (t.seen != null && !(Array.isArray(t.seen) && t.seen.every(isStr))) { reset.push("seen"); t.seen = []; }
       if (t.why != null && !["limited", "failed"].includes(t.why)) { reset.push("why"); t.why = null; }
       if (t.asked != null && !isStr(t.asked)) { reset.push("asked"); t.asked = null; }
+      // the count of projects the last write dropped (2026-12-04): a count, else gone without a word (not an answer)
+      if (t.dropped != null && !(Number.isInteger(t.dropped) && t.dropped >= 0 && t.dropped <= 3)) delete t.dropped;
       t.v = OpenFlow.VERSION;
       return { tree: t, reset };
     },
-    missing(step, c) {
+    // `front`: the tech step also holds the email (question 3), so it lacks "email" once it has its answer
+    missing(step, c, front) {
       const x = c || {};
+      if (front && step === "tech") return !x.tech ? "tech" : OpenFlow.emailOk(x.email) ? null : "email";
       if (step === "roles") return (x.roles || []).length ? null : "roles";
       if (step === "resume") return x.resume ? null : "resume";
       if (step === "tech") return x.tech ? null : "tech";
       if (step === "email") return OpenFlow.emailOk(x.email) ? null : "email";
       return null;
     },
-    firstMissing(steps, c, before) {
-      for (const s of steps) { if (s === before) return null; if (OpenFlow.missing(s, c)) return s; }
+    firstMissing(steps, c, before, front) {
+      for (const s of steps) { if (s === before) return null; if (OpenFlow.missing(s, c, front)) return s; }
       return null;
     },
     preselect(roles, id, fieldOf) {
@@ -460,7 +534,82 @@
       return { have: rows.filter(x => JF_SHOWN.includes(x.status)).sort(byW), still: rows.filter(x => !JF_SHOWN.includes(x.status)).sort(byW) };
     },
   };
-  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst };
+  // The guided front door's gate (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.5). Open to everyone: the door,
+  // home (which is the gate itself before the intake), Browse jobs and a job's page, Explore roles and its field, event
+  // and role pages, a course read and the games a role page links to, About, About you (it asks the program and the
+  // fields, which the intake does not, and Browse jobs' resume links lead there), the sign-in and the intake itself
+  // (#/map, #/map/find/…). Needs the finished intake: the projects (#/map/projects…), Who to meet, Classes and a
+  // professor, Recommended for you and the fit screen. Pure; tests/web/front_gate.test.mjs.
+  //   shut(hash, done)     the gated section an address names (a key of NEEDS), or null when it is open or `done`
+  //   back(hash, nextOf)   the address home's line leads back to after question 3: a gated one only, as `nextOf`
+  //                        (web/auth.js Gate.nextOf: a same-site hash, no token, no sign-in) passes it; else null
+  //   onward(hash, nextOf) that line's address and section ({ href, key }), none for the projects
+  //   NEEDS                what each gated section needs, a key of Copy.map.front.gate.needs
+  const FrontGate = {
+    OPEN: ["door", "home", "jobs", "job", "explore", "field", "event", "role", "course", "play", "about", "you", "signin", "map"],
+    SHUT: { network: "network", classes: "classes", professor: "classes", skills: "skills", fit: "fit" },
+    NEEDS: { projects: "goalResume", network: "goal", classes: "goal", skills: "goalResume", fit: "goalResume" },
+    shut(hash, done) {
+      if (done) return null;
+      const R = parseRoute(hash);
+      if (R.name === "map") return R.parts[1] === "projects" ? "projects" : null;
+      return Object.hasOwn(FrontGate.SHUT, R.name) ? FrontGate.SHUT[R.name] : null;
+    },
+    back(hash, nextOf) {
+      const h = typeof nextOf === "function" ? nextOf(hash) : null;
+      return h && FrontGate.shut(h, false) ? h : null;
+    },
+    // the line over home's cards after question 3, for a person a gated address sent through the intake (Cowork's
+    // review, 2026-12-04: the wait and the cards come first): { href: the address kept, key: its section }, or null;
+    // none for the projects, which home itself holds
+    onward(hash, nextOf) {
+      const h = FrontGate.back(hash, nextOf), key = h ? FrontGate.shut(h, false) : null;
+      return key && key !== "projects" ? { href: h, key } : null;
+    },
+  };
+  // The front door's side menu (2026-12-04, CONFIG.SIDE_MENU_ENABLED with FRONT_DOOR_ENABLED; the spec's 3.6, "Home C":
+  // a side menu that folds). Pure; tests/web/front_menu.test.mjs.
+  //   WIDE                  the width (px) from which the menu sits beside the page; under it, it is closed and opens
+  //                         over the page, and no choice made there is kept
+  //   ITEMS                 the sections in order: three, then two under More (`more`); `key` is the bar's and
+  //                         FRONT_SECTION's, `href` the bar's own (frontBar)
+  //   items(done, on)       ITEMS with `locked` (a section Routes.FrontGate keeps for the finished intake: before it,
+  //                         the menu shows the lock, and the link goes where the bar's goes) and `current` (`on`)
+  //   shown(name)           whether a screen has the menu: every one but the door
+  //   place(name)           which kept choice a screen reads: "jobs" on Browse jobs, "rest" anywhere else
+  //   read(raw)             the kept choices from localStorage[KEY] (JSON { jobs, rest }, each true for open, false for
+  //                         folded): a value that is not a boolean is dropped, unreadable text is none
+  //   keep(raw, name, open) the text to store after a press of the menu button at WIDE or wider on screen `name`
+  //   open(width, name, kept) whether the menu is open: under WIDE, never (closed until the button opens it); at WIDE
+  //                         and wider, the choice kept for the screen's place, else open, except on Browse jobs, where
+  //                         it starts folded (the filter rail needs the room)
+  const FrontMenu = {
+    KEY: "front.menu",
+    WIDE: 1024,
+    ITEMS: [{ key: "projects", href: "#/home" }, { key: "jobs", href: "#/jobs" }, { key: "network", href: "#/network" }, { key: "classes", href: "#/classes", more: true }, { key: "explore", href: "#/explore", more: true }],
+    items: (done, on) => FrontMenu.ITEMS.map(i => ({ ...i, more: !!i.more, locked: !done && Object.hasOwn(FrontGate.NEEDS, i.key), current: i.key === on })),
+    shown: name => name !== "door",
+    place: name => name === "jobs" ? "jobs" : "rest",
+    read(raw) {
+      let o = null; try { o = JSON.parse(raw || "null"); } catch { return {}; }
+      if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+      return Object.fromEntries(["jobs", "rest"].filter(k => typeof o[k] === "boolean").map(k => [k, o[k]]));
+    },
+    keep: (raw, name, open) => JSON.stringify({ ...FrontMenu.read(raw), [FrontMenu.place(name)]: !!open }),
+    // Who to meet's address for the goal (home's "See people", the bar's and the menu's Who to meet): the role, and
+    // the hiring managers at the company when there is one; nothing held, the bare section
+    people(roleId, company) {
+      const role = typeof roleId === "string" ? roleId.trim() : "", co = typeof company === "string" ? company.trim() : "";
+      const p = new URLSearchParams({ ...(role ? { role } : {}), ...(co ? { type: "hm", target: co } : {}) });
+      return "#/network" + (p.toString() ? "?" + p : "");
+    },
+    open(width, name, kept) {
+      if (!(width >= FrontMenu.WIDE)) return false;
+      const k = (kept || {})[FrontMenu.place(name)];
+      return typeof k === "boolean" ? k : FrontMenu.place(name) !== "jobs";
+    },
+  };
+  return { parseRoute, Stage, Intake, Door, RoleFilters, You, FitCounts, CourseCore, Crumbs, Theme, OpenFlow, JobsFirst, FrontGate, FrontMenu };
 });
 (function () {
   "use strict";
@@ -520,8 +669,27 @@
 
   // ---------- shell helpers ----------
   const main = $("#main"), aside = $("#aside"), shell = $("#shell");
-  // every screen's crumbs go through Routes.Crumbs (one rule: section, then screen), and the top bar marks that section
-  function crumbs(given) { const t = Routes.Crumbs.trail(screenNow, given), items = t.items; markVerb(t.section); $("#crumbs").innerHTML = items.map((it, i) => (i ? '<span class="sep">/</span>' : "") + (it[1] ? `<a href="${esc(it[1])}">${esc(it[0])}</a>` : `<span class="here">${esc(it[0])}</span>`)).join(""); document.title = (items.length ? items[items.length - 1][0] + " · " : "") + CM.title; }
+  // every screen's crumbs go through Routes.Crumbs (one rule: section, then screen), and the top bar marks that section.
+  // With the front door the section crumb is named and linked as the menu names it (frontCrumbs).
+  // The tab's title is the last crumb; a section's own screen keeps its own name there ("Browse jobs", where the menu
+  // says "Jobs"), the projects section apart, which is "Your projects" in both.
+  function crumbs(given) { const t = Routes.Crumbs.trail(screenNow, given); const items = frontDoorOn() ? frontCrumbs(t) : t.items; markVerb(t.section); $("#crumbs").innerHTML = items.map((it, i) => (i ? '<span class="sep">/</span>' : "") + (it[1] ? `<a href="${esc(it[1])}">${esc(it[0])}</a>` : `<span class="here">${esc(it[0])}</span>`)).join(""); const named = items.length === 1 && t.items.length === 1 && t.section !== "build" ? t.items : items; document.title = (named.length ? named[named.length - 1][0] + " · " : "") + CM.title; }
+  // The front door's crumbs (2026-12-04): the section crumb takes the menu's name for that section (Copy.map.front.bar)
+  // and, where it linked to the section's own address, the menu item's address (Routes.FrontMenu.ITEMS). The menu
+  // item is the one the menu marks for the screen (FRONT_SECTION), or, when the trail's section is another one (a
+  // professor opened from Who to meet), the one it marks for that section's screen; a section the menu has no item for
+  // (#/skills) keeps the bar's name. A screen whose own first crumb says the same name shows it once.
+  function frontCrumbs(t) {
+    const items = t.items;
+    if (!t.section || !items.length) return items;
+    const key = FRONT_SECTION[Routes.Crumbs.SECTION_OF[screenNow] === t.section ? screenNow : t.section];
+    const m = Routes.FrontMenu.ITEMS.find(i => i.key === key);
+    if (!m) return items;
+    const label = Copy.map.front.bar[key];
+    if (items.length > 1 && items[1][0] === label) return items.slice(1);
+    const own = Routes.Crumbs.SECTION_HREF[t.section] || "#/" + t.section;
+    return [[label, items[0][1] === own ? m.href : items[0][1]], ...items.slice(1)];
+  }
   // The side column has two modes. Elsewhere it is an overlay that opens on a selection (owner's choice 8B). On a
   // role screen it is the rail (owner's decision 2026-10-24): always there, holding the legend, the person's fit and
   // the things to do with the role; a skill or posting card draws over it with "← Back". Under the breakpoint in
@@ -898,6 +1066,14 @@
   // section opens by invite and how to ask for one. Home draws the same entry as a card (Door.withBuild).
   function topBar(name) {
     const el = $("#verbs"); if (!el) return;
+    frontLook(name); askChrome(name);
+    // the front door (CONFIG.FRONT_DOOR_ENABLED, 2026-12-04): its own items and More (frontBar); with SIDE_MENU_ENABLED
+    // the side menu holds them instead (frontSide), on every screen but the door, which keeps the bar
+    if (frontDoorOn()) {
+      const none = accountsOn() && !Auth.stored(), side = sideMenuOn() && !none && Routes.FrontMenu.shown(name);
+      el.innerHTML = (none || side ? "" : frontBar()) + whoHtml(name);   // no section yet with accounts on and no session, as below
+      frontSide(side, name); markVerb(null); topFoot(name); return;
+    }
     // with accounts on and no session (the sign-in, About) no section is open yet, so the bar names none
     const verbs0 = accountsOn() && !Auth.stored() ? [] : Door.withBuild(Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open), buildBar());
     // Jobs first (CONFIG.JOBS_FIRST_ENABLED): three items, Browse jobs, Recommended for you and Classes; Projects and
@@ -909,11 +1085,154 @@
     const short = k => (Copy.common.barShort || {})[k];
     el.innerHTML = verbs.map(v => { const long = Door.COPY.bar[v.key] || v.title, s = short(v.key); return s ? `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}" data-short="${esc(s)}" aria-label="${esc(long)}"><span class="bar-long">${esc(long)}</span></a>` : `<a class="toplink" href="${esc(v.href)}" data-verb="${esc(v.key)}">${esc(long)}</a>`; }).join("") + whoHtml(name);
     markVerb(Routes.Crumbs.SECTION_OF[name] || null);
-    const out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
+    topFoot(name);
+  }
+  // The front door's look (step 4, 2026-12-04; the spec's 3.9), per route: body.fd-on whenever the front door is on
+  // (the bar's robot head in place of the square mark, on every screen), body.fd-look on the front door's own screens
+  // (FRONT_LOOK: the door, home and its gate card, the questions, the wait and the projects, About you), where links
+  // are blue and Back is quiet (style.css, "the front door's color roles"). The flag off: neither class, nothing drawn.
+  const FRONT_LOOK = new Set(["door", "home", "map", "you"]);
+  function frontLook(name) {
+    const on = frontDoorOn(), b = document.body.classList;
+    b.toggle("fd-on", on); b.toggle("fd-look", on && FRONT_LOOK.has(name));
+    const brand = $("header.top .brand");
+    if (on && brand && !brand.querySelector(".fd-brand-bot")) { const bot = document.createElement("span"); bot.className = "fd-brand-bot"; bot.innerHTML = robot(28, { head: true }); brand.prepend(bot); }
+  }
+  // what every bar shares: Sign out, and the footer's Feedback and Show me around
+  function topFoot(name) {
+    const el = $("#verbs"), out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
     const ff = $("#foot-feedback"); if (ff) ff.hidden = !feedbackOn() || name === "door";
-    const fg = $("#foot-guide"); if (fg) fg.hidden = !guideShown(name);
+    // with the side menu, "Show me around" is its item under More, not the footer's link (owner, 2026-12-04)
+    const fg = $("#foot-guide"); if (fg) fg.hidden = !guideShown(name) || sideMenuOn();
+  }
+  // The front door's bar: Your projects (home), Jobs, Who to meet, and More (a <details>: Classes, Explore roles). The
+  // mark follows the screen (FRONT_SECTION), not the crumbs' section. Escape or a press outside closes More.
+  const FRONT_SECTION = { home: "projects", map: "projects", jobs: "jobs", job: "jobs", network: "network", event: "network", classes: "classes", professor: "classes", explore: "explore", field: "explore", role: "explore", fit: "explore", course: "explore", play: "explore" };
+  function frontBar() {
+    const B = Copy.map.front.bar, a = (k, href) => `<a class="toplink" href="${esc(href)}" data-verb="${k}">${esc(B[k])}</a>`;
+    return `${a("projects", "#/home")}${a("jobs", "#/jobs")}${a("network", peopleHref(openTree()))}<details class="fd-more" id="fd-more"><summary class="toplink">${esc(B.more)}</summary><div class="fd-more-list">${a("classes", "#/classes")}${a("explore", "#/explore")}</div></details>`;
+  }
+  // Who to meet on the goal held here (Routes.FrontMenu.people): the role, and the company when question 1 named one;
+  // home's "See people", the bar and the side menu all link to it
+  const peopleHref = held => held ? Routes.FrontMenu.people((held.roles || [])[0] || held.map.role.id, held.company || "") : "#/network";
+  document.addEventListener("click", e => { const m = document.querySelector("#fd-more[open]"); if (m && !m.contains(e.target)) m.open = false; });
+  document.addEventListener("keydown", e => { const m = document.querySelector("#fd-more[open]"); if (e.key === "Escape" && m) { m.open = false; m.querySelector("summary").focus(); } });
+  // The side menu that folds (2026-12-04, CONFIG.SIDE_MENU_ENABLED with the front door; the spec's 3.6, "Home C"). The
+  // bar's items (Routes.FrontMenu.ITEMS: three, then Classes and Explore roles under More) with an icon each, the
+  // current one marked (FRONT_SECTION), a lock on a section that waits for the intake (the link goes where the bar's
+  // goes: the gate catches it), and at the foot the goal with Change (frontGoal, as home shows it). The thin top bar
+  // holds the menu button and the robot's head beside the name. At 1024 px and wider the menu sits beside the page,
+  // open or folded to its icons (Routes.FrontMenu.open: open, folded on Browse jobs; a press of the button is kept in
+  // this browser, localStorage "front.menu", one choice for Browse jobs and one for the rest). Under 1024 px it is
+  // closed and the button opens it over the page, with a scrim: Escape, the scrim, its × or an item close it, and
+  // focus goes back to the button. Nothing of it is drawn on the door, or with the flag off.
+  const sideMenuOn = () => frontDoorOn() && !!(window.CONFIG || {}).SIDE_MENU_ENABLED;
+  const SIDE_ICON = {
+    projects: `<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>`,
+    jobs: `<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>`,
+    network: `<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5a3.5 3.5 0 0 1 0 7"/><path d="M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/>`,
+    classes: `<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/>`,
+    explore: `<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>`,
+    menu: `<path d="M4 7h16M4 12h16M4 17h16"/>`,
+    tips: `<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.2-2.4 3.8"/><path d="M12 17h.01"/>`,
+  };
+  const sideIcon = k => `<svg class="fd-side-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SIDE_ICON[k]}</svg>`;
+  let side = null, sideName = null, sideOverlay = false;   // side: the menu's elements once built; sideOverlay: open over the page (under 1024 px)
+  const sideWide = () => window.innerWidth >= Routes.FrontMenu.WIDE;
+  const sideKept = () => { try { return localStorage.getItem(Routes.FrontMenu.KEY); } catch { return null; } };
+  function sideBuild() {
+    if (side) return side;
+    const S = Copy.map.front.side, brand = $("header.top .brand"), shell = $("#shell");
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.id = "fd-menu-btn"; btn.className = "icon fd-menu-btn"; btn.setAttribute("aria-controls", "fd-side"); btn.innerHTML = sideIcon("menu");
+    brand.before(btn);   // (the robot's head beside the name: frontLook, with the bar's)
+    const nav = document.createElement("nav"); nav.id = "fd-side"; nav.className = "fd-side"; nav.setAttribute("aria-label", S.aria);
+    shell.prepend(nav);
+    const scrim = document.createElement("div"); scrim.className = "fd-side-scrim"; scrim.id = "fd-side-scrim"; scrim.hidden = true;
+    document.body.append(scrim);
+    btn.onclick = () => {
+      if (!sideWide()) { if (sideOverlay) sideClose(); else sideOpen(); return; }
+      const open = !document.body.classList.contains("fd-folded");
+      try { localStorage.setItem(Routes.FrontMenu.KEY, Routes.FrontMenu.keep(sideKept(), sideName, !open)); } catch { }
+      sideApply();
+    };
+    scrim.onclick = () => sideClose();
+    nav.addEventListener("click", e => { if (!sideOverlay) return; if (e.target.closest("a[href], .fd-side-x")) sideClose(); });
+    // Escape closes the menu over the page; Tab stays inside it while it is open (it covers the page)
+    nav.addEventListener("keydown", e => {
+      if (!sideOverlay) return;
+      if (e.key === "Escape") { e.preventDefault(); sideClose(); return; }
+      if (e.key !== "Tab") return;
+      const f = [...nav.querySelectorAll("a[href], button")].filter(x => x.offsetParent !== null); if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+    window.matchMedia(`(min-width: ${Routes.FrontMenu.WIDE}px)`).addEventListener("change", () => { sideOverlay = false; sideApply(); });
+    return (side = { btn, nav, scrim });
+  }
+  function sideOpen() { sideOverlay = true; sideApply(); const a = side.nav.querySelector("a[href]"); if (a) a.focus(); }
+  function sideClose() { if (!sideOverlay) return; sideOverlay = false; sideApply(); side.btn.focus(); }
+  // the classes and the button's state for the width, the screen and the kept choice
+  function sideApply() {
+    if (!side) return;
+    const S = Copy.map.front.side, wide = sideWide(), b = document.body.classList, on = b.contains("fd-sm");
+    const open = on && (wide ? Routes.FrontMenu.open(window.innerWidth, sideName, Routes.FrontMenu.read(sideKept())) : sideOverlay);
+    if (wide || !on) sideOverlay = false;
+    b.toggle("fd-folded", on && wide && !open);
+    b.toggle("fd-side-open", on && !wide && sideOverlay);
+    side.scrim.hidden = !(on && !wide && sideOverlay);
+    side.btn.hidden = !on; side.nav.hidden = !on;
+    side.btn.setAttribute("aria-expanded", String(!!open));
+    side.btn.setAttribute("aria-label", wide ? (open ? S.fold : S.open) : (open ? S.close : S.open));
+  }
+  // per route: built once, drawn for the screen (its mark, its locks, the goal), or put away on the door
+  function frontSide(show, name) {
+    if (!show && !side) return;   // the flag off, or the door before any other screen: nothing is built
+    sideBuild();
+    sideName = name; sideOverlay = false;
+    document.body.classList.toggle("fd-sm", show);
+    if (show) {
+      const S = Copy.map.front.side, B = Copy.map.front.bar, H = Copy.map.front.home, D = Copy.map.front.door;
+      const held = openTree();
+      const items = Routes.FrontMenu.items(frontDone(), FRONT_SECTION[name] || null).map(i => i.key === "network" ? { ...i, href: peopleHref(held) } : i);
+      const link = i => `<a class="fd-side-link${i.current ? " on" : ""}" href="${esc(i.href)}" data-side="${i.key}" title="${esc(B[i.key])}"${i.current ? ' aria-current="page"' : ""}${i.locked ? " data-locked" : ""}>${sideIcon(i.key)}<span class="fd-side-t">${esc(B[i.key])}</span>${i.locked ? `${lockIcon}<span class="sr-only">${esc(S.locked)}</span>` : ""}</a>`;
+      // "Show me around" under More (owner, 2026-12-04: with the front door no tip opens by itself): the screen's tips,
+      // on a screen that has them (guideShown); on one without, the item is not drawn
+      const tips = guideShown(name) ? `<button type="button" class="fd-side-link fd-side-tips" id="fd-side-guide" title="${esc(Copy.guide.relaunchAria)}">${sideIcon("tips")}<span class="fd-side-t">${esc(Copy.guide.relaunch)}</span></button>` : "";
+      side.nav.innerHTML = `<div class="fd-side-head"><button type="button" class="close fd-side-x" aria-label="${esc(S.close)}">×</button></div>
+        <div class="fd-side-list">${items.filter(i => !i.more).map(link).join("")}</div>
+        <div class="fd-side-list fd-side-more"><span class="fd-side-h small muted">${esc(B.more)}</span>${items.filter(i => i.more).map(link).join("")}${tips}</div>
+        <div class="fd-side-goal"><span class="small muted">${esc(H.goalAria)}</span><div id="fd-side-goal-body"></div></div>`;
+      sideGoal();
+      const g = side.nav.querySelector("#fd-side-guide");
+      if (g) g.onclick = () => { if (sideOverlay) sideClose(); Guide.relaunch(screenNow, guideCtx()); };
+    }
+    sideApply();
+  }
+  // the menu's foot: the goal as home shows it once the intake is done; during it, the role picked on question 1 and
+  // the company, from the answers kept so far (open.flow; owner, 2026-12-04: not "You have not picked a goal yet" once
+  // a role is picked), with Change; before a role, that line and the way in. The role's own name comes from the index
+  // (the product set's roles once its file is read), so the foot is filled when the index answers. openForm calls this
+  // after each answer it keeps, so a pick on question 1 shows at once.
+  function sideGoal() {
+    const el = side && side.nav.querySelector("#fd-side-goal-body"); if (!el) return;
+    const S = Copy.map.front.side, H = Copy.map.front.home, D = Copy.map.front.door, held = openTree();
+    if (held) { el.innerHTML = frontGoal(held, "fd-side-goal"); return; }
+    const flow = store.get(OPEN_FLOW_KEY), roleId = flow && Array.isArray(flow.roles) && typeof flow.roles[0] === "string" ? flow.roles[0] : "";
+    const none = () => { el.innerHTML = `<p class="small m-0">${esc(S.noGoal)}</p><a class="small" href="#/map" id="fd-side-start">${esc(D.start)}</a>`; };
+    if (!roleId) { none(); return; }
+    const company = typeof flow.company === "string" ? flow.company : "";
+    const put = label => {
+      if (!label || el !== (side && side.nav.querySelector("#fd-side-goal-body"))) return;
+      el.innerHTML = `<p class="fd-goal" id="fd-side-goal" role="group" aria-label="${esc(H.goalAria)}">${[label, company].filter(Boolean).map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="fd-side-goal-change">${esc(H.change)}</a></p>`;
+    };
+    const labelIn = ix => ((ix && ix.roles && ix.roles[roleId]) || {}).label || "";
+    el.dataset.role = roleId;
+    Atlas.index().then(ix => labelIn(ix) || (roleId.startsWith(Atlas.productKey("")) ? Atlas.product().then(() => labelIn(ix)) : "")).then(l => { if (el.dataset.role === roleId) { if (l) put(l); else none(); } }).catch(e => { console.error(e); none(); });
   }
   function markVerb(on) {
+    if (frontDoorOn()) on = FRONT_SECTION[screenNow] || null;
     for (const a of document.querySelectorAll("#verbs a.toplink[data-verb]")) { const is = a.dataset.verb === on; a.classList.toggle("on", is); if (is) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   }
   // the signed-in address and Sign out at the bar's end, or Sign in; nothing when accounts are off (the map's own
@@ -1049,8 +1368,12 @@
   // the feedback prompt waits), and "Show me around" beside Feedback in the footer (out of the top bar, 2026-12-02), which replays the
   // screen's tips. Shown only with CONFIG.GUIDE_ENABLED and on a screen with tips (never the door).
   const guideOn = () => !!((window.CONFIG || {}).GUIDE_ENABLED && window.Guide);
-  const guideShown = name => guideOn() && name !== "door" && Guide.has(name);
-  const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || !!document.querySelector("#drawer") });
+  const guideShown = name => guideOn() && name !== "door" && Guide.has(name) && !(frontDoorOn() && name === "home");   // the front door's home: no tips
+  // with the front door no tip opens by itself, on any screen, at a first visit or a new version (owner, 2026-12-04;
+  // the door and home first, spec 3.1 and the session of 2026-12-03): busy, so Guide.after starts nothing. "Show me
+  // around" (Guide.relaunch, which busy does not stop) opens a screen's tips: the side menu's item under More, else
+  // the footer's link
+  const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || askIsOpen() || !!document.querySelector("#drawer") || frontDoorOn() });
   const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
   const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
@@ -1098,16 +1421,26 @@
     const invited = accountsOn() || (mapsOn() && (parsed.name === "signin" || parsed.name === "map"));
     // #/classes and #/professor/<slug> are home for a visitor whose address opens no roster (Door.reach, 2026-11-04):
     // the URL is rewritten too, so the address bar never says a screen the person cannot reach
-    const name0 = !invited && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
+    // The front door (CONFIG.FRONT_DOOR_ENABLED) bounces no address: an open screen draws, a gated one shows the gate
+    const name0 = !invited && !frontDoorOn() && Door.bounce(location.hash, doorKept().seen || returned(location.hash)) ? "door" : parsed.name;
+    // a roster screen before the intake, with the front door: kept as the gate keeps an address, so the line over
+    // home's cards can lead back to it once question 3's email opens it
+    if (frontDoorOn() && !frontDone() && Door.reach(name0, campusGate().open) !== name0) frontKeep(location.hash);
     const name = Door.reach(name0, campusGate().open), { id, slug } = parsed.params;
     // home then says why, once (bouncedFrom: home() reads it and clears it)
     if (name !== name0) { bouncedFrom = name0; toHash("#/home"); return; }
+    if (frontGate(location.hash)) return;   // the front door's gate: a gated address before the intake is home's gate card
+    if (name !== "home" && frontDoorOn() && frontDone()) frontBackDrop();   // home's line back to it shows for that return only
     // #/jobs, #/skills and #/network exist so the hrefs never change: #/jobs is Find jobs (B4), #/skills the launcher
     // and #/network Who to meet (B5); #/explore, a field and the event screen stay at their routes
     const go = { door, home, jobs: jobsScreen, skills: skillsScreen, network: networkScreen, you, explore, field: () => field(id), event: () => eventScreen(id), role: () => roleScreen(id), fit: () => fitScreen(id), course: () => courseScreen(id), play: () => play(slug), about, classes: () => ClassScreens.classes(shellCtx), professor: () => ClassScreens.professor(slug, shellCtx), signin: () => mapsOn() ? signinScreen() : ClassScreens.signin(shellCtx), map: mapScreen, job: () => jobScreen(id) }[name];
     if (!(history.state && history.state.sk)) rawReplace({ sk: loadId + ":" + (++entrySeq) }, "", location.href);
     const entry = entryNow = history.state.sk;
     restoreY = RESTORES.has(name) && scrollAt.has(entry) ? scrollAt.get(entry) : null;
+    // a tip still due on the screen opened a moment after the draw and scrolled to its target, so the place put back
+    // was lost again (2026-12-04; the spec's check passed only when it read the scroll before the tip): an arrival
+    // that puts a place back opens no tip. The screen stays due, and a fresh visit shows it
+    const placed = !!restoreY;
     const arrive = () => { if (entryNow !== entry) return; const y = restoreY; restoreY = null; if (y) window.scrollTo(0, y); };
     screenNow = name; SkillMap.leave(); leaveRail(); topBar(name);
     // every route is a screen event (2026-11-05, web/capture.js SCREENS; the drop-off report counts them): the launcher
@@ -1116,7 +1449,7 @@
     const ctx = { door: { surface: "door" }, field: { field_id: id }, event: { field_id: id }, role: { role_id: id }, play: { role_id: slug } }[name] || {};
     const ev = window.Capture ? Capture.screen(name) : null;
     if (ev) track(ev, ctx);
-    go().then(() => { arrive(); if (Routes.parseRoute(location.hash).name !== name) return; if (!(guideOn() && Guide.after(name, guideCtx()))) maybePrompt(name); }).catch(e => { arrive(); fail(e); });
+    go().then(() => { arrive(); if (Routes.parseRoute(location.hash).name !== name) return; if (!(guideOn() && Guide.after(name, placed ? { ...guideCtx(), busy: true } : guideCtx()))) maybePrompt(name); }).catch(e => { arrive(); fail(e); });
   }
   window.addEventListener("hashchange", route);
   { const ff = $("#foot-feedback"); if (ff) { ff.textContent = FB.link; ff.hidden = !feedbackOn(); ff.onclick = () => openFeedback({ prompted: false }); } }
@@ -1176,6 +1509,7 @@
   // (Door.next); Continue with an address also sends it with the source `door` (Doors.nativeSubmit), Skip sends
   // nothing. `door_passed` goes out when either button goes through, or when Tally reports the form submitted.
   async function door() {
+    if (frontDoorOn()) return frontDoor();   // the guided front door (1a below): the robot, no form
     crumbs([]); showAside(null);
     const kept = doorKept();
     const C = Door.COPY, school = Door.schoolLine(CAMPUSES || []);
@@ -1252,6 +1586,7 @@
     return `<section class="home-hand" id="home-hand" aria-labelledby="home-hand-h"><h2 id="home-hand-h">${esc(H.heading)}</h2><div class="list">${rows.join("")}</div></section>`;
   }
   async function home() {
+    if (frontDoorOn()) return frontHome();   // the guided front door (1a below): the projects, or the gate card
     crumbs([]); showAside(null);
     if (window.Doors) {
       const ret = Doors.returnQuery(location.hash);
@@ -1300,6 +1635,200 @@
       const v = Door.verbs(doorKept().email, homeCounts(ix, n), null, CAMPUSES || []).find(x => x.key === "skills"), d = main.querySelector('a.verb[data-verb="skills"] .d');
       if (v && d) d.textContent = v.line;
     }).catch(() => { });
+  }
+  // ---------- 1a. the guided front door (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.1, 3.4 and 3.5) ----------
+  // The robot (mascot C, "the small robot" of the canvas): plain shapes, filled through the classes of style.css
+  // (.fd-bot-*) from the color tokens, so the dark theme takes it too. Two drawings, as the canvas has them (spec 3.9):
+  // the whole robot (antenna, ears, head, visor, mouth, body; 96 × 96) for the door and the gate card, and `head`, the
+  // canvas's small head (antenna, head, visor and eyes; 40 × 40, no ears, mouth or body) for the bar, the Ask button and
+  // anything under 40 px. Decoration beside the name: aria-hidden, no title. `label` only where the robot is the whole
+  // content of a control: then it is an image with that name.
+  function robot(size, { head = false, label = "" } = {}) {
+    const a11y = label ? `role="img" aria-label="${esc(label)}"` : `aria-hidden="true"`;
+    if (head) return `<svg class="fd-bot fd-bot-sm" width="${size}" height="${size}" viewBox="0 0 40 40" ${a11y} focusable="false"><path class="fd-bot-ant fd-bot-ant-sm" d="M20 3v6"/><circle class="fd-bot-tip" cx="20" cy="3" r="3"/><rect class="fd-bot-head" x="4" y="9" width="32" height="26" rx="9"/><rect class="fd-bot-visor" x="9" y="15" width="22" height="11" rx="5.5"/><circle class="fd-bot-eye" cx="16" cy="20.5" r="2.2"/><circle class="fd-bot-eye" cx="24" cy="20.5" r="2.2"/></svg>`;
+    return `<svg class="fd-bot fd-bot-whole" width="${size}" height="${size}" viewBox="0 0 96 96" ${a11y} focusable="false"><path class="fd-bot-ant" d="M48 12v10"/><circle class="fd-bot-tip" cx="48" cy="9" r="5"/><rect class="fd-bot-dark" x="10" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-dark" x="78" y="38" width="8" height="14" rx="3"/><rect class="fd-bot-head" x="18" y="22" width="60" height="46" rx="14"/><rect class="fd-bot-visor" x="26" y="34" width="44" height="20" rx="10"/><circle class="fd-bot-eye" cx="40" cy="44" r="4"/><circle class="fd-bot-eye" cx="56" cy="44" r="4"/><path class="fd-bot-mouth" d="M40 61h16"/><rect class="fd-bot-dark" x="30" y="72" width="36" height="16" rx="6"/></svg>`;
+  }
+  // what a locked section needs: a lock beside the words (amber, the color of locked: spec 3.9)
+  const lockIcon = `<svg class="fd-lock" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+  // The gate (route() calls frontGate once per route, after Door.reach): an address Routes.FrontGate shuts before the
+  // intake is finished goes to home, whose green card names the section (gatedFrom, once), and the address is kept in
+  // this tab (sessionStorage, a same-site hash only: Gate.nextOf). Question 3 lands on home as every finish does (the
+  // wait, then the cards); over the cards one line links back to the section asked for (frontBack). The address is
+  // dropped when that link is used or home is left after the intake (route()).
+  const FRONT_NEXT = "front.next";
+  let gatedFrom = null;
+  function frontGate(hash) {
+    if (!frontDoorOn()) return false;
+    const key = Routes.FrontGate.shut(hash, frontDone()); if (!key) return false;
+    frontKeep(hash);
+    if (window.Capture) Capture.cta("front_gate", "shown");
+    gatedFrom = key; toHash("#/home");
+    return true;
+  }
+  // the gated address kept for the line back (a same-site hash only: Routes.FrontGate.back)
+  const frontKeep = hash => { const back = window.Gate ? Routes.FrontGate.back(hash, Gate.nextOf) : null; try { if (back) sessionStorage.setItem(FRONT_NEXT, back); } catch { } };
+  const frontBackDrop = () => { try { sessionStorage.removeItem(FRONT_NEXT); } catch { } };
+  // the line over home's cards: "Go on to <section>" with the address kept (Routes.FrontGate.onward), or ""
+  function frontBack() {
+    let h = null;
+    try { h = sessionStorage.getItem(FRONT_NEXT); } catch { }
+    const o = h && window.Gate ? Routes.FrontGate.onward(h, Gate.nextOf) : null;
+    if (!o || (o.key === "classes" && !campusGate().open)) return "";   // Classes only for an address that opens it (Door.reach)
+    const F = Copy.map.front, screen = F.bar[o.key] || F.gate.screens[o.key];
+    return `<p class="fd-back" id="fd-back"><a href="${esc(o.href)}" id="fd-back-go">${esc(fill(F.home.onward, { screen }))}</a></p>`;
+  }
+  // the door's and the gate card's two buttons: a press counts as the door passed (the door's own; door.seen and
+  // door_passed, as Skip for now) and tells the funnel which way the person went
+  const wireFront = door => main.querySelectorAll("a[data-front]").forEach(a => a.onclick = () => { if (door) skipDoor(); if (window.Capture) Capture.cta(a.dataset.front, "click"); });
+  // The door (#/, spec 3.1): the robot and one bubble, the two ways in and the one line under them, the mount Ask fills
+  // with ASK_ENABLED (#fd-ask-door, hidden until then), and three example projects, each labeled as one. No form, no
+  // email (question 3 asks it) and no tip. A person who finished the intake goes home.
+  async function frontDoor() {
+    crumbs([]); showAside(null);
+    if (frontDone()) { toHash("#/home"); return; }
+    const D = Copy.map.front.door;
+    page(`<section class="door fd-door" aria-labelledby="fd-door-h">
+        <div class="fd-greet">${robot(72)}<div class="fd-bubble"><h1 id="fd-door-h">${esc(D.headline)}</h1><p class="lead">${esc(D.lead)}</p>
+          <p class="fd-acts"><a class="btn primary lg" href="#/map" id="fd-start" data-front="front_projects">${esc(D.start)}</a><a class="btn lg" href="#/jobs" id="fd-browse" data-front="front_browse">${esc(D.browse)}</a></p>
+          <p class="small muted fd-time">${esc(D.time)}</p>
+          <div id="fd-ask-door" hidden></div></div></div>
+        <div id="fd-shelf"></div>
+      </section>`);
+    wireFront(true);
+    askDoor();
+    const examples = await (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; });
+    const slot = $("#fd-shelf"); if (!slot || Routes.parseRoute(location.hash).name !== "door") return;
+    slot.outerHTML = shelfHtml(examples, null, null, null, { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
+  }
+  // ---------- 1b. Ask GradBuddy (step 5, 2026-12-04, CONFIG.ASK_ENABLED with the front door; the spec's section 4) ----------
+  // Route only. A floating button, bottom right, on every screen but the door (the robot's head, blue: Ask's color),
+  // opens a panel beside the page: a non-modal dialog, labelled by its heading, focus in on open, Escape or its × close
+  // it and focus goes back to the button. On the door the same body is a box under the two buttons (#fd-ask-door).
+  // The body is web/askpanel.js: the sentence goes to /api/ask with the goal held here (the role's label and the
+  // company, words only), web/ask.js resolves the answer's words with the role search's own list (every role set the
+  // site shows) and the jobs file's companies (loaded only when the answer names a company), and the card draws the
+  // page's own labels. "Go there" is a link to the screen's address: a gated one goes through the gate as any gated
+  // address does (frontGate). The funnel gets three events with the screen and the slot names (Capture.ask). Nothing
+  // of it is built with the flag off, or with the front door off.
+  const askOn = () => frontDoorOn() && !!(window.CONFIG || {}).ASK_ENABLED && !!(window.Ask && window.AskPanel);
+  let askRolesP = null, askCosP = null, askEls = null;
+  // the address a "Go there" to Browse jobs opened, held in memory and nowhere else (no sentence: the address only);
+  // Browse jobs reads it once on arrival and shows the note of what Ask set (spec 3.8). A reload has none.
+  let askLanding = null;
+  const askRoles = () => askRolesP ||= Promise.all([Atlas.index(), Atlas.product().catch(() => null)]).then(([ix]) => roleIndex(treeRoles(ix, true), ix)).catch(e => { askRolesP = null; throw e; });
+  const askCompanies = () => askCosP ||= jobsData().then(J => J.search.query(Jobs.sampleQuery("", ""))).then(a => (a && a.companies) || {}).catch(e => { askCosP = null; throw e; });
+  // the goal this browser holds, as words: the first role's label and the company question 1 named
+  async function askCtx() {
+    const held = openTree(); if (!held) return {};
+    const ix = await Atlas.index(), id = (held.roles || [])[0] || (held.map && held.map.role && held.map.role.id);
+    return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: held.company || "" };
+  }
+  async function askRead(text) {
+    const res = await AskPanel.request(text, await askCtx().catch(() => ({})));
+    if (!res.ok) return res;
+    const slots = res.answer.slots || {};
+    const [roles, companies] = await Promise.all([askRoles(), slots.company ? askCompanies().catch(() => ({})) : {}]);
+    return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies }) };
+  }
+  const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
+  // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, the
+  // line under the box says the sentence is kept, and each step of a sentence is one row under one id: the outcome
+  // (shown, none or error) and then go or not_meant after a card. `ms` is the time from the press that sent the
+  // sentence (before the request) to the step. Off: no line, no row.
+  const askLogOn = () => !!(window.Capture && Capture.askLogOn && Capture.askLogOn());
+  const askNow = () => (window.performance && performance.now ? performance.now() : Date.now());
+  // the resolved answer's slots as words: the role's id for the role, every other slot as it stands
+  const askSlotsOf = r => r ? { ...r, role: r.role && r.role.id } : {};
+  // the body in `el` (the panel's, or the door's box); `go` runs when the person leaves by Go there or the fallback
+  function askMount(el, id, extra) {
+    const leave = href => { if (extra.go) extra.go(); if (location.hash === href) setTimeout(route, 0); };   // the same address draws again
+    let sent = null;   // the sentence on screen: { id, text, at }, made once per sentence sent
+    const log = (event, r) => { if (sent && askLogOn()) Capture.askLog({ id: sent.id, event, text: sent.text, screen: event === "error" ? null : r ? r.screen : "none", slots: event === "error" ? {} : askSlotsOf(r), ms: askNow() - sent.at }); };
+    const read = text => { sent = askLogOn() ? { id: Capture.askId(), text, at: askNow() } : null; return askRead(text); };
+    return AskPanel.mount(el, { id, copy: Copy.map.front.ask, Copy, ask: read, note: askLogOn() ? Copy.map.front.ask.saved : "", ...extra,
+      onShown: r => { askEvent("shown", r); log("shown", r); }, onRedo: r => { askEvent("not_meant", r); log("not_meant", r); },
+      onNone: r => log("none", r), onError: () => log("error", null),
+      onGo: (r, href) => { askEvent("go", r); log("go", r); askLanding = r && r.screen === "jobs" ? href : null; leave(href); }, onFallback: href => { askLanding = null; leave(href); } });
+  }
+  function askBuild() {
+    if (askEls) return askEls;
+    const K = Copy.map.front.ask;
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.id = "ask-btn"; btn.className = "ask-btn"; btn.hidden = true;
+    btn.setAttribute("aria-controls", "ask-panel"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-haspopup", "dialog");
+    btn.innerHTML = robot(34, { head: true, label: K.button });
+    const panel = document.createElement("section");
+    panel.id = "ask-panel"; panel.className = "ask-panel"; panel.hidden = true;
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-labelledby", "ask-h"); panel.setAttribute("aria-describedby", "ask-lead");
+    panel.innerHTML = `<div class="ask-head"><h2 id="ask-h">${robot(24, { head: true })}<span>${esc(K.heading)}</span></h2>${UI.close(K.close, { id: "ask-x" })}</div>
+      <p class="small muted m-0" id="ask-lead">${esc(K.lead)}</p><div class="ask-body" id="ask-body"></div>`;
+    document.body.append(panel, btn);
+    btn.onclick = () => panel.hidden ? askOpen() : askClose(true);
+    panel.querySelector("#ask-x").onclick = () => askClose(true);
+    panel.addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); askClose(true); } });
+    const body = askMount(panel.querySelector("#ask-body"), "ask", { go: () => askClose(false) });
+    return (askEls = { btn, panel, body });
+  }
+  function askOpen() { const A = askBuild(); A.panel.hidden = false; A.btn.setAttribute("aria-expanded", "true"); A.body.focus(); }
+  function askClose(back) { if (!askEls || askEls.panel.hidden) return; askEls.panel.hidden = true; askEls.btn.setAttribute("aria-expanded", "false"); if (back) askEls.btn.focus(); }
+  const askIsOpen = () => !!(askEls && !askEls.panel.hidden);
+  // per route (topBar): the button on every screen but the door; the panel put away on the door or with the flag off
+  function askChrome(name) {
+    const on = askOn() && name !== "door";
+    document.body.classList.toggle("ask-on", on);
+    if (!on && !askEls) return;
+    const A = askBuild();
+    A.btn.hidden = !on;
+    if (!on) askClose(false);
+  }
+  // the door's box (#fd-ask-door, under the two buttons): the label, the box and Go; the answer draws under it. Leaving
+  // by it passes the door as the door's own buttons do
+  function askDoor() {
+    const slot = $("#fd-ask-door"); if (!slot || !askOn()) return;
+    const K = Copy.map.front.ask;
+    slot.hidden = false; slot.classList.add("ask-door");
+    askMount(slot, "ask-door", { label: K.doorLabel, send: K.doorSend, examples: false, go: () => skipDoor() });
+  }
+  // Home (#/home, spec 3.4): after the intake, the projects page's body (projectsScreen with `home`: its wait, its
+  // failure and its cards) under the goal; before it, the gate card (spec 3.5): the robot, the section a gated address
+  // named and what it needs, the one main action, then what is open now and what opens after the three questions.
+  async function frontHome() {
+    crumbs([]); showAside(null);
+    const bounced = bouncedFrom; bouncedFrom = null;
+    const gated = gatedFrom; gatedFrom = null;
+    const held = openTree();
+    if (held) { await projectsScreen(held, null, null, { notice: bounced ? Door.bounceLine(CAMPUSES || []) : "" }); return; }
+    const G = Copy.map.front.gate, D = Copy.map.front.door, L = G.locked, OP = G.open;
+    // a roster screen Door.reach sent here before the intake is Classes, gated
+    const key = gated || (bounced === "classes" || bounced === "professor" ? "classes" : null);
+    const schools = [...new Set((CAMPUSES || []).filter(c => c && c.catalog && c.flag).map(c => Copy.network.schools[c.flag]).filter(Boolean))];
+    const classesNeeds = campusGate().open || !schools.length ? L.classes.needs : fill(L.classes.needsSchool, { schools: schools.join(" or ") });
+    const tile = (k, o, href) => `<div class="fd-tile" data-fd-open="${k}"><h3>${esc(o.title)}</h3><p class="small muted">${esc(o.line)}</p><a href="${href}">${esc(o.link)}</a></div>`;
+    const locked = (k, o, needs) => `<div class="fd-tile fd-locked" data-fd-locked="${k}"><h3>${esc(o.title)}</h3><p class="small muted">${esc(o.line)}</p><p class="small fd-needs">${lockIcon}<span>${esc(needs)}</span></p></div>`;
+    page(`<div class="fd-home fd-gate" id="fd-gate">
+        <section class="fd-card" aria-labelledby="fd-gate-h">${robot(64)}<div class="fd-card-text"><h1 id="fd-gate-h">${esc(key ? fill(G.named, { screen: G.screens[key] }) : G.title)}</h1>${key ? `<p class="fd-needs" id="fd-gate-needs">${lockIcon}<span>${esc(G.needs[Routes.FrontGate.NEEDS[key]])}</span></p>` : ""}<p>${esc(G.lead)}</p><p class="small fd-time">${esc(D.time)}</p></div><a class="btn primary lg" href="#/map" id="fd-start" data-front="front_projects">${esc(D.start)}</a></section>
+        <section class="fd-group" aria-labelledby="fd-open-h"><h2 id="fd-open-h">${esc(G.openNow)}</h2><div class="fd-tiles">${tile("jobs", OP.jobs, "#/jobs")}${tile("examples", OP.examples, "#/")}${tile("explore", OP.explore, "#/explore")}</div></section>
+        <section class="fd-group" aria-labelledby="fd-later-h"><h2 id="fd-later-h">${esc(G.later)}</h2><div class="fd-tiles">${locked("fit", L.fit, L.fit.needs)}${locked("network", L.people, L.people.needs)}${locked("classes", L.classes, classesNeeds)}</div></section>
+      </div>`);
+    main.firstElementChild.classList.add("fd-page");
+    wireFront(false);
+  }
+  // home's goal over the cards: the role, the company when there is one, the resume, the tech answer in the words
+  // question 3 showed, and Change (question 1)
+  // (`id`: the side menu's foot draws the same goal under its own ids, fd-side-goal)
+  function frontGoal(held, id = "fd-goal") {
+    const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
+    const chips = [held.map.role.label || "", held.company || "", state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
+  }
+  // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
+  // hiring managers at the company, when there is one)
+  function frontOnward(held) {
+    const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = held.company || "";
+    const jobs = "#/jobs?" + Jobs.stateQuery({ role: roleId, sort: "fit" }, "newest");
+    const people = peopleHref(held);
+    return `<section class="fd-next" aria-label="${esc(H.nextAria)}"><div class="fd-next-item"><h2>${esc(H.jobs.title)}</h2><p class="small muted">${esc(fill(H.jobs.line, { role }))}</p><a href="${esc(jobs)}" id="fd-jobs">${esc(H.jobs.link)}</a></div>
+      <div class="fd-next-item"><h2>${esc(H.people.title)}</h2><p class="small muted">${esc(co ? fill(H.people.lineAt, { company: co }) : fill(H.people.line, { role }))}</p><a href="${esc(people)}" id="fd-people">${esc(H.people.link)}</a></div></section>`;
   }
   // ---------- 1b. Recommended for you (#/skills; "Explore careers" until 2026-12-02, v19 B5 before that) ----------
   // The résumé first, full width: its box, then the person's level as four chips (you.level, else the guess:
@@ -1688,6 +2217,13 @@
   // everyone, a session included (mapScreen): the questions, then #/map/projects. The tree is still grounded here,
   // since the projects aim at its gaps; no page draws it.
   const skillTreeOn = () => !!(window.CONFIG || {}).SKILL_TREE_ENABLED;
+  // The guided front door (2026-12-04, CONFIG.FRONT_DOOR_ENABLED; the spec's 3.2 and 3.3): the open flow asks three
+  // questions (Routes.OpenFlow.FRONT, the email on the third), the wait says what is happening, and the projects page
+  // offers "Tune these projects" (OpenFlow.TUNE). It needs the build quests on and the skill tree off. Off: as before.
+  // The intake is finished when the tree is held here (openTree() returns it: the three answers were taken and the
+  // resume read against the postings); frontDone() says so for the screens that wait on it.
+  const frontDoorOn = () => !!(window.CONFIG || {}).FRONT_DOOR_ENABLED && openQuestsOn() && !skillTreeOn();
+  const frontDone = () => !!openTree();
   // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
   // posting): the open form reads ?role=; with the tree on it opens on ?build=1. `ref` is a carried job's { job, key }
   // (the fit screen of a job passes it on)
@@ -1717,6 +2253,10 @@
   };
   const sessionUrl = () => { const u = (window.CONFIG || {}).SESSION_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
   let openHeld = null, apprenticeP = null, standardsP = null, openWriting = null;
+  // The wait's real events (the front door, 2026-12-04): `sent` when the request to /api/open starts, `arrived` when
+  // its answer comes, for the write under way; the screen that shows the wait sets the hook to draw again on each
+  let openStage = { sent: false, arrived: false }, openStageHook = null;
+  const openStageSet = k => { openStage[k] = true; if (openStageHook) { try { openStageHook(); } catch (e) { console.error(e); } } };
   // the open flow's sample jobs (2026-12-02): the postings read so far by id, and Browse jobs' data once loaded
   // (jobsData); both outlive one draw of the form, so a step's Back and Next do not ask again
   const openJobRows = new Map();
@@ -1729,11 +2269,12 @@
   const heldAnswers = held => held.answers || { tech: held.tech || null };
   // One write: the first one, or "None of these" (`ask`: { feedback, avoid }) with what should be different and the
   // titles already shown. The new cards replace the old ones and the pick; a failure keeps the old cards.
-  const OPEN_WRITE_MS = 95000;
+  const OPEN_WRITE_MS = 155000;
   function writeOpen(held, ask) {
     return openWriting ||= (async () => {
       const cta = ask ? "open_none" : "open_quests";
       held.asked = todayIso(); held.why = null; held.ask = ask ? { feedback: ask.feedback || "" } : null; openKeep(held);
+      openStage = { sent: false, arrived: false };
       if (window.Capture) Capture.cta(cta, "click");
       try {
         const body = { email: held.email, text: state.resume.text, roles: held.roles || [held.map.role.id], posting: held.posting || "", answers: heldAnswers(held) };
@@ -1741,14 +2282,16 @@
         const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
         if (jobs.length) body.jobs = jobs;
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
-        // the function stops at 80 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
+        // the function stops at 140 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
         const sess = accountsOn() ? await Auth.session() : null;
         const headers = sess ? { "content-type": "application/json", authorization: "Bearer " + sess.access_token } : { "content-type": "application/json" };
         let r, kit;
+        openStageSet("sent");
         try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
         finally { clearTimeout(timer); }
+        openStageSet("arrived");
         // a token GoTrue no longer takes: this browser's session goes (its copy stays the account's cache) and the
         // sign-in comes back here
         if (r.status === 401 && accountsOn()) { await Auth.signOut(); setTimeout(() => toHash(Gate.signinHash(location.hash)), 0); }
@@ -1758,10 +2301,12 @@
         for (const p of j.projects || []) { const c = Quests.cardOf(p, m, { kit, date: todayIso(), model: j.model }); cards.push(c); m = Quests.addSide(m, c); }
         if (!cards.length) throw new Error("open: no project");
         held.seen = [...new Set([...(held.seen || []), ...(held.cards || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
-        held.cards = cards; held.pick = null; held.ask = null; openKeep(held);
+        // how many projects the writer's checks dropped from this write (the answer's `dropped`, one list of rules per
+        // project): the front door says so over two cards (2026-12-04); the answer values themselves are untouched
+        held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null; openKeep(held);
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
-      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : null; openKeep(held); return held.why; }
+      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null; openKeep(held); return held.why; }
     })().finally(() => { openWriting = null; });
   }
   const loadApprentice = () => window.Apprentice ? Promise.resolve() : (apprenticeP ||= new Promise((res, rej) => {
@@ -1781,6 +2326,12 @@
     const h = openHeld;
     return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null;
   };
+  // Forget on the projects (and on About you with the front door): the tree, its cards and the answers kept in this
+  // browser (open.tree, open.flow), the typed lines not yet kept, and a gated address waiting for question 3
+  function forgetOpen() {
+    openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null;
+    fdTyped = ""; frontBackDrop();
+  }
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
   // (2026-11-27): #/map/projects and #/map/projects/<id> while projects are held here; every other address of the map
   // (#/map, #/map/tree, #/map/quests, #/map/start, ?build=1) lands on them, a bare #/map on the one picked; with
@@ -1823,11 +2374,36 @@
   // the job a link carried into the flow ({ job, key, role }; this browser only, cleared at sign-out with PERSONAL_KEYS)
   const OPEN_JOB_KEY = "open.job";
   let openShown = false, openStepAt = null;
+  let fdTyped = "";   // the front door's typed lines while they are short: kept across Back and Next on this page
+  // The example shelf: three projects the writer wrote for sample résumés (pipeline/project_examples.mjs), the
+  // field's once a field is set or browsed, else one each of the first three fields that have any. Each opens to
+  // what done looks like and its steps with their checks. Something to read before any question is answered.
+  function shelfHtml(examples, kit, F, fieldId, door) {
+    const O = Copy.map.open, E = O.examples, by = (examples && examples.fields) || {};
+    // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
+    // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
+    const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
+    const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
+    const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
+    if (!xs.length) return "";
+    const f = own.length ? (F || []).find(x => x.id === fieldId) : null;
+    // the door's shelf (the front door, 2026-12-04; `door`: its heading, lead and each card's label): every card says
+    // it is an example written for a sample resume, so no one reads it as their own result
+    const tag = door ? `<span class="pj-ex-label small"><b class="fd-tag">${esc(door.tag)}</b> · ${esc(door.sample)}</span>` : "";
+    const card = x => `<details class="pj-ex"><summary>${tag}<span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
+          ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
+          <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+          <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
+    return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(door ? door.heading : f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2><p class="small muted">${esc(door ? door.lead : E.lead)}</p>${xs.map(card).join("")}</section>`;
+  }
   async function openForm(held) {
     const prevStep = openStepAt;
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
     const atFind = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "find"; };
     const R0 = Routes.parseRoute(location.hash);
+    // the front door (2026-12-04): three questions; `tune`, the tools and share steps after the first set of projects
+    const front = frontDoorOn(), FD = Copy.map.front;
+    const tune = front && R0.parts[1] === "find" && OF.TUNE.includes(OF.step(R0.parts[2])) && !!held && (held.cards || []).length > 0;
     const [ix, kit, examples, standards] = await Promise.all([Atlas.index(), openQuestsOn() ? buildKit() : null, examplesOn() ? (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; }) : null, openQuestsOn() ? standardsFile() : null]);
     if (Routes.parseRoute(location.hash).name !== "map") return;
     await Atlas.product().catch(e => console.error(e));   // the Product field's roles; without the file the field is left out
@@ -1837,12 +2413,12 @@
     // signed in with accounts on (2026-12-02): no email step; the session's address is the flow's (the waitlist row, the
     // held tree, the request)
     const sess = accountsOn() ? Auth.stored() : null, signed = !!(sess && sess.email);
-    const steps = OF.steps(openQuestsOn(), signed);
+    const steps = tune ? [...OF.TUNE] : OF.steps(openQuestsOn(), signed, front);
     // the answers: this browser's, else the tree held here (a rebuild starts from it); unknown roles dropped
     // through OF.migrate: an older shape keeps what is valid, and anything reset (or a role the site no longer has)
     // is said in one line above the question until the person moves on
     const saved = store.get(OPEN_FLOW_KEY);
-    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: typeof held.pasted === "string" ? held.pasted : held.posting, jobs: (held.jobs || []).map(j => j.id) } : null);
+    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: typeof held.pasted === "string" ? held.pasted : held.posting, jobs: (held.jobs || []).map(j => j.id), company: held.company } : null);
     const flow = mig.flow;
     const known = flow.roles.filter(roleOf);
     if (known.length !== flow.roles.length) mig.reset.push("roles");
@@ -1856,20 +2432,28 @@
     // Browse jobs' "A project for this job" names the posting too (job=<id>): it arrives picked once the postings say
     // it is open and of a picked role; an unknown id is left out without a word
     let arrive = picked && roleOf(picked) && /^[pmt]\d{1,9}$/.test(R0.query.job || "") ? R0.query.job : null;
-    const save = () => store.set(OPEN_FLOW_KEY, flow);
+    // each kept answer also redraws the side menu's foot (the role and company picked so far), with the front door
+    const save = () => { store.set(OPEN_FLOW_KEY, flow); if (front) sideGoal(); };
     save();
-    const s = { q: "", err: "", errStep: null, browse: null, change: false, busy: false, jq: "", jhi: 0, jres: null, jwait: false, jfail: false, jsay: "", jgone: false };
+    const s = { q: "", err: "", errStep: null, browse: null, change: false, busy: false, jq: "", jhi: 0, jres: null, jwait: false, jfail: false, jsay: "", jgone: false, coq: "", cohi: 0, fail: false };
     const ctx = () => ({ roles: flow.roles, resume: !!state.resume, tech: flow.tech, email: flow.email });
     const stepNow = () => { const p = OF.step(Routes.parseRoute(location.hash).parts[2]); return steps.includes(p) ? p : steps[0]; };
     const to = step => location.pathname + location.search + "#/map/find/" + step;
     // into the form from #/map, ?build=1, an old address (accounts) or a step it cannot reach yet: the address becomes
     // the step, replaced
-    { const want = atFind() ? stepNow() : steps[0], reach = OF.firstMissing(steps, ctx(), want) || want;
+    // With the front door, #/map and #/map/find (no step) land on the first question without an answer (OF.land), so
+    // a person who left in the middle comes back where they stopped; a link that names a role (?role=, from a job or
+    // the fit screen, maybe with its job) opens on question 1 as before, where the carried job is listed
+    { const named = OF.step(Routes.parseRoute(location.hash).parts[2]);
+      const want = atFind() ? stepNow() : steps[0], reach = front && !tune && !picked ? OF.land(steps, ctx(), atFind() && steps.includes(named) ? named : null, true) : OF.firstMissing(steps, ctx(), want) || want;
       if (!atFind() || location.hash !== "#/map/find/" + reach) history.replaceState(null, "", to(reach)); }
     const focusAsk = () => { const h = main.querySelector(".sp-ask"); if (h) h.focus({ preventScroll: true }); };
     const go = step => { history.pushState(null, "", to(step)); s.err = ""; s.errStep = null; openResetNote = false; draw(); window.scrollTo(0, 0); focusAsk(); };
-    const missLine = k => ({ roles: O.roles.noRole, resume: O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
-    const head = step => `<h1 class="sp-kicker">${esc(O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(O.lead)}</p>${jobLine()}` : ""}`;
+    const missLine = k => ({ roles: O.roles.noRole, resume: front ? FD.resume.none : O.resume.noResume, tech: O.noTech, email: O.badEmail })[k];
+    const head = step => `<h1 class="sp-kicker">${esc(tune ? FD.tune.link : front ? FD.door.start : O.heading)}</h1>${openResetNote ? `<p class="sp-reset small" id="sp-reset" role="status">${esc(O.reset)}</p>` : ""}${step === steps[0] ? `<p class="sp-intro">${esc(tune ? FD.tune.lead : front ? FD.lead : O.lead)}</p>${jobLine()}` : ""}`;
+    const of = front && !tune ? FD.questionOf : null;
+    // the front door's questions (step 4, spec 3.9): the main action first, then Back, quiet (stepFrame backLast)
+    const frame = o => stepFrame(front ? { ...o, backLast: true } : o);
     // A job the link carries (Jobs.onward: ?role=…&job=…&key=…) arrives picked as a sample job (settleJobs), listed
     // with the other picks and removable there; the line that named it apart from the answers (open.job) is retired,
     // and a job kept that way before is forgotten.
@@ -1882,9 +2466,19 @@
     const draw = () => {
       if (!atFind()) return;
       const step = stepNow();
-      crumbs([[O.heading, null]]); showAside(null);
+      crumbs([[tune ? FD.tune.link : front ? FD.door.start : O.heading, null]]); showAside(null);
+      // the front door's wait (spec 3.3) from the press of the last button: the resume read against the postings,
+      // then #/map/projects takes over (projectsScreen); a failed read says so with Try again
+      if (front && (s.busy || s.fail)) {
+        const r0 = flow.roles[0] ? roleOf(flow.roles[0]) : null;
+        page(waitPage({ roleId: r0 ? r0.id : null, role: r0 ? r0.name : "", grounded: false, sent: false, arrived: false, fail: s.fail ? FD.wait.failed : null }));
+        const rt = $("#fd-retry"); if (rt) rt.onclick = () => { s.fail = false; find(); };
+        if (!s.fail && r0) fillFacts(r0.id, r0.name);   // the role's facts from the first moment of the wait
+        return;
+      }
       const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
-      const html = ({ roles: rolesHtml, resume: resumeHtml, tech: () => stepFrame({ steps, step: "tech", inner: head("tech") + techStep(flow, "h2", w), err: errHtml() }), tools: () => stepFrame({ steps, step: "tools", inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => stepFrame({ steps, step: "share", inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
+      const tuneFoot = tune ? `<a href="#/map/projects" id="fd-tune-back">${esc(FD.tune.back)}</a>` : "";
+      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
@@ -1894,38 +2488,25 @@
       const nx = $("#sp-go");
       // with no email step, the last step's button is "Find my projects" and says where the search is
       if (nx && ends(step) && step !== "email") {
-        nx.textContent = s.busy ? O.finding : O.find; nx.disabled = s.busy;
+        nx.textContent = s.busy ? O.finding : tune ? FD.tune.write : front ? FD.tech.write : O.find; nx.disabled = s.busy;
         if (!$("#sp-status")) nx.insertAdjacentHTML("afterend", `<span class="small muted" id="sp-status" aria-live="polite"></span>`);
       }
       if (nx) nx.onclick = () => {
+        if (tune && ends(step)) { tuneWrite(); return; }
         if (step === "email" || ends(step)) { find(); return; }
-        const m = OF.missing(step, ctx());
+        if (front && step === "resume" && (!state.resume || s.change)) { typedNext(); return; }
+        const m = OF.missing(step, ctx(), front);
         if (m) { s.err = missLine(m); s.errStep = step; draw(); const b = $("#sp-go"); if (b) b.focus(); return; }
         go(steps[steps.indexOf(step) + 1]);
       };
-      ({ roles: wireRoles, resume: wireResume, tech: () => wireTechStep(flow, () => { save(); go("tools"); }), tools: () => wireToolsStep(flow, save, () => { save(); draw(); }), share: () => wireShareStep(flow, kit, f, save, () => { save(); draw(); }), email: wireEmail })[step]();
+      // the front door's tech step keeps the person on it (the email and the button are there too)
+      const techPicked = front ? () => { save(); s.err = ""; s.errStep = null; draw(); const n = main.querySelector(`[data-tech="${CSS.escape(flow.tech || "")}"]`); if (n) n.focus(); } : () => { save(); go("tools"); };
+      ({ roles: front ? wireFdRoles : wireRoles, resume: front ? wireFdResume : wireResume, tech: () => { wireTechStep(flow, techPicked); if (front) wireFdEmail(); }, tools: () => wireToolsStep(flow, save, () => { save(); draw(); }), share: () => wireShareStep(flow, kit, f, save, () => { save(); draw(); }), email: wireEmail })[step]();
     };
 
     // ---------- a. the roles: the main role (a search, or a field and its roles as chips), then more of its field ----------
-    // The example shelf: three projects the writer wrote for sample résumés (pipeline/project_examples.mjs), the
-    // field's once a field is set or browsed, else one each of the first three fields that have any. Each opens to
-    // what done looks like and its steps with their checks. Something to read before any question is answered.
-    function shelfHtml(fieldId) {
-      const E = O.examples, by = (examples && examples.fields) || {};
-      // a field with no examples of its own (finance, 2026-12-02) gets those of fields whose work is of its kind first
-      // (Routes.OpenFlow.codeField: files or code), so a finance visitor is not shown a Python notebook first
-      const kindOf = k => Routes.OpenFlow.codeField(kit, k), same = fieldId && kit ? Object.keys(by).filter(k => kindOf(k) === kindOf(fieldId)) : [];
-      const order = [...same, ...Object.keys(by).filter(k => !same.includes(k))];
-      const own = by[fieldId] || [], xs = own.length ? own : order.slice(0, 3).map(k => by[k][0]).filter(Boolean);
-      if (!xs.length) return "";
-      const f = own.length ? F.find(x => x.id === fieldId) : null;
-      const card = x => `<details class="pj-ex"><summary><span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
-          ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
-          <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
-          <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
-      return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2><p class="small muted">${esc(E.lead)}</p>${xs.map(card).join("")}</section>`;
-    }
-    function rolesHtml() { const f0 = field0(); return rolesFrame() + (examplesOn() ? shelfHtml(f0 || s.browse) : ""); }
+    // the example shelf under the first question: shelfHtml, below openForm's caller (the door draws it too)
+    function rolesHtml() { const f0 = field0(); return rolesFrame() + (examplesOn() ? shelfHtml(examples, kit, F, f0 || s.browse) : ""); }
     function rolesFrame() {
       const A = S.aim, R = O.roles, f0 = field0(), full = flow.roles.length >= 4;
       const chips = flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).name)}<button type="button" data-drop="${esc(id)}" aria-label="${esc(fill(A.remove, { role: roleOf(id).name }))}">×</button></span>`).join("");
@@ -1933,12 +2514,12 @@
         const f = F.find(x => x.id === s.browse);
         const fieldBtns = F.map(x => `<button type="button" class="chip" data-browse="${esc(x.id)}" aria-pressed="${s.browse === x.id}">${esc(x.label)}</button>`).join("");
         const list = f ? `<p class="sp-or" id="sp-browse-h">${esc(fill(R.fieldRoles, { field: f.label }))}</p><div class="sp-quick" role="group" aria-labelledby="sp-browse-h">${roles.filter(r => r.field === f.id).map(r => `<button type="button" class="chip" data-toggle="${esc(r.id)}" aria-pressed="false">${esc(r.label)}</button>`).join("")}</div>` : "";
-        return stepFrame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}
+        return frame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}
           <p class="sp-or" id="sp-fields-h">${esc(R.browse)}</p><div class="sp-quick sp-fields" role="group" aria-labelledby="sp-fields-h">${fieldBtns}</div>
           <div id="sp-browse">${list}</div>` });
       }
       const fl = fieldLabel(f0), more = roles.filter(r => r.field === f0 && r.id !== flow.roles[0]);
-      return stepFrame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title)}
+      return frame({ steps, step: "roles", err: errHtml(), inner: `${head("roles")}${ask(R.title)}
         <div class="sp-picked">${chips}</div>
         <p class="sp-or" id="sp-more-h">${esc(fill(R.more, { field: fl }))}</p>
         <div class="sp-quick" id="sp-browse" role="group" aria-labelledby="sp-more-h">${more.map(r => { const on = flow.roles.includes(r.id); return `<button type="button" class="chip" data-toggle="${esc(r.id)}" aria-pressed="${on}"${!on && full ? " disabled" : ""}>${esc(r.label)}</button>`; }).join("")}</div>
@@ -2012,6 +2593,8 @@
       const picked = rows.length ? `<div class="sp-jpicked" id="sp-jpicked"><p class="sp-or" id="sp-jpicked-h">${esc(J_.picked)}</p>
           <ul class="sp-jrows" aria-labelledby="sp-jpicked-h">${rows.map(r => `<li class="sp-jrow"><span><b>${esc(r.title)}</b> <span class="small muted">${esc([r.company, roleShown(r)].filter(Boolean).join(" · "))}</span></span><button type="button" class="linkish link" data-jdrop="${esc(r.id)}" aria-label="${esc(fill(J_.removeAria, { title: r.title || "", company: r.company || "" }))}">${esc(J_.remove)}</button></li>`).join("")}</ul></div>`
         : waiting && !s.jfail ? `<p class="small muted" id="sp-jpicked">${esc(J_.loading)}</p>` : "";
+      // the front door draws no search and no paste box here: only a job a link carried in, listed and removable
+      if (front) return picked ? `<section class="sp-jobs" id="sp-jobs" aria-label="${esc(J_.picked)}">${picked}</section>` : "";
       return `<section class="sp-jobs" id="sp-jobs" aria-labelledby="sp-jobs-h"><h3 class="sp-jobs-h" id="sp-jobs-h">${esc(J_.title)}</h3><p class="sp-hint" id="sp-jobs-lead">${esc(J_.lead)}</p>
         ${s.jgone ? `<p class="small sp-reset" id="sp-jgone">${esc(J_.gone)}</p>` : ""}
         <div class="sp-ta"><input type="text" id="sp-jq" role="combobox" aria-expanded="false" aria-controls="sp-jlist" aria-autocomplete="list" aria-describedby="sp-jobs-lead" value="${esc(s.jq)}" placeholder="${esc(J_.hint)}" aria-label="${esc(J_.label)}" autocomplete="off"${full ? " disabled" : ""}><div id="sp-jhits"></div></div>
@@ -2121,16 +2704,139 @@
     function resumeHtml() {
       const R = O.resume, T = Copy.map.tree, r = state.resume;
       const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>` : resumeForm();
-      return stepFrame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
+      return frame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
     }
     function wireResume() {
       if ($("#drop")) wireResumeForm(() => { s.change = false; s.err = ""; s.errStep = null; draw(); });
       const ch = $("#sp-change"); if (ch) ch.onclick = () => { s.change = true; draw(); const p = $("#file-pick"); if (p) p.focus(); };
     }
 
+    // ---------- the front door's three questions (2026-12-04, spec 3.2) ----------
+    // 1. The goal: the role search (web/rolesearch.js) with chips for common roles (OF.ROLE_CHIPS); one role is
+    // enough, Change starts over. Then a company, optional: a type-ahead over the companies with open postings in that
+    // role (Browse jobs' file, loaded when the box is first focused, as the sample-jobs box loads it). The company is
+    // kept on the flow (flow.company) and its newest postings become the sample jobs when the projects are asked for.
+    // "Not sure yet?" goes to Explore roles. No sample-jobs search, no paste box and no example shelf here.
+    // A chip and the picked role say the role's own name, its label as its page's heading and Ask's card say it
+    // (owner, 2026-12-04: "Business Analyst" on the chip was "Data or Business Analyst" everywhere else)
+    function fdRolesHtml() {
+      const R = FD.roles, C = FD.company, chips = OF.ROLE_CHIPS.filter(roleOf);
+      let body;
+      if (!flow.roles.length) body = `<div class="sp-ta fd-search" id="fd-search"></div>
+        <p class="sp-or" id="fd-chips-h">${esc(R.common)}</p><div class="sp-quick" role="group" aria-labelledby="fd-chips-h">${chips.map(id => `<button type="button" class="chip" data-fdrole="${esc(id)}">${esc(roleOf(id).label)}</button>`).join("")}</div>`;
+      else body = `<div class="sp-picked fd-picked">${flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).label)}</span>`).join("")} <button type="button" class="linkish link" id="fd-change">${esc(R.change)}</button></div>
+        <section class="fd-co" aria-labelledby="fd-co-h"><h3 class="sp-sub" id="fd-co-h">${esc(C.label)}</h3><p class="sp-hint small" id="fd-co-lead">${esc(C.lead)}</p>
+        ${flow.company ? `<div class="sp-picked"><span class="chip on" id="fd-co-on">${esc(flow.company)}<button type="button" id="fd-co-drop" aria-label="${esc(fill(C.remove, { company: flow.company }))}">×</button></span></div>`
+          : `<div class="sp-ta"><input type="text" id="fd-co" role="combobox" aria-expanded="false" aria-controls="fd-co-list" aria-autocomplete="list" aria-describedby="fd-co-lead" autocomplete="off" value="${esc(s.coq)}" placeholder="${esc(C.hint)}" aria-label="${esc(C.aria)}"><div id="fd-co-hits"></div></div>`}</section>`;
+      return frame({ steps, step: "roles", of, err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}${body}<p class="fd-explore"><a href="#/explore">${esc(R.explore)}</a></p>${jobsHtml()}` });
+    }
+    // one role (the first of the flow); another role takes the company and the jobs of the old one with it
+    function pickRole(id) {
+      if (!roleOf(id)) return;
+      if (flow.roles[0] !== id || flow.roles.length > 1) {
+        delete flow.company; s.coCounts = null; s.coq = "";
+        flow.jobs = flow.jobs.filter(j => { const row = openJobRows.get(j); return !row || jobKey(row.role) === jobKey(id); });
+      }
+      flow.roles = [id]; save(); s.q = ""; s.err = ""; s.errStep = null; draw();
+      const n = $("#fd-co") || $("#sp-go"); if (n) n.focus();
+    }
+    function wireFdRoles() {
+      const box = $("#fd-search");   // the third mount of the one role search, with the flag on only
+      if (box) roleSearch(box, { id: "fd-q", roles, picked: () => flow.roles, value: s.q, placeholder: S.aim.search, label: S.aim.searchLabel, none: S.aim.none, onInput: q => { s.q = q; }, onPick: pickRole });
+      main.querySelectorAll("[data-fdrole]").forEach(b => b.onclick = () => pickRole(b.dataset.fdrole));
+      const ch = $("#fd-change"); if (ch) ch.onclick = () => { flow.roles = []; flow.jobs = []; delete flow.company; s.coCounts = null; s.coq = ""; s.err = ""; s.errStep = null; save(); draw(); const q = $("#fd-q"); if (q) q.focus(); };
+      const cd = $("#fd-co-drop"); if (cd) cd.onclick = () => { delete flow.company; save(); draw(); const i = $("#fd-co"); if (i) i.focus(); };
+      wireCompany();
+      wireJobs();   // a job a link carried in: settled against the postings, removable
+    }
+    // the companies with open postings in the picked role, { name: n }, asked once per role pick
+    async function companyCounts() {
+      if (s.coCounts) return s.coCounts;
+      await loadJobs();
+      const counts = {};
+      for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role)); for (const [name, n] of Object.entries((a && a.companies) || {})) counts[name] = (counts[name] || 0) + n; }
+      return (s.coCounts = counts);
+    }
+    // the company box's list, the combobox pattern of the sample-jobs box: ↓ ↑ move the mark, Enter picks, Escape empties
+    function drawCompanies() {
+      const box = $("#fd-co-hits"), i = $("#fd-co"); if (!box || !i) return;
+      const C = FD.company, typed = !!s.coq.trim(), hits = typed && s.coCounts ? OF.companyHits(s.coCounts, s.coq) : [];
+      s.cohi = hits.length ? Math.max(0, Math.min(s.cohi || 0, hits.length - 1)) : 0; s.cohits = hits;
+      box.innerHTML = !typed ? "" : s.cofail ? `<p class="small muted" role="status">${esc(C.failed)}</p>` : !s.coCounts ? `<p class="small muted" role="status">${esc(C.loading)}</p>` : hits.length
+        ? `<ul class="rs-list" id="fd-co-list" role="listbox" aria-label="${esc(C.listAria)}">${hits.map((h, k) => `<li role="option" id="fd-co-${k}" class="rs-opt${k === s.cohi ? " active" : ""}" aria-selected="${k === s.cohi}" data-co="${esc(h.name)}">${esc(h.name)} <span class="small muted">${esc(fill(C.open, { n: fmt(h.n) }))}</span></li>`).join("")}</ul>`
+        : `<p class="small muted" role="status">${esc(C.none)}</p>`;
+      i.setAttribute("aria-expanded", String(hits.length > 0));
+      if (hits.length) i.setAttribute("aria-activedescendant", "fd-co-" + s.cohi); else i.removeAttribute("aria-activedescendant");
+      box.querySelectorAll("[data-co]").forEach(li => { li.onmousedown = e => e.preventDefault(); li.onclick = () => pickCo(li.dataset.co); });
+    }
+    function pickCo(name) { if (!OF.companyOk(name)) return; flow.company = name.trim(); s.coq = ""; s.cohi = 0; save(); draw(); const d = $("#fd-co-drop"); if (d) d.focus(); }
+    function wireCompany() {
+      const i = $("#fd-co"); if (!i) return;
+      const load = () => { if (s.coCounts || s.coLoading) return; s.coLoading = true; companyCounts().then(() => { s.cofail = false; }).catch(e => { console.error(e); s.cofail = true; }).finally(() => { s.coLoading = false; drawCompanies(); }); };
+      i.onfocus = load;
+      i.oninput = () => { s.coq = i.value; s.cohi = 0; load(); drawCompanies(); };
+      i.onkeydown = e => {
+        const h = s.cohits || [];
+        if (e.key === "Enter") { e.preventDefault(); if (h[s.cohi]) pickCo(h[s.cohi].name); }
+        else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && h.length) { e.preventDefault(); s.cohi = (s.cohi + (e.key === "ArrowDown" ? 1 : -1) + h.length) % h.length; drawCompanies(); }
+        else if (e.key === "Escape" && s.coq) { e.preventDefault(); s.coq = ""; i.value = ""; drawCompanies(); }
+      };
+      if (s.coq.trim()) drawCompanies();
+    }
+    // 2. The resume: the file reader, and under it two typed lines for a person with no resume on this device. The
+    // lines become the resume on file (takeTyped) once they reach the writer's floor (OF.MIN_TEXT characters); short,
+    // the line under the box says how many characters are left. No skipping: the reason is in the step's lead.
+    const typedLine = () => { const R = FD.resume, n = OF.typedShort(fdTyped); return !fdTyped.trim() ? fill(R.min, { n: OF.MIN_TEXT }) : n === 1 ? R.shortOne : n ? fill(R.short, { n }) : R.enough; };
+    function fdResumeHtml() {
+      const R = FD.resume, T = Copy.map.tree, r = state.resume;
+      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
+        : `${resumeForm()}<div class="fd-typed"><label class="tr-lab" for="fd-typed">${esc(R.typed)}</label><textarea id="fd-typed" class="sp-text" rows="3" maxlength="4000" aria-describedby="fd-typed-n" placeholder="${esc(R.typedHint)}">${esc(fdTyped)}</textarea><p class="small muted fd-need" id="fd-typed-n" aria-live="polite">${esc(typedLine())}</p></div>`;
+      return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
+    }
+    function wireFdResume() {
+      wireResume();   // the drop zone and "Use another", as on the old step
+      // the line that asks for a resume or two lines goes as soon as either is under way: a file starts to read, or
+      // the box holds enough
+      const clear = () => { if (s.err && s.errStep === "resume") { s.err = ""; s.errStep = null; const e = $("#sp-err"); if (e) e.remove(); } };
+      const t = $("#fd-typed"); if (t) t.oninput = () => { fdTyped = t.value; const n = $("#fd-typed-n"); if (n) n.textContent = typedLine(); if (!OF.typedShort(fdTyped)) clear(); };
+      const pick = $("#file-pick"); if (pick) pick.addEventListener("change", clear);
+      const drop = $("#drop"); if (drop) drop.addEventListener("drop", clear);
+    }
+    // Next on the resume step with no file kept: the typed lines, or what is missing
+    async function typedNext() {
+      if (s.typing) return;
+      const R = FD.resume, n = OF.typedShort(fdTyped);
+      if (!fdTyped.trim() && state.resume) { s.change = false; go("tech"); return; }
+      if (!fdTyped.trim() || n) { s.err = !fdTyped.trim() ? R.none : n === 1 ? R.shortOne : fill(R.short, { n }); s.errStep = "resume"; draw(); const b = $("#fd-typed"); if (b) b.focus(); return; }
+      s.typing = true;
+      const ok = await takeTyped(fdTyped).catch(e => { console.error(e); return false; });
+      s.typing = false;
+      if (!atFind() || stepNow() !== "resume") return;
+      if (!ok) { s.err = R.none; s.errStep = "resume"; draw(); return; }
+      fdTyped = ""; s.change = false; go("tech");
+    }
+    // 3. How technical: the four answers of the tech step as they are, then the email (filled from the door's), and
+    // the button that writes the projects
+    function fdEmailHtml() {
+      const T = FD.tech, bad = s.errStep === "tech" && !!flow.tech && !OF.emailOk(flow.email);
+      return `${signed ? "" : `<label class="tr-lab fd-email">${esc(T.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${bad ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>`}
+        <p class="small muted fd-keeps">${esc(T.keeps)}</p><p class="small muted fd-later">${esc(T.later)}</p>`;
+    }
+    function wireFdEmail() { const em = $("#sp-email"); if (!em) return; em.oninput = () => { flow.email = em.value; save(); }; em.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } }; }
+    // "Tune these projects" (after the first set): the tools and share answers go onto the tree held here and a new set
+    // is asked the way "None of these" asks one (writeOpen with the titles shown to avoid); a failed try keeps the cards
+    const tuneWrite = () => {
+      if (!held || openWriting) { toHash("#/map/projects"); route(); return; }
+      held.flow = { ...(held.flow || {}), tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } };
+      held.answers = OF.answers(flow, kit, field0());
+      save(); openKeep(held);
+      writeOpen(held, { feedback: "", avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] });
+      toHash("#/map/projects"); if (location.hash === "#/map/projects") route();
+    };
+
     // ---------- f. the email, last, and "Find my projects" ----------
     function emailHtml() {
-      return stepFrame({ steps, step: "email", nextLabel: s.busy ? O.finding : O.find, err: errHtml(), live: true, inner: `${head("email")}${ask(O.last.title)}
+      return frame({ steps, step: "email", nextLabel: s.busy ? O.finding : O.find, err: errHtml(), live: true, inner: `${head("email")}${ask(O.last.title)}
         <label class="tr-lab">${esc(O.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${s.errStep === "email" ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>
         <p class="small sp-privacy">${esc(openQuestsOn() ? O.keepsQuests : O.keeps)}</p>` });
     }
@@ -2144,9 +2850,15 @@
     // With the skill tree off the projects page is next, else the tree (the build quests above it).
     const find = async () => {
       if (s.busy) return;
-      const m = OF.firstMissing(steps, ctx());
-      if (m) { s.err = missLine(m); s.errStep = m; draw(); const f = m === "email" ? $("#sp-email") : $("#sp-fix"); if (f) f.focus(); return; }
+      // the first step that lacks something, and what it lacks (the front door's tech step can lack the email)
+      const at = OF.firstMissing(steps, ctx(), undefined, front), m = at ? OF.missing(at, ctx(), front) : null;
+      if (m) { s.err = missLine(m); s.errStep = front ? at : m; draw(); const f = m === "email" ? $("#sp-email") : $("#sp-fix") || (front ? $("#sp-go") : null); if (f) f.focus(); return; }
       const email = flow.email.trim();
+      // the front door's question 3 is the door's email (Cowork's review, 2026-12-04): kept in this browser as the old
+      // door's Continue keeps it (keepDoor: door.email, the program kept as it was, door.seen), so the campus rule
+      // (campusGate) reads it and a campus address opens Classes and Who to meet's alumni and faculty tabs. Nothing
+      // more is sent: the waitlist row below is the flow's own.
+      if (front && !signed) keepDoor(email, doorKept().where);
       if (window.Capture) Capture.cta("open_tree", "click");
       s.busy = true; s.err = ""; s.errStep = null; draw();
       const st = $("#sp-status"); if (st) st.textContent = O.finding;
@@ -2160,6 +2872,18 @@
           try { await settleJobs(); } catch (e) { console.error(e); }
           picks = Jobs.resolvePicks(flow.jobs, id => openJobRows.get(id) || null, flow.roles, jobKey).kept;
         }
+        // the front door's company (2026-12-04): its newest postings in the picked role join the picks, as "Any job
+        // at <Company>" adds them (Jobs.companyPick, three in all at most); the jobs file failing leaves them out
+        if (front && flow.company) {
+          try {
+            await loadJobs();
+            const rows = [];
+            for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role, { company: flow.company })); if (a) rows.push(...a.rows.filter(r => r.company === flow.company)); }
+            for (const r of rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
+            const ids = [...picks.map(p => p.id), ...Jobs.companyPick(rows, picks.map(p => p.id), Jobs.SAMPLE.cap)];
+            picks = Jobs.resolvePicks(ids, id => openJobRows.get(id) || null, flow.roles, jobKey).kept;
+          } catch (e) { console.error(e); }
+        }
         const pasted = (flow.posting || "").slice(0, 20000);
         const posting = picks.length ? Jobs.combinePosting([...picks.map((p, i) => `Job ${i + 1}: ${Jobs.jobText(p.row, openJobsData && openJobsData.ctx)}`), pasted.trim() ? `A posting the person pasted:\n${pasted}` : ""], 20000) : pasted;
         const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting, today: todayIso() });
@@ -2167,12 +2891,15 @@
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
         const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role }));
         openHeld = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
+        if (front && flow.company) openHeld.company = flow.company;
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
-      } catch (e) { console.error(e); s.busy = false; if (atFind()) { s.err = O.failed; s.errStep = lastStep; draw(); } return; }
+      } catch (e) { console.error(e); s.busy = false; if (atFind()) { if (front) s.fail = true; else { s.err = O.failed; s.errStep = lastStep; } draw(); } return; }
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
       s.busy = false;
       if (!atFind()) return;
-      const next = skillTreeOn() ? "#/map/tree" : "#/map/projects";
+      // the front door: home, its wait, then the cards; a gated address kept before the intake gets a line there
+      // (frontBack), never the landing
+      const next = skillTreeOn() ? "#/map/tree" : front ? "#/home" : "#/map/projects";
       toHash(next); if (location.hash === next) route();
     };
 
@@ -2190,7 +2917,8 @@
   // Pick. The picked project's page has the steps (ticks kept here), the starter prompt, the share suggestion and the
   // project guide to download (web/project_guide.js). Everything stays in open.tree.
   const atProjects = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "projects"; };
-  const levelWord = c => Copy.map.open.projects.levels[c.project_level] || "";
+  // the front door: the card's words on the project's page too (one word per level, owner 2026-12-04)
+  const levelWord = c => { const P = Copy.map.open.projects; return (frontDoorOn() && P.levelsPlain[c.project_level]) || P.levels[c.project_level] || ""; };
   // a skill's name: the tree's, the atlas's, the product graph's; an id none of them knows is read as words, never shown raw
   const idWords = id => { const w = String(id || "").replace(/^[a-z]+\./, "").replace(/_/g, " ").trim(); return w ? w[0].toUpperCase() + w.slice(1) : ""; };
   const skillNames = (held, c, ix) => { const t = held.map.tree || {}, names = Object.fromEntries([...(t.nodes || []), ...(t.behaviours || []), ...(t.more || [])].map(n => [n.id, n.name])); return (c.atlas_skills || []).map(id => names[id] || ((ix && ix.skillById[id]) || {}).name || (productNames || {})[id] || idWords(id)); };
@@ -2209,13 +2937,49 @@
     clearTimeout(out._t);
     if (ok) out._t = setTimeout(() => { out.textContent = ""; }, COPIED_MS);
   }
-  async function projectsScreen(held, id, part) {
+  // ---------- the wait (the front door, 2026-12-04; spec 3.3) ----------
+  // One screen from the third question's button until the cards draw: what is happening, three lines that turn Done on
+  // real events, never on a timer (`grounded`: the resume read against the postings returned, in openForm; `sent` and
+  // `arrived`: openStage, which writeOpen sets), and facts for the picked role from its own file while it waits
+  // (fillFacts; nothing when the file fails). A failure is one sentence and one button, Try again (#fd-retry, wired by
+  // the caller), with a way back to the answers.
+  function waitPage(o) {
+    const W = Copy.map.front.wait;
+    if (o.fail) return `<div class="fd-wait" id="fd-wait"><h1>${esc(Copy.map.open.projects.heading)}</h1><p class="fd-fail" id="fd-fail" role="alert">${esc(o.fail)}</p><p class="fd-go"><button type="button" class="btn primary lg" id="fd-retry">${esc(W.retry)}</button></p><p class="small muted"><a href="#/map/find/roles">${esc(Copy.map.open.projects.change)}</a></p></div>`;
+    const line = (text, st) => `<li class="fd-line ${st}"><span class="pm" aria-hidden="true">${st === "done" ? "✓" : st === "next" ? "·" : ""}</span><span class="fd-what">${esc(text)}</span><b class="fd-st">${esc(W[st])}</b></li>`;
+    const g = o.grounded ? "done" : "now", sn = o.sent ? "done" : o.grounded ? "now" : "next", a = o.arrived ? "done" : o.sent ? "now" : "next";
+    return `<div class="fd-wait" id="fd-wait"><h1>${esc(W.title)}</h1><p class="lead">${esc(W.lead)}</p>
+      <div role="status" aria-live="polite"><ul class="fd-lines" id="fd-lines">${line(fill(Routes.OpenFlow.typedResume(state.resume) ? W.readTyped : W.read, { role: o.role }), g)}${line(W.send, sn)}${line(W.write, a)}</ul></div>
+      <section class="fd-facts" id="fd-facts"></section></div>`;
+  }
+  // the one sentence a failed write gets: which limit ran out (the function's 429 names it), a timeout, or a failure
+  const frontWhy = held => { const W = Copy.map.front.wait; return held.why === "limited" ? (held.whyScope === "ip" ? W.limitedIp : held.whyScope === "day" ? W.limitedDay : W.limited) : held.whyScope === "timeout" ? W.timeout : W.failed; };
+  const factsByRole = new Map();   // role id -> its facts (Routes.OpenFlow.roleFacts), a promise while read, null when none
+  function fillFacts(roleId, role) {
+    if (!roleId) return;
+    const put = f => {
+      const el = $("#fd-facts"), W = Copy.map.front.wait; if (!el || !f) return;
+      const num = (n, text) => n ? `<p class="fd-num"><b>${esc(fmt(n))}</b> <span>${esc(text)}</span></p>` : "";
+      el.innerHTML = `<h2 class="fd-facts-h">${esc(fill(W.factsTitle, { role }))}</h2><div class="fd-nums">${num(f.open, fill(W.open, { role }))}${num(f.employers, W.employers)}</div>${f.top.length ? `<p class="small fd-most"><b>${esc(W.most)}</b> ${esc(f.top.join(". "))}.</p>` : ""}`;
+    };
+    const v = factsByRole.get(roleId);
+    if (v && typeof v.then === "function") { v.then(put); return; }
+    if (factsByRole.has(roleId)) { put(v); return; }
+    const p = Atlas.role(roleId).then(R => Routes.OpenFlow.roleFacts(R)).catch(e => { console.error(e); return null; });
+    factsByRole.set(roleId, p);
+    p.then(f => { factsByRole.set(roleId, f); put(f); });
+  }
+  // `home` (the front door, 2026-12-04): the same body at #/home, framed as home ({ notice }: a line over it), with the
+  // goal as chips over the cards and the two ways onward under them; else null, the projects page
+  async function projectsScreen(held, id, part, home) {
     const O = Copy.map.open, P = O.projects;
+    const here = home ? () => Routes.parseRoute(location.hash).name === "home" : atProjects;
     const [ix, kit] = await Promise.all([Atlas.index().catch(e => { console.error(e); return null; }), buildKit().catch(e => { console.error(e); return null; })]);
-    if (!atProjects()) return;
+    if (!here()) return;
     if (id) { pickedScreen(held, id, ix, kit, part); return; }
     const role = held.map.role.label || "";
     const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0 };
+    const front = frontDoorOn();
     const writing = () => !!openWriting;
     const cardsNow = () => openQuestsOn() ? held.cards || [] : [];
     const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
@@ -2240,25 +3004,37 @@
         <div class="pj-row" id="pj-row">${inner}</div>
         ${n > 1 ? `<div class="pj-ctl"><button type="button" class="btn pj-arrow" id="pj-prev" aria-label="${esc(P.prev)}">←</button><span class="pj-dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="pj-dot" data-dot="${i}" aria-label="${esc(fill(P.dotAria, { n: i + 1 }))}"${i === ui.at ? ` aria-current="true"` : ""}></button>`).join("")}</span><button type="button" class="btn pj-arrow" id="pj-next" aria-label="${esc(P.next)}">→</button></div>` : ""}</div>`;
     const draw = async () => {
-      if (!atProjects()) return;
-      crumbs([[P.heading, null]]); showAside(null);
+      if (!here()) return;
+      crumbs(home ? [] : [[P.heading, null]]); showAside(null);
       const cards = cardsNow();
+      // the front door: the wait while writing, and a failed first write as one sentence and Try again
+      if (front && (writing() || (!cards.length && held.why))) {
+        const roleId = (held.roles || [])[0] || held.map.role.id;
+        page(writing() ? waitPage({ roleId, role, grounded: true, sent: openStage.sent, arrived: openStage.arrived }) : waitPage({ fail: frontWhy(held) }));
+        main.firstElementChild.classList.add("pj-page");
+        if (writing()) fillFacts(roleId, role);
+        const rt = $("#fd-retry"); if (rt) rt.onclick = () => held.ask ? rewrite({ feedback: held.ask.feedback || "" }) : first();
+        return;
+      }
       let body;
       if (writing()) body = `<div class="wait pj-wait" id="open-writing" role="status">${UI.spinner()}<div><b>${esc(held.ask ? P.rewriting : P.writing)}</b><p class="small muted">${esc(P.keepOpen)}</p></div></div>`;
       else if (cards.length) {
-        body = `<p class="lead">${esc(fill(P.lead, { role }))}</p>${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${whyHtml()}
+        // the front door: two cards from a write whose checks dropped one say so, over the cards (owner, 2026-12-04)
+        const two = front && cards.length === 2 && held.dropped > 0 ? `<p class="fd-two" id="fd-two">${esc(Copy.map.front.home.two)}</p>` : "";
+        body = `<p class="lead">${esc(fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${whyHtml()}
+          ${front ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
           <section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}">${esc(ui.feedback)}</textarea>
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
         standards = await standardsFile();
-        if (!atProjects()) return;
+        if (!here()) return;
         const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
         const fb = o => `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: opts.indexOf(o) + 1, m: opts.length }))}"><h2>${esc(o.title)}</h2><p class="pj-ship">${esc(o.text)}</p>${o.skills.length ? `<p class="pj-skills"><b>${esc(P.builds)}</b> ${o.skills.map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>` : ""}</article>`;
         body = `<div id="open-preview"><h2 class="pj-sub">${esc(P.fallbackHeading)}</h2><p class="small muted">${esc(fill(P.fallbackLead, { role }))}</p>${opts.length ? carousel(opts.map(fb).join(""), opts.length) : ""}</div>${whyHtml()}`;
         if (window.Capture && opts.length) Capture.cta("open_preview", "shown");
       }
-      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${body}${foot()}</div>`);
+      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
@@ -2288,14 +3064,19 @@
       const fb = $("#pj-fb"); if (fb) fb.oninput = () => { ui.feedback = fb.value; };
       const rw = $("#pj-rewrite"); if (rw) rw.onclick = () => rewrite({ feedback: ui.feedback });
       const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || ui.feedback }) : first();
-      const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null; toHash("#/map/find/roles"); route(); };
+      const forget = $("#open-forget"); if (forget) forget.onclick = () => { forgetOpen(); toHash("#/map/find/roles"); route(); };
+      const bk = $("#fd-back-go"); if (bk) bk.onclick = () => frontBackDrop();
     }
-    const after = async p => { await draw(); const r = await p; if (!atProjects() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
+    const after = async p => { await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
     const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] }));
     const first = () => after(writeOpen(held));
     // the first write: nothing written yet and no failure kept (a reload during a write asks again); a write already
     // under way is waited for
+    // the front door's wait draws again on each of the write's events
+    if (front) openStageHook = () => { if (here() && openHeld === held && writing()) draw(); };
     if (openWriting) after(openWriting);
+    // the front door with no resume and nothing written: back to the question it lacks
+    else if (front && !state.resume && !(held.cards || []).length) { toHash("#/map/find/resume"); if (location.hash === "#/map/find/resume") route(); }
     else if (openQuestsOn() && state.resume && !(held.cards || []).length && !held.why) first();
     else await draw();
   }
@@ -2389,7 +3170,7 @@
       </div>`);
       // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
       if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
-        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
+        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (A && frontDoorOn()) A.live = Routes.OpenFlow.asksLive(R.jobs, c.atlas_skills, held.company); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
         el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { n: fmt(A.n), m: fmt(A.total), role, employers: fmt(A.employers) }))}</p>
           ${A.sectors.length ? `<p class="pj-skills">${A.sectors.map(s => `<span class="chip">${esc(s.name)}</span>`).join(" ")}</p>` : ""}
           ${A.live.length ? `<h3>${esc(K.asksLive)}</h3><ul class="pj-others">${A.live.map(j => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(fill(K.asksAt, { title: j.title, company: j.company }))}</a></li>`).join("")}</ul>` : ""}
@@ -2557,14 +3338,18 @@
   // never redraws, `changed` for a tap, which does).
   // A Next held back (nextOk false) always says what it waits for (`need`, plain text) beside it, and names that line
   // as its description, so a screen reader hears it too (2026-12-02).
-  function stepFrame({ steps, step, inner, nextOk = true, need = "", nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false }) {
+  // `of` (the front door, 2026-12-04): the place line's template, "Question {n} of {m}" there; "Step {n} of {m}" else
+  // `backLast` (the front door, step 4, spec 3.9: main, second, quiet): Back leaves the line over the question and sits
+  // after the main button, a quiet button, in the DOM and on screen
+  function stepFrame({ steps, step, inner, nextOk = true, need = "", nextLabel = Copy.map.flow.next, err = "", foot = "", wide = false, noNext = false, live = false, of = null, backLast = false }) {
     const S = Copy.map.flow, i = steps.indexOf(step), m = steps.length;
-    const back = i > 0 ? `<button type="button" class="linkish link" id="sp-back">${esc(S.back)}</button>` : "<span></span>";
+    const quietBack = backLast && !noNext && i > 0 ? `<button type="button" class="btn quiet lg sp-back-quiet" id="sp-back">${esc(S.back)}</button>` : "";
+    const back = i > 0 && !quietBack ? `<button type="button" class="linkish link" id="sp-back">${esc(S.back)}</button>` : "<span></span>";
     const held = !nextOk && !err;
     need = need || S.need;
-    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}${held ? ` aria-describedby="sp-need"` : ""}>${esc(nextLabel)}</button>${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${held ? `<span class="small muted sp-need" id="sp-need">${esc(need)}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
+    const next = noNext ? "" : `<div class="sp-next"><button type="button" class="btn primary lg" id="sp-go" data-reads${nextOk ? "" : " disabled"}${held ? ` aria-describedby="sp-need"` : ""}>${esc(nextLabel)}</button>${quietBack}${err ? `<span class="sp-err" id="sp-err" role="alert">${err}</span>` : ""}${held ? `<span class="small muted sp-need" id="sp-need">${esc(need)}</span>` : ""}${live ? `<span class="small muted" id="sp-status" aria-live="polite"></span>` : ""}</div>`;
     return `<div class="sp${wide ? " wide" : ""}"><div class="sp-prog" role="progressbar" aria-label="${esc(S.progressAria)}" aria-valuemin="1" aria-valuemax="${m}" aria-valuenow="${i + 1}"><i style="width:${Math.round((i + 1) / m * 100)}%"></i></div>
-        <div class="sp-nav">${back}<span class="small muted">${esc(fill(S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
+        <div class="sp-nav">${back}<span class="small muted">${esc(fill(of || S.stepOf, { n: i + 1, m }))}</span></div>${inner}${next}${foot ? `<p class="small muted sp-out">${foot}</p>` : ""}</div>`;
   }
   const askTag = (h, text, cls = "") => `<${h}${h === "h1" ? "" : ` class="sp-ask${cls}" tabindex="-1"`}>${esc(text)}</${h}>`;
   // `w` (the open form, 2026-12-02; workWords): { files, role, work } for a field whose work is files, so steps c and e
@@ -3370,6 +4155,12 @@
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
     const s = { role: q.role, type: q.type, key: q.target || null, sector: q.sector || null };
     if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
+    // a bare address under the front door (2026-12-05): the goal's company, as the menu's link opens it, when the
+    // role this screen lands on is the goal's own; an address that names a tab or a company keeps what it names
+    if (frontDoorOn() && !q.type && !q.target) {
+      const held = openTree(), hq = held && held.company ? Routes.parseRoute(peopleHref(held)).query : null;
+      if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
+    }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the company and the professor picked last (2026-12-03: a tab change dropped the company, so a person who came
     // from a Netflix job read Amazon): the company holds across the employer tabs and comes back after Faculty on
@@ -3610,6 +4401,8 @@
     crumbs([[YOU.crumb, null]]); showAside(null);
     const { query } = Routes.parseRoute(location.hash);
     const editing = query.step != null;
+    // the front door: About you is the goal (frontYou); only the resume step stays, where the resume links lead
+    if (frontDoorOn() && !(editing && Number(query.step) === Q.length)) { wiz = null; return frontYou(); }
     if (!editing && !wiz && (state.you || state.resume)) return youSummary(ix);
     if (wiz && wiz.hash !== location.hash && editing) wiz = null;   // a new link into the wizard starts it again
     if (!wiz) wiz = { hash: location.hash, step: editing ? Math.max(0, Math.min(Q.length, Number(query.step) || 0)) : 0, back: editing, after: Routes.You.after(query.next, editing), next: Routes.You.returnTo(query.next), answers: { ...(state.you || {}), fields: new Set((state.you || {}).fields || []) } };
@@ -3641,12 +4434,38 @@
       // a chosen file is kept and moves on as Next does; Next moves on with the résumé on file, or none
       const onward = () => { saveYou(); location.hash = after; if (location.hash === after) you(); };
       wireResumeForm(onward);
-      $("#back").onclick = () => { if (leave()) return; backward(); render(); };
+      $("#back").onclick = () => { if (leave()) return; if (frontDoorOn()) { wiz = null; location.hash = "#/you"; return; } backward(); render(); };   // the front door asks no program or fields
       $("#skip").onclick = () => saveYou();
       $("#next").onclick = onward;
     };
     const saveYou = () => { const { level, aim } = state.you || {}; state.you = { where: wiz.answers.where || null, fields: [...wiz.answers.fields], ...(level ? { level } : {}), ...(aim ? { aim } : {}) }; store.set("you", state.you); wiz = null; track("you_done"); syncProfile(); };
     render();
+  }
+  // the account's saved line and its Forget (accounts on): on About you's summary and, with the front door, on its
+  // About you (frontYou), the one section and the one handler
+  function accountForgetHtml() {
+    return stateOn() ? `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="linkish link" id="you-forget">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p><p class="small" id="you-forget-out" aria-live="polite"></p></section>` : "";
+  }
+  // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
+  // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
+  // and the other personal keys; the session stays, so the account goes on, empty
+  function wireAccountForget() {
+    const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
+      const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
+      const unsent = dirtyList();
+      clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
+      const unsentMarks = await trackStop();   // nor a Find jobs mark on its way (2026-12-02); put back if the delete fails
+      const s = await Auth.session(), done = s ? await State.forget(s) : false;
+      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); trackRestore(unsentMarks); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
+      clearLocal(true); reloadMemory();
+      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
+      syncedUid = s.uid;
+      if (frontDoorOn()) topBar("you");   // the menu's foot showed the goal just forgotten
+      await you();   // nothing answered now: About you opens on its first question, under the line that says it is done
+      const was = $("#you-forget-out"); if (was) was.remove();   // the front door's About you draws the section again: one line says it
+      const box = main.querySelector(".page") || main;
+      box.insertAdjacentHTML("afterbegin", `<p class="notice" role="status" id="you-forget-out">${esc(YOU.forgotten)}</p>`);
+    };
   }
   // What the system knows (owner's choice Y3, B and A): the answers with an edit link each, what the resume gave,
   // and the fields it all points to with the reason for each. "About you" in the top bar opens this, not question 1.
@@ -3671,33 +4490,46 @@
       <h2>${esc(YOU.savedRoles)}</h2>${savedRows.length ? `<div class="list">${savedRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noSaved)}</p>`}
       <h2>${esc(YOU.fitFields)}</h2>${fieldRows.length ? `<div class="list">${fieldRows.join("")}</div>` : `<p class="small muted">${esc(YOU.noFitFields)}</p>`}
       ${knowRows.length ? `<h2>${esc(YOU.games)}</h2><p class="small muted">${esc(YOU.gamesLead)}</p><div class="list you-know">${knowRows.join("")}</div>` : ""}
-      ${stateOn() ? `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="linkish link" id="you-forget">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p><p class="small" id="you-forget-out" aria-live="polite"></p></section>` : ""}
+      ${accountForgetHtml()}
       <div class="mt-5 row"><a class="btn primary" href="#/explore">${esc(YOU.exploreFields)}</a><button type="button" class="btn quiet" id="start-over" aria-expanded="false" aria-controls="so-ask">${esc(YOU.startOver)}</button></div>
       <div class="confirm-row" id="so-ask" role="group" aria-labelledby="so-q" hidden><p id="so-q">${esc(YOU.startOverAsk)}</p><button type="button" class="btn primary" id="so-yes">${esc(YOU.startOverYes)}</button><button type="button" class="btn quiet" id="so-keep">${esc(YOU.startOverKeep)}</button></div>`);
     wireHearts(main);
-    // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
-    // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
-    // and the other personal keys; the session stays, so the account goes on, empty
-    const fg = $("#you-forget"); if (fg) fg.onclick = async () => {
-      const out = $("#you-forget-out"); fg.disabled = true; out.textContent = YOU.forgetting;
-      const unsent = dirtyList();
-      clearTimeout(pushTimer); rawDrop(DIRTY_KEY);   // nothing queued may put a row back
-      const unsentMarks = await trackStop();   // nor a Find jobs mark on its way (2026-12-02); put back if the delete fails
-      const s = await Auth.session(), done = s ? await State.forget(s) : false;
-      if (!done) { if (unsent.length) rawPut(DIRTY_KEY, [...new Set([...unsent, ...dirtyList()])]); trackRestore(unsentMarks); out.textContent = YOU.forgetFailed; fg.disabled = false; return; }
-      clearLocal(true); reloadMemory();
-      try { localStorage.setItem(ACCOUNT_UID_KEY, s.uid); } catch { }   // the empty copy here is this account's
-      syncedUid = s.uid;
-      await you();   // nothing answered now: About you opens on its first question, under the line that says it is done
-      const box = main.querySelector(".page") || main;
-      box.insertAdjacentHTML("afterbegin", `<p class="notice" role="status" id="you-forget-out">${esc(YOU.forgotten)}</p>`);
-    };
+    wireAccountForget();
     // Start over asks once (2026-11-06): Keep changes nothing and gives focus back to the button
     const so = $("#start-over"), ask = $("#so-ask");
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
     $("#so-keep").onclick = () => { ask.hidden = true; so.setAttribute("aria-expanded", "false"); so.focus(); };
     $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
   }
+  // About you with the front door (Cowork's review, 2026-12-04): the goal as home shows it (role, company, resume, how
+  // technical) with Change (question 1), and Forget, which clears what the open flow holds in this browser (forgetOpen:
+  // open.tree, open.flow) and the resume on file (forgetResume). The program and fields questions are not asked. With
+  // the account on, the account's Forget stands in for it: it deletes the account's rows and clears this browser too.
+  function frontYou(forgotten) {
+    const F = Copy.map.front, Y = F.you, held = openTree();
+    const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY));
+    page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
+      ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
+      <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
+      ${stateOn() ? fdAccountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>
+      <p class="small fd-you-kept" id="fd-you-kept">${esc(Y.emailKept)}</p>${fdForgetAsk(Y.forgetAsk, "fd-forget-yes")}` : ""}</div>`);
+    wireAccountForget();
+    // Forget asks once (owner, 2026-12-04), as Start over does on the old About you: Keep changes nothing and gives the
+    // focus back to Forget; the yes is the one that forgets (with the account on, the account's own, wireAccountForget)
+    const fg = $("#fd-you-forget"), ask = $("#fd-forget-ask");
+    if (fg && ask) {
+      fg.onclick = () => { ask.hidden = false; fg.setAttribute("aria-expanded", "true"); $("#fd-forget-keep").focus(); };
+      $("#fd-forget-keep").onclick = () => { ask.hidden = true; fg.setAttribute("aria-expanded", "false"); fg.focus(); };
+    }
+    const yes = $("#fd-forget-yes"); if (yes) yes.onclick = () => { forgetOpen(); forgetResume(); topBar("you"); frontYou(true); const o = $("#fd-you-out"); if (o) o.focus(); };
+  }
+  // the confirm row under the front door's Forget: the question, the yes (`yesId`) and Keep
+  const fdForgetAsk = (q, yesId) => { const Y = Copy.map.front.you; return `<div class="confirm-row" id="fd-forget-ask" role="group" aria-labelledby="fd-forget-q" hidden><p id="fd-forget-q">${esc(q)}</p><button type="button" class="btn primary" id="${yesId}">${esc(Y.forgetYes)}</button><button type="button" class="btn quiet" id="fd-forget-keep">${esc(Y.forgetKeep)}</button></div>`; };
+  // the account's Forget on the front door's About you: the same words as accountForgetHtml, a line that the account
+  // and its email stay (the delete takes the rows of State.TABLES, never the sign-in), and the confirm row whose yes is
+  // the account's own button (#you-forget, wired by wireAccountForget)
+  const fdAccountForgetHtml = () => { const Y = Copy.map.front.you; return `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p>
+      <p class="small fd-you-kept" id="fd-you-kept">${esc(Y.accountKept)}</p>${fdForgetAsk(Y.accountAsk, "you-forget")}<p class="small" id="you-forget-out" aria-live="polite"></p></section>`; };
   // one line on Explore that says what we know and why each field is there (owner's choices Y3 A and E3)
   function profileStrip(ix, why) {
     const y = state.you || {}, label = id => (ix.groups.find(g => g.id === id) || {}).label || id;
@@ -3781,7 +4613,7 @@
       if (after && screenAt() === at) after();
     })) return;
     if (reading) processing(reading.step);   // drawn again mid-read: the buttons wait too
-    const forget = $("#forget"); if (forget) forget.onclick = () => { state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); note = null; fileStatus(RF.forgotten); };
+    const forget = $("#forget"); if (forget) forget.onclick = () => { forgetResume(); note = null; fileStatus(RF.forgotten); };
   }
   // The processing state (owner, 2026-11-01: an upload that waits on the model read looked like it had not taken, so
   // people uploaded again). The drop zone turns into the list of steps with the one running marked, every button marked
@@ -3789,17 +4621,18 @@
   // until the read is done; `step` null restores the zone and each button as it was. The steps: file (the reader),
   // match (the patterns' read), infer (the model read, up to 20 s).
   const STEPS = ["file", "match", "infer"];
-  const procHtml = step => { const i = STEPS.indexOf(step); return `<ul>${STEPS.map((k, j) => `<li class="${j < i ? "done" : j === i ? "now" : ""}"><span class="pm" aria-hidden="true">${j < i ? "✓" : j === i ? "" : "·"}</span>${esc(RF.steps[k])}</li>`).join("")}</ul><p class="small muted">${esc(RF.wait)}</p>`; };
+  const procHtml = step => { const i = STEPS.indexOf(step), say = k => k === "file" && procTyped ? Copy.map.front.resume.reading : RF.steps[k]; return `<ul>${STEPS.map((k, j) => `<li class="${j < i ? "done" : j === i ? "now" : ""}"><span class="pm" aria-hidden="true">${j < i ? "✓" : j === i ? "" : "·"}</span>${esc(say(k))}</li>`).join("")}</ul><p class="small muted">${esc(RF.wait)}</p>`; };
   function processing(step) {
     if (reading && step) reading.step = step;
     const drop = $("#drop"), btns = document.querySelectorAll("[data-reads]");
     if (!step) {
-      if (drop) { drop.classList.remove("busy"); const box = drop.querySelector(".proc"); if (box) box.remove(); }
+      if (drop) { drop.classList.remove("busy", "typed-read"); const box = drop.querySelector(".proc"); if (box) box.remove(); }
       btns.forEach(b => { if (b.dataset.was) { b.disabled = b.dataset.was === "off"; delete b.dataset.was; } });
       return;
     }
     if (drop) {
-      drop.classList.add("busy");
+      // typed lines read (no file given): the zone's "Drop a PDF…" line steps aside and the steps stand alone (step 4)
+      drop.classList.add("busy"); drop.classList.toggle("typed-read", procTyped);
       let box = drop.querySelector(".proc");
       if (!box) { box = document.createElement("div"); box.className = "proc"; box.setAttribute("role", "status"); box.setAttribute("aria-live", "polite"); drop.appendChild(box); }
       box.innerHTML = procHtml(step);
@@ -3813,6 +4646,21 @@
     if (!r || r.words < 40) return Promise.resolve(false);
     if (accountsOn() && !Auth.stored() && !state.resume) { toHash(signinHref()); return Promise.resolve(false); }
     return taking || (taking = takeResumeNow(r).finally(() => { taking = null; }));
+  }
+  // the resume form's "Forget it" (and About you's Forget with the front door): the resume on file, what was read from
+  // it and the model's read, in this browser
+  function forgetResume() { state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); }
+  // two typed lines in place of a file (the front door's question 2, 2026-12-04): kept as the resume on file the way a
+  // file's text is, once they reach the writer's floor (Routes.OpenFlow.MIN_TEXT characters; a file's floor is 40 words).
+  // Marked `typed`, so the steps while it is read say "Reading what you wrote" (procTyped) and the goal says "Two lines
+  // on file" (Routes.OpenFlow.typedResume)
+  let procTyped = false;
+  function takeTyped(text) {
+    const t = String(text == null ? "" : text).trim();
+    if (Routes.OpenFlow.typedShort(t) > 0) return Promise.resolve(false);
+    if (taking) return taking;
+    procTyped = true;
+    return (taking = takeResumeNow({ text: t, name: Copy.map.front.resume.typedName, words: wordsOf(t), typed: true }).finally(() => { taking = null; procTyped = false; }));
   }
   async function takeResumeNow(r) {
     processing("match");
@@ -4073,8 +4921,16 @@
     const now = rawGet(TRACK_PENDING_KEY), ops = { ...p.ops, ...(now && now.uid === p.uid && now.ops ? now.ops : {}) };
     rawPut(TRACK_PENDING_KEY, { uid: p.uid, ops });
   }
+  // the front door's Browse jobs (2026-12-04, spec 3.8): the card's skill chips hidden unless the person shows them,
+  // kept in this browser under this key (true or false)
+  const JOBS_SKILLS_KEY = "jobs.skills";
   async function jobsScreen() {
     crumbs([[CM.home, "#/home"], [JB.heading, null]]); showAside(null);
+    // the front door thins this screen (spec 3.8); with it off, everything below is as before. fromAsk: this draw is the
+    // arrival from Ask's "Go there" (askLanding, read once: the same address, compared as a state)
+    const front = frontDoorOn(), FJ = Copy.jobs.front;
+    const sameState = (a, b) => Jobs.stateQuery(Jobs.parseState(a)) === Jobs.stateQuery(Jobs.parseState(b));
+    const fromAsk = front && askOn() && !!askLanding && sameState(askLanding, location.hash); askLanding = null;
     // while the file loads (14 MB before compression): the page's own layout in grey, so nothing jumps when the
     // postings land; the words are there for a screen reader. A grey card is not a .jcard: scripts wait for that class
     const K = UI.skel, bone = `<div class="surface skel-card" aria-hidden="true">${K("w30")}${K("w70", "tall")}${K("w50")}${K("w90")}</div>`;
@@ -4098,15 +4954,28 @@
     const roleOk = id => !!id && D.roles.includes(id);
     // the state: the hash, with the chosen role when the person arrives with nothing set; a link that names no sort
     // opens on Fit with a résumé and on Newest without one
-    const sort0 = Jobs.defaultSort(have), s = Jobs.parseState(location.hash, sort0);
+    // the front door (2026-12-04): the Fit sort waits for the intake (Routes.FrontGate), so it is not offered before it
+    const sortHave = frontDoorOn() && !frontDone() ? null : have;
+    const sort0 = Jobs.defaultSort(sortHave), s = Jobs.parseState(location.hash, sort0);
     if (!location.hash.includes("?")) { let r = chosenRole(); if (r && !roleOk(r)) r = Atlas.productKey(r); if (roleOk(r)) s.role = r; }
     if (s.role && !roleOk(s.role)) s.role = "";
     if (s.field && !fields.some(([id]) => id === s.field)) s.field = "";
     if (s.role && !s.field) s.field = fieldOf(s.role);   // the id's own field: a link to the MBA pmm opens Marketing
     if (s.role) s.role = ctx.roleKey(s.role);   // then the role's key: role=product_manager is product.pm's filter
     if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = "";
-    if (s.sort === "fit" && !have) s.sort = sort0;
+    if (s.sort === "fit" && !sortHave) s.sort = sort0;
+    // the front door: Best match only while there are search words (Jobs.sortChoices o.words); a sort the menu does not
+    // offer falls back to the default, as Fit does before the intake
+    const sortsOffered = () => Jobs.sortChoices(sortHave, front ? { words: !!s.q.trim() } : undefined);
+    if (!sortsOffered().includes(s.sort)) s.sort = sort0;
     if (!T) s.view = "";   // the filter over the marks is a signed-in person's, with the flag on
+    // the front door: the field the person picked on the rail (a choice with its own chip), not one a role set
+    // (Jobs.chipShown); the skill chips on cards; the More filters part of the rail, closed at first
+    let fieldMine = !!s.field && !s.role, moreOpen = false;
+    let skillsOn = !front || rawGet(JOBS_SKILLS_KEY) === true;
+    // the keys Ask's link set (Jobs.ASK_KEYS that the address holds), on the arrival from it only; null otherwise
+    let askNote = fromAsk ? Jobs.ASK_KEYS.filter(k => !!(typeof s[k] === "string" ? s[k].trim() : s[k])) : null;
+    const askNoteOff = () => { if (!askNote) return; askNote = null; const el = $("#jasknote"); if (el) el.replaceWith(Object.assign(document.createElement("div"), { id: "jasknote" })); };
     const writeHash = () => {
       const q = Jobs.stateQuery(s, sort0);   // the default sort stays out of the link; any other is a choice and stays in it
       const next = "#/jobs" + (q ? "?" + q : "");
@@ -4115,14 +4984,14 @@
     const note = have
       ? `${esc(JB.noteResume)} <a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteResumeLink)}</a>.`
       : `<a href="${esc(resumeHref())}" data-resume-link>${esc(JB.noteNoResume)}</a> ${esc(JB.noteNoResumeAfter)}`;
-    const sortOptions = () => Jobs.sortChoices(have).map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
-    page(`<h1>${esc(JB.heading)}</h1>
+    const sortOptions = () => sortsOffered().map(v => `<option value="${v}"${s.sort === v ? " selected" : ""}>${esc(JB.sorts[v])}</option>`).join("");
+    page(`<h1>${esc(JB.heading)}</h1>${front ? `<div id="jasknote"></div>` : ""}
       <p class="lead">${esc(fill(JB.lead, { n: fmt(nRows), m: fmt(nCompanies) }))}</p>${T && D.generated ? `
       <p class="small muted jupdated">${esc(fill(TR.updated, { date: Jobs.dayLabel(D.generated) }))}</p>` : ""}
       <form class="jsearch" id="jsearch" role="search"><input type="search" name="q" value="${esc(s.q)}" placeholder="${esc(JB.searchPlaceholder)}" aria-label="${esc(JB.searchAria)}"><input type="search" name="loc" value="${esc(s.loc)}" placeholder="${esc(JB.locPlaceholder)}" aria-label="${esc(JB.locAria)}"><button type="submit" class="btn primary">${esc(JB.search)}</button></form>
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
-        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p><label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
+        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p>${front ? `<label class="jskills"><input type="checkbox" id="jskills"${skillsOn ? " checked" : ""}> ${esc(FJ.showSkills)}</label>` : ""}<label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
         <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1"><div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
@@ -4131,6 +5000,7 @@
     const fitOf = r => Jobs.fitOf(r, have, D.skill_ids);
     const tagOf = i => `<span class="tag${have && have.has(D.skill_ids[i]) ? " good" : ""}">${esc(skillName(i))}</span>`;
     const chips = r => {
+      if (!skillsOn) return "";
       const ids = r.skills, N = 6, sorted = have ? [...ids].sort((a, b) => (have.has(D.skill_ids[b]) ? 1 : 0) - (have.has(D.skill_ids[a]) ? 1 : 0)) : ids;
       return `<div class="tags jtags">${sorted.slice(0, N).map(tagOf).join("")}${ids.length > N ? `<span class="tag thin">${esc(fill(JB.moreSkills, { n: ids.length - N }))}</span>` : ""}</div>`;
     };
@@ -4248,7 +5118,8 @@
     // other facet only when the person opens it (owner's feedback 2026-11-01, second pass: neither a picked field nor a
     // role page's preset role opens one; the chips over the list show what is on). A person's own open and close are
     // kept until "Clear filters", which sets these defaults again.
-    const openedFor = () => ({ field: true, role: false, level: false, entry: false, years: false, sector: false, group: false, sponsor: false, company: false, work: false });
+    // the front door (spec 3.8): Level and Company open, the rest behind "More filters", Field open inside it
+    const openedFor = () => ({ field: true, role: false, level: front, entry: false, years: false, sector: false, group: false, sponsor: false, company: front, work: false });
     const opened = openedFor();
     railEl.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.group) opened[d.dataset.group] = d.open; }, true);
     const facetRow = (key, val, label, n, on) => {
@@ -4275,11 +5146,21 @@
       const sectors = Object.keys(sm).sort((a, b) => sm[b] - sm[a] || a.localeCompare(b)); if (s.sector && !sm[s.sector]) sectors.push(s.sector);
       // visa sponsorship (2026-11-08): its own group, two values of one key like Level
       const sponsors = Jobs.SPONSOR.map(v => [v, JB.sponsor[v]]), entries = Jobs.ENTRIES(ctx.year);
-      return group("field", JB.facets.field, fields, count("field")) + group("role", JB.facets.role, roles, count("role")) + group("level", JB.facets.level, levels, count("level"))
-        + group("entry", JB.facets.entry, entries, count("entry")) + group("years", JB.facets.years, Jobs.YEARS, count("years"), "", `<p class="small muted">${esc(JB.yearsNote)}</p>`)
-        + group("sector", JB.facets.sector, sectors.map(v => [v, v]), sm) + group("group", JB.facets.group, Jobs.EMPLOYERS, count("group"))
-        + group("sponsor", JB.facets.sponsor, sponsors, count("sponsor"))
-        + group("company", JB.facets.company, shown.map(([n]) => [n, n]), cm, more) + work;
+      const g = {
+        field: () => group("field", JB.facets.field, fields, count("field")), role: () => group("role", JB.facets.role, roles, count("role")), level: () => group("level", JB.facets.level, levels, count("level")),
+        entry: () => group("entry", JB.facets.entry, entries, count("entry")), years: () => group("years", JB.facets.years, Jobs.YEARS, count("years"), "", `<p class="small muted">${esc(JB.yearsNote)}</p>`),
+        sector: () => group("sector", JB.facets.sector, sectors.map(v => [v, v]), sm), group: () => group("group", JB.facets.group, Jobs.EMPLOYERS, count("group")),
+        sponsor: () => group("sponsor", JB.facets.sponsor, sponsors, count("sponsor")),
+        company: () => group("company", JB.facets.company, shown.map(([n]) => [n, n]), cm, more), work: () => work,
+      };
+      const ORDER = ["field", "role", "level", "entry", "years", "sector", "group", "sponsor", "company", "work"];
+      if (!front) return ORDER.map(k => g[k]()).join("");
+      // the front door: Level and Company, then "More filters (n)", a button that opens the other groups; n counts the
+      // groups behind it that hold a choice (Jobs.moreCount over the chips shown), so a closed group never hides one
+      const n = Jobs.moreCount(chipsShown().map(([k]) => k));
+      return Jobs.FRONT_OPEN.map(k => g[k]()).join("")
+        + `<button type="button" class="frow jmore" data-more-filters="1" aria-expanded="${moreOpen}" aria-controls="jmore">${esc(n ? fill(FJ.moreN, { n }) : FJ.more)}</button>`
+        + `<div class="jmore-body" id="jmore"${moreOpen ? "" : " hidden"}>${ORDER.filter(k => !Jobs.FRONT_OPEN.includes(k)).map(k => g[k]()).join("")}</div>`;
     };
     // ---- each filter that is on, as a chip an × removes: over the list (the facets but the search, which its box
     // shows), so a role page's preset role is plain while its facet is closed; and the empty state (all of them) ----
@@ -4296,15 +5177,17 @@
     };
     // the Level facet's words follow the picked field: the tech set's while a tech field is on, else the business ones
     const levelsOf = () => Jobs.levelLabels(s.field && (ix.groups.find(g => g.id === s.field) || {}).set === "tech" ? "tech" : "mba");
+    // the chips shown: one per choice with the front door (Jobs.chipShown: a role's field is not a chip of its own)
+    const chipsShown = () => front ? activeChips().filter(([k]) => Jobs.chipShown(k, s, fieldMine)) : activeChips();
     const chipHtml = ([k, l]) => `<button type="button" class="chip on" data-remove="${k}" aria-label="${esc(fill(JB.remove, { label: l }))}">${esc(l)} <span class="n">×</span></button>`;
     // ---- the quick filters under the search box (2026-11-08): the same state as their rail rows, with the same
     // data-key and data-val, so one click handler and toggleFacet serve both; each shows the count it would leave on ----
     const QUICK = [["sponsor", "yes", JB.quick.sponsor], ["entry", "grads", JB.quick.grads], ["remote", true, JB.quick.remote]];
     const quick = ans => `<span class="lbl">${esc(JB.quickLabel)}</span>` + QUICK.map(([key, val, label], i) => {
       const on = key === "remote" ? !!s.remote : s[key] === val, n = ans.quick[i] || 0, dead = !on && !n;
-      // the strict visa filter at 0 says so in words, not as a greyed chip (owner, 2026-12-02: never offer "Doesn't rule
-      // out a visa" here); it is not a control then, so it takes no Tab stop
-      if (dead && JB.quickNone[key]) return `<span class="chip none" data-none="${key}">${esc(JB.quickNone[key])}</span>`;
+      // the strict visa filter at 0 is not a control (owner, 2026-12-02: never offer "Doesn't rule out a visa" here), so
+      // it takes no Tab stop; its words read as every other count does, "Sponsors 0" (owner, 2026-12-04)
+      if (dead && key === "sponsor") return `<span class="chip none" data-none="${key}">${esc(label)}<span class="n">${fmt(0)}</span></span>`;
       return `<button type="button" class="chip${on ? " on" : ""}${dead ? " dead" : ""}"${dead ? ` title="${esc(JB.dead)}" aria-disabled="true"` : ` data-key="${key}" data-val="${esc(String(val))}"`} aria-pressed="${on}">${esc(label)}<span class="n">${fmt(n)}</span></button>`;
     }).join("");
     // ---- the lines over the list (2026-11-08): that the list matches all but one of the search's words, and the
@@ -4318,7 +5201,7 @@
       return `${esc(a)}<button type="button" class="linkish link" data-hint="${i}">${esc(hintFilter(h))}</button>${esc(b || "")}`;
     };
     const notes = relaxed => (relaxed ? `<p class="small muted">${esc(JB.relaxed)}</p>` : "") + (hints.length ? `<p class="small jhint">${hints.map(hintHtml).join(" ")}</p>` : "");
-    const useHint = h => { if (h.key === "remote") s.remote = true; else s[h.key] = h.val; s.q = Jobs.dropWords(s.q, h.at); syncInputs(); change(); };
+    const useHint = h => { askNoteOff(); if (h.key === "remote") s.remote = true; else s[h.key] = h.val; s.q = Jobs.dropWords(s.q, h.at); syncInputs(); change(); };
     // the count line: the postings (or the page of them), with the marks "6 new · 4 applied" (New only once there was a
     // visit before this one), and Clear filters while anything is on (the copies folded are not said: 2026-12-03)
     const paintCount = () => {
@@ -4327,7 +5210,7 @@
       const marks = T && a.nApplied != null ? [T.since ? fill(TR.newCount, { n: fmt(a.nNew) }) : null, fill(TR.appliedCount, { n: fmt(a.nApplied) })].filter(Boolean).map(x => " · " + esc(x)).join("") : "";
       $("#jcount").innerHTML = esc(a.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(a.from), to: fmt(a.to), total: fmt(a.total) }) : a.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(a.total) })) + marks + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
     };
-    const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${activeChips().map(chipHtml).join("")}</div></div>`;
+    const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${chipsShown().map(chipHtml).join("")}</div></div>`;
     // ---- the draw: ask (search, filter, dedupe, sort, page: Jobs.answer, off this thread), then show the answer ----
     // Focus after a draw (B-12): the rail, the chips and the pager are drawn anew, so the control the person used is
     // found again by its key; one that is gone hands focus to its facet's heading, the first chip or the search box
@@ -4343,6 +5226,7 @@
       if (d.remove) return { sel: `[data-remove="${CSS.escape(d.remove)}"]`, near: "#jactive [data-remove], #jsearch input[name=q]" };
       if (d.page) return { sel: `[data-page="${CSS.escape(d.page)}"]:not([disabled])`, near: "#jpager [data-page]:not([disabled])" };
       if (d.clear) return { sel: "#jsearch input[name=q]" };
+      if (d.moreFilters) return { sel: "[data-more-filters]" };
       if (d.moreCompanies) return { sel: 'details[data-group="company"] > button.frow:nth-of-type(21)', near: 'details[data-group="company"] > summary' };
       if (el.tagName === "SUMMARY" && el.parentElement.dataset.group) return { sel: `details[data-group="${CSS.escape(el.parentElement.dataset.group)}"] > summary` };
       return null;
@@ -4361,12 +5245,15 @@
     const settle = () => { clearTimeout(slow); const l = $("#jlist"); if (l) { l.removeAttribute("aria-busy"); l.style.minHeight = ""; } };
     const draw = async () => {
       const ticket = ++asked, listEl = $("#jlist");
+      // the front door: the sort menu follows the search words (Best match only with some)
+      if (front) { if (!sortsOffered().includes(s.sort)) s.sort = sort0; const sel = $("#jsort"); if (sel) sel.innerHTML = sortOptions(); }
       const grey = () => { if (ticket !== asked || !listEl.isConnected) return; if (last) listEl.style.minHeight = listEl.offsetHeight + "px"; listEl.innerHTML = bone.repeat(4); };
       listEl.setAttribute("aria-busy", "true"); clearTimeout(slow);
       if (last) slow = setTimeout(grey, SKEL_AFTER); else grey();
       let ans;
       const question = { q: s.q, filter: Jobs.filterOf(s), sort: s.sort, page: s.page, open: s.open, have: have ? [...have] : null, me: have ? (levelGuess() || {}).level || null : null, facets: facetValues(), quick: QUICK.map(([key, val]) => [key, val]) };
       if (T) question.track = { since: T.since, view: s.view || "all" };   // the marks themselves are the store's (setMarks)
+      if (front) question.mix = true;   // Newest mixes companies inside a day (Jobs.sortJobs opts.mix), in the worker as on the page
       try { ans = await search.query(question); }
       catch (e) { console.error(e); if (ticket === asked && here()) { settle(); listEl.innerHTML = `<p class="lead">${esc(JB.loadFailed)}</p>`; } return; }
       if (!ans || ticket !== asked || !here()) return;   // a later draw's answer wins, or the person moved on
@@ -4380,7 +5267,7 @@
       if (ans.keys) for (const [id, k] of Object.entries(ans.keys)) keyById.set(id, k);
       paintCount();
       const jv = $("#jview"); if (jv) jv.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", String((s.view || "all") === b.dataset.view)));
-      const on = pg.rows.length ? activeChips().filter(([k]) => k !== "q" && k !== "loc" && k !== "view") : [];
+      const on = pg.rows.length ? chipsShown().filter(([k]) => k !== "q" && k !== "loc" && k !== "view") : [];
       $("#jactive").innerHTML = on.map(chipHtml).join(""); $("#jactive").hidden = !on.length;
       hints = Jobs.queryHints(s.q, ctx.year).filter(h => !hintOn(h));
       const nt = $("#jnotes"); nt.innerHTML = notes(ans.relaxed && pg.rows.length > 0); nt.hidden = !nt.innerHTML;
@@ -4392,16 +5279,21 @@
     const syncInputs = () => { form.q.value = s.q; form.loc.value = s.loc; $("#jsort").value = s.sort; };
     const change = () => { s.page = 1; draw(); };
     const toggleFacet = (key, val) => {
+      askNoteOff();
+      const fieldWas = s.field;
       if (key === "remote" || key === "noclear") s[key] = !s[key];
       else if (key === "field") { s.field = s.field === val ? "" : val; if (s.role && s.field && !Jobs.roleInField(s.role, s.field, ctx)) s.role = ""; }
       else if (key === "role") { s.role = s.role === val ? "" : val; if (s.role && !(s.field && Jobs.roleInField(s.role, s.field, ctx))) s.field = fieldOf(s.role); }
       else s[key] = s[key] === val ? "" : val;
+      // the front door: a field picked on the rail is the person's; one a role click set goes with the role
+      if (front && key === "field") fieldMine = !!s.field;
+      if (front && key === "role") { if (s.field !== fieldWas) fieldMine = false; if (!s.role && !fieldMine) s.field = ""; }
       if ((key === "field" || key === "role") && s.field) rememberField(s.field);   // Networking's default role (both draw paths: s is this page's)
       change();
     };
     // ---- the wiring: one listener on the page, gone with it ----
     let timer = null;
-    const readForm = () => { const q = form.q.value, loc = form.loc.value; if (q === s.q && loc === s.loc) return; s.q = q; s.loc = loc; change(); };
+    const readForm = () => { const q = form.q.value, loc = form.loc.value; if (q === s.q && loc === s.loc) return; askNoteOff(); s.q = q; s.loc = loc; change(); };
     form.onsubmit = e => { e.preventDefault(); clearTimeout(timer); readForm(); };
     form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(readForm, 300); });
     $("#jsort").onchange = e => { s.sort = e.target.value; change(); };
@@ -4412,8 +5304,17 @@
       const vb = T && t.closest("[data-view]"); if (vb) { const v = vb.dataset.view === "all" ? "" : vb.dataset.view; if (v !== s.view) { s.view = v; change(); } return; }
       // on a phone the filters sit after the postings (markup order): this link, shown only there, scrolls to them and moves focus there (usability pass 2026-11-06)
       if (t.closest("[data-to-filters]")) { const r = $("#jfilters"); r.scrollIntoView({ block: "start" }); r.focus({ preventScroll: true }); return; }
-      if (t.closest("[data-clear]")) { const b = Jobs.blankState(); for (const k of Jobs.KEYS) if (k !== "sort" && k !== "open") s[k] = b[k]; Object.assign(opened, openedFor()); moreCompanies = false; syncInputs(); draw(); return; }
-      const rm = t.closest("[data-remove]"); if (rm) { s[rm.dataset.remove] = Jobs.blankState()[rm.dataset.remove]; syncInputs(); change(); return; }
+      if (t.closest("[data-clear]")) { const b = Jobs.blankState(); for (const k of Jobs.KEYS) if (k !== "sort" && k !== "open") s[k] = b[k]; Object.assign(opened, openedFor()); moreCompanies = false; fieldMine = false; moreOpen = false; askNoteOff(); syncInputs(); draw(); return; }
+      const rm = t.closest("[data-remove]"); if (rm) {
+        const k = rm.dataset.remove; s[k] = Jobs.blankState()[k];
+        // the front door: the role's chip takes the field its click set with it (one chip per choice)
+        if (front) { askNoteOff(); if (k === "role" && !fieldMine) s.field = ""; if (k === "field") fieldMine = false; }
+        syncInputs(); change(); return;
+      }
+      // the front door's "More filters": open or close the rest of the rail, nothing asked again
+      const mf = t.closest("[data-more-filters]"); if (mf) { moreOpen = !moreOpen; mf.setAttribute("aria-expanded", String(moreOpen)); $("#jmore").hidden = !moreOpen; return; }
+      if (t.closest("[data-ask-change]")) { askOpen(); return; }
+      if (t.closest("[data-ask-clear]")) { const b = Jobs.blankState(); for (const k of askNote || []) s[k] = b[k]; if (!s.role && !fieldMine) s.field = ""; askNoteOff(); syncInputs(); change(); form.q.focus(); return; }
       if (t.closest("[data-more-companies]")) { const want = focusKeyOf(document.activeElement); moreCompanies = true; opened.company = true; if (last) railEl.innerHTML = rail(last); refocus(want); return; }
       const hb = t.closest("[data-hint]"); if (hb) { const h = hints[Number(hb.dataset.hint)]; if (h) useHint(h); return; }
       const fb = t.closest("[data-key]"); if (fb) { toggleFacet(fb.dataset.key, fb.dataset.val); return; }
@@ -4421,6 +5322,21 @@
       const ob = t.closest("[data-open]"); if (ob) { openPosting(ob.dataset.open); return; }
       const c = t.closest(".jcard"); if (c && !t.closest("a")) openPosting(c.dataset.id);
     });
+    // the front door: the box that shows the skill chips on cards, kept in this browser
+    const sk = $("#jskills"); if (sk) sk.onchange = () => { skillsOn = sk.checked; rawPut(JOBS_SKILLS_KEY, skillsOn); if (last && last.rows.length) $("#jlist").innerHTML = last.rows.map(card).join(""); };
+    // the note of what Ask set (spec 3.8), on the arrival from its "Go there" only: the filters by the page's own labels
+    // (the words Ask's card showed), with Change (Ask's panel, its box focused) and Clear (those filters off). It goes
+    // when the person changes a filter. Blue, as everything of Ask.
+    if (askNote) {
+      const lab = { role: () => roleLabel(s.role), company: () => s.company, loc: () => s.loc, remote: () => JB.quick.remote, sponsor: () => s.sponsor === "yes" ? JB.quick.sponsor : JB.sponsorChip[s.sponsor] || s.sponsor,
+        entry: () => s.entry === "grads" ? JB.quick.grads : labelIn(Jobs.ENTRIES(ctx.year), s.entry), level: () => JB.levels[s.level] || labelIn(levelsOf(), s.level), q: () => fill(JB.quoted, { q: s.q.trim() }) };
+      const set = askNote.map(k => lab[k]()).filter(Boolean);
+      const box = $("#jasknote");
+      if (box && set.length) box.outerHTML = `<div class="jask-note" id="jasknote" role="status"><p class="m-0" id="jasknote-h">${esc(FJ.askSet)}</p>
+        <ul class="ask-chips" aria-labelledby="jasknote-h">${set.map(t => `<li class="ask-chip">${esc(t)}</li>`).join("")}</ul>
+        <p class="jask-acts m-0"><button type="button" class="linkish link" data-ask-change="1">${esc(FJ.askChange)}</button><button type="button" class="linkish link" data-ask-clear="1">${esc(FJ.askClear)}</button></p></div>`;
+      else askNote = null;
+    }
     await draw();   // the screen is drawn when its first answer is: route() starts the guide's tips after this
   }
 
@@ -5212,7 +6128,8 @@
     const cta = `<section class="rs"><div class="acts">${jf ? "" : `<a href="#/network?role=${encodeURIComponent(role.id)}" data-rail-people>${esc(RR.people)}</a>`}${openOn() && !jf ? `<a href="${esc(projectHref(role.id))}" data-rail-project>${esc(RR.project)}</a>` : ""}${classesOpen ? `<a href="#/classes?role=${encodeURIComponent(role.id)}">${esc(RR.findClasses)}</a>` : ""}<a href="#/role/${esc(role.id)}/course">${esc(RR.checkCourse)}</a></div></section>`;
     const drop = `<div id="rail-drop">${resumeZone(RF.dropShort)}</div>`;
     if (!state.resume) {
-      if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p></section>` + cta;
+      // with the front door, no "Or answer 2 questions": its About you asks no questions (the goal), so the link led nowhere
+      if (!y.where && !(y.fields || []).length) return legend + `<section class="rs"><h3 class="rh">${esc(RR.howFit)}</h3><p>${esc(RR.dropLead)}</p>${drop}${frontDoorOn() ? "" : `<p><a href="${esc(Routes.You.resumeHref(0, location.hash))}" data-answer-link>${esc(fill(RR.orAnswer, { n: Q.length }))}</a> ${esc(RR.orAnswerAfter)}</p>`}</section>` + cta;
       // answers, no resume: the answers as a strip, then the drop (the entry-grade facts and the "Add your resume"
       // sentences went on 2026-11-01)
       const strip = `<div class="strip"><span class="dotg"></span><span>${[y.where ? esc(WHERE_SHORT[y.where]) : null, (y.fields || []).length ? `<b>${esc(join((y.fields || []).map(id => ((state.ixGroups || []).find(x => x.id === id) || { label: id }).label)))}</b>` : null].filter(Boolean).join(" · ")}</span><a href="#/you">${esc(CM.edit)}</a></div>`;
@@ -5572,7 +6489,7 @@
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
       <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
-      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}
+      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell

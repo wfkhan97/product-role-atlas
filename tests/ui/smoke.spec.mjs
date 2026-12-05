@@ -1,6 +1,6 @@
 // Every state on both viewports reaches home (or the door, for a fresh visitor), with no console error the site
 // does not expect locally, and the WCAG 2.1 A/AA violation count in the test's annotations.
-import { test, expect, axe, unexpected, gotoHash, waitForScreen } from "./fixtures.mjs";
+import { test, expect, axe, unexpected, gotoHash, waitForScreen, FRONT_ON } from "./fixtures.mjs";
 
 // the home cards each state draws: Find classes only for an address whose campus has a roster (app.js Door.verbs)
 // and Build skills after Explore careers while the tree is on (Door.withBuild)
@@ -10,7 +10,11 @@ for (const state of ["fresh", "campus", "general", "signedIn"]) {
   test(`${state}: #/home draws`, async ({ visitor }) => {
     const page = await visitor[state]();
     await gotoHash(page, "#/home");
-    if (state === "fresh") {
+    if (FRONT_ON) {
+      // the front door bounces no address: before the intake #/home is the gate card, after it the goal and the projects
+      // (the fixture holds a finished intake for every state but fresh)
+      await expect(page.locator(state === "fresh" ? "#main #fd-gate h1" : "#main #fd-goal")).toBeVisible();
+    } else if (state === "fresh") {
       // a deep link bounces to the door once (Door.bounce): the door draws over #/home
       await waitForScreen(page, "door");
       await expect(page.locator("#main section.door h1")).toBeVisible();

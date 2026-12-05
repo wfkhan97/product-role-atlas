@@ -17,7 +17,13 @@ import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 
+const FRONT_FLAGS = ["FRONT_DOOR_ENABLED", "SIDE_MENU_ENABLED", "ASK_ENABLED"];
+const FRONT_MODE = process.env.FRONT_FLAGS === "on" || process.env.FRONT_FLAGS === "file" ? process.env.FRONT_FLAGS : "off";
+const CONFIG_FILE = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web", "config.js"), "utf8");
+export const FRONT = Object.fromEntries(FRONT_FLAGS.map(k => [k, FRONT_MODE === "on" || (FRONT_MODE === "file" && new RegExp(`^\\s*${k}:\\s*true,`, "m").test(CONFIG_FILE))]));
+export const FRONT_ON = FRONT.FRONT_DOOR_ENABLED;
 export const SESSION_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), ".session.json");
 export const CAMPUS_EMAIL = "ui-harness@cornell.edu";
 export const GENERAL_EMAIL = "ui-harness@gmail.com";
@@ -26,7 +32,7 @@ export const GENERAL_EMAIL = "ui-harness@gmail.com";
 // screen has a selector it draws only when it is done (the default: the page's h1 inside #main).
 const SCREEN_READY = {
   door: "#main section.door",
-  home: "#main .home-page .verbs a.verb",
+  home: FRONT_ON ? "#main #fd-goal, #main #fd-gate" : "#main .home-page .verbs a.verb",
   signin: "#main #si",
 };
 export async function waitForScreen(page, name) {
@@ -55,12 +61,48 @@ export const unexpected = errors => errors.filter(e => !EXPECTED_CONSOLE.some(re
 // ACCOUNTS_ENABLED false, whatever the file holds, so the flip of that one line changes no spec written for the open
 // site; a spec of the signed-in site sets it on in the page (tests/ui/accounts.spec.mjs: an init script, which runs
 // after config.js assigns CONFIG and wins over this). The functions behind /api/* still read the real file.
+// The front door's three flags (FRONT_DOOR_ENABLED, SIDE_MENU_ENABLED, ASK_ENABLED) by the env FRONT_FLAGS: unset,
+// served false whatever the file holds; `on`, served true whatever it holds; `file`, as the file holds them. FRONT_ON
+// says which site the run serves (with `file`, the file's FRONT_DOOR_ENABLED), so a spec of a screen the front door
+// replaces skips itself and a spec of one it keeps states both expectations. A front spec turns its flags on in the
+// page (setFlags, an init script, which wins) and runs the same either way.
+// config.js's text with the front door's three flags as FRONT_FLAGS says (stamped.spec.mjs writes its copy with it)
+export const frontConfig = text => FRONT_MODE === "file" ? text : FRONT_FLAGS.reduce((t, k) => t.replace(new RegExp(`^(\\s*)${k}:\\s*(true|false),`, "m"), `$1${k}: ${FRONT_MODE === "on"},`), text);
 export async function accountsOff(context) {
   await context.route(/\/config\.js(\?[^#]*)?$/, async route => {
     const r = await route.fetch();
-    const body = (await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,");
+    const body = frontConfig((await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,"));
     return route.fulfill({ response: r, body });
   });
+}
+
+// A finished intake, with the front door on: the goal and three projects held in this browser (open.tree as web/app.js
+// openTree() reads it, the cards as Quests.cardOf makes them from /api/open's answer), so Routes.FrontGate opens every
+// screen and home draws the cards without asking the writer. visitor.open seeds it when FRONT_ON unless the storage
+// names open.tree itself; `intake: false` leaves it out.
+const require = createRequire(import.meta.url);
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const MAP = JSON.parse(fs.readFileSync(path.join(HERE, "..", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
+const KIT = JSON.parse(fs.readFileSync(path.join(HERE, "..", "..", "web", "data", "build_kit.json"), "utf8"));
+const heldCard = (i, title, kind, level) => require("../../web/quests.js").cardOf({
+  id: `p${i}`, level, title, ship: "A public page that compares how three apps pitch their product.", atlas_skills: ["positioning_messaging", "gtm"],
+  steps: ["Pick three apps.", "Compare them in a table.", "Publish the page."], prompt: "Help me write a positioning teardown.",
+  build_with: { kind, examples: [], tools: KIT.kinds.find(k => k.id === kind).examples.slice(0, 2).map(e => ({ name: e.name, url: e.url, free: e.free, own: false })) },
+  live_on: { place: "linkedin" }, share: { place: "linkedin", how: "Post the page.", post: "I compared three apps." },
+  why_role: { text: "The role owns positioning.", posting_quote: null }, why_person: { text: "You sold software.", resume_quote: null },
+}, { ...MAP, cards: [], worlds: [] }, { kit: KIT, date: "2026-12-01", model: "claude-opus-5-5" });
+export const HELD_TREE = JSON.stringify({ email: "", map: MAP, roles: ["pmm"], tech: "no_code",
+  cards: [heldCard(1, "A positioning teardown of three apps", "design_decks", "beginner"), heldCard(2, "A launch brief for a partner program", "research", "beginner"), heldCard(3, "A pricing page test plan", "dashboards", "intermediate")] });
+
+// The copy table as the page holds it: a fresh web/copy.js (the shared one in the require cache stays as it is), each
+// of `over` applied to it (as c => c.withAccounts(c)), then the front door's spelling when FRONT_ON (Copy.withFront, as
+// the browser's loader applies it: "resume", "practice"), so a spec reads the strings the screen shows either way.
+export function pageCopy(...over) {
+  const p = require.resolve("../../web/copy.js"), held = require.cache[p];
+  delete require.cache[p]; const c = require(p);
+  if (held) require.cache[p] = held; else delete require.cache[p];
+  for (const f of over) f(c);
+  return FRONT_ON ? c.withFront(c) : c;
 }
 
 // CONFIG flags set in the page only, never in the file (2026-12-03): an init script makes the page's own assignment of
@@ -72,7 +114,8 @@ export async function setFlags(context, flags) {
 export const test = base.extend({
   visitor: async ({ browser, baseURL }, use, info) => {
     const contexts = [];
-    const open = async ({ storage = {} } = {}) => {
+    const open = async ({ storage = {}, intake = true } = {}) => {
+      if (FRONT_ON && intake && !("open.tree" in storage)) storage = { ...storage, "open.tree": HELD_TREE };
       const context = await browser.newContext({ ...info.project.use, baseURL });
       contexts.push(context);
       await accountsOff(context);
@@ -89,16 +132,17 @@ export const test = base.extend({
       page.on("pageerror", e => page.consoleErrors.push({ text: "pageerror: " + e.message, url: "" }));
       return page;
     };
-    // the door passed the way the site passes it after Tally: the return #/home?email=…&where= (home() keeps it)
+    // the door passed the way the site passes it after Tally: the return #/home?email=…&where= (home() keeps it); with
+    // the front door, which has no such door, the email as question 3 keeps it and the intake finished
     const passDoor = async email => {
-      const page = await open();
-      await page.goto(`/#/home?email=${encodeURIComponent(email)}&where=`);
+      const page = await open(FRONT_ON ? { storage: { "door.email": email, "door.where": "", "door.seen": "1" } } : undefined);
+      await page.goto(FRONT_ON ? "/#/home" : `/#/home?email=${encodeURIComponent(email)}&where=`);
       await waitForScreen(page, "home");
       return page;
     };
     await use({
-      // nothing stored: #/ draws the door
-      fresh: async () => { const page = await open(); await page.goto("/#/"); await waitForScreen(page, "door"); return page; },
+      // nothing stored: #/ draws the door (the front door's, with it on)
+      fresh: async () => { const page = await open({ intake: false }); await page.goto("/#/"); await waitForScreen(page, "door"); return page; },
       // the door passed with a campus address: Find classes opens (Door.opens, web/config.js CAMPUS_DOMAINS)
       campus: () => passDoor(CAMPUS_EMAIL),
       // the door passed with an address of no campus: three verbs
