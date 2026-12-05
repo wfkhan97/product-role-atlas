@@ -5638,6 +5638,33 @@ now Ask kept nothing: the funnel's three `ask_*` events carry the screen and the
 - Wired in `web/app.js` (`askMount`) and `web/askpanel.js` (the `note` line and two callbacks, `onNone` and
   `onError`); `web/ask.js` is untouched, so `evals/ask_baseline.md` stands.
 
+## Who to meet names the company it could not show; Ask's role word leans to the goal (`fix/network-fallback-ask-goal-role`, 2026-12-05)
+
+Two faults the owner met on production with the goal Data or Business Analyst.
+
+- **Who to meet said nothing when it swapped the company.** `#/network?role=data_analyst&type=hm&target=Netflix`
+  landed on Capital One Financial and never named Netflix; Ask's card for "Who should I talk to at Netflix" promised
+  Netflix and landed the same way. The Company list is every employer with an open posting of the role in the role's
+  postings file (`Network.ctx` `employers`, not a top N), so a company missing from it has no open posting of the
+  role there. The fallback stays (the first company of the list), and one line under the Company box names both:
+  "Netflix has no open Data or Business Analyst postings. Showing Capital One Financial." (`Copy.network.companyMissing`),
+  muted, `role="status"`. It is read once, from the address's company or the goal's on a bare address, and goes when
+  the person picks a company, a sector, another role or another tab. A company the address names in another case
+  ("netflix") is that company, with no line. With a sector in the address and a company outside it, the line says
+  the company is not one of the sector's (`companyNotInSector`). Faculty on campus swaps an unknown professor the
+  same silent way; it is left as it is (a professor reaches the address only by hand).
+- **"analyst" read as Business Analytics.** With the goal in its context the model answers the field word
+  ("analytics"), and the role search's first hit for it is Business Analytics. `Ask.resolve` now takes the goal's
+  role id (`goal`, from `askRead` in `web/app.js`): when the role word matches more than one role by name and the
+  goal's role is one of them, the goal's role is the answer, unless the word is another role's whole name ("product manager" under a Product Marketing Manager goal); otherwise the first hit, as before. The prompt and the
+  model are untouched. A sentence in `evals/ask_sentences.json` may carry `goal` (a role id): `evals/ask.mjs` sends
+  its label to the model as the site does and its id to the resolution, and keys its saved answer with the context.
+  The new sentence, "remote analyst jobs for new grads" with the goal `data_analyst`, had a live answer
+  (`analytics`) and resolves to `data_analyst`; the baseline is 65/65 screens, 64/65 every slot, 10/10 none (PASS).
+
+Checks: `npm test`; `node evals/ask.mjs --baseline`; `node evals/copy.mjs --baseline`; `network.spec` and
+`front_ask.spec` alone, with `FRONT_FLAGS` on and unset.
+
 ## After Harsh's session: the heading, the reason, the carried job, the counts (`fix/harsh-session`, 2026-12-05)
 
 Harsh used the site on 2026-12-04 (Cowork's findings of that date, sections 4 and 11). Three small faults sit on
@@ -5707,6 +5734,10 @@ it, since it shows only with no file on file and stands in for the resume. Behin
 - **From More about you (2026-12-05)**: the extra text aims the projects and nothing else. The read of which skills
   the resume shows (`Apprentice.ground`) does not see it; files (a LinkedIn PDF, an essay) and a GitHub import are the
   next steps of the same input.
+- **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser
+  that holds the goal but no resume and no About you answer, draws About you's questions before any role: the gate
+  reads `chosenRole()`, not the goal's roles that `defaultRole` reads next. Let the gate pass when `defaultRole`
+  finds a role.
 - **From the guided front door (2026-12-04), not built**:
   - After Monday: a browser that loses its connection during a write shows the failure screen even when the server
     finished, and "Try again" spends a second write. Keep the finished write where a retry can find it.
