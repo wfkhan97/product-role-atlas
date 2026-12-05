@@ -429,6 +429,17 @@
    "text": "asdfgh",
    "screen": "none",
    "slots": {}
+  },
+  {
+   "text": "remote analyst jobs for new grads",
+   "goal": "data_analyst",
+   "note": "2026-12-05: with the goal Data or Business Analyst, a role word that matches several roles is the goal's (web/ask.js roleOf)",
+   "screen": "jobs",
+   "slots": {
+    "role": "data analyst",
+    "remote": true,
+    "new_grad": true
+   }
   }
  ]
 }

@@ -457,8 +457,8 @@ and evals run the code the site runs.
   résumé text and set, `Infer.forget()`. The set is `"both"`, or `"all"` with `TECH_ENABLED` on: the route's list then
   adds the tech set's own skills, and `found` adds what the tech patterns found (`Atlas.roughFit`'s `shownT`).
 - `ask.js` — `Ask`, the browser's half of Ask GradBuddy, pure (a classic script after `rolesearch.js` and `jobs.js`,
-  before `askpanel.js`): `resolve(answer, { roles, companies })` turns `/api/ask`'s words into ids, the role through
-  `RoleSearch.hits` (its first hit), the company through the jobs file's names (`companyOf`: whole, then a prefix,
+  before `askpanel.js`): `resolve(answer, { roles, companies, goal })` turns `/api/ask`'s words into ids, the role
+  through `RoleSearch.hits` (its first hit; the goal's role when the word matches several roles and it is one), the company through the jobs file's names (`companyOf`: whole, then a prefix,
   then whole words in a row, more postings first; a few short forms such as "amex"); a word that matches nothing
   moves into `q`, so no id is made up. `href(resolved)` the screen's address with the parameters it reads (Browse
   jobs' `Jobs.stateQuery`, the level folded to its four words; `#/network?role=&type=&target=`, no company for faculty;

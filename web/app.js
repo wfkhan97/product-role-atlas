@@ -1717,18 +1717,21 @@
   let askLanding = null;
   const askRoles = () => askRolesP ||= Promise.all([Atlas.index(), Atlas.product().catch(() => null)]).then(([ix]) => roleIndex(treeRoles(ix, true), ix)).catch(e => { askRolesP = null; throw e; });
   const askCompanies = () => askCosP ||= jobsData().then(J => J.search.query(Jobs.sampleQuery("", ""))).then(a => (a && a.companies) || {}).catch(e => { askCosP = null; throw e; });
+  // the goal's role id: the first role of the goal this browser holds
+  const askGoalId = () => { const held = openTree(); return held ? (held.roles || [])[0] || (held.map && held.map.role && held.map.role.id) || "" : ""; };
   // the goal this browser holds, as words: the first role's label and the company question 1 named
   async function askCtx() {
     const held = openTree(); if (!held) return {};
-    const ix = await Atlas.index(), id = (held.roles || [])[0] || (held.map && held.map.role && held.map.role.id);
+    const ix = await Atlas.index(), id = askGoalId();
     return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: held.company || "" };
   }
+  // the goal's role id goes to the resolution too: a role word that matches several roles is the goal's when it is one
   async function askRead(text) {
     const res = await AskPanel.request(text, await askCtx().catch(() => ({})));
     if (!res.ok) return res;
     const slots = res.answer.slots || {};
     const [roles, companies] = await Promise.all([askRoles(), slots.company ? askCompanies().catch(() => ({})) : {}]);
-    return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies }) };
+    return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies, goal: askGoalId() }) };
   }
   const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
   // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, the
