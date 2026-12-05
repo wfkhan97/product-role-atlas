@@ -6572,7 +6572,7 @@
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
-      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}${frontDoorOn() ? " " + esc(AB.privacyFront) : ""}</p>
+      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
       <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;

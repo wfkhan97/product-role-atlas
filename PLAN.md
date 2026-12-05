@@ -5693,8 +5693,9 @@ Monday's path, and the funnel could not say where a person stops. All four are t
   (shown: a link carried a job in), `open_fail_limit`, `open_fail_timeout`, `open_fail_other` (shown: one per
   failed write), `front_tune`, `front_see_jobs`, `front_see_people` (click). A question counts each time its Next
   is pressed, so the funnel counts visitors, not rows. No migration: the events table checks the shape of `name`
-  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). About's privacy
-  section gains a sentence while the front door is on (`about.privacyFront`).
+  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). The About page is not
+  edited here (the owner, 2026-12-05: privacy lines live on About only, and another thread owns that page); what the
+  counts add is listed in the pull request for that thread to check About against.
 - Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
   resume read (on screen for a moment; the line during the write is tested).
 
