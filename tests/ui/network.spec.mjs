@@ -302,3 +302,44 @@ test("@webkit the guide waits on the empty screen and runs once a role is picked
   await expect(page.locator(".guide-card")).toBeVisible({ timeout: 15_000 });
   await expect(page.locator("#guide-t")).toHaveText(Copy.guide.steps.network.role.title);
 });
+
+// the company asked for and not there (the owner, 2026-12-05: Netflix became Capital One Financial without a word):
+// the role has no open posting at Netflix, so the screen shows the first company and one line names both; the address
+// ends on the company shown. A company the role has postings at shows no line, in any case of its letters; a company
+// or a tab picked by the person takes the line away.
+test("Who to meet: a company with no open postings for the role is named in one line beside the company shown", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=data_analyst&type=hm&target=Netflix");
+  const box = page.locator("#main #nw-target input"), line = page.locator("#main #nw-missed");
+  const target = () => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"));
+  const shown = await box.inputValue();
+  expect(shown).toBeTruthy(); expect(shown).not.toBe("Netflix");
+  await expect(line).toHaveText(Copy.fill(Copy.network.companyMissing, { asked: "Netflix", role: "Data or Business Analyst", shown }));
+  await expect(line).toHaveAttribute("role", "status");
+  await expect(line).toHaveClass(/muted/);
+  expect(await target()).toBe(shown);
+  const again = async hash => { await gotoHash(page, "#/home"); await waitForScreen(page, "home"); await gotoHash(page, hash); await page.locator("#main #nw-prep").waitFor(); };
+  // a company the role has postings at: kept, no line, in the address's own case or another
+  const name = (await page.locator("#main .nw-emps .r .t").nth(2).textContent()).trim();
+  for (const asked of [name, name.toLowerCase()]) {
+    await again(`#/network?role=data_analyst&type=hm&target=${encodeURIComponent(asked)}`);
+    await expect(box).toHaveValue(name);
+    await expect(line).toHaveCount(0);
+    expect(await target()).toBe(name);
+  }
+  // the line goes once the person picks a company
+  await again("#/network?role=data_analyst&type=hm&target=Netflix");
+  await expect(line).toBeVisible();
+  await box.click(); await box.fill(name);
+  await page.locator("#main #nw-target li[role=option]").first().click();
+  await expect(box).toHaveValue(name);
+  await expect(line).toHaveCount(0);
+  expect(await target()).toBe(name);
+  // and once the person picks another tab
+  await again("#/network?role=data_analyst&type=hm&target=Netflix");
+  await expect(line).toBeVisible();
+  await page.locator('#main .nw-tabs [data-type="recruiter"]').click();
+  await expect(page.locator('#main .nw-tabs [data-type="recruiter"]')).toHaveAttribute("aria-selected", "true");
+  await expect(line).toHaveCount(0);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  expect(wide, "nothing wider than the screen").toBe(false);
+});

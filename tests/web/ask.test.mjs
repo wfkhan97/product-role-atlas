@@ -133,6 +133,37 @@ test("resolve: role words through the role search, company words through the job
   assert.equal(Ask.resolve({ screen: "people", slots: { company: "Amex" } }, lists).company, "American Express");
   assert.equal(Ask.companyOf("American", COMPANIES), "American Express", "a name that starts with the words: the one with more postings");
 });
+// the goal's role wins a word that matches several roles (2026-12-05: "analytics" read as Business Analytics for a
+// person whose goal was Data or Business Analyst)
+const ANALYTICS = [
+  { id: "data_scientist", label: "Data Scientist", field: "analytics", fieldLabel: "Analytics" },
+  { id: "data_analyst", label: "Data or Business Analyst", field: "analytics", fieldLabel: "Analytics" },
+  { id: "business_analytics", label: "Business Analytics", alias: "Business Analytics Manager", field: "analytics", fieldLabel: "Analytics" },
+  { id: "product.product_analyst", label: "Product Analyst", field: "product", fieldLabel: "Product" },
+  { id: "product.pm", label: "Product Manager", field: "product", fieldLabel: "Product" },
+];
+const roleWith = (word, goal) => (Ask.resolve({ screen: "jobs", slots: { role: word } }, { roles: ANALYTICS, companies: {}, goal }).role || {}).id;
+test("resolve: a role word that matches several roles is the goal's role when the goal's is one of them", () => {
+  assert.equal(roleWith("analytics"), "business_analytics");
+  assert.equal(roleWith("analytics", "data_analyst"), "data_analyst");
+  assert.equal(roleWith("analyst", "product.product_analyst"), "product.product_analyst");
+  assert.equal(roleWith("analyst"), "data_analyst");
+});
+test("resolve: the goal changes nothing when the word does not match it, or matches one role only", () => {
+  assert.equal(roleWith("analytics", "product.pm"), "business_analytics");
+  assert.equal(roleWith("product manager", "data_analyst"), "product.pm");
+  assert.equal(roleWith("data scientist", "data_analyst"), "data_scientist");
+  assert.equal(roleWith("astronaut", "data_analyst"), undefined);
+  assert.equal(Ask.resolve({ screen: "jobs", slots: { role: "astronaut" } }, { roles: ANALYTICS, companies: {}, goal: "data_analyst" }).q, "astronaut");
+  assert.equal(roleWith("analytics", "no_such_role"), "business_analytics");
+  // a name typed in full is that role: "product manager" also sits inside the goal's own name
+  const PM = [...ANALYTICS, { id: "product.pmm", label: "Product Marketing Manager", field: "product", fieldLabel: "Product" }];
+  const pmWith = (word, goal) => (Ask.resolve({ screen: "jobs", slots: { role: word } }, { roles: PM, companies: {}, goal }).role || {}).id;
+  assert.equal(pmWith("product manager", "product.pmm"), "product.pm");
+  assert.equal(pmWith("Business Analytics", "data_analyst"), "business_analytics");
+  assert.equal(pmWith("manager", "product.pmm"), "product.pmm");
+});
+
 test("resolve: a role or company word that matches nothing goes to q", () => {
   const r = Ask.resolve({ screen: "jobs", slots: { role: "astronaut", company: "Acme Rockets", q: "fintech" } }, lists);
   assert.equal(r.role, null); assert.equal(r.company, null);
