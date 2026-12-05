@@ -227,7 +227,7 @@ window.CONFIG = {
   // with the resume to POST /api/open at each write, which hands it to the project writer's <extra> and stores none of
   // it. Off: no box, no button, and the request is the same bytes as before. /api/open takes `extras` whatever this
   // says: this line is the switch. No migration and no key of its own.
-  OPEN_EXTRAS_ENABLED: false,
+  OPEN_EXTRAS_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

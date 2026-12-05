@@ -5703,6 +5703,12 @@ it, since it shows only with no file on file and stands in for the resume. Behin
 - **Known limit, on purpose.** The text reaches the writer only. `Apprentice.ground` still reads the resume alone,
   so the skills "still to show" and the tree do not move.
 
+## More about you: the flag on (`chore/open-extras-on`, 2026-12-05)
+
+`OPEN_EXTRAS_ENABLED` true, one line. It needs no migration and no key. This branch's preview is the one the owner
+and Cowork test; it merges on the owner's word, after `feat/open-extras`, or waits past Monday's session with the
+box off.
+
 ## Later
 
 - **From More about you (2026-12-05)**: the extra text aims the projects and nothing else. The read of which skills
