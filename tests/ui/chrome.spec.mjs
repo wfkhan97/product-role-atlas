@@ -189,7 +189,8 @@ test("the chrome: the top bar holds the three items and nothing else; Feedback a
     // the front door: the side menu holds the sections and the bar none (front_menu.spec.mjs: the menu's items)
     await page.locator("#jsearch").waitFor();
     await expect(page.locator("#verbs a.toplink[data-verb]")).toHaveCount(0);
-    await expect(page.locator("#fd-side .fd-side-t")).toHaveText([Copy.map.front.bar.projects, Copy.map.front.bar.jobs, Copy.map.front.bar.network, Copy.map.front.bar.classes, Copy.map.front.bar.explore]);
+    // and Show me around is the menu's last item under More, not the footer's (owner, 2026-12-04)
+    await expect(page.locator("#fd-side .fd-side-t")).toHaveText([Copy.map.front.bar.projects, Copy.map.front.bar.jobs, Copy.map.front.bar.network, Copy.map.front.bar.classes, Copy.map.front.bar.explore, Copy.guide.relaunch]);
   } else {
     // Jobs first (on since 2026-12-03): Browse jobs and Recommended for you, and Classes only for an address that opens a
     // roster (this one opens none); Projects and Who to meet are home's cards
@@ -201,9 +202,9 @@ test("the chrome: the top bar holds the three items and nothing else; Feedback a
   const style = loc => loc.evaluate(e => { const s = getComputedStyle(e); return { color: s.color, weight: s.fontWeight, size: s.fontSize, line: s.textDecorationLine }; });
   await expect(page.locator("#verbs [data-feedback], #verbs [data-guide]")).toHaveCount(0);
   await expect(page.locator("#foot-feedback")).toBeVisible();
-  await expect(page.locator("#foot-guide")).toBeVisible();
+  await expect(page.locator("#foot-guide")).toBeVisible({ visible: !FRONT_ON });
   expect(await style(page.locator("#foot-feedback"))).toEqual(await style(page.locator("footer.foot a[href='#/about']")));
-  expect(await style(page.locator("#foot-guide"))).toEqual(await style(page.locator("footer.foot a[href='#/about']")));
+  if (!FRONT_ON) expect(await style(page.locator("#foot-guide"))).toEqual(await style(page.locator("footer.foot a[href='#/about']")));
   // the footer's two are buttons: a keyboard reaches them and Enter opens them
   await page.locator("#foot-feedback").focus();
   await page.keyboard.press("Enter");

@@ -5561,9 +5561,42 @@ whatever the file holds, `file` serves the file. `FRONT_ON` tells a spec which s
   title keeps the screen's own name).
 - `stamped.spec` writes the flags into its own copy of `web/`, so it no longer follows the file.
 
+### Cowork's check of the preview: eight fixes
+
+Cowork ran the spec's section 8 check on the preview (2026-12-04): the path, the menu, Ask and Browse jobs passed
+and ten writes at once all answered. Eight things to fix before the flags turn on:
+
+1. **Two projects.** Three of ten identical writes came back with two (the writer's `no_duration` rule dropped one).
+   The write now keeps how many it dropped beside the cards (`held.dropped`, a count; no answer value changes), and
+   two cards from such a write say "One project did not pass my checks, so here are two." on home and on the
+   projects page, after a reload too.
+2. **Tips.** With the front door on no tip opens by itself, on any screen, first visit or new version. "Show me
+   around" is an item under More in the side menu and opens the current screen's tips; a screen with none (home, the
+   door) shows no item. With the side menu off the footer's link stays.
+3. **Forget asks once**, as Start over does, and a line above it says what stays: "We keep your email." (this
+   browser keeps question 3's address); with accounts on, that the account and its email stay.
+4. **The menu's foot during the intake** shows the role and the company picked so far, with Change.
+5. **One name for a role.** Question 1's chips had their own short names ("Business Analyst"); they now say the
+   role's own label, as its page and Ask's card do ("Data or Business Analyst").
+6. **"Sponsors 0"**, not "0 say they sponsor a visa". With the flags off too.
+7. **Level's counts and the count line.** With Product Manager picked the Level counts added up to 7,540 over a line
+   of 3,933. Cause: 7,540 rows match (3,847 `product.pm` and 3,693 of the MBA set's `product_manager`, mostly the
+   same postings); the list folds 3,607 copies, and the rail counted before that fold. 121 postings are read at two
+   levels by the two sets, so counting after the fold alone still gave 4,054. Now the list applies every filter but
+   Level, folds the copies, then reads Level on the copy it keeps, and every number beside the list counts the same
+   way (`facetCounts`' `asList`): 102 + 2,359 + 894 + 578 = 3,933, and each count is what its click shows. Those 121
+   postings sit under one level, the kept copy's. With the flags off too. One answer over the whole file takes
+   about a tenth longer (1.1 s to 1.2 s in node with every facet; 0.15 s to 0.19 s with a role picked).
+8. **Room under the page** for Ask's button, whenever the button is on.
+
+The guide's specs skip with the flags on (their tips no longer open by themselves; three "no tip" tests and the
+menu's item stand in), so the flags-on run skips more: see the counts in the pull request.
+
 ## Later
 
 - **From the guided front door (2026-12-04), not built**:
+  - After Monday: a browser that loses its connection during a write shows the failure screen even when the server
+    finished, and "Try again" spends a second write. Keep the finished write where a retry can find it.
   - With the flags on, no UI spec covers: a picked project's download and brief, "None of these" (the rewrite), the
     writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second device, the no-model
     projects when the writer fails, and home drawn while the product graph loads. The old flow's specs covered

@@ -607,6 +607,24 @@ test("roleKey: two ids that share a label filter as one role", () => {
   assert.deepEqual(ids(J.filterJobs(R, { role: "product_manager" }, { fieldOf: kctx.fieldOf })), ["x2"], "a ctx without roleKey compares ids");
 });
 
+test("facetCounts asList: copies of one posting (title, company, place) count once, at the level of the copy the list keeps", () => {
+  const ctx = { year: 2026 };
+  const R = [row("a1", { level: "mid" }), row("a2", { set: "product", level: "mid" }), row("b1", { title: "Analyst", level: "associate" }), row("c1", { title: "Lead", level: "staff" }), row("c2", { title: "Lead", set: "product", level: "mid", remote: true })];
+  const levels = ["", "associate", "mid", "staff"];
+  const L = { asList: true };
+  assert.deepEqual(J.facetCounts(R, {}, "level", levels, ctx), { "": 5, associate: 1, mid: 3, staff: 1 }, "without it every row counts");
+  assert.deepEqual(J.facetCounts(R, {}, "level", levels, ctx, L), { "": 3, associate: 1, mid: 1, staff: 1 }, "a1 and a2 are one posting; c1 and c2 one posting, at c1's level: the levels add up to the postings");
+  // the list's own steps: every filter but Level, the dedupe, then Level on the copy kept
+  const list = f => J.dedupe(J.filterJobs(R, { ...f, level: "" }, ctx)).rows.filter(r => !f.level || J.levelWord(r) === f.level);
+  for (const v of levels.slice(1)) assert.equal(J.facetCounts(R, {}, "level", [v], ctx, L)[v], list({ level: v }).length, v);
+  // a filter that keeps only c2 makes c2 the copy shown: then the posting is at c2's level
+  assert.deepEqual(J.facetCounts(R, { remote: true }, "level", levels, ctx, L), { "": 1, associate: 0, mid: 1, staff: 0 });
+  assert.deepEqual(J.facetCounts(R, { level: "staff" }, "remote", [true], ctx, L), { true: 0 }, "remote with Level staff: c2 alone is kept, at mid");
+  assert.deepEqual(J.facetCounts(R, { level: "mid" }, "remote", [true], ctx, L), { true: 1 });
+  assert.deepEqual(J.facetCounts(R, { level: "mid" }, "company", ["Acme"], ctx, L), { Acme: 1 }, "a1 (one posting with a2); c1 is staff");
+  assert.deepEqual(J.facetCounts(R, { level: "staff" }, "location", ["new york"], ctx, L), { "new york": 1 });
+});
+
 test("facetCounts in one pass gives what one filter per value gives, on the real file", () => {
   const file = JSON.parse(fs.readFileSync(path.join(web, "data", "jobs_open.json"), "utf8"));
   const rows = J.rowsOf(file).filter((_, i) => i % 7 === 0);   // a seventh of the file keeps the test quick
@@ -626,7 +644,8 @@ test("visaFlag: what the posting says, strictly; silence is no flag", () => {
   const W = require(path.join(web, "copy.js")).jobs;
   assert.deepEqual(W.visa, { yes: "Sponsors a visa", no: "Does not sponsor" });
   assert.equal(W.quick.sponsor, "Sponsors", "the quick filter stays the strict one");
-  assert.ok(!/rule/i.test(JSON.stringify([W.quick, W.quickNone, W.visa])), "no quick filter, zero line or flag offers \"Doesn't rule out a visa\"");
+  assert.ok(!/rule/i.test(JSON.stringify([W.quick, W.visa])), "no quick filter or flag offers \"Doesn't rule out a visa\"");
+  assert.equal(W.quickNone, undefined, "the visa quick filter at 0 reads \"Sponsors 0\" like every count, no sentence of its own (2026-12-04)");
 });
 
 test("onward: the fit, a project and who to meet for a posting's role, in that order; none without a role", () => {

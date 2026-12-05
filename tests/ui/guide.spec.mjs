@@ -46,6 +46,12 @@ const isPhone = info => info.project.name === "phone";
 // with the front door home has no tips (guideShown, web/app.js) and About you is the goal, not the questions
 const NO_HOME_TIPS = "the front door's home shows no tips: the projects, not the verbs or About you's questions (front_home.spec.mjs)";
 const NO_YOU_TIPS = "the front door's About you is the goal with Change and Forget, not the questions or the summary (front_home.spec.mjs)";
+// with the front door no tip opens by itself, on any screen (owner, 2026-12-04), and "Show me around" is the side
+// menu's item under More: front_menu.spec.mjs opens the tips from it and checks that none opens alone. Here only the
+// tests that see no tip run with the flags on.
+const NO_AUTO = "with the front door no tip opens by itself; Show me around is in the side menu (front_menu.spec.mjs)";
+const FRONT_KEEPS = new Set(["door (fresh): no tip, no guide row, no seen-state (the door's own copy is the guide there)", "the flag off: no tip, no relaunch link", "the door shows no relaunch link"]);
+test.beforeEach(({}, info) => { test.skip(FRONT_ON && !FRONT_KEEPS.has(info.title), NO_AUTO); });
 
 // the steps the table gives this state, kept when a target is in the page: in the DOM, a box larger than zero, inside
 // the page's width (read here in the test, not from the guide)

@@ -201,7 +201,9 @@ test("the Company box: \"fintech\" finds the Fintech sector and its companies; a
 test("the Company box: a company name still finds the company, and a word no company or sector holds says how to search", async ({ visitor }) => {
   const page = await visit(visitor, "#/network?role=strategic_finance&type=hm");
   const box = page.locator("#main #nw-target input");
-  await box.click();
+  // the box holds the company prepped first, and the list filters on the box's text: empty it to see every company
+  // (the check passed only while the screen's first tip opened here; with the front door no tip opens, 2026-12-04)
+  await box.click(); await box.fill("");
   const name = await page.locator("#main #nw-target li[role=option]").nth(2).evaluate(li => li.firstChild.textContent.trim());
   await box.fill(name);
   const first = page.locator("#main #nw-target li[role=option]").first();

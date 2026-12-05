@@ -241,6 +241,7 @@ for (const worker of [false, true]) {
     await page.locator("#jlist .jcard").first().locator("[data-open]").click();
     await expect.poll(() => (db.job_marks || []).length).toBe(1);
     await page.goto("/#/you");
+    if (FRONT_ON) await page.locator("#fd-you-forget").click();   // the front door's Forget asks once first (2026-12-04)
     await page.locator("#you-forget").click();
     await expect(page.locator("#you-forget-out")).toHaveText(Copy.you.forgotten, { timeout: 15_000 });
     expect(page.calls).toContain("DELETE job_marks"); expect(page.calls).toContain("DELETE job_visits");
@@ -328,6 +329,7 @@ test("Forget whose delete fails puts the unsent marks back; one that goes throug
   const { key } = await appliedOffline(page);
   await page.route(/\.supabase\.co\/rest\/v1\/job_marks/, r => r.request().method() === "DELETE" ? r.fulfill({ status: 500, body: "" }) : r.fallback());
   await page.goto("/#/you");
+  if (FRONT_ON) await page.locator("#fd-you-forget").click();   // the front door's Forget asks once first (2026-12-04)
   await page.locator("#you-forget").click();
   await expect(page.locator("#you-forget-out")).toHaveText(Copy.you.forgetFailed, { timeout: 30_000 });
   expect(await pending(page)).toEqual({ uid: UID, ops: { [key]: { v: 1, a: true } } });

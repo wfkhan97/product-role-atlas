@@ -1955,6 +1955,8 @@ body.fd-sm.fd-folded { --fd-side-w: 64px; }
 .fd-side-link.on { background: var(--primary-tint); color: var(--heading-foreground); }
 .fd-side-link.on .fd-side-i { color: var(--accent-foreground); }
 .fd-side-link .fd-lock { width: 16px; height: 16px; margin-left: auto; color: var(--warning); }
+/* "Show me around" under More is a button (it opens the screen's tips) drawn as the links beside it */
+button.fd-side-link { width: 100%; border: 0; background: none; font: inherit; font-weight: var(--weight-medium); text-align: left; cursor: pointer; }
 .fd-side-goal { margin-top: auto; display: grid; gap: var(--space-1-5); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); }
 .fd-side-goal .fd-goal { margin: 0; }
 @media (min-width: 1024px) {
@@ -2007,6 +2009,11 @@ body.fd-sm.fd-folded { --fd-side-w: 64px; }
    have (z 7: the filter rail and its tab, the drawer, the tips, the side menu over the page and the dialogs all draw
    over it), and the footer leaves room under it so the page's last line scrolls clear of it. ---------- */
 body.ask-on .foot { padding-bottom: calc(var(--space-4) + 64px + env(safe-area-inset-bottom)); }
+/* and the page's last block leaves the button's height under it as well (owner, 2026-12-04: the button covered home's
+   last line on a phone): the main's bottom gap is the button (56px), its offset and a gap, so at the end of the scroll
+   the last block sits above the button even where the page runs under it (every width a page's box reaches the
+   button's column: home's to about 1,450 px, Browse jobs' and Who to meet's at every width) */
+body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-area-inset-bottom)); }
 .ask-btn { position: fixed; right: calc(var(--space-4) + env(safe-area-inset-right)); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 7; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--radius-full); background: var(--secondary); color: var(--secondary-foreground); box-shadow: var(--shadow-pop); cursor: pointer; }
 .ask-btn:hover { background: color-mix(in oklch, var(--secondary) 86%, var(--foreground)); }
 .ask-btn:focus-visible { outline: 3px solid var(--secondary); outline-offset: 3px; }

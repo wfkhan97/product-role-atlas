@@ -279,13 +279,18 @@ test("a link that names a role (from a job or the fit screen) opens on question 
   await expect(page.locator("#fd-co")).toBeVisible();
 });
 
-// The copy pass after step 2 (owner, 2026-12-04): the chips' short names, question 2's line that goes once the box holds
-// enough, question 3's privacy line in the muted color, and one spelling on the screens the flow leads to.
-test("the copy pass: short chip names, question 2's line clears at 80 characters, the privacy line is muted, no accent on the path", async ({ visitor }) => {
+// The copy pass after step 2 (owner, 2026-12-04): the chips say each role's own name (the owner's list, item 5: one
+// name for the analyst role), question 2's line that goes once the box holds enough, question 3's privacy line in the
+// muted color, and one spelling on the screens the flow leads to.
+test("the copy pass: the chips say the roles' own names, question 2's line clears at 80 characters, the privacy line is muted, no accent on the path", async ({ visitor }) => {
   const page = await open(visitor, "#/map");
   await at(page, "roles");
   await expect(page.locator('[data-fdrole="pmm"]')).toHaveText("Product Marketing Manager");
-  await expect(page.locator('[data-fdrole="data_analyst"]')).toHaveText("Business Analyst");
+  await expect(page.locator('[data-fdrole="data_analyst"]')).toHaveText("Data or Business Analyst");
+  // every chip's words are its role's label in the index, the name its role page's heading shows
+  const labels = await page.evaluate(async () => { const ix = await window.Atlas.index(); return [...document.querySelectorAll("[data-fdrole]")].map(b => [b.textContent, (ix.roles[b.dataset.fdrole] || {}).label]); });
+  expect(labels.length).toBeGreaterThan(5);
+  for (const [chip, label] of labels) expect(chip).toBe(label);
   await pickRole(page);
   await expect(page.locator(".fd-picked .sp-role")).toHaveText("Product Marketing Manager");
   await page.click("#sp-go");
@@ -345,3 +350,50 @@ test("typed lines: \"Reading what you wrote\" while read and on the wait, \"Two 
   await expect(page.locator("#fd-you-goal .fd-chip").nth(1)).toHaveText(FD.home.typedOn);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
+
+// The owner's list, item 1 (2026-12-04): three of ten identical writes came back with two projects (rule
+// no_duration). Two cards from a write that dropped one say so in one line over the cards, on the wait's result (home)
+// and on the projects page, and after a reload: the count of dropped projects is kept beside the cards in open.tree.
+// Three cards, or two from a write that dropped none, show no line.
+const two = (dropped = [["no_duration"]]) => ({ status: 200, body: { ok: true, projects: SET1.slice(0, 2), model: "claude-opus-5-5", dropped } });
+async function finish(page) {
+  await pickRole(page);
+  await page.click("#sp-go"); await at(page, "resume");
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`);
+  await page.click("#sp-go");
+}
+test("two projects from a write that dropped one: one line over the cards, on home, on the projects page and after a reload", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME }, answer: (b, n) => n === 1 ? two() : ok(SET2) });
+  await finish(page);
+  await expect(cards(page)).toHaveCount(2);
+  await expect.poll(() => hashOf(page)).toBe("#/home");
+  const line = page.locator("#fd-two");
+  await expect(line).toHaveText("One project did not pass my checks, so here are two.");
+  await expect(line).toHaveText(FD.home.two);
+  expect(await precedes(page, "#fd-two", "#pj-row"), "the line sits over the cards").toBe(true);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).dropped)).toBe(1);
+  await page.reload();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(line).toHaveText(FD.home.two);
+  await page.evaluate(() => { location.hash = "#/map/projects"; });
+  await expect(cards(page)).toHaveCount(2);
+  await expect(line).toHaveText(FD.home.two);
+  // a new set of three: the line goes
+  await page.click("#pj-none-open");
+  await page.fill("#pj-fb", "Shorter projects");
+  await page.click("#pj-rewrite");
+  await expect(cards(page)).toHaveCount(3);
+  await expect(line).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).dropped)).toBe(0);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+for (const [label, answer, n] of [["three cards", () => ok(SET1), 3], ["two from a write that dropped none", () => two([]), 2]]) {
+  test(`no line over ${label}`, async ({ visitor }) => {
+    const page = await open(visitor, "#/map", { storage: { resume: RESUME }, answer });
+    await finish(page);
+    await expect(cards(page)).toHaveCount(n);
+    await expect(page.locator("#fd-two")).toHaveCount(0);
+  });
+}

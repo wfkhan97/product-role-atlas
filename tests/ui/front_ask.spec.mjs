@@ -5,7 +5,7 @@
 // own labels; Go there lands on the address (a gated one through the gate); none shows the fixed line; an error shows
 // one action; the sentence is stored nowhere; the funnel gets three events with names only.
 import { createRequire } from "node:module";
-import { test, expect, unexpected, setFlags, axe } from "./fixtures.mjs";
+import { test, expect, unexpected, setFlags, axe, HELD_TREE } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), FD = Copy.map.front, K = FD.ask, G = FD.gate;
@@ -22,6 +22,7 @@ const ANSWERS = {
   "too many": { status: 429, body: { error: "rate_limited", scope: "ip" } },
   "zebracorn remote jobs": { status: 200, body: { screen: "jobs", slots: { remote: true, q: "zebracorn" } } },
   "inject me": { status: 200, body: { screen: "jobs", slots: { place: BAD, q: BAD } } },
+  "business analyst jobs": { status: 200, body: { screen: "jobs", slots: { role: "business analyst" } } },
 };
 
 async function open(visitor, hash, { flags = ON, storage = {} } = {}) {
@@ -240,3 +241,42 @@ test("with ASK_ENABLED off, or the front door off: no button, no box on the door
     expect(page.asked).toEqual([]);
   }
 });
+
+// The owner's list, item 5 (2026-12-04): one name for the analyst role. Question 1's chip said "Business Analyst" and
+// Ask's card "Data or Business Analyst" for the same role; both say the role's own name, as its page's heading does.
+test("the analyst role has one name: Ask's card, question 1's chip and the role page's heading", async ({ visitor }) => {
+  const page = await open(visitor, "#/jobs");
+  await page.locator("#ask-btn").waitFor();
+  await ask(page, "business analyst jobs");
+  const chip = page.locator('#ask-panel .ask-chip[data-slot="role"]');
+  await expect(chip).toHaveText("Data or Business Analyst");
+  await page.goto("/#/role/data_analyst");
+  await expect(page.locator("#main h1").first()).toHaveText("Data or Business Analyst");
+  await page.goto("/#/map/find/roles");
+  await expect(page.locator('[data-fdrole="data_analyst"]')).toHaveText("Data or Business Analyst");
+});
+
+// The owner's list, item 8 (2026-12-04): the button covered home's last line at narrow widths. With the button on,
+// the page leaves the button's height under its last block: scrolled to the end, the last block ends above the
+// button, from a phone to the widest desktop (and the footer's links too).
+for (const width of [390, 768, 1024, 1280]) {
+  test(`at ${width} px, home scrolled to its end: the page's last block and the footer's links end above the button`, async ({ visitor }) => {
+    const page = await open(visitor, "#/home", { storage: { "door.email": "ui-harness@gmail.com", "door.where": "", "door.seen": "1", "open.tree": HELD_TREE } });
+    await page.setViewportSize({ width, height: 800 });
+    await page.locator("#fd-goal").waitFor();
+    await page.locator("#ask-btn").waitFor();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const b = document.querySelector("#ask-btn").getBoundingClientRect(), p = document.querySelector("#main > .page, #main > *");
+      const last = [...p.querySelectorAll("*")].filter(e => e.getClientRects().length && !e.children.length && e.textContent.trim()).pop();
+      const links = [...document.querySelectorAll("footer.foot .footlink")].filter(e => e.getClientRects().length);
+      return { btnTop: b.top, last: last.getBoundingClientRect().bottom, main: document.querySelector("#main").getBoundingClientRect().bottom, foot: Math.max(...links.map(e => e.getBoundingClientRect().bottom)) };
+    });
+    expect(r.last, "the page's last line ends above the button").toBeLessThan(r.btnTop);
+    // the room is the page's own, not only the footer's: under its last line the page leaves at least the space the
+    // button takes from the window's bottom edge (56 px of main padding left 72 px of button over it, 2026-12-04)
+    expect(r.main - r.last, "the space under the page's last line").toBeGreaterThanOrEqual(800 - r.btnTop);
+    expect(r.foot, "the footer's links end above the button").toBeLessThan(r.btnTop);
+  });
+}

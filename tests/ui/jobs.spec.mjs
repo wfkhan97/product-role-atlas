@@ -165,7 +165,8 @@ test("the visa flag: Sponsors a visa or Does not sponsor as the posting says, no
   await expect(page.locator("#jquick")).not.toContainText("rule out");
 });
 
-test("the strict visa filter at 0 says so in words, not as a greyed button", async ({ visitor }) => {
+// at 0 it reads as every other count does, "Sponsors 0" (owner, 2026-12-04; it read "0 say they sponsor a visa")
+test("the strict visa filter at 0 reads Sponsors 0, not as a greyed button", async ({ visitor }) => {
   const page = await seen(visitor);
   await gotoHash(page, "#/jobs");
   await page.locator("#jlist .jcard").first().waitFor();
@@ -177,7 +178,12 @@ test("the strict visa filter at 0 says so in words, not as a greyed button", asy
   });
   await gotoHash(page, `#/jobs?company=${encodeURIComponent(company)}`);
   await page.locator("#jlist .jcard").first().waitFor();
-  await expect(page.locator("#jquick .chip.none")).toHaveText(JB.quickNone.sponsor);
+  const none = page.locator("#jquick .chip.none");
+  await expect(none).toHaveText(new RegExp(`^${JB.quick.sponsor}\\s*0$`));
+  await expect(none.locator(".n")).toHaveText("0");
+  expect(await none.evaluate(el => el.innerText.replace(/\s+/g, " ").trim())).not.toMatch(/say they/);
+  // the other quick filters at 0 read the same way: the label, then 0
+  for (const chip of await page.locator("#jquick .chip.dead").all()) await expect(chip).toHaveText(/^\D+\s*0$/);
   await expect(page.locator("#jquick [data-key='sponsor'], #jquick [aria-disabled='true'][data-key]")).toHaveCount(0);
 });
 
@@ -187,17 +193,19 @@ test("Back to Browse jobs and to a role page restores the scroll; a fresh visit 
   const page = await general(visitor);
   const y = () => page.evaluate(() => Math.round(window.scrollY));
   // a first visit opens the screen's tip, and the tip scrolls to its target: the person scrolls after that (the
-  // check scrolled before it and then read whatever the tip left, 2026-12-04)
+  // check scrolled before it and then read whatever the tip left, 2026-12-04). With the front door no tip opens by
+  // itself (owner, 2026-12-04): the page's own draw is waited for alone
   const tip = page.locator(".guide-card");
+  const tipFirst = async () => { if (FRONT_ON) { await page.waitForTimeout(1200); await expect(tip).toHaveCount(0); } else await tip.waitFor(); };
   await gotoHash(page, "#/jobs");
   await page.locator(".jcard").first().waitFor();
-  await tip.waitFor();
+  await tipFirst();
   await page.waitForTimeout(800);   // the tip's own scroll has ended
   await page.evaluate(() => window.scrollTo({ top: 700, behavior: "instant" }));
   await expect.poll(y).toBe(700);
   await gotoHash(page, "#/role/product.pm");
   await waitForScreen(page, "role");
-  await tip.waitFor();
+  await tipFirst();
   await page.waitForTimeout(800);
   await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
   await expect.poll(y).toBe(400);
@@ -229,4 +237,30 @@ test("Browse jobs: the quick filters carry their label, the visa one says Sponso
   await expect(page.locator("#jquick .chip").first()).toContainText(/^Sponsors/);
   await expect(page.locator("#jcount")).not.toContainText("cop");
   await expect(page).toHaveTitle("Browse jobs · GradBuddy");
+});
+
+// The owner's list, item 7 (2026-12-04): with Product Manager picked, Level's counts added up to 7,540 under a count
+// line of 3,933 postings. Most Product Manager postings are held by two role sets (product.pm and the MBA set's
+// product_manager), and the rail counted both copies while the list folds them into one. Now every number beside the
+// list counts postings as the list shows them: the role's own count is the count line, each Level count is what its
+// click shows, and the four add up to the line (a posting the two sets read at two levels is at the level of the
+// copy the list shows).
+test("Level's counts with Product Manager picked add up to the count line; each is what its click shows; the role's count is the line", async ({ visitor }) => {
+  test.setTimeout(90_000);
+  const page = await seen(visitor);
+  const total = async () => { const t = await page.locator("#jcount").textContent(); return +((/of ([\d,]+) postings/.exec(t) || /([\d,]+) postings/.exec(t))[1].replace(/,/g, "")); };
+  const num = loc => loc.textContent().then(t => +t.replace(/[^\d]/g, ""));
+  await gotoHash(page, "#/jobs?role=product.pm");
+  await page.locator("#jlist .jcard").first().waitFor();
+  const line = await total();
+  const rows = page.locator('#jrail details[data-group="level"] .frow[data-val]');
+  await expect.poll(() => rows.count()).toBe(4);
+  const counts = {};
+  for (const r of await rows.all()) counts[await r.getAttribute("data-val")] = await num(r.locator(".n"));
+  expect(Object.values(counts).reduce((a, b) => a + b, 0), `the levels (${JSON.stringify(counts)}) add up to the line`).toBe(line);
+  expect(await num(page.locator('#jrail details[data-group="role"] .frow[data-val="product.pm"] .n')), "the role's own count is the line").toBe(line);
+  for (const v of ["mid", "director"]) {
+    await gotoHash(page, `#/jobs?role=product.pm&level=${v}`);
+    await expect.poll(total, `Level ${v}: the count is what the click shows`).toBe(counts[v]);
+  }
 });

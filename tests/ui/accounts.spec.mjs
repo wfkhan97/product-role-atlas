@@ -221,6 +221,14 @@ test("Forget deletes the person's rows in every table, the résumé's included, 
   await codeSignin(page, "one@cornell.edu");
   await expect.poll(() => page.evaluate(() => localStorage.getItem("account.uid"))).toBe(PEOPLE["one@cornell.edu"].id);
   await page.goto("/#/you");
+  // the front door's About you asks once first (2026-12-04): before the press it says the account and its email stay;
+  // its Forget opens the row whose yes is the account's own
+  if (FRONT_ON) {
+    await expect(page.locator("#fd-you-kept")).toHaveText(Copy.map.front.you.accountKept);
+    await expect(page.locator("#you-forget")).toBeHidden();
+    await page.locator("#fd-you-forget").click();
+    await expect(page.locator("#fd-forget-q")).toHaveText(Copy.map.front.you.accountAsk);
+  }
   await page.locator("#you-forget").click();
   await expect(page.locator("#you-forget-out")).toHaveText(Copy.you.forgotten, { timeout: 15_000 });
   for (const t of TABLES) expect(page.calls, t).toContain(`DELETE ${t}`);

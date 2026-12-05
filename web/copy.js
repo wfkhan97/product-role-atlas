@@ -660,8 +660,6 @@
     sponsorChip: { yes: "Says it sponsors a visa", open: "Doesn't rule out a visa" },
     // the quick filters under the search box: the same filters as their rows on the rail
     quickAria: "Quick filters", quickLabel: "Quick filters:", quick: { sponsor: "Sponsors", grads: "New graduates", remote: "Remote" },
-    // the visa quick filter when no posting in view says it sponsors: said in words, not a greyed chip (2026-12-02)
-    quickNone: { sponsor: "0 say they sponsor a visa" },
     more: "more…",
     // the empty state and the count
     quoted: "“{q}”", inLoc: "in {loc}",
@@ -1200,8 +1198,6 @@
       questionOf: "Question {n} of {m}",
       lead: "Three questions. Then I write three projects for the job you want.",
       roles: {
-        // the common-role chips and the picked role, in short: the role's name without its field or its second title
-        chipNames: { pmm: "Product Marketing Manager", data_analyst: "Business Analyst" },
         title: "What role do you want most?",
         lead: "I read the open postings for it. Your projects aim at what those postings ask for.",
         common: "Common roles",
@@ -1291,6 +1287,8 @@
         jobs: { title: "Jobs that fit you", line: "Open {role} jobs, sorted by how well your resume fits each one.", link: "See jobs" },
         people: { title: "Who to meet", line: "Hiring managers, recruiters and alumni for {role}, and what to say.", lineAt: "Hiring managers, recruiters and alumni at {company}, and what to say to each.", link: "See people" },
         nextAria: "What to do next",
+        // over two cards when the writer's checks dropped the third (the write's `dropped`; owner's words, 2026-12-04)
+        two: "One project did not pass my checks, so here are two.",
       },
       // home before the intake, and the gate (spec 3.4 and 3.5): what is open now, and what each section needs
       gate: {
@@ -1317,6 +1315,15 @@
         lead: "Your goal is what I write your projects for. Change it here, or forget it.",
         forget: "Forget",
         forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
+        // shown with Forget, before it is pressed: what stays (forgetOpen and forgetResume leave door.email, question 3's
+        // address); with the account on, its delete takes the rows and never the sign-in
+        emailKept: "We keep your email.",
+        accountKept: "Your account and its email stay, so you can sign in again.",
+        // Forget asks once (owner, 2026-12-04)
+        forgetAsk: "Forget your goal, your resume and your projects?",
+        accountAsk: "Delete all of it from your account and this browser?",
+        forgetYes: "Forget",
+        forgetKeep: "Keep",
         forgotten: "Forgotten. This browser no longer keeps your goal, your resume or your projects.",
       },
       // the top bar with the front door (the side menu, behind its own flag, replaces it later)

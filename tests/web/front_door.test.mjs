@@ -131,11 +131,11 @@ test("no tips on the intake or the wait: the guide has no steps for #/map", () =
 });
 
 // The copy pass after step 2 (owner, 2026-12-04, from Cowork's walk of the preview).
-test("the copy pass: the privacy line, the chips' short names, one spelling with the flag on", () => {
+test("the copy pass: the privacy line, the chips with the roles' own names, one spelling with the flag on", () => {
   const F = Copy.map.front;
   assert.equal(F.tech.keeps, "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.");
-  assert.deepEqual(F.roles.chipNames, { pmm: "Product Marketing Manager", data_analyst: "Business Analyst" });
-  for (const id of Object.keys(F.roles.chipNames)) assert.ok(OpenFlow.ROLE_CHIPS.includes(id), `${id} is a chip`);
+  // the chips say each role's own name, as its page and Ask's card do: no short names of their own (owner, 2026-12-04)
+  assert.equal(F.roles.chipNames, undefined);
   // withFront: a fresh table, every string without accents and with the American verb; the stored table is untouched
   const p = require.resolve(path.join(web, "copy.js")), held = require.cache[p]; delete require.cache[p];
   const on = require(p); require.cache[p] = held; on.withFront(on);

@@ -245,3 +245,99 @@ test("the flag off: the top bar holds the three items and More, as before, and n
   await expect(page.locator("body")).not.toHaveClass(/fd-sm/);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
+
+// ---------- the owner's list of 2026-12-04 ----------
+const GUIDE = Copy.guide;
+const TIPS = { ...ON, GUIDE_ENABLED: true };
+const tip = page => page.locator(".guide-card");
+
+// Item 2: with the front door no tip opens by itself, on any screen, at a first visit or a version bump; "Show me
+// around" is an item of the side menu under More, on a screen that has tips, and opens that screen's tips
+test("tips: none opens by itself; Show me around under More opens the screen's tips; no item where a screen has none", async ({ visitor }, info) => {
+  desktopOnly(info);
+  test.setTimeout(90_000);
+  // jobs seen at version 1 (it ships at 2): a version bump opened it before; role and explore never seen
+  const page = await open(visitor, "#/jobs", { storage: { "guide.seen": JSON.stringify({ jobs: 1 }) }, flags: TIPS });
+  await page.locator("#jlist .jcard").first().waitFor();
+  const item = page.locator("#fd-side .fd-side-more #fd-side-guide");
+  for (const [hash, ready] of [["#/jobs", "#jlist .jcard"], ["#/explore", "#main .page h1"], ["#/role/pmm", "#main .page h1"]]) {
+    await page.evaluate(h => { location.hash = h; }, hash);
+    await page.locator(ready).first().waitFor();
+    await page.waitForTimeout(2500);   // past the guide's quiet wait
+    await expect(tip(page), `no tip by itself on ${hash}`).toHaveCount(0);
+    await expect(item, `Show me around under More on ${hash}`).toHaveText(GUIDE.relaunch);
+    await expect(page.locator("#foot-guide"), "the footer's link gives way to the menu's item").toBeHidden();
+  }
+  expect(JSON.parse(await page.evaluate(() => localStorage.getItem("guide.seen")))).toEqual({ jobs: 1 });
+  // pressed on Browse jobs: that screen's tips, from the first
+  await page.evaluate(() => { location.hash = "#/jobs"; });
+  await page.locator("#jlist .jcard").first().waitFor();
+  await item.click();
+  await expect(tip(page)).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("#guide-n")).toHaveText(new RegExp("^" + GUIDE.count.replace("{i}", "1").replace("{n}", "\\d+") + "$"));
+  const ids = require("../../web/guide.js")({}).STEPS.filter(s => s.screen === "jobs").map(s => s.id);
+  const plain = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "");   // the page's copy says "resume"
+  expect(ids.map(id => plain(GUIDE.steps.jobs[id].title))).toContain(plain(await page.locator("#guide-t").textContent()));
+  await page.keyboard.press("Escape");
+  await expect(tip(page)).toHaveCount(0);
+  // home with the front door has no tips: no item there
+  await page.evaluate(() => { location.hash = "#/home"; });
+  await page.locator("#fd-gate, #fd-goal").first().waitFor();
+  await expect(page.locator("#fd-side-guide")).toHaveCount(0);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("tips on a phone: Show me around closes the menu over the page and opens the screen's tips", async ({ visitor }, info) => {
+  phoneOnly(info);
+  const page = await open(visitor, "#/explore", { flags: TIPS });
+  await page.locator("#main .page h1").first().waitFor();
+  await page.waitForTimeout(2500);
+  await expect(tip(page)).toHaveCount(0);
+  await page.click("#fd-menu-btn");
+  await expect(side(page)).toBeVisible();
+  await page.click("#fd-side-guide");
+  await expect(page.locator("body")).not.toHaveClass(/fd-side-open/);
+  await expect(tip(page)).toBeVisible({ timeout: 15_000 });
+});
+
+test("tips with the side menu off and the front door on: none by itself, the footer's Show me around opens them", async ({ visitor }) => {
+  const page = await open(visitor, "#/explore", { flags: { ...TIPS, SIDE_MENU_ENABLED: false } });
+  await page.locator("#main .page h1").first().waitFor();
+  await page.waitForTimeout(2500);
+  await expect(tip(page)).toHaveCount(0);
+  await expect(page.locator("#fd-side")).toHaveCount(0);
+  const foot = page.locator("#foot-guide");
+  await expect(foot).toBeVisible();
+  await expect(foot).toHaveText(GUIDE.relaunch);
+  await foot.click();
+  await expect(tip(page)).toBeVisible({ timeout: 15_000 });
+});
+
+// Item 4: during the intake the foot shows the role picked on question 1 and the company, not "no goal yet"
+test("the foot during the intake: the role once picked, then the company, with Change", async ({ visitor }, info) => {
+  desktopOnly(info);
+  const page = await open(visitor, "#/map/find/roles");
+  await page.locator('[data-fdrole="pmm"]').waitFor();
+  const foot = page.locator("#fd-side .fd-side-goal");
+  await expect(foot).toContainText(S.noGoal);
+  await page.click('[data-fdrole="pmm"]');
+  await expect(page.locator("#fd-side-goal .fd-chip")).toHaveText(["Product Marketing Manager"]);
+  await expect(foot).not.toContainText(S.noGoal);
+  await expect(page.locator("#fd-side-goal-change")).toHaveAttribute("href", "#/map/find/roles");
+  await page.click("#fd-co"); await page.fill("#fd-co", "a");
+  const co = page.locator("#fd-co-list [data-co]").first();
+  await co.waitFor({ timeout: 30_000 });
+  const name = await co.getAttribute("data-co");
+  await co.click();
+  await expect(page.locator("#fd-side-goal .fd-chip")).toHaveText(["Product Marketing Manager", name]);
+  // the next question, and a reload, keep it
+  await page.click("#sp-go"); await expect.poll(() => hashOf(page)).toBe("#/map/find/resume");
+  await expect(page.locator("#fd-side-goal .fd-chip")).toHaveText(["Product Marketing Manager", name]);
+  await page.reload();
+  await expect(page.locator("#fd-side-goal .fd-chip")).toHaveText(["Product Marketing Manager", name]);
+  // Change starts over on question 1: the role is dropped there, and so is it here
+  await page.evaluate(() => { location.hash = "#/map/find/roles"; });
+  await page.click("#fd-change");
+  await expect(foot).toContainText(S.noGoal);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});

@@ -295,7 +295,14 @@
   const TALLY = {
     role: (row, ctx) => keyOf(row.role, ctx), level: row => levelWord(row), sector: row => row.sector, company: row => row.company,
   };
-  function facetCounts(jobs, f, facet, values, ctx) {
+  // opts.asList (2026-12-04): count postings as the list shows them (answer): the filters but Level, then the dedupe
+  // (one posting per title, company and place, its first copy in the file's order), then Level read on that copy. So
+  // a posting two role sets both hold (a Product Manager posting is product.pm and product_manager) counts once, under
+  // one level, and each count is what its click shows. Before, Level's counts for Product Manager added up to 7,540
+  // under a line of 3,933 postings: the copies were counted twice, and 121 postings the two sets read at two levels
+  // would still have counted under both. Without it every row counts, as the unit tests state their cases.
+  function facetCounts(jobs, f, facet, values, ctx, opts) {
+    if (opts && opts.asList) return listCounts(jobs, f, facet, values, ctx);
     const out = {};
     if (facet === "field" || facet === "location") {
       for (const v of values) {
@@ -319,6 +326,52 @@
       const one = Object.assign(blankFilter(), { [facet]: v });
       let c = 0; for (const row of base) if (matches(row, one, ctx, [])) c += 1;
       out[v] = c;
+    }
+    return out;
+  }
+  // the list's own steps (answer): every filter but Level, the dedupe, then Level on the copy the dedupe keeps
+  const levelOk = f => { const lv = (f && f.level) || ""; return lv ? row => levelWord(row) === lv : () => true; };
+  const unleveled = f => Object.assign({}, f || {}, { level: "" });
+  function listRows(rows, f) { const ok = levelOk(f); return dedupe(rows).rows.filter(ok); }
+  // { value: n } of the postings the list would show for each value: rows grouped by key(row) (none: skipped), each
+  // group deduped on its own, in the rows' order, then Level read on what is kept
+  function listTally(rows, key, f) {
+    const ok = levelOk(f), seen = new Set(), n = new Map();
+    for (const r of rows) {
+      const k = key(r); if (k == null || k === "") continue;
+      const sk = k + "\u0001" + dupeKeyOf(r); if (seen.has(sk)) continue; seen.add(sk);
+      if (ok(r)) n.set(k, (n.get(k) || 0) + 1);
+    }
+    return n;
+  }
+  function listCounts(jobs, f, facet, values, ctx) {
+    const out = {};
+    if (facet === "field" || facet === "location") {
+      for (const v of values) {
+        const g = Object.assign(blankFilter(), f || {}, { [facet]: v });
+        if (facet === "field" && g.role && v && !roleInField(g.role, v, ctx)) g.role = "";
+        out[v] = listRows(filterJobs(jobs, unleveled(g), ctx), g).length;
+      }
+      return out;
+    }
+    if (facet === "level") {
+      const shown = dedupe(filterJobs(jobs, unleveled(f), ctx)).rows, n = new Map();
+      for (const r of shown) { const k = levelWord(r); n.set(k, (n.get(k) || 0) + 1); }
+      for (const v of values) out[v] = !v ? shown.length : n.get(v) || 0;
+      return out;
+    }
+    const base = filterJobs(jobs, unleveled(Object.assign({}, f || {}, { [facet]: blankFilter()[facet] })), ctx);
+    const all = () => listRows(base, f).length;
+    const keyFn = TALLY[facet];
+    if (keyFn) {
+      const n = listTally(base, r => keyFn(r, ctx), f);
+      for (const v of values) out[v] = !v ? all() : n.get(facet === "role" ? keyOf(v, ctx) : v) || 0;
+      return out;
+    }
+    for (const v of values) {
+      if (!v) { out[v] = all(); continue; }
+      const one = Object.assign(blankFilter(), { [facet]: v });
+      out[v] = listRows(base.filter(row => matches(row, one, ctx, [])), f).length;
     }
     return out;
   }
@@ -568,10 +621,13 @@
 
   // ---------- the dedupe: one title at one company in one location is one posting ----------
   const dupeKey = r => [r.title, r.company, r.location].map(x => String(x || "").toLowerCase().trim()).join("|");
+  // the key kept per row object, so the counts (facetCounts' asList) build each string once
+  const DUPE_KEYS = new WeakMap();
+  const dupeKeyOf = r => { let k = DUPE_KEYS.get(r); if (k === undefined) { k = dupeKey(r); DUPE_KEYS.set(r, k); } return k; };
   function dedupe(rows) {
     const seen = new Map(), out = [], dupes = {};
     for (const r of rows) {
-      const k = dupeKey(r);
+      const k = dupeKeyOf(r);
       if (seen.has(k)) { const id = seen.get(k); dupes[id] = (dupes[id] || 0) + 1; continue; }
       seen.set(k, r.id); out.push(r);
     }
@@ -768,24 +824,28 @@
     const keys = track ? keysOf(store) : null, marks = store.marks || new Map();
     const keyOfRow = r => (keys && keys.get(r.id)) || "";
     const levelOf = r => { const k = keyOfRow(r); return k ? marks.get(k) || 0 : 0; };
-    let kept = filterJobs(searched, f, ctx);
+    // the filters but Level, the dedupe, then Level on the copy the dedupe keeps (2026-12-04): a posting two role sets
+    // hold at two levels is one posting at one level, so Level's counts add up to the list (listCounts)
+    let kept = filterJobs(searched, unleveled(f), ctx);
     if (track && track.view && track.view !== "all") kept = kept.filter(r => viewHit(levelOf(r), track.view));
-    const d = dedupe(kept);
+    const d0 = dedupe(kept), d = { rows: d0.rows.filter(levelOk(f)), dupes: d0.dupes };
     const fits = have ? new Map(d.rows.map(r => [r.id, fitOf(r, have, store.meta.skill_ids)])) : null;
     const pg = pageOf(sortJobs(d.rows, q.sort, fits, { me: q.me, mix: !!q.mix }), q.page);
     const open = q.open ? store.byId.get(q.open) || null : null;
     const shown = pg.rows.map(r => r.id).concat(open ? [open.id] : []), dupes = {}, pageFits = fits ? {} : null;
     for (const id of shown) { if (d.dupes[id]) dupes[id] = d.dupes[id]; if (fits && fits.has(id)) pageFits[id] = fits.get(id); }
-    let folded = 0; for (const id in d.dupes) folded += d.dupes[id];
-    const counts = {}; for (const facet of Object.keys(q.facets || {})) counts[facet] = facetCounts(searched, f, facet, q.facets[facet], ctx);
-    const companies = {}; for (const r of filterJobs(searched, Object.assign({}, f, { company: "" }), ctx)) companies[r.company] = (companies[r.company] || 0) + 1;
-    const sectors = {}; for (const r of filterJobs(searched, Object.assign({}, f, { sector: "" }), ctx)) if (r.sector) sectors[r.sector] = (sectors[r.sector] || 0) + 1;
-    const quick = (q.quick || []).map(([key, val]) => facetCounts(searched, f, key, [val], ctx)[val] || 0);
+    let folded = 0; for (const r of d.rows) folded += d.dupes[r.id] || 0;
+    // every number beside the list counts postings as the list shows them (facetCounts' asList)
+    const L = { asList: true }, mapOf = n => Object.fromEntries(n);
+    const counts = {}; for (const facet of Object.keys(q.facets || {})) counts[facet] = facetCounts(searched, f, facet, q.facets[facet], ctx, L);
+    const companies = mapOf(listTally(filterJobs(searched, unleveled(Object.assign({}, f, { company: "" })), ctx), r => r.company, f));
+    const sectors = mapOf(listTally(filterJobs(searched, unleveled(Object.assign({}, f, { sector: "" })), ctx), r => r.sector, f));
+    const quick = (q.quick || []).map(([key, val]) => facetCounts(searched, f, key, [val], ctx, L)[val] || 0);
     const out = { rows: pg.rows, from: pg.from, to: pg.to, total: pg.total, pages: pg.pages, page: pg.page, relaxed: found.relaxed, folded, dupes, fits: pageFits, open, counts, companies, sectors, quick };
     if (track) {
       const pageKeys = {}; for (const id of shown) pageKeys[id] = keys.get(id) || "";
       let nNew = 0; for (const r of d.rows) if (isNew(r, track.since)) nNew += 1;
-      const nApplied = dedupe(kept.filter(r => levelOf(r) === MARK.applied)).rows.length;
+      const nApplied = listRows(kept.filter(r => levelOf(r) === MARK.applied), f).length;
       Object.assign(out, { keys: pageKeys, nNew, nApplied, openIn: !!open && d.rows.some(r => r.id === open.id) });
     }
     return out;
