@@ -220,7 +220,7 @@ window.CONFIG = {
   // or with CAPTURE_ENABLED off: no row and no line. /api/ask stores nothing either way. Needs
   // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
   // one-line PR.
-  ASK_LOG_ENABLED: false,
+  ASK_LOG_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).
