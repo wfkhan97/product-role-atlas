@@ -5693,8 +5693,9 @@ Monday's path, and the funnel could not say where a person stops. All four are t
   (shown: a link carried a job in), `open_fail_limit`, `open_fail_timeout`, `open_fail_other` (shown: one per
   failed write), `front_tune`, `front_see_jobs`, `front_see_people` (click). A question counts each time its Next
   is pressed, so the funnel counts visitors, not rows. No migration: the events table checks the shape of `name`
-  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). About's privacy
-  section gains a sentence while the front door is on (`about.privacyFront`).
+  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). The About page is not
+  edited here (the owner, 2026-12-05: privacy lines live on About only, and another thread owns that page); what the
+  counts add is listed in the pull request for that thread to check About against.
 - Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
   resume read (on screen for a moment; the line during the write is tested).
 
@@ -5718,10 +5719,13 @@ it, since it shows only with no file on file and stands in for the resume. Behin
   Its log line never holds it. `web/quests.js` is untouched: `personBlock` already wrote `<extra>` and the prompt
   already says to aim with it and never repeat its private details.
 - **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
-  write sent with some). About's privacy section gains a sentence while the flag is on (`about.privacyExtras`).
+  write sent with some). The About page is not edited (the owner, 2026-12-05: privacy lines live on About only, and
+  another thread owns it), and the box carries no line on what is kept or sent: only "Take out anything private
+  first." What the flag makes the site keep is listed in the pull request.
 - **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
-  line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The line under
-  the box says "I send it with your resume each time I write your projects", not "once": a rewrite sends it again.
+  line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The draft's line
+  on what happens to the text ("I send it once… It stays in this browser") is gone under the owner's rule above; it
+  was also untrue, since every rewrite sends the text again.
 - **The eval** (`evals/quests.mjs`): three cases with extra text, each naming a tool or a project its resume lacks
   (Airtable, Streamlit, ReadEasy). 9 of 9 projects kept; 5 of 9 are on the aim only the extra text gives (fintech, a
   supplier scorecard, plain-language health tools); none names the tool, as the prompt's rule on private details

@@ -2861,8 +2861,8 @@
     function extrasHtml() {
       const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX);
       return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(X.lead)}</p>
-        <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-keeps fd-extras-n">${esc(v)}</textarea>
-        <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p><p class="small muted fd-extras-keeps" id="fd-extras-keeps">${esc(X.keeps)}</p>
+        <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-care fd-extras-n">${esc(v)}</textarea>
+        <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p><p class="small muted fd-extras-care" id="fd-extras-care">${esc(X.care)}</p>
         <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
         <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea></div>`;
     }
@@ -6616,8 +6616,8 @@
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
-      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}${frontDoorOn() ? " " + esc(AB.privacyFront) : ""}</p>
-      <p class="small">${esc(AB.privacyEmail)}${openExtrasOn() ? " " + esc(AB.privacyExtras) : ""}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
+      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
+      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell
