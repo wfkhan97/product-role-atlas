@@ -418,6 +418,26 @@
   }
   const sectorOfKey = key => typeof key === "string" && key.startsWith(SECTOR_KEY) ? key.slice(SECTOR_KEY.length) : null;
 
+  // ---------- the company asked for (the owner, 2026-12-05: kept, never another in its place) ----------
+  // The address, Ask's "Go there" or the goal may name a company the Company list does not hold (no open posting of the
+  // role there). The screen keeps it: the searches use its name, and say() reads it with no postings (P.n 0), so the
+  // talking points are the role's in general. sameName: the name in `names` that `co` is, case aside, else null.
+  const sameName = (names, co) => { const k = String(co || "").trim().toLowerCase(); if (!k) return null; for (const n of names || []) if (String(n || "").toLowerCase() === k) return n; return null; };
+  // the employer of the list that `co` is (case aside), else null
+  const listedOf = (C, co) => sameName(C.employers.map(e => e.company), co);
+  // the company's name as the postings write it, when one of them (open or closed) names it, else null
+  const postedAs = (jobs, co) => sameName(new Set((jobs || []).map(j => j.company)), co);
+  // the line under the Company box for the company kept, or null when the list holds it and no sector leaves it out.
+  // o.known: false when no posting of ours names the company ("We have no postings for Wegmans"); anything else gives
+  // the line that is true of every company off the list ("Netflix has no open … postings right now"). o.sector: the
+  // sector the address named ({ label, companies }), for a company of the list outside it.
+  function companyNote(C, co, o) {
+    o = o || {};
+    const listed = listedOf(C, co), v = { company: listed || co, role: C.role.label };
+    if (!listed) return fill(o.known === false ? COPY.companyNoData : COPY.companyNoOpen, v);
+    return o.sector && !(o.sector.companies || []).includes(listed) ? fill(COPY.companyNotInSector, { ...v, sector: o.sector.label }) : null;
+  }
+
   // The role the screen opens on when the address names none (2026-12-02; before, the biggest field's top role: a
   // finance student who picked no field got "Account Executive or SDR"). In this order:
   //   1. a role the person saved: `saved`, the plan's roles, the hearts, the class picker's, the role last opened
@@ -438,5 +458,5 @@
   const LAST_FIELD_KEY = "last.field";
   const lastFieldOf = v => v && typeof v === "object" && typeof v.id === "string" && /^[a-z0-9_.-]{1,40}$/.test(v.id) ? v.id : null;
 
-  return { TYPES, COPY, SCHOOLS, CORNELL_SCHOOLS, LEVELS, schoolsOf, schoolOf, types, typeOf, ctx, askRows, who, where, say, approach: say, companyOf, targetsOf, SECTORS, sectorsOf, sectorOfKey, jobsHref, askable, liPeople, liAlumni, fill, an, join, short, inText, sentenceCase, levelLabel, defaultRole, LAST_FIELD_KEY, lastFieldOf };
+  return { TYPES, COPY, SCHOOLS, CORNELL_SCHOOLS, LEVELS, schoolsOf, schoolOf, types, typeOf, ctx, askRows, who, where, say, approach: say, companyOf, targetsOf, SECTORS, sectorsOf, sectorOfKey, sameName, listedOf, postedAs, companyNote, jobsHref, askable, liPeople, liAlumni, fill, an, join, short, inText, sentenceCase, levelLabel, defaultRole, LAST_FIELD_KEY, lastFieldOf };
 });
