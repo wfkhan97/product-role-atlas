@@ -70,14 +70,18 @@ Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.m
   tree build or a write.
 - **An Ask sentence** (`ASK_ENABLED`, off): to `/api/ask` once per ask, with the goal held as words (the role's label
   and the company), sent to the model and dropped; the function logs the screen and the slot names, never the
-  sentence, and the browser keeps it in the box only.
+  sentence. With `ASK_LOG_ENABLED` off the browser keeps it in the box only; on (and capture on), the browser writes
+  it to `ask_log` (below) and a line under the box says so.
 - **Counts**, never text: `web/capture.js` posts screens, calls to action and a heartbeat to `events` with a random
   session id and a random per-browser id; a stage, a program, a role or field id; the signed-in id when there is one.
   The guide's tips send `cta` events like the other calls to action, with the screen and never any text. Ask sends
   `ask_shown`, `ask_go` and `ask_not_meant` with the screen and the names of the filled slots, never a value.
 - **What a person typed on purpose**: an email into the door, an intake box or the open flow's email step (question
   3 with the front door) (`waitlist`); the feedback sentence
-  and, if typed, an email (`feedback`). The owner reads the sentences in the catalog project's SQL editor.
+  and, if typed, an email (`feedback`); with `ASK_LOG_ENABLED`, each Ask sentence (at most 200 characters), one row
+  per step (`shown`, `go`, `not_meant`, `none`, `error`) under an id made per sentence, with the answer's screen and
+  slots, the per-browser id and the milliseconds since it was sent, never an email (`ask_log`). The owner reads the
+  sentences in the catalog project's SQL editor.
 - **With a sign-in** (`ACCOUNTS_ENABLED`, off): the About-you answers, the hearts, and each read as the band, the skill
   ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); with the flag on also the résumé's
   text, file name and model read (`resumes`), the open flow's answers and projects with their marks, the step ticks,
@@ -119,6 +123,7 @@ flips in a one-line pull request once what it needs is in place.
 | `FRONT_DOOR_ENABLED` | off | The guided front door: the robot's door at `#/`, the open flow's three questions with the email on the third, the wait, home as the gate card and then the three projects, the gate (`Routes.FrontGate`), About you as the goal, the bar of Your projects, Jobs, Who to meet and More, the robot and the color roles (`body.fd-on`, `fd-look`), "resume" and "practice" in every string (`Copy.withFront`). Off, every screen as before. | `OPEN_QUESTS_ENABLED` on and `SKILL_TREE_ENABLED` off; no migration, no key of its own. |
 | `SIDE_MENU_ENABLED` | off | With `FRONT_DOOR_ENABLED`, the bar's items as a side menu that folds (`Routes.FrontMenu`, `localStorage["front.menu"]`). Off, the front door's top bar holds them. | `FRONT_DOOR_ENABLED` on. |
 | `ASK_ENABLED` | off | With `FRONT_DOOR_ENABLED`, Ask GradBuddy: the button and panel on every screen but the door, the box on the door, `/api/ask` (Claude Haiku 5.5, route only: it writes nothing a person reads). The function reads this line and answers 404 while it is off. | `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project; `evals/ask.mjs` at its bar (`evals/ask_baseline.md`: the screen 61 of 64, every slot 55 of 64, the 10 out-of-scope sentences none). Caps: `ASK_IP_CAP` 300, `ASK_DAILY_CAP` 2,000 a day. |
+| `ASK_LOG_ENABLED` | off | With `ASK_ENABLED` and `CAPTURE_ENABLED`, the Ask log: each sentence typed into Ask and each step after it, one row in `ask_log` (`Capture.askLog`), and the line "I save what you type here…" under Ask's box in the panel and on the door, and its line on About. Off, or capture off: no row, no line. | `pipeline/sql/2026-12-05_ask_log.sql` applied (`list_tables` shows `ask_log`). |
 | `EXPLORE_LEVELS_ENABLED` | on | Four level boxes on a field's roles and on Explore careers' role lists (the résumé's levels first, else all; a person's choice kept as the pref `explore.level`), and every role card's share of postings per level. | Nothing: no migration (the choice is a pref, on the account only with `ACCOUNTS_ENABLED`). |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
@@ -244,7 +249,7 @@ did not go through.
 Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline's state: the raw postings backlog
 (`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`) and the `runs` table.
 **gradbuddy-catalog** (`qqkzbzwmpkrmlicoxijy`) is what the site talks to: the class catalog, `events`, `waitlist`,
-`feedback`, the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
+`feedback`, `ask_log`, the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
 `pipeline/sql/*.sql`, applied through the Supabase connector or the SQL editor, never by a browser.
 
 | Path git ignores | Where its contents live | Fetch |

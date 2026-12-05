@@ -1731,12 +1731,24 @@
     return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies }) };
   }
   const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
+  // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, the
+  // line under the box says the sentence is kept, and each step of a sentence is one row under one id: the outcome
+  // (shown, none or error) and then go or not_meant after a card. `ms` is the time from the press that sent the
+  // sentence (before the request) to the step. Off: no line, no row.
+  const askLogOn = () => !!(window.Capture && Capture.askLogOn && Capture.askLogOn());
+  const askNow = () => (window.performance && performance.now ? performance.now() : Date.now());
+  // the resolved answer's slots as words: the role's id for the role, every other slot as it stands
+  const askSlotsOf = r => r ? { ...r, role: r.role && r.role.id } : {};
   // the body in `el` (the panel's, or the door's box); `go` runs when the person leaves by Go there or the fallback
   function askMount(el, id, extra) {
     const leave = href => { if (extra.go) extra.go(); if (location.hash === href) setTimeout(route, 0); };   // the same address draws again
-    return AskPanel.mount(el, { id, copy: Copy.map.front.ask, Copy, ask: askRead, ...extra,
-      onShown: r => askEvent("shown", r), onRedo: r => askEvent("not_meant", r),
-      onGo: (r, href) => { askEvent("go", r); askLanding = r && r.screen === "jobs" ? href : null; leave(href); }, onFallback: href => { askLanding = null; leave(href); } });
+    let sent = null;   // the sentence on screen: { id, text, at }, made once per sentence sent
+    const log = (event, r) => { if (sent && askLogOn()) Capture.askLog({ id: sent.id, event, text: sent.text, screen: event === "error" ? null : r ? r.screen : "none", slots: event === "error" ? {} : askSlotsOf(r), ms: askNow() - sent.at }); };
+    const read = text => { sent = askLogOn() ? { id: Capture.askId(), text, at: askNow() } : null; return askRead(text); };
+    return AskPanel.mount(el, { id, copy: Copy.map.front.ask, Copy, ask: read, note: askLogOn() ? Copy.map.front.ask.saved : "", ...extra,
+      onShown: r => { askEvent("shown", r); log("shown", r); }, onRedo: r => { askEvent("not_meant", r); log("not_meant", r); },
+      onNone: r => log("none", r), onError: () => log("error", null),
+      onGo: (r, href) => { askEvent("go", r); log("go", r); askLanding = r && r.screen === "jobs" ? href : null; leave(href); }, onFallback: href => { askLanding = null; leave(href); } });
   }
   function askBuild() {
     if (askEls) return askEls;
@@ -6477,7 +6489,7 @@
       <p class="small">${esc(AB.editorial)}</p>
       <h3>${esc(AB.privacy)}</h3>
       <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
-      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}
+      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
       <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell

@@ -30,11 +30,11 @@ const project = (i, title, kind, level) => ({
 });
 const SET1 = [project(1, "A positioning teardown of three apps", "design_decks", "beginner"), project(2, "A launch brief for a partner program", "research", "beginner"), project(3, "A pricing page test plan", "dashboards", "intermediate")];
 
-async function open(visitor, hash, { storage = {} } = {}) {
+async function open(visitor, hash, { storage = {}, config = {} } = {}) {
   const page = await visitor.open({ storage, intake: false });
   page.asked = [];
   const ctx = page.context();
-  await setFlags(ctx, ON);
+  await setFlags(ctx, { ...ON, ...config });
   await ctx.route("**/api/**", async r => {
     const p = new URL(r.request().url()).pathname;
     if (p !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
@@ -294,6 +294,32 @@ test("a card picked on home opens its page: the steps and the prompt, a tick kep
   await page.evaluate(() => { location.hash = "#/home"; });
   await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
   expect(page.asked.length, "nothing asked again").toBe(1);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+// the picked project in parts, as production draws it (PROJECT_PARTS_ENABLED): home's card opens the Start part, its
+// main button the Build part, and the download sits there, above the steps
+test("a card picked on home, in parts: Start building opens Build, where the project guide downloads", async ({ visitor }) => {
+  const page = await open(visitor, "#/", { storage: { resume: RESUME }, config: { PROJECT_PARTS_ENABLED: true } });
+  await page.click("#fd-start");
+  await intake(page);
+  await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
+  await page.locator("#pj-row .pj-card").nth(1).locator("[data-pick]").click();
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/map\/projects\/side-a-launch-brief[^/]*$/);
+  await expect(page.locator("#pj-download"), "no download on the Start part").toHaveCount(0);
+  await page.click("#pj-start");
+  await expect.poll(() => hashOf(page)).toMatch(/\/build$/);
+  await expect(page.locator(".pj-steps li")).toHaveCount(SET1[1].steps.length);
+  // the picked project's download (2026-12-05): on the Build part, one HTML file with the project, its steps and its prompt, and nothing it would fetch
+  await expect(page.locator(".pj-dl #pj-download")).toHaveText(Copy.map.open.picked.download);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#pj-download")]);
+  expect(dl.suggestedFilename()).toMatch(/^project-guide-a-launch-brief.*\.html$/);
+  const guide = fs.readFileSync(await dl.path(), "utf8");
+  expect(guide).toMatch(/^<!doctype html>/);
+  expect(guide).toContain(`<h1>${SET1[1].title}</h1>`);
+  for (const st of SET1[1].steps) expect(guide).toContain(typeof st === "string" ? st : st.text);
+  expect(guide).toContain(SET1[1].prompt);
+  expect(guide).not.toMatch(/\ssrc=|<link\b|@import/);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 

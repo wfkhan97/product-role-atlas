@@ -1361,6 +1361,8 @@
         fallback: "Search jobs for these words",
         examplesLabel: "Try one of these",
         examples: ["PM jobs in New York that sponsor visas", "Who should I talk to at Netflix", "Classes for product managers"],
+        // under the box, in the panel and on the door, only while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED)
+        saved: "I save what you type here to improve GradBuddy. Do not type private details.",
       },
     },
     open: {
@@ -1846,6 +1848,8 @@
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
+    // drawn while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED, with Ask on; 2026-12-05)
+    privacyAsk: "We keep what you type into Ask GradBuddy, with the screen it opened and what you pressed next. It carries the random id of this browser, never your email.",
     product: "Product roles",
     productLoading: "Loading the product set…",
     productLine: "{n} open postings worldwide, {us} in the US (the count Explore shows). {families} product role families at {companies} companies, refreshed {date}.",

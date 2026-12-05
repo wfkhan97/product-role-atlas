@@ -263,7 +263,7 @@ and evals run the code the site runs.
   role page (`nextBlock`: Your fit, A project, Who to meet from `Network.where`); the guided front door (`frontDoor`,
   `frontHome`, `frontYou`, `frontGate` once per route after `Door.reach`, `frontBar` and `frontSide`, `frontLook` for
   `body.fd-on` and `body.fd-look`, `robot`) and Ask's chrome (`askOn`: `ASK_ENABLED` with the front door; `askChrome`
-  the button and its non-modal panel, `askDoor` the door's box, both bodies `AskPanel.mount`, `askEvent` the funnel's three events); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
+  the button and its non-modal panel, `askDoor` the door's box, both bodies `AskPanel.mount` through `askMount`, `askEvent` the funnel's three events, and with `ASK_LOG_ENABLED` the Ask log's rows and line); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
   projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with the writer's parts (done-when, checks, the brief, the own-words step, the question) behind `PROJECT_CHECKS_ENABLED` and "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
@@ -354,7 +354,11 @@ and evals run the code the site runs.
   is applied). The `stage` field is always null since 2026-12-02 (the question is gone; the columns stay).
   `Capture.ask(step, screen, slots)` sends `ask_shown`, `ask_go` or `ask_not_meant` (`ASK_EVENTS`) with the screen in
   `cta` (one of `ASK_SCREENS`) and the filled slots' names in `field_id` (`ASK_SLOTS` order, joined by `+`), never a
-  value or the sentence; no migration.
+  value or the sentence; no migration. `Capture.askLog({ id, event, text, screen, slots, ms })` posts one row to
+  `ask_log` (`ASK_LOG_EVENTS`: `shown`, `go`, `not_meant`, `none`, `error`; the sentence trimmed and cut at
+  `ASK_LOG_TEXT`, 200; the screen one of `ASK_SCREENS` or `none`, else null; `askSlots` keeps `ASK_SLOTS` keys with a
+  word or true; `ms` capped at an hour; the visitor id), only while `askLogOn()` (`CONFIG.ASK_LOG_ENABLED` and capture
+  on); `askId()` a v4 uuid per sentence.
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
@@ -465,7 +469,10 @@ and evals run the code the site runs.
   the page's own words, escaping the slot words it shows; `fallbackHref(text)` Browse jobs with the sentence searched,
   the one action of any error; `request(text, ctx)` the POST, given up after 5 s; `cardHtml`, `outcomeHtml` (the card,
   the fixed line of `none`, the error's action); `mount(el, opts)` wires the box, the examples, "Go there" and
-  "Not what you meant?", with hooks `app.js` turns into the three `Capture.ask` events. The sentence stays in the box: no storage, no address but the search words of Browse jobs.
+  "Not what you meant?", with hooks `app.js` turns into the three `Capture.ask` events and the Ask log's rows
+  (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back) and an optional
+  `note` line under the box. The browser stores no sentence: no storage, no address but the search words of Browse
+  jobs (the Ask log, when on, is `app.js` and `capture.js`).
 - `api/ask.js` — Ask GradBuddy's router (README, "Hosting"): `PROMPT` and `TOOL` (one constant each, so the eval sends
   what the site sends), `anthropicBody` (Haiku 5.5, the forced tool, no thinking, effort low, the prompt cached),
   `userMessage` (the sentence wrapped as data), `checkInput`, `validate` (the screen one of `SCREENS`, `level` of
@@ -529,6 +536,7 @@ and evals run the code the site runs.
 | `2026-11-05_journey.sql` | `visitor`, `user_id`, `screen`, `cta`, `ms` on `events`; the event name's shape only. |
 | `2026-11-05_state.sql` | `profiles`, `hearts`, `reads`: own rows for every verb, nothing for anon. |
 | `2026-11-05_feedback.sql` | `feedback`: anon and authenticated insert, never select. |
+| `2026-12-05_ask_log.sql` | `ask_log`: one row per step of an Ask sentence (ask id, visitor, text, screen, slots, event, ms); anon insert, never select. |
 
 All are applied. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

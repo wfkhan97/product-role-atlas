@@ -213,6 +213,14 @@ window.CONFIG = {
   // The function reads this line and answers 404 while it is off. Needs ANTHROPIC_API_KEY and
   // CATALOG_SERVICE_ROLE_KEY in the Vercel project. Flip only at the bar of evals/ask.mjs (evals/ask_baseline.md).
   ASK_ENABLED: true,
+  // The Ask log (2026-12-05; web/capture.js askLog; PLAN.md "The Ask log"): on, with CAPTURE_ENABLED and ASK_ENABLED,
+  // each sentence typed into Ask GradBuddy is kept in the ask_log table, one row per step (shown, go, not_meant, none,
+  // error) under one id made in the browser: the sentence (at most 200 characters), the screen and the slots the answer
+  // named, the visitor id and the milliseconds since the sentence was sent; and the line under Ask's box says so. Off,
+  // or with CAPTURE_ENABLED off: no row and no line. /api/ask stores nothing either way. Needs
+  // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
+  // one-line PR.
+  ASK_LOG_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

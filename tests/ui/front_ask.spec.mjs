@@ -3,7 +3,8 @@
 // answers ({ screen, slots } or an error status), so no model is called; the role and company words resolve against
 // the site's own lists. The button is on every screen but the door; the door has the box; the card draws the page's
 // own labels; Go there lands on the address (a gated one through the gate); none shows the fixed line; an error shows
-// one action; the sentence is stored nowhere; the funnel gets three events with names only.
+// one action; the sentence is stored nowhere in the browser; the funnel gets three events with names only. With
+// ASK_LOG_ENABLED on (2026-12-05) the line under the box says the sentence is kept and each step posts one ask_log row.
 import { createRequire } from "node:module";
 import { test, expect, unexpected, setFlags, axe, HELD_TREE } from "./fixtures.mjs";
 
@@ -27,7 +28,7 @@ const ANSWERS = {
 
 async function open(visitor, hash, { flags = ON, storage = {} } = {}) {
   const page = await visitor.open({ storage: { "guide.seen": GUIDE_SEEN, ...storage }, intake: false });
-  page.asked = []; page.events = [];
+  page.asked = []; page.events = []; page.logged = [];
   const ctx = page.context();
   await setFlags(ctx, flags);
   await ctx.route("**/api/**", async r => {
@@ -40,6 +41,7 @@ async function open(visitor, hash, { flags = ON, storage = {} } = {}) {
   await ctx.route(/\.supabase\.co\//, r => {
     const req = r.request();
     if (req.method() === "POST" && /\/rest\/v1\/events/.test(req.url())) { try { for (const x of [].concat(req.postDataJSON())) page.events.push(x); } catch { } }
+    if (req.method() === "POST" && /\/rest\/v1\/ask_log/.test(req.url())) { try { for (const x of [].concat(req.postDataJSON())) page.logged.push(x); } catch { } }
     return r.fulfill({ status: req.method() === "POST" ? 201 : 200, contentType: "application/json", body: req.method() === "POST" ? "" : "[]" });
   });
   await page.goto("/" + hash);
@@ -280,3 +282,95 @@ for (const width of [390, 768, 1024, 1280]) {
     expect(r.foot, "the footer's links end above the button").toBeLessThan(r.btnTop);
   });
 }
+
+// ---------- the Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog) ----------
+const LOG_ON = { ...ON, ASK_LOG_ENABLED: true };
+const ROW_KEYS = ["ask_id", "event", "ms", "screen", "slots", "text", "visitor"];
+test("Ask log on: the line under the box on the door and in the panel; each step of a sentence posts one ask_log row under one id", async ({ visitor }) => {
+  const page = await open(visitor, "#/", { flags: LOG_ON });
+  await expect(page.locator("#fd-ask-door")).toBeVisible();
+  await expect(page.locator("#ask-door-note")).toHaveText(K.saved);
+  await expect(page.locator("#ask-door-note")).toHaveClass(/muted/);
+  await expect(page.locator("#ask-door-q")).toHaveAttribute("aria-describedby", "ask-door-note");
+  expect(await page.evaluate(() => !!(document.querySelector("#ask-door-q").compareDocumentPosition(document.querySelector("#ask-door-note")) & Node.DOCUMENT_POSITION_FOLLOWING)), "under the box").toBe(true);
+  await axeBoth(page, "the door's Ask box with the log's line");
+  await page.evaluate(() => { location.hash = "#/home"; });
+  await page.locator("#ask-btn").waitFor();
+  await page.click("#ask-btn");
+  await expect(page.locator("#ask-note")).toHaveText(K.saved);
+  await expect(page.locator("#ask-note")).toHaveClass(/muted/);
+  // a card, Not what you meant?, an example (a second sentence), Go there
+  await ask(page, "  PM jobs in New York that sponsor visas  ");
+  await expect(page.locator("#ask-card")).toBeVisible();
+  await page.click("#ask-redo");
+  await page.locator("[data-ask-ex='1']").click();
+  await expect(page.locator("#ask-screen")).toHaveText(FD.bar.network, { timeout: 30_000 });
+  await page.click("#ask-go");
+  await expect(page.locator("#ask-panel")).toBeHidden();
+  // nothing matched, then a failure (504)
+  await ask(page, "what salary should I ask for");
+  await expect(page.locator("#ask-none")).toBeVisible();
+  await ask(page, "slow one");
+  await expect(page.locator("#ask-search")).toBeVisible();
+  await expect.poll(() => page.logged.length).toBe(6);
+  const rows = page.logged;
+  expect(rows.map(r => r.event)).toEqual(["shown", "not_meant", "shown", "go", "none", "error"]);
+  for (const r of rows) {
+    expect(Object.keys(r).sort()).toEqual(ROW_KEYS);
+    expect(r.ask_id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(Number.isInteger(r.ms) && r.ms >= 0).toBe(true);
+  }
+  const vid = await page.evaluate(() => localStorage.getItem("capture.visitor"));
+  expect(new Set(rows.map(r => r.visitor))).toEqual(new Set([vid]));
+  const ids = rows.map(r => r.ask_id);
+  expect(ids[1], "Not what you meant? is the first sentence's").toBe(ids[0]);
+  expect(ids[3], "Go there is the second sentence's").toBe(ids[2]);
+  expect(new Set(ids).size, "four sentences, four ids").toBe(4);
+  expect(rows[1].ms).toBeGreaterThanOrEqual(rows[0].ms);
+  expect(rows[0]).toMatchObject({ text: "PM jobs in New York that sponsor visas", screen: "jobs", slots: { place: "New York", sponsor: true } });
+  expect(rows[0].slots.role).toBeTruthy();
+  expect(rows[1]).toMatchObject({ text: rows[0].text, screen: "jobs", slots: rows[0].slots });
+  expect(rows[2]).toMatchObject({ text: K.examples[1], screen: "people", slots: { company: "Netflix" } });
+  expect(rows[4]).toMatchObject({ text: "what salary should I ask for", screen: "none", slots: {} });
+  expect(rows[5]).toMatchObject({ text: "slow one", screen: null, slots: {} });
+  // the funnel's events are as before: names only, never the sentence
+  expect(JSON.stringify(page.events)).not.toMatch(/New York|salary|slow one/);
+  // About says what is kept
+  await page.evaluate(() => { location.hash = "#/about"; });
+  await expect(page.getByText(Copy.about.privacyAsk)).toBeVisible();
+  expect(unexpected(page.consoleErrors.filter(e => !/status of 504/.test(e.text)))).toEqual([]);
+});
+
+test("Ask log: a sentence of more than 200 characters is cut to 200 in the row (the box takes 200, the browser cuts too)", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { flags: LOG_ON });
+  await page.locator("#ask-btn").waitFor();
+  await page.click("#ask-btn");
+  await page.evaluate(t => { const q = document.querySelector("#ask-q"); q.removeAttribute("maxlength"); q.value = t; }, "b".repeat(260));
+  await page.press("#ask-q", "Enter");
+  await expect(page.locator("#ask-none")).toBeVisible();
+  await expect.poll(() => page.logged.length).toBe(1);
+  expect(page.logged[0].text).toBe("b".repeat(200));
+  expect(page.asked[0].text.length).toBe(200);
+});
+
+test("Ask log off, or capture off: no line under the box, no ask_log request, no About line", async ({ visitor }) => {
+  for (const flags of [ON, { ...LOG_ON, CAPTURE_ENABLED: false }]) {
+    const page = await open(visitor, "#/", { flags });
+    await expect(page.locator("#fd-ask-door")).toBeVisible();
+    await expect(page.locator("#ask-door-note, .ask-note")).toHaveCount(0);
+    await expect(page.locator("#ask-door-q")).not.toHaveAttribute("aria-describedby", /./);
+    await page.evaluate(() => { location.hash = "#/home"; });
+    await page.locator("#ask-btn").waitFor();
+    await ask(page, "PM jobs in New York that sponsor visas");
+    await expect(page.locator("#ask-card")).toBeVisible();
+    await expect(page.locator("#ask-note")).toHaveCount(0);
+    await page.click("#ask-go");
+    await ask(page, "what salary should I ask for");
+    await expect(page.locator("#ask-none")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(page.logged, JSON.stringify(flags)).toEqual([]);
+    await page.evaluate(() => { location.hash = "#/about"; });
+    await page.locator("#main h1").first().waitFor();
+    await expect(page.getByText(Copy.about.privacyAsk)).toHaveCount(0);
+  }
+});

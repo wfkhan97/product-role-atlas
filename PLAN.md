@@ -5593,15 +5593,60 @@ Cowork's second check (2026-12-05) passed, with one more: a bare `#/network` ope
 an address that names no tab and no company now opens on the goal's company, as the menu's link does, when the role
 the screen lands on is the goal's own.
 
+The picked project's download was checked on the preview with the flags on (2026-12-05): it sits on the Build part,
+in "Take it with you" above the steps, one HTML file with the project, the steps, the prompt and how to show the
+result, beside the brief for an assistant. It is reached from Build ("Start building"), so no link was added; a UI
+test with the front door on and the project in parts presses it and reads the file.
+
 The guide's specs skip with the flags on (their tips no longer open by themselves; three "no tip" tests and the
 menu's item stand in), so the flags-on run skips more: see the counts in the pull request.
+
+### The Ask log
+
+The owner (2026-12-05): keep what people type into Ask, to see what they ask for and where the router misses. Until
+now Ask kept nothing: the funnel's three `ask_*` events carry the screen and the slot names, never the sentence, and
+`/api/ask` stores nothing. It still stores nothing; the browser writes the log, as it writes the funnel.
+
+- **The table** (`pipeline/sql/2026-12-05_ask_log.sql`): `ask_log`, one row per step of one sentence. The columns are
+  the owner's list: the ask id (a v4 uuid the browser makes once per sentence sent; every step of that sentence
+  carries it), the time, the capture visitor id, the sentence (trimmed, at most 200 characters; the table checks it
+  too), the screen the answer named (`jobs`, `projects`, `people`, `classes`, `roles`, `about`, or `none`; null on an
+  error), the answer's filled slots as a json object (the role as its id, the company as the jobs file names it, the
+  rest as the words or `true`; a word at most 80 characters, the object at most 2,000), the step and the
+  milliseconds; plus a bigint primary key. No email, no session id, no account id. Row-level security as on the
+  capture tables: anon may insert, nobody may read, change or delete from the browser; the owner reads it with the
+  service role.
+- **The steps**: `shown` (a card drew), `none` (nothing matched: the answer's screen is `none` or the card has no
+  address), `error` (the request failed: a status, the five-second timeout, the network) are the outcome of a
+  sentence; `go` ("Go there") and `not_meant` ("Not what you meant?") follow a `shown` under the same id. The
+  fallback "Search jobs for these words" logs nothing more. An answer overtaken by a newer sentence draws nothing and
+  logs nothing.
+- **`ms`** is the time from the press that sent the sentence (Enter, the button or an example; taken before the
+  request) to the step: for `shown`, `none` and `error` the wait for the answer and its reading in the browser; for
+  `go` and `not_meant` the time until that press. Capped at an hour.
+- **The text is on every row**, not only the first, so a row reads alone; it is the same sentence.
+- **`screen` is the answer's**, not the route the person was on (the funnel's events carry that, joined by the
+  visitor id).
+- **The line** under the box, in the muted color, in the panel and on the door: "I save what you type here to
+  improve GradBuddy. Do not type private details." It is drawn exactly when a row can be written: `ASK_LOG_ENABLED`
+  on and capture able to write (`CAPTURE_ENABLED` on, with the Supabase address and key). With capture off no row is
+  written and the line is not drawn, so the page never says it saves what it does not. About GradBuddy's privacy
+  section gains the matching line under the same condition.
+- **The flag**: `ASK_LOG_ENABLED`, false. PostgREST refuses a row for a table it lacks, so it waits for the migration
+  applied and `list_tables` showing `ask_log`; the flip is its own one-line PR. The migration was applied through the
+  Supabase connector on 2026-12-05 and `list_tables` shows `ask_log` (row-level security on, no rows).
+- Wired in `web/app.js` (`askMount`) and `web/askpanel.js` (the `note` line and two callbacks, `onNone` and
+  `onError`); `web/ask.js` is untouched, so `evals/ask_baseline.md` stands.
 
 ## Later
 
 - **From the guided front door (2026-12-04), not built**:
   - After Monday: a browser that loses its connection during a write shows the failure screen even when the server
     finished, and "Try again" spends a second write. Keep the finished write where a retry can find it.
-  - With the flags on, no UI spec covers: a picked project's download and brief, "None of these" (the rewrite), the
+  - After Monday (owner, 2026-12-05): a private return link. The server keeps the work under a long random code, and
+    "Send this to myself" opens the person's own mail app with the link. Then Google and GitHub sign-in through
+    Supabase. No passwords.
+  - With the flags on, no UI spec covers: a picked project's brief, "None of these" (the rewrite), the
     writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second device, the no-model
     projects when the writer fails, and home drawn while the product graph loads. The old flow's specs covered
     them and are retired with the flags on.
@@ -5609,6 +5654,8 @@ menu's item stand in), so the flags-on run skips more: see the counts in the pul
   - `#/skills` keeps "Recommended for you" as its crumb: the menu has no item for it.
   - About's line "A button on About you forgets it all" is true with accounts on only; reword it at the accounts flip.
   - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
+  - The Ask log's switch (2026-12-05, "The Ask log"): the table exists; a one-line PR turns `ASK_LOG_ENABLED` on,
+    after `ASK_ENABLED`, on the owner's word.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked
