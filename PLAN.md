@@ -5667,10 +5667,10 @@ Checks: `npm test`; `node evals/ask.mjs --baseline`; `node evals/copy.mjs --base
 
 ## Later
 
-- **Test rows in the events table (owner, 2026-12-05: none deleted)**: before 2026-12-05 18:00 ET the `events` table
-  holds rows written by `tests/ui/stamped.spec.mjs`, whose own browser contexts did not stub the capture writes
-  (browser ids whose rows are only "explore, home, jobs" or only "jobs"). A query over that period should require a
-  door event per browser.
+- **Test rows in the events table (owner, 2026-12-05: none deleted)**: before 2026-12-05 19:00 ET the `events` table
+  holds rows written by `tests/ui/stamped.spec.mjs`, whose own browser contexts did not turn capture off (browser ids
+  whose rows are only "explore, home, jobs" or only "jobs"; the last from the fix's own check, 18:33 ET). A branch cut
+  before the fix writes them until it takes main. A query over that period should require a door event per browser.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser
   that holds the goal but no resume and no About you answer, draws About you's questions before any role: the gate
   reads `chosenRole()`, not the goal's roles that `defaultRole` reads next. Let the gate pass when `defaultRole`

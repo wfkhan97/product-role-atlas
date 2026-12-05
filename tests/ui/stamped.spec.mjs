@@ -8,7 +8,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { frontConfig, FRONT_ON } from "./fixtures.mjs";
+import { frontConfig, FRONT_ON, setFlags } from "./fixtures.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 test.describe.configure({ mode: "serial" });
@@ -31,9 +31,10 @@ test.beforeAll(async ({}, info) => {
 test.afterAll(() => { if (server) server.kill(); if (dir) fs.rmSync(dir, { recursive: true, force: true }); });
 
 const seen = { "door.seen": "1", "guide.seen": JSON.stringify({ home: 1, jobs: 1, role: 1, skills: 1 }) };
-// these contexts are the spec's own, not the visitor fixture's, so they stub the capture writes themselves (2026-12-05:
-// each run left rows of home, jobs and explore in the production events table under a new visitor id)
-const noCapture = ctx => ctx.route(/\.supabase\.co\//, r => r.request().method() === "GET" ? r.fulfill({ status: 200, contentType: "application/json", body: "[]" }) : r.fulfill({ status: 201, body: "" }));
+// these contexts are the spec's own, not the visitor fixture's, so they turn capture off in the page themselves
+// (2026-12-05: each run left rows of home, jobs and explore in the production events table under a new visitor id).
+// A flag, not a route: a route turns the browser's cache off, and the second-visit case measures that cache.
+const noCapture = ctx => setFlags(ctx, { CAPTURE_ENABLED: false });
 const init = s => { for (const [k, v] of Object.entries(s)) { try { localStorage.setItem(k, v); } catch { } } };
 // the files of this site a page asked for: [path with its query, bytes that crossed the network]
 const resources = page => page.evaluate(() => performance.getEntriesByType("resource").filter(e => e.name.startsWith(location.origin)).map(e => [e.name.slice(location.origin.length), e.transferSize]));
@@ -80,8 +81,8 @@ test("stamped: a second visit takes every stamped file from the browser's own co
 // the worker asks for its own files (its script, the scripts it imports, the postings): none shows in the page's own
 // resource list, so the requests are counted as the browser sends them
 test("stamped, the Find jobs worker on: the worker's script, its imports and the postings carry their stamps", async ({ browser }, info) => {
-  const ctx = await browser.newContext({ ...info.project.use, baseURL: base }); await ctx.addInitScript(init, seen); await noCapture(ctx);
-  await ctx.addInitScript(() => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) c.JOBS_WORKER_ENABLED = true; } }); });
+  const ctx = await browser.newContext({ ...info.project.use, baseURL: base }); await ctx.addInitScript(init, seen);
+  await setFlags(ctx, { CAPTURE_ENABLED: false, JOBS_WORKER_ENABLED: true });   // one definition of CONFIG: a second would replace the first
   const page = await ctx.newPage(); const asked = []; const errors = [];
   page.on("request", r => { const u = r.url(); if (u.startsWith(base) && /\.(js|css|json)(\?|$)/.test(u)) asked.push(u.slice(base.length)); });
   page.on("pageerror", e => errors.push(String(e))); page.on("console", m => { if (/worker failed/.test(m.text())) errors.push(m.text()); });
