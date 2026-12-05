@@ -156,6 +156,12 @@ test("resolve: the goal changes nothing when the word does not match it, or matc
   assert.equal(roleWith("astronaut", "data_analyst"), undefined);
   assert.equal(Ask.resolve({ screen: "jobs", slots: { role: "astronaut" } }, { roles: ANALYTICS, companies: {}, goal: "data_analyst" }).q, "astronaut");
   assert.equal(roleWith("analytics", "no_such_role"), "business_analytics");
+  // a name typed in full is that role: "product manager" also sits inside the goal's own name
+  const PM = [...ANALYTICS, { id: "product.pmm", label: "Product Marketing Manager", field: "product", fieldLabel: "Product" }];
+  const pmWith = (word, goal) => (Ask.resolve({ screen: "jobs", slots: { role: word } }, { roles: PM, companies: {}, goal }).role || {}).id;
+  assert.equal(pmWith("product manager", "product.pmm"), "product.pm");
+  assert.equal(pmWith("Business Analytics", "data_analyst"), "business_analytics");
+  assert.equal(pmWith("manager", "product.pmm"), "product.pmm");
 });
 
 test("resolve: a role or company word that matches nothing goes to q", () => {

@@ -5656,7 +5656,7 @@ Two faults the owner met on production with the goal Data or Business Analyst.
 - **"analyst" read as Business Analytics.** With the goal in its context the model answers the field word
   ("analytics"), and the role search's first hit for it is Business Analytics. `Ask.resolve` now takes the goal's
   role id (`goal`, from `askRead` in `web/app.js`): when the role word matches more than one role by name and the
-  goal's role is one of them, the goal's role is the answer; otherwise the first hit, as before. The prompt and the
+  goal's role is one of them, the goal's role is the answer, unless the word is another role's whole name ("product manager" under a Product Marketing Manager goal); otherwise the first hit, as before. The prompt and the
   model are untouched. A sentence in `evals/ask_sentences.json` may carry `goal` (a role id): `evals/ask.mjs` sends
   its label to the model as the site does and its id to the resolution, and keys its saved answer with the context.
   The new sentence, "remote analyst jobs for new grads" with the goal `data_analyst`, had a live answer

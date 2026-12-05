@@ -57,13 +57,18 @@
   }
 
   // ---------- the role: the site's role search, its first hit ----------
-  // With a goal (2026-12-05): a word that matches more than one role by name ("analyst", "analytics") is the goal's
-  // role when the goal's role is among them; a word that does not match the goal's role reads as before.
+  // With a goal (2026-12-05): a word that matches more than one role ("analyst", "analytics") is the goal's role when
+  // the goal's role is among them, unless the word is another role's whole name; a word that does not match the goal's
+  // role reads as before.
   function roleOf(word, roles, goal) {
     if (!str(word)) return null;
     const all = roles || [];
     if (goal) {
-      const h = RS().hits(all, word, { max: all.length || 1 }), mine = h.length > 1 ? h.find(r => r.id === goal) : null;
+      // a role's name typed in full is that role, whatever the goal ("product manager" under a Product Marketing
+      // Manager goal)
+      const nm = x => String(x || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim(), typed = nm(word);
+      const h = RS().hits(all, word, { max: all.length || 1 }), full = h.length && (nm(h[0].label) === typed || nm(h[0].alias) === typed);
+      const mine = h.length > 1 && !full ? h.find(r => r.id === goal) : null;
       if (mine) return { id: mine.id, label: mine.label };
     }
     const h = RS().hits(all, word, { max: 1 });
