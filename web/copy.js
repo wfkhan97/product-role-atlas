@@ -1293,6 +1293,15 @@
         nextAria: "What to do next",
         // over two cards when the writer's checks dropped the third (the write's `dropped`; owner's words, 2026-12-04)
         two: "One project did not pass my checks, so here are two.",
+        // the heading over the cards, by how many are on screen (2026-12-05, Harsh's session: "Your projects" read as
+        // his own past work); Copy.map.open.projects.heading stays the crumb's, the menu's and the tab's name
+        cardsHeading: { 1: "One project for you to build", 2: "Two projects for you to build", 3: "Three projects for you to build" },
+        // the job the person carried in or picked, as a chip over the cards and a line on the wait (2026-12-05)
+        forJob: "For: {title} at {company}",
+        forJobBare: "For: {title}",
+        forJobs: "For {n} jobs you picked",
+        // under "What should be different?" (2026-12-05): always there; a new set needs a reason of a few characters
+        reason: "Tell me what to change, so the next three fit you better.",
       },
       // home before the intake, and the gate (spec 3.4 and 3.5): what is open now, and what each section needs
       gate: {
@@ -1849,6 +1858,8 @@
     privacyEvents: "We count which screens a visit reaches and how long each stays open while you use it. Each count carries a random id for the visit and one for this browser. So a return visit reads as one. It also carries your program and stage answers and the role or field on screen. With a sign-in it carries your account id. It never carries text, a skill or a file name.",
     // added to privacyEvents while CONFIG.LEVEL_EVENT_ENABLED is on (the level_set event, 2026-12-02)
     privacyLevel: "When you pick your level on Recommended for you, that count carries the level too.",
+    // added to privacyEvents while CONFIG.FRONT_DOOR_ENABLED is on (the three questions' counts, 2026-12-05)
+    privacyFront: "On the three questions we also count the buttons you press and whether a write of your projects failed. We count whether your résumé was a file or typed lines, and whether you named a company. Never what you typed, never the company's name.",
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
