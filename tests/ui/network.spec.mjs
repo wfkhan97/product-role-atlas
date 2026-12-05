@@ -303,43 +303,59 @@ test("@webkit the guide waits on the empty screen and runs once a role is picked
   await expect(page.locator("#guide-t")).toHaveText(Copy.guide.steps.network.role.title);
 });
 
-// the company asked for and not there (the owner, 2026-12-05: Netflix became Capital One Financial without a word):
-// the role has no open posting at Netflix, so the screen shows the first company and one line names both; the address
-// ends on the company shown. A company the role has postings at shows no line, in any case of its letters; a company
-// or a tab picked by the person takes the line away.
-test("Who to meet: a company with no open postings for the role is named in one line beside the company shown", async ({ visitor }) => {
-  const page = await visit(visitor, "#/network?role=data_analyst&type=hm&target=Netflix");
-  const box = page.locator("#main #nw-target input"), line = page.locator("#main #nw-missed");
-  const target = () => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"));
-  const shown = await box.inputValue();
-  expect(shown).toBeTruthy(); expect(shown).not.toBe("Netflix");
-  await expect(line).toHaveText(Copy.fill(Copy.network.companyMissing, { asked: "Netflix", role: "Data or Business Analyst", shown }));
-  await expect(line).toHaveAttribute("role", "status");
-  await expect(line).toHaveClass(/muted/);
-  expect(await target()).toBe(shown);
-  const again = async hash => { await gotoHash(page, "#/home"); await waitForScreen(page, "home"); await gotoHash(page, hash); await page.locator("#main #nw-prep").waitFor(); };
-  // a company the role has postings at: kept, no line, in the address's own case or another
+// the company asked for is kept (the owner, 2026-12-05, replacing the fallback of the same day that showed the first
+// company of the list): Netflix has no open Data or Business Analyst posting and Wegmans none of any role in our data.
+// Each stays in the Company box and the address, the searches name it, one muted line says the talking points are the
+// role's in general, and nothing on the prep card names another company. A tab change keeps the company and the line;
+// a listed company picked takes the line away. A listed company, in any case of its letters, shows no line.
+const ROLE_DA = "Data or Business Analyst";
+const targetOf = page => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"));
+for (const [co, line] of [["Netflix", Copy.fill(Copy.network.companyNoOpen, { company: "Netflix", role: ROLE_DA })], ["Wegmans", Copy.fill(Copy.network.companyNoData, { company: "Wegmans" })]]) {
+  test(`Who to meet keeps ${co}, asked for with no open posting of the role, and says the talking points are the role's in general`, async ({ visitor }) => {
+    const page = await visit(visitor, `#/network?role=data_analyst&type=hm&target=${co}`);
+    const box = page.locator("#main #nw-target input"), note = page.locator("#main #nw-note");
+    await expect(box).toHaveValue(co);
+    await expect(note).toHaveText(line);
+    await expect(note).toHaveAttribute("role", "status");
+    await expect(note).toHaveClass(/muted/);
+    expect(await targetOf(page)).toBe(co);
+    // the companies of the list: the Company box's options, as many as it draws
+    const others = (await page.locator("#main #nw-target li[role=option]").evaluateAll(lis => lis.map(li => li.firstChild.textContent.trim()))).filter(x => x !== co);
+    expect(others.length).toBeGreaterThan(2);
+    // every employer tab: the company, the line, a search with its name, no other company and no claim on the card
+    for (const id of ["hm", "inrole", "recruiter"]) {
+      if (id !== "hm") await page.locator(`#main .nw-tabs [data-type="${id}"]`).click();
+      await expect(page.locator(`#main .nw-tabs [data-type="${id}"]`)).toHaveAttribute("aria-selected", "true");
+      await expect(box, id).toHaveValue(co);
+      await expect(note, id).toHaveText(line);
+      expect(await targetOf(page), id).toBe(co);
+      const card = await page.locator("#main #nw-prep").innerText();
+      for (const o of others) expect(card.includes(o), `${id}: the card names ${o}`).toBe(false);
+      expect(card.replace(line, "")).not.toMatch(new RegExp(`${co} (has|posts|asks) |${co}'s|of its \\d`));
+      const outs = await page.locator("#main .nw-outs a").evaluateAll(as => as.map(a => decodeURIComponent(a.href)));
+      expect(outs.some(h => h.includes(co)), `${id}: a search names ${co}`).toBe(true);
+    }
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+    expect(wide, "nothing wider than the screen").toBe(false);
+    // a listed company picked: the line goes, the address names that company
+    const name = (await page.locator("#main .nw-emps .r .t").nth(2).textContent()).trim();
+    await box.click(); await box.fill(name);
+    await page.locator("#main #nw-target li[role=option]").filter({ hasText: name }).first().click();
+    await expect(box).toHaveValue(name);
+    await expect(note).toHaveCount(0);
+    expect(await targetOf(page)).toBe(name);
+  });
+}
+test("Who to meet: a listed company, in the address's case or another, is that company with no line", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=data_analyst&type=hm");
+  const box = page.locator("#main #nw-target input"), note = page.locator("#main #nw-note");
   const name = (await page.locator("#main .nw-emps .r .t").nth(2).textContent()).trim();
   for (const asked of [name, name.toLowerCase()]) {
-    await again(`#/network?role=data_analyst&type=hm&target=${encodeURIComponent(asked)}`);
+    await gotoHash(page, "#/home"); await waitForScreen(page, "home");
+    await gotoHash(page, `#/network?role=data_analyst&type=hm&target=${encodeURIComponent(asked)}`);
+    await page.locator("#main #nw-prep").waitFor();
     await expect(box).toHaveValue(name);
-    await expect(line).toHaveCount(0);
-    expect(await target()).toBe(name);
+    await expect(note).toHaveCount(0);
+    expect(await targetOf(page)).toBe(name);
   }
-  // the line goes once the person picks a company
-  await again("#/network?role=data_analyst&type=hm&target=Netflix");
-  await expect(line).toBeVisible();
-  await box.click(); await box.fill(name);
-  await page.locator("#main #nw-target li[role=option]").first().click();
-  await expect(box).toHaveValue(name);
-  await expect(line).toHaveCount(0);
-  expect(await target()).toBe(name);
-  // and once the person picks another tab
-  await again("#/network?role=data_analyst&type=hm&target=Netflix");
-  await expect(line).toBeVisible();
-  await page.locator('#main .nw-tabs [data-type="recruiter"]').click();
-  await expect(page.locator('#main .nw-tabs [data-type="recruiter"]')).toHaveAttribute("aria-selected", "true");
-  await expect(line).toHaveCount(0);
-  const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-  expect(wide, "nothing wider than the screen").toBe(false);
 });

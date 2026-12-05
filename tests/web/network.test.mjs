@@ -195,6 +195,41 @@ test("on the real Strategic Finance: \"fintech\" in the Company box finds the Fi
   assert.ok(N.targetsOf("recruiter", C, "fintech").filter(t => !t.group).every(t => fin.companies.includes(t.key)));
 });
 
+// ---------- the company asked for (the owner, 2026-12-05: kept, never another in its place) ----------
+test("a company off the list is named as our postings write it, and the line under the box says what is true of it", () => {
+  const C = N.ctx(IX, RS, null, O()), role = C.role.label;
+  assert.equal(N.sameName(["Netflix"], " NETFLIX "), "Netflix"); assert.equal(N.sameName(["Netflix"], ""), null); assert.equal(N.sameName(null, "x"), null);
+  assert.equal(N.listedOf(C, "stripe"), "Stripe", "the list in another case");
+  assert.equal(N.listedOf(C, "Closedco"), null, "a closed posting puts no company on the list");
+  assert.equal(N.postedAs(RS.jobs, "closedco"), "Closedco", "a closed posting still names the company");
+  assert.equal(N.postedAs(RS.jobs, "Wegmans"), null);
+  const noOpen = co => `${co} has no open ${role} postings right now. These talking points come from the role in general.`;
+  assert.equal(N.companyNote(C, "Closedco", { known: "Closedco" }), noOpen("Closedco"));
+  assert.equal(N.companyNote(C, "Wegmans", { known: false }), "We have no postings for Wegmans. These talking points come from the role in general.");
+  assert.equal(N.companyNote(C, "Wegmans", {}), noOpen("Wegmans"), "not read yet: the line that is true of every company off the list");
+  assert.equal(N.companyNote(C, "stripe"), null, "a listed company has no line");
+  const fin = N.sectorsOf(C).find(g => g.id === "fintech");
+  assert.equal(N.companyNote(C, "Pfizer", { sector: fin }), `Pfizer is not one of the Fintech companies hiring ${role}.`);
+  assert.equal(N.companyNote(C, "Stripe", { sector: fin }), null);
+  assert.equal(N.companyNote(C, "Wegmans", { known: false, sector: fin }), "We have no postings for Wegmans. These talking points come from the role in general.");
+});
+test("a company off the list: the searches use its name alone, the talking points are the role's in general, and nothing names another company", () => {
+  const others = N.ctx(IX, RS, null, O()).employers.map(e => e.company);
+  // what a company's postings would let a line claim: its counts, titles, levels or stresses
+  const claims = co => new RegExp(`${co} (has|posts|asks)|${co}'s|\\byour\\b[^.?]*\\bpostings?\\b|\\bof its\\b`, "i");
+  for (const fit of [null, FIT]) for (const co of ["Wegmans", "Closedco"]) for (const type of ["hm", "inrole", "recruiter", "alum"]) {
+    const C = N.ctx(IX, RS, fit, O({ flag: "cornell" })), where = `${type}, ${co}, ${fit ? "résumé" : "none"}`;
+    const S = N.say(type, C, { company: co }), W = N.where(type, C, { company: co });
+    assertRules(S, type, where);
+    const text = [S.leadWith, S.ask, ...S.questions, S.pasteText, ...W.map(w => `${w.label} ${decodeURIComponent(w.href)}`)].join("\n");
+    for (const o of others) assert.ok(!text.includes(o), `${where}: names ${o}`);
+    for (const q of [S.leadWith, ...S.questions]) assert.ok(!claims(co).test(q), `${where}: "${q}" claims something of the company`);
+    assert.ok(W.filter(w => /linkedin/.test(w.href)).length >= 1, `${where}: a search`);
+    assert.ok(W.every(w => !/example\.com/.test(w.href)), `${where}: no posting link`);
+    if (type !== "alum") assert.ok(W.some(w => decodeURIComponent(w.href).includes(co)), `${where}: the search names the company`);
+  }
+});
+
 test("with no résumé, the professors sort by the role's core asks their classes teach, then name, and say so", () => {
   assert.deepEqual(N.askRows(IX, R, 0.5).map(a => [a.id, a.tier]), [["a", "core"], ["col", "core"], ["b", "core"], ["c", "core"], ["d", "core"]], "the core asks, the credential left out");
   // the roster read against the asks: Zed teaches two asks, Pat one, Sam none

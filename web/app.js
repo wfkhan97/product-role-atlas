@@ -4162,7 +4162,8 @@
   // wider and sticky: the prep card for the type on: the company or the professor (a Pick), where to find them (the
   // searches, narrowed to that company, as bare links; for faculty, the professor's name linked to the card), and the
   // suggested approach (what to lead with, the ask, three questions specific to the person, the role and the
-  // company) with a Copy button for the plain text. The employers are the
+  // company) with a Copy button for the plain text. A company asked for and not on the list stays the company (2026-12-05):
+  // its name in the searches, the role in general in the talking points, one line under the box. The employers are the
   // role's own open postings; with a résumé the fit is the matcher's, as the rail reads it (matchRole). The hash keeps
   // role, type and target (replaceState). No event is sent from here, and nothing is stored but what #/you stores.
   // Network on campus, for an address whose flag opens a roster: the professors come from that campus's public roster
@@ -4232,11 +4233,12 @@
       if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
     }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
-    // the company asked for (the address's, or the goal's on a bare address), read once by the first draw: when the
-    // role has no person to meet there, the screen shows another company and says so in one line (s.missed) until
-    // the person picks a company, a sector, another role or another tab (2026-12-05: Netflix became Capital One
-    // Financial without a word)
-    s.asked = s.type === "faculty" ? null : s.key; s.missed = null;
+    // the company asked for (the address's, Ask's "Go there", or the goal's on a bare address) is kept, never swapped
+    // for another (the owner, 2026-12-05). Off the Company list (no open posting of the role there) it stays in the box
+    // as one more option, the searches use its name, the talking points are the role's in general, and one line under
+    // the box says so (Network.companyNote) until the person picks a listed company. `known`: lower-cased name → the
+    // name as our postings write it, or false when none of them names it (learnCompany)
+    const known = {};
     // the company and the professor picked last (2026-12-03: a tab change dropped the company, so a person who came
     // from a Netflix job read Amazon): the company holds across the employer tabs and comes back after Faculty on
     // campus, the professor comes back with that tab; another role starts both over
@@ -4265,7 +4267,17 @@
       const K0 = Network.ctx(ix, R, m ? m.r : null, o);
       const evidence = await evidenceOf(R, [...new Set([...K0.craftGaps.slice(0, 6), ...K0.craft.slice(0, 10)].map(x => x.id))]);
       if (t !== token) return null;
-      return { R, K: Network.ctx(ix, R, m ? m.r : null, { ...o, evidence }), rosterFailed };
+      return { R, K: Network.ctx(ix, R, m ? m.r : null, { ...o, evidence }), rosterFailed, fieldJobs };
+    };
+    // whether our postings name the company kept off the list, read once per name before the draw: the role's own
+    // postings (closed ones too), the field's, then the Find jobs file's companies (every role set the site shows,
+    // the list Ask resolves a company against; loaded only when the first two miss). The file failing to load counts
+    // as named: "no open postings right now" is true of every company off the list, "We have no postings" is not
+    const learnCompany = async () => {
+      if (!X || s.type === "faculty" || !s.key || Network.listedOf(X.K, s.key)) return;
+      const k = String(s.key).toLowerCase(); if (k in known) return;
+      known[k] = Network.postedAs(X.R.jobs, s.key) || Network.postedAs(X.fieldJobs, s.key)
+        || await askCompanies().then(cos => Network.sameName(Object.keys(cos || {}), s.key), () => s.key) || false;
     };
     let X = null, picks = [];
     const draw = () => {
@@ -4275,16 +4287,25 @@
       // employer in is dropped. The prep card stays on one company: the sector's first, until another is picked
       const sectors = s.type === "faculty" ? [] : Network.sectorsOf(K), sector = sectors.find(x => x.id === s.sector) || null;
       if (!sector) s.sector = null;
-      const targets = Network.targetsOf(s.type, K, s.sector), people = targets.filter(t => !t.group);
-      if (people.length && !people.some(t => t.key === s.key)) {
-        // the same company typed in another case is that company; another, the first of the list
-        const same = s.key ? people.find(t => t.key.toLowerCase() === String(s.key).toLowerCase()) : null;
-        if (!same && s.key && s.key === s.asked && s.type !== "faculty") s.missed = { asked: s.key, sector: K.employers.some(e => e.company.toLowerCase() === s.key.toLowerCase()) ? sector : null };
-        s.key = same ? same.key : people[0].key;
+      const listTargets = Network.targetsOf(s.type, K, s.sector), people = listTargets.filter(t => !t.group);
+      // the company kept off the list (or outside the sector the address named): one more option, first, with its own
+      // count of open postings; the line under the box says why (Network.companyNote)
+      let kept1 = null, note = null;
+      if (s.type !== "faculty" && s.key) {
+        // the same company in another case is that company, as the list or our postings write it
+        const listed = Network.listedOf(K, s.key), was = known[String(s.key).toLowerCase()];
+        s.key = listed || (typeof was === "string" ? was : s.key);
+        if (!people.some(t => t.key === s.key)) {
+          const e = K.employers.find(x => x.company === s.key);
+          kept1 = { key: s.key, label: s.key, hint: fill(C.openHint, { n: fmt(e ? e.nOpen : 0) }), row: { company: s.key } };
+          note = Network.companyNote(K, s.key, { known: was, sector });
+        }
       }
-      if (!people.length) s.key = null;
-      s.asked = null;
-      const target = people.length ? people.find(t => t.key === s.key).row : null;
+      // no company asked for: the first of the list; a professor the list does not hold: the first professor
+      if (!kept1 && people.length && !people.some(t => t.key === s.key)) s.key = people[0].key;
+      if (!kept1 && !people.length) s.key = null;
+      const targets = kept1 ? [kept1, ...listTargets] : listTargets;
+      const target = kept1 ? kept1.row : people.length ? people.find(t => t.key === s.key).row : null;
       if (s.key) kept[s.type === "faculty" ? "prof" : "co"] = s.key;
       writeHash();
       const W = Network.who(s.type, K), outs = Network.where(s.type, K, target), S = Network.say(s.type, K, target);
@@ -4314,10 +4335,10 @@
       const sectorHtml = sector ? `<div class="nw-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
         <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => `<button type="button" class="chip" data-sector-co="${esc(co)}" aria-pressed="${co === s.key}">${esc(co)}</button>`).join("")}</div>
         <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}<button type="button" class="linkish link" data-sector-all>${esc(C.sectorAll)}</button></p></div>` : "";
-      // the company asked for and not shown: no open posting of the role there (the employers are every company with
-      // one), or none in the sector the address named
-      const missed = s.missed && s.key && s.type !== "faculty" ? `<p class="small muted nw-missed" id="nw-missed" role="status">${esc(fill(s.missed.sector ? C.companyNotInSector : C.companyMissing, { asked: s.missed.asked, role: role.label, shown: s.key, sector: s.missed.sector ? s.missed.sector.label : "" }))}</p>` : "";
-      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>${missed}${sectorHtml}` : "";
+      // the company kept off the list: no open posting of the role there (the employers are every company with one), or
+      // outside the sector the address named
+      const noteHtml = note ? `<p class="small muted nw-note" id="nw-note" role="status">${esc(note)}</p>` : "";
+      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>${noteHtml}${sectorHtml}` : "";
       // where to find them: the links alone (owner's feedback 2026-11-01); faculty have none, the professor's name
       // under the Pick links to the card
       const where = s.type === "faculty" ? (target ? `<p class="nw-prof"><a href="#/professor/${encodeURIComponent(target.slug)}">${esc(target.name)} →</a></p>` : "")
@@ -4334,17 +4355,17 @@
       // ---- the wiring ----
       wireWait(main, redraw);
       const lvd = main.querySelector(".nw-lv-more"); if (lvd) lvd.ontoggle = () => { s.lvMore = lvd.open; };
-      const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.missed = null; kept.co = kept.prof = null; s.focusNext = "role"; reload(); } } });
+      const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; kept.co = kept.prof = null; s.focusNext = "role"; reload(); } } });
       picks.push(rolePick);
       // a sector option picked: the sector, its first company prepped; a company: that company
       const faculty = s.type === "faculty";
       const companyHelp = faculty ? null : { closest: 3, lead: C.companyClosest, notes: [C.companySectors] };
-      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.missed = null; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
+      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
-      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.missed = null; s.focusNext = "sector"; redraw(); });
+      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
       const allCos = main.querySelector("[data-sector-all]");
-      if (allCos) allCos.onclick = () => { s.sector = null; s.missed = null; s.focusNext = "target"; redraw(); };
-      const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = (id === "faculty" ? kept.prof : kept.co) || null; s.missed = null; s.focusNext = "type"; redraw(); };
+      if (allCos) allCos.onclick = () => { s.sector = null; s.focusNext = "target"; redraw(); };
+      const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = (id === "faculty" ? kept.prof : kept.co) || null; s.focusNext = "type"; redraw(); };
       main.querySelectorAll("[data-type]").forEach(b => b.onclick = () => choose(b.dataset.type));
       main.querySelector(".nw-tabs").onkeydown = e => {
         const ids = types.map(t => t.id), i = ids.indexOf(e.target.dataset.type); if (i < 0) return;
@@ -4376,7 +4397,9 @@
       picks.push(Pick.mount($("#nw-role"), { options: roleOptions, value: null, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.focusNext = "role"; reload(); } } }));
     };
     if (!s.role) { drawNone(); return; }
-    X = await load(); if (X && here()) draw();
+    X = await load(); if (!X) return;
+    await learnCompany();
+    if (here()) draw();
   }
   // a game: its own screen once built; until then, what it will be. A built game is web/games/<slug>.js, loaded
   // by index.html, which registers window.Games[slug] = { mount(el, ctx) } (contract in games/README.md)
