@@ -2915,7 +2915,7 @@
         }
         // the jobs the person carried in or picked, apart from the company's postings added below (2026-12-05): only
         // these are named on home and the wait (`picked` on each job of the tree; never sent: writeOpen sends title,
-        // company and role)
+        // company and role). With the front door off no mark is written: the tree is as it was.
         const own = new Set(picks.map(p => p.id));
         // the front door's company (2026-12-04): its newest postings in the picked role join the picks, as "Any job
         // at <Company>" adds them (Jobs.companyPick, three in all at most); the jobs file failing leaves them out
@@ -2934,7 +2934,7 @@
         const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting, today: todayIso() });
         const { map } = Apprentice.selfServeMap(g, { campus: (campusGate().campus || {}).label || null, date: todayIso() });
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
-        const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, picked: own.has(p.id) }));
+        const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, ...(front ? { picked: own.has(p.id) } : {}) }));
         openHeld = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
         if (front && flow.company) openHeld.company = flow.company;
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
