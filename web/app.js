@@ -4162,6 +4162,11 @@
       if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
     }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
+    // the company asked for (the address's, or the goal's on a bare address), read once by the first draw: when the
+    // role has no person to meet there, the screen shows another company and says so in one line (s.missed) until
+    // the person picks a company, a sector, another role or another tab (2026-12-05: Netflix became Capital One
+    // Financial without a word)
+    s.asked = s.type === "faculty" ? null : s.key; s.missed = null;
     // the company and the professor picked last (2026-12-03: a tab change dropped the company, so a person who came
     // from a Netflix job read Amazon): the company holds across the employer tabs and comes back after Faculty on
     // campus, the professor comes back with that tab; another role starts both over
@@ -4201,8 +4206,14 @@
       const sectors = s.type === "faculty" ? [] : Network.sectorsOf(K), sector = sectors.find(x => x.id === s.sector) || null;
       if (!sector) s.sector = null;
       const targets = Network.targetsOf(s.type, K, s.sector), people = targets.filter(t => !t.group);
-      if (people.length && !people.some(t => t.key === s.key)) s.key = people[0].key;
+      if (people.length && !people.some(t => t.key === s.key)) {
+        // the same company typed in another case is that company; another, the first of the list
+        const same = s.key ? people.find(t => t.key.toLowerCase() === String(s.key).toLowerCase()) : null;
+        if (!same && s.key && s.key === s.asked && s.type !== "faculty") s.missed = { asked: s.key, sector: K.employers.some(e => e.company.toLowerCase() === s.key.toLowerCase()) ? sector : null };
+        s.key = same ? same.key : people[0].key;
+      }
       if (!people.length) s.key = null;
+      s.asked = null;
       const target = people.length ? people.find(t => t.key === s.key).row : null;
       if (s.key) kept[s.type === "faculty" ? "prof" : "co"] = s.key;
       writeHash();
@@ -4233,7 +4244,10 @@
       const sectorHtml = sector ? `<div class="nw-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
         <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => `<button type="button" class="chip" data-sector-co="${esc(co)}" aria-pressed="${co === s.key}">${esc(co)}</button>`).join("")}</div>
         <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}<button type="button" class="linkish link" data-sector-all>${esc(C.sectorAll)}</button></p></div>` : "";
-      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>${sectorHtml}` : "";
+      // the company asked for and not shown: no open posting of the role there (the employers are every company with
+      // one), or none in the sector the address named
+      const missed = s.missed && s.key && s.type !== "faculty" ? `<p class="small muted nw-missed" id="nw-missed" role="status">${esc(fill(s.missed.sector ? C.companyNotInSector : C.companyMissing, { asked: s.missed.asked, role: role.label, shown: s.key, sector: s.missed.sector ? s.missed.sector.label : "" }))}</p>` : "";
+      const pickHtml = targets.length ? `<div class="dlabel nw-target"><span>${esc(s.type === "faculty" ? C.professor : C.company)}</span><div id="nw-target"></div></div>${missed}${sectorHtml}` : "";
       // where to find them: the links alone (owner's feedback 2026-11-01); faculty have none, the professor's name
       // under the Pick links to the card
       const where = s.type === "faculty" ? (target ? `<p class="nw-prof"><a href="#/professor/${encodeURIComponent(target.slug)}">${esc(target.name)} →</a></p>` : "")
@@ -4250,17 +4264,17 @@
       // ---- the wiring ----
       wireWait(main, redraw);
       const lvd = main.querySelector(".nw-lv-more"); if (lvd) lvd.ontoggle = () => { s.lvMore = lvd.open; };
-      const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; kept.co = kept.prof = null; s.focusNext = "role"; reload(); } } });
+      const rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v)) { s.role = v; s.key = null; s.missed = null; kept.co = kept.prof = null; s.focusNext = "role"; reload(); } } });
       picks.push(rolePick);
       // a sector option picked: the sector, its first company prepped; a company: that company
       const faculty = s.type === "faculty";
       const companyHelp = faculty ? null : { closest: 3, lead: C.companyClosest, notes: [C.companySectors] };
-      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
+      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.missed = null; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
-      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
+      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.missed = null; s.focusNext = "sector"; redraw(); });
       const allCos = main.querySelector("[data-sector-all]");
-      if (allCos) allCos.onclick = () => { s.sector = null; s.focusNext = "target"; redraw(); };
-      const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = (id === "faculty" ? kept.prof : kept.co) || null; s.focusNext = "type"; redraw(); };
+      if (allCos) allCos.onclick = () => { s.sector = null; s.missed = null; s.focusNext = "target"; redraw(); };
+      const choose = id => { if (id === s.type) { const b = main.querySelector(`[data-type="${CSS.escape(id)}"]`); if (b) b.focus(); return; } s.type = id; s.key = (id === "faculty" ? kept.prof : kept.co) || null; s.missed = null; s.focusNext = "type"; redraw(); };
       main.querySelectorAll("[data-type]").forEach(b => b.onclick = () => choose(b.dataset.type));
       main.querySelector(".nw-tabs").onkeydown = e => {
         const ids = types.map(t => t.id), i = ids.indexOf(e.target.dataset.type); if (i < 0) return;

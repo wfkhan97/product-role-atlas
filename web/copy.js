@@ -843,6 +843,10 @@
     sectorAll: "Show all companies",
     companyNoMatch: "No company or sector by that name.", companyClosest: "These come closest:",
     companySectors: "Try a sector, such as fintech, banking, consulting or health care.",
+    // the company the address or the goal asked for, when the role has no open posting there (2026-12-05: the screen
+    // showed another company without a word); with a sector in the address, when the company is not in it
+    companyMissing: "{asked} has no open {role} postings. Showing {shown}.",
+    companyNotInSector: "{asked} is not one of the {sector} companies hiring {role}. Showing {shown}.",
     // the sectors' names, as the Company box lists them (network.js SECTORS holds the words that find each)
     sectors: {
       fintech: "Fintech", banking: "Banking", investment_banking: "Investment banking", finance: "Financial services",
