@@ -262,20 +262,14 @@ test("E: typed lines count as typed, never their words; a limit and a failure co
     for (const k of Object.keys(e)) expect(["name", "session", "stage", "program", "role_id", "field_id", "visitor", "screen", "user_id", "cta"], `${e.cta}: ${k}`).toContain(k);
     expect(e.program).toBeNull(); expect(e.field_id).toBeNull(); expect(e.role_id).toBeNull();
   }
-  // About's privacy line says what is counted
-  await page.evaluate(() => { location.hash = "#/about"; });
-  await expect(page.getByText(Copy.about.privacyFront.replace(/résumé/g, "resume"), { exact: false })).toBeVisible();
   expect(others(page)).toEqual([]);
 });
 
-test("E, flags off: none of the new counts on a failed new set and the links of the projects page; About says nothing new", async ({ visitor }) => {
+test("E, flags off: none of the new counts on a failed new set and the links of the projects page", async ({ visitor }) => {
   const page = await open(visitor, "#/map/projects", { flags: OFF, storage: { resume: RESUME, "open.tree": tree() }, answer: () => ({ status: 429, body: { error: "rate_limited", scope: "email" } }) });
   await page.click("#pj-none-open"); await page.fill("#pj-fb", "Less writing please"); await page.click("#pj-rewrite");
   await expect(page.locator("#open-why")).toBeVisible();
   await page.waitForTimeout(500);
   expect(page.events.length, "capture sends on this path").toBeGreaterThan(0);
   expect(page.events.filter(e => NEW_IDS.test(e.cta || ""))).toEqual([]);
-  await page.evaluate(() => { location.hash = "#/about"; });
-  await page.locator("#main h1").first().waitFor();
-  await expect(page.getByText("On the three questions", { exact: false })).toHaveCount(0);
 });

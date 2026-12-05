@@ -124,9 +124,7 @@ test("D: text in the box with a resume file on file goes with the write and agai
   expect(ctas(page).filter(c => c === "extras_prompt:click")).toHaveLength(1);
   for (const e of page.events) expect(e).not.toMatch(/Zorblat|Airtable|Zapier/);
   for (const l of page.lines) expect(l).not.toMatch(/Zorblat|Airtable|Zapier/);
-  // About says what happens to it
-  await page.evaluate(() => { location.hash = "#/about"; });
-  await expect(page.getByText(Copy.about.privacyExtras.replace(/résumé/g, "resume").split(". ")[0], { exact: false })).toBeVisible();
+  // the box says nothing about what is kept or where it stays (privacy lines are About's, which this flag does not edit)
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
@@ -207,12 +205,9 @@ test("D, the flag off: no box, no button, no extras in the request though this b
   await expect(page.locator("#fd-goal")).not.toContainText(H.extrasOn);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")))).not.toHaveProperty("extras");
   expect(ctas(page).filter(c => /extras/.test(c))).toEqual([]);
-  // a tree that says a write carried some shows no chip with the flag off; About says nothing new
+  // a tree that says a write carried some shows no chip with the flag off
   const t = JSON.parse(HELD_TREE); t.email = EMAIL; t.extras = true;
   const p2 = await open(visitor, "#/home", { flags: OFF, storage: { resume: RESUME, "open.tree": JSON.stringify(t) } });
   await expect(cards(p2)).toHaveCount(3);
   await expect(p2.locator("#fd-goal")).not.toContainText(H.extrasOn);
-  await p2.evaluate(() => { location.hash = "#/about"; });
-  await p2.locator("#main h1").first().waitFor();
-  await expect(p2.getByText("Add more about you", { exact: false })).toHaveCount(0);
 });

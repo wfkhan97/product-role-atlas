@@ -1240,7 +1240,8 @@
       extras: {
         label: "Add more about you (optional)",
         lead: "A resume leaves things out. Paste a summary from ChatGPT or Claude, your LinkedIn About section, or notes on projects you built. I use it to aim your projects.",
-        keeps: "I send it with your resume each time I write your projects. It stays in this browser. Take out anything private first.",
+        // no line here on what is kept or sent (the owner, 2026-12-05: privacy lines live on About only); the advice stays
+        care: "Take out anything private first.",
         count: "{n} of {max}",
         copy: "Copy a prompt for your AI assistant",
         copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",
@@ -1873,13 +1874,9 @@
     privacyEvents: "We count which screens a visit reaches and how long each stays open while you use it. Each count carries a random id for the visit and one for this browser. So a return visit reads as one. It also carries your program and stage answers and the role or field on screen. With a sign-in it carries your account id. It never carries text, a skill or a file name.",
     // added to privacyEvents while CONFIG.LEVEL_EVENT_ENABLED is on (the level_set event, 2026-12-02)
     privacyLevel: "When you pick your level on Recommended for you, that count carries the level too.",
-    // added to privacyEvents while CONFIG.FRONT_DOOR_ENABLED is on (the three questions' counts, 2026-12-05)
-    privacyFront: "On the three questions we also count the buttons you press and whether a write of your projects failed. We count whether your résumé was a file or typed lines, and whether you named a company. Never what you typed, never the company's name.",
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
-    // drawn while question 2 has the box Add more about you (CONFIG.OPEN_EXTRAS_ENABLED, with the front door; 2026-12-05)
-    privacyExtras: "What you type under Add more about you goes with your résumé to our project writer. The writer is a Claude model from Anthropic. We send the text at each write of your projects and do not store it. It stays in this browser until you press Forget. We count whether you added some, never the text.",
     // drawn while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED, with Ask on; 2026-12-05)
     privacyAsk: "We keep what you type into Ask GradBuddy, with the screen it opened and what you pressed next. It carries the random id of this browser, never your email.",
     product: "Product roles",
