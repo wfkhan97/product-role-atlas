@@ -5638,6 +5638,40 @@ now Ask kept nothing: the funnel's three `ask_*` events carry the screen and the
 - Wired in `web/app.js` (`askMount`) and `web/askpanel.js` (the `note` line and two callbacks, `onNone` and
   `onError`); `web/ask.js` is untouched, so `evals/ask_baseline.md` stands.
 
+## After Harsh's session: the heading, the reason, the carried job, the counts (`fix/harsh-session`, 2026-12-05)
+
+Harsh used the site on 2026-12-04 (Cowork's findings of that date, sections 4 and 11). Three small faults sit on
+Monday's path, and the funnel could not say where a person stops. All four are the front door's: with
+`FRONT_DOOR_ENABLED` off no screen and no request changes.
+
+- **The heading counts the cards.** "Your projects" read as his own past work. Over cards, on `#/home` and
+  `#/map/projects`, the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
+  three of ten writes). With no cards on screen (the wait, a failure, the no-model projects) it stays "Your
+  projects", and so do the crumb, the menu item and the tab's title: `Copy.map.open.projects.heading` and
+  `Copy.map.front.bar.projects` are untouched, since `frontCrumbs` compares them.
+- **A new set needs a reason.** "Write three new ones" with fewer than ten characters in the box (trimmed,
+  `OpenFlow.MIN_REASON`) sends nothing, says what is missing in question 2's words and puts the focus in the box. A
+  line is always under the box: "Tell me what to change, so the next three fit you better." The titles shown still
+  go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects" needs none.
+- **A carried job is named.** A tree's jobs are of two kinds: the ones the person carried in or picked, and the
+  postings the company target adds by itself. Each job on a new tree says which (`picked`, true or false; never
+  sent: the request's jobs stay title, company and role). Home's chips and the wait gain "For: <title> at <company>",
+  or "For <n> jobs you picked". A tree built before has no mark and shows no chip. The mark is written with the
+  front door off too (every job true); nothing reads it there.
+- **A fault found on the way.** With a tree held and no answers kept (`open.flow` gone: an account's copy, cleared
+  storage), question 1 got back every job of the tree, so the company's own postings showed as jobs the person
+  picked. It now gets back the marked ones (`OpenFlow.flowJobIds`); a tree with no mark behaves as before.
+- **Counts on the path**, as `Capture.cta` with no context, so no role, no company name and no typed word:
+  `front_q1` and `front_q2` (done: the question's Next moved the person on), `front_company` (done, with question
+  1, when a company is set), `front_resume_file` or `front_resume_typed` (done, with question 2), `front_carried`
+  (shown: a link carried a job in), `open_fail_limit`, `open_fail_timeout`, `open_fail_other` (shown: one per
+  failed write), `front_tune`, `front_see_jobs`, `front_see_people` (click). A question counts each time its Next
+  is pressed, so the funnel counts visitors, not rows. No migration: the events table checks the shape of `name`
+  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). About's privacy
+  section gains a sentence while the front door is on (`about.privacyFront`).
+- Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
+  resume read (on screen for a moment; the line during the write is tested).
+
 ## Later
 
 - **From the guided front door (2026-12-04), not built**:
