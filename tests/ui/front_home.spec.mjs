@@ -263,6 +263,15 @@ test("home after the intake: the goal as chips, the three cards, Jobs that fit y
   await page.evaluate(() => { location.hash = "#/network?role=pmm"; });
   await page.locator("#nw-role").waitFor({ timeout: 30_000 });
   await expect(page.locator("#fd-gate")).toHaveCount(0);
+  // a bare #/network opens on the goal's company, as the menu's link does (Cowork, 2026-12-05: it opened on Amazon);
+  // an address that names a tab keeps its own default
+  await page.evaluate(() => { location.hash = "#/home"; });
+  await page.locator("#pj-row").waitFor({ timeout: 30_000 });
+  await page.evaluate(() => { location.hash = "#/network"; });
+  await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
+  await expect(page.locator("#main #nw-target input")).toHaveValue(company);
+  await expect(page.locator('#main .nw-tabs [data-type="hm"]')).toHaveAttribute("aria-selected", "true");
+  await expect.poll(() => hashOf(page)).toBe("#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company }));
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 

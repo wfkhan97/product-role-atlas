@@ -4143,6 +4143,12 @@
     const gate = campusGate(), types = Network.types(gate.flag, gate.open);
     const s = { role: q.role, type: q.type, key: q.target || null, sector: q.sector || null };
     if (!roleOk(s.role)) s.role = defaultRole(ix).role;   // null: no role to go on, the screen asks (drawNone)
+    // a bare address under the front door (2026-12-05): the goal's company, as the menu's link opens it, when the
+    // role this screen lands on is the goal's own; an address that names a tab or a company keeps what it names
+    if (frontDoorOn() && !q.type && !q.target) {
+      const held = openTree(), hq = held && held.company ? Routes.parseRoute(peopleHref(held)).query : null;
+      if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
+    }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
     // the company and the professor picked last (2026-12-03: a tab change dropped the company, so a person who came
     // from a Netflix job read Amazon): the company holds across the employer tabs and comes back after Faculty on

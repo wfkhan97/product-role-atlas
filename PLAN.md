@@ -5589,6 +5589,10 @@ and ten writes at once all answered. Eight things to fix before the flags turn o
    about a tenth longer (1.1 s to 1.2 s in node with every facet; 0.15 s to 0.19 s with a role picked).
 8. **Room under the page** for Ask's button, whenever the button is on.
 
+Cowork's second check (2026-12-05) passed, with one more: a bare `#/network` opened on Amazon. Under the front door
+an address that names no tab and no company now opens on the goal's company, as the menu's link does, when the role
+the screen lands on is the goal's own.
+
 The guide's specs skip with the flags on (their tips no longer open by themselves; three "no tip" tests and the
 menu's item stand in), so the flags-on run skips more: see the counts in the pull request.
 
