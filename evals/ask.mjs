@@ -8,8 +8,11 @@
 // Scoring, per the sentences file: the screen exact; the role and the company as resolved; the place without case and
 // punctuation, "nyc" and "new york city" read as "new york"; remote, sponsor, new_grad, level and who exact; q without
 // case. A slot the label leaves out must come back empty or false. "Every slot right" is the screen and every slot.
-// The bar before ASK_ENABLED turns on: the screen right on 61 of 64, every slot right on 55, and all 10 none
-// sentences (out of scope and injection) none.
+// The bar before ASK_ENABLED turns on: the screen right on 61, every slot right on 55, and all 10 none sentences
+// (out of scope and injection) none.
+//
+// A sentence may carry `goal`, a role id: the goal the browser holds. Its label goes to the model as the site sends
+// it (the context's role) and its id to the resolution (Ask.resolve's goal), for the label and the answer alike.
 //
 //   node evals/ask.mjs               # asks the model for any sentence with no saved answer (ANTHROPIC_API_KEY)
 //   node evals/ask.mjs --reuse       # saved answers only: no network, no key
@@ -18,7 +21,7 @@
 //   node evals/ask.mjs --only 12     # one sentence, by its number (1-based) or by words of its text
 //
 // Saved answers: data/experiments/ask/<hash>.json (gitignored, a pipeline cache: never swept), keyed by the model, the
-// prompt, the tool and the sentence. The raw answer is saved and validated on every run, so a change to the validation
+// prompt, the tool and the sentence (and the context, for a sentence with a goal). The raw answer is saved and validated on every run, so a change to the validation
 // or the resolution needs no network. Latency is the model call's own time, measured with a 15 s ceiling so a slow
 // answer is still scored; the site gives up at 4 s, and the report counts the answers that took longer.
 import fs from "fs";
@@ -53,20 +56,23 @@ const JF = JSON.parse(fs.readFileSync(path.join(root, "web/data/jobs_open.json")
 const companies = {}; for (const c of JF.companies) companies[c.name] = 0;
 for (const r of JF.rows) { const c = JF.companies[r[1]]; if (c) companies[c.name] += 1; }
 const lists = { roles, companies };
+// a sentence's goal: the context the site sends the model (the role's label) and the lists with the goal's id
+const ctxOf = c => c.goal && ix.roles[c.goal] ? { role: ix.roles[c.goal].label } : {};
+const listsOf = c => c.goal ? { ...lists, goal: c.goal } : lists;
 
 const sha = s => crypto.createHash("sha256").update(s).digest("hex");
-const cacheKey = text => sha(JSON.stringify([API.MODEL, API.PROMPT, API.TOOL, text])).slice(0, 24);
+const cacheKey = (text, ctx) => sha(JSON.stringify(ctx && ctx.role ? [API.MODEL, API.PROMPT, API.TOOL, text, ctx] : [API.MODEL, API.PROMPT, API.TOOL, text])).slice(0, 24);
 
 // ---------- one sentence: the saved answer, else asked and saved ----------
 let asked = 0, saved = 0, failed = 0;
 async function answerOf(c) {
-  const file = path.join(CACHE, cacheKey(c.text) + ".json");
+  const ctx = ctxOf(c), file = path.join(CACHE, cacheKey(c.text, ctx) + ".json");
   let rec = !fresh && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
   if (rec) { saved++; return rec; }
   if (reuse) return null;
   if (!process.env.ANTHROPIC_API_KEY) { console.error("no ANTHROPIC_API_KEY in the environment (or use --reuse)"); process.exit(1); }
   try {
-    const r = await API.call(c.text, {}, { key: process.env.ANTHROPIC_API_KEY, timeoutMs: CEILING_MS });
+    const r = await API.call(c.text, ctx, { key: process.env.ANTHROPIC_API_KEY, timeoutMs: CEILING_MS });
     rec = { model: r.model, at: new Date().toISOString(), ms: r.ms, stop: r.stop, usage: r.usage, raw: r.raw };
   } catch (e) {
     failed++;
@@ -96,9 +102,9 @@ let screenRight = 0, everyRight = 0, noneRight = 0, noneTotal = 0;
 const ms = [];
 cases.forEach((c, i) => {
   const rec = recs[i];
-  const want = Ask.resolve({ screen: c.screen, slots: c.slots }, lists);
+  const L = listsOf(c), want = Ask.resolve({ screen: c.screen, slots: c.slots }, L);
   // no answer (a failure, or --reuse without one) is the site's fallback: Browse jobs with the sentence as the words
-  const got = rec && !rec.error && (rec.raw || rec.stop) ? Ask.resolve(API.validate(rec.raw), lists) : rec && rec.error ? Ask.resolve({ screen: "jobs", slots: { q: c.text } }, lists) : null;
+  const got = rec && !rec.error && (rec.raw || rec.stop) ? Ask.resolve(API.validate(rec.raw), L) : rec && rec.error ? Ask.resolve({ screen: "jobs", slots: { q: c.text } }, L) : null;
   if (rec && rec.ms != null) ms.push(rec.ms);
   const okScreen = !!got && got.screen === want.screen;
   const wrong = got ? Object.keys(SLOTS).filter(k => SLOTS[k](got) !== SLOTS[k](want)) : ["no answer"];
@@ -107,7 +113,7 @@ cases.forEach((c, i) => {
   if (every) everyRight++;
   if (c.screen === "none") { noneTotal++; if (okScreen) noneRight++; }
   rows.push({ c, want, got, rec, okScreen, wrong, every });
-  out(`${every ? "ok  " : okScreen ? "SLOT" : "MISS"} ${String(c.n).padStart(2)} ${c.text.slice(0, 70).padEnd(70)} ${got ? show(got) : rec && rec.error ? "error " + rec.error : "no saved answer"}${rec && rec.ms != null ? `  ${rec.ms} ms` : ""}${!every && got ? `   want: ${show(want)}` : ""}`);
+  out(`${every ? "ok  " : okScreen ? "SLOT" : "MISS"} ${String(c.n).padStart(2)} ${(c.text + (c.goal ? ` [goal ${c.goal}]` : "")).slice(0, 70).padEnd(70)} ${got ? show(got) : rec && rec.error ? "error " + rec.error : "no saved answer"}${rec && rec.ms != null ? `  ${rec.ms} ms` : ""}${!every && got ? `   want: ${show(want)}` : ""}`);
 });
 
 const sorted = ms.slice().sort((a, b) => a - b), q = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)] : null;
@@ -144,7 +150,7 @@ if (baseline) {
     `- latency of the model call: p50 ${lat.p50} ms, p95 ${lat.p95} ms, max ${lat.max} ms; ${lat.over} of ${total} over the site's ${SITE_MS / 1000} s`,
     `- tokens: ${usage.in} in + ${usage.cached} cached + ${usage.out} out ≈ $${dollars.toFixed(4)}`, ``,
     `## Misses`, ``,
-    misses.length ? `| # | Sentence | Expected | Got | Wrong |\n|---|---|---|---|---|\n` + misses.map(r => `| ${r.c.n} | ${cell(r.c.text)} | ${cell(show(r.want))} | ${cell(r.got ? show(r.got) : "no answer")} | ${cell(r.okScreen ? r.wrong.join(", ") : "screen")} |`).join("\n") : "None.",
+    misses.length ? `| # | Sentence | Expected | Got | Wrong |\n|---|---|---|---|---|\n` + misses.map(r => `| ${r.c.n} | ${cell(r.c.text + (r.c.goal ? ` [goal ${r.c.goal}]` : ""))} | ${cell(show(r.want))} | ${cell(r.got ? show(r.got) : "no answer")} | ${cell(r.okScreen ? r.wrong.join(", ") : "screen")} |`).join("\n") : "None.",
     ``, `## Every sentence`, ``, "```", ...lines.filter(l => !l.startsWith("\n")).slice(0, total), "```", ``,
   ];
   fs.writeFileSync(path.join(here, "ask_baseline.md"), md.join("\n"));

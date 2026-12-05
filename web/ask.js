@@ -2,11 +2,13 @@
    words only) turned into ids and an address. Pure, no DOM, no fetch: a classic script (window.Ask) loaded after
    rolesearch.js and jobs.js, and in node (require("web/ask.js")) for tests/web/ask.test.mjs and evals/ask.mjs.
 
-     Ask.resolve(answer, { roles, companies })
+     Ask.resolve(answer, { roles, companies, goal })
          roles: the role list the screen's role search takes ([{ id, label, alias?, field, fieldLabel }]);
-         companies: the jobs file's company names, as an array or as { name: open postings }.
-         The role words go through RoleSearch.hits (its first hit); the company words through companyOf below. A
-         word that matches nothing moves into q, so nothing the person said is lost and no id is made up.
+         companies: the jobs file's company names, as an array or as { name: open postings };
+         goal: the id of the goal's role, or nothing.
+         The role words go through RoleSearch.hits (its first hit; when the words match more than one role and the
+         goal's role is one of them, the goal's role); the company words through companyOf below. A word that
+         matches nothing moves into q, so nothing the person said is lost and no id is made up.
          -> { screen, role: { id, label } | null, company: name | null, place, remote, sponsor, new_grad, level, who, q }
      Ask.href(resolved)   the address of the screen with the query parameters that screen reads (null for none)
      Ask.slotNames(resolved)   the names of the filled slots, for the funnel events (never a value)
@@ -55,8 +57,21 @@
   }
 
   // ---------- the role: the site's role search, its first hit ----------
-  function roleOf(word, roles) {
-    const h = str(word) ? RS().hits(roles || [], word, { max: 1 }) : [];
+  // With a goal (2026-12-05): a word that matches more than one role ("analyst", "analytics") is the goal's role when
+  // the goal's role is among them, unless the word is another role's whole name; a word that does not match the goal's
+  // role reads as before.
+  function roleOf(word, roles, goal) {
+    if (!str(word)) return null;
+    const all = roles || [];
+    if (goal) {
+      // a role's name typed in full is that role, whatever the goal ("product manager" under a Product Marketing
+      // Manager goal)
+      const nm = x => String(x || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim(), typed = nm(word);
+      const h = RS().hits(all, word, { max: all.length || 1 }), full = h.length && (nm(h[0].label) === typed || nm(h[0].alias) === typed);
+      const mine = h.length > 1 && !full ? h.find(r => r.id === goal) : null;
+      if (mine) return { id: mine.id, label: mine.label };
+    }
+    const h = RS().hits(all, word, { max: 1 });
     return h.length ? { id: h[0].id, label: h[0].label } : null;
   }
 
@@ -66,7 +81,7 @@
     const s = screen === "none" || !a.slots || typeof a.slots !== "object" ? {} : a.slots;
     const left = [];
     const roleWord = str(s.role), coWord = str(s.company);
-    const role = roleWord ? roleOf(roleWord, c.roles) : null;
+    const role = roleWord ? roleOf(roleWord, c.roles, str(c.goal)) : null;
     if (roleWord && !role) left.push(roleWord);
     const company = coWord ? companyOf(coWord, c.companies) : null;
     if (coWord && !company) left.push(coWord);
