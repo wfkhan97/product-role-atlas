@@ -5665,6 +5665,38 @@ Two faults the owner met on production with the goal Data or Business Analyst.
 Checks: `npm test`; `node evals/ask.mjs --baseline`; `node evals/copy.mjs --baseline`; `network.spec` and
 `front_ask.spec` alone, with `FRONT_FLAGS` on and unset.
 
+## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
+
+The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
+another employer. A person who asked about Netflix and read Capital One Financial's prep, even with a line naming both,
+got a card for a company they did not ask about.
+
+- **The company stays.** From every way in (an address with `target=`, Ask's "Go there", the goal's company on a bare
+  address), a company the Company list does not hold stays in the box as one more option, first, with its own count
+  ("0 open"); the address keeps `target=`, the employer tabs keep it, a role change clears it as before. The person can
+  still pick any listed company, and the line goes when they do. No change to `web/pick.js`: the option is built in
+  `networkScreen`.
+- **The card claims nothing the data does not hold.** `Network.say` and `Network.where` already read a company with no
+  postings (`companyOf` gives `n` 0): the searches use its name, the questions take their role-in-general shapes
+  (`role`, `stressRole`, `learnRole`, `askRole`, `countRole`, `levelRole`, `screenRole`), no title, level, count, stress
+  or posting link of the company, and no other company on the prep card. "Who to look for" beside it is the role's list
+  as before.
+- **One line under the box, true either way** (`Network.companyNote`, muted, `role="status"`, `#nw-note`):
+  "Netflix has no open Data or Business Analyst postings right now. These talking points come from the role in
+  general." (`companyNoOpen`) when our postings name the company, "We have no postings for Wegmans. These talking
+  points come from the role in general." (`companyNoData`) when none does. "Our postings" is what the screen can read:
+  the role's own postings file (closed postings too), the field's postings, then the Find jobs file's companies (every
+  role set the site shows; the list Ask resolves a company against), loaded only when the first two miss. The file
+  failing to load gives the first line, which is true of every company off the list. A name in another case is the
+  company as the list or the postings write it.
+- **The sector case.** An address with `sector=` and a listed company outside the sector keeps the company and its own
+  postings' prep, keeps the sector's block, and says "{company} is not one of the {sector} companies hiring {role}."
+  (`companyNotInSector`, without "Showing …"). A sector picked in the box still preps the sector's first company: the
+  person asked for the sector, not a company.
+
+Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` and `front_ask.spec` alone, with `FRONT_FLAGS=file`
+and unset.
+
 ## Later
 
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser

@@ -309,7 +309,8 @@ and evals run the code the site runs.
   a saved role, else the field last used in Find jobs or Explore careers (`localStorage["last.field"]`), else a field
   picked in About you, else none; `Network.SECTORS`, `sectorsOf`, `targetsOf(type, C, sector)`: the Company box's
   sectors, each a rule over the role's postings' `sector`, `industry` and `category` with the words that find it, offered
-  as Pick group options that narrow the box to their companies), Find jobs
+  as Pick group options that narrow the box to their companies; `listedOf`, `postedAs`, `companyNote`: a company asked
+  for and not on the list stays the company, with the line under the box that says what is true of it), Find jobs
   (`searchJobs`, `filterJobs`, `facetCounts`; the search reads the short forms in `ALIASES` ("mle", "pm", "swe") by
   their own word or the words they stand for, `searchJobsRelaxed` gives the rows that match all but one word when none
   match every word, and `queryHints` names the filters a query's words ask for ("new grad", "remote", "visa"); `fitOf`,
