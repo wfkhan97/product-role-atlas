@@ -1234,6 +1234,19 @@
         reading: "Reading what you wrote",
         none: "Add your resume or write two lines to go on.",
       },
+      // more about you, under the resume on question 2 (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05; draft copy for the
+      // owner): the box, its count, and the button that copies `prompt` for the person's own AI assistant. The prompt
+      // is the spec's draft with its list of five set one per line (the copy eval's 20-word sentences).
+      extras: {
+        label: "Add more about you (optional)",
+        lead: "A resume leaves things out. Paste a summary from ChatGPT or Claude, your LinkedIn About section, or notes on projects you built. I use it to aim your projects.",
+        keeps: "I send it with your resume each time I write your projects. It stays in this browser. Take out anything private first.",
+        count: "{n} of {max}",
+        copy: "Copy a prompt for your AI assistant",
+        copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",
+        promptAria: "A prompt for your AI assistant",
+        prompt: "Write a summary of me for a tool that suggests portfolio projects for my job search. Use only what you already know about me from our past chats and your memory. Do not invent anything. In plain sentences, cover:\n- What I study and where.\n- My past jobs and what I did in each.\n- Projects I have built or am building, and the tools I used.\n- The tools and skills I am comfortable with.\n- The roles and industries I am aiming for.\nLeave out anything private: health, money, family, relationships, addresses. Keep it under 450 words. If you know little about me, say so and ask me five questions instead.",
+      },
       tech: {
         email: "Your email",
         keeps: "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.",
@@ -1285,6 +1298,8 @@
         goalAria: "Your goal",
         resumeOn: "Resume on file",
         typedOn: "Two lines on file",
+        // the box under the resume held text at the write (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05)
+        extrasOn: "More about you added",
         // over the cards after question 3, for a person a gated section sent through the questions
         onward: "Go on to {screen}",
         change: "Change",
@@ -1863,6 +1878,8 @@
     privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
     privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
     privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
+    // drawn while question 2 has the box Add more about you (CONFIG.OPEN_EXTRAS_ENABLED, with the front door; 2026-12-05)
+    privacyExtras: "What you type under Add more about you goes with your résumé to our project writer. The writer is a Claude model from Anthropic. We send the text at each write of your projects and do not store it. It stays in this browser until you press Forget. We count whether you added some, never the text.",
     // drawn while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED, with Ask on; 2026-12-05)
     privacyAsk: "We keep what you type into Ask GradBuddy, with the screen it opened and what you pressed next. It carries the random id of this browser, never your email.",
     product: "Product roles",
