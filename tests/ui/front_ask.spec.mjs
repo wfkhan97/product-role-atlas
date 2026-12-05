@@ -379,7 +379,7 @@ test("Ask log: a sentence of more than 200 characters is cut to 200 in the row (
 });
 
 test("Ask log off, or capture off: no line under the box, no ask_log request, no About line", async ({ visitor }) => {
-  for (const flags of [ON, { ...LOG_ON, CAPTURE_ENABLED: false }]) {
+  for (const flags of [{ ...ON, ASK_LOG_ENABLED: false }, { ...LOG_ON, CAPTURE_ENABLED: false }]) {
     const page = await open(visitor, "#/", { flags });
     await expect(page.locator("#fd-ask-door")).toBeVisible();
     await expect(page.locator("#ask-door-note, .ask-note")).toHaveCount(0);
