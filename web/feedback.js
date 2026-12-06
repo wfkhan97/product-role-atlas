@@ -2,7 +2,12 @@
    PLAN.md decision 6). A classic script like capture.js, loaded after state.js; node requires it for
    tests/web/feedback.test.mjs with its dependencies passed in. Nothing here runs when CONFIG.FEEDBACK_ENABLED is off
    (the table lands with pipeline/sql/2026-11-05_feedback.sql, applied by the owner).
-     Feedback.due(input)              pure: whether the prompt fires now, and why ("actions" · "time" · "again" · "tree")
+     Feedback.due(input)              pure: whether the prompt fires now, and why ("actions" · "time" · "again" · "tree");
+                                      input { now, screen, hash, waiting, typing, actions, visibleMs, signedInAt, asked,
+                                      treeOpened, treeAsked }: hash is location.hash, waiting whether #fd-wait is in the
+                                      document, typing Feedback.typingIn(document.activeElement)
+     Feedback.typingIn(el)            pure: the element takes typed text: a textarea, a contenteditable, or an input of
+                                      a text-entry type (text, search, email, url, tel, password, number, or none given)
      Feedback.emailOk(value)          pure: the email box may go as it is: empty, or one well-formed address of at most
                                       320 characters (the box says so before Send, 2026-11-06; send drops any other)
      Feedback.offer(typed, onFile)    pure: the address the box offers as one press ("Use …"): the session's or the
@@ -13,7 +18,9 @@
      Feedback.treeAsked() / markTreeAsked()           the tree prompt's mark
      Feedback.signedIn(now) / signedInAt()            when this browser last signed in (the minute of grace)
    The rule: once per browser after twelve meaningful actions (Capture.actions) or six minutes of visible time
-   (Capture.visible), whichever first; never on the door or the sign-in, nor within a minute of signing in; shown counts
+   (Capture.visible), whichever first; never on the door or the sign-in, nor within a minute of signing in; never while
+   the questions or Tune are on screen (#/map/find…), while the wait is (#fd-wait, its failure included) or while the
+   focus is in a text field (owner, 2026-12-06): such a check is held, not asked, and the next check may open it; shown counts
    as asked, dismissed or sent; it may ask again after thirty days, only when new actions happened since; a second
    prompt, its own, at the first tree opened. What leaves the browser is the row above and only on Send: the sentence
    typed into the box, the email only when typed: the box opens empty and offers the address on file as one press
@@ -28,14 +35,18 @@
   const enabled = () => { const c = cfg(); return !!(c.FEEDBACK_ENABLED && c.SUPABASE_URL && c.SUPABASE_PUBLISHABLE_KEY); };
   const LIMITS = { text: 500, email: 320, actions: 12, visibleMs: 6 * 60 * 1000, againDays: 30, graceMs: 60 * 1000 };
   const NEVER_ON = ["door", "signin"];
+  const HELD_HASH = /^#\/map\/find(?:[/?]|$)/;   // the questions and Tune (#/map/find/<step>)
+  const TEXT_TYPES = ["", "text", "search", "email", "url", "tel", "password", "number"];
   const ASKED_KEY = "feedback.asked", TREE_KEY = "feedback.tree", SIGNIN_KEY = "feedback.signin";
   const ID_RE = /^[0-9a-f]{24}$/, UID_RE = /^[0-9a-f-]{36}$/i, SCREEN_RE = /^[a-z][a-z_]{1,23}$/, EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
   // ---------- the pure part ----------
-  // input: { now, screen, actions, visibleMs, signedInAt, asked: { at, actions } | null, treeOpened, treeAsked }
+  // input: { now, screen, hash, waiting, typing, actions, visibleMs, signedInAt, asked: { at, actions } | null,
+  // treeOpened, treeAsked }
   function due(input) {
     const i = input || {}, now = Number(i.now) || 0;
     if (NEVER_ON.includes(i.screen)) return { due: false, why: null };
+    if (HELD_HASH.test(String(i.hash || "")) || i.waiting || i.typing) return { due: false, why: null };   // held, not asked
     if (i.signedInAt != null && now - Number(i.signedInAt) < LIMITS.graceMs) return { due: false, why: null };
     if (i.treeOpened && !i.treeAsked) return { due: true, why: "tree" };
     const actions = Number(i.actions) || 0, visibleMs = Number(i.visibleMs) || 0;
@@ -47,6 +58,17 @@
     const since = now - (Number(i.asked.at) || 0), moved = actions > (Number(i.asked.actions) || 0);
     if (since >= LIMITS.againDays * 24 * 60 * 60 * 1000 && moved) return { due: true, why: "again" };
     return { due: false, why: null };
+  }
+
+  // a checkbox, radio, button, file or range input takes no typing; an input with no type attribute is text
+  function typingIn(el) {
+    if (!el) return false;
+    if (el.isContentEditable) return true;
+    const tag = String(el.tagName || "").toLowerCase();
+    if (tag === "textarea") return !el.readOnly && !el.disabled;
+    if (tag !== "input") return false;
+    const type = String((el.getAttribute && el.getAttribute("type")) || el.type || "").toLowerCase();
+    return TEXT_TYPES.includes(type) && !el.readOnly && !el.disabled;
   }
 
   // ---------- the marks in this browser ----------
@@ -79,5 +101,5 @@
     return Promise.resolve().then(() => deps.fetch(url, { method: "POST", headers: { "Content-Type": "application/json", apikey: c.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + c.SUPABASE_PUBLISHABLE_KEY, Prefer: "return=minimal" }, body: JSON.stringify(out) }))
       .then(r => !!(r && r.ok)).catch(() => false);
   }
-  return { LIMITS, NEVER_ON, due, emailOk, offer, send, asked, markAsked, treeAsked, markTreeAsked, signedIn, signedInAt, enabled };
+  return { LIMITS, NEVER_ON, due, typingIn, emailOk, offer, send, asked, markAsked, treeAsked, markTreeAsked, signedIn, signedInAt, enabled };
 });
