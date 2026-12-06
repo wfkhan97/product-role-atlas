@@ -17,8 +17,8 @@
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
 
   // What we keep, what we do not keep and what stays in the browser is said on the About page alone (owner,
-  // 2026-12-05: about.privacy*); no other screen carries a privacy line. The one exception is the projects' line on home
-  // (map.open.projects.kept), which tells a person their projects are not on another device.
+  // 2026-12-05: about.privacy*); no other screen carries a privacy line. With the front door there is no exception: the
+  // projects' line (map.open.projects.kept) is drawn only with the front door off.
 
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
@@ -1346,7 +1346,6 @@
       you: {
         lead: "Your goal is what I write your projects for. Change it here, or forget it.",
         forget: "Forget",
-        forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
         // with the account on, its delete takes the rows and never the sign-in
         accountKept: "Your account and its email stay, so you can sign in again.",
         // Forget asks once (owner, 2026-12-04)
@@ -1873,6 +1872,9 @@
     privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
     privacyTyped: "We keep what you type into Ask GradBuddy, into “What should be different?” and into Feedback.",
     privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
+    // the owner's sentence (2026-12-05), drawn after privacyResume only while OPEN_EXTRAS_ENABLED is on (with the front
+    // door): what the box under question 2 sends
+    privacyExtras: "What you add under “Add more about you” goes to the project writer too. We do not store it.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };
