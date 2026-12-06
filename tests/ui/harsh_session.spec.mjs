@@ -3,7 +3,8 @@
 // characters, and the one line under the box turns amber on a short press; C, a job the person carried in is named on
 // home and the wait (never the company's own postings, never sent with its mark), and question 1 gets back only that
 // job from a tree when no answers are kept; E, the funnel's counts on the path, read from the Supabase events POSTs;
-// L, one list of projects (home), every way back goes there; F, Forget them asks once. /api/open is stubbed, so no
+// L, one list of projects (home), every way back goes there; F, Forget them asks once, its yes neutral, and no line
+// under the cards or beside Forget on About you says what is kept (About alone says it). /api/open is stubbed, so no
 // model is called.
 import fs from "node:fs";
 import path from "node:path";
@@ -361,6 +362,9 @@ const heldTree = page => page.evaluate(() => JSON.parse(localStorage.getItem("op
 test("F: Forget them asks once; Keep closes the row and gives the focus back; the yes forgets and opens question 1", async ({ visitor }) => {
   const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": tree() } });
   await expect(cards(page)).toHaveCount(3);
+  // no line under the cards says where the projects are kept (owner, 2026-12-05); Change and Forget them side by side
+  await expect(page.locator(".pj-kept")).not.toContainText(P.kept);
+  await expect(page.locator(".pj-kept")).toHaveText(`${P.change} · ${P.forget}`);
   const fg = page.locator("#open-forget"), ask = page.locator("#fd-forget-ask");
   await expect(ask).toBeHidden();
   await expect(fg).toHaveAttribute("aria-expanded", "false");
@@ -370,6 +374,14 @@ test("F: Forget them asks once; Keep closes the row and gives the focus back; th
   await expect(fg).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#fd-forget-keep")).toBeFocused();
   await expect(page.locator("#open-forget-yes")).toHaveText(FD.you.forgetYes);
+  // removing is never the main action: the yes is neutral, as Forget on About you is (owner, 2026-12-05)
+  await expect(page.locator("#open-forget-yes")).toHaveClass(/\bbtn\b/);
+  await expect(page.locator("#open-forget-yes")).not.toHaveClass(/primary/);
+  await expect(page.locator("#fd-forget-ask .primary")).toHaveCount(0);
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator("#open-forget-yes")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#fd-forget-keep")).toBeFocused();
   expect(await heldTree(page), "the first press forgets nothing").not.toBeNull();
   await page.click("#fd-forget-keep");
   await expect(ask).toBeHidden();
@@ -386,9 +398,37 @@ test("F: Forget them asks once; Keep closes the row and gives the focus back; th
 test("F, flags off: one press of Forget them forgets, with no row", async ({ visitor }) => {
   const page = await open(visitor, "#/map/projects", { flags: OFF, storage: { resume: RESUME, "open.tree": tree() } });
   await expect(cards(page)).toHaveCount(3);
+  await expect(page.locator(".pj-kept")).toHaveText(`${P.kept} ${P.change} · ${P.forget}`);   // the line as before
   await expect(page.locator("#fd-forget-ask")).toHaveCount(0);
   await expect(page.locator("#open-forget")).not.toHaveAttribute("aria-expanded", /.*/);
   await page.click("#open-forget");
   await expect.poll(() => hashOf(page)).toBe("#/map/find/roles");
   expect(await heldTree(page)).toBeNull();
+});
+
+test("F, About you: Forget has no line beside it; its yes is neutral, Keep gives the focus back, the yes forgets", async ({ visitor }) => {
+  const page = await open(visitor, "#/you", { storage: { resume: RESUME, "open.tree": tree() } });
+  const fg = page.locator("#fd-you-forget"), ask = page.locator("#fd-forget-ask");
+  await expect(fg).toBeVisible();
+  await expect(page.locator(".fd-you-forget")).toHaveText(FD.you.forget);
+  await expect(page.locator("#main")).not.toContainText("from this browser.");
+  await fg.click();
+  await expect(ask).toBeVisible();
+  await expect(page.locator("#fd-forget-q")).toHaveText(FD.you.forgetAsk);   // the question still says what goes
+  await expect(page.locator("#fd-forget-keep")).toBeFocused();
+  await expect(page.locator("#fd-forget-yes")).toHaveClass(/\bbtn\b/);
+  await expect(page.locator("#fd-forget-yes")).not.toHaveClass(/primary/);
+  await expect(page.locator("#fd-forget-keep")).toHaveClass(/quiet/);
+  // side by side on one line, the yes first
+  const [y, k] = [await page.locator("#fd-forget-yes").boundingBox(), await page.locator("#fd-forget-keep").boundingBox()];
+  expect(Math.abs((y.y + y.height / 2) - (k.y + k.height / 2))).toBeLessThan(2);
+  expect(y.x + y.width).toBeLessThanOrEqual(k.x);
+  await page.click("#fd-forget-keep");
+  await expect(ask).toBeHidden();
+  await expect(fg).toBeFocused();
+  await fg.click();
+  await page.click("#fd-forget-yes");
+  await expect(page.locator("#fd-you-out")).toHaveText(FD.you.forgotten);
+  expect(await heldTree(page)).toBeNull();
+  expect(unexpected(page.consoleErrors)).toEqual([]);
 });
