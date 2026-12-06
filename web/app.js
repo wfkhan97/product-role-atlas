@@ -3049,9 +3049,10 @@
     const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     // Forget them with the front door asks once (2026-12-05), as Forget on About you does (fdForgetAsk): the first
     // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
+    // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
     const foot = () => {
       return `${helpLine(held)}
-        <p class="small muted pj-kept">${esc(P.kept)} <a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
+        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
     };
     const lightTools = c => (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
     const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
@@ -4645,7 +4646,7 @@
     page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
       ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
       <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
-      ${stateOn() ? fdAccountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>
+      ${stateOn() ? fdAccountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(Y.forget)}</button></p>
       ${fdForgetAsk(Y.forgetAsk, "fd-forget-yes")}` : ""}</div>`);
     wireAccountForget();
     // Forget asks once (owner, 2026-12-04), as Start over does on the old About you: Keep changes nothing and gives the
@@ -4658,8 +4659,9 @@
     const yes = $("#fd-forget-yes"); if (yes) yes.onclick = () => { forgetOpen(); forgetResume(); topBar("you"); frontYou(true); const o = $("#fd-you-out"); if (o) o.focus(); };
   }
   // the confirm row under the front door's Forget (About you, and Forget them under the cards): the question, the yes
-  // (`yesId`) and Keep; `open` draws it shown (a redraw while it is open)
-  const fdForgetAsk = (q, yesId, open = false) => { const Y = Copy.map.front.you; return `<div class="confirm-row" id="fd-forget-ask" role="group" aria-labelledby="fd-forget-q"${open ? "" : " hidden"}><p id="fd-forget-q">${esc(q)}</p><button type="button" class="btn primary" id="${yesId}">${esc(Y.forgetYes)}</button><button type="button" class="btn quiet" id="fd-forget-keep">${esc(Y.forgetKeep)}</button></div>`; };
+  // (`yesId`) and Keep; `open` draws it shown (a redraw while it is open). The yes is neutral (`btn`, as Forget itself
+  // is): removing things is never the main action (owner, 2026-12-05)
+  const fdForgetAsk = (q, yesId, open = false) => { const Y = Copy.map.front.you; return `<div class="confirm-row" id="fd-forget-ask" role="group" aria-labelledby="fd-forget-q"${open ? "" : " hidden"}><p id="fd-forget-q">${esc(q)}</p><button type="button" class="btn" id="${yesId}">${esc(Y.forgetYes)}</button><button type="button" class="btn quiet" id="fd-forget-keep">${esc(Y.forgetKeep)}</button></div>`; };
   // the account's Forget on the front door's About you: the same words as accountForgetHtml, a line that the account
   // and its email stay (the delete takes the rows of State.TABLES, never the sign-in), and the confirm row whose yes is
   // the account's own button (#you-forget, wired by wireAccountForget)
