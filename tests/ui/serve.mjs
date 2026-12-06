@@ -21,13 +21,15 @@ const require = createRequire(import.meta.url);
 const API = { "/api/tree": require(path.join(WEB, "api", "tree.js")), "/api/infer": require(path.join(WEB, "api", "infer.js")), "/api/quests": require(path.join(WEB, "api", "quests.js")), "/api/open": require(path.join(WEB, "api", "open.js")), "/api/ask": require(path.join(WEB, "api", "ask.js")), "/api/shot": require(path.join(WEB, "api", "shot.js")) };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".txt": "text/plain; charset=utf-8", ".gz": "application/gzip" };
 
+// vercel.json's rewrites with a fixed source (the plane's /fly → /fly.html), as the host applies them
+const REWRITES = Object.fromEntries((JSON.parse(fs.readFileSync(path.join(WEB, "vercel.json"), "utf8")).rewrites || []).filter(r => !/[:*(]/.test(r.source)).map(r => [r.source, r.destination]));
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const fn = API[url.pathname.replace(/\/$/, "")];
   if (fn) {
     try { return await fn(req, res); } catch (e) { console.error(url.pathname, e.message); if (!res.headersSent) { res.statusCode = 500; res.end('{"error":"server"}'); } return; }
   }
-  let rel; try { rel = decodeURIComponent(url.pathname); } catch { res.statusCode = 400; return res.end("bad path"); }
+  let rel; try { rel = decodeURIComponent(REWRITES[url.pathname] || url.pathname); } catch { res.statusCode = 400; return res.end("bad path"); }
   const file = path.join(STATIC, path.normalize(rel === "/" ? "/index.html" : rel));
   if (!file.startsWith(STATIC + path.sep)) { res.statusCode = 403; return res.end("forbidden"); }
   fs.stat(file, (err, st) => {
