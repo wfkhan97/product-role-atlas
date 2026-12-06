@@ -6239,9 +6239,10 @@ worker item (built), the accounts decisions (made 2026-12-02) and the folded dup
      `CLAUDE_CODE_MESSAGING_TOKEN` (a session token of the app). `FRONT_FLAGS`, `PORT` and two `CLAUDE_CODE_*`
      switches were printed too and are not secrets. This checkout's `.env` holds `SUPABASE_SERVICE_ROLE_KEY` and no
      `CATALOG_SERVICE_ROLE_KEY`, so check which project the printed key opens before rotating.
-   - Remove the five cap overrides from the Vercel project. On 2026-12-06 Production listed three by name
-     (`OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP`; the defaults are 4, 8 and 150) and no
-     `OPEN_QUESTS_USER_CAP`, `QUESTS_DAILY_CAP`, `ASK_*` or `SHOT_*` cap: find the other two before counting it done.
+   - Remove the five cap overrides from the Vercel project's Production environment, set for a room of 40 on one
+     Wi-Fi: `OPEN_QUESTS_EMAIL_CAP` (8; the default is 4), `OPEN_QUESTS_IP_CAP` (320; 8), `OPEN_QUESTS_DAILY_CAP`
+     (400; 150), `ASK_IP_CAP` (1,000; 300) and `SHOT_IP_CAP` (1,000; 300). A removal reaches production with the next
+     deployment.
    - A spend limit on the Anthropic key, the hard stop behind every daily count (a write costs about $0.12, eval of
      2026-11-29).
 2. **Read Monday's data before ranking anything below**: the funnel (`pipeline.funnel`; people in
@@ -6401,8 +6402,7 @@ One line per item; the section that explains it is named where it helps.
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- **Before the session on Monday 2026-12-07** (the three room caps are in the Vercel project: listed for Production
-  on 2026-12-06, values not read from here):
+- **Before the session on Monday 2026-12-07** (the five room caps are set for Production, 2026-12-06):
   - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
     `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
   - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
