@@ -127,7 +127,8 @@ test("no sentence runs over 20 words, but for the owner's own words", () => {
 
 test("the copy holds every string the two screens draw", () => {
   const C = Door.COPY;
-  for (const k of ["heading", "intro", "inside", "email", "emailPlaceholder", "where", "pick", "school", "button", "skip", "privacy", "home", "bar"]) assert.ok(C[k] != null && C[k] !== "", k);
+  for (const k of ["heading", "intro", "inside", "email", "emailPlaceholder", "where", "pick", "school", "button", "skip", "home", "bar"]) assert.ok(C[k] != null && C[k] !== "", k);
+  assert.ok(!("privacy" in C), "no privacy line on the door: About says what we keep (owner, 2026-12-05)");
   for (const k of ["cornell", "closed", "closedLink", "closedAfter"]) assert.ok(!(k in C), `${k} is gone: no grayed card, no Cornell-only door line`);
   assert.ok(!/cornell|\bIE\b/i.test(C.school), "the door's school line names no campus");
   assert.ok(!/\{\w+\}/.test(C.inside), "the inside line has no slot left to fill");

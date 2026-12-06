@@ -58,7 +58,7 @@ for (const stage of Stage.STAGES) {
 const HEADING = Copy.intake.heading;
 for (const stage of Stage.STAGES) for (const screen of ["rail", "fit"]) check(Stage.cta(stage, screen) === HEADING && !/coming soon/i.test(HEADING), `${stage}: the first call to action on the ${screen} is the intake box (got "${Stage.cta(stage, screen)}")`);
 check(Intake && Intake.heading === HEADING && Object.values(Intake.headings).every(h => h && !/coming soon/i.test(h)) && Intake.button === "Notify me" && /^Got it\./.test(Intake.done), "the intake box's copy is the owner's: heading, button, done line");
-check(!/[Cc]ohort|\bpaid\b|Nov 14|\bApply\b/.test(JSON.stringify([Intake.heading, Intake.line, Intake.button, Intake.done, Intake.privacy, Intake.gapsLine("x")])), "no intake string names a cohort, a price, a date or applying");
+check(!/[Cc]ohort|\bpaid\b|Nov 14|\bApply\b/.test(JSON.stringify([Intake.heading, Intake.line, Intake.button, Intake.done, Intake.gapsLine("x")])), "no intake string names a cohort, a price, a date or applying");
 check(/\$\{waitHtml\("show"\)\}\$\{waitHtml\("positioning"\)\}/.test(src) && !/waitHtml\("(build|ways)"\)/.test(src), "the rail draws the intake box at the gap rows' two placeholders, sources show and positioning");
 check(!/applyBox\("fit"/.test(src) && /id="fit-project"/.test(src), "the fit screen ends on a link into Projects, not a waitlist box (the audit of 2026-12-02, finding 5)");
 check(/esc\(Intake\.headingOf\(what\)\)/.test(src) && !/Join the GradBuddy waitlist/.test(src) && !/esc\(Apply\./.test(src), "the box is drawn from Intake; the waitlist and application wordings are gone");
