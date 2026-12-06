@@ -1251,7 +1251,12 @@
         remove: "Remove",
         removeAria: "Remove {name}",
         reading: "Reading {name}…",
-        full: "You added {max}, the most I take. Remove one to add another.",
+        // the status line after a pick or a Remove says what happened last (with the line of a read that failed, and
+        // `full` when the pick reached the cap)
+        addedOne: "Added {name}.",
+        addedMany: "Added {n} files.",
+        removed: "Removed {name}.",
+        full:"You added {max}, the most I take. Remove one to add another.",
         cantRead: "I could not read {name}.",
         empty: "I found no text in {name}.",
         cut: "I use the first {cap} characters of what you added.",

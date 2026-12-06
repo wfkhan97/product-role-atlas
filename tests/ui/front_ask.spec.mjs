@@ -383,7 +383,9 @@ test("Ask log: a sentence of more than 200 characters is cut to 200 in the row (
 });
 
 test("Ask log off, or capture off: no line under the box, no ask_log request; About's Privacy part is the same whole part (no flag conditions)", async ({ visitor }) => {
-  for (const flags of [{ ...ON, ASK_LOG_ENABLED: false }, { ...LOG_ON, CAPTURE_ENABLED: false }]) {
+  // More about you's paragraph (OPEN_EXTRAS_ENABLED) is the one Privacy line a flag draws: off here, whatever
+  // web/config.js says, so the part is the five paragraphs (open_extras.spec.mjs checks the sixth)
+  for (const flags of [{ ...ON, ASK_LOG_ENABLED: false, OPEN_EXTRAS_ENABLED: false }, { ...LOG_ON, CAPTURE_ENABLED: false, OPEN_EXTRAS_ENABLED: false }]) {
     const page = await open(visitor, "#/", { flags });
     await expect(page.locator("#fd-ask-door")).toBeVisible();
     await noNote(page);
