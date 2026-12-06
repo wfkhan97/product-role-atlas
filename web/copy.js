@@ -837,6 +837,8 @@
     sectorAll: "Show all companies",
     companyNoMatch: "No company or sector by that name.", companyClosest: "These come closest:",
     companySectors: "Try a sector, such as fintech, banking, consulting or health care.",
+    // a company typed that matches nothing in the box (the owner, 2026-12-05): the one option, which keeps the name
+    companyUse: "Use “{text}”",
     // the company the address, Ask or the goal asked for is kept (the owner, 2026-12-05: never another company in its
     // place). The role has no open posting there: noOpen when our postings name the company at all, noData when they
     // never do; with a sector in the address, notInSector for a company of the list outside the sector
