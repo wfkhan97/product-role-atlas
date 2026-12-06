@@ -257,7 +257,7 @@ out(`\n(level_mix counts answers whose levels were not two beginner and one inte
 out(`\n## The kept projects`);
 out(`- levels: ${levels.beginner} beginner, ${levels.intermediate} intermediate; with a share: ${shares} of ${projectsKept}`);
 out(`- sample-jobs cases: ${jobProjects} projects kept; a why_role naming a picked job's employer: ${named}; a posting_quote the posting holds: ${quoted}`);
-out(`- more-about-you cases: ${extraCases} read, ${extraProjects} projects kept; a project on the aim only the extra text gives: ${extraAimed}; a project naming the tool or project only the extra text names: ${extraNamed} (the prompt says to aim with <extra> and never repeat its details, so none is expected)`);
+out(`- more-about-you cases: ${extraCases} read, ${extraProjects} projects kept; a project on the aim only the extra text gives: ${extraAimed}; a project naming the tool or project only the extra text names: ${extraNamed} (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)`);
 out(`- target cases: ${tgt.cases} read, ${tgt.projects} projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): ${tgt.own}; with n 0, a posting_quote in the raw answers: ${tgt.noneQuotesRaw}, kept: ${tgt.noneQuotesKept} of ${tgt.noneProjects}`);
 for (const h of tgt.ownHits) out(`  - own: ${h}`);
 if (tgt.any.length) { out(`  - other mentions of a level above Senior (someone else's, for a reader; not counted):`); for (const a of tgt.any) out(`    - ${a}`); }
