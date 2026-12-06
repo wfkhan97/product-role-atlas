@@ -1845,6 +1845,11 @@ h2.sp-ask:focus { outline: none; }
 .fd-explore { margin: var(--space-5) 0 0; }
 .fd-typed { margin-top: var(--space-4); }
 .fd-need, .fd-later { margin: var(--space-1) 0 0; }
+/* "None of these" with the front door (2026-12-05): the reason's lead and its line, amber after a press that sent nothing */
+.fd-reason { margin: var(--space-1) 0 0; }
+.fd-need-err { color: var(--warning); font-weight: var(--weight-medium); }
+/* the wait's line naming the job the person carried in or picked (2026-12-05) */
+.fd-wait-job { margin: var(--space-2) 0 0; font-weight: var(--weight-medium); }
 .fd-email { margin-top: var(--space-5); }
 .fd-tune { margin: var(--space-4) 0 0; }
 .fd-wait { max-width: 640px; }

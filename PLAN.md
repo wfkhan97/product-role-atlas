@@ -5665,6 +5665,72 @@ Two faults the owner met on production with the goal Data or Business Analyst.
 Checks: `npm test`; `node evals/ask.mjs --baseline`; `node evals/copy.mjs --baseline`; `network.spec` and
 `front_ask.spec` alone, with `FRONT_FLAGS` on and unset.
 
+## After Harsh's session: the heading, the reason, the carried job, the counts (`fix/harsh-session`, 2026-12-05)
+
+Harsh used the site on 2026-12-04 (Cowork's findings of that date, sections 4 and 11). Three small faults sit on
+Monday's path, and the funnel could not say where a person stops. All four are the front door's: with
+`FRONT_DOOR_ENABLED` off no screen and no request changes.
+
+- **The heading counts the cards.** "Your projects" read as his own past work. Over cards on `#/home` (the one list
+  of projects with the front door, below), the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
+  three of ten writes). With no cards on screen (the wait, a failure, the no-model projects) it stays "Your
+  projects", and so do the crumb, the menu item and the tab's title: `Copy.map.open.projects.heading` and
+  `Copy.map.front.bar.projects` are untouched, since `frontCrumbs` compares them.
+- **A new set needs a reason.** "Write three new ones" with fewer than ten characters in the box (trimmed,
+  `OpenFlow.MIN_REASON`) sends nothing, turns the one line under the box amber and puts the focus in the box (below).
+  The titles shown still go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects"
+  needs none.
+- **A carried job is named.** A tree's jobs are of two kinds: the ones the person carried in or picked, and the
+  postings the company target adds by itself. Each job on a new tree says which (`picked`, true or false; never
+  sent: the request's jobs stay title, company and role). Home's chips and the wait gain "For: <title> at <company>",
+  or "For <n> jobs you picked". A tree built before, or with the front door off, has no mark and shows no chip.
+- **A fault found on the way.** With a tree held and no answers kept (`open.flow` gone: an account's copy, cleared
+  storage), question 1 got back every job of the tree, so the company's own postings showed as jobs the person
+  picked. It now gets back the marked ones (`OpenFlow.flowJobIds`); a tree with no mark behaves as before.
+- **Counts on the path**, as `Capture.cta` with no context, so no role, no company name and no typed word:
+  `front_q1` and `front_q2` (done: the question's Next moved the person on), `front_company` (done, with question
+  1, when a company is set), `front_resume_file` or `front_resume_typed` (done, with question 2), `front_carried`
+  (shown: a link carried a job in), `open_fail_limit`, `open_fail_timeout`, `open_fail_other` (shown: one per
+  failed write), `front_tune`, `front_see_jobs`, `front_see_people` (click). A question counts each time its Next
+  is pressed, so the funnel counts visitors, not rows. No migration: the events table checks the shape of `name`
+  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). The About page is not
+  edited here (the owner, 2026-12-05: privacy lines live on About only, and another thread owns that page); what the
+  counts add is listed in the pull request for that thread to check About against.
+- Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
+  resume read (on screen for a moment; the line during the write is tested).
+
+### The second pass (2026-12-05, the owner's review of the branch)
+
+Front door only; with `FRONT_DOOR_ENABLED` off every screen, link and press is as before.
+
+- **One line under "What should be different?"**: "Tell me what to change, so the next three fit you better."
+  (`#pj-fb-lead`). The count of what is missing ("Write N more characters", `#pj-fb-n`) is gone; its strings stay,
+  question 2's typed lines use them. A press with less than ten characters turns that line amber (`.fd-need-err`),
+  writes its words again in its `role="status"` so a screen reader hears it, marks the box `aria-invalid` (its
+  `aria-describedby` names the line) and puts the focus in the box; typing enough clears both. The button is never
+  disabled.
+- **One list of projects: home.** A picked project's "See the other two", its foot link, its crumb and the "gone"
+  screen's button go to `#/home` (`OpenFlow.listHref`), which has the goal chips and See jobs and See people;
+  `#/map/projects`, and a bare `#/map` with none picked, land there with the address replaced (no history entry).
+  `#/map/projects/<id>` and its parts are unchanged, and so is the gate before the intake (`FrontGate.shut` still names
+  `projects`; `onward` never offers it). Tune's way back and its write go to `#/home` (tune is the front door's only).
+- **Forget them asks once**, as Forget on About you does (`fdForgetAsk`): the first press opens the row "Forget these
+  projects and your answers?" (`Copy.map.front.home.forgetAsk`: it clears the projects and the answers, never the
+  resume), Forget forgets and opens question 1, Keep closes the row and gives the focus back to the button.
+
+### No kept lines beside Forget (2026-12-05, the owner)
+
+Front door only; with it off the foot under the cards still reads "Your projects live in this browser only."
+
+- Under the cards the foot is "Change my answers · Forget them": `Copy.map.open.projects.kept` is not drawn. On About
+  you, Forget stands alone: `Copy.map.front.you.forgetLine` is gone, the question ("Forget your goal, your resume and
+  your projects?") still says what goes. The comment atop `web/copy.js` no longer names an exception to "About alone
+  says what we keep".
+- The confirm row's yes ("Forget") is a neutral `btn`, as Forget itself is, in all three uses of `fdForgetAsk` (About
+  you, Forget them, the account's Forget): removing is never the main action. Keep stays `btn quiet`.
+- Still on the front door's About you, not removed (the owner decides): `forgotten` ("Forgotten. This browser no
+  longer keeps…") after a Forget, and with accounts on `accountKept` and `you.forgetLine` (the account's own).
+
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
@@ -5773,6 +5839,12 @@ Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` alone, with
 
 ## Later
 
+- **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
+  another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
+  :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;
+  each passed alone at least three times on the same commit. `classes.spec` :153, :178 and :188 also fail from time to
+  time on `main` run alone (the picker's focus after a redraw): a real race in that spec or the picker, not looked into.
+  With the front flags on the whole suite was clean.
 - **Test rows in the events table (owner, 2026-12-05: none deleted)**: before 2026-12-05 19:00 ET the `events` table
   holds rows written by `tests/ui/stamped.spec.mjs`, whose own browser contexts did not turn capture off (browser ids
   whose rows are only "explore, home, jobs" or only "jobs"; the last from the fix's own check, 18:33 ET). A branch cut

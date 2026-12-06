@@ -318,6 +318,29 @@
     MIN_TEXT: 80,
     // the characters typed lines still lack to reach MIN_TEXT (0 when they reach it)
     typedShort: text => Math.max(0, OpenFlow.MIN_TEXT - String(text == null ? "" : text).trim().length),
+    // "None of these" with the front door (2026-12-05, Harsh's session): a new set needs a reason of MIN_REASON
+    // characters after trimming; reasonShort is what the box still lacks (0 when it is enough)
+    MIN_REASON: 10,
+    reasonShort: text => Math.max(0, OpenFlow.MIN_REASON - String(text == null ? "" : text).trim().length),
+    // the one list of projects (2026-12-05): with the front door it is home (the goal chips and the ways onward over
+    // and under the cards), so every way back to the list goes there; without it, the projects page as before
+    listHref: front => front ? "#/home" : "#/map/projects",
+    // The jobs a tree was built for are of two kinds (2026-12-05): the ones the person carried in or picked (`picked:
+    // true`) and the postings the company target added by itself (`picked: false`). A tree built before that date has
+    // no mark on any job. pickedJobs: the marked ones (none for an old tree, so it names no job). flowJobIds: the ids
+    // question 1 gets back from a tree when no answers are kept (openForm): the marked ones, or every id for an old tree.
+    marked: jobs => (Array.isArray(jobs) ? jobs : []).some(j => j && typeof j === "object" && typeof j.picked === "boolean"),
+    pickedJobs: jobs => (Array.isArray(jobs) ? jobs : []).filter(j => j && typeof j === "object" && j.picked === true),
+    flowJobIds: jobs => { const js = (Array.isArray(jobs) ? jobs : []).filter(j => j && typeof j === "object"); return (OpenFlow.marked(js) ? js.filter(j => j.picked === true) : js).map(j => j.id); },
+    // the words that name the picked jobs (home's chip and the wait's line): "For: <title> at <company>" for one,
+    // "For <n> jobs you picked" for more, "" for none; `jobs` is [{ title, company }]
+    jobsLine(jobs) {
+      const js = (Array.isArray(jobs) ? jobs : []).filter(j => j && typeof j.title === "string" && j.title.trim()), H = Copy.map.front.home;
+      if (!js.length) return "";
+      if (js.length > 1) return Copy.fill(H.forJobs, { n: js.length });
+      const co = typeof js[0].company === "string" ? js[0].company.trim() : "";
+      return co ? Copy.fill(H.forJob, { title: js[0].title.trim(), company: co }) : Copy.fill(H.forJobBare, { title: js[0].title.trim() });
+    },
     // where a person lands in the intake: on the step the address names, unless an earlier one lacks an answer; with
     // no step named (#/map, #/map/find), on the first step that lacks one, else the last (its button writes)
     land(steps, c, at, front) {
@@ -1814,13 +1837,15 @@
     main.firstElementChild.classList.add("fd-page");
     wireFront(false);
   }
-  // home's goal over the cards: the role, the company when there is one, the resume, the tech answer in the words
-  // question 3 showed, and Change (question 1)
+  // home's goal over the cards: the role, the company when there is one, the job or jobs the person carried in or
+  // picked (2026-12-05: marked on the tree, never the company's own postings; a tree built before has no mark and no
+  // chip), the resume, the tech answer in the words question 3 showed, and Change (question 1)
   // (`id`: the side menu's foot draws the same goal under its own ids, fd-side-goal)
   function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
-    const chips = [held.map.role.label || "", held.company || "", state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
-    return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
+    const job = Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs));
+    const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
   // hiring managers at the company, when there is one)
@@ -2307,7 +2332,12 @@
         held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null; openKeep(held);
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
-      } catch (e) { console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null; openKeep(held); return held.why; }
+      } catch (e) {
+        console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null; openKeep(held);
+        // the funnel (2026-12-05, the front door only): one count per failed write, by kind; never the scope or the text
+        if (frontDoorOn() && window.Capture) Capture.cta(held.why === "limited" ? "open_fail_limit" : held.whyScope === "timeout" ? "open_fail_timeout" : "open_fail_other", "shown");
+        return held.why;
+      }
     })().finally(() => { openWriting = null; });
   }
   const loadApprentice = () => window.Apprentice ? Promise.resolve() : (apprenticeP ||= new Promise((res, rej) => {
@@ -2346,8 +2376,11 @@
       const has = id => (held.cards || []).some(c => c.id === id);
       const id = sub === "projects" ? R0.parts[2] || null : !sub && !R0.query.build && held.pick && has(held.pick) ? held.pick : null;
       const part = id && partsOn() && sub === "projects" ? partOf(R0.parts[3]) : null;
-      const want = id ? partHref(id, part) : "#/map/projects";
+      const want = id ? partHref(id, part) : Routes.OpenFlow.listHref(frontDoorOn());
       if (location.hash !== want) history.replaceState(null, "", location.pathname + location.search + want);
+      // the front door (2026-12-05): one list of projects, home's; #/map/projects (and a bare #/map with none picked)
+      // lands there, the address replaced, never a new history entry
+      if (!id && frontDoorOn()) { route(); return; }
       await projectsScreen(held, id, part);
       return;
     }
@@ -2419,7 +2452,7 @@
     // through OF.migrate: an older shape keeps what is valid, and anything reset (or a role the site no longer has)
     // is said in one line above the question until the person moves on
     const saved = store.get(OPEN_FLOW_KEY);
-    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: typeof held.pasted === "string" ? held.pasted : held.posting, jobs: (held.jobs || []).map(j => j.id), company: held.company } : null);
+    const mig = OF.migrate(saved != null ? saved : held ? { ...(held.flow || {}), roles: held.roles, email: held.email, posting: typeof held.pasted === "string" ? held.pasted : held.posting, jobs: OF.flowJobIds(held.jobs), company: held.company } : null);
     const flow = mig.flow;
     const known = flow.roles.filter(roleOf);
     if (known.length !== flow.roles.length) mig.reset.push("roles");
@@ -2433,9 +2466,20 @@
     // Browse jobs' "A project for this job" names the posting too (job=<id>): it arrives picked once the postings say
     // it is open and of a picked role; an unknown id is left out without a word
     let arrive = picked && roleOf(picked) && /^[pmt]\d{1,9}$/.test(R0.query.job || "") ? R0.query.job : null;
+    // the funnel (2026-12-05): a link carried a job into the flow, counted once per arrival (the address is replaced
+    // below, so a reload or a step's Back does not count it again)
+    if (front && !tune && arrive && window.Capture) Capture.cta("front_carried", "shown");
     // each kept answer also redraws the side menu's foot (the role and company picked so far), with the front door
     const save = () => { store.set(OPEN_FLOW_KEY, flow); if (front) sideGoal(); };
     save();
+    // the funnel's counts on the front door's questions (2026-12-05): a question passed by its Next; with question 1,
+    // whether a company was named; with question 2, whether the resume on file is a file or typed lines. Counts only:
+    // never the role beyond what events carry, the company's name or a word typed. Off, or on the tune steps: none.
+    const passed = step => {
+      if (!front || tune || !window.Capture) return;
+      if (step === "roles") { Capture.cta("front_q1", "done"); if (flow.company) Capture.cta("front_company", "done"); }
+      else if (step === "resume") { Capture.cta("front_q2", "done"); Capture.cta(OF.typedResume(state.resume) ? "front_resume_typed" : "front_resume_file", "done"); }
+    };
     const s = { q: "", err: "", errStep: null, browse: null, change: false, busy: false, jq: "", jhi: 0, jres: null, jwait: false, jfail: false, jsay: "", jgone: false, coq: "", cohi: 0, fail: false };
     const ctx = () => ({ roles: flow.roles, resume: !!state.resume, tech: flow.tech, email: flow.email });
     const stepNow = () => { const p = OF.step(Routes.parseRoute(location.hash).parts[2]); return steps.includes(p) ? p : steps[0]; };
@@ -2472,13 +2516,15 @@
       // then #/map/projects takes over (projectsScreen); a failed read says so with Try again
       if (front && (s.busy || s.fail)) {
         const r0 = flow.roles[0] ? roleOf(flow.roles[0]) : null;
-        page(waitPage({ roleId: r0 ? r0.id : null, role: r0 ? r0.name : "", grounded: false, sent: false, arrived: false, fail: s.fail ? FD.wait.failed : null }));
+        // the job line from the flow's own picks whose postings are read (never the company's postings, added later)
+        const job = OF.jobsLine(flow.jobs.map(id => openJobRows.get(id)).filter(Boolean));
+        page(waitPage({ roleId: r0 ? r0.id : null, role: r0 ? r0.name : "", grounded: false, sent: false, arrived: false, fail: s.fail ? FD.wait.failed : null, job }));
         const rt = $("#fd-retry"); if (rt) rt.onclick = () => { s.fail = false; find(); };
         if (!s.fail && r0) fillFacts(r0.id, r0.name);   // the role's facts from the first moment of the wait
         return;
       }
       const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
-      const tuneFoot = tune ? `<a href="#/map/projects" id="fd-tune-back">${esc(FD.tune.back)}</a>` : "";
+      const tuneFoot = tune ? `<a href="#/home" id="fd-tune-back">${esc(FD.tune.back)}</a>` : "";
       const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? `<p class="small muted fd-later">${esc(FD.tech.later)}</p>` + fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
@@ -2498,6 +2544,7 @@
         if (front && step === "resume" && (!state.resume || s.change)) { typedNext(); return; }
         const m = OF.missing(step, ctx(), front);
         if (m) { s.err = missLine(m); s.errStep = step; draw(); const b = $("#sp-go"); if (b) b.focus(); return; }
+        passed(step);
         go(steps[steps.indexOf(step) + 1]);
       };
       // the front door's tech step keeps the person on it (the email and the button are there too)
@@ -2807,14 +2854,14 @@
     async function typedNext() {
       if (s.typing) return;
       const R = FD.resume, n = OF.typedShort(fdTyped);
-      if (!fdTyped.trim() && state.resume) { s.change = false; go("tech"); return; }
+      if (!fdTyped.trim() && state.resume) { s.change = false; passed("resume"); go("tech"); return; }
       if (!fdTyped.trim() || n) { s.err = !fdTyped.trim() ? R.none : n === 1 ? R.shortOne : fill(R.short, { n }); s.errStep = "resume"; draw(); const b = $("#fd-typed"); if (b) b.focus(); return; }
       s.typing = true;
       const ok = await takeTyped(fdTyped).catch(e => { console.error(e); return false; });
       s.typing = false;
       if (!atFind() || stepNow() !== "resume") return;
       if (!ok) { s.err = R.none; s.errStep = "resume"; draw(); return; }
-      fdTyped = ""; s.change = false; go("tech");
+      fdTyped = ""; s.change = false; passed("resume"); go("tech");
     }
     // 3. How technical: the four answers of the tech step as they are, the line about what comes later under them
     // (owner, 2026-12-05: never under the email field), then the email (filled from the door's), and the button that
@@ -2827,12 +2874,13 @@
     // "Tune these projects" (after the first set): the tools and share answers go onto the tree held here and a new set
     // is asked the way "None of these" asks one (writeOpen with the titles shown to avoid); a failed try keeps the cards
     const tuneWrite = () => {
-      if (!held || openWriting) { toHash("#/map/projects"); route(); return; }
+      // tune is the front door's only: home is its list of projects (Routes.OpenFlow.listHref)
+      if (!held || openWriting) { toHash("#/home"); route(); return; }
       held.flow = { ...(held.flow || {}), tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } };
       held.answers = OF.answers(flow, kit, field0());
       save(); openKeep(held);
       writeOpen(held, { feedback: "", avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] });
-      toHash("#/map/projects"); if (location.hash === "#/map/projects") route();
+      toHash("#/home"); if (location.hash === "#/home") route();
     };
 
     // ---------- f. the email, last, and "Find my projects" ----------
@@ -2872,6 +2920,10 @@
           try { await settleJobs(); } catch (e) { console.error(e); }
           picks = Jobs.resolvePicks(flow.jobs, id => openJobRows.get(id) || null, flow.roles, jobKey).kept;
         }
+        // the jobs the person carried in or picked, apart from the company's postings added below (2026-12-05): only
+        // these are named on home and the wait (`picked` on each job of the tree; never sent: writeOpen sends title,
+        // company and role). With the front door off no mark is written: the tree is as it was.
+        const own = new Set(picks.map(p => p.id));
         // the front door's company (2026-12-04): its newest postings in the picked role join the picks, as "Any job
         // at <Company>" adds them (Jobs.companyPick, three in all at most); the jobs file failing leaves them out
         if (front && flow.company) {
@@ -2889,7 +2941,7 @@
         const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting, today: todayIso() });
         const { map } = Apprentice.selfServeMap(g, { campus: (campusGate().campus || {}).label || null, date: todayIso() });
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
-        const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role }));
+        const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, ...(front ? { picked: own.has(p.id) } : {}) }));
         openHeld = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
         if (front && flow.company) openHeld.company = flow.company;
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
@@ -2948,7 +3000,8 @@
     if (o.fail) return `<div class="fd-wait" id="fd-wait"><h1>${esc(Copy.map.open.projects.heading)}</h1><p class="fd-fail" id="fd-fail" role="alert">${esc(o.fail)}</p><p class="fd-go"><button type="button" class="btn primary lg" id="fd-retry">${esc(W.retry)}</button></p><p class="small muted"><a href="#/map/find/roles">${esc(Copy.map.open.projects.change)}</a></p></div>`;
     const line = (text, st) => `<li class="fd-line ${st}"><span class="pm" aria-hidden="true">${st === "done" ? "✓" : st === "next" ? "·" : ""}</span><span class="fd-what">${esc(text)}</span><b class="fd-st">${esc(W[st])}</b></li>`;
     const g = o.grounded ? "done" : "now", sn = o.sent ? "done" : o.grounded ? "now" : "next", a = o.arrived ? "done" : o.sent ? "now" : "next";
-    return `<div class="fd-wait" id="fd-wait"><h1>${esc(W.title)}</h1><p class="lead">${esc(W.lead)}</p>
+    // `job` (2026-12-05): the words home's chip says for the jobs the person carried in or picked, on a line of its own
+    return `<div class="fd-wait" id="fd-wait"><h1>${esc(W.title)}</h1><p class="lead">${esc(W.lead)}</p>${o.job ? `<p class="fd-wait-job" id="fd-wait-job">${esc(o.job)}</p>` : ""}
       <div role="status" aria-live="polite"><ul class="fd-lines" id="fd-lines">${line(fill(Routes.OpenFlow.typedResume(state.resume) ? W.readTyped : W.read, { role: o.role }), g)}${line(W.send, sn)}${line(W.write, a)}</ul></div>
       <section class="fd-facts" id="fd-facts"></section></div>`;
   }
@@ -2978,14 +3031,28 @@
     if (!here()) return;
     if (id) { pickedScreen(held, id, ix, kit, part); return; }
     const role = held.map.role.label || "";
-    const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0 };
+    const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0, short: false, forget: false };
+    // the one line under "What should be different?" with the front door (Copy.map.front.home.reason, #pj-fb-lead):
+    // no count of what is missing. `short` after a press that sent nothing: the line turns amber (.fd-need-err) and the
+    // box is invalid until the reason is long enough. The line is a status (role="status"); `say` writes its words
+    // again so a screen reader hears it on each press that sent nothing.
+    const reasonShow = say => {
+      if (!Routes.OpenFlow.reasonShort(ui.feedback)) ui.short = false;
+      const el = $("#pj-fb-lead"), t = $("#pj-fb"); if (!el) return;
+      el.classList.toggle("fd-need-err", ui.short); el.classList.toggle("muted", !ui.short);
+      if (say) { const words = Copy.map.front.home.reason; el.textContent = ""; requestAnimationFrame(() => { el.textContent = words; }); }
+      if (t) { if (ui.short) t.setAttribute("aria-invalid", "true"); else t.removeAttribute("aria-invalid"); }
+    };
     const front = frontDoorOn();
     const writing = () => !!openWriting;
     const cardsNow = () => openQuestsOn() ? held.cards || [] : [];
     const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
+    // Forget them with the front door asks once (2026-12-05), as Forget on About you does (fdForgetAsk): the first
+    // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
+    // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
     const foot = () => {
       return `${helpLine(held)}
-        <p class="small muted pj-kept">${esc(P.kept)} <a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget">${esc(P.forget)}</button></p>`;
+        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
     };
     const lightTools = c => (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
     const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
@@ -3010,7 +3077,7 @@
       // the front door: the wait while writing, and a failed first write as one sentence and Try again
       if (front && (writing() || (!cards.length && held.why))) {
         const roleId = (held.roles || [])[0] || held.map.role.id;
-        page(writing() ? waitPage({ roleId, role, grounded: true, sent: openStage.sent, arrived: openStage.arrived }) : waitPage({ fail: frontWhy(held) }));
+        page(writing() ? waitPage({ roleId, role, grounded: true, sent: openStage.sent, arrived: openStage.arrived, job: Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs)) }) : waitPage({ fail: frontWhy(held) }));
         main.firstElementChild.classList.add("pj-page");
         if (writing()) fillFacts(roleId, role);
         const rt = $("#fd-retry"); if (rt) rt.onclick = () => held.ask ? rewrite({ feedback: held.ask.feedback || "" }) : first();
@@ -3023,7 +3090,8 @@
         const two = front && cards.length === 2 && held.dropped > 0 ? `<p class="fd-two" id="fd-two">${esc(Copy.map.front.home.two)}</p>` : "";
         body = `<p class="lead">${esc(fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${whyHtml()}
           ${front ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
-          <section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}">${esc(ui.feedback)}</textarea>
+          <section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
+            ${front ? `<p class="small fd-reason${ui.short ? " fd-need-err" : " muted"}" id="pj-fb-lead" role="status">${esc(Copy.map.front.home.reason)}</p>` : ""}
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
@@ -3034,7 +3102,10 @@
         body = `<div id="open-preview"><h2 class="pj-sub">${esc(P.fallbackHeading)}</h2><p class="small muted">${esc(fill(P.fallbackLead, { role }))}</p>${opts.length ? carousel(opts.map(fb).join(""), opts.length) : ""}</div>${whyHtml()}`;
         if (window.Capture && opts.length) Capture.cta("open_preview", "shown");
       }
-      page(`<div class="pj"><h1>${esc(P.heading)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
+      // the front door (2026-12-05, Harsh's session): the heading counts the cards on screen ("Three projects for you to
+      // build"); with none (the no-model projects) it stays P.heading, which the crumb, the menu and the tab title keep
+      const h1 = front && cards.length && !writing() ? Copy.map.front.home.cardsHeading[cards.length] || P.heading : P.heading;
+      page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
@@ -3061,11 +3132,24 @@
         location.hash = "#/map/projects/" + encodeURIComponent(b.dataset.pick);
       });
       const no = $("#pj-none-open"); if (no) no.onclick = () => { ui.none = true; if (window.Capture) Capture.cta("open_none", "shown"); draw().then(() => { const t = $("#pj-fb"); if (t) t.focus(); }); };
-      const fb = $("#pj-fb"); if (fb) fb.oninput = () => { ui.feedback = fb.value; };
-      const rw = $("#pj-rewrite"); if (rw) rw.onclick = () => rewrite({ feedback: ui.feedback });
-      const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || ui.feedback }) : first();
-      const forget = $("#open-forget"); if (forget) forget.onclick = () => { forgetOpen(); toHash("#/map/find/roles"); route(); };
+      const fb = $("#pj-fb"); if (fb) fb.oninput = () => { ui.feedback = fb.value; if (front) reasonShow(); };
+      // the front door (2026-12-05): a new set needs a reason (Routes.OpenFlow.MIN_REASON characters); short, nothing is
+      // sent, the one line under the box turns amber and is said, and the focus goes back into the box
+      const rw = $("#pj-rewrite"); if (rw) rw.onclick = () => {
+        if (front && Routes.OpenFlow.reasonShort(ui.feedback)) { ui.short = true; reasonShow(true); const t = $("#pj-fb"); if (t) t.focus(); return; }
+        ui.short = false; rewrite({ feedback: ui.feedback });
+      };
+      const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || (front && Routes.OpenFlow.reasonShort(ui.feedback) ? "" : ui.feedback) }) : first();   // a reason typed since, too short for a new set, is not sent with the retry
+      const forgetNow = () => { forgetOpen(); toHash("#/map/find/roles"); route(); };
+      const forget = $("#open-forget"), ask = $("#fd-forget-ask");
+      if (forget && front && ask) {
+        forget.onclick = () => { ui.forget = true; ask.hidden = false; forget.setAttribute("aria-expanded", "true"); $("#fd-forget-keep").focus(); };
+        $("#fd-forget-keep").onclick = () => { ui.forget = false; ask.hidden = true; forget.setAttribute("aria-expanded", "false"); forget.focus(); };
+        $("#open-forget-yes").onclick = forgetNow;
+      } else if (forget) forget.onclick = forgetNow;
       const bk = $("#fd-back-go"); if (bk) bk.onclick = () => frontBackDrop();
+      // the funnel (2026-12-05, the front door's links only): Tune these projects, and home's See jobs and See people
+      if (front && window.Capture) for (const [sel, id] of [["#fd-tune", "front_tune"], ["#fd-jobs", "front_see_jobs"], ["#fd-people", "front_see_people"]]) { const a = $(sel); if (a) a.addEventListener("click", () => Capture.cta(id, "click")); }
     }
     const after = async p => { await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
     const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] }));
@@ -3084,13 +3168,15 @@
   function pickedScreen(held, id, ix, kit, part) {
     const O = Copy.map.open, P = O.projects, K = O.picked;
     const c = (held.cards || []).find(x => x.id === id);
+    // the list these pages go back to: home with the front door (Routes.OpenFlow.listHref), else the projects page
+    const list = Routes.OpenFlow.listHref(frontDoorOn());
     if (!c || !openQuestsOn()) {
-      crumbs([[P.heading, "#/map/projects"]]); showAside(null);
-      page(`<div class="pj"><h1>${esc(P.heading)}</h1><p class="lead">${esc(K.gone)}</p><p><a class="btn primary" href="#/map/projects">${esc(K.toAll)}</a></p></div>`);
+      crumbs([[P.heading, list]]); showAside(null);
+      page(`<div class="pj"><h1>${esc(P.heading)}</h1><p class="lead">${esc(K.gone)}</p><p><a class="btn primary" href="${list}">${esc(K.toAll)}</a></p></div>`);
       return;
     }
     if (held.pick !== id) { held.pick = id; openKeep(held); }
-    crumbs([[P.heading, "#/map/projects"], [c.title, null]]); showAside(null);
+    crumbs([[P.heading, list], [c.title, null]]); showAside(null);
     const ticks = ticksOf(c.id), role = held.map.role.label || "";
     // a role whose work is files (Routes.OpenFlow.codeField, 2026-12-02): the Share part and the guide say PDF, LinkedIn
     // and coffee chat where a code role reads "a public link"
@@ -3101,7 +3187,7 @@
     const sh = c.share;
     if (partsOn()) partsPage();
     else page(`<div class="pj pj-one">
-      <p class="pj-backrow"><a href="#/map/projects" id="pj-back">← ${esc(K.back)}</a></p>
+      <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(K.back)}</a></p>
       ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
       <p class="lead"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
       <p class="pj-skills"><b>${esc(P.builds)}</b> ${skillNames(held, c, ix).map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>
@@ -3114,7 +3200,7 @@
       <div class="pj-two"><section><h2>${esc(P.buildWith)}</h2>${tools}</section><section><h2>${esc(P.showOn)}</h2>${live}</section></div>
       ${sh ? `<section><h2>${esc(K.share)}</h2><p><b>${link(sh.label, sh.url)}</b>: ${esc(sh.how)}</p>${sh.post ? `<h3>${esc(K.post)}</h3><pre class="pj-pre" id="pj-post">${esc(sh.post)}</pre>
         <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-post" aria-label="${esc(K.copyPost)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-post-out"></span></p>` : ""}</section>` : ""}
-      <p class="pj-foot"><a href="#/map/projects">${esc(K.back)}</a></p>
+      <p class="pj-foot"><a href="${list}">${esc(K.back)}</a></p>
       ${helpLine(held)}
     </div>`);
     // The three parts, from the fields the function already writes. Overview: what you make, what you practise, what
@@ -3163,7 +3249,7 @@
           <p class="pj-next"><a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;
       }
       page(`<div class="pj pj-one pj-parted" data-part="${at}" data-card="${esc(c.id)}">
-        <p class="pj-backrow"><a href="#/map/projects" id="pj-back">← ${esc(K.back)}</a></p>
+        <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(K.back)}</a></p>
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
         ${nav}${body}
         ${helpLine(held)}
@@ -4560,7 +4646,7 @@
     page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
       ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
       <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
-      ${stateOn() ? fdAccountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>
+      ${stateOn() ? fdAccountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(Y.forget)}</button></p>
       ${fdForgetAsk(Y.forgetAsk, "fd-forget-yes")}` : ""}</div>`);
     wireAccountForget();
     // Forget asks once (owner, 2026-12-04), as Start over does on the old About you: Keep changes nothing and gives the
@@ -4572,8 +4658,10 @@
     }
     const yes = $("#fd-forget-yes"); if (yes) yes.onclick = () => { forgetOpen(); forgetResume(); topBar("you"); frontYou(true); const o = $("#fd-you-out"); if (o) o.focus(); };
   }
-  // the confirm row under the front door's Forget: the question, the yes (`yesId`) and Keep
-  const fdForgetAsk = (q, yesId) => { const Y = Copy.map.front.you; return `<div class="confirm-row" id="fd-forget-ask" role="group" aria-labelledby="fd-forget-q" hidden><p id="fd-forget-q">${esc(q)}</p><button type="button" class="btn primary" id="${yesId}">${esc(Y.forgetYes)}</button><button type="button" class="btn quiet" id="fd-forget-keep">${esc(Y.forgetKeep)}</button></div>`; };
+  // the confirm row under the front door's Forget (About you, and Forget them under the cards): the question, the yes
+  // (`yesId`) and Keep; `open` draws it shown (a redraw while it is open). The yes is neutral (`btn`, as Forget itself
+  // is): removing things is never the main action (owner, 2026-12-05)
+  const fdForgetAsk = (q, yesId, open = false) => { const Y = Copy.map.front.you; return `<div class="confirm-row" id="fd-forget-ask" role="group" aria-labelledby="fd-forget-q"${open ? "" : " hidden"}><p id="fd-forget-q">${esc(q)}</p><button type="button" class="btn" id="${yesId}">${esc(Y.forgetYes)}</button><button type="button" class="btn quiet" id="fd-forget-keep">${esc(Y.forgetKeep)}</button></div>`; };
   // the account's Forget on the front door's About you: the same words as accountForgetHtml, a line that the account
   // and its email stay (the delete takes the rows of State.TABLES, never the sign-in), and the confirm row whose yes is
   // the account's own button (#you-forget, wired by wireAccountForget)
