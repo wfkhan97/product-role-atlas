@@ -13,9 +13,14 @@ const ABF = Copy.withFront({ about: JSON.parse(JSON.stringify(Copy.about)) }).ab
 const AB_SHOWN = FRONT_ON ? ABF : Copy.about;
 const PRIVACY_KEYS = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
 // the paragraph on "Add more about you" follows the resume's only while that box is shown (the front door and
-// OPEN_EXTRAS_ENABLED on, as the page's CONFIG says); it is two strings joined (privacyExtrasSent, privacyExtrasStore)
-const privacyTexts = async (page, AB) => (await page.evaluate(() => !!(window.CONFIG.FRONT_DOOR_ENABLED && window.CONFIG.OPEN_EXTRAS_ENABLED)))
-  ? PRIVACY_KEYS.flatMap(k => k === "privacyResume" ? [AB[k], `${AB.privacyExtrasSent} ${AB.privacyExtrasStore}`] : [AB[k]]) : PRIVACY_KEYS.map(k => AB[k]);
+// OPEN_EXTRAS_ENABLED on, as the page's CONFIG says); it is two strings joined (privacyExtrasSent, privacyExtrasStore),
+// or with screenshots on too (EXTRAS_IMAGE_ENABLED) the owner's three (privacyExtrasSent, privacyExtrasShot,
+// privacyExtrasStoreBoth)
+const privacyTexts = async (page, AB) => {
+  const f = await page.evaluate(() => { const c = window.CONFIG || {}; const box = !!(c.FRONT_DOOR_ENABLED && c.OPEN_EXTRAS_ENABLED); return { box, shots: box && !!c.EXTRAS_IMAGE_ENABLED && !!window.Shot }; });
+  const extras = f.shots ? [AB.privacyExtrasSent, AB.privacyExtrasShot, AB.privacyExtrasStoreBoth].join(" ") : `${AB.privacyExtrasSent} ${AB.privacyExtrasStore}`;
+  return f.box ? PRIVACY_KEYS.flatMap(k => k === "privacyResume" ? [AB[k], extras] : [AB[k]]) : PRIVACY_KEYS.map(k => AB[k]);
+};
 const hashOf = page => page.evaluate(() => location.hash);
 
 // a visitor past the door, with POST /api/infer at 503 and the GoTrue send answered by `otp` ({ status, body })

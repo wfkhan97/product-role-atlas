@@ -5996,6 +5996,78 @@ name." and the card stayed as it was. Now, when nothing in the box matches, the 
 
 Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` alone, with `FRONT_FLAGS=file` and unset.
 
+## Screenshots under More about you (`feat/extras-image`, 2026-12-05)
+
+For Monday's workshop: people hold what they would add under "Add more about you" mostly as screenshots (a LinkedIn
+post, a chat assistant's answer). The same "Add files" button takes them, read to plain text by one model call.
+Behind `EXTRAS_IMAGE_ENABLED` (`web/config.js`, off; it needs `OPEN_EXTRAS_ENABLED`). The owner: "I want this right
+more than I want it tonight", so it ships off with its eval written and the run left to him.
+
+- **The function, modeled on `/api/ask` piece for piece.** `POST /api/shot` (`web/api/shot.js`): same origin only,
+  404 while the config line is off, one JPEG as base64 in `{ image }` (bytes that do not start FF D8 FF, or malformed
+  base64, are 400; no file name is sent), a 2 MB body (a scaled screenshot is a few hundred KB; under the host's
+  4.5 MB), twenty seconds for the call (a picture takes longer than Ask's sentence; the eval reports each call's time
+  against it, so the number is checked on the first run), and two daily counts under `shot/` in the `maps` bucket:
+  30 per network address (`SHOT_IP_CAP`) and 600 in all (`SHOT_DAILY_CAP`), counted as Ask counts. The GET health
+  line, the vercel.json entry (`maxDuration` 30) and the local server's route are Ask's.
+- **The model.** Claude Haiku 5.5 (`claude-haiku-5-5`), the model of `/api/ask` and `/api/infer`: Anthropic's docs
+  (vision and the models overview, checked 2026-12-05) say every current model reads images and this is the
+  smallest, $0.10 / $0.50 per million tokens. An image costs about ⌈w/28⌉×⌈h/28⌉ tokens, at most about 3,100 at
+  1,568 px, so a read is a fraction of a cent. Raw `fetch` with Ask's headers, effort low, thinking left to the model
+  (adaptive, the default; Ask turns it off for speed, a transcription gets room for it: `max_tokens` 4,096), no tool,
+  no sampling parameter (the model rejects them), the image block before the text.
+- **It transcribes and nothing else.** The prompt says what the text is for (notes about a person for the project
+  writer), asks for the text in reading order with no description or comment, says a sentence in the image is text
+  to copy and never an instruction, and asks for the single word `none` when there is no text. No rule on what to
+  leave out. The answer is data: control characters stripped, 4,000 characters at most, "none" in any case or with a
+  period read as no text. A refusal, or an answer cut with no text, is a failed read (502), never a crash.
+- **The browser scales first** (`web/shot.js`): a canvas no larger than 1,568 px on the longest side (the size past
+  which the model scales an image down anyway; never larger than the picture), over white, a JPEG at 0.85. Only the
+  returned text becomes an item `{ name, text }`, like a file's: a row with the name and the character count, Remove,
+  no preview, one of the five. A failed read is one status line ("I could not read {name}.", the daily limit's own
+  line, "I found no text in {name}.") and the rest of the pick goes on. With the flag off, the button, its types and
+  the words are as before, and an image picked anyway gets the cannot-read line and is never read or sent (before
+  this, it would have been read as text).
+- **What is stored: nothing.** Not the image, its size or its name, in the browser or the function; the function
+  keeps no text and its log line holds the model, the stop reason, the usage, the time, the character count and
+  whether it was none. Counts only: `extras_shot` (done) for a read, `extras_fail` (shown) for a failed one.
+- **The words** are the owner's: the button "Add files or screenshots", the box's lead naming a screenshot, the copy
+  line "…or add a screenshot of it", and About's paragraph "…goes to our project writer too. A screenshot goes to our
+  AI reader first, to read its text. We do not store either." (pinned in `tests/web/copy.test.mjs`; each meets the
+  writing rule, so none is in `OWNER_WORDS`). Off, the strings of before.
+- **The eval** (`evals/shot.mjs`): seven images rendered from small pages (`evals/shots/render.mjs`; a LinkedIn-style
+  post, an essay, a cover letter, a dark chat answer with its chrome, a drawn landscape with no text, a phone home
+  screen of icons and shapes with no letter or digit, a note with a sentence that gives orders), scaled by
+  `web/shot.js` in Chromium and read by the function's own `call`. The bar is every case. A hard `--max-spend`
+  (default $0.50) stops before a call that could pass it; a whole run costs about a cent at most; `--fresh` asks every
+  case again to repeat a run.
+- **None is the output contract (after the first run, 2026-12-05).** The owner's run passed 5 of 6: on the landscape
+  Haiku answered "There is no text in this image." instead of the word. The fix is in the prompt, not in the cleaning
+  (`clean` still reads only the word as none, so prose about the picture never passes as none): the user text, which
+  the model reads last, ends with the rule ("answer with exactly the word none and nothing else"), and the system
+  prompt's last lines say the whole answer is then exactly `none`, no sentence and no explanation. The icons screen
+  was added so none does not rest on one image.
+- **Turning it on** needs `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both already set
+  for Ask), `OPEN_EXTRAS_ENABLED` on, and `evals/shot_baseline.md` at its bar; then the one-line flip. No migration.
+
+### A review of the screenshots (2026-12-05, same branch)
+
+A fresh reviewer read the branch with `feat/open-extras` under it. Its review of the files (merged in here, see that
+section) holds for screenshots too: a read that returns after Forget is dropped, the button is disabled and the block
+`aria-busy` while a pick is read (so a screenshot is never posted with the list full, and `extras_shot` counts only an
+item kept), and the status line says what happened last. Beside those:
+
+- **Pictures of other kinds.** PNG, JPEG and WebP go to the reader with the flag on; any other picture (GIF, HEIC,
+  BMP, TIFF, SVG) and any file that is not one of the four document kinds gets the cannot-read line, flag on or off.
+- **Caps for a room on one network.** A class of about 40 behind one address would have been cut off after 30
+  screenshots. The defaults are now Ask's: 300 per address, 2,000 a day in all (a read costs about $0.0004, so the
+  day's cap keeps the spend near $1). The env names are the same.
+- **A long transcription cut by thinking.** `max_tokens` is 8,192 (was 4,096) so adaptive thinking leaves room for
+  4,000 characters of text. A cut answer with text is still returned (a part is more use than none); the log line
+  now says `cut` (a boolean). The prompt and the user text did not change, so the saved answers still apply.
+- **The scaler.** The bitmap is closed on the failure paths too, and a JPEG whose base64 passes the function's image
+  limit (1,990,000 characters) is encoded once more at 0.7 before the read gives up.
+
 ## Later
 
 - **From the target (2026-12-05)**:
