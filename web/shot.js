@@ -6,7 +6,7 @@
    name is sent. A classic script (window.Shot) loaded before app.js; the pure part loads in node for
    tests/web/shot.test.mjs, and evals/shot.mjs runs `scale` in a browser page so the eval sends what the site sends.
 
-     Shot.SIDE, Shot.QUALITY       1,568 px, 0.85
+     Shot.SIDE, Shot.QUALITY       1,568 px, 0.85 (once at RETRY_QUALITY 0.7 when the base64 passes MAX_IMAGE)
      Shot.ACCEPT                   the extensions and types the file input adds while the flag is on
      Shot.isImage(file)            a PNG, JPEG or WebP by its type or its name
      Shot.fit(w, h)                the scaled size { w, h }
@@ -21,6 +21,9 @@
   // Anthropic's vision docs: an image whose long side is over 1,568 px is scaled down before the model reads it, so a
   // larger one only costs bytes
   const SIDE = 1568, QUALITY = 0.85;
+  // /api/shot's LIMITS.image (the base64's characters): a noisy full-size photo can pass it at QUALITY, so the JPEG is
+  // encoded once more at RETRY_QUALITY before the read gives up
+  const MAX_IMAGE = 1990000, RETRY_QUALITY = 0.7;
   // the function gives the model 20 s after its counts; the browser gives up a little after that
   const TIMEOUT_MS = 26000;
   const TYPES = ["image/png", "image/jpeg", "image/webp"], EXT_RE = /\.(png|jpe?g|webp)$/i;
@@ -35,21 +38,30 @@
     const url = URL.createObjectURL(blob);
     try { const img = new Image(); img.src = url; await img.decode(); return img; } finally { URL.revokeObjectURL(url); }
   }
+  // the JPEG's base64 from a data: URL, or null when the canvas gave something else
+  const jpegOf = url => /^data:image\/jpeg;base64,/.test(url) ? url.slice(url.indexOf(",") + 1) : null;
   async function scale(blob, o = {}) {
-    const doc = o.document || document, img = await decode(blob);
-    const W = img.width || img.naturalWidth, H = img.height || img.naturalHeight;
-    if (!W || !H) throw new Error("no picture");
-    const { w, h } = fit(W, H, o.side || SIDE), c = doc.createElement("canvas");
-    c.width = w; c.height = h;
-    const g = c.getContext("2d");
-    g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
-    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
-    g.drawImage(img, 0, 0, w, h);
-    if (img.close) img.close();
-    const url = c.toDataURL("image/jpeg", o.quality || QUALITY);
-    c.width = c.height = 0;
-    if (!/^data:image\/jpeg;base64,/.test(url)) throw new Error("no jpeg");
-    return url.slice(url.indexOf(",") + 1);
+    const doc = o.document || document, img = await (o.decode || decode)(blob);   // o.decode, o.document: the unit tests' stand-ins
+    let c = null;
+    try {
+      const W = img.width || img.naturalWidth, H = img.height || img.naturalHeight;
+      if (!W || !H) throw new Error("no picture");
+      const { w, h } = fit(W, H, o.side || SIDE); c = doc.createElement("canvas");
+      c.width = w; c.height = h;
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, w, h);
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+      g.drawImage(img, 0, 0, w, h);
+      let out = jpegOf(c.toDataURL("image/jpeg", o.quality || QUALITY));
+      if (out && out.length > (o.maxImage || MAX_IMAGE)) out = jpegOf(c.toDataURL("image/jpeg", RETRY_QUALITY));
+      if (!out) throw new Error("no jpeg");
+      if (out.length > (o.maxImage || MAX_IMAGE)) throw new Error("too large");
+      return out;
+    } finally {
+      // the bitmap and the canvas go on every path, a failure's too
+      if (img.close) img.close();
+      if (c) c.width = c.height = 0;
+    }
   }
   async function request(image, o = {}) {
     const doFetch = o.fetch || ((...a) => fetch(...a)), stop = new AbortController(), timer = setTimeout(() => stop.abort(), o.timeout || TIMEOUT_MS);
@@ -67,5 +79,5 @@
     try { image = await (o.scale || scale)(blob, o); } catch { return { ok: false, status: 0 }; }
     return request(image, o);
   }
-  return { SIDE, QUALITY, TIMEOUT_MS, ACCEPT, isImage, fit, scale, request, read };
+  return { SIDE, QUALITY, MAX_IMAGE, RETRY_QUALITY, TIMEOUT_MS, ACCEPT, isImage, fit, scale, request, read };
 });

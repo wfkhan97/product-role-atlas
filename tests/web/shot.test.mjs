@@ -54,7 +54,8 @@ test("the body sent upstream: one user message, the image block then the text, t
   assert.equal(headers["x-api-key"], "k");
   assert.equal(sent.model, "claude-haiku-5-5");
   assert.equal(API.MODEL, "claude-haiku-5-5");
-  assert.equal(sent.max_tokens, 4096);
+  assert.equal(sent.max_tokens, 8192);
+  assert.equal(API.LIMITS.maxTokens, 8192, "room for the thinking and 4,000 characters");
   assert.deepEqual(sent.output_config, { effort: "low" });
   assert.equal(sent.system, API.PROMPT);
   assert.deepEqual(sent.messages, [{ role: "user", content: [
@@ -81,6 +82,10 @@ test("call: a refusal, and a cut answer with no text, are failed reads; a cut an
   assert.equal((await API.call(JPEG, { key: "k", fetchImpl: modelSays(null, { stop_reason: "max_tokens" }) })).failed, true);
   const cut = await API.call(JPEG, { key: "k", fetchImpl: modelSays("Half a post", { stop_reason: "max_tokens" }) });
   assert.equal(cut.text, "Half a post");
+  // the log line says it was cut, as a boolean only; a whole answer and a failed one are not cut
+  assert.equal(JSON.parse(API.logLine(cut)).cut, true);
+  assert.equal(JSON.parse(API.logLine(await API.call(JPEG, { key: "k", fetchImpl: modelSays("Whole") }))).cut, false);
+  assert.equal(JSON.parse(API.logLine(await API.call(JPEG, { key: "k", fetchImpl: modelSays(null, { stop_reason: "max_tokens" }) }))).cut, false);
   assert.deepEqual((await API.call(JPEG, { key: "k", fetchImpl: modelSays("None.") })).none, true);
 });
 test("call: a model error throws with its status; a slow model is aborted", async () => {
@@ -151,7 +156,8 @@ test("the log line holds no text, no image and no size: model, stop, usage, ms, 
   const lines = await logged(() => API.handler(post({ image: JPEG }), r, deps(s)));
   assert.equal(lines.length, 1);
   const l = JSON.parse(lines[0]);
-  assert.deepEqual(Object.keys(l), ["fn", "model", "stop", "usage", "ms", "chars", "none", "failed"]);
+  assert.deepEqual(Object.keys(l), ["fn", "model", "stop", "usage", "ms", "chars", "none", "failed", "cut"]);
+  assert.equal(l.cut, false);
   assert.equal(l.fn, "shot"); assert.equal(l.chars, (SECRET + "\nBuilt in Airtable.").length); assert.equal(l.none, false);
   assert.ok(!/Zorblat|Airtable/.test(lines[0])); assert.ok(!lines[0].includes(JPEG));
   assert.ok(!/bytes|size|length|width|height|name/i.test(Object.keys(l).join(" ")));
@@ -206,8 +212,9 @@ test("the flag line is read from config.js; the caps' env names and defaults", (
   assert.equal(API.enabled(f("true")), true); assert.equal(API.enabled(f("false")), false);
   assert.equal(API.enabled(path.join(dir, "missing.js")), false, "no file reads as off");
   assert.equal(typeof API.enabled(), "boolean");
-  assert.deepEqual(API.caps({}), { ip: 30, day: 600 });
-  assert.deepEqual(API.caps({ SHOT_IP_CAP: "5", SHOT_DAILY_CAP: "x" }), { ip: 5, day: 600 });
+  // Ask's defaults: a room of about 40 students behind one address, and about $1 a day at most
+  assert.deepEqual(API.caps({}), { ip: 300, day: 2000 });
+  assert.deepEqual(API.caps({ SHOT_IP_CAP: "5", SHOT_DAILY_CAP: "x" }), { ip: 5, day: 2000 });
 });
 
 // ---------- the browser's half: web/shot.js ----------
@@ -222,6 +229,31 @@ test("Shot: the longest side at most 1,568, never scaled up, the shape kept", ()
   assert.deepEqual(Shot.fit(1170, 2532), { w: 725, h: 1568 });
   assert.deepEqual(Shot.fit(800, 600), { w: 800, h: 600 });
   assert.deepEqual(Shot.fit(1568, 1568), { w: 1568, h: 1568 });
+});
+// a canvas and a bitmap stood in for in node: toDataURL answers by quality, close is recorded
+const fakeScale = ({ w = 3000, h = 2000, url = q => "data:image/jpeg;base64," + "A".repeat(q >= 0.85 ? 2000000 : 1000) } = {}) => {
+  const seen = { closed: 0, qualities: [], canvas: null };
+  const img = { width: w, height: h, close: () => { seen.closed++; } };
+  const document = { createElement: () => (seen.canvas = { width: 0, height: 0, getContext: () => ({ fillRect() {}, drawImage() {} }), toDataURL: (t, q) => { seen.qualities.push(q); return url(q); } }) };
+  return { seen, o: { decode: async () => img, document } };
+};
+test("Shot.scale: a JPEG past the function's image limit is encoded once more at 0.7; the bitmap is closed on every path", async () => {
+  assert.equal(Shot.MAX_IMAGE, API.LIMITS.image, "the browser's limit is the function's");
+  assert.equal(Shot.RETRY_QUALITY, 0.7);
+  const big = fakeScale();
+  assert.equal((await Shot.scale({}, big.o)).length, 1000);
+  assert.deepEqual(big.seen.qualities, [0.85, 0.7]); assert.equal(big.seen.closed, 1); assert.equal(big.seen.canvas.width, 0);
+  // small enough at 0.85: one encoding
+  const small = fakeScale({ url: () => "data:image/jpeg;base64,AAAA" });
+  assert.equal(await Shot.scale({}, small.o), "AAAA"); assert.deepEqual(small.seen.qualities, [0.85]); assert.equal(small.seen.closed, 1);
+  // still too large at 0.7: a failure, nothing returned, the bitmap closed
+  const huge = fakeScale({ url: () => "data:image/jpeg;base64," + "A".repeat(2000000) });
+  await assert.rejects(Shot.scale({}, huge.o), /too large/); assert.equal(huge.seen.closed, 1);
+  // a picture with no size, and a canvas that gives no JPEG: failures that close the bitmap too
+  const empty = fakeScale({ w: 0 });
+  await assert.rejects(Shot.scale({}, empty.o), /no picture/); assert.equal(empty.seen.closed, 1);
+  const png = fakeScale({ url: () => "data:image/png;base64,AAAA" });
+  await assert.rejects(Shot.scale({}, png.o), /no jpeg/); assert.equal(png.seen.closed, 1);
 });
 test("Shot.request: { image } to api/shot; text, none, and every error as one status", async () => {
   let sent = null;

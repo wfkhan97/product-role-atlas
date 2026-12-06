@@ -835,6 +835,11 @@
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
   const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "open.extras.items", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  // the reads of "Add more about you" (wireXfiles): `gen` goes up whenever its items are cleared (forgetExtras, and
+  // sign-out's clearLocal), so a read that returns under an older one is dropped; `busy` is the pick being read
+  // ({ line }, the status line it shows), null when none is. Here, before clearLocal, so a sign-out at boot finds them.
+  const xread = { gen: 0, busy: null };
+  const dropExtrasReads = () => { xread.gen++; xread.busy = null; };
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
@@ -968,6 +973,7 @@
     }
     if (!all) return;
     for (const k of PERSONAL_KEYS) rawDrop(k);
+    dropExtrasReads();   // open.extras.items went with them: a read still running adds nothing back
     if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); rawDrop(TRACK_PENDING_KEY); }
     try { sessionStorage.removeItem("quests.extras"); } catch { }
     if (window.Infer) Infer.forget();
@@ -2300,7 +2306,10 @@
   // what a write sends as `extras`: the typed text first, then each item's, joined and cut to the writer's cap
   const extrasJoin = () => Quests.clipExtras([extrasTyped().trim().slice(0, EXTRAS_MAX), ...extrasItems().map(x => x.text)]);
   const extrasHeld = () => !!(extrasTyped() || extrasItems().length);
-  function forgetExtras() { store.set(OPEN_EXTRAS_KEY, null); store.set(OPEN_EXTRAS_ITEMS_KEY, null); }
+  function forgetExtras() { store.set(OPEN_EXTRAS_KEY, null); store.set(OPEN_EXTRAS_ITEMS_KEY, null); dropExtrasReads(); }
+  // the files "Add files" reads (fileText): the four document kinds by their extension, or a plain-text or Markdown
+  // type on a name with no extension. Anything else (a picture, a binary) is never read as text.
+  const isExtrasDoc = f => /\.(pdf|docx|txt|md)$/i.test(f.name || "") || (!/\.[a-z0-9]+$/i.test(f.name || "") && /^text\/(plain|markdown)$/i.test(f.type || ""));
   // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
   // posting): the open form reads ?role=; with the tree on it opens on ?build=1. `ref` is a carried job's { job, key }
   // (the fit screen of a job passes it on)
@@ -2918,8 +2927,8 @@
         <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p>
         <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
         <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea>
-        <div class="fd-xfiles"><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(shots ? X.addFilesShots : X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md${shots ? "," + Shot.ACCEPT : ""}" multiple hidden tabindex="-1"></p>
-        <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status"></p></div></div>`;
+        <div class="fd-xfiles"${xread.busy ? ` aria-busy="true"` : ""}><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${xread.busy || extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(shots ? X.addFilesShots : X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md${shots ? "," + Shot.ACCEPT : ""}" multiple hidden tabindex="-1"></p>
+        <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status">${xread.busy ? esc(xread.busy.line) : ""}</p></div></div>`;
     }
     // the files' rows (an item { name, text } each, open.extras.items), the line at the cap, and the line when what a
     // write sends is cut to the writer's cap (the typed text and every item, joined: extrasJoin)
@@ -2930,47 +2939,77 @@
       const cut = extrasJoin().cut ? `<p class="small muted" id="fd-xcut">${esc(fill(X.cut, { cap: fmt(Quests.LIMITS.extras) }))}</p>` : "";
       return rows + full + cut;
     }
-    // the rows drawn again after an add or a Remove; the button and the status line stay, so a reader hears the line
+    // the one status line (#fd-xstatus, role=status): what happened last. Looked up each time, so a read that ends
+    // after a redraw (or on another screen) writes to the line on screen now, or to none.
+    const xstatus = t => { const st = $("#fd-xstatus"); if (st) st.textContent = t; };
+    // the rows drawn again after an add or a Remove; the button and the status line stay, so a reader hears the line.
+    // The button is disabled at the cap and while a pick is read (the block aria-busy then).
     function drawXrows() {
-      const box = $("#fd-xrows"), pick = $("#fd-xpick"); if (!box) return;
+      const box = $("#fd-xrows"), pick = $("#fd-xpick"), block = $(".fd-xfiles"); if (!box) return;
       box.innerHTML = xrowsHtml();
-      if (pick) pick.disabled = extrasItems().length >= EXTRAS_ITEMS;
+      if (pick) pick.disabled = !!xread.busy || extrasItems().length >= EXTRAS_ITEMS;
+      if (block) { if (xread.busy) block.setAttribute("aria-busy", "true"); else block.removeAttribute("aria-busy"); }
       box.querySelectorAll("[data-xremove]").forEach(b => b.onclick = () => {
-        const xs = extrasItems(); xs.splice(+b.dataset.xremove, 1); keepExtrasItems(xs);
-        const st = $("#fd-xstatus"); if (st) st.textContent = "";
-        drawXrows(); const p = $("#fd-xpick"); if (p) p.focus();
+        const xs = extrasItems(), [gone] = xs.splice(+b.dataset.xremove, 1); keepExtrasItems(xs);
+        if (gone && !xread.busy) xstatus(fill(FD.extras.removed, { name: gone.name }));
+        drawXrows();
+        // the focus to the button, or while a pick is read (the button disabled) to the next row's Remove
+        const p = $("#fd-xpick"), r = $("#fd-xrows [data-xremove]");
+        if (p && !p.disabled) p.focus(); else if (r) r.focus();
       });
     }
-    // Add files: each file read in this browser (fileText, as the resume's), one at a time; a file that cannot be read
-    // or holds no text gets one line and the rest go on; files past the cap are left out and the cap's line says so.
-    // An image (PNG, JPEG, WebP): with the image flag on, read to text by /api/shot (readShot); off, it is never read or
-    // sent and gets the cannot-read line. Counts only: a file added, a screenshot read, a read that failed; never a
-    // name, a size or a word.
+    // Add files: each file read in this browser (fileText, as the resume's), one at a time; only the four document
+    // kinds are read (isExtrasDoc). An image (PNG, JPEG, WebP): with the image flag on, read to text by /api/shot
+    // (readShot); off, it is never read or sent. Any other file gets the cannot-read line. A file that cannot be read
+    // or holds no text gets one line and the rest go on; files past the cap are left out (a screenshot is never posted
+    // when the list is full) and the status says the cap. While a pick is read the button is disabled, so there is one
+    // read at a time. A read that returns after the items were cleared (xread.gen: Forget, Start over, sign-out) is
+    // dropped: nothing kept, counted or drawn.
+    // Counts only: a file added, a screenshot read, a read that failed; never a name, a size or a word.
     function wireXfiles() {
-      const pick = $("#fd-xpick"), input = $("#fd-xfile"), st = $("#fd-xstatus"); if (!pick || !input) return;
+      const pick = $("#fd-xpick"), input = $("#fd-xfile"); if (!pick || !input) return;
       const X = FD.extras;
-      pick.onclick = () => { if (extrasItems().length < EXTRAS_ITEMS) input.click(); };
+      pick.onclick = () => { if (!xread.busy && extrasItems().length < EXTRAS_ITEMS) input.click(); };
       input.onchange = async () => {
         const files = [...input.files]; input.value = "";
-        let line = "";
+        if (xread.busy || !files.length) return;
+        const gen = xread.gen, me = { line: "" }, live = () => xread.gen === gen;
+        const focused = document.activeElement === pick || document.activeElement === input;
+        xread.busy = me; drawXrows();
+        let line = "", capped = false; const added = [];
+        const fail = (f, tpl) => { line = fill(tpl, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); };
         for (const f of files) {
-          if (extrasItems().length >= EXTRAS_ITEMS) break;
-          if (st) st.textContent = fill(X.reading, { name: f.name });
+          if (extrasItems().length >= EXTRAS_ITEMS) { capped = true; break; }
+          me.line = fill(X.reading, { name: f.name }); xstatus(me.line);
+          const shot = !!(window.Shot && Shot.isImage(f));
+          if (shot ? !extrasImageOn() : !isExtrasDoc(f)) { fail(f, X.cantRead); continue; }
           let text = "";
-          if (window.Shot && Shot.isImage(f)) {
-            const r = extrasImageOn() ? await readShot(f) : { line: X.cantRead };
-            if (r.line) { line = fill(r.line, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); continue; }
-            keepExtrasItems([...extrasItems(), { name: f.name, text: r.text }]);
-            if (window.Capture) Capture.cta("extras_shot", "done");
-            continue;
+          if (shot) {
+            const r = await readShot(f);
+            if (!live()) return;
+            if (r.line) { fail(f, r.line); continue; }
+            text = r.text;
+          } else {
+            try { text = String(await fileText(f) || "").replace(/\u0000/g, "").trim(); }
+            catch (e) { if (!live()) return; console.error(e); fail(f, X.cantRead); continue; }
+            if (!live()) return;
+            if (!text) { fail(f, X.empty); continue; }
           }
-          try { text = String(await fileText(f) || "").replace(/\u0000/g, "").trim(); } catch (e) { console.error(e); line = fill(X.cantRead, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); continue; }
-          if (!text) { line = fill(X.empty, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); continue; }
-          keepExtrasItems([...extrasItems(), { name: f.name, text }]);
-          if (window.Capture) Capture.cta("extras_file", "done");
+          if (extrasItems().length >= EXTRAS_ITEMS) { capped = true; break; }
+          keepExtrasItems([...extrasItems(), { name: f.name, text }]); added.push(f.name);
+          if (window.Capture) Capture.cta(shot ? "extras_shot" : "extras_file", "done");
         }
-        if (st) st.textContent = line;
+        xread.busy = null;
+        // what happened last: what was added, the last read that failed, and the cap when the pick reached it
+        const full = extrasItems().length >= EXTRAS_ITEMS && (capped || added.length);
+        xstatus([added.length === 1 ? fill(X.addedOne, { name: added[0] }) : added.length ? fill(X.addedMany, { n: fmt(added.length) }) : "", line, full ? fill(X.full, { max: fmt(EXTRAS_ITEMS) }) : ""].filter(Boolean).join(" "));
         drawXrows();
+        // the focus was on the button when the pick began: back to it, or at the cap to the last row's Remove
+        const p = $("#fd-xpick"), at = document.activeElement;
+        if (focused && (!at || at === document.body || at === p)) {
+          const rs = document.querySelectorAll("#fd-xrows [data-xremove]");
+          if (p && !p.disabled) p.focus(); else if (rs.length) rs[rs.length - 1].focus();
+        }
       };
       drawXrows();
     }

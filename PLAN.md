@@ -5807,6 +5807,24 @@ Still behind `OPEN_EXTRAS_ENABLED`; off, and with the front door off, every scre
 - **Deferred to the image flag** (`EXTRAS_IMAGE_ENABLED`, a later task): reading screenshots into items, the lead and
   the About paragraph with the screenshot sentence ("…either."), and its count.
 
+### A review of the files (2026-12-05, same branch)
+
+A fresh reviewer read the branch. What it found, and what changed:
+
+- **A read in flight outlived Forget.** The pick's loop awaited a read, then kept the item, so a file came back after
+  Forget, Start over or sign-out. Now a generation (`xread.gen`) goes up in `forgetExtras` and in sign-out's
+  `clearLocal`; a read that returns under an older one keeps, counts and draws nothing. The status line and the rows
+  are looked up after each read, so a read that ends after a redraw or on another screen touches only what is there.
+- **A second pick ran a second loop.** While a pick is read the button is disabled and the block is `aria-busy`; a
+  change on the input then is ignored. The cap is checked again after each read, before the item is kept, and
+  `extras_file` counts only an item kept. The focus goes back to the button when it was there (at the cap, to the
+  last Remove).
+- **The status line said too little.** It now says what happened last: "Added {name}." or "Added {n} files.", the
+  failed read's line, "Removed {name}." after Remove, and the cap's line when the pick reached it.
+- **A picture was read as text.** `fileText` reads anything else with `file.text()`, so a GIF became binary text sent
+  to the writer. Only the four document kinds reach it now (`isExtrasDoc`: the extension, or a plain-text or Markdown
+  type on a name with none); any other file gets the cannot-read line and a fail count, and is never kept.
+
 ## More about you: the flag on (`chore/open-extras-on`, 2026-12-05)
 
 `OPEN_EXTRAS_ENABLED` true, one line. It needs no migration and no key. This branch's preview is the one the owner
@@ -6033,6 +6051,24 @@ more than I want it tonight", so it ships off with its eval written and the run 
   was added so none does not rest on one image.
 - **Turning it on** needs `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both already set
   for Ask), `OPEN_EXTRAS_ENABLED` on, and `evals/shot_baseline.md` at its bar; then the one-line flip. No migration.
+
+### A review of the screenshots (2026-12-05, same branch)
+
+A fresh reviewer read the branch with `feat/open-extras` under it. Its review of the files (merged in here, see that
+section) holds for screenshots too: a read that returns after Forget is dropped, the button is disabled and the block
+`aria-busy` while a pick is read (so a screenshot is never posted with the list full, and `extras_shot` counts only an
+item kept), and the status line says what happened last. Beside those:
+
+- **Pictures of other kinds.** PNG, JPEG and WebP go to the reader with the flag on; any other picture (GIF, HEIC,
+  BMP, TIFF, SVG) and any file that is not one of the four document kinds gets the cannot-read line, flag on or off.
+- **Caps for a room on one network.** A class of about 40 behind one address would have been cut off after 30
+  screenshots. The defaults are now Ask's: 300 per address, 2,000 a day in all (a read costs about $0.0004, so the
+  day's cap keeps the spend near $1). The env names are the same.
+- **A long transcription cut by thinking.** `max_tokens` is 8,192 (was 4,096) so adaptive thinking leaves room for
+  4,000 characters of text. A cut answer with text is still returned (a part is more use than none); the log line
+  now says `cut` (a boolean). The prompt and the user text did not change, so the saved answers still apply.
+- **The scaler.** The bitmap is closed on the failure paths too, and a JPEG whose base64 passes the function's image
+  limit (1,990,000 characters) is encoded once more at 0.7 before the read gives up.
 
 ## Later
 

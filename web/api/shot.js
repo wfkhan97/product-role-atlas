@@ -19,12 +19,14 @@
 
    The limits are the gate, counted as /api/ask counts (a small count per object in the private `maps` bucket, written
    with the service role before the call), under shot/:
-     shot/ip/<hash>.json   { date, n }   one network address: SHOT_IP_CAP a day (default 30)
-     shot/day.json         { date, n }   everyone: SHOT_DAILY_CAP a day (default 600)
+     shot/ip/<hash>.json   { date, n }   one network address: SHOT_IP_CAP a day (default 300, as Ask's: a room of
+                                         about 40 students behind one address)
+     shot/day.json         { date, n }   everyone: SHOT_DAILY_CAP a day (default 2,000, as Ask's; a read costs about
+                                         $0.0004, so the day's spend stays near $1)
 
    Privacy: the image is sent to the model and dropped; the text goes back to the browser and is dropped here. Nothing
    here stores either or logs either: the log line holds the model, the stop reason, the usage, the time, the answer's
-   character count and whether it was "none"; never the image, its size, a file name (none is sent) or a word of the
+   character count, whether it was "none" and whether the answer was cut at max_tokens (cut); never the image, its size, a file name (none is sent) or a word of the
    text. The eval (evals/shot.mjs) calls `call` directly (no HTTP, no flag, no count), so it runs exactly the prompt,
    the request and the cleaning the site runs. */
 "use strict";
@@ -37,11 +39,11 @@ const WEB = path.join(__dirname, "..");
 const MODEL = process.env.SHOT_MODEL || "claude-haiku-5-5";
 const BUCKET = "maps";
 // body: the browser sends one JPEG whose longest side is 1,568 px, a few hundred KB as base64; 2 MB is ample and stays
-// under the host's 4.5 MB request limit. image: the base64 itself. maxTokens: room for the thinking and 4,000
-// characters of text.
-const LIMITS = { body: 2000000, image: 1990000, text: 4000, timeoutMs: 20000, maxTokens: 4096 };
+// under the host's 4.5 MB request limit. image: the base64 itself. maxTokens: room for the adaptive thinking and 4,000
+// characters of text (the answer is clipped to `text` anyway), so a long transcription is not cut by the thinking.
+const LIMITS = { body: 2000000, image: 1990000, text: 4000, timeoutMs: 20000, maxTokens: 8192 };
 const num = (v, d) => { const n = +v; return Number.isInteger(n) && n >= 0 ? n : d; };
-const caps = (env = process.env) => ({ ip: num(env.SHOT_IP_CAP, 30), day: num(env.SHOT_DAILY_CAP, 600) });
+const caps = (env = process.env) => ({ ip: num(env.SHOT_IP_CAP, 300), day: num(env.SHOT_DAILY_CAP, 2000) });
 const today = () => new Date().toISOString().slice(0, 10);
 const hash = s => crypto.createHash("sha256").update(String(s)).digest("hex").slice(0, 40);
 
@@ -105,7 +107,8 @@ function anthropicBody(image, model = MODEL) {
 }
 // The model call and the cleaning, for the handler and the eval:
 //   { text } or { none: true } or { failed: true }, with raw (the model's text, or null), model, usage, stop, ms.
-// A refusal, or a cut answer with no text, is failed. `signal` (the caller's) or, without one, a timer of
+// A refusal, or a cut answer with no text, is failed; a cut answer with text is returned as it is (a part is more use
+// than none), and logLine says it was cut. `signal` (the caller's) or, without one, a timer of
 // LIMITS.timeoutMs aborts the call: an AbortError reaches the caller; a model error throws with its status.
 async function call(image, { key, signal, fetchImpl = fetch, model = MODEL, timeoutMs = LIMITS.timeoutMs } = {}) {
   const t0 = Date.now(), ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
@@ -165,8 +168,9 @@ async function probeStorage({ fetchImpl = fetch, cfg, key, signal } = {}) {
   catch { return false; }
 }
 
-// the one log line of a read: never the image, its size, a name or a word of the text
-const logLine = out => JSON.stringify({ fn: "shot", model: out.model, stop: out.stop, usage: out.usage, ms: out.ms, chars: out.text ? out.text.length : 0, none: !!out.none, failed: !!out.failed });
+// the one log line of a read: never the image, its size, a name or a word of the text. cut: the answer stopped at
+// max_tokens with text, which is returned as it is (a boolean only)
+const logLine = out => JSON.stringify({ fn: "shot", model: out.model, stop: out.stop, usage: out.usage, ms: out.ms, chars: out.text ? out.text.length : 0, none: !!out.none, failed: !!out.failed, cut: out.stop === "max_tokens" && !out.failed });
 
 async function handler(req, res, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch, cfg = deps.cfg || siteConfig();

@@ -16,7 +16,10 @@ const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const EMAIL = "ui-harness@gmail.com";
-const BASE = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: true, SESSION_URL: null, BOOKING_TALLY: null, SIDE_MENU_ENABLED: false, ASK_ENABLED: false, FRONT_DOOR_ENABLED: true };
+const BASE = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: true, SESSION_URL: null, BOOKING_TALLY: null, SIDE_MENU_ENABLED: false, ASK_ENABLED: false, FRONT_DOOR_ENABLED: true,
+  // this spec checks the files-only words: screenshots (EXTRAS_IMAGE_ENABLED, extras_image.spec.mjs) stay off
+  // whatever web/config.js says
+  EXTRAS_IMAGE_ENABLED: false };
 const ON = { ...BASE, OPEN_EXTRAS_ENABLED: true }, OFF = { ...BASE, OPEN_EXTRAS_ENABLED: false };
 const tools = kind => KIT.kinds.find(k => k.id === kind).examples.slice(0, 2).map(e => ({ name: e.name, url: e.url, free: e.free, own: false }));
 const project = (i, title, kind, level) => ({
@@ -294,9 +297,12 @@ test("D, files: five items at most; a pick past five keeps the first ones, the b
   await expect(page.locator("#fd-xlist li")).toHaveCount(5);
   await expect(page.locator("#fd-xpick")).toBeDisabled();
   await expect(page.locator("#fd-xfull")).toHaveText(Copy.fill(X.full, { max: "5" }));
+  // the status line says what was added and that the pick was cut at the cap
+  await expect(page.locator("#fd-xstatus")).toHaveText(`${Copy.fill(X.addedMany, { n: "2" })} ${Copy.fill(X.full, { max: "5" })}`);
   expect((await itemsHeld(page)).map(x => x.name)).toEqual(["a1.md", "a2.md", "a3.md", "a4.txt", "a5.txt"]);
   await page.locator('[data-xremove="1"]').click();
   await expect(page.locator("#fd-xlist li")).toHaveCount(4);
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.removed, { name: "a2.md" }));
   await expect(page.locator("#fd-xpick")).toBeEnabled();
   await expect(page.locator("#fd-xpick")).toBeFocused();
   await expect(page.locator("#fd-xfull")).toHaveCount(0);
@@ -319,9 +325,89 @@ test("D, files: a file that cannot be read and an empty one each get one status 
   await expect.poll(() => ctas(page).filter(c => c === "extras_fail:shown").length).toBe(2);
   await page.setInputFiles("#fd-xfile", [txt("notes.txt", NOTES)]);
   await expect(page.locator("#fd-xlist li")).toHaveCount(1);
-  await expect(page.locator("#fd-xstatus")).toHaveText("");
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.addedOne, { name: "notes.txt" }));
   // the step still goes on
   await page.click("#sp-go"); await at(page, "tech");
+});
+
+// a .docx whose read waits for window.__release(text) (mammoth stubbed), so a test acts while it is in flight
+const DOCX = name => ({ name, mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from("zip") });
+const slowDocx = page => page.evaluate(() => { window.mammoth = { extractRawText: () => new Promise(r => { window.__release = value => r({ value }); }) }; });
+const released = page => page.waitForFunction(() => typeof window.__release === "function");
+
+test("D, files, review A: Forget on About you while a file is read: the read comes back to nothing kept, counted or drawn", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  await slowDocx(page);
+  await page.setInputFiles("#fd-xfile", [DOCX("essay.docx")]);
+  await released(page);
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.reading, { name: "essay.docx" }));
+  await page.evaluate(() => { location.hash = "#/you"; });
+  await page.click("#fd-you-forget"); await page.click("#fd-forget-yes");
+  await expect(page.locator("#fd-you-out")).toHaveText(FD.you.forgotten);
+  await page.evaluate(() => window.__release(" Quorvane essay text that came back late. "));
+  await page.waitForTimeout(300);
+  expect(await itemsHeld(page)).toBeNull();
+  expect(ctas(page).filter(c => c === "extras_file:done")).toEqual([]);
+  // back on question 2: no row, the button free, no line
+  await page.evaluate(() => { location.hash = "#/map"; }); await toResume(page);
+  await expect(page.locator("#fd-xlist")).toHaveCount(0);
+  await expect(page.locator("#fd-xpick")).toBeEnabled();
+  await expect(page.locator(".fd-xfiles")).not.toHaveAttribute("aria-busy", "true");
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("D, files, review B: while a pick is read the button is disabled and the block busy; a second pick adds nothing; the cap is checked again after the read", async ({ visitor }) => {
+  const four = [1, 2, 3, 4].map(i => ({ name: `n${i}.md`, text: `Note ${i}.` }));
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME, [ITEMS]: JSON.stringify(four) } });
+  await toResume(page);
+  await slowDocx(page);
+  await page.locator("#fd-xpick").focus();
+  await page.setInputFiles("#fd-xfile", [DOCX("late.docx")]);
+  await released(page);
+  await expect(page.locator("#fd-xpick")).toBeDisabled();
+  await expect(page.locator(".fd-xfiles")).toHaveAttribute("aria-busy", "true");
+  // a second pick while the first is read is not taken
+  await page.setInputFiles("#fd-xfile", [txt("second.txt", NOTES)]);
+  // the fifth place goes elsewhere (another tab) while the read runs: the read is not kept and the line says the cap
+  await page.evaluate(([k, xs]) => localStorage.setItem(k, JSON.stringify(xs)), [ITEMS, [...four, { name: "other.md", text: "Other tab." }]]);
+  await page.evaluate(() => window.__release("Late text."));
+  await expect(page.locator(".fd-xfiles")).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.full, { max: "5" }));
+  expect((await itemsHeld(page)).map(x => x.name)).toEqual(["n1.md", "n2.md", "n3.md", "n4.md", "other.md"]);
+  expect(ctas(page).filter(c => c === "extras_file:done")).toEqual([]);
+  // the focus was on the button; at the cap it goes to the last Remove
+  await expect(page.locator("#fd-xrows [data-xremove]").last()).toBeFocused();
+});
+
+test("D, files, review B and C: the button comes back with the focus after a read; the status says what was added", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  await slowDocx(page);
+  await page.locator("#fd-xpick").focus();
+  await page.setInputFiles("#fd-xfile", [DOCX("essay.docx")]);
+  await released(page);
+  await expect(page.locator("#fd-xpick")).toBeDisabled();
+  await page.evaluate(() => window.__release(" Quorvane essay. "));
+  await expect(page.locator("#fd-xpick")).toBeEnabled();
+  await expect(page.locator("#fd-xpick")).toBeFocused();
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.addedOne, { name: "essay.docx" }));
+  await page.setInputFiles("#fd-xfile", [txt("a.txt", ESSAY), txt("b.md", NOTES)]);
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.addedMany, { n: "2" }));
+  await expect(page.locator("#fd-xlist li")).toHaveCount(3);
+});
+
+test("D, files, review D: a picture or any other kind is never read as text: the cannot-read line, a fail count, nothing kept", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  const bin = (name, mimeType) => ({ name, mimeType, buffer: Buffer.from("GIF89a\u0000\u0001binary junk text", "binary") });
+  for (const [name, type] of [["a.gif", "image/gif"], ["b.heic", "image/heic"], ["c.bmp", "image/bmp"], ["d.png", "image/png"], ["e.jpg", "image/jpeg"]]) {
+    await page.setInputFiles("#fd-xfile", [bin(name, type)]);
+    await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.cantRead, { name }));
+  }
+  expect(await itemsHeld(page)).toBeNull();
+  await expect(page.locator("#fd-xlist")).toHaveCount(0);
+  await expect.poll(() => ctas(page).filter(c => c === "extras_fail:shown").length).toBe(5);
 });
 
 test("D, files: the request's extras is the typed text then each file in order, one string; home says so; no event or console line holds a word", async ({ visitor }) => {
