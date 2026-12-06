@@ -3184,7 +3184,7 @@
         if (front && Routes.OpenFlow.reasonShort(ui.feedback)) { ui.short = true; reasonShow(true); const t = $("#pj-fb"); if (t) t.focus(); return; }
         ui.short = false; rewrite({ feedback: ui.feedback });
       };
-      const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || ui.feedback }) : first();
+      const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || (front && Routes.OpenFlow.reasonShort(ui.feedback) ? "" : ui.feedback) }) : first();   // a reason typed since, too short for a new set, is not sent with the retry
       const forgetNow = () => { forgetOpen(); toHash("#/map/find/roles"); route(); };
       const forget = $("#open-forget"), ask = $("#fd-forget-ask");
       if (forget && front && ask) {
