@@ -5671,15 +5671,15 @@ Harsh used the site on 2026-12-04 (Cowork's findings of that date, sections 4 an
 Monday's path, and the funnel could not say where a person stops. All four are the front door's: with
 `FRONT_DOOR_ENABLED` off no screen and no request changes.
 
-- **The heading counts the cards.** "Your projects" read as his own past work. Over cards, on `#/home` and
-  `#/map/projects`, the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
+- **The heading counts the cards.** "Your projects" read as his own past work. Over cards on `#/home` (the one list
+  of projects with the front door, below), the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
   three of ten writes). With no cards on screen (the wait, a failure, the no-model projects) it stays "Your
   projects", and so do the crumb, the menu item and the tab's title: `Copy.map.open.projects.heading` and
   `Copy.map.front.bar.projects` are untouched, since `frontCrumbs` compares them.
 - **A new set needs a reason.** "Write three new ones" with fewer than ten characters in the box (trimmed,
-  `OpenFlow.MIN_REASON`) sends nothing, says what is missing in question 2's words and puts the focus in the box. A
-  line is always under the box: "Tell me what to change, so the next three fit you better." The titles shown still
-  go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects" needs none.
+  `OpenFlow.MIN_REASON`) sends nothing, turns the one line under the box amber and puts the focus in the box (below).
+  The titles shown still go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects"
+  needs none.
 - **A carried job is named.** A tree's jobs are of two kinds: the ones the person carried in or picked, and the
   postings the company target adds by itself. Each job on a new tree says which (`picked`, true or false; never
   sent: the request's jobs stay title, company and role). Home's chips and the wait gain "For: <title> at <company>",
@@ -5698,6 +5698,25 @@ Monday's path, and the funnel could not say where a person stops. All four are t
   counts add is listed in the pull request for that thread to check About against.
 - Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
   resume read (on screen for a moment; the line during the write is tested).
+
+### The second pass (2026-12-05, the owner's review of the branch)
+
+Front door only; with `FRONT_DOOR_ENABLED` off every screen, link and press is as before.
+
+- **One line under "What should be different?"**: "Tell me what to change, so the next three fit you better."
+  (`#pj-fb-lead`). The count of what is missing ("Write N more characters", `#pj-fb-n`) is gone; its strings stay,
+  question 2's typed lines use them. A press with less than ten characters turns that line amber (`.fd-need-err`),
+  writes its words again in its `role="status"` so a screen reader hears it, marks the box `aria-invalid` (its
+  `aria-describedby` names the line) and puts the focus in the box; typing enough clears both. The button is never
+  disabled.
+- **One list of projects: home.** A picked project's "See the other two", its foot link, its crumb and the "gone"
+  screen's button go to `#/home` (`OpenFlow.listHref`), which has the goal chips and See jobs and See people;
+  `#/map/projects`, and a bare `#/map` with none picked, land there with the address replaced (no history entry).
+  `#/map/projects/<id>` and its parts are unchanged, and so is the gate before the intake (`FrontGate.shut` still names
+  `projects`; `onward` never offers it). Tune's way back and its write go to `#/home` (tune is the front door's only).
+- **Forget them asks once**, as Forget on About you does (`fdForgetAsk`): the first press opens the row "Forget these
+  projects and your answers?" (`Copy.map.front.home.forgetAsk`: it clears the projects and the answers, never the
+  resume), Forget forgets and opens question 1, Keep closes the row and gives the focus back to the button.
 
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
