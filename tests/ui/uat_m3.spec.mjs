@@ -519,6 +519,7 @@ test("screenshots for the owner", async ({ visitor }, info) => {
     await page.locator("#ic-log summary", { hasText: L.resume.fold }).click();
     await shot(page, "resume");
     await page.locator("#ic-file-resume").setInputFiles(resumeFile);
+    await expect(asked(page, L.extras.q)).toBeVisible();
     await page.locator("#ic-file-x").setInputFiles({ name: "MBA elevator pitch.txt", mimeType: "text/plain", buffer: Buffer.from("I led a pricing study for a startup and wrote its launch memo. ".repeat(30)) });
     await expect(page.locator(".ic-item")).toHaveCount(1);
     await box(page).fill("I care about legal tech.");

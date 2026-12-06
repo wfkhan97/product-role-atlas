@@ -2801,7 +2801,7 @@
     openHeld = held; store.set(OPEN_KEY, held);
     if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
     if (cos.length) stage("company");
-    if (side) sideGoal();
+    if (side && document.body.classList.contains("fd-sm")) frontSide(true, screenNow);   // the goal, and the locks gone with the tree held
     return held;
   }
   // Ask's panel with the setup chat (CONFIG.ASK_THREAD_ENABLED, the Projects-ask mock): once the projects are ready, the
