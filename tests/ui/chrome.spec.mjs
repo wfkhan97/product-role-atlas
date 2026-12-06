@@ -12,6 +12,10 @@ const Copy = require("../../web/copy.js");
 const ABF = Copy.withFront({ about: JSON.parse(JSON.stringify(Copy.about)) }).about;
 const AB_SHOWN = FRONT_ON ? ABF : Copy.about;
 const PRIVACY_KEYS = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
+// the owner's line on "Add more about you" (privacyExtras) follows the resume's only while that box is shown: the front
+// door and OPEN_EXTRAS_ENABLED on, as the page's CONFIG says
+const privacyKeys = async page => (await page.evaluate(() => !!(window.CONFIG.FRONT_DOOR_ENABLED && window.CONFIG.OPEN_EXTRAS_ENABLED)))
+  ? PRIVACY_KEYS.flatMap(k => k === "privacyResume" ? [k, "privacyExtras"] : [k]) : PRIVACY_KEYS;
 const hashOf = page => page.evaluate(() => location.hash);
 
 // a visitor past the door, with POST /api/infer at 503 and the GoTrue send answered by `otp` ({ status, body })
@@ -150,12 +154,12 @@ test("About: the projects come first, then Browse jobs and Who to meet; Privacy 
   expect(heads).not.toContain("Recommended for you");
   expect(heads).not.toContain("Product roles");
   expect(heads[heads.length - 1]).toBe(Copy.about.privacy);
-  await expect(page.locator("#about-privacy p")).toHaveText(PRIVACY_KEYS.map(k => AB_SHOWN[k]));
+  await expect(page.locator("#about-privacy p")).toHaveText((await privacyKeys(page)).map(k => AB_SHOWN[k]));
   await expect(page.locator("#ab-product")).toHaveCount(0);
   // the same five paragraphs with the Ask log, capture, feedback and the level event the other way
   const other = await visit(visitor, { hash: "#/about", flags: { ASK_LOG_ENABLED: false, CAPTURE_ENABLED: false, LEVEL_EVENT_ENABLED: true, FEEDBACK_ENABLED: false } });
   await other.locator("#main h1").waitFor();
-  await expect(other.locator("#about-privacy p")).toHaveText(PRIVACY_KEYS.map(k => AB_SHOWN[k]));
+  await expect(other.locator("#about-privacy p")).toHaveText((await privacyKeys(other)).map(k => AB_SHOWN[k]));
 });
 
 // About stays open to everyone and its link stays in the foot (owner, 2026-12-05); the door shows Feedback too, and it
@@ -177,7 +181,7 @@ test("front door on, nothing saved: #/about opens (no bounce); About and Feedbac
   await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
   await page.waitForTimeout(300);
   expect(await hashOf(page), "About does not bounce to the door or the gate").toBe("#/about");
-  await expect(page.locator("#about-privacy p")).toHaveText(PRIVACY_KEYS.map(k => ABF[k]));
+  await expect(page.locator("#about-privacy p")).toHaveText((await privacyKeys(page)).map(k => ABF[k]));
   expect(await page.evaluate(() => ["open.tree", "door.email"].filter(k => localStorage.getItem(k)))).toEqual([]);
   await foot("About");
   // the door: About and Feedback; Feedback opens the box and sends with no goal and no email

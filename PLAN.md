@@ -5718,6 +5718,19 @@ Front door only; with `FRONT_DOOR_ENABLED` off every screen, link and press is a
   projects and your answers?" (`Copy.map.front.home.forgetAsk`: it clears the projects and the answers, never the
   resume), Forget forgets and opens question 1, Keep closes the row and gives the focus back to the button.
 
+### No kept lines beside Forget (2026-12-05, the owner)
+
+Front door only; with it off the foot under the cards still reads "Your projects live in this browser only."
+
+- Under the cards the foot is "Change my answers · Forget them": `Copy.map.open.projects.kept` is not drawn. On About
+  you, Forget stands alone: `Copy.map.front.you.forgetLine` is gone, the question ("Forget your goal, your resume and
+  your projects?") still says what goes. The comment atop `web/copy.js` no longer names an exception to "About alone
+  says what we keep".
+- The confirm row's yes ("Forget") is a neutral `btn`, as Forget itself is, in all three uses of `fdForgetAsk` (About
+  you, Forget them, the account's Forget): removing is never the main action. Keep stays `btn quiet`.
+- Still on the front door's About you, not removed (the owner decides): `forgotten` ("Forgotten. This browser no
+  longer keeps…") after a Forget, and with accounts on `accountKept` and `you.forgetLine` (the account's own).
+
 ## More about you, under the resume (`feat/open-extras`, 2026-12-05)
 
 Harsh's two points, taken together (the findings of 2026-12-04, M5 and M6): a resume leaves out most of what a
@@ -5740,10 +5753,15 @@ it, since it shows only with no file on file and stands in for the resume. Behin
   Its log line never holds it. `web/quests.js` is untouched: `personBlock` already wrote `<extra>` and the prompt
   already says to aim with it and never repeat its private details.
 - **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
-  write sent with some). The About page is not edited (the owner, 2026-12-05: privacy lines live on About only, and
-  another thread owns it), and the box carries no line on what is kept, sent or private: its label, the lead, the
-  count and the copy button (the owner's review, 2026-12-05, took out "Take out anything private first."). What the
-  flag makes the site keep is listed in the pull request.
+  write sent with some). The box carries no line on what is kept, sent or private: its label, the lead, the count and
+  the copy button (the owner's review, 2026-12-05, took out "Take out anything private first."); privacy lines live on
+  About only (the owner, 2026-12-05). What the flag makes the site keep is listed in the pull request.
+- **About says it, with the flag on** (the owner's sentence and his one exception to "do not touch About",
+  2026-12-05): after the resume's paragraph in Privacy, "What you add under “Add more about you” goes to the project
+  writer too. We do not store it." (`Copy.about.privacyExtras`), drawn only while `openExtrasOn()` (the front door and
+  the flag). Off, About is the same bytes as before (`open_extras.spec.mjs` compares the Privacy part). The sentence is
+  under twenty words, so it needs no `OWNER_WORDS` entry (that list holds only owner's sentences the length rule would
+  refuse, and its test fails an entry that does not run over).
 - **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
   line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The draft's line
   on what happens to the text ("I send it once… It stays in this browser") is gone under the owner's rule above; it
