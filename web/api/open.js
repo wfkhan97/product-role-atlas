@@ -49,6 +49,9 @@
                  postings in reach the browser attached; above, only true, a job the person picked is above Senior.
                  Anything else in it is dropped, and an empty company drops the whole target; then the writer's
                  <target>, Quests.personBlock). Sent and taken as `extras` is: the browser's flag is the switch.
+                 With OPEN_COMPANIES_ENABLED (2026-12-06): target.companies?: [{ company, n? }] (or names), up to three
+                 with target.company first, cleaned alike, the same name once; the cleaned target keeps `companies`
+                 only with two or more, so one company in either shape is the request of before.
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
      response  { ok: true, projects: [...], model, dropped }   (a project's shape: web/api/quests.js)
                404 off · 403 cross_origin · 400 email_required | text_required | text_too_short | roles_required |
@@ -84,6 +87,19 @@ function enabled(file = path.join(WEB, "config.js")) {
   try { const t = fs.readFileSync(file, "utf8"); return /\bOPEN_TREE_ENABLED:\s*true\b/.test(t) && /\bOPEN_QUESTS_ENABLED:\s*true\b/.test(t); } catch { return false; }
 }
 
+// The server's own switches for the changes of 2026-12-06, read from web/config.js like the two above (one source: the
+// browser mirrors the same names). A name the file does not hold is off, and off is the request of before, byte for byte:
+//   OPEN_COMPANIES_ENABLED    target.companies (up to three) is read; off, only target.company
+//   OPEN_ADJUST_ENABLED       mode "adjust" (rewrite one card) is served; off, 404 off
+//   COMPANY_LOOKUP_ENABLED    a target company with n 0 gets a web lookup (web/api/company.js); off, none
+//   OPEN_ROLE_LABEL_ENABLED   role_label (the person's own name for the role) is read; off, dropped
+const FLAG_NAMES = { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED" };
+function flags(file = path.join(WEB, "config.js")) {
+  let t = ""; try { t = fs.readFileSync(file, "utf8"); } catch { t = ""; }
+  return Object.fromEntries(Object.entries(FLAG_NAMES).map(([k, name]) => [k, new RegExp(`^\\s*${name}:\\s*true\\b`, "m").test(t)]));
+}
+const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false });
+
 // ---------- the request ----------
 // the answers of the open flow's steps, cleaned as /api/quests cleans them; `tech` alone from an older page
 function answersOf(b, kit) {
@@ -92,7 +108,7 @@ function answersOf(b, kit) {
   return Quests.cleanAnswers(a, kit);
 }
 // `sessionEmail`: with accounts on, the session's address stands in for the body's (none is required)
-function checkInput(body, kit, sessionEmail) {
+function checkInput(body, kit, sessionEmail, fl = OFF) {
   const b = body && typeof body === "object" ? body : null;
   const email = sessionEmail != null ? String(sessionEmail).trim().toLowerCase() : b && typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
   if (sessionEmail == null && (!EMAIL_RE.test(email) || email.length > 320)) return { error: "email_required", status: 400 };
@@ -101,17 +117,30 @@ function checkInput(body, kit, sessionEmail) {
   // more about the person (2026-12-05): cleaned exactly as /api/quests cleans its extras; none is ""
   const extras = Quests.clipExtras([typeof b.extras === "string" ? b.extras : ""], Quests.LIMITS.extras).text;
   // the target (2026-12-05): kept only when it names a company; absent, the input is as before
-  const target = targetOf(b.target);
+  const target = targetOf(b.target, fl);
   return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras, ...(target ? { target } : {}) };
 }
 // the target as the writer reads it: the company cleaned as a job's company is (Quests.checkJobs), n a whole number
-// 0..3, above only true; any other key or value dropped; null without a company
-function targetOf(x) {
+// 0..3, above only true; any other key or value dropped; null without a company.
+// With `companies` on (2026-12-06): target.companies, an array of { company, n? } (or names), is read too; the list is
+// the company first, then the others, cleaned alike, the same name once, three at most. The first is `company` (and
+// its n); `companies` is kept only with two or more, so one company in either shape is the target of before.
+const nOf = v => Number.isInteger(v) && v >= 0 && v <= 3 ? v : undefined;
+function targetOf(x, { companies = false } = {}) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-  const company = Quests.freeText(x.company, Quests.LIMITS.jobCompany);
-  if (!company) return null;
-  return { company, ...(Number.isInteger(x.n) && x.n >= 0 && x.n <= 3 ? { n: x.n } : {}), ...(x.above === true ? { above: true } : {}) };
+  const cap = Quests.LIMITS.jobCompany, all = [];
+  const add = (name, n) => { const company = Quests.freeText(name, cap); if (company && all.length < Quests.LIMITS.companies && !all.some(c => Quests.norm(c.company) === Quests.norm(company))) all.push({ company, n }); };
+  add(x.company, nOf(x.n));
+  if (companies && Array.isArray(x.companies)) for (const c of x.companies.slice(0, 10)) {
+    if (typeof c === "string") add(c, undefined);
+    else if (c && typeof c === "object" && !Array.isArray(c)) add(c.company, nOf(c.n));
+  }
+  if (!all.length) return null;
+  const one = c => ({ company: c.company, ...(c.n !== undefined ? { n: c.n } : {}) });
+  return { ...one(all[0]), ...(x.above === true ? { above: true } : {}), ...(all.length > 1 ? { companies: all.map(one) } : {}) };
 }
+// the target's companies, one or more: [{ company, n? }]
+const companiesOf = t => !t ? [] : Array.isArray(t.companies) && t.companies.length ? t.companies : [{ company: t.company, ...(t.n !== undefined ? { n: t.n } : {}) }];
 // the caller's network address as the platform reports it (Vercel sets both headers); "unknown" shares one count
 function ipOf(req) {
   const h = req.headers || {};
@@ -167,6 +196,7 @@ async function handler(req, res, deps = {}) {
   const on = deps.enabled != null ? deps.enabled : enabled();
   const kit = deps.kit || QuestsApi.theKit(), cap = { user: userCap(), ...(deps.caps || caps()) };
   const accounts = deps.accounts != null ? deps.accounts : Tree.accountsOn();
+  const fl = { ...OFF, ...(deps.flags || flags()) };
   if (req.method === "GET") {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
     try { return send(res, 200, { ok: true, enabled: on, key: !!apiKey, storage: await Tree.probeStorage({ fetchImpl, cfg, key, signal: ctl.signal }) }); } finally { clearTimeout(t); }
@@ -186,7 +216,7 @@ async function handler(req, res, deps = {}) {
     if (!user) return send(res, 401, { error: "no_session" });
   }
   let raw; try { raw = await readBody(req); } catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? "body_too_large" : "bad_json" }); }
-  const input = checkInput(raw, kit, user ? user.email || "" : null); if (input.error) return send(res, input.status, { error: input.error });
+  const input = checkInput(raw, kit, user ? user.email || "" : null, fl); if (input.error) return send(res, input.status, { error: input.error });
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   const io = { fetchImpl, cfg, key, signal: ctl.signal };
   const t0 = Date.now();
@@ -212,4 +242,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, caps, userCap, enabled, answersOf, checkInput, targetOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });
+Object.assign(module.exports, { LIMITS, FLAG_NAMES, flags, caps, userCap, enabled, answersOf, checkInput, targetOf, companiesOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });

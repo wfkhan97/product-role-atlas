@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-06: 69 of 69 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -42,6 +42,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
 - grad_student_new · product.pm · target none (ask 2): 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · target vp: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · target vp (ask 2): 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · uat companies: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · rewrite: 3 asked, 3 kept; stop end_turn
@@ -72,7 +73,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (204 projects asked, 203 kept)
+## Validity per rule (207 projects asked, 206 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -107,7 +108,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 135 beginner, 68 intermediate; with a share: 203 of 203
+- levels: 137 beginner, 69 intermediate; with a share: 206 of 206
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -180,8 +181,25 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
   - ships: A web app that reviews a draft audio ad script and suggests a clearer rewrite.
   - why_role: Ad products now use AI to help advertisers make creative. PMs must judge where model output helps or misleads. (quote: "Advertising")
 
+## The run-through cases (2026-12-06), to read
+
+### grad_student_new · product.pm · uat companies
+- kept projects set at each company: Adobe 2, Spotify 0, Book of the Month 0; at none: 1; naming a level above Senior as the person's own: 0
+- **Ranked experiments for the Adobe Express new-user flow**
+  - ships: A deck ranking six onboarding experiments for Adobe Express, three worked out, with cuts named.
+  - scenario: New users of a design app leave before making a first project, and the team must pick one fix.
+  - why_role: Adobe PM roles weigh which bets go first. Ranked experiments with stated cuts show trade-off judgment directly.
+- **A why-this-pick AI note for book subscribers**
+  - ships: A live prototype where a reader's tastes produce an AI note explaining a monthly book pick.
+  - scenario: Subscribers hesitate over a monthly pick because they cannot tell why it suits them.
+  - why_role: Adobe's PM postings ask for generative AI fluency. A shipped AI feature with stated guardrails shows you can scope one.
+- **Review triage assistant that routes issues to teams**
+  - ships: An assistant that sorts public app reviews by journey stage and routes each to a team.
+  - scenario: Hundreds of reviews arrive, and no team knows which complaints are theirs to act on.
+  - why_role: The engagement platform role works with support and success teams. Routing customer signals to owners shows that partnership.
+
 ## Drops and cost
-- cases read: 68 of 68; asked this run: 0
-- projects dropped: 1 of 204 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 145861 in, 365836 out, 319475 cache read, 14745 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $8.04 in all, $0.118 per person (one write)
+- cases read: 69 of 69; asked this run: 0
+- projects dropped: 1 of 207 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 149592 in, 370797 out, 319475 cache read, 19660 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.18 in all, $0.119 per person (one write)

@@ -47,6 +47,7 @@ const root = path.join(here, "..");
 const require = createRequire(import.meta.url);
 const Q = require(path.join(root, "web/quests.js"));
 const API = require(path.join(root, "web/api/quests.js"));
+const OpenApi = require(path.join(root, "web/api/open.js"));
 const Apprentice = require(path.join(root, "web/apprentice.js"));
 const Matcher = require(path.join(root, "web/match.js"));
 const EvidenceText = require(path.join(root, "web/evidence_text.js"));
@@ -96,6 +97,12 @@ const EXTRAS = {
 // that company's postings of the role, in reach only (Jobs.inReach), the newest three (Jobs.companyPick), and n how
 // many; `picked`: a posting id the person carried in, read bare when above Senior. Two asks each (`run` 0 and 1).
 const TARGETS = { sample: "grad_student_new", role: "product.pm", cases: [{ kind: "in-reach", company: "Adobe" }, { kind: "none", company: "Spotify" }, { kind: "vp", picked: "p8450" }] };
+// The run-through cases (2026-12-06, each behind its own switch in web/config.js; the eval sends the input as /api/open
+// passes it with the switch on): the same résumé, role and builder's answers as TARGETS. Each is asked once.
+//   companies   three target companies (OPEN_COMPANIES_ENABLED): Adobe with its postings in reach, Spotify with none
+//               (n 0) and Book of the Month, which the jobs file does not hold (n 0). The report counts the kept
+//               projects set at each and the ones set at none.
+const UAT = { sample: TARGETS.sample, role: TARGETS.role };
 // A level above Senior named as the person's own (the target's rule): a senior title after "as", "become" and the like,
 // after "you are" and the like, or before "level", "role", "job", "position", "title" or "track". A mention of someone
 // else at that level ("present it to the VP of Ads", "what a director would ask") is not the person's own, so it is
@@ -157,6 +164,16 @@ async function targetCase(c, role) {
   return { jobs: [{ title: r.title, company: r.company, role }], posting: Jobs.combinePosting([`Job 1: ${Jobs.jobText(r, jctx, above ? { bare: true } : undefined)}`], 20000), target: { company: r.company, ...(above ? { above: true } : {}) } };
 }
 
+// the run-through cases, built as the browser builds them (web/app.js find()) and cleaned as /api/open cleans them
+async function uatCases(role) {
+  const adobe = await targetCase({ company: "Adobe" }, role);
+  const companies = OpenApi.targetOf({ ...adobe.target, companies: [{ company: "Spotify", n: 0 }, { company: "Book of the Month", n: 0 }] }, { companies: true });
+  return [
+    { kind: "companies", jobs: adobe.jobs, posting: adobe.posting, input: { target: companies }, names: companies.companies.map(c => c.company) },
+  ];
+}
+const uat = { read: [] };
+
 const lines = [], out = s => { lines.push(s); console.log(s); };
 const fails = Object.fromEntries(Q.RULES.map(r => [r, 0]));
 let jobProjects = 0, quoted = 0, named = 0, extraCases = 0, extraProjects = 0, extraNamed = 0, extraAimed = 0;
@@ -175,14 +192,16 @@ for (const f of samples) {
   if (!url) todo.push({ role: roles[0], pname: "jobs", prof: PROFILES.builder, sample: sampleJobs(roles[0]) });   // the route's own body has no jobs
   if (!url && EXTRAS[name]) todo.push({ role: roles[0], pname: "extras", prof: PROFILES.builder, extra: EXTRAS[name] });   // run direct, as /api/open passes it
   if (!url && name === TARGETS.sample) for (const c of TARGETS.cases) for (const run of [0, 1]) todo.push({ role: TARGETS.role, pname: `target ${c.kind}${run ? " (ask 2)" : ""}`, prof: PROFILES.builder, tcase: await targetCase(c, TARGETS.role), run });
-  for (const { role, pname, prof, sample, extra, tcase, run } of todo) {
+  if (!url && name === UAT.sample) for (const u of await uatCases(UAT.role)) todo.push({ role: UAT.role, pname: `uat ${u.kind}`, prof: PROFILES.builder, ucase: u });
+  for (const { role, pname, prof, sample, extra, tcase, run, ucase } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
     if (only && !id.includes(only)) continue;
-    const posting = sample ? sample.posting : tcase ? tcase.posting : "";
+    const posting = sample ? sample.posting : tcase ? tcase.posting : ucase ? ucase.posting : "";
     const map = await mapFor(text, role, posting);
     const input = { map, resume: text, extras: extra ? extra.text : "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}),
-      ...(tcase ? { ...(tcase.jobs.length ? { jobs: tcase.jobs } : {}), posting, target: tcase.target } : {}) };
+      ...(tcase ? { ...(tcase.jobs.length ? { jobs: tcase.jobs } : {}), posting, target: tcase.target } : {}),
+      ...(ucase ? { ...(ucase.jobs.length ? { jobs: ucase.jobs } : {}), posting, ...ucase.input } : {}) };
     const body = API.body(input);
     // the second ask of a target case is keyed apart by its run index, outside the body: the request is the same
     const k = sha(JSON.stringify([url ? "route" : "direct", body, ...(run ? [{ run }] : [])])).slice(0, 24), file = path.join(CACHE, k + ".json");
@@ -230,6 +249,7 @@ for (const f of samples) {
             tgt.read.push({ id, projects: v.projects.map(p => ({ title: p.title, ship: p.ship, why_role: p.why_role.text, quote: p.why_role.posting_quote })), dropped: v.dropped.map(d => d.rules.join("+")) });
           }
         }
+        if (ucase && kept) uat.read.push(uatRead(ucase, id, v));
         if (extra) { extraCases++; extraProjects += kept; if (kept) { extraNamed += v.projects.filter(p => JSON.stringify(p).toLowerCase().includes(extra.named.toLowerCase())).length; extraAimed += v.projects.filter(p => extra.aim.test(JSON.stringify(p))).length; } }
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
@@ -246,6 +266,13 @@ for (const f of samples) {
     projectsKept += kept; if (!kept) zero++;
     out(`- ${id}: ${line}`);
   }
+}
+
+// what a run-through case is read for: the companies a kept project is set at (its text names them), and each
+// project's title, ship, scenario and why_role to read
+function uatRead(u, id, v) {
+  const at = p => { const t = JSON.stringify(p).toLowerCase(); return (u.names || []).filter(n => t.includes(n.toLowerCase())); };
+  return { id, kind: u.kind, names: u.names || [], projects: v.projects.map(p => ({ title: p.title, ship: p.ship, scenario: (p.brief || {}).scenario || "", why_role: p.why_role.text, at: at(p), own: SENIOR_OWN.some(re => Object.values(seniorFields(p)).some(t => re.test(t || ""))) })), dropped: v.dropped.map(d => d.rules.join("+")) };
 }
 
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
@@ -266,6 +293,15 @@ if (tgt.read.length) {
   for (const r of tgt.read) {
     out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
     for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - why_role: ${p.why_role}${p.quote ? ` (quote: "${p.quote}")` : ""}`);
+  }
+}
+if (uat.read.length) {
+  out(`\n## The run-through cases (2026-12-06), to read`);
+  for (const r of uat.read) {
+    const per = r.names.map(n => `${n} ${r.projects.filter(p => p.at.includes(n)).length}`).join(", ");
+    out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
+    if (r.names.length) out(`- kept projects set at each company: ${per}; at none: ${r.projects.filter(p => !p.at.length).length}; naming a level above Senior as the person's own: ${r.projects.filter(p => p.own).length}`);
+    for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - scenario: ${p.scenario}\n  - why_role: ${p.why_role}`);
   }
 }
 out(`\n## Drops and cost`);
