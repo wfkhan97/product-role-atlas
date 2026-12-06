@@ -1318,8 +1318,12 @@
         forJob: "For: {title} at {company}",
         forJobBare: "For: {title}",
         forJobs: "For {n} jobs you picked",
-        // under "What should be different?" (2026-12-05): always there; a new set needs a reason of a few characters
+        // under "What should be different?" (2026-12-05): the one line there, always; a new set needs a reason of a few
+        // characters, and a press with less turns this line amber
         reason: "Tell me what to change, so the next three fit you better.",
+        // Forget them under the cards asks once (2026-12-05), as Forget on About you does; its yes and Keep are
+        // Copy.map.front.you's. Forget them clears the projects and the answers to the questions, never the resume.
+        forgetAsk: "Forget these projects and your answers?",
       },
       // home before the intake, and the gate (spec 3.4 and 3.5): what is open now, and what each section needs
       gate: {
