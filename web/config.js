@@ -227,7 +227,7 @@ window.CONFIG = {
   // with the resume to POST /api/open at each write, which hands it to the project writer's <extra> and stores none of
   // it. Off: no box, no button, and the request is the same bytes as before. /api/open takes `extras` whatever this
   // says: this line is the switch. No migration and no key of its own.
-  OPEN_EXTRAS_ENABLED: false,
+  OPEN_EXTRAS_ENABLED: true,
   // The target: a role, a level and a company (2026-12-05; PLAN.md "The target: a role, a level, a company"): on, with
   // FRONT_DOOR_ENABLED, a company named on question 1 adds only its postings at Associate, Mid or Senior (Jobs.inReach)
   // to the jobs the tree and the writer read; a job the person picked above Senior stays picked and named, and the tree
@@ -235,7 +235,7 @@ window.CONFIG = {
   // and/or above: true), which the writer reads as <target>, and home says in one line when there was nothing at the
   // person's level or the job was a senior one. Off: the request is the same bytes as before. /api/open takes `target`
   // whatever this says: this line is the switch. No migration and no key of its own.
-  OPEN_TARGET_ENABLED: false,
+  OPEN_TARGET_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).
