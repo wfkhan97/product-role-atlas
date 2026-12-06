@@ -5,6 +5,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import path from "path";
+import fs from "fs";
+import os from "os";
 import { web, require } from "./_load.mjs";
 
 const API = require(path.join(web, "api", "shot.js"));
@@ -198,8 +200,12 @@ test("over a cap: 429 with its scope, and no model call", async () => {
   await logged(() => API.handler(post({ image: JPEG }), r3, deps(s3)));
   assert.equal(r3.statusCode, 200); assert.equal(s3.objs["shot/day.json"].n, 1);
 });
-test("the flag line is read from config.js, off; the caps' env names and defaults", () => {
-  assert.equal(API.enabled(), false, "EXTRAS_IMAGE_ENABLED ships off");
+test("the flag line is read from config.js; the caps' env names and defaults", () => {
+  // the value is the flip's to change (as ASK_ENABLED's): the reader follows the file's line, whatever it says
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "shot-flag-")), f = v => { const p = path.join(dir, `${v}.js`); fs.writeFileSync(p, `window.CONFIG = {\n  EXTRAS_IMAGE_ENABLED: ${v},\n};\n`); return p; };
+  assert.equal(API.enabled(f("true")), true); assert.equal(API.enabled(f("false")), false);
+  assert.equal(API.enabled(path.join(dir, "missing.js")), false, "no file reads as off");
+  assert.equal(typeof API.enabled(), "boolean");
   assert.deepEqual(API.caps({}), { ip: 30, day: 600 });
   assert.deepEqual(API.caps({ SHOT_IP_CAP: "5", SHOT_DAILY_CAP: "x" }), { ip: 5, day: 600 });
 });
