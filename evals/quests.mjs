@@ -199,7 +199,7 @@ out(`\n(level_mix counts answers whose levels were not two beginner and one inte
 out(`\n## The kept projects`);
 out(`- levels: ${levels.beginner} beginner, ${levels.intermediate} intermediate; with a share: ${shares} of ${projectsKept}`);
 out(`- sample-jobs cases: ${jobProjects} projects kept; a why_role naming a picked job's employer: ${named}; a posting_quote the posting holds: ${quoted}`);
-out(`- more-about-you cases: ${extraCases} read, ${extraProjects} projects kept; a project on the aim only the extra text gives: ${extraAimed}; a project naming the tool or project only the extra text names: ${extraNamed} (the prompt says to aim with <extra> and never repeat its details, so none is expected)`);
+out(`- more-about-you cases: ${extraCases} read, ${extraProjects} projects kept; a project on the aim only the extra text gives: ${extraAimed}; a project naming the tool or project only the extra text names: ${extraNamed} (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)`);
 out(`\n## Drops and cost`);
 out(`- cases read: ${cases} of ${cases + missing}${missing ? ` (${missing} with no saved answer)` : ""}; asked this run: ${asked}`);
 out(`- projects dropped: ${projectsAsked - projectsKept} of ${projectsAsked} (${pct(projectsAsked - projectsKept, projectsAsked)}); cases with no project kept after the retry: ${zero}; retries: ${retried}`);
