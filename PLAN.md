@@ -5835,6 +5835,7 @@ Next stays the one main button. The owner's decision after Cowork tested the pre
 
 
 
+
 Under "Add more about you" the order is now: the label and its lead, Add files with its rows and status line, the
 text box and its count, then the copy-prompt button and the prompt it reveals. The box is three rows, not five.
 Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
@@ -5845,6 +5846,7 @@ Next stays the one main button. The owner's decision after Cowork tested the pre
 `OPEN_EXTRAS_ENABLED` true, one line. It needs no migration and no key. This branch's preview is the one the owner
 and Cowork test; it merges on the owner's word, after `feat/open-extras`, or waits past Monday's session with the
 box off.
+
 ## The target: a role, a level, a company (`feat/open-target`, 2026-12-05)
 
 What the owner found: with a company on question 1, `find()` took that company's three newest postings in the role
