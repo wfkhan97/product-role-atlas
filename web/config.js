@@ -229,7 +229,7 @@ window.CONFIG = {
   // 2026-12-05). Off, or with CAPTURE_ENABLED off: no row, no request. /api/open stores nothing either way. Needs
   // pipeline/sql/2026-12-05_rewrite_log.sql applied (list_tables shows rewrite_log) before it flips; the flip is its
   // own one-line PR.
-  REWRITE_LOG_ENABLED: false,
+  REWRITE_LOG_ENABLED: true,
   // The identity link (2026-12-05; web/capture.js link; PLAN.md "The identity link"): on, with CAPTURE_ENABLED, an
   // email accepted in this browser (question 3, the door and its Tally return, an intake box, a sign-in) and, once on
   // load, the email the browser already holds are each written to the identity_link table with the capture visitor id,
