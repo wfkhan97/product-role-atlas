@@ -89,8 +89,23 @@ test("screenshots: the owner's About sentences and his two box drafts verbatim; 
   const A = Copy.about, X = Copy.map.front.extras;
   assert.equal([A.privacyExtrasSent, A.privacyExtrasShot, A.privacyExtrasStoreBoth].join(" "), "What you add under “Add more about you” goes to our project writer too. A screenshot goes to our AI reader first, to read its text. We do not store either.");
   assert.equal(X.leadShots, "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, a screenshot, or notes on projects you built. I use them to choose what your projects are about.");
-  assert.equal(X.copiedShots, "Copied. Paste it into ChatGPT or Claude, then paste the answer here or add a screenshot of it.");
+  assert.equal(X.copiedShots, "Copied. Paste it into ChatGPT or Claude, then paste the answer in the box above, or add a screenshot of it.");
   const pins = { "about.privacyExtrasShot": A.privacyExtrasShot, "about.privacyExtrasStoreBoth": A.privacyExtrasStoreBoth, "map.front.extras.leadShots": X.leadShots, "map.front.extras.copiedShots": X.copiedShots };
+  for (const [p, text] of Object.entries(pins)) {
+    assert.ok(!(p in OWNER_WORDS["web/copy.js"]), `${p} is not an exception`);
+    assert.deepEqual(checkAll([{ path: p, text }]), [], `${p} meets every rule`);
+  }
+});
+
+// the room's polish (owner, 2026-12-06): the line after the copy button points at the box above, the box's placeholder,
+// and the typed lines' own line on question 2; each verbatim, each meets every rule, so none is an exception
+test("the room's polish: the copied lines, the box's placeholder and the typed lines' line verbatim; none needs an exception", () => {
+  const X = Copy.map.front.extras, R = Copy.map.front.resume;
+  assert.equal(X.copied, "Copied. Paste it into ChatGPT or Claude, then paste the answer in the box above.");
+  assert.equal(X.placeholder, "Or type or paste here.");
+  assert.equal(R.onFileTyped, "Your typed lines are on file.");
+  assert.equal(Copy.map.tree.onFile, "{name} is on file.", "a file's line does not change");
+  const pins = { "map.front.extras.copied": X.copied, "map.front.extras.placeholder": X.placeholder, "map.front.resume.onFileTyped": R.onFileTyped };
   for (const [p, text] of Object.entries(pins)) {
     assert.ok(!(p in OWNER_WORDS["web/copy.js"]), `${p} is not an exception`);
     assert.deepEqual(checkAll([{ path: p, text }]), [], `${p} meets every rule`);

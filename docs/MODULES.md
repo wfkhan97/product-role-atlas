@@ -374,8 +374,9 @@ and evals run the code the site runs.
   calls it; `app.js` calls it through `linkEmail` from `keepDoor`, `noteSignedIn`, the invite sign-in's code and once
   on load with `doorKept().email`; `capture.linked` is one of `PERSONAL_KEYS`.
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
-  the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
-  first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
+  the door or the sign-in, nor within a minute of signing in; never on the questions or Tune (`#/map/find/…`), while
+  the wait (`#fd-wait`) is on screen or while the focus is in a text field (`typingIn`), a held check not counting as
+  asked; again after thirty days with new actions; once at the first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
   press: the box opens empty); `Feedback.send(row)` into the insert-only `feedback` table; the marks in localStorage.
 - `guide.js` — the tips per screen: on a visitor's first visit to a screen, two to four spotlight steps on its
   controls; the door and the open flow (`#/map`) have none, nor, with the front door, home. `Guide.STEPS` is the step table (screen, step id, the selectors tried in order, the state

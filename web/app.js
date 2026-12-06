@@ -1400,15 +1400,20 @@
     ta.focus();
     if (window.Capture) Capture.cta(id, "shown", { role_id: state.roleId });
   }
+  // the resume on file in one line: the typed lines of question 2 say so in their own words, a file by its name
+  const onFileLine = (tpl, r) => Routes.OpenFlow.typedResume(r) ? Copy.map.front.resume.onFileTyped : fill(tpl, { name: r.name });
   // the prompt: checked when a screen draws and every thirty seconds while the page is visible; the tree's own at the
-  // first self-serve map drawn (treeOpened)
+  // first self-serve map drawn (treeOpened). A check held back (the questions or Tune, the wait, the focus in a text
+  // field: Feedback.due) is not asked; a held tree check stays pending while the map is on screen.
+  let treePending = false;
   function maybePrompt(name, opts) {
     if (!feedbackOn() || fbOpen || !window.Capture) return false;
     if (window.Guide && Guide.isOpen()) return false;   // the prompt never lands on a tip
     const o = opts || {}, now = Date.now();
-    const d = Feedback.due({ now, screen: name, actions: Capture.actions(), visibleMs: Capture.visible(), signedInAt: Feedback.signedInAt(), asked: Feedback.asked(), treeOpened: !!o.treeOpened, treeAsked: Feedback.treeAsked() });
+    if (o.treeOpened) treePending = true;
+    const d = Feedback.due({ now, screen: name, hash: location.hash, waiting: !!document.querySelector("#fd-wait"), typing: Feedback.typingIn(document.activeElement), actions: Capture.actions(), visibleMs: Capture.visible(), signedInAt: Feedback.signedInAt(), asked: Feedback.asked(), treeOpened: treePending && name === "map", treeAsked: Feedback.treeAsked() });
     if (!d.due) return false;
-    if (d.why === "tree") Feedback.markTreeAsked(); else Feedback.markAsked(now, Capture.actions());
+    if (d.why === "tree") { Feedback.markTreeAsked(); treePending = false; } else Feedback.markAsked(now, Capture.actions());
     openFeedback({ prompted: true, why: d.why });
     return true;
   }
@@ -2838,7 +2843,7 @@
     // ---------- b. the résumé ----------
     function resumeHtml() {
       const R = O.resume, T = Copy.map.tree, r = state.resume;
-      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>` : resumeForm();
+      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(T.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>` : resumeForm();
       return frame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
     }
     function wireResume() {
@@ -2924,7 +2929,7 @@
     const typedLine = () => { const R = FD.resume, n = OF.typedShort(fdTyped); return !fdTyped.trim() ? fill(R.min, { n: OF.MIN_TEXT }) : n === 1 ? R.shortOne : n ? fill(R.short, { n }) : R.enough; };
     function fdResumeHtml() {
       const R = FD.resume, T = Copy.map.tree, r = state.resume;
-      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
+      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(T.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
         : `${resumeForm()}<div class="fd-typed"><label class="tr-lab" for="fd-typed">${esc(R.typed)}</label><textarea id="fd-typed" class="sp-text" rows="3" maxlength="4000" aria-describedby="fd-typed-n" placeholder="${esc(R.typedHint)}">${esc(fdTyped)}</textarea><p class="small muted fd-need" id="fd-typed-n" aria-live="polite">${esc(typedLine())}</p></div>`;
       return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}${openExtrasOn() ? extrasHtml() : ""}` });
     }
@@ -2939,7 +2944,7 @@
       return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(shots ? X.leadShots : X.lead)}</p>
         <div class="fd-xfiles"${xread.busy ? ` aria-busy="true"` : ""}><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${xread.busy || extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(shots ? X.addFilesShots : X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md${shots ? "," + Shot.ACCEPT : ""}" multiple hidden tabindex="-1"></p>
         <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status">${xread.busy ? esc(xread.busy.line) : ""}</p></div>
-        <textarea id="fd-extras" class="sp-text" rows="3" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n">${esc(v)}</textarea>
+        <textarea id="fd-extras" class="sp-text" rows="3" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n" placeholder="${esc(X.placeholder)}">${esc(v)}</textarea>
         <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p>
         <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
         <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea></div>`;
@@ -3580,7 +3585,7 @@
     const draw = () => {
       const r = state.resume;
       const f = F.find(x => x.id === s.field);
-      const resume = r && !s.change ? `<p class="small muted">${esc(fill(T.onFile, { name: r.name }))} <button type="button" class="linkish link" id="tr-change">${esc(T.change)}</button></p>`
+      const resume = r && !s.change ? `<p class="small muted">${esc(onFileLine(T.onFile, r))} <button type="button" class="linkish link" id="tr-change">${esc(T.change)}</button></p>`
         : resumeForm();
       const roles = f ? `<label class="tr-lab">${esc(T.role)}<select id="tr-role"><option value="">${esc(T.pickRole)}</option>${f.roles.map(x => `<option value="${esc(x.id)}"${s.role === x.id ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
         ${s.role ? `<fieldset class="tr-also"><legend>${esc(T.also)}</legend>${f.roles.filter(x => x.id !== s.role).map(x => `<label><input type="checkbox" value="${esc(x.id)}"${s.also.includes(x.id) ? " checked" : ""}${!s.also.includes(x.id) && s.also.length >= 3 ? " disabled" : ""}> ${esc(x.label)}</label>`).join("")}</fieldset>` : ""}` : "";
@@ -3812,7 +3817,7 @@
     function bringHtml() {
       const B = S.bring, r = state.resume, first = flow.roles[0] ? roleOf(flow.roles[0]) : null;
       const band = s.band && s.bandFor === (r ? r.text.length + ":" + flow.roles[0] : null) ? `<p class="sp-band">${fill(esc(B.band), { band: `<b>${esc(s.band)}</b>`, role: esc(first ? first.label : "") })}</p>` : "";
-      const resume = r && !s.change ? `<p class="sp-file"><span>${esc(fill(B.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(B.replace)}</button></p>`
+      const resume = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(B.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(B.replace)}</button></p>`
         : resumeForm();
       const ex = extrasClip();
       const extras = `<section class="sp-more"><h2>${esc(B.more)}</h2><p class="small muted">${esc(B.moreLead)}</p>

@@ -146,6 +146,7 @@ test("D: the box shows with a file on file and with none; extras alone never pas
   await expect(page.locator("#fd-extras")).toHaveAttribute("aria-describedby", "fd-extras-lead fd-extras-n");
   expect(X.care).toBeUndefined();
   await expect(page.locator("#fd-extras")).toHaveAttribute("maxlength", "4000");
+  await expect(page.locator("#fd-extras"), "the box's placeholder (owner, 2026-12-06)").toHaveAttribute("placeholder", X.placeholder);
   // one green main action: Next; the copy button is a second one
   await expect(page.locator("#main .btn.primary:visible")).toHaveCount(1);
   await expect(page.locator("#fd-extras-copy")).not.toHaveClass(/primary/);
@@ -163,6 +164,7 @@ test("D: the box shows with a file on file and with none; extras alone never pas
   expect(resume.text).not.toContain("Zorblat");
   // back on question 2 with the typed lines on file: the box is there, with its text
   await page.click("#sp-back"); await at(page, "resume");
+  await expect(page.locator(".sp-file span"), "the typed lines' own line (owner, 2026-12-06)").toHaveText(FD.resume.onFileTyped);
   await expect(page.locator("#fd-extras")).toHaveValue(EXTRA);
   expect(page.asked).toHaveLength(0);
 });
