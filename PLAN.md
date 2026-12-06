@@ -5832,7 +5832,11 @@ text box and its count, then the copy-prompt button and the prompt it reveals. T
 Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
 Next stays the one main button. The owner's decision after Cowork tested the preview.
 
+## More about you: the flag on (`chore/open-extras-on`, 2026-12-05)
 
+`OPEN_EXTRAS_ENABLED` true, one line. It needs no migration and no key. This branch's preview is the one the owner
+and Cowork test; it merges on the owner's word, after `feat/open-extras`, or waits past Monday's session with the
+box off.
 
 ## The target: a role, a level, a company (`feat/open-target`, 2026-12-05)
 
@@ -5890,6 +5894,13 @@ front door). Off, no screen and no request changes.
   answers. The six calls cost $0.72 (ceiling $3, `--max-spend`). The Spotify answers aim at what Spotify builds
   (onboarding, audiobook bundling, a mood playlist); the VP answers aim at an ads team at a student's level
   (first-time advertisers, ad load, a script helper). The VP answers quote "Advertising" from the job's title.
+
+
+## The target: the flag on (`chore/open-target-on`, 2026-12-05)
+
+`OPEN_TARGET_ENABLED` true, one line, on top of `chore/open-extras-on` (so `OPEN_EXTRAS_ENABLED` is true here too). It
+needs no migration and no key. It merges on the owner's word, after `feat/open-target`.
+
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
