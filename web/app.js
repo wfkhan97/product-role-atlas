@@ -2479,7 +2479,7 @@
       }
       const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
       const tuneFoot = tune ? `<a href="#/map/projects" id="fd-tune-back">${esc(FD.tune.back)}</a>` : "";
-      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
+      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? `<p class="small muted fd-later">${esc(FD.tech.later)}</p>` + fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
@@ -2816,12 +2816,12 @@
       if (!ok) { s.err = R.none; s.errStep = "resume"; draw(); return; }
       fdTyped = ""; s.change = false; go("tech");
     }
-    // 3. How technical: the four answers of the tech step as they are, then the email (filled from the door's), and
-    // the button that writes the projects
+    // 3. How technical: the four answers of the tech step as they are, the line about what comes later under them
+    // (owner, 2026-12-05: never under the email field), then the email (filled from the door's), and the button that
+    // writes the projects
     function fdEmailHtml() {
       const T = FD.tech, bad = s.errStep === "tech" && !!flow.tech && !OF.emailOk(flow.email);
-      return `${signed ? "" : `<label class="tr-lab fd-email">${esc(T.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${bad ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>`}
-        <p class="small muted fd-later">${esc(T.later)}</p>`;
+      return `${signed ? "" : `<label class="tr-lab fd-email">${esc(T.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${bad ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>`}`;
     }
     function wireFdEmail() { const em = $("#sp-email"); if (!em) return; em.oninput = () => { flow.email = em.value; save(); }; em.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } }; }
     // "Tune these projects" (after the first set): the tools and share answers go onto the tree held here and a new set

@@ -1835,7 +1835,7 @@
     // the owner's sentences (2026-12-05), one paragraph each; privacyEmail runs over 20 words (evals/copy_lib.mjs
     // OWNER_WORDS). privacyResume says "We save your projects" where the owner wrote "Your projects are saved": the
     // writing rule's active voice
-    privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the buttons you press and the time. We use it to improve GradBuddy and to follow up with you.",
+    privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
     privacyTyped: "We keep what you type into Ask GradBuddy, into “What should be different?” and into Feedback.",
     privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. We save your projects in your browser, not on our servers.",
     privacySell: "We do not sell your data.",

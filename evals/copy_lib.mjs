@@ -21,7 +21,7 @@ export const OWNER_WORDS = {
     "door.intro[0]": "GradBuddy helps students with the things they care about most: finding jobs, taking advantage of networking opportunities, making classwork relevant, and more.",
     "door.inside": "Inside: get portfolio projects written for the role you want, find jobs for grad students, see what skills each role asks for, search classes by career relevance, and find people to meet.",
     // About's Privacy part, the owner's sentence (2026-12-05)
-    "about.privacyEmail": "We keep your email and link it to what you do on this site: the screens you open, the buttons you press and the time. We use it to improve GradBuddy and to follow up with you.",
+    "about.privacyEmail": "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
   },
 };
 export const STOPLIST = ["utilize", "leverage", "facilitate", "in order to", "via"];

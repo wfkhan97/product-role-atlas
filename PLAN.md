@@ -5734,6 +5734,9 @@ place, the About page's Privacy part. Every other screen lost its line, and the 
   `ASK_LOG_ENABLED`). One wording change: "Your projects are saved in your browser" reads "We save your projects in
   your browser" (the writing rule's active voice). The first paragraph runs over 20 words in the owner's words
   (`evals/copy_lib.mjs` `OWNER_WORDS`).
+- **Two changes before the merge (owner, 2026-12-05)**: the Privacy part says "the main actions you take", not "the
+  buttons you press" (the events hold named calls to action and Ask's steps, not every button); on question 3 the
+  line about tools and sharing sits under the four technical choices, never under the email field.
 - **Written as if two things are on** (the owner: "Write the Privacy part as if both are on."): the email linked to
   what a person does on the site (today a `waitlist` row has no visitor id; only a Feedback row with a typed email
   carries one), and a log of "What should be different?" (today the sentence goes to `/api/open` as `feedback` and is

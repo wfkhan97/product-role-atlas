@@ -154,6 +154,9 @@ test("two typed lines: short says how many characters are left; long enough beco
   await expect(place(page)).toHaveText(Copy.fill(FD.questionOf, { n: 3, m: 3 }));
   await expect(page.locator("[data-tech]")).toHaveCount(4);
   await expect(page.locator("#sp-email")).toHaveValue(EMAIL);
+  // the line about tools and sharing sits under the four choices, never under the email field (owner, 2026-12-05)
+  await expect(page.locator(".fd-later")).toHaveText(FD.tech.later);
+  expect(await page.evaluate(() => { const l = document.querySelector(".fd-later"), e = document.querySelector("#sp-email"), t = [...document.querySelectorAll("[data-tech]")].pop(); return !!(t.compareDocumentPosition(l) & 4) && !!(l.compareDocumentPosition(e) & 4); }), "choices, then the line, then the email").toBe(true);
   await page.click(`[data-tech="ai_tools"]`);
   await expect(page.locator(`[data-tech="ai_tools"]`)).toHaveAttribute("aria-checked", "true");
   expect(await step(page), "a pick does not leave the step").toBe("tech");
