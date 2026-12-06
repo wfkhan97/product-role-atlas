@@ -5832,6 +5832,14 @@ text box and its count, then the copy-prompt button and the prompt it reveals. T
 Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
 Next stays the one main button. The owner's decision after Cowork tested the preview.
 
+
+
+
+Under "Add more about you" the order is now: the label and its lead, Add files with its rows and status line, the
+text box and its count, then the copy-prompt button and the prompt it reveals. The box is three rows, not five.
+Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
+Next stays the one main button. The owner's decision after Cowork tested the preview.
+
 ## More about you: the flag on (`chore/open-extras-on`, 2026-12-05)
 
 `OPEN_EXTRAS_ENABLED` true, one line. It needs no migration and no key. This branch's preview is the one the owner
@@ -5893,6 +5901,7 @@ front door). Off, no screen and no request changes.
   answers. The six calls cost $0.72 (ceiling $3, `--max-spend`). The Spotify answers aim at what Spotify builds
   (onboarding, audiobook bundling, a mood playlist); the VP answers aim at an ads team at a student's level
   (first-time advertisers, ad load, a script helper). The VP answers quote "Advertising" from the job's title.
+
 
 ## The target: the flag on (`chore/open-target-on`, 2026-12-05)
 
