@@ -459,6 +459,8 @@
       if (t.pasted != null && !isStr(t.pasted)) { reset.push("pasted"); t.pasted = null; }
       // the target company the tree was built for (the front door, 2026-12-04)
       if (t.company != null && !OpenFlow.companyOk(t.company)) { reset.push("company"); delete t.company; }
+      // whether the last write carried more about the person (2026-12-05): a boolean, never the text
+      if (t.extras != null && typeof t.extras !== "boolean") { reset.push("extras"); delete t.extras; }
       const old = {};
       if (t.tech != null) old.tech = t.tech;
       if (t.tools != null) old.tools = t.tools;
@@ -818,7 +820,12 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "open.extras.items", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  // the reads of "Add more about you" (wireXfiles): `gen` goes up whenever its items are cleared (forgetExtras, and
+  // sign-out's clearLocal), so a read that returns under an older one is dropped; `busy` is the pick being read
+  // ({ line }, the status line it shows), null when none is. Here, before clearLocal, so a sign-out at boot finds them.
+  const xread = { gen: 0, busy: null };
+  const dropExtrasReads = () => { xread.gen++; xread.busy = null; };
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
@@ -952,6 +959,7 @@
     }
     if (!all) return;
     for (const k of PERSONAL_KEYS) rawDrop(k);
+    dropExtrasReads();   // open.extras.items went with them: a read still running adds nothing back
     if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); rawDrop(TRACK_PENDING_KEY); }
     try { sessionStorage.removeItem("quests.extras"); } catch { }
     if (window.Infer) Infer.forget();
@@ -1839,12 +1847,13 @@
   }
   // home's goal over the cards: the role, the company when there is one, the job or jobs the person carried in or
   // picked (2026-12-05: marked on the tree, never the company's own postings; a tree built before has no mark and no
-  // chip), the resume, the tech answer in the words question 3 showed, and Change (question 1)
+  // chip), the resume, more about you when the last write carried some (2026-12-05), the tech answer in the words
+  // question 3 showed, and Change (question 1)
   // (`id`: the side menu's foot draws the same goal under its own ids, fd-side-goal)
   function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
     const job = Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs));
-    const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
@@ -2250,6 +2259,26 @@
   // resume read against the postings); frontDone() says so for the screens that wait on it.
   const frontDoorOn = () => !!(window.CONFIG || {}).FRONT_DOOR_ENABLED && openQuestsOn() && !skillTreeOn();
   const frontDone = () => !!openTree();
+  // More about you (2026-12-05, CONFIG.OPEN_EXTRAS_ENABLED, with the front door): an optional box under the resume on
+  // question 2. The text is kept as typed in this browser only (open.extras: never in open.flow or open.tree, which the
+  // account keeps; cleared by Forget, Start over and sign-out), and so are the files added under it (open.extras.items);
+  // both are read at each write's send (writeOpen, one `extras` string); the tree keeps only whether a write carried
+  // some (held.extras, home's chip). Never in an event, a log line or the Ask log.
+  const openExtrasOn = () => frontDoorOn() && !!(window.CONFIG || {}).OPEN_EXTRAS_ENABLED;
+  const OPEN_EXTRAS_KEY = "open.extras", EXTRAS_MAX = 4000;
+  const extrasTyped = () => { const v = store.get(OPEN_EXTRAS_KEY); return typeof v === "string" ? v : ""; };
+  // the files added above the box (2026-12-05): items { name, text } whatever read them, at most EXTRAS_ITEMS in all,
+  // each text bound to the writer's cap, in this browser only (open.extras.items, beside open.extras and cleared with it)
+  const OPEN_EXTRAS_ITEMS_KEY = "open.extras.items", EXTRAS_ITEMS = 5;
+  const extrasItems = () => { const v = store.get(OPEN_EXTRAS_ITEMS_KEY); return Array.isArray(v) ? v.filter(x => x && typeof x.name === "string" && typeof x.text === "string" && x.text.trim()).slice(0, EXTRAS_ITEMS) : []; };
+  const keepExtrasItems = xs => store.set(OPEN_EXTRAS_ITEMS_KEY, xs.length ? xs.slice(0, EXTRAS_ITEMS).map(x => ({ name: x.name, text: x.text.slice(0, Quests.LIMITS.extras) })) : null);
+  // what a write sends as `extras`: the typed text first, then each item's, joined and cut to the writer's cap
+  const extrasJoin = () => Quests.clipExtras([extrasTyped().trim().slice(0, EXTRAS_MAX), ...extrasItems().map(x => x.text)]);
+  const extrasHeld = () => !!(extrasTyped() || extrasItems().length);
+  function forgetExtras() { store.set(OPEN_EXTRAS_KEY, null); store.set(OPEN_EXTRAS_ITEMS_KEY, null); dropExtrasReads(); }
+  // the files "Add files" reads (fileText): the four document kinds by their extension, or a plain-text or Markdown
+  // type on a name with no extension. Anything else (a picture, a binary) is never read as text.
+  const isExtrasDoc = f => /\.(pdf|docx|txt|md)$/i.test(f.name || "") || (!/\.[a-z0-9]+$/i.test(f.name || "") && /^text\/(plain|markdown)$/i.test(f.type || ""));
   // the Projects flow with a role picked (the fit screen, the role rail; Jobs.onward builds the same address for a
   // posting): the open form reads ?role=; with the tree on it opens on ?build=1. `ref` is a carried job's { job, key }
   // (the fit screen of a job passes it on)
@@ -2308,6 +2337,12 @@
         const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
         if (jobs.length) body.jobs = jobs;
         if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
+        // more about the person (2026-12-05): read from this browser at the send, so every write of the tree (the first,
+        // "None of these", Try again, Tune) carries it; the typed text, then each file's, joined and cut to the writer's
+        // cap (extrasJoin); the key last and only with text, so a write without any is the same bytes as before. One
+        // count that a write carried some, never the text.
+        const extras = openExtrasOn() ? extrasJoin().text : "";
+        if (extras) { body.extras = extras; if (window.Capture) Capture.cta("open_extras", "click"); }
         // the function stops at 140 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
@@ -2329,7 +2364,12 @@
         held.seen = [...new Set([...(held.seen || []), ...(held.cards || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
         // how many projects the writer's checks dropped from this write (the answer's `dropped`, one list of rules per
         // project): the front door says so over two cards (2026-12-04); the answer values themselves are untouched
-        held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null; openKeep(held);
+        held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null;
+        if (openExtrasOn()) held.extras = !!extras;   // whether these cards were written with more about the person (home's chip)
+        openKeep(held);
+        // the menu's goal draws from the tree kept: drawn again here, so "More about you added" shows when the write
+        // arrives, not at the next screen (2026-12-05; the other chips do not change with a write)
+        if (openExtrasOn()) sideGoal();
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
       } catch (e) {
@@ -2358,9 +2398,9 @@
     return h && h.map && h.map.role && h.map.tree && Array.isArray(h.map.tree.nodes) ? h : null;
   };
   // Forget on the projects (and on About you with the front door): the tree, its cards and the answers kept in this
-  // browser (open.tree, open.flow), the typed lines not yet kept, and a gated address waiting for question 3
+  // browser (open.tree, open.flow, open.extras and its files), the typed lines not yet kept, and a gated address waiting for question 3
   function forgetOpen() {
-    openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null;
+    openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); forgetExtras(); mapUi = null;
     fdTyped = ""; frontBackDrop();
   }
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
@@ -2839,9 +2879,115 @@
       const R = FD.resume, T = Copy.map.tree, r = state.resume;
       const zone = r && !s.change ? `<p class="sp-file"><span>${esc(fill(T.onFile, { name: r.name }))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
         : `${resumeForm()}<div class="fd-typed"><label class="tr-lab" for="fd-typed">${esc(R.typed)}</label><textarea id="fd-typed" class="sp-text" rows="3" maxlength="4000" aria-describedby="fd-typed-n" placeholder="${esc(R.typedHint)}">${esc(fdTyped)}</textarea><p class="small muted fd-need" id="fd-typed-n" aria-live="polite">${esc(typedLine())}</p></div>`;
-      return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
+      return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}${openExtrasOn() ? extrasHtml() : ""}` });
+    }
+    // More about you (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05): under the resume zone with a file on file or not, apart
+    // from the typed lines (it never stands in for the resume, so Next reads only those), and kept as typed
+    // (open.extras). The copy button is a second action: Next stays the one main button on the screen.
+    // Order (owner, 2026-12-06): the label and lead, Add files with its rows and status line, the box (three rows) and
+    // its count, then the copy button and the prompt it reveals.
+    const extrasCount = n => fill(FD.extras.count, { n: fmt(n), max: fmt(EXTRAS_MAX) });
+    function extrasHtml() {
+      const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX);
+      return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(X.lead)}</p>
+        <div class="fd-xfiles"${xread.busy ? ` aria-busy="true"` : ""}><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${xread.busy || extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md" multiple hidden tabindex="-1"></p>
+        <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status">${xread.busy ? esc(xread.busy.line) : ""}</p></div>
+        <textarea id="fd-extras" class="sp-text" rows="3" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n">${esc(v)}</textarea>
+        <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p>
+        <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
+        <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea></div>`;
+    }
+    // the files' rows (an item { name, text } each, open.extras.items), the line at the cap, and the line when what a
+    // write sends is cut to the writer's cap (the typed text and every item, joined: extrasJoin)
+    function xrowsHtml() {
+      const X = FD.extras, xs = extrasItems();
+      const rows = xs.length ? `<ul class="sp-xlist" id="fd-xlist" aria-label="${esc(X.listAria)}">${xs.map((x, i) => `<li>${esc(fill(X.added, { name: x.name, chars: fmt(x.text.length) }))} <button type="button" class="linkish link" data-xremove="${i}" aria-label="${esc(fill(X.removeAria, { name: x.name }))}">${esc(X.remove)}</button></li>`).join("")}</ul>` : "";
+      const full = xs.length >= EXTRAS_ITEMS ? `<p class="small muted" id="fd-xfull">${esc(fill(X.full, { max: fmt(EXTRAS_ITEMS) }))}</p>` : "";
+      const cut = extrasJoin().cut ? `<p class="small muted" id="fd-xcut">${esc(fill(X.cut, { cap: fmt(Quests.LIMITS.extras) }))}</p>` : "";
+      return rows + full + cut;
+    }
+    // the one status line (#fd-xstatus, role=status): what happened last. Looked up each time, so a read that ends
+    // after a redraw (or on another screen) writes to the line on screen now, or to none.
+    const xstatus = t => { const st = $("#fd-xstatus"); if (st) st.textContent = t; };
+    // the rows drawn again after an add or a Remove; the button and the status line stay, so a reader hears the line.
+    // The button is disabled at the cap and while a pick is read (the block aria-busy then).
+    function drawXrows() {
+      const box = $("#fd-xrows"), pick = $("#fd-xpick"), block = $(".fd-xfiles"); if (!box) return;
+      box.innerHTML = xrowsHtml();
+      if (pick) pick.disabled = !!xread.busy || extrasItems().length >= EXTRAS_ITEMS;
+      if (block) { if (xread.busy) block.setAttribute("aria-busy", "true"); else block.removeAttribute("aria-busy"); }
+      box.querySelectorAll("[data-xremove]").forEach(b => b.onclick = () => {
+        const xs = extrasItems(), [gone] = xs.splice(+b.dataset.xremove, 1); keepExtrasItems(xs);
+        if (gone && !xread.busy) xstatus(fill(FD.extras.removed, { name: gone.name }));
+        drawXrows();
+        // the focus to the button, or while a pick is read (the button disabled) to the next row's Remove
+        const p = $("#fd-xpick"), r = $("#fd-xrows [data-xremove]");
+        if (p && !p.disabled) p.focus(); else if (r) r.focus();
+      });
+    }
+    // Add files: each file read in this browser (fileText, as the resume's), one at a time; only the four document
+    // kinds are read (isExtrasDoc), any other file gets the cannot-read line. A file that cannot be read or holds no
+    // text gets one line and the rest go on; files past the cap are left out and the status says the cap. While a pick
+    // is read the button is disabled, so there is one read at a time. A read that returns after the items were cleared
+    // (xread.gen: Forget, Start over, sign-out) is dropped: nothing kept, counted or drawn.
+    // Counts only: a file added, a read that failed; never a name, a size or a word.
+    function wireXfiles() {
+      const pick = $("#fd-xpick"), input = $("#fd-xfile"); if (!pick || !input) return;
+      const X = FD.extras;
+      pick.onclick = () => { if (!xread.busy && extrasItems().length < EXTRAS_ITEMS) input.click(); };
+      input.onchange = async () => {
+        const files = [...input.files]; input.value = "";
+        if (xread.busy || !files.length) return;
+        const gen = xread.gen, me = { line: "" }, live = () => xread.gen === gen;
+        const focused = document.activeElement === pick || document.activeElement === input;
+        xread.busy = me; drawXrows();
+        let line = "", capped = false; const added = [];
+        const fail = (f, tpl) => { line = fill(tpl, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); };
+        for (const f of files) {
+          if (extrasItems().length >= EXTRAS_ITEMS) { capped = true; break; }
+          me.line = fill(X.reading, { name: f.name }); xstatus(me.line);
+          if (!isExtrasDoc(f)) { fail(f, X.cantRead); continue; }
+          let text = "";
+          try { text = String(await fileText(f) || "").replace(/\u0000/g, "").trim(); }
+          catch (e) { if (!live()) return; console.error(e); fail(f, X.cantRead); continue; }
+          if (!live()) return;
+          if (!text) { fail(f, X.empty); continue; }
+          if (extrasItems().length >= EXTRAS_ITEMS) { capped = true; break; }
+          keepExtrasItems([...extrasItems(), { name: f.name, text }]); added.push(f.name);
+          if (window.Capture) Capture.cta("extras_file", "done");
+        }
+        xread.busy = null;
+        // what happened last: what was added, the last read that failed, and the cap when the pick reached it
+        const full = extrasItems().length >= EXTRAS_ITEMS && (capped || added.length);
+        xstatus([added.length === 1 ? fill(X.addedOne, { name: added[0] }) : added.length ? fill(X.addedMany, { n: fmt(added.length) }) : "", line, full ? fill(X.full, { max: fmt(EXTRAS_ITEMS) }) : ""].filter(Boolean).join(" "));
+        drawXrows();
+        // the focus was on the button when the pick began: back to it, or at the cap to the last row's Remove
+        const p = $("#fd-xpick"), at = document.activeElement;
+        if (focused && (!at || at === document.body || at === p)) {
+          const rs = document.querySelectorAll("#fd-xrows [data-xremove]");
+          if (p && !p.disabled) p.focus(); else if (rs.length) rs[rs.length - 1].focus();
+        }
+      };
+      drawXrows();
+    }
+    function wireExtras() {
+      const t = $("#fd-extras"), n = $("#fd-extras-n"), b = $("#fd-extras-copy"); if (!t) return;
+      wireXfiles();
+      t.oninput = () => {
+        store.set(OPEN_EXTRAS_KEY, t.value ? t.value.slice(0, EXTRAS_MAX) : null); if (n) n.textContent = extrasCount(t.value.length);
+        // the cut line follows the typed text too
+        const box = $("#fd-xrows"), cut = extrasJoin().cut; if (box && cut !== !!$("#fd-xcut")) drawXrows();
+      };
+      // the prompt for the person's own AI assistant; a copy the browser refuses keeps copyText's line and shows the
+      // prompt to select by hand. One count of the press, never more.
+      if (b) b.onclick = async () => {
+        if (window.Capture) Capture.cta("extras_prompt", "click");
+        const ok = await copyText(FD.extras.prompt, $("#fd-extras-out"), { copied: FD.extras.copied, stay: true });
+        const box = $("#fd-extras-prompt"); if (box && !ok) { box.hidden = false; box.focus(); box.select(); }
+      };
     }
     function wireFdResume() {
+      if (openExtrasOn()) wireExtras();
       wireResume();   // the drop zone and "Use another", as on the old step
       // the line that asks for a resume or two lines goes as soon as either is under way: a file starts to read, or
       // the box holds enough
@@ -2977,17 +3123,19 @@
   const toolTag = t => t.own ? ` <span class="pj-tag">(${esc(Copy.map.open.projects.yours)})</span>` : t.free ? ` <span class="pj-tag">(${esc(t.free)})</span>` : "";
   const toolWords = t => `${esc(t.name)}${toolTag(t)}`;
   // copy a text to the clipboard; the line beside the button says it went, then clears; a copy the browser refused
-  // says to copy by hand and stays
+  // says to copy by hand and stays. `say` (2026-12-05, more about you): { copied } in place of the plain "Copied.", and
+  // `stay` keeps it on; the answer is whether the copy went, so a caller can offer the text to copy by hand
   const COPIED_MS = 4000;
-  async function copyText(text, out) {
+  async function copyText(text, out, say = {}) {
     let ok = false;
     try { await navigator.clipboard.writeText(text); ok = true; } catch {
       try { const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); ok = document.execCommand("copy"); ta.remove(); } catch { ok = false; }
     }
-    if (!out) return;
-    out.textContent = ok ? Copy.map.open.picked.copied : Copy.map.open.picked.copyFailed;
+    if (!out) return ok;
+    out.textContent = ok ? say.copied || Copy.map.open.picked.copied : Copy.map.open.picked.copyFailed;
     clearTimeout(out._t);
-    if (ok) out._t = setTimeout(() => { out.textContent = ""; }, COPIED_MS);
+    if (ok && !say.stay) out._t = setTimeout(() => { out.textContent = ""; }, COPIED_MS);
+    return ok;
   }
   // ---------- the wait (the front door, 2026-12-04; spec 3.3) ----------
   // One screen from the third question's button until the cards draw: what is happening, three lines that turn Done on
@@ -3781,7 +3929,7 @@
       <div id="map-print-sheet"></div>`);
     main.firstElementChild.classList.add("wide", "map-page");
     $("#map-print").onclick = () => window.print();
-    const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); mapUi = null; route(); };
+    const forget = $("#open-forget"); if (forget) forget.onclick = () => { openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); forgetExtras(); mapUi = null; route(); };
     drawBody();
     if (held && !held.mineRead) {
       held.mineRead = true;
@@ -4634,15 +4782,16 @@
     const so = $("#start-over"), ask = $("#so-ask");
     so.onclick = () => { ask.hidden = false; so.setAttribute("aria-expanded", "true"); $("#so-keep").focus(); };
     $("#so-keep").onclick = () => { ask.hidden = true; so.setAttribute("aria-expanded", "false"); so.focus(); };
-    $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
+    $("#so-yes").onclick = () => { state.you = null; state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("you", null); store.set("resume", null); forgetExtras(); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); wiz = null; you(); };
   }
   // About you with the front door (Cowork's review, 2026-12-04): the goal as home shows it (role, company, resume, how
   // technical) with Change (question 1), and Forget, which clears what the open flow holds in this browser (forgetOpen:
-  // open.tree, open.flow) and the resume on file (forgetResume). The program and fields questions are not asked. With
-  // the account on, the account's Forget stands in for it: it deletes the account's rows and clears this browser too.
+  // open.tree, open.flow, open.extras and its files) and the resume on file (forgetResume). The program and fields questions are not
+  // asked. With the account on, the account's Forget stands in for it: it deletes the account's rows and clears this
+  // browser too.
   function frontYou(forgotten) {
     const F = Copy.map.front, Y = F.you, held = openTree();
-    const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY));
+    const kept = !!(held || state.resume || store.get(OPEN_FLOW_KEY) || (openExtrasOn() && extrasHeld()));
     page(`<div class="fd-you" id="fd-you"><h1>${esc(YOU.heading)}</h1><p class="lead">${esc(Y.lead)}</p>
       ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
       <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
@@ -6625,14 +6774,18 @@
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
       <section id="about-privacy" aria-labelledby="about-privacy-h"><h3 id="about-privacy-h">${esc(AB.privacy)}</h3>
-      ${ABOUT_PRIVACY.map(k => `<p class="small" data-privacy="${k}">${esc(AB[k])}</p>`).join("")}</section></div>`, true);
+      ${aboutPrivacy().map(k => `<p class="small" data-privacy="${k}">${esc(k === "privacyExtras" ? aboutExtrasLine(AB) : AB[k])}</p>`).join("")}</section></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell
     Atlas.product().then(() => { const r = cell("#ab-roles b"); if (r) r.textContent = fmt(roleCount(ix)); }).catch(console.error);
     if (window.Catalog && classesOpen) Catalog.loadCatalog().then(d => { const el = cell("#ab-classes b"); if (el) el.textContent = fmt(d.classes.length); }).catch(() => { });
   }
-  // the Privacy part's paragraphs, in order (Copy.about): every one drawn, whatever the flags
+  // the Privacy part's paragraphs, in order (Copy.about): every one drawn, whatever the flags; the one on "Add more
+  // about you" (privacyExtras, built by aboutExtrasLine) joins after the resume's only while that box is shown
+  // (openExtrasOn, 2026-12-05), so with the flag off the part is as before
   const ABOUT_PRIVACY = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
+  const aboutPrivacy = () => openExtrasOn() ? ABOUT_PRIVACY.flatMap(k => k === "privacyResume" ? [k, "privacyExtras"] : [k]) : ABOUT_PRIVACY;
+  const aboutExtrasLine = AB => [AB.privacyExtrasSent, AB.privacyExtrasStore].join(" ");
 
   // the footer is the About link alone (owner's feedback 2026-11-01; named as the page since 2026-11-06): the count
   // and the refresh date it carried live on #/about, from the same number as home and Find jobs

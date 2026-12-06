@@ -1230,6 +1230,37 @@
         reading: "Reading what you wrote",
         none: "Add your resume or write two lines to go on.",
       },
+      // more about you, under the resume on question 2 (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05; draft copy for the
+      // owner): the box, its count, and the button that copies `prompt` for the person's own AI assistant. The prompt
+      // is the spec's draft with its list of five set one per line (the copy eval's 20-word sentences).
+      extras: {
+        label: "Add more about you (optional)",
+        // the owner's draft (2026-12-05), with files and no images: the image flag's task adds its own lead beside this one
+        lead: "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, or notes on projects you built. I use them to choose what your projects are about.",
+        // no line here on what is kept, sent or private (the owner, 2026-12-05: those live on About only)
+        count: "{n} of {max}",
+        copy: "Copy a prompt for your AI assistant",
+        copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",
+        promptAria: "A prompt for your AI assistant",
+        prompt: "Write a summary of me for a tool that suggests portfolio projects for my job search. Use only what you already know about me from our past chats and your memory. Do not invent anything. In plain sentences, cover:\n- What I study and where.\n- My past jobs and what I did in each.\n- Projects I have built or am building, and the tools I used.\n- The tools and skills I am comfortable with.\n- The roles and industries I am aiming for.\n- What I want my career to be about, and why.\n- Things I care about outside work that a project could touch.\nLeave out anything private: health, money, family, relationships, addresses. Keep it under 450 words. If you know little about me, say so and ask me five questions instead.",
+        // the files under the box (2026-12-05): one button, a row per item, at most {max} items in all. An item is
+        // { name, text } whatever read it, so a later reader adds its own button and lines beside these.
+        addFiles: "Add files",
+        listAria: "What you added",
+        added: "{name}, {chars} characters",
+        remove: "Remove",
+        removeAria: "Remove {name}",
+        reading: "Reading {name}…",
+        // the status line after a pick or a Remove says what happened last (with the line of a read that failed, and
+        // `full` when the pick reached the cap)
+        addedOne: "Added {name}.",
+        addedMany: "Added {n} files.",
+        removed: "Removed {name}.",
+        full:"You added {max}, the most I take. Remove one to add another.",
+        cantRead: "I could not read {name}.",
+        empty: "I found no text in {name}.",
+        cut: "I use the first {cap} characters of what you added.",
+      },
       tech: {
         email: "Your email",
         later: "After your first three projects, you can say which tools you use and where you share your work.",
@@ -1280,6 +1311,8 @@
         goalAria: "Your goal",
         resumeOn: "Resume on file",
         typedOn: "Two lines on file",
+        // the box under the resume held text at the write (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05)
+        extrasOn: "More about you added",
         // over the cards after question 3, for a person a gated section sent through the questions
         onward: "Go on to {screen}",
         change: "Change",
@@ -1852,6 +1885,13 @@
     privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
     privacyTyped: "We keep what you type into Ask GradBuddy, into “What should be different?” and into Feedback.",
     privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
+    // "Add more about you" (2026-12-05), one paragraph drawn after privacyResume only while that box is shown
+    // (openExtrasOn): privacyExtrasSent, then privacyExtrasStore, joined with a space. privacyExtrasSent is the owner's
+    // wording (2026-12-05): do not edit it (tests/web/copy.test.mjs pins it). privacyExtrasStore is NOT the owner's: he
+    // wrote "We do not store either." after a sentence on screenshots that belongs to the image flag; with images off
+    // this adapts it to one thing. The image flag's task puts its sentence between the two and says "either".
+    privacyExtrasSent: "What you add under “Add more about you” goes to our project writer too.",
+    privacyExtrasStore: "We do not store it.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };

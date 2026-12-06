@@ -5731,6 +5731,107 @@ Front door only; with it off the foot under the cards still reads "Your projects
 - Still on the front door's About you, not removed (the owner decides): `forgotten` ("Forgotten. This browser no
   longer keeps…") after a Forget, and with accounts on `accountKept` and `you.forgetLine` (the account's own).
 
+## More about you, under the resume (`feat/open-extras`, 2026-12-05)
+
+Harsh's two points, taken together (the findings of 2026-12-04, M5 and M6): a resume leaves out most of what a
+person has built, and the person's AI assistant already holds a fuller picture. Question 2's typed box cannot carry
+it, since it shows only with no file on file and stands in for the resume. Behind `OPEN_EXTRAS_ENABLED`
+(`web/config.js`, off; it needs the front door). Off, no screen and no request changes.
+
+- **The screen.** Under the resume on question 2, with a file on file or not: "Add more about you (optional)", 4,000
+  characters with a count, and "Copy a prompt for your AI assistant". A browser that refuses the clipboard gets the
+  prompt in a box to select by hand. The box never stands in for the resume: Next reads the file or the typed lines.
+- **Where the text lives.** In this browser, under `open.extras`: not in `open.flow` or `open.tree`, which the
+  account keeps when accounts turn on. Forget, Start over and sign-out clear it. The tree keeps one boolean, whether
+  its last write carried some (`extras`), for home's chip "More about you added", which the side menu's goal shows
+  too as soon as the write arrives (`writeOpen` draws it again after a write it keeps; the other chips do not change
+  with a write).
+- **The request.** `writeOpen` reads the key at each send (the first write, "None of these", Try again, Tune) and
+  adds `extras` last in the body, only with text. A request with none is the same bytes as before (a UI test compares
+  the raw bodies). `/api/open` cleans it as `/api/quests` cleans its own (`Quests.clipExtras`, 20,000) and hands it
+  to the writer where it passed `""`; it takes the field whatever the flag says, so the browser's flag is the switch.
+  Its log line never holds it. `web/quests.js` is untouched: `personBlock` already wrote `<extra>` and the prompt
+  already says to aim with it and never repeat its private details.
+- **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
+  write sent with some). The About page is not edited (the owner, 2026-12-05: privacy lines live on About only, and
+  another thread owns it), and the box carries no line on what is kept, sent or private: its label, the lead, the
+  count and the copy button (the owner's review, 2026-12-05, took out "Take out anything private first."). What the
+  flag makes the site keep is listed in the pull request.
+- **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
+  line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The draft's line
+  on what happens to the text ("I send it once… It stays in this browser") is gone under the owner's rule above; it
+  was also untrue, since every rewrite sends the text again.
+- **The eval** (`evals/quests.mjs`): three cases with extra text, each naming a tool or a project its resume lacks
+  (Airtable, Streamlit, ReadEasy). 9 of 9 projects kept; 5 of 9 are on the aim only the extra text gives (fintech, a
+  supplier scorecard, plain-language health tools); none names the tool, as the prompt's rule on private details
+  asks. The 59 older cases kept their saved answers, so the run asked 3 ($0.38).
+- **Known limit, on purpose.** The text reaches the writer only. `Apprentice.ground` still reads the resume alone,
+  so the skills "still to show" and the tree do not move.
+
+### The writer uses it, files come in, About says so (2026-12-05, same branch)
+
+For Monday's workshop (about 40 students through the front door). Every PM gets the same three project shapes, from
+hiring evidence; what should differ is what the projects are about, and that comes from what the student adds here.
+Still behind `OPEN_EXTRAS_ENABLED`; off, and with the front door off, every screen and request byte is as before.
+
+- **The writer is told to use it.** `Quests.personBlock`: with extra text, `<extra>` opens with three `#` lines (the
+  resume and target still choose the skills and level; take at least one project's subject from an interest, side
+  project or ambition named here; `why_person` may say in general words that a project follows what they told us,
+  never copying a sentence or repeating a private detail), then the text. With none it is `<extra>\nnone\n</extra>`,
+  the same bytes as before (a unit test pins both). The system prompt does not change. This reaches the older side
+  project flow too, which sends its files through the same block.
+- **Files.** "Add files" under the box, a button driving a hidden multiple file input (the resume's drop zone stays the
+  only one). PDF, Word (.docx), text and Markdown, read in the browser by `fileText` as the older flow does. Each file
+  is a row (name, character count, Remove); after Remove the focus goes to the button. Five items at most in all: at
+  five the button is disabled and one line says so, and files past five in one pick are left out. A file that cannot
+  be read or holds no text gets one status line; the rest go on.
+- **Where the files live.** `open.extras.items`, an array of `{ name, text }` (each text cut to `Quests.LIMITS.extras`)
+  beside `open.extras`, through the same `store`; never in `open.flow` or `open.tree`. Cleared wherever `open.extras`
+  is (`forgetExtras`: Forget under the cards, Forget on About you, Start over; sign-out and another person's sign-in
+  through `PERSONAL_KEYS`), and counted by About you's "anything kept?" check. An item is `{ name, text }` whatever
+  read it, so a later reader plugs in without a new shape.
+- **What is sent.** Still one `extras` string: the typed text first, then each item's text, joined and cut by
+  `Quests.clipExtras` to 20,000 (`extrasJoin`). When the join is cut, one line under the list says so (the older
+  flow's pattern). Nothing typed and nothing added: no `extras` key, as before. Home's chip follows the join.
+- **Counts only.** `extras_file` (done, a file added) and `extras_fail` (shown, a read that failed or found no text);
+  never a name, a size or a word.
+- **Words.** The owner's drafts: the box's lead now names essays, cover letters, LinkedIn posts and project notes and
+  says they choose what the projects are about; the assistant prompt's list gains "What I want my career to be about,
+  and why." and "Things I care about outside work that a project could touch." The new lines (Add files, the row, the
+  cap, the failed read, the cut) say nothing on what is kept or where it stays.
+- **About.** The owner lifted "do not touch About" for one paragraph: after the resume's in Privacy, drawn only while
+  `openExtrasOn()`, "What you add under “Add more about you” goes to our project writer too. We do not store it."
+  The first sentence is the owner's, verbatim (`about.privacyExtrasSent`; it meets every copy rule, so it is pinned by
+  a unit test, not listed in `OWNER_WORDS`). "We do not store it." is an adaptation: the owner wrote "We do not store
+  either." after a sentence on screenshots, which belongs to the image flag. Off, About is the same bytes.
+- **Deferred to the image flag** (`EXTRAS_IMAGE_ENABLED`, a later task): reading screenshots into items, the lead and
+  the About paragraph with the screenshot sentence ("…either."), and its count.
+
+### A review of the files (2026-12-05, same branch)
+
+A fresh reviewer read the branch. What it found, and what changed:
+
+- **A read in flight outlived Forget.** The pick's loop awaited a read, then kept the item, so a file came back after
+  Forget, Start over or sign-out. Now a generation (`xread.gen`) goes up in `forgetExtras` and in sign-out's
+  `clearLocal`; a read that returns under an older one keeps, counts and draws nothing. The status line and the rows
+  are looked up after each read, so a read that ends after a redraw or on another screen touches only what is there.
+- **A second pick ran a second loop.** While a pick is read the button is disabled and the block is `aria-busy`; a
+  change on the input then is ignored. The cap is checked again after each read, before the item is kept, and
+  `extras_file` counts only an item kept. The focus goes back to the button when it was there (at the cap, to the
+  last Remove).
+- **The status line said too little.** It now says what happened last: "Added {name}." or "Added {n} files.", the
+  failed read's line, "Removed {name}." after Remove, and the cap's line when the pick reached it.
+- **A picture was read as text.** `fileText` reads anything else with `file.text()`, so a GIF became binary text sent
+  to the writer. Only the four document kinds reach it now (`isExtrasDoc`: the extension, or a plain-text or Markdown
+  type on a name with none); any other file gets the cannot-read line and a fail count, and is never kept.
+
+### Uploading comes first (2026-12-06, same branch)
+
+Under "Add more about you" the order is now: the label and its lead, Add files with its rows and status line, the
+text box and its count, then the copy-prompt button and the prompt it reveals. The box is three rows, not five.
+Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
+Next stays the one main button. The owner's decision after Cowork tested the preview.
+
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
@@ -5839,6 +5940,9 @@ Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` alone, with
 
 ## Later
 
+- **From More about you (2026-12-05)**: the extra text aims the projects and nothing else. The read of which skills
+  the resume shows (`Apprentice.ground`) does not see it; files (a LinkedIn PDF, an essay) and a GitHub import are the
+  next steps of the same input.
 - **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
   another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
   :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;

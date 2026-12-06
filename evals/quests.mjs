@@ -4,7 +4,10 @@
 // with their own tools, a builder open to new ones, and a "none of these" rewrite with feedback and avoided titles),
 // and one sample-jobs case per résumé (2026-12-02): the first role, the builder's answers and two open postings of that
 // role picked as the open flow picks them (web/jobs.js jobText and combinePosting: the tree grounds on that posting
-// text, the writer gets <jobs> and <posting>, and a posting_quote is checked against it).
+// text, the writer gets <jobs> and <posting>, and a posting_quote is checked against it). Three more-about-you cases
+// (2026-12-05, the front door's box under the resume, CONFIG.OPEN_EXTRAS_ENABLED): the first role, the builder's
+// answers and a paragraph in the writer's <extra> that names a tool or a project the résumé does not (EXTRAS); the
+// report counts the kept projects that name it. The other cases send extras "" as before, so their keys hold.
 // It reports the validity rate per rule (level_mix and share_dropped are notes, not drops), how often a project was
 // dropped, the token usage and the cost per person at Claude Opus 5.5's prices, and writes evals/quests_baseline.md.
 //
@@ -16,7 +19,7 @@
 //                                        # QUESTS_TOKEN=<its session access token>; each case POSTs /api/tree (the
 //                                        # sample and the roles, which rebuilds that account's map) then /api/quests;
 //                                        # a preview behind Vercel Authentication takes INFER_COOKIE; the deploy
-//                                        # needs QUESTS_DAILY_CAP of 60 or more for one full run (51 cases; the eight sample-jobs cases run direct only) (the cap counts calls)
+//                                        # needs QUESTS_DAILY_CAP of 60 or more for one full run (51 cases; the eight sample-jobs cases and the three more-about-you cases run direct only) (the cap counts calls)
 //   node evals/quests.mjs --only grad     # filter cases by substring
 //
 // A direct case builds the person's map the way /api/tree does (web/apprentice.js over the atlas on disk) and sends
@@ -72,6 +75,14 @@ const PROFILES = {
   rewrite: { answers: { tech: "ai_tools", tools: {}, own_tools: "", try_new: null, places: ["linkedin", "notion_page"], own_places: "", portfolio: { host: null, note: "" } },
     feedback: "These feel like writing exercises. I want something with numbers that I can show in an interview.", avoid: ["A positioning teardown of three competitors", "A launch plan for a new feature"] },
 };
+// The more-about-you cases (2026-12-05): what a person pastes under the resume (a summary from their AI assistant,
+// a LinkedIn About section, notes on a project), as /api/open passes it to the writer's <extra>. `named`: a tool or a
+// project the sample's résumé never names, so a kept project that names it read the extra text. `aim`: a word for where the text points that the résumé lacks too.
+const EXTRAS = {
+  grad_student_new: { named: "Airtable", aim: /fintech/i, text: "Alex is an MBA student who likes to build small tools. Outside class, Alex runs a campus tutoring marketplace that matches 40 tutors with students, built in Airtable with Zapier automations for booking and reminders. Alex wants product marketing or product roles at consumer fintech companies and is comfortable with Excel, Figma and basic SQL." },
+  experienced_with_coursework: { named: "Streamlit", aim: /scorecard/i, text: "LinkedIn About: Procurement manager moving into product marketing. Last spring I taught myself Python and built a supplier scorecard app in Streamlit that pulls our delivery data and ranks vendors each week; my team still uses it. I like turning messy operations data into a story a buyer or an executive can act on." },
+  pivot_phd_hci: { named: "ReadEasy", aim: /plain[- ]language/i, text: "Summary from my AI assistant: Priya is finishing a PhD in HCI. Her side project is ReadEasy, a Chrome extension that rewrites dense health pages in plain language; 300 people installed it after a Reddit post. She is aiming at market research and UX research roles in health tech, and she is comfortable with R, Python, survey design and interviewing." },
+};
 
 function apiKey() {
   if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
@@ -111,7 +122,7 @@ function sampleJobs(role) {
 
 const lines = [], out = s => { lines.push(s); console.log(s); };
 const fails = Object.fromEntries(Q.RULES.map(r => [r, 0]));
-let jobProjects = 0, quoted = 0, named = 0;
+let jobProjects = 0, quoted = 0, named = 0, extraCases = 0, extraProjects = 0, extraNamed = 0, extraAimed = 0;
 let cases = 0, missing = 0, asked = 0, projectsAsked = 0, projectsKept = 0, zero = 0, retried = 0, total$ = 0, shares = 0;
 const levels = { beginner: 0, intermediate: 0 };
 const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -123,13 +134,14 @@ for (const f of samples) {
   const roles = ROLES[name] || ["pmm", "general_manager"];
   const todo = roles.flatMap(role => Object.entries(PROFILES).map(([pname, prof]) => ({ role, pname, prof })));
   if (!url) todo.push({ role: roles[0], pname: "jobs", prof: PROFILES.builder, sample: sampleJobs(roles[0]) });   // the route's own body has no jobs
-  for (const { role, pname, prof, sample } of todo) {
+  if (!url && EXTRAS[name]) todo.push({ role: roles[0], pname: "extras", prof: PROFILES.builder, extra: EXTRAS[name] });   // run direct, as /api/open passes it
+  for (const { role, pname, prof, sample, extra } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
     if (only && !id.includes(only)) continue;
     const posting = sample ? sample.posting : "";
     const map = await mapFor(text, role, posting);
-    const input = { map, resume: text, extras: "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}) };
+    const input = { map, resume: text, extras: extra ? extra.text : "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}) };
     const body = API.body(input);
     const k = sha(JSON.stringify([url ? "route" : "direct", body])).slice(0, 24), file = path.join(CACHE, k + ".json");
     let rec = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
@@ -160,6 +172,7 @@ for (const f of samples) {
         kept = v.projects.length;
         if (kept) for (const p of v.projects) { levels[p.level] = (levels[p.level] || 0) + 1; if (p.share) shares++; if (sample && p.why_role.posting_quote) quoted++; if (sample && sample.jobs.some(j => p.why_role.text.includes(j.company))) named++; }
         if (sample) jobProjects += kept;
+        if (extra) { extraCases++; extraProjects += kept; if (kept) { extraNamed += v.projects.filter(p => JSON.stringify(p).toLowerCase().includes(extra.named.toLowerCase())).length; extraAimed += v.projects.filter(p => extra.aim.test(JSON.stringify(p))).length; } }
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
       }
@@ -186,6 +199,7 @@ out(`\n(level_mix counts answers whose levels were not two beginner and one inte
 out(`\n## The kept projects`);
 out(`- levels: ${levels.beginner} beginner, ${levels.intermediate} intermediate; with a share: ${shares} of ${projectsKept}`);
 out(`- sample-jobs cases: ${jobProjects} projects kept; a why_role naming a picked job's employer: ${named}; a posting_quote the posting holds: ${quoted}`);
+out(`- more-about-you cases: ${extraCases} read, ${extraProjects} projects kept; a project on the aim only the extra text gives: ${extraAimed}; a project naming the tool or project only the extra text names: ${extraNamed} (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)`);
 out(`\n## Drops and cost`);
 out(`- cases read: ${cases} of ${cases + missing}${missing ? ` (${missing} with no saved answer)` : ""}; asked this run: ${asked}`);
 out(`- projects dropped: ${projectsAsked - projectsKept} of ${projectsAsked} (${pct(projectsAsked - projectsKept, projectsAsked)}); cases with no project kept after the retry: ${zero}; retries: ${retried}`);
