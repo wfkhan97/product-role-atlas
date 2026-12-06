@@ -1302,6 +1302,11 @@
         typedOn: "Two lines on file",
         // the box under the resume held text at the write (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05)
         extrasOn: "More about you added",
+        // one line under the goal when the target changed what the projects aim at (CONFIG.OPEN_TARGET_ENABLED,
+        // 2026-12-05; the owner's draft): the company had no open job in reach, or a job the person picked was above
+        // Senior. `a` is "a" or "an" for the role.
+        targetNone: "{company} has no open {role} job at your level today, so I aimed these at what {company} builds.",
+        targetAbove: "That job is a senior one, so I aimed these at what {a} {role} could build toward that team.",
         // over the cards after question 3, for a person a gated section sent through the questions
         onward: "Go on to {screen}",
         change: "Change",

@@ -177,6 +177,24 @@ test("more about you (2026-12-05): extras cleaned as /api/quests cleans its own,
   for (const l of logs) assert.ok(!/SECRET|EXTRA|Streamlit|scorecard/.test(l), "the log line holds no word of the extras");
 });
 
+test("the target (2026-12-05): checked in the request (a company or nothing; n 0..3; above only true), passed to the writer's <target>, absent as before, and never in the log line", async () => {
+  assert.ok(!("target" in API.checkInput(BODY, KIT)), "absent: the input is as before");
+  assert.deepEqual(API.checkInput({ ...BODY, target: { company: "Spotify", n: 0 } }, KIT).target, { company: "Spotify", n: 0 });
+  assert.deepEqual(API.checkInput({ ...BODY, target: { company: "Spotify\u0000 <b>", n: 7, above: true, x: 1 } }, KIT).target, { company: "Spotify b", above: true });
+  for (const bad of [{ company: "" }, { n: 1 }, "Spotify", [], 0]) assert.ok(!("target" in API.checkInput({ ...BODY, target: bad }, KIT)), JSON.stringify(bad));
+  const d = deps(storage());
+  const logs = []; const log = console.log; console.log = (...a) => logs.push(a.join(" "));
+  try {
+    assert.equal((await run({ ...BODY, target: { company: "SECRETCO", n: 2 } }, d)).statusCode, 200);
+    assert.equal((await run(BODY, d)).statusCode, 200);
+  } finally { console.log = log; }
+  assert.deepEqual(d.asked[0].target, { company: "SECRETCO", n: 2 });
+  assert.ok(!("target" in d.asked[1]), "no target: the writer's input has no key");
+  assert.ok(Q.personBlock({ ...d.asked[0], kit: KIT }).includes("company: SECRETCO\n"));
+  assert.ok(!Q.personBlock({ ...d.asked[1], kit: KIT }).includes("<target>"));
+  for (const l of logs) assert.ok(!l.includes("SECRETCO"), "the log line holds no target");
+});
+
 const MAP_PROJECT = (field, skill) => good({ atlas_skills: [skill], build_with: { kind: "writing", examples: ["WriterOne"] } });
 test("the tech and MBA sets each build a map through the handler (the server's own atlas), and the field picks the kit's kinds", async () => {
   assert.ok(Tree.ROLE_RE.test("tech.software_engineer") && Tree.ROLE_RE.test("product.pm") && Tree.ROLE_RE.test("pmm") && !Tree.ROLE_RE.test("tech.") && !Tree.ROLE_RE.test("evil.pm"));
