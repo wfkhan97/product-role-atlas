@@ -477,8 +477,8 @@ test("link: the waitlist links the email it takes; no email on the event that fo
     assert.equal(local.getItem("capture.linked"), null);
   }
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*IDENTITY_LINK_ENABLED: false,/m, "off until the migration is applied");
-  assert.match(cfg, /2026-12-05_identity_link\.sql applied \(list_tables shows identity_link\) before it flips[^\n]*\n[^\n]*\n\s*IDENTITY_LINK_ENABLED: false,/);
+  assert.match(cfg, /^\s*IDENTITY_LINK_ENABLED: true,/m, "on since 2026-12-06: the migration is applied");
+  assert.match(cfg, /2026-12-05_identity_link\.sql applied \(list_tables shows identity_link\) before it flips[^\n]*\n[^\n]*\n\s*IDENTITY_LINK_ENABLED: true,/);
 });
 
 test("the identity link's migration: insert-only table with a unique pair, an owner-only view out of the API, no email column anywhere else", () => {

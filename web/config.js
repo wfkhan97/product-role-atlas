@@ -238,7 +238,7 @@ window.CONFIG = {
   // line on any screen. Off, or with CAPTURE_ENABLED off: no request, no marker. Needs
   // pipeline/sql/2026-12-05_identity_link.sql applied (list_tables shows identity_link) before it flips; the flip is
   // its own one-line PR.
-  IDENTITY_LINK_ENABLED: false,
+  IDENTITY_LINK_ENABLED: true,
   // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
   // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
   // prompt for the person's own AI assistant, and "Add files" (up to five, read in the browser). The text and the files'
