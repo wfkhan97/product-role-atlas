@@ -248,7 +248,8 @@ Answer with JSON only, in the schema given.`;
     if (pt) parts.push(`<posting>\n${pt}\n</posting>`);
     parts.push(`<resume>\n${str(resume) ? String(resume).trim().slice(0, LIMITS.resume) : "none"}\n</resume>`);
     const ex = clipExtras([extras]);
-    parts.push(`<extra>\n${ex.text || "none"}\n</extra>`);
+    // with extra text (2026-12-05), three lines first that say how to use it; without, the same bytes as before
+    parts.push(ex.text ? `<extra>\n# More the person told us: what they have done beyond the resume, and what they want. The resume and the target still decide which skills the projects build and at what level.\n# Take the subject of at least one project from an interest, a side project or an ambition named here, and prefer such subjects for the others where they fit the role.\n# In why_person you may say in general words that a project follows something they told us ("You said you want to work on…"). Never copy a sentence from here. Never repeat a private detail: health, money, family, relationships, addresses.\n${ex.text}\n</extra>` : `<extra>\nnone\n</extra>`);
     return parts.join("\n");
   }
 
