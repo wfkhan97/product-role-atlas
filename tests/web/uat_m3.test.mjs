@@ -52,7 +52,7 @@ test("CHAT_INTAKE_ENABLED: every address of today's questions opens the thread w
   assert.match(app, /const on = askOn\(\) && name !== "door" && !chatHold;/);
   assert.match(app, /wide \? \(chatHold \? chatHoldOpen : Routes\.FrontMenu\.open\(/);
   // Tune is not offered when the thread asked tools and share
-  assert.match(app, /\$\{front && !chatIntakeOn\(\) \? `<p class="fd-tune">/);
+  assert.match(app, /\$\{front && !earlier && !chatIntakeOn\(\) \? `<p class="fd-tune">/);
   // the thread is this browser's: a personal key, never the account's
   assert.match(app, /const PERSONAL_KEYS = \[[^\]]*"open\.thread"/);
   assert.doesNotMatch(app.match(/const SYNCED_KEYS = \[[^\]]*\]/)[0], /open\.thread/);
