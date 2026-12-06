@@ -5826,6 +5826,12 @@ Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` alone, with
 
 ## Later
 
+- **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
+  another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
+  :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;
+  each passed alone at least three times on the same commit. `classes.spec` :153, :178 and :188 also fail from time to
+  time on `main` run alone (the picker's focus after a redraw): a real race in that spec or the picker, not looked into.
+  With the front flags on the whole suite was clean.
 - **Test rows in the events table (owner, 2026-12-05: none deleted)**: before 2026-12-05 19:00 ET the `events` table
   holds rows written by `tests/ui/stamped.spec.mjs`, whose own browser contexts did not turn capture off (browser ids
   whose rows are only "explore, home, jobs" or only "jobs"; the last from the fix's own check, 18:33 ET). A branch cut
