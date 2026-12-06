@@ -240,3 +240,27 @@ test("D: the side menu's goal says More about you added when the write arrives, 
   expect(await goal.locator(".fd-chip").allTextContents()).toEqual(await page.locator("#fd-goal .fd-chip").allTextContents());
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
+
+// About's Privacy part (the owner's sentence, 2026-12-05): with the flag on, one paragraph after the resume's says what
+// the box sends; with it off, or with the front door off, the part is the same bytes as before
+test("D, About: the flag on adds the owner's sentence after the resume's paragraph; off, the Privacy part is as before", async ({ visitor }) => {
+  const privacy = async flags => {
+    const page = await open(visitor, "#/about", { flags });
+    await page.locator("#about-privacy").waitFor();
+    return { page, html: await page.locator("#about-privacy").evaluate(e => e.outerHTML), keys: await page.locator("#about-privacy p").evaluateAll(ps => ps.map(p => p.dataset.privacy)) };
+  };
+  const on = await privacy(ON);
+  expect(on.keys).toEqual(["privacyEmail", "privacyTyped", "privacyResume", "privacyExtras", "privacySell", "privacyRemove"]);
+  await expect(on.page.locator('#about-privacy p[data-privacy="privacyResume"] + p')).toHaveText("What you add under “Add more about you” goes to the project writer too. We do not store it.");
+  expect(Copy.about.privacyExtras).toBe("What you add under “Add more about you” goes to the project writer too. We do not store it.");
+  const five = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
+  const off = await privacy(OFF);
+  expect(off.keys).toEqual(five);
+  await expect(off.page.locator("#main")).not.toContainText(Copy.about.privacyExtras);
+  // the only difference the flag makes is that one paragraph
+  expect(on.html.replace(/<p class="small" data-privacy="privacyExtras">[^<]*<\/p>/, "")).toBe(off.html);
+  // the box needs the front door: the extras flag on with the front door off draws the five
+  const noDoor = await privacy({ ...ON, FRONT_DOOR_ENABLED: false });
+  expect(noDoor.keys).toEqual(five);
+  for (const p of [on.page, off.page, noDoor.page]) expect(unexpected(p.consoleErrors)).toEqual([]);
+});
