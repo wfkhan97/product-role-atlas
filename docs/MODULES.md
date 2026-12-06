@@ -389,6 +389,11 @@ and evals run the code the site runs.
   session), `verifyLink(tokenHash)` (the email's link: `POST /auth/v1/verify` with `{ type: "email", token_hash }`),
   `rememberNext`/`takeNext` (`signin.next`, an hour), and `emailFailure` (a failed send as `limit` or `send`, logged as
   the capture events `signin_email_limit`/`signin_email_send` through `deps.onEmailFailure`, never with the address).
+- `fly.html` + `fly.js` — the paper-plane page at `/fly` (`vercel.json`'s one rewrite), opened by the NFC chips in the
+  owner's 3D-printed planes; `noindex`, linked from nowhere. The thanks, the booking (`CONFIG.SESSION_URL`) and LinkedIn
+  (`CONFIG.LINKEDIN_URL`) buttons, a feedback form sent through `Feedback.send` with `screen: "fly"` (`Fly.text`:
+  "Rating n/5 · the line"), the steps to rewrite the chip, and a prompt with a copy button. Loads `config.js`,
+  `feedback.js`, `fly.js`; not stamped by `build_stamp.mjs`.
 - `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`), reached directly or through `index.html`, which forwards a `?token_hash=` landing (GoTrue fell back to the site's address) to it without verifying: one "Sign me in" button that
   calls `Auth.verifyLink` only when pressed (nothing on load, so a mail scanner spends nothing), then the address kept
   by `rememberNext`, else home (with accounts off: the invited map's `maps.next`, else `#/map`); a spent link says so

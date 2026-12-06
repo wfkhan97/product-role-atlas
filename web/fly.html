@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The paper-plane page (2026-12-06; web/fly.js). Each 3D-printed plane holds an NFC chip whose first link is
+     gradbuddy.dev/fly (vercel.json rewrites it here). For the people who came to the owner's session: thanks, LinkedIn,
+     the free 30-minute booking (CONFIG.SESSION_URL), feedback into the `feedback` table (screen "fly"), how to rewrite
+     the chip, and a prompt to paste into any AI assistant. Linked from nowhere on the site and kept out of search. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Thanks for coming · GradBuddy</title>
+<script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { }</script>
+<link rel="stylesheet" href="tokens/styles.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .fly section { margin-top: var(--space-8, 40px); }
+  .fly h2 { margin-top: 0; }
+  .fly .row { margin-top: var(--space-3, 12px); }
+  .fly ol.fly-steps { padding-left: 1.25em; display: grid; gap: var(--space-3, 12px); }
+  .fly ol.fly-steps li { line-height: var(--leading-relaxed); }
+  .fly .fly-rate { display: flex; gap: 6px; flex-wrap: wrap; border: 0; padding: 0; margin: 0; }
+  .fly .fly-rate legend { font-size: var(--text-base); color: var(--heading-foreground); margin-bottom: var(--space-1-5, 6px); padding: 0; }
+  .fly .fly-rate input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .fly .fly-rate label { min-width: 44px; justify-content: center; }
+  .fly .fly-rate input:checked + label { color: var(--primary); border-color: var(--primary); background: var(--primary-tint); font-weight: var(--weight-medium); }
+  .fly .fly-rate input:focus-visible + label { outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
+  .fly form { display: grid; gap: var(--space-4, 16px); }
+  .fly textarea { min-height: 96px; resize: vertical; }
+  .fly .fly-prompt { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-relaxed); background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3, 12px) var(--space-3-5, 14px); max-height: 320px; overflow-y: auto; margin: var(--space-3, 12px) 0 0; }
+  .fly details { margin-top: var(--space-4, 16px); }
+  .fly details summary { cursor: pointer; color: var(--heading-foreground); font-weight: var(--weight-medium); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./#/home"><span class="mark" aria-hidden="true"></span><span class="wordmark">GradBuddy</span></a>
+</header>
+<div class="shell">
+  <main id="main" class="main">
+    <div class="page narrow fly">
+      <p class="eyebrow">You tapped a plane</p>
+      <h1>Thanks for coming.</h1>
+      <p class="lead">I hope the session was useful. The plane in your hand has an NFC chip inside it, and right now it opens this page. Below: how to stay in touch, how to tell me what you thought, and how to make the plane open <em>your</em> page instead.</p>
+
+      <section id="fly-keep" aria-labelledby="fly-keep-h">
+        <h2 id="fly-keep-h">Stay in touch</h2>
+        <p>Questions after the session, or want help with your portfolio? Book 30 minutes with me. It's free.</p>
+        <div class="row">
+          <a class="btn primary" id="fly-book" href="#" target="_blank" rel="noopener" hidden>Book a 30-minute follow-up</a>
+          <a class="btn" id="fly-linkedin" href="#" target="_blank" rel="noopener" hidden>Connect with Wally on LinkedIn</a>
+        </div>
+      </section>
+
+      <section id="fly-feedback" aria-labelledby="fly-feedback-h" hidden>
+        <h2 id="fly-feedback-h">How was the session?</h2>
+        <form id="fly-form" novalidate>
+          <fieldset class="fly-rate" id="fly-rate">
+            <legend>Rate it from 1 (not useful) to 5 (very useful)</legend>
+            <input type="radio" name="rating" id="fly-r1" value="1"><label class="chip lg" for="fly-r1">1</label>
+            <input type="radio" name="rating" id="fly-r2" value="2"><label class="chip lg" for="fly-r2">2</label>
+            <input type="radio" name="rating" id="fly-r3" value="3"><label class="chip lg" for="fly-r3">3</label>
+            <input type="radio" name="rating" id="fly-r4" value="4"><label class="chip lg" for="fly-r4">4</label>
+            <input type="radio" name="rating" id="fly-r5" value="5"><label class="chip lg" for="fly-r5">5</label>
+          </fieldset>
+          <label class="field">What worked, and what should I change?
+            <textarea id="fly-text" maxlength="480" placeholder="The part I'd keep… the part I'd cut…"></textarea>
+          </label>
+          <label class="field">Your email <span class="field-hint">Optional, only if you'd like a reply.</span>
+            <input type="email" id="fly-email" autocomplete="email" maxlength="320">
+          </label>
+          <div class="row">
+            <button type="submit" class="btn primary" id="fly-send">Send feedback</button>
+          </div>
+          <p class="small" id="fly-out" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section id="fly-chip" aria-labelledby="fly-chip-h">
+        <h2 id="fly-chip-h">Make the plane yours</h2>
+        <p>About five minutes, with your phone.</p>
+        <ol class="fly-steps">
+          <li><b>Pick where it should go.</b> Your LinkedIn profile, your GitHub, a résumé or portfolio site: any address that starts with <code>https://</code>. On LinkedIn, open your profile, tap <b>…</b> (or <b>Share</b>), then <b>Copy link</b>. Use the shortest version of the link you can (under 120 characters), since the chip has little room.</li>
+          <li><b>Install NFC Tools</b>, free on the App Store and Google Play. On Android, turn NFC on in Settings first.</li>
+          <li><b>Write the link.</b> In NFC Tools: <b>Write</b> → <b>Add a record</b> → <b>URL / URI</b> → paste your link → <b>OK</b> → <b>Write</b>. When the app says it's ready, hold the plane flat against your phone and keep both still for a second or two: on an iPhone, the top edge of the back; on Android, the middle of the back. A thick or metal case can block it, and so can keys pressed against the plane.</li>
+          <li><b>Test it.</b> Close the app and tap the plane to your unlocked phone. Your link should pop up. Try a friend's phone too.</li>
+          <li><b>Optional: protect it.</b> Anyone with an NFC app can rewrite an unprotected chip. To stop that, use <b>Other</b> → <b>Set password</b> in NFC Tools. <b>Write the password down</b>: without it, you can't change the link again (the link keeps working). Never use <b>Lock tag</b>. That's permanent and can't be undone.</li>
+        </ol>
+      </section>
+
+      <section id="fly-prompt-sec" aria-labelledby="fly-prompt-h">
+        <h2 id="fly-prompt-h">No page yet? Let an AI walk you through it</h2>
+        <p>Copy this into ChatGPT, Claude, Gemini or whichever assistant you use. It interviews you first, then helps you choose, build and publish a page, and ends with a link you can write to the plane.</p>
+        <div class="row">
+          <button type="button" class="btn primary" id="fly-copy">Copy the prompt</button>
+          <span class="small muted" id="fly-copied" role="status" aria-live="polite"></span>
+        </div>
+        <details>
+          <summary>Read the prompt</summary>
+          <pre class="fly-prompt" id="fly-prompt">I just got an NFC keychain: when someone taps it with their phone, it opens a link. I want that link to go to a page that represents me professionally. Help me decide what that page should be, then help me get it live.
+
+Work with me like this:
+
+1. Interview me first. Ask one question at a time and wait for my answer. Find out: who I most want to reach when they tap (recruiters, founders, classmates, clients); the one thing I want them to do next; my background and the roles or work I'm going after; two or three pieces of proof (projects, results, writing); and what I already have online (LinkedIn, GitHub, a résumé, a portfolio). If an answer is vague, push me to be specific.
+
+2. Recommend a destination, with your reasoning in a few sentences. If something I already have is the best choice (my LinkedIn, say), tell me so and help me make it better instead of building something new.
+
+3. If a new page is the right call, write it as one self-contained HTML file. Make it mobile-first, since people will open it on a phone right after a tap. Keep it fast and free of frameworks. Put my name and a one-line description of what I do at the top, then one clear button for the next step, then the proof. Use only what I've told you: don't invent accomplishments, numbers or employers. Where you need something from me, leave a clearly marked placeholder.
+
+4. Get it online. Walk me through publishing it for free (GitHub Pages, for example), one step at a time, until I have a public https:// link that opens on my phone. Check that the link is short, under 120 characters.
+
+5. Finish by giving me the final link on its own line so I can write it to the chip.</pre>
+        </details>
+      </section>
+
+      <p class="small muted" style="margin-top: 40px">Made by Wally Khan, who 3D-printed the plane and built this page.</p>
+    </div>
+  </main>
+</div>
+<script src="config.js"></script>
+<script src="feedback.js"></script>
+<script src="fly.js"></script>
+</body>
+</html>

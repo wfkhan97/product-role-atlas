@@ -1,6 +1,9 @@
 {
   "buildCommand": "node build_stamp.mjs",
   "outputDirectory": ".",
+  "rewrites": [
+    { "source": "/fly", "destination": "/fly.html" }
+  ],
   "redirects": [
     {
       "source": "/:path*",
