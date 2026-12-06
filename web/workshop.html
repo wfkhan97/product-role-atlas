@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The attendee guide for the owner's Project Making Workshop (2026-12-07; web/workshop.js). Served at
+     gradbuddy.dev/workshop (vercel.json rewrites it here), the address on the room deck's slide and in its QR code.
+     The one source of the guide: workshop.pdf beside it is printed from this page (tests/ui/workshop_pdf.mjs).
+     Every <b class="ui"> holds words the app shows, checked against web/copy.js and web/project_guide.js by
+     tests/web/workshop.test.mjs, so a renamed button fails a test before it misleads a room.
+     Linked from nowhere on the site and kept out of search. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Project Making Workshop: attendee guide · GradBuddy</title>
+<script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { }</script>
+<link rel="stylesheet" href="tokens/styles.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .ws { font-size: var(--text-md); line-height: var(--leading-relaxed); }
+  .ws section { margin-top: var(--space-10, 40px); }
+  .ws h2 { margin-top: 0; }
+  .ws h2 .ws-time { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--muted-foreground); margin-left: var(--space-2, 8px); white-space: nowrap; }
+  .ws p { margin: var(--space-3, 12px) 0 0; max-width: 72ch; }
+  .ws ol, .ws ul { margin: var(--space-3, 12px) 0 0; padding-left: 1.25em; display: grid; gap: var(--space-2, 8px); max-width: 72ch; }
+  .ws .ui { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+  .ws .ws-scroll { overflow-x: auto; margin-top: var(--space-3, 12px); }
+  .ws table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
+  .ws th, .ws td { text-align: left; vertical-align: top; padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-2, 8px) 0; border-bottom: 1px solid var(--border); }
+  .ws th { color: var(--muted-foreground); font-weight: var(--weight-medium); font-size: var(--text-sm); }
+  .ws td.ws-clock { font-family: var(--font-mono); white-space: nowrap; color: var(--heading-foreground); }
+  .ws .ws-done { border-left: 2px solid var(--primary); padding-left: var(--space-3, 12px); }
+  .ws .ws-prompt { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-relaxed); background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3, 12px); margin: var(--space-3, 12px) 0 0; max-width: 72ch; color: var(--foreground); }
+  .ws .ws-form { font-family: var(--font-mono); font-size: var(--text-lg); }
+  .ws .row { margin-top: var(--space-4, 16px); }
+  @media print {
+    @page { size: 8.5in 11in; margin: 16mm 15mm; }
+    header.top, .ws .ws-noprint { display: none !important; }
+    .main { padding: 0; }
+    .main > .page.narrow.roomy { max-width: none; padding-top: 0; }
+    html, body { background: #fff !important; }
+    .ws section { margin-top: 26px; }
+    .ws h2, .ws h2 + p { break-after: avoid; }
+    .ws tr, .ws li, .ws .ws-prompt { break-inside: avoid; }
+    .ws a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./#/home"><span class="mark" aria-hidden="true"></span><span class="wordmark">GradBuddy</span></a>
+</header>
+<div class="shell">
+  <main id="main" class="main">
+    <div class="page narrow roomy ws">
+      <p class="eyebrow">Attendee guide</p>
+      <h1>Project Making Workshop</h1>
+      <p class="lead">GradBuddy × Cornell Tech AI Society. Monday, Dec 7, 2026, 4:00 to 5:30 PM ET. You leave with one portfolio project picked for the job you want, its first piece built, and one public link to it.</p>
+      <div class="row ws-noprint">
+        <a class="btn primary" id="ws-open" href="./" target="_blank" rel="noopener">Open GradBuddy</a>
+        <a class="btn" id="ws-pdf" href="workshop.pdf" download="GradBuddy Project Making Workshop guide.pdf">Download this guide (PDF)</a>
+      </div>
+
+      <section id="ws-run" aria-labelledby="ws-run-h">
+        <h2 id="ws-run-h">The 90 minutes</h2>
+        <p>Six steps, in order. Each step ends in one thing you can point at.</p>
+        <div class="ws-scroll">
+        <table>
+          <thead><tr><th scope="col">Clock</th><th scope="col">Step</th><th scope="col">Minutes</th><th scope="col">You end with</th></tr></thead>
+          <tbody>
+            <tr><td class="ws-clock">4:00</td><td>Welcome</td><td>10</td><td>GradBuddy open on your laptop</td></tr>
+            <tr><td class="ws-clock">4:10</td><td>1. Get your three projects</td><td>10</td><td>Three projects written for your role and your resume</td></tr>
+            <tr><td class="ws-clock">4:20</td><td>2. Pick one</td><td>10</td><td>One project, picked</td></tr>
+            <tr><td class="ws-clock">4:30</td><td>3. Take it with you and scope it</td><td>10</td><td>The guide on your laptop and a first piece named</td></tr>
+            <tr><td class="ws-clock">4:40</td><td>4. Build the first piece</td><td>30</td><td>One finished piece you can show</td></tr>
+            <tr><td class="ws-clock">5:10</td><td>5. Put it where people can see it</td><td>10</td><td>One public link</td></tr>
+            <tr><td class="ws-clock">5:20</td><td>6. Exit form, then your plane</td><td>10</td><td>A paper-plane keychain</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Steps 4 and 5 are one 40-minute work block. At 5:10 Wally calls “make it public now”. If your link takes two minutes, keep building.</p>
+      </section>
+
+      <section id="ws-know" aria-labelledby="ws-know-h">
+        <h2 id="ws-know-h">Four things to know first</h2>
+        <ul>
+          <li><b>Your projects live in this browser.</b> There is no sign-in today. Download the project you pick (Step 3) so you keep it.</li>
+          <li><b>What GradBuddy keeps is on the <span class="ui">About GradBuddy</span> page</b>, linked at the foot of every screen. In short: your email, what you do on the site, and what you type into <span class="ui">Ask GradBuddy</span> and “<span class="ui">What should be different?</span>”. Your resume goes to the AI reader and the project writer. GradBuddy does not store it.</li>
+          <li><b>Do not add anything private</b> under “Add more about you”.</li>
+          <li><b>The company box is optional.</b> A role is enough.</li>
+        </ul>
+      </section>
+
+      <section id="ws-before" aria-labelledby="ws-before-h">
+        <h2 id="ws-before-h">Before you arrive <span class="ws-time">10 min, at home</span></h2>
+        <p>Bring four things. The first two decide what your projects are. The third decides what they are about.</p>
+        <ol>
+          <li><b>Your resume as a file</b> on your laptop: PDF, Word or text.</li>
+          <li><b>The role you want most</b>, in the words a job posting uses. “Product manager”, not “something in tech”. A company is optional.</li>
+          <li><b>One or two things your resume leaves out</b>: an essay, a cover letter, a LinkedIn post, or notes on something you built. A file or a screenshot works.</li>
+          <li><b>The AI assistant you already use</b>, signed in: Claude, ChatGPT or Gemini. If you use a coding agent (Claude Code, Codex), bring that too.</li>
+        </ol>
+        <p>Also bring your laptop and a charger. A phone is too small for Step 4.</p>
+        <p>Why the third item matters: two people who want the same role get projects of a similar kind. What you add about yourself is what makes yours different from your neighbor’s.</p>
+      </section>
+
+      <section id="ws-s1" aria-labelledby="ws-s1-h">
+        <h2 id="ws-s1-h">Step 1. Get your three projects <span class="ws-time">4:10 · 10 min</span></h2>
+        <p>GradBuddy asks three questions. Then it writes three projects for the gap between the role you want and your resume. Open <a href="./" target="_blank" rel="noopener">gradbuddy.dev</a> on your laptop and press <b class="ui">Get my three projects</b>.</p>
+        <div class="ws-scroll">
+        <table>
+          <thead><tr><th scope="col">Screen</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td><b class="ui">What role do you want most?</b></td><td>Type the role and pick it from the list. Add a company only if you have one in mind.</td></tr>
+            <tr><td><b class="ui">Show me your resume.</b></td><td>Add your resume file. No file on this laptop? Write two lines about your experience.</td></tr>
+            <tr><td><b class="ui">Add more about you (optional)</b>, under the resume</td><td>Press <b class="ui">Add files or screenshots</b> and add what you brought, or type in the box. This is what moves your projects away from your neighbor’s.</td></tr>
+            <tr><td><b class="ui">How technical do you feel?</b></td><td>Pick the answer that is true today, not the one you want to be true. Type your email, then press <b class="ui">Write my projects</b>.</td></tr>
+            <tr><td><b class="ui">I am writing your three projects.</b></td><td>Wait about one minute. Keep the tab open. Read what postings for your role ask for most.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Nothing to add under “Add more about you”? Press <b class="ui">Copy a prompt for your AI assistant</b> and paste it into Claude or ChatGPT. Then paste the answer into the box, or add a screenshot of it.</p>
+        <p class="ws-done"><b>You are done when</b> the screen says “<span class="ui">Three projects for you to build</span>”.</p>
+      </section>
+
+      <section id="ws-s2" aria-labelledby="ws-s2-h">
+        <h2 id="ws-s2-h">Step 2. Pick one <span class="ws-time">4:20 · 10 min</span></h2>
+        <p>Pick the project you will finish, not the one that sounds most impressive. Read the three cards. Each card says what you ship, the skills it builds and the tools to build it with.</p>
+        <p>Run three tests on each card:</p>
+        <ol>
+          <li><b>Does the role ask for it?</b> Open the project and read “<span class="ui">Who asks for this</span>” on its Start part. It counts the postings that name a skill the project builds.</li>
+          <li><b>Can you finish it over break?</b> Count the steps. Cut any project you cannot finish in the hours you really have.</li>
+          <li><b>Does it end in something a stranger can open?</b> Read “<span class="ui">What you'll make</span>”. A link or a PDF passes. “A better understanding of” does not.</li>
+        </ol>
+        <p>If two projects pass, take the one you would enjoy explaining in an interview.</p>
+        <ul>
+          <li>To look inside a project, press <b class="ui">Pick this one</b>. To go back, press <b class="ui">See the other two</b>.</li>
+          <li>If none fit, press <b class="ui">None of these</b>. Under “<span class="ui">What should be different?</span>”, write one clear sentence, such as “Less writing and more data” or “Make it about healthcare”. Then press <b class="ui">Write three new ones</b>. New sets are limited each day, so make the sentence count.</li>
+        </ul>
+        <p>Your neighbor may have projects of the same kind. That is expected for the same role. The subject is what should differ.</p>
+        <p class="ws-done"><b>You are done when</b> one project is open on its Start part.</p>
+      </section>
+
+      <section id="ws-s3" aria-labelledby="ws-s3-h">
+        <h2 id="ws-s3-h">Step 3. Take it with you and scope it <span class="ws-time">4:30 · 10 min</span></h2>
+        <p>First save the project to your laptop. Then cut it to a size you can finish. On the Start part, press <b class="ui">Start building</b>. The Build part opens with a box named “<span class="ui">Take it with you</span>”.</p>
+        <ol>
+          <li>Press <b class="ui">Download your project guide</b>. It is one file with your steps, your starter prompt and how to show the result. It opens in any browser, offline too.</li>
+          <li>Press <b class="ui">Copy the brief for your assistant</b>. The brief tells an AI assistant how to coach you through this project, one step at a time.</li>
+          <li>Open your AI assistant, start a new chat, paste the brief, and add the prompt below under it.</li>
+        </ol>
+        <div class="row ws-noprint">
+          <button type="button" class="btn primary" id="ws-copy">Copy the scoping prompt</button>
+          <span class="small muted" id="ws-copied" role="status" aria-live="polite"></span>
+        </div>
+        <pre class="ws-prompt" id="ws-prompt" tabindex="0">Before we start step 1, help me scope this project.
+I have about 30 minutes today and about [number] hours over winter break.
+
+1. Describe the smallest version of this project that still shows the skills it names.
+2. Name the one piece I can finish in 30 minutes today. It must be something I can show to another person.
+3. List what I should cut or leave for later.
+
+Ask me up to three questions first if you need them. Do not start building yet.</pre>
+        <p>Answer its questions. Push back if the first piece is still too big: “Smaller. I have 30 minutes.”</p>
+        <p class="ws-done"><b>You are done when</b> you can say the first piece in one sentence, such as “one working screen with sample data” or “page one of the memo with one real number”.</p>
+      </section>
+
+      <section id="ws-s4" aria-labelledby="ws-s4-h">
+        <h2 id="ws-s4-h">Step 4. Build the first piece <span class="ws-time">4:40 · 30 min</span></h2>
+        <p>Build one piece that is finished, not five pieces that are started. Pick your track.</p>
+        <p><b>Track A: an AI chat (default).</b> Stay in the chat from Step 3. Say: “Scope agreed. Coach me through the first piece now.” Do the work in the tool the project names: a doc, a sheet, a deck or a design tool.</p>
+        <p><b>Track B: a coding agent.</b> Press <b class="ui">Download the brief (.md)</b> on the Build part. Put the file in a new folder. Open the folder in Claude Code or Codex and say: “Read the brief. Coach me one step at a time. Start with the first piece we scoped.”</p>
+        <p>On either track, the Build part has <b class="ui">Your starter prompt</b>. Copy it and paste it into the tool you build with.</p>
+        <div class="ws-scroll">
+        <table>
+          <thead><tr><th scope="col">If your project is</th><th scope="col">A good first piece is</th></tr></thead>
+          <tbody>
+            <tr><td>A deck or a memo</td><td>Page one, finished: the main claim and one real piece of evidence</td></tr>
+            <tr><td>A small tool or prototype</td><td>One screen that works with sample data</td></tr>
+            <tr><td>A data analysis</td><td>The data loaded and one chart that answers one question</td></tr>
+            <tr><td>User or market research</td><td>The question list, written, and the first two requests sent</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Three rules for this block:</p>
+        <ul>
+          <li><b>Do the step marked “<span class="ui">Yours first</span>” yourself.</b> Write it in your own words before you ask a tool. It is the part an interviewer will ask you about.</li>
+          <li><b>Tick each step</b> on the Build part when you finish it. The count shows how far you are.</li>
+          <li><b>Stuck for five minutes?</b> Tell your assistant what you see and what you expected. One problem per message. Then raise your hand.</li>
+        </ul>
+        <p>A small piece that exists is worth more than a plan.</p>
+        <p class="ws-done"><b>You are done when</b> the first piece is something you can show to the person next to you.</p>
+      </section>
+
+      <section id="ws-s5" aria-labelledby="ws-s5-h">
+        <h2 id="ws-s5-h">Step 5. Put it where people can see it <span class="ws-time">5:10 · 10 min</span></h2>
+        <p>Give the first piece one public link that opens without a sign-in. You do not need a portfolio site today. A full portfolio is for break.</p>
+        <div class="ws-scroll">
+        <table>
+          <thead><tr><th scope="col">What you made</th><th scope="col">Where it goes</th><th scope="col">How to make it public</th></tr></thead>
+          <tbody>
+            <tr><td>Code or a prototype</td><td>A GitHub repository with a README</td><td>Create the repository as Public</td></tr>
+            <tr><td>A doc or a memo</td><td>Google Docs</td><td>Share → General access → Anyone with the link → Viewer</td></tr>
+            <tr><td>A deck</td><td>Google Slides, or a PDF in Google Drive</td><td>The same Share setting</td></tr>
+            <tr><td>A sheet or a chart</td><td>Google Sheets</td><td>The same Share setting</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Put three lines at the top of the piece, or in the README:</p>
+        <ol>
+          <li>What it is, and the role it is for.</li>
+          <li>“In progress”, and the next piece you will add.</li>
+          <li>Your name and one way to reach you.</li>
+        </ol>
+        <p>Then test the link in a private browser window. If it asks for a sign-in, it is not public yet. School accounts sometimes limit sharing to the school. If yours does, move the file to a personal account.</p>
+        <p>Do you have a site from the Oct 29 portfolio workshop? Add the project as one item now and use that link.</p>
+        <p class="ws-done"><b>You are done when</b> your link opens in a private window.</p>
+      </section>
+
+      <section id="ws-s6" aria-labelledby="ws-s6-h">
+        <h2 id="ws-s6-h">Step 6. Exit form, then your plane <span class="ws-time">5:20 · 10 min</span></h2>
+        <p>Fill in the exit form before you close your laptop. It has seven questions and takes about two minutes. Question 1 asks for your project’s title, so paste it from your laptop.</p>
+        <p class="ws-form"><a id="ws-form" href="https://tally.so/r/q5dGa8" target="_blank" rel="noopener">tally.so/r/q5dGa8</a></p>
+        <p>Blunt answers help most. Then show Wally the form’s last screen and pick up your plane.</p>
+      </section>
+
+      <section id="ws-break" aria-labelledby="ws-break-h">
+        <h2 id="ws-break-h">Over break: finish it and put it on a portfolio</h2>
+        <p>The first piece is the hard part. The rest is the steps you have not ticked yet.</p>
+        <ol>
+          <li>Open the project guide you downloaded, or gradbuddy.dev in the same browser. Do the next step. Keep the same AI chat, so your coach remembers the scope.</li>
+          <li>When every step is ticked, open the project’s Share part. Run its five checks before you send the link to anyone.</li>
+          <li>Put the finished project on a portfolio. Pick the line that fits you:
+            <ul>
+              <li><b>You have a site.</b> Add the project where the site lists its work: the title, one line, a screenshot and the link.</li>
+              <li><b>You have no site.</b> Put the link in the Featured section of your LinkedIn profile, with the title and one line. The project still counts.</li>
+              <li><b>You want a site.</b> Build a one-page site with the guide from the Oct 29 workshop, “Build Your Portfolio with AI”. Treat it as its own small project.</li>
+            </ul>
+          </li>
+          <li>Post it. The Share part has “<span class="ui">A draft post</span>”. Rewrite it in your own words first.</li>
+          <li>Send the link to one person who does the job you want. Ask one question about it.</li>
+        </ol>
+        <p>The other two projects are still in your browser. When this one is done, build the next.</p>
+        <p>Want help? Under your projects there is a link to book a <span class="ui">30-minute follow up</span> with Wally.</p>
+      </section>
+
+      <section id="ws-stuck" aria-labelledby="ws-stuck-h">
+        <h2 id="ws-stuck-h">If you get stuck</h2>
+        <p>Most snags have a one-step fix. If yours is not here, raise your hand.</p>
+        <div class="ws-scroll">
+        <table>
+          <thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>“<span class="ui">I could not write your projects just now.</span>” or the wait runs long</td><td>Press <b class="ui">Try again</b>. Keep the tab open while it writes.</td></tr>
+            <tr><td>No resume file on this laptop</td><td>On the resume question, write two lines about your experience.</td></tr>
+            <tr><td>Your role is not in the list</td><td>Press <b class="ui">Not sure yet? Explore roles first</b>, or pick the closest role.</td></tr>
+            <tr><td>All three projects miss</td><td>Press <b class="ui">None of these</b> and say what to change in one sentence.</td></tr>
+            <tr><td>The project is too big</td><td>Go back to Step 3. Ask your assistant for a smaller first piece.</td></tr>
+            <tr><td>You cannot find a screen</td><td>Press <b class="ui">Ask GradBuddy</b> and say where you want to go. It opens screens. It does not answer questions.</td></tr>
+            <tr><td>You closed the tab or changed browser</td><td>Open gradbuddy.dev in the first browser. If the projects are gone, open the guide you downloaded.</td></tr>
+            <tr><td>A section shows a lock</td><td>It opens after the three questions.</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<script src="workshop.js"></script>
+</body>
+</html>

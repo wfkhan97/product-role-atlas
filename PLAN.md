@@ -6218,8 +6218,49 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
   in the box above." (with screenshots: "…in the box above, or add a screenshot of it."); the More about you box's
   placeholder "Or type or paste here." The copy eval flagged none of them.
 
+## The workshop's attendee guide at /workshop (`feat/workshop-guide`, 2026-12-06)
+
+The owner runs a 90-minute Project Making Workshop with the Cornell Tech AI Society on Monday 2026-12-07, 4:00 to
+5:30 PM, for about 40 classmates. Each one gets three projects from the front door, picks one, builds its first piece
+and gives it a public link. The guide they work from is a page on the site, so the room deck can show one short
+address and its QR code.
+
+- **Hosted here, like `/fly`** (the owner's choice over a separate deploy or a shared document): `web/workshop.html`,
+  with `vercel.json`'s second rewrite, `/workshop` → `/workshop.html`. Linked from nowhere on the site and
+  `noindex, nofollow`. People work on laptops and the guide has a prompt to copy, so the typed address is the main way
+  in and the QR code the second.
+- **One source.** The page is the guide. `web/workshop.pdf`, what "Download this guide (PDF)" serves, is printed from
+  it by `node tests/ui/workshop_pdf.mjs` (light theme, the page's own print styles, Letter). The script writes a hash
+  of the page's file on a comment line after the PDF's `%%EOF`, and `tests/web/workshop.test.mjs` fails when the page
+  has changed since. The draft the page was written from is retired.
+- **Light narration** (the owner's choice over a guide that names no screens): each step names its screens and main
+  buttons. Every such name is a `<b class="ui">` or `<span class="ui">`, and the unit test fails when one is no longer
+  in `web/copy.js` or `web/project_guide.js`. A renamed button fails a test before it misleads a room. The cost: a
+  clean funnel on Monday partly measures the handout, most of all on the three questions, which Step 1 lists in a
+  table.
+- **The run of show** (the owner, 2026-12-06): welcome 10, three projects 10, pick 10, take it and scope it 10, build
+  30, public link 10, exit form 10. The build and the link are one 40-minute work block: the owner calls "make it
+  public now" at 5:10. The build is what is left of 90 minutes once the exit form has its ten, so the scoping prompt
+  says 30. A shared list of the room's links was dropped: the exit form is the one ask at the end.
+- **The exit form** is the owner's Tally form (`tally.so/r/q5dGa8`, seven questions), the page's one outside link. Its
+  last screen is what a person shows to get a plane, so the page says so. The page asks for feedback nowhere else and
+  does not name `/fly`: the site's prompt and the plane's page already ask.
+- **A public link, not a portfolio, in the room** (the owner): Step 5 ends on one link that opens in a private window.
+  The portfolio is the checklist for the break.
+- **Page text lives in the page**, not `copy.js`, as on `/fly`. `web/workshop.js` holds only the copy button.
+
+Checks: `npm test` (`tests/web/workshop.test.mjs`: the rewrite, the names against the app, the timetable adding to 90
+with each step's heading agreeing, the one outside link, the PDF's hash; `build_stamp.test.mjs` now expects two
+rewrites); `npx playwright test -c tests/ui/playwright.config.mjs workshop` (phone and desktop; nothing wider than a
+phone; axe: no violations).
+
 ## Later
 
+- **From the workshop guide (2026-12-06)**:
+  - One capture event when `/workshop` opens, tied to the browser id, so the session's funnel can be split by who
+    used the guide. Offered to the owner and left for after the session.
+  - After 2026-12-07 the page still names that date and time. Keep it as the record, or make it the guide for the
+    next session: the owner decides after reading the exit forms.
 - **From the target (2026-12-05)**:
   - A company with no posting for the role at all: question 1's company box lists only companies with open postings
     in the role, so the target cannot name one; a typed company the file lacks would need its own `target` case.
