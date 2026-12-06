@@ -12,6 +12,8 @@
                                           into Ask, to the ask_log table; Capture.askId() makes the id once per sentence
      Capture.rewriteLog({ text, role, cards })   the rewrite log (CONFIG.REWRITE_LOG_ENABLED): one row of what was typed
                                           under "What should be different?" on the projects, to the rewrite_log table
+     Capture.link(email)                  the identity link (CONFIG.IDENTITY_LINK_ENABLED): one identity_link row of this
+                                          browser's visitor id and an email it accepted, once per pair (capture.linked)
      Capture.action()                     one meaningful action more in this browser (localStorage); returns the count.
                                           The feedback prompt (step 6) reads Capture.actions(); nothing is sent.
      Capture.visible()                    the visible, active milliseconds this browser has spent on the site, summed from
@@ -90,6 +92,15 @@
   const REWRITE_LOG_TEXT = 600;
   const ROLE_RE = /^[a-z][a-z0-9_.]{1,63}$/;
   const rewriteLogOn = () => enabled() && !!cfg().REWRITE_LOG_ENABLED;
+  // The identity link (2026-12-05, CONFIG.IDENTITY_LINK_ENABLED; pipeline/sql/2026-12-05_identity_link.sql): which email
+  // this browser's visitor id belongs to, so the owner counts people rather than browsers. One row { visitor, email }
+  // (the email trimmed and lower-cased) per pair, in its own table; no email ever goes on an events, ask_log or
+  // rewrite_log row. LINKED_KEY keeps a hash of each pair written (at most LINKED_MAX), so a pair is posted once per
+  // browser; a second insert is refused by the table's unique constraint with a 409, which reads as done. Off while the
+  // flag or capture is off: no request and no marker.
+  const LINKED_KEY = "capture.linked", LINKED_MAX = 8;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const linkOn = () => enabled() && !!cfg().IDENTITY_LINK_ENABLED;
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when
   // it is set, so the rows of before that migration are unchanged
@@ -171,6 +182,7 @@
     const surface = surfaceOf(ctx.surface);
     if (surface) row.surface = surface;
     const after = afterEvent(source);
+    link(e);   // the identity link: a no-op while its flag is off
     return post("waitlist", row, 409).then(ok => { if (after) event(after, ctx); return ok; });
   }
   // one of Ask's three steps (shown, go, not_meant) for a resolved answer's screen and its slot names (Ask.slotNames)
@@ -224,6 +236,28 @@
     const cards = Math.max(0, Math.min(3, Math.round(Number(e.cards) || 0)));
     return post("rewrite_log", { visitor: visitor(), text, role_id, cards });
   }
+  // ---------- the identity link ----------
+  // two FNV-1a passes over "visitor\nemail": 16 hex digits, so the marker never holds the address itself
+  function pairHash(v, e) {
+    const s = v + "\n" + e;
+    const fnv = seed => { let h = seed >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(16).padStart(8, "0"); };
+    return fnv(2166136261) + fnv(0x811c9dc5 ^ 0x5bd1e995);
+  }
+  function linked() { try { const s = deps.local && deps.local(); const v = s ? JSON.parse(s.getItem(LINKED_KEY)) : null; return Array.isArray(v) ? v.filter(x => typeof x === "string") : []; } catch { return []; } }
+  function markLinked(h) { try { const s = deps.local && deps.local(); if (s) s.setItem(LINKED_KEY, JSON.stringify([...linked().filter(x => x !== h), h].slice(-LINKED_MAX))); } catch { } }
+  const linking = new Map();   // pair hash -> the request in flight, so two calls in one page post once
+  // one identity_link row for this browser and `email`; resolves true when written now or before, false otherwise
+  // (the flag or capture off, not an email), never rejects
+  function link(email) {
+    const e = String(email == null ? "" : email).trim().toLowerCase();
+    if (!linkOn() || e.length < 3 || e.length > 320 || !EMAIL_RE.test(e)) return Promise.resolve(false);
+    const v = visitor(), h = pairHash(v, e);
+    if (linked().includes(h)) return Promise.resolve(true);
+    if (linking.has(h)) return linking.get(h);
+    const p = post("identity_link", { visitor: v, email: e }, 409).then(ok => { if (ok) markLinked(h); linking.delete(h); return ok; });
+    linking.set(h, p);
+    return p;
+  }
   // one call to action's step: cta_shown when it draws, cta_click when it is pressed, cta_done when it went through
   function cta(id, step, ctx) {
     if (!CTA_RE.test(String(id || "")) || !CTA_STEPS.includes(step)) return Promise.resolve(false);
@@ -265,5 +299,5 @@
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") active(); beat.last = now(); });
     every(() => tick(now(), doc.visibilityState === "visible", lastActive), opts.interval || 5000);
   }
-  return { event, waitlist, session, visitor, screen, cta, ask, askId, askLog, askLogOn, askSlots, ASK_LOG_EVENTS, ASK_LOG_TEXT, ASK_LOG_MS, rewriteLog, rewriteLogOn, REWRITE_LOG_TEXT, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, ASK_EVENTS, ASK_SCREENS, ASK_SLOTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
+  return { event, waitlist, session, visitor, screen, cta, ask, askId, askLog, askLogOn, askSlots, ASK_LOG_EVENTS, ASK_LOG_TEXT, ASK_LOG_MS, rewriteLog, rewriteLogOn, REWRITE_LOG_TEXT, link, linkOn, LINKED_KEY, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, ASK_EVENTS, ASK_SCREENS, ASK_SLOTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
 });

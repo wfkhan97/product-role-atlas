@@ -230,6 +230,15 @@ window.CONFIG = {
   // pipeline/sql/2026-12-05_rewrite_log.sql applied (list_tables shows rewrite_log) before it flips; the flip is its
   // own one-line PR.
   REWRITE_LOG_ENABLED: false,
+  // The identity link (2026-12-05; web/capture.js link; PLAN.md "The identity link"): on, with CAPTURE_ENABLED, an
+  // email accepted in this browser (question 3, the door and its Tally return, an intake box, a sign-in) and, once on
+  // load, the email the browser already holds are each written to the identity_link table with the capture visitor id,
+  // one row per pair (localStorage capture.linked keeps a hash of each pair written), so the owner counts people
+  // rather than browsers (owner_reports.activity_people). No email on any events, ask_log or rewrite_log row, and no
+  // line on any screen. Off, or with CAPTURE_ENABLED off: no request, no marker. Needs
+  // pipeline/sql/2026-12-05_identity_link.sql applied (list_tables shows identity_link) before it flips; the flip is
+  // its own one-line PR.
+  IDENTITY_LINK_ENABLED: false,
   // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
   // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
   // prompt for the person's own AI assistant. The text stays in this browser (open.extras, never the account) and goes

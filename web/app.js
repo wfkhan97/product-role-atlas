@@ -834,7 +834,7 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next", "capture.linked"];
   state.you = store.get("you"); state.resume = store.get("resume");
   if (state.resume) Atlas.useInferred(state.resume.text, state.resume.inferred || []);
   // Funnel counts (web/capture.js): an event name, the session id, the program group, a role or field id (the stage, null).
@@ -843,6 +843,12 @@
   // the meaningful actions the feedback prompt counts (web/capture.js Capture.action): a thing opened or read, never a screen drawn
   const ACTIONS = new Set(["role", "fit", "course_read", "event_prep", "classes", "play", "posting_link", "resume_read", "you_done", "home_jobs", "home_skills", "home_classes", "home_network"]);
   if (window.Capture) Capture.watch();   // the heartbeat: visible, active time per screen
+  // The identity link (2026-12-05, CONFIG.IDENTITY_LINK_ENABLED; web/capture.js link): an email accepted in this browser
+  // (keepDoor: the door, its Tally return, question 3; Capture.waitlist: question 3, the native door and intake boxes;
+  // a sign-in) is linked to the capture visitor id, one row per pair; Capture.link keeps the marker (capture.linked)
+  // and posts nothing while the flag is off. Once on load, the email this browser already holds, if not linked yet.
+  const linkEmail = email => { if (email && window.Capture && Capture.linkOn && Capture.linkOn()) Capture.link(email); };
+  setTimeout(() => { try { linkEmail(doorKept().email); } catch { } }, 0);
   // The saved state (the visitor journey, step 3, 2026-11-05; web/state.js): with accounts on and a session, the
   // About-you answers, the hearts and each read go up to the person's own rows; at sign-in and at every page load
   // the server's copy fills what this browser lacks and the browser's answers go up. Nothing here runs otherwise.
@@ -1412,7 +1418,7 @@
   // around" (Guide.relaunch, which busy does not stop) opens a screen's tips: the side menu's item under More, else
   // the footer's link
   const guideCtx = () => ({ campus: campusGate().open, resume: !!state.resume, signedIn: !!(window.Auth && Auth.stored()), config: window.CONFIG, busy: fbOpen || askIsOpen() || !!document.querySelector("#drawer") || frontDoorOn() });
-  const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); };
+  const noteSignedIn = () => { if (window.Feedback) Feedback.signedIn(Date.now()); linkEmail((window.Auth && Auth.stored() || {}).email); };
   const signinHref = () => accountsOn() ? Gate.signinHash(location.hash) : `#/signin?next=${encodeURIComponent(location.hash || "#/home")}`;
   const toHash = h => location.replace(location.pathname + location.search + h);   // replaced, not pushed: Back leaves as it came
   let screenNow = null;   // the screen route() drew last (the door's chrome reads it)
@@ -1523,6 +1529,7 @@
   // inline questions skip it and still ask the rest). The door's two buttons and the Tally return (home) go through here.
   function keepDoor(email, where) {
     try { localStorage.setItem("door.email", email); localStorage.setItem("door.where", where); localStorage.setItem("door.seen", "1"); } catch { }
+    linkEmail(email);
     const next = WHERE[where] ? Routes.You.fromDoor(state.you, where) : null;
     if (next) { state.you = next; store.set("you", next); wiz = null; }
   }
@@ -2134,6 +2141,7 @@
           const v = await Auth.verifyCode(email, $("#si-code").value);
           if (Routes.parseRoute(location.hash).name !== "signin") return;
           if (!v.ok) { vb.disabled = false; cout.innerHTML = `<p class="si-no">${esc(v.message || S.codeWrong)}</p>`; return; }
+          linkEmail(email);
           try { localStorage.removeItem("maps.next"); } catch { }   // the code lands here; no link will read it
           toHash(next); if (location.hash === next) route();
         };

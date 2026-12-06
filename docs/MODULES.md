@@ -364,6 +364,11 @@ and evals run the code the site runs.
   (the reason trimmed and cut at `REWRITE_LOG_TEXT`, 600; `role_id` the role id when it has the state tables' shape,
   else null; `cards` 0 to 3; the visitor id), only while `rewriteLogOn()` (`CONFIG.REWRITE_LOG_ENABLED` and capture
   on); `app.js` calls it from `writeOpen`, once per "Write three new ones" press that sends a reason.
+  `Capture.link(email)` posts `{ visitor, email }` (trimmed, lower-cased) to `identity_link` once per pair, only while
+  `linkOn()` (`CONFIG.IDENTITY_LINK_ENABLED` and capture on): `localStorage["capture.linked"]` keeps up to eight
+  16-hex hashes of the pairs written, a 409 reads as written, two calls in one page post once. `Capture.waitlist`
+  calls it; `app.js` calls it through `linkEmail` from `keepDoor`, `noteSignedIn`, the invite sign-in's code and once
+  on load with `doorKept().email`; `capture.linked` is one of `PERSONAL_KEYS`.
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
@@ -544,6 +549,7 @@ and evals run the code the site runs.
 | `2026-11-05_feedback.sql` | `feedback`: anon and authenticated insert, never select. |
 | `2026-12-05_ask_log.sql` | `ask_log`: one row per step of an Ask sentence (ask id, visitor, text, screen, slots, event, ms); anon insert, never select. |
 | `2026-12-05_rewrite_log.sql` | `rewrite_log`: one row per rewrite sent with a reason (visitor, text, role_id, cards); anon insert, never select. Not yet applied. |
+| `2026-12-05_identity_link.sql` | `identity_link`: one row per (visitor, email), unique; anon insert, never select. The schema `owner_reports` (not exposed, no usage for anon or authenticated) and its view `activity_people` (security invoker, no grant): every events, ask_log and rewrite_log row with `person` and `test`. Not yet applied. |
 
-All are applied but `2026-12-05_rewrite_log.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
+All are applied but `2026-12-05_rewrite_log.sql` and `2026-12-05_identity_link.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

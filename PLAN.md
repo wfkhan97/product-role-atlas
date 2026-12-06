@@ -5931,6 +5931,52 @@ nowhere else; `/api/open` still stores nothing. The browser writes the log, as i
   one row with exactly `visitor`, `text`, `role_id`, `cards` for one press, none for Try again; flag off: no request
   to `rewrite_log`).
 
+## The identity link (`feat/identity-link`, 2026-12-05)
+
+The owner (2026-12-05): count people rather than browsers, without putting an email on any event row. A browser's
+capture visitor id is linked to the email it accepted, in a table of its own; the owner joins in the SQL editor.
+
+- **The table** (`pipeline/sql/2026-12-05_identity_link.sql`, applied after the rewrite log's): `identity_link`, a
+  bigint key, the time, the visitor id (not null, the `ask_log` check) and the email (not null, trimmed and lower-case,
+  3 to 320 characters, one `@` and a dot after it), unique on (visitor, email). Insert only, as `ask_log`: row-level
+  security on, everything revoked from anon and authenticated, insert granted to anon, one insert policy. A second
+  insert of a pair is refused 409 by the unique constraint, which the browser reads as done (as `Capture.waitlist`
+  does: PostgREST's ignore-duplicates upsert needs select, which the policy withholds). `events`, `ask_log` and
+  `rewrite_log` are unchanged: no email column anywhere else.
+- **The owner's view**: `owner_reports.activity_people`, every `events`, `ask_log` and `rewrite_log` row (`source`,
+  `id`, `created_at`, `visitor`, `session`, `what`, `screen`, `cta`, `role_id`, `text`) with `email` (the visitor's
+  earliest link, by time then id; `emails` counts its links, so a shared browser shows), `person` (the email, else the
+  visitor id, else `session:<id>` for an event of before 2026-11-05) and `test` (an email starting `cowork.`, or
+  wk332@cornell.edu). It sits in its own schema rather than `public`: PostgREST exposes only `public` and
+  `graphql_public`, anon and authenticated have no usage on `owner_reports`, every right on the view is revoked, and it
+  runs with the reader's rights (`security_invoker`), so even a grant made by mistake would meet the tables' missing
+  select grants and their row-level security. A view in `public` with the default (owner's) rights would bypass
+  row-level security for anyone Supabase's default privileges let read it.
+- **Where an email is accepted, and what links it**:
+  - question 3 of the front door: `keepDoor` and `Capture.waitlist(email, "build")` (one row: the pair is posted once);
+  - the old door's Continue and Skip (a typed email), and the Tally return `#/home?email=`: `keepDoor`;
+  - the native door and intake boxes (`Doors.nativeSubmit`): `Capture.waitlist`;
+  - the sign-in with accounts (code or link landing): `noteSignedIn`, the session's email; the invite sign-in's code
+    (accounts off): its email;
+  - the campus gate reads the email the door kept and accepts none of its own: covered by the door;
+  - not linked: the feedback box's optional email (a reply address; its `feedback` row already carries the visitor
+    id beside it) and `web/signin.html` (it loads no capture; its email is linked on the next load of the site).
+  - Once on each load, the email the browser holds (`doorKept().email`: the account's, else `door.email`) when the
+    pair has no marker.
+- **What the flag makes the site keep**: with `IDENTITY_LINK_ENABLED` and `CAPTURE_ENABLED` on, `identity_link` rows
+  (`visitor`, `email`, and the table's `id`, `created_at`), and in the browser `localStorage["capture.linked"]`: a
+  JSON list of up to eight 16-hex hashes of the pairs written, never the address (the address itself is
+  `door.email`, there already). `capture.linked` is one of `PERSONAL_KEYS`, cleared with `door.email` at sign-out and
+  when another person signs in. Off, or capture off: no request, no marker, nothing changes.
+- No text on any screen (owner, 2026-12-05). About's Privacy part is not edited in this branch: what it says about
+  emails and the per-browser id should be read again before the flip.
+- **The flag**: `IDENTITY_LINK_ENABLED`, false. The owner's steps: apply `2026-12-05_rewrite_log.sql`, then
+  `2026-12-05_identity_link.sql` (the SQL editor, or the Supabase connector on the owner's word), `list_tables` shows
+  `identity_link` with row-level security on, then a one-line PR turns the flag on.
+- Tests: `tests/web/capture.test.mjs` (the row, the lower case, once per pair, the 409, the hash marker, the waitlist's
+  link, off is a no-op, the migration and the view, the wiring), `tests/ui/identity_link.spec.mjs` (question 3's
+  email: one row; a load with an email kept: one row, the next load none; off: no request, no marker).
+
 ## Later
 
 - **From the target (2026-12-05)**:
@@ -5968,6 +6014,9 @@ nowhere else; `/api/open` still stores nothing. The browser writes the log, as i
   - The rewrite log's switch (2026-12-05, "The rewrite log"): the owner applies
     `pipeline/sql/2026-12-05_rewrite_log.sql`, `list_tables` shows `rewrite_log`, then a one-line PR turns
     `REWRITE_LOG_ENABLED` on.
+  - The identity link's switch (2026-12-05, "The identity link"): the owner applies
+    `pipeline/sql/2026-12-05_identity_link.sql` after the rewrite log's, `list_tables` shows `identity_link`, then a
+    one-line PR turns `IDENTITY_LINK_ENABLED` on; About's Privacy part read again first.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked

@@ -82,8 +82,10 @@ Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.m
   per step (`shown`, `go`, `not_meant`, `none`, `error`) under an id made per sentence, with the answer's screen and
   slots, the per-browser id and the milliseconds since it was sent, never an email (`ask_log`); with
   `REWRITE_LOG_ENABLED`, each reason sent under "What should be different?" (at most 600 characters), with the tree's
-  first role id, the cards on screen and the per-browser id, never an email or a project title (`rewrite_log`). The
-  owner reads both in the catalog project's SQL editor.
+  first role id, the cards on screen and the per-browser id, never an email or a project title (`rewrite_log`); with
+  `IDENTITY_LINK_ENABLED`, each email accepted in this browser beside the per-browser id (`identity_link`), so the
+  owner's view `owner_reports.activity_people` (out of the API, no grant) reads the funnel by person. The owner reads
+  them in the catalog project's SQL editor.
 - **With a sign-in** (`ACCOUNTS_ENABLED`, off): the About-you answers, the hearts, and each read as the band, the skill
   ids with their state and one résumé line each (`profiles`, `hearts`, `reads`); with the flag on also the résumé's
   text, file name and model read (`resumes`), the open flow's answers and projects with their marks, the step ticks,
@@ -128,6 +130,7 @@ flips in a one-line pull request once what it needs is in place.
 | `OPEN_TARGET_ENABLED` | off | With `FRONT_DOOR_ENABLED`, the target is a role, a level and a company: a company named on question 1 adds only its postings at Associate, Mid or Senior (`Jobs.inReach`) to the jobs the tree and the writer read; a job carried in above Senior stays named and is read by its title, company, role and place alone (`Jobs.jobText` `bare`); `/api/open` gets `target` and the writer `<target>`; home says in one line when the company had nothing in reach or the job was a senior one; "Who asks for this" lists only the company's postings in reach first. Off, the request is the same bytes as before. | `FRONT_DOOR_ENABLED` on; no migration, no key of its own. |
 | `ASK_LOG_ENABLED` | on | With `ASK_ENABLED` and `CAPTURE_ENABLED`, the Ask log: each sentence typed into Ask and each step after it, one row in `ask_log` (`Capture.askLog`). No line under Ask's box: About's Privacy part says what we keep whatever the flag. Off, or capture off: no row. | `pipeline/sql/2026-12-05_ask_log.sql` applied (`list_tables` shows `ask_log`). |
 | `REWRITE_LOG_ENABLED` | off | With `CAPTURE_ENABLED`, the rewrite log: the reason typed under "What should be different?" on the projects, one row in `rewrite_log` per "Write three new ones" press that sends one (`Capture.rewriteLog`): the reason (at most 600 characters), the tree's first role id, the cards on screen (0 to 3), the per-browser id. Try again after a failed rewrite and "Tune these projects" write none. No line on any screen. Off, or capture off: no request. | `pipeline/sql/2026-12-05_rewrite_log.sql` applied (`list_tables` shows `rewrite_log`). |
+| `IDENTITY_LINK_ENABLED` | off | With `CAPTURE_ENABLED`, the identity link: an email accepted in this browser (question 3, the door and its Tally return, an intake box, a sign-in) and, once on a load, the email already kept, each written to `identity_link` as `{ visitor, email }` (lower-cased), one row per pair (`Capture.link`; `localStorage["capture.linked"]` keeps a hash of each pair written). No email on any event, `ask_log` or `rewrite_log` row; no line on any screen. The owner counts people in `owner_reports.activity_people`. Off, or capture off: no request, no marker. | `pipeline/sql/2026-12-05_identity_link.sql` applied after the rewrite log's (`list_tables` shows `identity_link`). |
 | `EXPLORE_LEVELS_ENABLED` | on | Four level boxes on a field's roles and on Explore careers' role lists (the résumé's levels first, else all; a person's choice kept as the pref `explore.level`), and every role card's share of postings per level. | Nothing: no migration (the choice is a pref, on the account only with `ACCOUNTS_ENABLED`). |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
@@ -253,7 +256,7 @@ did not go through.
 Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline's state: the raw postings backlog
 (`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`) and the `runs` table.
 **gradbuddy-catalog** (`qqkzbzwmpkrmlicoxijy`) is what the site talks to: the class catalog, `events`, `waitlist`,
-`feedback`, `ask_log`, `rewrite_log`, the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
+`feedback`, `ask_log`, `rewrite_log`, `identity_link` (and the owner's view `owner_reports.activity_people`), the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
 `pipeline/sql/*.sql`, applied through the Supabase connector or the SQL editor, never by a browser.
 
 | Path git ignores | Where its contents live | Fetch |
