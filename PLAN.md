@@ -5671,15 +5671,15 @@ Harsh used the site on 2026-12-04 (Cowork's findings of that date, sections 4 an
 Monday's path, and the funnel could not say where a person stops. All four are the front door's: with
 `FRONT_DOOR_ENABLED` off no screen and no request changes.
 
-- **The heading counts the cards.** "Your projects" read as his own past work. Over cards, on `#/home` and
-  `#/map/projects`, the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
+- **The heading counts the cards.** "Your projects" read as his own past work. Over cards on `#/home` (the one list
+  of projects with the front door, below), the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
   three of ten writes). With no cards on screen (the wait, a failure, the no-model projects) it stays "Your
   projects", and so do the crumb, the menu item and the tab's title: `Copy.map.open.projects.heading` and
   `Copy.map.front.bar.projects` are untouched, since `frontCrumbs` compares them.
 - **A new set needs a reason.** "Write three new ones" with fewer than ten characters in the box (trimmed,
-  `OpenFlow.MIN_REASON`) sends nothing, says what is missing in question 2's words and puts the focus in the box. A
-  line is always under the box: "Tell me what to change, so the next three fit you better." The titles shown still
-  go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects" needs none.
+  `OpenFlow.MIN_REASON`) sends nothing, turns the one line under the box amber and puts the focus in the box (below).
+  The titles shown still go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects"
+  needs none.
 - **A carried job is named.** A tree's jobs are of two kinds: the ones the person carried in or picked, and the
   postings the company target adds by itself. Each job on a new tree says which (`picked`, true or false; never
   sent: the request's jobs stay title, company and role). Home's chips and the wait gain "For: <title> at <company>",
@@ -5699,6 +5699,25 @@ Monday's path, and the funnel could not say where a person stops. All four are t
 - Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
   resume read (on screen for a moment; the line during the write is tested).
 
+### The second pass (2026-12-05, the owner's review of the branch)
+
+Front door only; with `FRONT_DOOR_ENABLED` off every screen, link and press is as before.
+
+- **One line under "What should be different?"**: "Tell me what to change, so the next three fit you better."
+  (`#pj-fb-lead`). The count of what is missing ("Write N more characters", `#pj-fb-n`) is gone; its strings stay,
+  question 2's typed lines use them. A press with less than ten characters turns that line amber (`.fd-need-err`),
+  writes its words again in its `role="status"` so a screen reader hears it, marks the box `aria-invalid` (its
+  `aria-describedby` names the line) and puts the focus in the box; typing enough clears both. The button is never
+  disabled.
+- **One list of projects: home.** A picked project's "See the other two", its foot link, its crumb and the "gone"
+  screen's button go to `#/home` (`OpenFlow.listHref`), which has the goal chips and See jobs and See people;
+  `#/map/projects`, and a bare `#/map` with none picked, land there with the address replaced (no history entry).
+  `#/map/projects/<id>` and its parts are unchanged, and so is the gate before the intake (`FrontGate.shut` still names
+  `projects`; `onward` never offers it). Tune's way back and its write go to `#/home` (tune is the front door's only).
+- **Forget them asks once**, as Forget on About you does (`fdForgetAsk`): the first press opens the row "Forget these
+  projects and your answers?" (`Copy.map.front.home.forgetAsk`: it clears the projects and the answers, never the
+  resume), Forget forgets and opens question 1, Keep closes the row and gives the focus back to the button.
+
 ## More about you, under the resume (`feat/open-extras`, 2026-12-05)
 
 Harsh's two points, taken together (the findings of 2026-12-04, M5 and M6): a resume leaves out most of what a
@@ -5711,7 +5730,9 @@ it, since it shows only with no file on file and stands in for the resume. Behin
   prompt in a box to select by hand. The box never stands in for the resume: Next reads the file or the typed lines.
 - **Where the text lives.** In this browser, under `open.extras`: not in `open.flow` or `open.tree`, which the
   account keeps when accounts turn on. Forget, Start over and sign-out clear it. The tree keeps one boolean, whether
-  its last write carried some (`extras`), for home's chip "More about you added".
+  its last write carried some (`extras`), for home's chip "More about you added", which the side menu's goal shows
+  too as soon as the write arrives (`writeOpen` draws it again after a write it keeps; the other chips do not change
+  with a write).
 - **The request.** `writeOpen` reads the key at each send (the first write, "None of these", Try again, Tune) and
   adds `extras` last in the body, only with text. A request with none is the same bytes as before (a UI test compares
   the raw bodies). `/api/open` cleans it as `/api/quests` cleans its own (`Quests.clipExtras`, 20,000) and hands it
@@ -5720,8 +5741,9 @@ it, since it shows only with no file on file and stands in for the resume. Behin
   already says to aim with it and never repeat its private details.
 - **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
   write sent with some). The About page is not edited (the owner, 2026-12-05: privacy lines live on About only, and
-  another thread owns it), and the box carries no line on what is kept or sent: only "Take out anything private
-  first." What the flag makes the site keep is listed in the pull request.
+  another thread owns it), and the box carries no line on what is kept, sent or private: its label, the lead, the
+  count and the copy button (the owner's review, 2026-12-05, took out "Take out anything private first."). What the
+  flag makes the site keep is listed in the pull request.
 - **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
   line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The draft's line
   on what happens to the text ("I send it once… It stays in this browser") is gone under the owner's rule above; it

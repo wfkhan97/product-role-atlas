@@ -57,3 +57,14 @@ test("the heading counts the cards in words, and Your projects stays the crumb's
   assert.equal(Copy.map.front.bar.projects, Copy.map.open.projects.heading);
   assert.equal(H.reason, "Tell me what to change, so the next three fit you better.");
 });
+
+test("listHref: with the front door the one list of projects is home; without it, the projects page", () => {
+  assert.equal(OpenFlow.listHref(true), "#/home");
+  assert.equal(OpenFlow.listHref(false), "#/map/projects");
+});
+
+test("Forget them asks one question, in the voice of About you's, and says nothing about what is kept", () => {
+  assert.equal(H.forgetAsk, "Forget these projects and your answers?");
+  assert.match(H.forgetAsk, /^Forget .+\?$/);
+  assert.doesNotMatch(H.forgetAsk, /keep|kept|browser|stay/i);
+});

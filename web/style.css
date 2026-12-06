@@ -1847,7 +1847,7 @@ h2.sp-ask:focus { outline: none; }
 /* more about you under the resume (2026-12-05, CONFIG.OPEN_EXTRAS_ENABLED): a quiet box apart from the resume zone; the
    copy button is a second action (.btn), and the prompt to copy by hand shows only when the clipboard refused */
 .fd-extras { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); }
-.fd-extras-lead, .fd-extras-care { margin: var(--space-1) 0 0; }
+.fd-extras-lead { margin: var(--space-1) 0 0; }
 .fd-extras-copy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; }
 .fd-extras-prompt { margin-top: var(--space-2); font-size: var(--text-sm); }
 .fd-need, .fd-later { margin: var(--space-1) 0 0; }

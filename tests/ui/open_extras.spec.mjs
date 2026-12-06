@@ -46,6 +46,7 @@ async function open(visitor, hash, { storage = {}, answer = () => ok(SET1), flag
     if (p !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
     page.raw.push(r.request().postData()); page.asked.push(r.request().postDataJSON());
     const a = answer(page.asked[page.asked.length - 1], page.asked.length);
+    if (a.hold) await a.hold;
     return r.fulfill({ status: a.status || 200, contentType: "application/json", body: JSON.stringify(a.body || {}) });
   });
   await ctx.route(/\.supabase\.co\//, r => {
@@ -136,6 +137,11 @@ test("D: the box shows with a file on file and with none; extras alone never pas
   await expect(page.locator("label[for=fd-extras]")).toHaveText(X.label);
   await expect(page.locator("#fd-extras-n")).toHaveAttribute("aria-live", "polite");
   await expect(page.locator("#fd-extras-n")).toHaveText("0 of 4,000");
+  // the count stays; no line on what to take out or what is private (2026-12-05), and the box names only what is there
+  await expect(page.locator("#fd-extras-care")).toHaveCount(0);
+  for (const line of await page.locator(".fd-extras label, .fd-extras p").allTextContents()) expect(line).not.toMatch(/private|keep|kept|browser/i);   // the prompt's own words, hidden until a refused copy, are the assistant's
+  await expect(page.locator("#fd-extras")).toHaveAttribute("aria-describedby", "fd-extras-lead fd-extras-n");
+  expect(X.care).toBeUndefined();
   await expect(page.locator("#fd-extras")).toHaveAttribute("maxlength", "4000");
   // one green main action: Next; the copy button is a second one
   await expect(page.locator("#main .btn.primary:visible")).toHaveCount(1);
@@ -210,4 +216,27 @@ test("D, the flag off: no box, no button, no extras in the request though this b
   const p2 = await open(visitor, "#/home", { flags: OFF, storage: { resume: RESUME, "open.tree": JSON.stringify(t) } });
   await expect(cards(p2)).toHaveCount(3);
   await expect(p2.locator("#fd-goal")).not.toContainText(H.extrasOn);
+});
+
+test("D: the side menu's goal says More about you added when the write arrives, with no screen change", async ({ visitor }) => {
+  let release; const hold = new Promise(r => { release = r; });
+  const page = await open(visitor, "#/map", { flags: { ...ON, SIDE_MENU_ENABLED: true }, storage: { resume: RESUME }, answer: () => ({ ...ok(SET1), hold }) });
+  await toResume(page);
+  await page.fill("#fd-extras", EXTRA);
+  await page.click("#sp-go"); await at(page, "tech");
+  await page.click(`[data-tech="no_code"]`); await page.click("#sp-go");
+  await expect.poll(() => page.asked.length).toBe(1);
+  await expect.poll(() => hashOf(page)).toBe("#/home");
+  const goal = page.locator("#fd-side-goal");
+  await expect(goal.locator(".fd-chip").first()).toHaveText("Product Marketing Manager");
+  await expect(goal).not.toContainText(H.extrasOn);
+  await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(e.newURL)); });
+  release();
+  await expect(cards(page)).toHaveCount(3);
+  await expect(goal).toContainText(H.extrasOn);
+  expect(await hashOf(page)).toBe("#/home");
+  expect(await page.evaluate(() => window.__hashes), "no screen change drew it").toEqual([]);
+  // the menu's other chips are the ones home shows over the cards
+  expect(await goal.locator(".fd-chip").allTextContents()).toEqual(await page.locator("#fd-goal .fd-chip").allTextContents());
+  expect(unexpected(page.consoleErrors)).toEqual([]);
 });

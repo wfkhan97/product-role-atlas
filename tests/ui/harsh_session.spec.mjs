@@ -1,8 +1,10 @@
 // After Harsh's session (2026-12-04; built 2026-12-05), the front door set on in the page with setFlags and each item's
 // flags-off case beside it: A, the heading over the cards counts them; B, "Write three new ones" needs a reason of ten
-// characters; C, a job the person carried in is named on home and the wait (never the company's own postings, never
-// sent with its mark), and question 1 gets back only that job from a tree when no answers are kept; E, the funnel's
-// counts on the path, read from the Supabase events POSTs. /api/open is stubbed, so no model is called.
+// characters, and the one line under the box turns amber on a short press; C, a job the person carried in is named on
+// home and the wait (never the company's own postings, never sent with its mark), and question 1 gets back only that
+// job from a tree when no answers are kept; E, the funnel's counts on the path, read from the Supabase events POSTs;
+// L, one list of projects (home), every way back goes there; F, Forget them asks once. /api/open is stubbed, so no
+// model is called.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -68,16 +70,18 @@ const ctas = page => page.events.filter(e => /^cta_/.test(e.name)).map(e => `${e
 const NEW_IDS = /^(front_(q1|q2|resume_file|resume_typed|company|carried|tune|see_jobs|see_people)|open_fail_(limit|timeout|other))$/;
 
 // ---------- A. the heading counts the cards ----------
-test("A: the heading over the cards says how many, on home and on the projects page; the crumb and the tab keep Your projects", async ({ visitor }) => {
+test("A: the heading over the cards says how many on home; a picked project's crumb keeps Your projects", async ({ visitor }) => {
   for (const [n, words] of [[3, "Three projects for you to build"], [2, "Two projects for you to build"], [1, "One project for you to build"]]) {
     const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": tree({ n }) } });
     await expect(cards(page)).toHaveCount(n);
     await expect(page.locator(".pj h1")).toHaveText(words);
     await expect(page.locator(".pj h1")).toHaveText(H.cardsHeading[n]);
+    // #/map/projects is home with the front door (L below)
     await page.evaluate(() => { location.hash = "#/map/projects"; });
-    await expect(page.locator("#crumbs .here")).toHaveText(P.heading);
+    await expect.poll(() => hashOf(page)).toBe("#/home");
     await expect(page.locator(".pj h1")).toHaveText(words);
-    await expect.poll(() => page.title()).toMatch(new RegExp("^" + P.heading));
+    await cards(page).first().locator("[data-pick]").click();
+    await expect(page.locator("#crumbs a").first()).toHaveText(P.heading);
     expect(unexpected(page.consoleErrors)).toEqual([]);
   }
 });
@@ -104,30 +108,41 @@ test("A, flags off: the projects page's heading stays Your projects over three c
 });
 
 // ---------- B. a new set needs a reason ----------
-test("B: under What should be different, a short reason sends nothing, says what is missing and keeps the focus; ten characters send it with the titles to avoid", async ({ visitor }) => {
+test("B: under What should be different, one line; a short reason sends nothing, turns that line amber, marks the box and keeps the focus; ten characters send it with the titles to avoid", async ({ visitor }) => {
   const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": tree() }, answer: (b, n) => n === 1 ? { status: 500, body: {} } : ok(SET2) });
   await page.click("#pj-none-open");
-  const box = page.locator("#pj-fb"), need = page.locator("#pj-fb-n");
-  await expect(page.locator("#pj-fb-lead")).toHaveText(H.reason);
-  await expect(page.locator("#pj-fb-lead")).toHaveText("Tell me what to change, so the next three fit you better.");
-  await expect(box).toHaveAttribute("aria-describedby", "pj-fb-lead pj-fb-n");
-  await expect(need).toHaveAttribute("aria-live", "polite");
-  await expect(need).toHaveText(Copy.fill(FD.resume.min, { n: 10 }));
-  // empty: nothing sent, the box focused and marked
+  const box = page.locator("#pj-fb"), line = page.locator("#pj-fb-lead");
+  await expect(line).toHaveText(H.reason);
+  await expect(line).toHaveText("Tell me what to change, so the next three fit you better.");
+  // the one line: no count of what is missing (the "Write N more characters" line went, 2026-12-05)
+  await expect(page.locator("#pj-fb-n")).toHaveCount(0);
+  await expect(page.locator("#pj-none p.small")).toHaveCount(1);
+  for (const w of [Copy.fill(FD.resume.min, { n: 10 }), FD.resume.shortOne, "more characters"]) await expect(page.locator("#pj-none")).not.toContainText(w);
+  await expect(box).toHaveAttribute("aria-describedby", "pj-fb-lead");
+  await expect(line).toHaveAttribute("role", "status");
+  await expect(line).toHaveClass(/muted/);
+  await expect(line).not.toHaveClass(/fd-need-err/);
+  // empty: nothing sent, the box focused and marked, the line amber with the same words
   await page.click("#pj-rewrite");
   await expect(box).toBeFocused();
   await expect(box).toHaveAttribute("aria-invalid", "true");
-  await expect(need).toHaveClass(/fd-need-err/);
-  // nine characters after trimming: one more
+  await expect(line).toHaveClass(/fd-need-err/);
+  await expect(line).not.toHaveClass(/muted/);
+  await expect(line).toHaveText(H.reason);
+  expect(await line.evaluate(el => getComputedStyle(el).color)).toBe(await page.evaluate(() => { const s = document.createElement("span"); s.style.color = "var(--warning)"; document.body.append(s); const c = getComputedStyle(s).color; s.remove(); return c; }));
+  await expect(page.locator("#pj-rewrite")).toBeEnabled();
+  // nine characters after trimming: still amber, still nothing sent
   await page.fill("#pj-fb", "  Less text  ");
-  await expect(need).toHaveText(FD.resume.shortOne);
+  await expect(line).toHaveClass(/fd-need-err/);
   await page.click("#pj-rewrite");
   await expect(box).toBeFocused();
+  await expect(line).toHaveText(H.reason);
   await page.waitForTimeout(300);
   expect(page.asked.length, "nothing was sent").toBe(0);
-  // ten: the line clears and the press sends the reason and the titles shown
+  // ten: the amber and the mark clear as it is typed, and the press sends the reason and the titles shown
   await page.fill("#pj-fb", "Less text.");
-  await expect(need).toHaveText("");
+  await expect(line).not.toHaveClass(/fd-need-err/);
+  await expect(line).toHaveClass(/muted/);
   await expect(box).not.toHaveAttribute("aria-invalid", "true");
   await page.click("#pj-rewrite");
   await expect.poll(() => page.asked.length).toBe(1);
@@ -272,4 +287,108 @@ test("E, flags off: none of the new counts on a failed new set and the links of 
   await page.waitForTimeout(500);
   expect(page.events.length, "capture sends on this path").toBeGreaterThan(0);
   expect(page.events.filter(e => NEW_IDS.test(e.cta || ""))).toEqual([]);
+});
+
+// ---------- L. one list of projects ----------
+const firstId = page => page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).cards[0].id);
+
+test("L: every way back from a picked project goes home, and #/map/projects lands on home without a new history entry", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": tree() } });
+  await expect(cards(page)).toHaveCount(3);
+  const id = await firstId(page);
+  // a direct visit: home, the address replaced (the assignment's own entry, none more), the goal and the ways onward
+  const n0 = await page.evaluate(() => history.length);
+  await page.evaluate(() => { location.hash = "#/map/projects"; });
+  await expect.poll(() => hashOf(page)).toBe("#/home");
+  await expect(cards(page)).toHaveCount(3);
+  await expect(page.locator("#fd-goal")).toBeVisible();
+  await expect(page.locator("#fd-jobs")).toBeVisible();
+  expect(await page.evaluate(() => history.length)).toBe(n0 + 1);
+  // a bare #/map with none picked: home too
+  await page.evaluate(() => { location.hash = "#/map"; });
+  await expect.poll(() => hashOf(page)).toBe("#/home");
+  // the picked project: See the other two, the foot link and the crumb point home
+  await cards(page).first().locator("[data-pick]").click();
+  await expect.poll(() => hashOf(page)).toBe("#/map/projects/" + id);
+  await expect(page.locator("#pj-back")).toHaveAttribute("href", "#/home");
+  await expect(page.locator(".pj-foot a")).toHaveAttribute("href", "#/home");
+  await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", "#/home");
+  await expect(page.locator("#crumbs a").first()).toHaveText(P.heading);
+  // a bare #/map with one picked still opens it
+  await page.evaluate(() => { location.hash = "#/map"; });
+  await expect.poll(() => hashOf(page)).toBe("#/map/projects/" + id);
+  await page.click("#pj-back");
+  await expect.poll(() => hashOf(page)).toBe("#/home");
+  await expect(cards(page)).toHaveCount(3);
+  await expect(page.locator("#fd-goal")).toBeVisible();
+  // a project that is gone: its button goes home
+  await page.evaluate(() => { location.hash = "#/map/projects/nope"; });
+  await expect(page.locator("#main .pj a.btn.primary")).toHaveAttribute("href", "#/home");
+  await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", "#/home");
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("L: with the parts on, See the other two goes home from each part, and the part's address keeps working", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { flags: { ...ON, PROJECT_PARTS_ENABLED: true }, storage: { resume: RESUME, "open.tree": tree() } });
+  const id = await firstId(page);
+  for (const part of ["", "/build", "/share"]) {
+    await page.evaluate(h => { location.hash = h; }, "#/map/projects/" + id + part);
+    await expect.poll(() => hashOf(page)).toBe("#/map/projects/" + id + part);
+    await expect(page.locator("#pj-back")).toHaveAttribute("href", "#/home");
+  }
+  await page.click("#pj-back");
+  await expect.poll(() => hashOf(page)).toBe("#/home");
+  await expect(cards(page)).toHaveCount(3);
+});
+
+test("L, flags off: the projects page stays, and a picked project goes back to it", async ({ visitor }) => {
+  const page = await open(visitor, "#/map/projects", { flags: OFF, storage: { resume: RESUME, "open.tree": tree() } });
+  await expect(cards(page)).toHaveCount(3);
+  expect(await hashOf(page)).toBe("#/map/projects");
+  const id = await firstId(page);
+  await cards(page).first().locator("[data-pick]").click();
+  await expect.poll(() => hashOf(page)).toBe("#/map/projects/" + id);
+  await expect(page.locator("#pj-back")).toHaveAttribute("href", "#/map/projects");
+  await expect(page.locator(".pj-foot a")).toHaveAttribute("href", "#/map/projects");
+  await page.click("#pj-back");
+  await expect.poll(() => hashOf(page)).toBe("#/map/projects");
+  await expect(cards(page)).toHaveCount(3);
+});
+
+// ---------- F. Forget them asks once ----------
+const heldTree = page => page.evaluate(() => JSON.parse(localStorage.getItem("open.tree") || "null"));
+
+test("F: Forget them asks once; Keep closes the row and gives the focus back; the yes forgets and opens question 1", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": tree() } });
+  await expect(cards(page)).toHaveCount(3);
+  const fg = page.locator("#open-forget"), ask = page.locator("#fd-forget-ask");
+  await expect(ask).toBeHidden();
+  await expect(fg).toHaveAttribute("aria-expanded", "false");
+  await fg.click();
+  await expect(ask).toBeVisible();
+  await expect(page.locator("#fd-forget-q")).toHaveText(H.forgetAsk);
+  await expect(fg).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#fd-forget-keep")).toBeFocused();
+  await expect(page.locator("#open-forget-yes")).toHaveText(FD.you.forgetYes);
+  expect(await heldTree(page), "the first press forgets nothing").not.toBeNull();
+  await page.click("#fd-forget-keep");
+  await expect(ask).toBeHidden();
+  await expect(fg).toBeFocused();
+  await expect(fg).toHaveAttribute("aria-expanded", "false");
+  expect(await heldTree(page)).not.toBeNull();
+  await fg.click();
+  await page.click("#open-forget-yes");
+  await expect.poll(() => hashOf(page)).toBe("#/map/find/roles");
+  expect(await heldTree(page)).toBeNull();
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("F, flags off: one press of Forget them forgets, with no row", async ({ visitor }) => {
+  const page = await open(visitor, "#/map/projects", { flags: OFF, storage: { resume: RESUME, "open.tree": tree() } });
+  await expect(cards(page)).toHaveCount(3);
+  await expect(page.locator("#fd-forget-ask")).toHaveCount(0);
+  await expect(page.locator("#open-forget")).not.toHaveAttribute("aria-expanded", /.*/);
+  await page.click("#open-forget");
+  await expect.poll(() => hashOf(page)).toBe("#/map/find/roles");
+  expect(await heldTree(page)).toBeNull();
 });
