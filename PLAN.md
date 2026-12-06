@@ -5768,6 +5768,45 @@ it, since it shows only with no file on file and stands in for the resume. Behin
 - **Known limit, on purpose.** The text reaches the writer only. `Apprentice.ground` still reads the resume alone,
   so the skills "still to show" and the tree do not move.
 
+### The writer uses it, files come in, About says so (2026-12-05, same branch)
+
+For Monday's workshop (about 40 students through the front door). Every PM gets the same three project shapes, from
+hiring evidence; what should differ is what the projects are about, and that comes from what the student adds here.
+Still behind `OPEN_EXTRAS_ENABLED`; off, and with the front door off, every screen and request byte is as before.
+
+- **The writer is told to use it.** `Quests.personBlock`: with extra text, `<extra>` opens with three `#` lines (the
+  resume and target still choose the skills and level; take at least one project's subject from an interest, side
+  project or ambition named here; `why_person` may say in general words that a project follows what they told us,
+  never copying a sentence or repeating a private detail), then the text. With none it is `<extra>\nnone\n</extra>`,
+  the same bytes as before (a unit test pins both). The system prompt does not change. This reaches the older side
+  project flow too, which sends its files through the same block.
+- **Files.** "Add files" under the box, a button driving a hidden multiple file input (the resume's drop zone stays the
+  only one). PDF, Word (.docx), text and Markdown, read in the browser by `fileText` as the older flow does. Each file
+  is a row (name, character count, Remove); after Remove the focus goes to the button. Five items at most in all: at
+  five the button is disabled and one line says so, and files past five in one pick are left out. A file that cannot
+  be read or holds no text gets one status line; the rest go on.
+- **Where the files live.** `open.extras.items`, an array of `{ name, text }` (each text cut to `Quests.LIMITS.extras`)
+  beside `open.extras`, through the same `store`; never in `open.flow` or `open.tree`. Cleared wherever `open.extras`
+  is (`forgetExtras`: Forget under the cards, Forget on About you, Start over; sign-out and another person's sign-in
+  through `PERSONAL_KEYS`), and counted by About you's "anything kept?" check. An item is `{ name, text }` whatever
+  read it, so a later reader plugs in without a new shape.
+- **What is sent.** Still one `extras` string: the typed text first, then each item's text, joined and cut by
+  `Quests.clipExtras` to 20,000 (`extrasJoin`). When the join is cut, one line under the list says so (the older
+  flow's pattern). Nothing typed and nothing added: no `extras` key, as before. Home's chip follows the join.
+- **Counts only.** `extras_file` (done, a file added) and `extras_fail` (shown, a read that failed or found no text);
+  never a name, a size or a word.
+- **Words.** The owner's drafts: the box's lead now names essays, cover letters, LinkedIn posts and project notes and
+  says they choose what the projects are about; the assistant prompt's list gains "What I want my career to be about,
+  and why." and "Things I care about outside work that a project could touch." The new lines (Add files, the row, the
+  cap, the failed read, the cut) say nothing on what is kept or where it stays.
+- **About.** The owner lifted "do not touch About" for one paragraph: after the resume's in Privacy, drawn only while
+  `openExtrasOn()`, "What you add under “Add more about you” goes to our project writer too. We do not store it."
+  The first sentence is the owner's, verbatim (`about.privacyExtrasSent`; it meets every copy rule, so it is pinned by
+  a unit test, not listed in `OWNER_WORDS`). "We do not store it." is an adaptation: the owner wrote "We do not store
+  either." after a sentence on screenshots, which belongs to the image flag. Off, About is the same bytes.
+- **Deferred to the image flag** (`EXTRAS_IMAGE_ENABLED`, a later task): reading screenshots into items, the lead and
+  the About paragraph with the screenshot sentence ("…either."), and its count.
+
 ## The target: a role, a level, a company (`feat/open-target`, 2026-12-05)
 
 What the owner found: with a company on question 1, `find()` took that company's three newest postings in the role
@@ -5824,45 +5863,6 @@ front door). Off, no screen and no request changes.
   answers. The six calls cost $0.72 (ceiling $3, `--max-spend`). The Spotify answers aim at what Spotify builds
   (onboarding, audiobook bundling, a mood playlist); the VP answers aim at an ads team at a student's level
   (first-time advertisers, ad load, a script helper). The VP answers quote "Advertising" from the job's title.
-### The writer uses it, files come in, About says so (2026-12-05, same branch)
-
-For Monday's workshop (about 40 students through the front door). Every PM gets the same three project shapes, from
-hiring evidence; what should differ is what the projects are about, and that comes from what the student adds here.
-Still behind `OPEN_EXTRAS_ENABLED`; off, and with the front door off, every screen and request byte is as before.
-
-- **The writer is told to use it.** `Quests.personBlock`: with extra text, `<extra>` opens with three `#` lines (the
-  resume and target still choose the skills and level; take at least one project's subject from an interest, side
-  project or ambition named here; `why_person` may say in general words that a project follows what they told us,
-  never copying a sentence or repeating a private detail), then the text. With none it is `<extra>\nnone\n</extra>`,
-  the same bytes as before (a unit test pins both). The system prompt does not change. This reaches the older side
-  project flow too, which sends its files through the same block.
-- **Files.** "Add files" under the box, a button driving a hidden multiple file input (the resume's drop zone stays the
-  only one). PDF, Word (.docx), text and Markdown, read in the browser by `fileText` as the older flow does. Each file
-  is a row (name, character count, Remove); after Remove the focus goes to the button. Five items at most in all: at
-  five the button is disabled and one line says so, and files past five in one pick are left out. A file that cannot
-  be read or holds no text gets one status line; the rest go on.
-- **Where the files live.** `open.extras.items`, an array of `{ name, text }` (each text cut to `Quests.LIMITS.extras`)
-  beside `open.extras`, through the same `store`; never in `open.flow` or `open.tree`. Cleared wherever `open.extras`
-  is (`forgetExtras`: Forget under the cards, Forget on About you, Start over; sign-out and another person's sign-in
-  through `PERSONAL_KEYS`), and counted by About you's "anything kept?" check. An item is `{ name, text }` whatever
-  read it, so a later reader plugs in without a new shape.
-- **What is sent.** Still one `extras` string: the typed text first, then each item's text, joined and cut by
-  `Quests.clipExtras` to 20,000 (`extrasJoin`). When the join is cut, one line under the list says so (the older
-  flow's pattern). Nothing typed and nothing added: no `extras` key, as before. Home's chip follows the join.
-- **Counts only.** `extras_file` (done, a file added) and `extras_fail` (shown, a read that failed or found no text);
-  never a name, a size or a word.
-- **Words.** The owner's drafts: the box's lead now names essays, cover letters, LinkedIn posts and project notes and
-  says they choose what the projects are about; the assistant prompt's list gains "What I want my career to be about,
-  and why." and "Things I care about outside work that a project could touch." The new lines (Add files, the row, the
-  cap, the failed read, the cut) say nothing on what is kept or where it stays.
-- **About.** The owner lifted "do not touch About" for one paragraph: after the resume's in Privacy, drawn only while
-  `openExtrasOn()`, "What you add under “Add more about you” goes to our project writer too. We do not store it."
-  The first sentence is the owner's, verbatim (`about.privacyExtrasSent`; it meets every copy rule, so it is pinned by
-  a unit test, not listed in `OWNER_WORDS`). "We do not store it." is an adaptation: the owner wrote "We do not store
-  either." after a sentence on screenshots, which belongs to the image flag. Off, About is the same bytes.
-- **Deferred to the image flag** (`EXTRAS_IMAGE_ENABLED`, a later task): reading screenshots into items, the lead and
-  the About paragraph with the screenshot sentence ("…either."), and its count.
-
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
