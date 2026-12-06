@@ -52,6 +52,9 @@
                  With OPEN_COMPANIES_ENABLED (2026-12-06): target.companies?: [{ company, n? }] (or names), up to three
                  with target.company first, cleaned alike, the same name once; the cleaned target keeps `companies`
                  only with two or more, so one company in either shape is the request of before.
+                 With COMPANY_LOOKUP_ENABLED (2026-12-06): a target company with n 0 gets a web lookup here
+                 (web/api/company.js factsFor: cached, 20 s at most), whose facts go to the writer as <company_facts>;
+                 none found, a failure or the time running out is no block. Nothing new in the request.
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
                  mode?: "adjust", adjust?: { cards: [the cards held, 1 to 3: a project as returned here, or the map card
                  Quests.cardOf made of it], index: 0..cards.length-1, ask: the person's sentence (at most 600 characters,
@@ -77,6 +80,7 @@ const Quests = require("../quests.js");
 const { sameOrigin, send, readBody } = require("./infer.js");
 const Tree = require("./tree.js");
 const QuestsApi = require("./quests.js");
+const Company = require("./company.js");
 
 const WEB = path.join(__dirname, "..");
 const BUCKET = "maps";
@@ -242,7 +246,19 @@ async function handler(req, res, deps = {}) {
     const c = await count(who, day, cap, io);
     if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
     counted = { who, day };
-    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
+    // the company lookup (2026-12-06, COMPANY_LOOKUP_ENABLED): the target's companies with n 0 (the browser read their
+    // postings and none was in reach), after the count and before the writer, 20 s at most, cached for everyone;
+    // nothing found, a failure or the time running out is no facts and the write goes ahead as before
+    let facts = [];
+    if (fl.lookup && input.target) {
+      const want = companiesOf(input.target).filter(c => c.n === 0).map(c => c.company);
+      if (want.length) {
+        const lk = await (deps.lookup || Company.factsFor)(want, { apiKey, fetchImpl, cfg, key, signal: ctl.signal, timeoutMs: deps.lookupMs });
+        facts = lk.facts || [];
+        console.log(JSON.stringify({ fn: "company", ...lk.stats, kept: facts.length }));
+      }
+    }
+    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
     if (adjust) {
       // one card: no "none of these" parts (the other cards' titles ride in <adjust>), the same caps and refund
       const one = await QuestsApi.rewriteOne({ ...writeIn, feedback: "", avoid: [], adjust }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });

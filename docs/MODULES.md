@@ -507,6 +507,12 @@ and evals run the code the site runs.
   when true; screen none clears the slots), `call` and `route` (what `evals/ask.mjs` runs), `count` (the two daily
   caps under `ask/` in the `maps` bucket, hashed names, before the call). Reads `ASK_ENABLED` from `config.js`; the
   model never sees a role or company list.
+- `api/company.js` — the company lookup, run inside `api/open.js` (README, "Hosting"): `PROMPT`, `anthropicBody`
+  (Haiku 5.5, `TOOL` web_search_20250305 with `max_uses` 2), `answerText` (the text after the last search result),
+  `validateFacts` (one sentence a fact, five and 600 characters at most, addresses, markup, first person, questions and
+  instruction-like lines out), `lookup` (the cache under `open/company/` in the `maps` bucket first, then the call; 20 s;
+  never throws), `factsFor` (up to three at once, with counts for the log). Reads `COMPANY_LOOKUP_ENABLED` from
+  `config.js` for its health line; `api/open.js` reads it for the lookup.
 - `api/link.js` — the link reader (README, "Hosting"): `checkUrl` (scheme, port, credentials, local names; a literal
   IP judged by `publicAddress`), `parseIPv4`/`parseIPv6`/`publicV4`/`publicV6` (the non-public ranges), `resolveChecked`
   (every address of the host public), `transport` (node http(s) with a lookup pinned to the checked address),

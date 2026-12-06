@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-06: 70 of 70 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -43,6 +43,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 70 of 70 cases, mod
 - grad_student_new · product.pm · target vp: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · target vp (ask 2): 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat companies: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · uat facts: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat adjust: 1 asked, 1 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
@@ -74,7 +75,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 70 of 70 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (208 projects asked, 207 kept)
+## Validity per rule (211 projects asked, 210 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -109,7 +110,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 70 of 70 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 137 beginner, 70 intermediate; with a share: 207 of 207
+- levels: 139 beginner, 71 intermediate; with a share: 210 of 210
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -199,6 +200,21 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 70 of 70 cases, mod
   - scenario: Hundreds of reviews arrive, and no team knows which complaints are theirs to act on.
   - why_role: The engagement platform role works with support and success teams. Routing customer signals to owners shows that partnership.
 
+### grad_student_new · product.pm · uat facts
+- kept projects set at each company: Book of the Month 0; at none: 3; naming a level above Senior as the person's own: 0
+- **Ranked new-member experiments from public reader reviews**
+  - ships: A ranked list of five new-member experiments, each tied to a quoted public review.
+  - scenario: A book subscription wants more new members to stay past their first months.
+  - why_role: PMs must choose what to test first and defend the order. A ranked list with cuts shows that judgment.
+- **A pick-change feature pitched to four teams**
+  - ships: A deck pitching a later pick-change feature, with each affected team's concern and your call.
+  - scenario: A proposed member feature touches editorial, fulfillment, marketing and finance, and each team has doubts.
+  - why_role: PMs ship nothing without aligning teams who want different things. This shows you can name and answer each concern.
+- **A monthly pick matcher tested with real readers**
+  - ships: A web page that matches a reader to one of the month's picks, tested with readers.
+  - scenario: Members choosing from a small monthly selection may not know which pick fits their taste.
+  - why_role: PMs now scope AI features and judge when model output is good enough. Testing with readers shows that judgment.
+
 ### grad_student_new · product.pm · uat adjust
 - kept: 1 project at the card's level (intermediate); following the person's words: 1 of 1
 - **A churn briefing deck for a music streaming app**
@@ -207,7 +223,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 70 of 70 cases, mod
   - why_role: PMs must bring a clear, evidence-backed case to leaders who can say no. A short deck with stated trade-offs shows that.
 
 ## Drops and cost
-- cases read: 70 of 70; asked this run: 0
-- projects dropped: 1 of 208 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 152398 in, 372800 out, 324390 cache read, 19660 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $8.23 in all, $0.118 per person (one write)
+- cases read: 71 of 71; asked this run: 0
+- projects dropped: 1 of 211 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 155249 in, 377544 out, 324390 cache read, 24575 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.36 in all, $0.118 per person (one write)

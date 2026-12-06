@@ -40,6 +40,10 @@
       "includeFiles": "config.js",
       "maxDuration": 30
     },
+    "api/company.js": {
+      "includeFiles": "config.js",
+      "maxDuration": 10
+    },
     "api/link.js": {
       "includeFiles": "config.js",
       "maxDuration": 15

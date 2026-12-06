@@ -102,6 +102,9 @@ const TARGETS = { sample: "grad_student_new", role: "product.pm", cases: [{ kind
 //   companies   three target companies (OPEN_COMPANIES_ENABLED): Adobe with its postings in reach, Spotify with none
 //               (n 0) and Book of the Month, which the jobs file does not hold (n 0). The report counts the kept
 //               projects set at each and the ones set at none.
+//   facts       the company lookup (COMPANY_LOOKUP_ENABLED): Book of the Month at n 0 (no job in the jobs file) with the
+//               facts web/api/company.js found for it on 2026-12-06 (held here, so the case is the same bytes each
+//               run), in the writer's <company_facts>. The report counts the kept projects set there.
 //   adjust      "Adjust this project" (OPEN_ADJUST_ENABLED): three cards written out here, the intermediate one rewritten
 //               from the sentence "Set it in music streaming instead, and make the finished thing a short deck I can
 //               present." (web/api/quests.js rewriteOne: the first project at the card's level, the others avoided).
@@ -176,10 +179,13 @@ async function uatCases(role, text) {
   const companies = OpenApi.targetOf({ ...adobe.target, companies: [{ company: "Spotify", n: 0 }, { company: "Book of the Month", n: 0 }] }, { companies: true });
   return [
     { kind: "companies", jobs: adobe.jobs, posting: adobe.posting, input: { target: companies }, names: companies.companies.map(c => c.company) },
+    { kind: "facts", jobs: [], posting: "", input: { target: { company: "Book of the Month", n: 0 }, facts: [{ company: "Book of the Month", facts: BOTM_FACTS }] }, names: ["Book of the Month"] },
     { kind: "adjust", jobs: [], posting: "", input: { feedback: "", avoid: [], adjust }, follows: /music|stream/i },
   ];
 }
 const uat = { read: [] };
+// what web/api/company.js lookup found for Book of the Month on 2026-12-06 (Claude Haiku 5.5, two searches), as checked
+const BOTM_FACTS = ["Book of the Month is a U.S. subscription e-commerce service that sends members a monthly selection of five to seven new hardcover books.", "It offers a selection of five new hardcover books each month to its members."];
 
 const lines = [], out = s => { lines.push(s); console.log(s); };
 const fails = Object.fromEntries(Q.RULES.map(r => [r, 0]));
