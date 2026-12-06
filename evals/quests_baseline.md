@@ -98,7 +98,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
 | share_dropped | 0 | 0% |
 | level_mix | 0 | 0% |
 | done_dropped | 0 | 0% |
-| checks_dropped | 2 | 1% |
+| checks_dropped | 3 | 1% |
 | own_dropped | 0 | 0% |
 | brief_dropped | 0 | 0% |
 | reflect_dropped | 0 | 0% |
@@ -109,7 +109,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
 ## The kept projects
 - levels: 135 beginner, 68 intermediate; with a share: 203 of 203
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
-- more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 5; a project naming the tool or project only the extra text names: 0 (the prompt says to aim with <extra> and never repeat its details, so none is expected)
+- more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
 
 ## The target cases, to read
@@ -183,5 +183,5 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, mod
 ## Drops and cost
 - cases read: 68 of 68; asked this run: 0
 - projects dropped: 1 of 204 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 145384 in, 364981 out, 319475 cache read, 14745 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $8.02 in all, $0.118 per person (one write)
+- tokens: 145861 in, 365836 out, 319475 cache read, 14745 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.04 in all, $0.118 per person (one write)

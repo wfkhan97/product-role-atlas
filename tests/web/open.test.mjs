@@ -172,7 +172,8 @@ test("more about you (2026-12-05): extras cleaned as /api/quests cleans its own,
   } finally { console.log = log; }
   assert.equal(d.asked[0].extras, "SECRET-EXTRA-WORDS: a supplier scorecard in Streamlit.");
   assert.equal(d.asked[1].extras, "", "no extras: write gets \"\" as before");
-  assert.ok(Q.personBlock({ ...d.asked[0], map: d.asked[0].map }).includes("<extra>\nSECRET-EXTRA-WORDS"), "the writer's <extra> holds it");
+  // the block opens with the lines on how to use it (2026-12-05, tests/web/quests.test.mjs), then the text
+  assert.match(Q.personBlock({ ...d.asked[0], map: d.asked[0].map }), /<extra>\n(# [^\n]*\n){3}SECRET-EXTRA-WORDS: a supplier scorecard in Streamlit\.\n<\/extra>$/, "the writer's <extra> holds it");
   assert.equal(logs.length, 2);
   for (const l of logs) assert.ok(!/SECRET|EXTRA|Streamlit|scorecard/.test(l), "the log line holds no word of the extras");
 });

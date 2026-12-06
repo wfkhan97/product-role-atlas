@@ -72,6 +72,17 @@ test("the owner's own words skip the length rule only while they are the live te
   assert.deepEqual(Object.keys(OWNER_WORDS), ["web/copy.js"], "only the screen table carries owner's words");
 });
 
+// the owner's sentence on "Add more about you" (2026-12-05): it meets every rule, so it needs no OWNER_WORDS entry, and
+// it is pinned here instead; "We do not store it." is the adaptation for a page without the image sentence
+test("About's line on Add more about you: the owner's sentence verbatim, then the one-thing store sentence; it needs no exception", () => {
+  assert.equal(Copy.about.privacyExtrasSent, "What you add under “Add more about you” goes to our project writer too.");
+  assert.equal(Copy.about.privacyExtrasStore, "We do not store it.");
+  for (const p of ["about.privacyExtrasSent", "about.privacyExtrasStore"]) {
+    assert.ok(!(p in OWNER_WORDS["web/copy.js"]), `${p} is not an exception`);
+    assert.deepEqual(checkAll([{ path: p, text: p === "about.privacyExtrasSent" ? Copy.about.privacyExtrasSent : Copy.about.privacyExtrasStore }]), [], `${p} meets every rule`);
+  }
+});
+
 test("no screen string says utilize, leverage, facilitate, via or in order to, and no fit line carries a percentage", () => {
   const list = strings(Copy);
   for (const { path: p, text } of list) {
