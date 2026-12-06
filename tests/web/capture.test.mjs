@@ -387,7 +387,7 @@ test("rewriteLog: one row to rewrite_log with exactly visitor, text, role_id and
   assert.equal(calls.filter(c => !/rewrite_log$/.test(c.url)).length, 0, "the log writes no event row and no ask_log row");
 });
 
-test("rewriteLog: nothing leaves with REWRITE_LOG_ENABLED off, or with CAPTURE_ENABLED off (or no Supabase key); rewriteLogOn says the same; the flag is off", async () => {
+test("rewriteLog: nothing leaves with REWRITE_LOG_ENABLED off, or with CAPTURE_ENABLED off (or no Supabase key); rewriteLogOn says the same; the flag is on", async () => {
   for (const config of [CFG, { ...RW_CFG, CAPTURE_ENABLED: false }, { ...RW_CFG, SUPABASE_PUBLISHABLE_KEY: "" }]) {
     const { C, calls } = make({ config, storage: memStorage(), local: memStorage() });
     assert.equal(C.rewriteLogOn(), false);
@@ -395,8 +395,8 @@ test("rewriteLog: nothing leaves with REWRITE_LOG_ENABLED off, or with CAPTURE_E
     assert.equal(calls.length, 0);
   }
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*REWRITE_LOG_ENABLED: false,/m, "off until the migration is applied");
-  assert.match(cfg, /2026-12-05_rewrite_log\.sql applied \(list_tables shows rewrite_log\) before it flips[^\n]*\n[^\n]*\n\s*REWRITE_LOG_ENABLED: false,/, "the comment over the flag names the migration and list_tables");
+  assert.match(cfg, /^\s*REWRITE_LOG_ENABLED: true,/m, "on since 2026-12-06: the migration is applied");
+  assert.match(cfg, /2026-12-05_rewrite_log\.sql applied \(list_tables shows rewrite_log\) before it flips[^\n]*\n[^\n]*\n\s*REWRITE_LOG_ENABLED: true,/, "the comment over the flag names the migration and list_tables");
 });
 
 test("the rewrite log's migration: one insert-only table, anon may insert and never select, the columns the browser sends with the checks it keeps, no email", async () => {
