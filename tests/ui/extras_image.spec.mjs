@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { test, expect, unexpected, setFlags } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
+const SHOT_API = require("../../web/api/shot.js");
 const Copy = require("../../web/copy.js"), FD = Copy.map.front, X = FD.extras, AB = Copy.about;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
@@ -244,10 +245,11 @@ test("screenshots off: the button and its types as before, an image gets the can
   expect(await itemsHeld(page)).toBeNull();
   expect(page.shots).toHaveLength(0);
   for (const line of await page.locator(".fd-extras label, .fd-extras p, .fd-extras button").allTextContents()) expect(line).not.toMatch(/screenshot/i);
-  // the real function, on the local server with the file's flag off
+  // the real function, on the local server: off (404) while web/config.js's own line is off; with the file's line on
+  // it is not off, whatever this page's flags say (the page's override never reaches the function)
   const r = await page.request.post("/api/shot", { data: { image: "/9j/4AAQ" } });
-  expect(r.status()).toBe(404);
-  expect(await r.json()).toEqual({ error: "off" });
+  if (!SHOT_API.enabled()) { expect(r.status()).toBe(404); expect(await r.json()).toEqual({ error: "off" }); }
+  else expect((await r.json()).error).not.toBe("off");
 });
 
 test("the copy button's line: with screenshots on, the owner's line that names a screenshot; off, as before", async ({ visitor }) => {
