@@ -167,6 +167,21 @@ test("D: the box shows with a file on file and with none; extras alone never pas
   expect(page.asked).toHaveLength(0);
 });
 
+test("D: uploading comes first (owner, 2026-12-06): lead, Add files, its status, the box of three rows, its count, the copy button, the prompt; Tab goes the same way", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  const ids = ["fd-extras-lead", "fd-xpick", "fd-xstatus", "fd-extras", "fd-extras-n", "fd-extras-copy", "fd-extras-prompt"];
+  expect(await page.evaluate(ids => ids.slice(1).every((id, i) => {
+    const a = document.getElementById(ids[i]), b = document.getElementById(id);
+    return a.closest(".fd-extras") && b.closest(".fd-extras") && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), ids)).toBe(true);
+  await expect(page.locator("#fd-extras")).toHaveAttribute("rows", "3");
+  await expect(page.locator("#fd-extras")).toHaveAttribute("maxlength", "4000");
+  await page.locator("#fd-xpick").focus();
+  await page.keyboard.press("Tab"); await expect(page.locator("#fd-extras")).toBeFocused();
+  await page.keyboard.press("Tab"); await expect(page.locator("#fd-extras-copy")).toBeFocused();
+});
+
 test("D: the copy button puts the prompt on the clipboard; a refused clipboard keeps the line to copy by hand and shows the prompt", async ({ visitor }) => {
   const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

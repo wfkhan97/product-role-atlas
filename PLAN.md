@@ -5825,6 +5825,14 @@ A fresh reviewer read the branch. What it found, and what changed:
   to the writer. Only the four document kinds reach it now (`isExtrasDoc`: the extension, or a plain-text or Markdown
   type on a name with none); any other file gets the cannot-read line and a fail count, and is never kept.
 
+### Uploading comes first (2026-12-06, same branch)
+
+Under "Add more about you" the order is now: the label and its lead, Add files with its rows and status line, the
+text box and its count, then the copy-prompt button and the prompt it reveals. The box is three rows, not five.
+Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
+Next stays the one main button. The owner's decision after Cowork tested the preview.
+
+
 
 ## The target: a role, a level, a company (`feat/open-target`, 2026-12-05)
 
