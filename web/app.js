@@ -3003,7 +3003,7 @@
         // the target (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05): `looked` says the company's postings were read, `inPool`
         // how many of them were in reach (so n is never 0 when some were left out only for want of room)
         const aim = front && openTargetOn();
-        let looked = false, inPool = 0;
+        let looked = false, inPool = 0, more = false;   // `more`: the company has postings past the page read, so "none in reach" is not known
         // the front door's company (2026-12-04): its newest postings in the picked role join the picks, as "Any job
         // at <Company>" adds them (Jobs.companyPick, three in all at most); the jobs file failing leaves them out.
         // With the target on (2026-12-05) only the ones in reach join: a director's posting is not evidence for a student.
@@ -3011,7 +3011,7 @@
           try {
             await loadJobs();
             const rows = [];
-            for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role, { company: flow.company })); if (a) rows.push(...a.rows.filter(r => r.company === flow.company)); }
+            for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role, { company: flow.company })); if (a) { if (a.pages > 1) more = true; rows.push(...a.rows.filter(r => r.company === flow.company)); } }
             for (const r of rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
             const pool = aim ? rows.filter(r => Jobs.inReach(r)) : rows;
             const ids = [...picks.map(p => p.id), ...Jobs.companyPick(pool, picks.map(p => p.id), Jobs.SAMPLE.cap)];
@@ -3036,7 +3036,7 @@
         if (aim) {
           const co = flow.company || (above.find(p => p.row.company) || { row: {} }).row.company || "";
           const n = picks.filter(p => p.row.company === flow.company && Jobs.inReach(p.row, { picked: own.has(p.id) }) && !bare.has(p.id)).length;
-          if (co && (flow.company || above.length)) openHeld.target = { company: co, ...(flow.company && looked && (n > 0 || !inPool) ? { n: Math.min(3, n) } : {}), ...(above.length ? { above: true } : {}) };
+          if (co && (flow.company || above.length)) openHeld.target = { company: co, ...(flow.company && looked && (n > 0 || (!inPool && !more)) ? { n: Math.min(3, n) } : {}), ...(above.length ? { above: true } : {}) };
         }
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
       } catch (e) { console.error(e); s.busy = false; if (atFind()) { if (front) s.fail = true; else { s.err = O.failed; s.errStep = lastStep; } draw(); } return; }

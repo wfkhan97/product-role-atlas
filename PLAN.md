@@ -5784,6 +5784,8 @@ front door). Off, no screen and no request changes.
   and no n, since we did not look for that company's postings and must not claim there are none. Two more cases drop
   n for the same reason: the jobs file failed to load, or the company had postings in reach but three picks left no
   room. A request with no target is the same bytes as before (a UI test compares the raw bodies and the keys).
+  The count is also left out when the company has more postings in the role than the one page read (the 50 newest)
+  and none of those is in reach: "none" is then not known, so neither home nor the writer says it.
 - **`/api/open`** (`targetOf`): the company cleaned as a job's company is (`Quests.freeText`, 120 characters), n a whole
   number 0..3, `above` only `true`, anything else dropped, an empty company drops the whole target. Never in the log
   line. `web/api/quests.js` is unchanged: `write` passes its input to `personBlock` whole.
