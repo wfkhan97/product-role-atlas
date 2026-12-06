@@ -105,6 +105,9 @@ const TARGETS = { sample: "grad_student_new", role: "product.pm", cases: [{ kind
 //   facts       the company lookup (COMPANY_LOOKUP_ENABLED): Book of the Month at n 0 (no job in the jobs file) with the
 //               facts web/api/company.js found for it on 2026-12-06 (held here, so the case is the same bytes each
 //               run), in the writer's <company_facts>. The report counts the kept projects set there.
+//   role label  a role the atlas lacks (OPEN_ROLE_LABEL_ENABLED): the tree grounded on Product Manager, the closest, and
+//               role_label "Community Product Manager" in the writer's <role_name>. The report counts the kept projects
+//               that name the role so.
 //   adjust      "Adjust this project" (OPEN_ADJUST_ENABLED): three cards written out here, the intermediate one rewritten
 //               from the sentence "Set it in music streaming instead, and make the finished thing a short deck I can
 //               present." (web/api/quests.js rewriteOne: the first project at the card's level, the others avoided).
@@ -180,6 +183,7 @@ async function uatCases(role, text) {
   return [
     { kind: "companies", jobs: adobe.jobs, posting: adobe.posting, input: { target: companies }, names: companies.companies.map(c => c.company) },
     { kind: "facts", jobs: [], posting: "", input: { target: { company: "Book of the Month", n: 0 }, facts: [{ company: "Book of the Month", facts: BOTM_FACTS }] }, names: ["Book of the Month"] },
+    { kind: "role label", jobs: [], posting: "", input: { role_label: "Community Product Manager" }, follows: /community product manager/i },
     { kind: "adjust", jobs: [], posting: "", input: { feedback: "", avoid: [], adjust }, follows: /music|stream/i },
   ];
 }

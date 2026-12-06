@@ -55,6 +55,10 @@
                  With COMPANY_LOOKUP_ENABLED (2026-12-06): a target company with n 0 gets a web lookup here
                  (web/api/company.js factsFor: cached, 20 s at most), whose facts go to the writer as <company_facts>;
                  none found, a failure or the time running out is no block. Nothing new in the request.
+                 role_label?: text (2026-12-06, OPEN_ROLE_LABEL_ENABLED: the person's own name for a role the atlas
+                 lacks, the roles being the closest it has; free text of at most 80 characters with a letter in it;
+                 the writer's <role_name> names the role so while the skills and postings stay the roles'). Off, or
+                 the same as a role's label: nothing changes.
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
                  mode?: "adjust", adjust?: { cards: [the cards held, 1 to 3: a project as returned here, or the map card
                  Quests.cardOf made of it], index: 0..cards.length-1, ask: the person's sentence (at most 600 characters,
@@ -129,7 +133,9 @@ function checkInput(body, kit, sessionEmail, fl = OFF) {
   const extras = Quests.clipExtras([typeof b.extras === "string" ? b.extras : ""], Quests.LIMITS.extras).text;
   // the target (2026-12-05): kept only when it names a company; absent, the input is as before
   const target = targetOf(b.target, fl);
-  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras, ...(target ? { target } : {}) };
+  // the person's own name for the role (2026-12-06, OPEN_ROLE_LABEL_ENABLED): kept only with the switch on and a name
+  const roleLabel = fl.roleLabel ? Quests.roleLabelOf(b.role_label) : "";
+  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras, ...(target ? { target } : {}), ...(roleLabel ? { role_label: roleLabel } : {}) };
 }
 // the target as the writer reads it: the company cleaned as a job's company is (Quests.checkJobs), n a whole number
 // 0..3, above only true; any other key or value dropped; null without a company.
@@ -258,7 +264,7 @@ async function handler(req, res, deps = {}) {
         console.log(JSON.stringify({ fn: "company", ...lk.stats, kept: facts.length }));
       }
     }
-    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
+    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), ...(input.role_label ? { role_label: input.role_label } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
     if (adjust) {
       // one card: no "none of these" parts (the other cards' titles ride in <adjust>), the same caps and refund
       const one = await QuestsApi.rewriteOne({ ...writeIn, feedback: "", avoid: [], adjust }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });

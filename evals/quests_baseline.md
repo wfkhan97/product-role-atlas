@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-06: 72 of 72 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -44,6 +44,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, mod
 - grad_student_new · product.pm · target vp (ask 2): 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat companies: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat facts: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · uat role label: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat adjust: 1 asked, 1 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
@@ -75,7 +76,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (211 projects asked, 210 kept)
+## Validity per rule (214 projects asked, 213 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -110,7 +111,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 139 beginner, 71 intermediate; with a share: 210 of 210
+- levels: 141 beginner, 72 intermediate; with a share: 213 of 213
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -215,6 +216,21 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, mod
   - scenario: Members choosing from a small monthly selection may not know which pick fits their taste.
   - why_role: PMs now scope AI features and judge when model output is good enough. Testing with readers shows that judgment.
 
+### grad_student_new · product.pm · uat role label
+- kept: 3 project; following the person's words: 3 of 3
+- **Ranked feature requests from a public community forum**
+  - ships: A ranked list of community feature requests, each line linked to its forum thread.
+  - scenario: A product's community forum holds hundreds of feature requests and the team can build only a few.
+  - why_role: A Community Product Manager turns loud member requests into a few bets. Ranking with stated cuts shows that judgment.
+- **Stakeholder pre-read for launching member-led events**
+  - ships: A deck that briefs five teams on a member-led events feature and their asks.
+  - scenario: A community team wants trusted members to host events, and five internal teams must agree first.
+  - why_role: Community features touch moderation, support and legal at once. A Community Product Manager must align them before launch.
+- **Community thread triage tool tested with a moderator**
+  - ships: A web page that tags community threads by theme and urgency using an LLM.
+  - scenario: A community team misses urgent member threads because too many posts arrive to read by hand.
+  - why_role: A Community Product Manager handles more member posts than people can read. Knowing where AI triage fails matters.
+
 ### grad_student_new · product.pm · uat adjust
 - kept: 1 project at the card's level (intermediate); following the person's words: 1 of 1
 - **A churn briefing deck for a music streaming app**
@@ -223,7 +239,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 71 of 71 cases, mod
   - why_role: PMs must bring a clear, evidence-backed case to leaders who can say no. A short deck with stated trade-offs shows that.
 
 ## Drops and cost
-- cases read: 71 of 71; asked this run: 0
-- projects dropped: 1 of 211 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 155249 in, 377544 out, 324390 cache read, 24575 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $8.36 in all, $0.118 per person (one write)
+- cases read: 72 of 72; asked this run: 0
+- projects dropped: 1 of 214 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 157823 in, 383252 out, 329305 cache read, 24575 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.49 in all, $0.118 per person (one write)
