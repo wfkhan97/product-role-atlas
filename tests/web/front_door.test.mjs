@@ -131,9 +131,9 @@ test("no tips on the intake or the wait: the guide has no steps for #/map", () =
 });
 
 // The copy pass after step 2 (owner, 2026-12-04, from Cowork's walk of the preview).
-test("the copy pass: the privacy line, the chips with the roles' own names, one spelling with the flag on", () => {
+test("the copy pass: no privacy line at question 3 (About alone, 2026-12-05), the chips with the roles' own names, one spelling with the flag on", () => {
   const F = Copy.map.front;
-  assert.equal(F.tech.keeps, "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.");
+  assert.equal(F.tech.keeps, undefined); assert.equal(F.you.emailKept, undefined); assert.equal(F.ask.saved, undefined);
   // the chips say each role's own name, as its page and Ask's card do: no short names of their own (owner, 2026-12-04)
   assert.equal(F.roles.chipNames, undefined);
   // withFront: a fresh table, every string without accents and with the American verb; the stored table is untouched
@@ -147,7 +147,7 @@ test("the copy pass: the privacy line, the chips with the roles' own names, one 
   assert.match(Copy.map.open.picked.practise, /practise/, "off: as it was");
   const app = require("fs").readFileSync(path.join(web, "app.js"), "utf8");
   assert.match(app, /frontDoorOn\(\) && P\.levelsPlain\[c\.project_level\]/, "the project's page says the card's level words");
-  assert.match(app, /class="small muted fd-keeps"/, "the privacy line is muted, not green");
+  assert.doesNotMatch(app, /fd-keeps|fd-you-kept"[^>]*>\$\{esc\(Y\.emailKept/, "no privacy line under the email or Forget");
 });
 
 test("asksLive: the company's own asking postings first, then the rest, which do not follow the employer's name; whoAsks is as it was", () => {

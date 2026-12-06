@@ -107,10 +107,10 @@
   // a key on its control; `hidden` keeps it out of the control's name where the name is said another way
   const kbd = (k, hidden) => `<kbd${hidden ? ' aria-hidden="true"' : ""}>${esc(k)}</kbd>`;
   const tip = text => `<button type="button" class="tip" aria-label="${esc(W.infoLabel)}" aria-expanded="false" data-tip="${esc(text)}">i</button>`;
-  const STORAGE_NOTE = W.storage;
   const KEYS_NOTE = W.keys;
-  // the ⓘ text: the rules, the keys, where the numbers come from, the storage note, in that order
-  const info = ({ rules, keys, source }) => [rules, keys === false ? "" : keys || KEYS_NOTE, source, STORAGE_NOTE].filter(Boolean).join(" ");
+  // the ⓘ text: the rules, the keys, where the numbers come from, in that order (no storage note since 2026-12-05: what
+  // stays in the browser is said on the About page alone)
+  const info = ({ rules, keys, source }) => [rules, keys === false ? "" : keys || KEYS_NOTE, source].filter(Boolean).join(" ");
   // the round pips: done, the current one, the rest; `marks[i]` = "ok" | "miss" paints a finished round
   function pips(i, n, marks) {
     if (!n) return "";
@@ -166,7 +166,7 @@
   // the role page's way into the game before any record (2026-11-06; a new visitor found none): `first` is
   // { href, text }; one line, or "" without both
   const firstCard = first => first && first.href && first.text ? `<p class="gm-first"><a href="${esc(first.href)}">${esc(first.text)}</a></p>` : "";
-  if (!document) return { record, info, pips, foot, results, ranked, kbd, tip, pickDefault, coach, knowLine, firstCard, KEYS_NOTE, STORAGE_NOTE };
+  if (!document) return { record, info, pips, foot, results, ranked, kbd, tip, pickDefault, coach, knowLine, firstCard, KEYS_NOTE };
 
   // ---------- the frame: header, body, live region ----------
   // frame(el, { game, role, round, rounds, marks, info, quit, cls }) -> { body, set(...), live(msg) }
@@ -282,5 +282,5 @@
       ${missing.length && o.practise ? `<p class="gm-know-p"><a href="${esc(o.practise(k.missing))}">${esc(W.practiceMissing)}</a> <span class="muted">${names(missing)}${k.missing.length > 3 ? ", …" : ""}</span></p>` : ""}</div>`;
   }
 
-  return { record, info, pips, foot, results, ranked, kbd, tip, frame, keys, pickDefault, defaultRole, start, picker, coach, coachOnce, knowLine, knowCard, firstCard, KEYS_NOTE, STORAGE_NOTE };
+  return { record, info, pips, foot, results, ranked, kbd, tip, frame, keys, pickDefault, defaultRole, start, picker, coach, coachOnce, knowLine, knowCard, firstCard, KEYS_NOTE };
 });

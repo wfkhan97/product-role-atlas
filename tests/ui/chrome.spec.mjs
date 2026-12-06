@@ -4,10 +4,14 @@
 // sent. The strings come from web/copy.js, so a copy edit moves the spec with it.
 import { createRequire } from "node:module";
 import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
-import { sentences, wordCount, MAX_WORDS } from "../../evals/copy_lib.mjs";
+import { sentences, wordCount, MAX_WORDS, OWNER_WORDS } from "../../evals/copy_lib.mjs";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js");
+// About as the page shows it with the front door on: "resume" without accents (Copy.withFront on a copy of the table)
+const ABF = Copy.withFront({ about: JSON.parse(JSON.stringify(Copy.about)) }).about;
+const AB_SHOWN = FRONT_ON ? ABF : Copy.about;
+const PRIVACY_KEYS = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
 const hashOf = page => page.evaluate(() => location.hash);
 
 // a visitor past the door, with POST /api/infer at 503 and the GoTrue send answered by `otp` ({ status, body })
@@ -130,8 +134,79 @@ test("About: the footer link and the page share one name; the count line has no 
   await page.locator("#main h1").waitFor();
   await expect(page.locator("footer.foot a[href='#/about']")).toHaveText(await page.locator("#main h1").innerText());
   const text = await page.locator("#main #about").innerText();
-  const long = text.split("\n").flatMap(sentences).filter(s => wordCount(s) > MAX_WORDS);
+  // the owner's own sentences (evals/copy_lib.mjs OWNER_WORDS: About's privacy email and resume lines) run over on purpose
+  const owners = Object.entries(OWNER_WORDS["web/copy.js"]).filter(([k]) => k.startsWith("about.")).flatMap(([, t]) => sentences(t)).flatMap(x => [x, x.replace(/résumé/g, "resume")]);   // the front door writes "resume"
+  const long = text.split("\n").flatMap(sentences).filter(s => wordCount(s) > MAX_WORDS && !owners.includes(s));
   expect(long).toEqual([]);
+});
+
+// About brought up to date (owner, 2026-12-05): the projects first, then Browse jobs and Who to meet; no "Recommended for
+// you" and no "Product roles"; Privacy is the one place that says what we keep, drawn whole whatever the flags
+test("About: the projects come first, then Browse jobs and Who to meet; Privacy holds the five paragraphs in order, with no flag conditions", async ({ visitor }) => {
+  const page = await visit(visitor, { hash: "#/about" });
+  await page.locator("#main h1").waitFor();
+  const heads = await page.locator("#main #about h3").allTextContents();   // the words, not the uppercase the style draws
+  expect(heads.slice(0, 3)).toEqual([Copy.about.projects, Copy.about.jobs, Copy.about.network]);
+  expect(heads).not.toContain("Recommended for you");
+  expect(heads).not.toContain("Product roles");
+  expect(heads[heads.length - 1]).toBe(Copy.about.privacy);
+  await expect(page.locator("#about-privacy p")).toHaveText(PRIVACY_KEYS.map(k => AB_SHOWN[k]));
+  await expect(page.locator("#ab-product")).toHaveCount(0);
+  // the same five paragraphs with the Ask log, capture, feedback and the level event the other way
+  const other = await visit(visitor, { hash: "#/about", flags: { ASK_LOG_ENABLED: false, CAPTURE_ENABLED: false, LEVEL_EVENT_ENABLED: true, FEEDBACK_ENABLED: false } });
+  await other.locator("#main h1").waitFor();
+  await expect(other.locator("#about-privacy p")).toHaveText(PRIVACY_KEYS.map(k => AB_SHOWN[k]));
+});
+
+// About stays open to everyone and its link stays in the foot (owner, 2026-12-05); the door shows Feedback too, and it
+// sends with no goal and no email (the way to ask for one's data to be removed). The front door's flags are set here,
+// whatever FRONT_FLAGS says, and nothing is saved in the browser.
+const FRONT_DOOR_ON = { FRONT_DOOR_ENABLED: true, SIDE_MENU_ENABLED: true, ASK_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, GUIDE_ENABLED: false };
+test("front door on, nothing saved: #/about opens (no bounce); About and Feedback sit in the foot on About, the door, home, a gated bounce and a phone; Feedback sends from the door", async ({ visitor }) => {
+  const page = await visitor.open({ intake: false });
+  await setFlags(page.context(), FRONT_DOOR_ON);
+  const rows = [];
+  await page.context().route(/\.supabase\.co\/rest\/v1\/feedback/, r => { if (r.request().method() === "POST") rows.push(r.request().postDataJSON()); return r.fulfill({ status: 201, body: "" }); });
+  const foot = async where => {
+    const about = page.locator("footer.foot a[href='#/about']"), fb = page.locator("#foot-feedback");
+    await about.scrollIntoViewIfNeeded();
+    await expect(about, where).toBeVisible(); await expect(about).toHaveText(Copy.about.heading);
+    await expect(fb, where).toBeVisible(); await expect(fb).toHaveText(Copy.feedback.link);
+  };
+  await page.goto("/#/about");
+  await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
+  await page.waitForTimeout(300);
+  expect(await hashOf(page), "About does not bounce to the door or the gate").toBe("#/about");
+  await expect(page.locator("#about-privacy p")).toHaveText(PRIVACY_KEYS.map(k => ABF[k]));
+  expect(await page.evaluate(() => ["open.tree", "door.email"].filter(k => localStorage.getItem(k)))).toEqual([]);
+  await foot("About");
+  // the door: About and Feedback; Feedback opens the box and sends with no goal and no email
+  await gotoHash(page, "#/");
+  await waitForScreen(page, "door");
+  await foot("the door");
+  await page.locator("#foot-feedback").click();
+  await page.locator("#fb-box").waitFor();
+  await page.locator("#fb-text").fill("Please remove my data.");
+  await page.locator("#fb-send").click();
+  await expect.poll(() => rows.length).toBe(1);
+  expect(rows[0]).toMatchObject({ text: "Please remove my data.", screen: "door" });
+  expect(rows[0].email).toBeUndefined();
+  await expect(page.locator("#fb-box")).toHaveCount(0, { timeout: 6000 });
+  // home before the intake (the gate card), and a gated section's bounce to it
+  await gotoHash(page, "#/home");
+  await page.locator("#main #fd-gate").waitFor();
+  await foot("home");
+  await gotoHash(page, "#/network");
+  await page.locator("#main #fd-gate").waitFor();
+  await foot("a gated bounce");
+  // a phone: the same foot
+  await page.setViewportSize({ width: 390, height: 800 });
+  await gotoHash(page, "#/");
+  await waitForScreen(page, "door");
+  await foot("the door on a phone");
+  await gotoHash(page, "#/about");
+  await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
+  await foot("About on a phone");
 });
 
 test("About opened directly shows the same roles count Explore shows", async ({ visitor }) => {

@@ -216,8 +216,9 @@ window.CONFIG = {
   // The Ask log (2026-12-05; web/capture.js askLog; PLAN.md "The Ask log"): on, with CAPTURE_ENABLED and ASK_ENABLED,
   // each sentence typed into Ask GradBuddy is kept in the ask_log table, one row per step (shown, go, not_meant, none,
   // error) under one id made in the browser: the sentence (at most 200 characters), the screen and the slots the answer
-  // named, the visitor id and the milliseconds since the sentence was sent; and the line under Ask's box says so. Off,
-  // or with CAPTURE_ENABLED off: no row and no line. /api/ask stores nothing either way. Needs
+  // named, the visitor id and the milliseconds since the sentence was sent. No line under Ask's box says so: the About
+  // page's Privacy part alone says what we keep, whatever this flag (owner, 2026-12-05). Off, or with CAPTURE_ENABLED
+  // off: no row. /api/ask stores nothing either way. Needs
   // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
   // one-line PR.
   ASK_LOG_ENABLED: true,

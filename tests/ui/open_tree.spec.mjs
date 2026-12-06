@@ -88,7 +88,7 @@ test("the steps, build quests off: the fit screen's role, the résumé, the emai
   await at(page, "email");
   await expect(page.locator(".sp-prog")).toHaveAttribute("aria-valuenow", "3");
   await expect(page.locator("#sp-go")).toHaveText(O.find);
-  await expect(page.locator("#main .sp-privacy")).toHaveText(O.keeps);
+  await expect(page.locator("#main .sp-privacy"), "no privacy line at the email: About alone (2026-12-05)").toHaveCount(0);
   // no email: Next is no dead button, it says what is missing beside it and nothing is built
   await expect(page.locator("#sp-go")).toBeEnabled();
   await page.click("#sp-go");
@@ -338,7 +338,7 @@ test("build quests on: six steps, the answers go with the résumé, the writing 
   await page.click(`[data-place="substack"]`);
   await next(page);
   await at(page, "email");
-  await expect(page.locator("#main .sp-privacy")).toHaveText(O.keepsQuests);
+  await expect(page.locator("#main .sp-privacy")).toHaveCount(0);
   // a reload keeps the step and every answer; Back walks the steps back with them
   await page.fill("#sp-email", EMAIL);
   await page.reload();

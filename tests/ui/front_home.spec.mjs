@@ -390,9 +390,10 @@ test("About you: the goal with Change and Forget; Forget clears the flow and the
   await page.click("#back");
   await expect.poll(() => hashOf(page)).toBe("#/you");
   await expect(page.locator("#fd-you-goal")).toHaveCount(1);
-  // Forget asks once, and the screen says the email stays before it is pressed (the owner's list, item 3, 2026-12-04)
-  await expect(page.locator("#fd-you-kept")).toHaveText(FD.you.emailKept);
-  await expect(page.locator("#fd-you-kept")).toBeVisible();
+  // Forget asks once (the owner's list, item 3, 2026-12-04); no line says the email is kept: About alone says what we
+  // keep (owner, 2026-12-05)
+  await expect(page.locator("#fd-you-kept")).toHaveCount(0);
+  await expect(page.locator("#main")).not.toContainText("We keep your email");
   await expect(page.locator("#fd-forget-ask")).toBeHidden();
   await page.click("#fd-you-forget");
   await expect(page.locator("#fd-forget-ask")).toBeVisible();

@@ -60,7 +60,7 @@
     briefOwn: "(I do this one in my own words before asking a tool.)",
     briefReflect: "The question I answer at the end: {text}",
     steps: "Steps",
-    stepsLead: "Tick a step when you finish it. The ticks stay in this browser.",
+    stepsLead: "Tick a step when you finish it.",
     prompt: "Your starter prompt",
     promptLead: "Paste it into the tool you build with. Fill in what sits between [ and ].",
     copy: "Copy",

@@ -89,8 +89,10 @@ test("the shell loads feedback.js after capture.js (after state.js, so auth.js k
   assert.equal(Copy.about.heading, "About GradBuddy");
   const cfgSrc = fs.readFileSync(path.join(web, "config.js"), "utf8");
   assert.match(cfgSrc, /FEEDBACK_ENABLED: (true|false),/, "the switch exists; it flipped on with chore/feedback-on once the table was applied");
-  for (const k of ["link", "heading", "lead", "promptLead", "treeLead", "placeholder", "emailLabel", "count", "send", "sending", "notNow", "close", "empty", "thanks", "failed", "privacy"]) assert.equal(typeof Copy.feedback[k], "string", k);
-  assert.equal(typeof Copy.about.privacyFeedback, "string");
+  for (const k of ["link", "heading", "lead", "promptLead", "treeLead", "placeholder", "emailLabel", "count", "send", "sending", "notNow", "close", "empty", "thanks", "failed"]) assert.equal(typeof Copy.feedback[k], "string", k);
+  // no privacy line in the box (owner, 2026-12-05): About's Privacy part names Feedback, and the way to ask for removal
+  assert.equal(Copy.feedback.privacy, undefined);
+  assert.match(Copy.about.privacyTyped, /Feedback/); assert.match(Copy.about.privacyRemove, /through Feedback/);
 });
 
 test("app.js: the link in the bar and the footer open the box (cta `feedback`), the prompt opens it as `feedback_prompt`, the rule reads the browser's counts, and the sign-in notes its minute", () => {
