@@ -47,6 +47,7 @@ async function open(visitor, hash, { storage = {}, flags = ON, shot = () => ({ s
     if (p === "/api/shot") {
       page.shots.push(r.request().postDataJSON());
       const a = shot(page.shots.length);
+      if (a.hold) await a.hold;
       return r.fulfill({ status: a.status, contentType: "application/json", body: JSON.stringify(a.body) });
     }
     if (p === "/api/open") { page.asked.push(r.request().postDataJSON()); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, projects: SET, model: "claude-opus-5-5", dropped: [] }) }); }
@@ -126,7 +127,7 @@ test("screenshots on: a failed read (500), the daily limit (429) and no text (no
   // none, then a text file in the same pick: the line stays, the file adds
   await page.setInputFiles("#fd-xfile", [png("c.png"), txt("notes.txt", NOTES)]);
   await expect(page.locator("#fd-xlist li")).toHaveCount(1);
-  await expect(st).toHaveText(Copy.fill(X.empty, { name: "c.png" }));
+  await expect(st).toHaveText(`${Copy.fill(X.addedOne, { name: "notes.txt" })} ${Copy.fill(X.empty, { name: "c.png" })}`);
   expect((await itemsHeld(page)).map(x => x.name)).toEqual(["notes.txt"]);
   expect(page.shots).toHaveLength(3);
   await expect.poll(() => ctas(page).filter(c => c === "extras_fail:shown").length).toBe(3);
@@ -145,8 +146,90 @@ test("screenshots on: they count toward the five; past five nothing more is read
   await expect(page.locator("#fd-xlist li")).toHaveCount(5);
   await expect(page.locator("#fd-xpick")).toBeDisabled();
   await expect(page.locator("#fd-xfull")).toHaveText(Copy.fill(X.full, { max: "5" }));
+  await expect(page.locator("#fd-xstatus")).toHaveText(`${Copy.fill(X.addedOne, { name: "s1.png" })} ${Copy.fill(X.full, { max: "5" })}`);
+  expect(page.shots).toHaveLength(1);
+  // with the list full a screenshot picked anyway (the button is disabled) is never posted
+  await page.setInputFiles("#fd-xfile", [png("s3.png")]);
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.full, { max: "5" }));
   expect(page.shots).toHaveLength(1);
   expect((await itemsHeld(page)).map(x => x.name)).toEqual(["n1.txt", "n2.txt", "n3.txt", "n4.txt", "s1.png"]);
+});
+
+// a read /api/shot holds until the test lets it go: { hold, release }
+const held = () => { let release; const hold = new Promise(r => { release = r; }); return { hold, release }; };
+
+test("review A: Forget on About you while a screenshot is read: the answer comes back to nothing kept, counted or drawn", async ({ visitor }) => {
+  const h = held();
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME }, shot: () => ({ status: 200, body: { text: READ }, hold: h.hold }) });
+  await toResume(page);
+  await page.setInputFiles("#fd-xfile", [png("late.png")]);
+  await expect.poll(() => page.shots.length).toBe(1);
+  await page.evaluate(() => { location.hash = "#/you"; });
+  await page.click("#fd-you-forget"); await page.click("#fd-forget-yes");
+  await expect(page.locator("#fd-you-out")).toHaveText(FD.you.forgotten);
+  h.release();
+  await page.waitForTimeout(500);
+  expect(await itemsHeld(page)).toBeNull();
+  expect(ctas(page).filter(c => c === "extras_shot:done")).toEqual([]);
+  expect(await allStorage(page)).not.toContain("Vesperine");
+  await page.evaluate(() => { location.hash = "#/map"; }); await toResume(page);
+  await expect(page.locator("#fd-xlist")).toHaveCount(0);
+  await expect(page.locator("#fd-xpick")).toBeEnabled();
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("review B: while a screenshot is read the button is disabled and the block busy; a second pick posts nothing; the fifth place taken meanwhile leaves the read out and the next screenshot unposted", async ({ visitor }) => {
+  const h = held(), four = [1, 2, 3, 4].map(i => ({ name: `n${i}.txt`, text: `Note ${i}.` }));
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME, "open.extras.items": JSON.stringify(four) }, shot: n => ({ status: 200, body: { text: READ }, hold: n === 1 ? h.hold : null }) });
+  await toResume(page);
+  await page.locator("#fd-xpick").focus();
+  await page.setInputFiles("#fd-xfile", [png("s1.png"), png("s2.png")]);
+  await expect.poll(() => page.shots.length).toBe(1);
+  await expect(page.locator("#fd-xpick")).toBeDisabled();
+  await expect(page.locator(".fd-xfiles")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.reading, { name: "s1.png" }));
+  // a second pick while the first is read is not taken
+  await page.setInputFiles("#fd-xfile", [png("other.png")]);
+  // the fifth place goes elsewhere (another tab) while s1 is read
+  await page.evaluate(xs => localStorage.setItem("open.extras.items", JSON.stringify(xs)), [...four, { name: "tab.txt", text: "Other tab." }]);
+  h.release();
+  await expect(page.locator(".fd-xfiles")).not.toHaveAttribute("aria-busy", "true");
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.full, { max: "5" }));
+  expect(page.shots, "s2 and the second pick never posted").toHaveLength(1);
+  expect((await itemsHeld(page)).map(x => x.name)).toEqual(["n1.txt", "n2.txt", "n3.txt", "n4.txt", "tab.txt"]);
+  expect(ctas(page).filter(c => c === "extras_shot:done")).toEqual([]);
+  await expect(page.locator("#fd-xrows [data-xremove]").last()).toBeFocused();
+});
+
+test("review C: the status line after a screenshot added, two added, and a Remove", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  const st = page.locator("#fd-xstatus");
+  await page.locator("#fd-xpick").focus();
+  await page.setInputFiles("#fd-xfile", [png("one.png")]);
+  await expect(st).toHaveText(Copy.fill(X.addedOne, { name: "one.png" }));
+  await expect(page.locator("#fd-xpick")).toBeFocused();
+  await page.setInputFiles("#fd-xfile", [png("two.png"), txt("notes.txt", NOTES)]);
+  await expect(st).toHaveText(Copy.fill(X.addedMany, { n: "2" }));
+  await page.locator('[data-xremove="0"]').click();
+  await expect(st).toHaveText(Copy.fill(X.removed, { name: "one.png" }));
+  await expect(page.locator("#fd-xpick")).toBeFocused();
+});
+
+test("review D: a GIF, a HEIC and a BMP get the cannot-read line, flag on and off; none is read, posted or kept", async ({ visitor }) => {
+  const pic = (name, mimeType) => ({ name, mimeType, buffer: Buffer.from("GIF89a\u0000\u0001binary junk", "binary") });
+  for (const flags of [ON, OFF]) {
+    const page = await open(visitor, "#/map", { flags, storage: { resume: RESUME } });
+    await toResume(page);
+    for (const [name, type] of [["a.gif", "image/gif"], ["b.heic", "image/heic"], ["c.bmp", "image/bmp"]]) {
+      await page.setInputFiles("#fd-xfile", [pic(name, type)]);
+      await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.cantRead, { name }));
+    }
+    expect(await itemsHeld(page)).toBeNull();
+    await expect(page.locator("#fd-xlist")).toHaveCount(0);
+    expect(page.shots).toHaveLength(0);
+    await expect.poll(() => ctas(page).filter(c => c === "extras_fail:shown").length).toBe(3);
+  }
 });
 
 test("screenshots off: the button and its types as before, an image gets the cannot-read line, nothing goes to /api/shot, and the function answers 404", async ({ visitor }) => {

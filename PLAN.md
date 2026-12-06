@@ -5807,6 +5807,24 @@ Still behind `OPEN_EXTRAS_ENABLED`; off, and with the front door off, every scre
 - **Deferred to the image flag** (`EXTRAS_IMAGE_ENABLED`, a later task): reading screenshots into items, the lead and
   the About paragraph with the screenshot sentence ("…either."), and its count.
 
+### A review of the files (2026-12-05, same branch)
+
+A fresh reviewer read the branch. What it found, and what changed:
+
+- **A read in flight outlived Forget.** The pick's loop awaited a read, then kept the item, so a file came back after
+  Forget, Start over or sign-out. Now a generation (`xread.gen`) goes up in `forgetExtras` and in sign-out's
+  `clearLocal`; a read that returns under an older one keeps, counts and draws nothing. The status line and the rows
+  are looked up after each read, so a read that ends after a redraw or on another screen touches only what is there.
+- **A second pick ran a second loop.** While a pick is read the button is disabled and the block is `aria-busy`; a
+  change on the input then is ignored. The cap is checked again after each read, before the item is kept, and
+  `extras_file` counts only an item kept. The focus goes back to the button when it was there (at the cap, to the
+  last Remove).
+- **The status line said too little.** It now says what happened last: "Added {name}." or "Added {n} files.", the
+  failed read's line, "Removed {name}." after Remove, and the cap's line when the pick reached it.
+- **A picture was read as text.** `fileText` reads anything else with `file.text()`, so a GIF became binary text sent
+  to the writer. Only the four document kinds reach it now (`isExtrasDoc`: the extension, or a plain-text or Markdown
+  type on a name with none); any other file gets the cannot-read line and a fail count, and is never kept.
+
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
