@@ -6175,6 +6175,35 @@ Each flip also turned the unit test that held its flag off until the migration i
 The phase 2 load test (40 writes at once, 2026-12-05) kept each write's status, time, project count and model, not
 its answer: there are no titles to compare. A next one should save the answers.
 
+## The paper-plane page at /fly (`feat/fly-page`, 2026-12-06)
+
+The owner hands out 3D-printed paper-plane keychains after his sessions, each with an NFC chip (NTAG213) whose first
+link is `gradbuddy.dev/fly`. The page that link opens is for the people who came: a thank-you, the way to keep in touch,
+feedback, and how to make the plane open their own page.
+
+- **Fixed link, rewritten by the student.** The owner's choice over a per-plane redirect: nothing to run or keep alive
+  for each plane, and the rewrite is the lesson. Once a student writes their own link, the plane no longer depends on
+  this site. A plane never rewritten keeps opening `/fly`, so the address stays live.
+- **Hidden.** `web/fly.html` is linked from nowhere on the site and carries `noindex, nofollow`. `vercel.json` gains
+  its one rewrite, `/fly` → `/fly.html`, so the chip holds the shortest address; `tests/ui/serve.mjs` applies fixed
+  rewrites the same way.
+- **Reuses what exists.** The two buttons read `CONFIG.SESSION_URL` (the free 30-minute booking) and
+  `CONFIG.LINKEDIN_URL`. Each is drawn only for an http(s) address. Feedback goes through `Feedback.send` into the
+  `feedback` table with `screen: "fly"`: no new table, no Tally form, and the form is drawn only with
+  `FEEDBACK_ENABLED`. The table has no rating column, so the rating leads the text ("Rating 4/5 · …"), which keeps it
+  parseable without a migration.
+- **The chip steps.** NFC Tools (free, iOS and Android): write a URL record, test, and optionally set a password. The
+  page says to write the password down and never to use Lock tag, which is permanent. The owner does not pre-set
+  passwords: one shared password across the planes would protect nothing.
+- **The prompt.** One copy-paste prompt for any assistant. It interviews the student one question at a time, recommends
+  a destination (their existing LinkedIn when that is best), writes a single mobile-first HTML file using only what
+  they said, walks them through free hosting, and ends with a link under 120 characters (NTAG213 holds about 144 bytes).
+- **Page text lives in the page**, not `copy.js`: it is one owner-voiced page outside the app, with no screen of the
+  app sharing its strings.
+
+Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects the one rewrite);
+`npx playwright test -c tests/ui/playwright.config.mjs fly` (phone and desktop; axe: no violations).
+
 ## The room's polish: the prompt waits, three lines (`fix/room-polish`, 2026-12-06)
 
 - **The feedback prompt never interrupts** (owner): it opened over question 2 and took the focus. `Feedback.due` now
