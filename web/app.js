@@ -4287,11 +4287,22 @@
     // postings (closed ones too), the field's, then the Find jobs file's companies (every role set the site shows,
     // the list Ask resolves a company against; loaded only when the first two miss). The file failing to load counts
     // as named: "no open postings right now" is true of every company off the list, "We have no postings" is not
-    const learnCompany = async () => {
-      if (!X || s.type === "faculty" || !s.key || Network.listedOf(X.K, s.key)) return;
-      const k = String(s.key).toLowerCase(); if (k in known) return;
-      known[k] = Network.postedAs(X.R.jobs, s.key) || Network.postedAs(X.fieldJobs, s.key)
-        || await askCompanies().then(cos => Network.sameName(Object.keys(cos || {}), s.key), () => s.key) || false;
+    const learnCompany = async (co = s.key) => {
+      if (!X || s.type === "faculty" || !co || Network.listedOf(X.K, co)) return;
+      const k = String(co).toLowerCase(); if (k in known) return;
+      const v = Network.postedAs(X.R.jobs, co) || Network.postedAs(X.fieldJobs, co)
+        || await askCompanies().then(cos => Network.sameName(Object.keys(cos || {}), co), () => co) || false;
+      if (!(k in known)) known[k] = v;
+    };
+    // a company typed in the Company box that matches nothing there (the owner, 2026-12-05: Use "Trader Joes"): kept as
+    // an address's `target=` is, any sector dropped (the person asked for a company). learnCompany first; a pick, a tab
+    // or a role changed meanwhile wins over the late answer
+    let useTok = 0;
+    const useCompany = async name => {
+      const t = ++useTok, at = { role: s.role, type: s.type, key: s.key, sector: s.sector, X };
+      await learnCompany(name).catch(console.error);
+      if (t !== useTok || !here() || X !== at.X || s.role !== at.role || s.type !== at.type || s.key !== at.key || s.sector !== at.sector) return;
+      s.key = name; s.sector = null; s.focusNext = "target"; redraw();
     };
     let X = null, picks = [];
     const draw = () => {
@@ -4374,7 +4385,9 @@
       // a sector option picked: the sector, its first company prepped; a company: that company
       const faculty = s.type === "faculty";
       const companyHelp = faculty ? null : { closest: 3, lead: C.companyClosest, notes: [C.companySectors] };
-      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp } : {}), onChange: v => { if (!v) return; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
+      // a company the box does not hold can be typed and kept (Use "Trader Joes"); professors stay a closed list
+      const companyFree = faculty ? null : { label: text => fill(C.companyUse, { text }), max: 80, pick: useCompany };
+      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp, free: companyFree } : {}), onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
       main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
       const allCos = main.querySelector("[data-sector-all]");
