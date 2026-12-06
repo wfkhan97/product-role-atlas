@@ -5718,6 +5718,19 @@ Front door only; with `FRONT_DOOR_ENABLED` off every screen, link and press is a
   projects and your answers?" (`Copy.map.front.home.forgetAsk`: it clears the projects and the answers, never the
   resume), Forget forgets and opens question 1, Keep closes the row and gives the focus back to the button.
 
+### No kept lines beside Forget (2026-12-05, the owner)
+
+Front door only; with it off the foot under the cards still reads "Your projects live in this browser only."
+
+- Under the cards the foot is "Change my answers · Forget them": `Copy.map.open.projects.kept` is not drawn. On About
+  you, Forget stands alone: `Copy.map.front.you.forgetLine` is gone, the question ("Forget your goal, your resume and
+  your projects?") still says what goes. The comment atop `web/copy.js` no longer names an exception to "About alone
+  says what we keep".
+- The confirm row's yes ("Forget") is a neutral `btn`, as Forget itself is, in all three uses of `fdForgetAsk` (About
+  you, Forget them, the account's Forget): removing is never the main action. Keep stays `btn quiet`.
+- Still on the front door's About you, not removed (the owner decides): `forgotten` ("Forgotten. This browser no
+  longer keeps…") after a Forget, and with accounts on `accountKept` and `you.forgetLine` (the account's own).
+
 ## More about you, under the resume (`feat/open-extras`, 2026-12-05)
 
 Harsh's two points, taken together (the findings of 2026-12-04, M5 and M6): a resume leaves out most of what a

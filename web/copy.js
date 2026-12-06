@@ -17,8 +17,8 @@
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
 
   // What we keep, what we do not keep and what stays in the browser is said on the About page alone (owner,
-  // 2026-12-05: about.privacy*); no other screen carries a privacy line. The one exception is the projects' line on home
-  // (map.open.projects.kept), which tells a person their projects are not on another device.
+  // 2026-12-05: about.privacy*); no other screen carries a privacy line. With the front door there is no exception: the
+  // projects' line (map.open.projects.kept) is drawn only with the front door off.
 
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
@@ -1341,7 +1341,6 @@
       you: {
         lead: "Your goal is what I write your projects for. Change it here, or forget it.",
         forget: "Forget",
-        forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
         // with the account on, its delete takes the rows and never the sign-in
         accountKept: "Your account and its email stay, so you can sign in again.",
         // Forget asks once (owner, 2026-12-04)
