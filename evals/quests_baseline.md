@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-05: 62 of 62 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -92,7 +92,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-05: 62 of 62 cases, mod
 | share_dropped | 0 | 0% |
 | level_mix | 0 | 0% |
 | done_dropped | 0 | 0% |
-| checks_dropped | 2 | 1% |
+| checks_dropped | 3 | 2% |
 | own_dropped | 0 | 0% |
 | brief_dropped | 0 | 0% |
 | reflect_dropped | 0 | 0% |
@@ -103,10 +103,10 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-05: 62 of 62 cases, mod
 ## The kept projects
 - levels: 123 beginner, 62 intermediate; with a share: 185 of 185
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
-- more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 5; a project naming the tool or project only the extra text names: 0 (the prompt says to aim with <extra> and never repeat its details, so none is expected)
+- more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 
 ## Drops and cost
 - cases read: 62 of 62; asked this run: 0
 - projects dropped: 1 of 186 (1%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 127492 in, 333951 out, 294900 cache read, 9830 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $7.30 in all, $0.118 per person (one write)
+- tokens: 127969 in, 334806 out, 294900 cache read, 9830 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $7.32 in all, $0.118 per person (one write)

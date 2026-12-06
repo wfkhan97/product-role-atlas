@@ -1850,6 +1850,7 @@ h2.sp-ask:focus { outline: none; }
 .fd-extras-lead { margin: var(--space-1) 0 0; }
 .fd-extras-copy { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; }
 .fd-extras-prompt { margin-top: var(--space-2); font-size: var(--text-sm); }
+.fd-xfiles { margin-top: var(--space-3); } .fd-xpick { margin: 0; } .fd-xfiles .sp-xlist li .link { margin-left: var(--space-1); }
 .fd-need, .fd-later { margin: var(--space-1) 0 0; }
 /* "None of these" with the front door (2026-12-05): the reason's lead and its line, amber after a press that sent nothing */
 .fd-reason { margin: var(--space-1) 0 0; }
