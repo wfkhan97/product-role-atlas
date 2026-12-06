@@ -9,6 +9,8 @@ import { require, web, root } from "./_load.mjs";
 
 const Q = require(path.join(web, "quests.js"));
 const API = require(path.join(web, "api", "open.js"));
+// every switch off, set here rather than read from web/config.js, so the off half holds whatever the file ships
+const OFF = { companies: false, adjust: false, lookup: false, roleLabel: false };
 
 const map = { role: { id: "product.pm", label: "Product Manager", field: "product" }, role_class: { field: "product", roles: [{ id: "product.pm", label: "Product Manager" }] }, tree: { nodes: [{ id: "roadmap", name: "Roadmapping", state: "must build" }] } };
 const KIT = { kinds: [{ id: "writing", label: "Docs", fields: "all", examples: [] }], places: [{ id: "linkedin", label: "LinkedIn", type: "social", fields: "all", default: true }], portfolio_hosts: [] };
@@ -48,7 +50,7 @@ test("/api/open: off, role_label is dropped and the writer gets the bytes of bef
   const body = extra => ({ email: "rl@school.edu", text: RESUME, roles: ["pmm"], tech: "no_code", ...extra });
   const logs = [], log = console.log; console.log = (...a) => logs.push(a.join(" "));
   try {
-    for (const [b, fl] of [[body({}), undefined], [body({ role_label: "UNICORNWRANGLER" }), undefined], [body({}), { roleLabel: true }], [body({ role_label: "UNICORNWRANGLER" }), { roleLabel: true }]])
+    for (const [b, fl] of [[body({}), OFF], [body({ role_label: "UNICORNWRANGLER" }), OFF], [body({}), { roleLabel: true }], [body({ role_label: "UNICORNWRANGLER" }), { roleLabel: true }]])
       await API({ method: "POST", headers: { host: "h" }, body: b }, res(), deps(fl));
   } finally { console.log = log; }
   assert.equal(bodies.length, 8);

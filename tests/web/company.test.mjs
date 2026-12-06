@@ -11,6 +11,8 @@ import { require, web, root } from "./_load.mjs";
 const C = require(path.join(web, "api", "company.js"));
 const Q = require(path.join(web, "quests.js"));
 const API = require(path.join(web, "api", "open.js"));
+// every switch off, set here rather than read from web/config.js, so the off half holds whatever the file ships
+const OFF = { companies: false, adjust: false, lookup: false, roleLabel: false };
 
 const GOOD = ["Book of the Month is a US subscription service that ships one hardcover book a month to members.", "It sells mainly to adult readers who want a curated monthly pick.", "The company was founded in 1926 and relaunched as a startup in 2015.", "In March 2026 it launched an audiobook add-on for members.", "It reported more than one million members in 2025."];
 
@@ -149,7 +151,7 @@ test("/api/open: off, no lookup and the bytes of before; on with none found, the
   const logs = [], log = console.log; console.log = (...a) => logs.push(a.join(" "));
   try {
     const go = (b, d) => API({ method: "POST", headers: { host: "h" }, body: b }, res(), d);
-    await go(body({ company: "ZORBCO", n: 0 }), deps(undefined, true));                 // off
+    await go(body({ company: "ZORBCO", n: 0 }), deps(OFF, true));                       // off (set here, not read from the file)
     await go(body({ company: "ZORBCO", n: 0 }), deps({ lookup: true }, false));          // on, none found
     await go(body({ company: "ZORBCO", n: 2 }), deps({ lookup: true }, true));           // on, n 2: no lookup
     await go(body({ company: "ZORBCO" }), deps({ lookup: true }, true));                 // on, no n: nothing was looked for

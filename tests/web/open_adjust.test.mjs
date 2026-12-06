@@ -9,6 +9,8 @@ import { require, web, root } from "./_load.mjs";
 
 const Q = require(path.join(web, "quests.js"));
 const API = require(path.join(web, "api", "open.js"));
+// every switch off, set here rather than read from web/config.js, so the off half holds whatever the file ships
+const OFF = { companies: false, adjust: false, lookup: false, roleLabel: false };
 const QA = require(path.join(web, "api", "quests.js"));
 
 const card = (level, title, extra = {}) => ({ id: "p1", level, title, ship: "A page that ranks three things.", artifact: "live_page", atlas_skills: ["roadmap"], steps: ["Pick a subject.", "Build it.", "Put it live."], build_with: { kind: "writing", examples: [] }, live_on: { place: "linkedin" }, ...extra });
@@ -82,7 +84,7 @@ test("/api/open mode adjust: off is 404 and asks nothing; on, one project at the
   const body = extra => ({ email: "adj@school.edu", text: RESUME, roles: ["pmm"], tech: "no_code", ...extra });
   const req = b => ({ method: "POST", headers: { host: "h", "x-real-ip": "203.0.113.11" }, body: b });
   const adj = { mode: "adjust", adjust: { cards: CARDS, index: 1, ask: "SECRETWORD music please" } };
-  let r = res(); await API(req(body(adj)), r, deps(undefined));
+  let r = res(); await API(req(body(adj)), r, deps(OFF));
   assert.equal(r.statusCode, 404); assert.deepEqual(r.body, { error: "off" }); assert.equal(asked.length, 0);
   r = res(); await API(req(body({ mode: "adjust", adjust: { cards: CARDS, index: 5, ask: "x" } })), r, deps({ adjust: true }));
   assert.equal(r.statusCode, 400); assert.equal(r.body.error, "bad_adjust"); assert.equal(asked.length, 0);
@@ -123,7 +125,7 @@ test("a write without the mode is the request of before whatever OPEN_ADJUST_ENA
   const res = () => ({ headers: {}, setHeader() {}, end(b) { this.body = JSON.parse(b); } });
   const log = console.log; console.log = () => {};
   try {
-    for (const fl of [undefined, { adjust: true }]) await API({ method: "POST", headers: { host: "h" }, body: { email: "w@school.edu", text: RESUME, roles: ["pmm"], tech: "no_code", adjust: { cards: CARDS, index: 0, ask: "x" } } }, res(), deps(fl));
+    for (const fl of [OFF, { adjust: true }]) await API({ method: "POST", headers: { host: "h" }, body: { email: "w@school.edu", text: RESUME, roles: ["pmm"], tech: "no_code", adjust: { cards: CARDS, index: 0, ask: "x" } } }, res(), deps(fl));
   } finally { console.log = log; }
   assert.equal(bodies.length, 4);
   assert.equal(bodies[2], bodies[0]);

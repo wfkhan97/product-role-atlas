@@ -20,14 +20,14 @@ const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
 const css = fs.readFileSync(path.join(web, "style.css"), "utf8");
 const fn = (name, end) => app.slice(app.indexOf(name), end ? app.indexOf(end, app.indexOf(name)) : undefined);
 
-test("config.js: the five flags are plain booleans, four on and the adjust off, each under its comment", () => {
+test("config.js: the five flags are plain booleans, all five on, each under its comment", () => {
   for (const k of ["RIGHT_SIDEBAR_ENABLED", "PROJECT_SETS_ENABLED", "BUILD_GUIDE_ENABLED", "SHARE_PROMPTS_ENABLED"]) assert.match(cfg, new RegExp(`\\n  // [^\\n]*\\n(?:  //[^\\n]*\\n)*  ${k}: true,\\n`), k);
-  assert.match(cfg, /\n  OPEN_ADJUST_ENABLED: false,\n/);
+  assert.match(cfg, /\n  OPEN_ADJUST_ENABLED: true,\n/);
   assert.match(cfg, /The function reads this same line and answers 404 while it is off/);
-  // the server reads the same line: off in the file, so mode "adjust" is 404 off
+  // the server reads the same line: on in the file, so mode "adjust" is served; the line off is 404 off
   const f = path.join(fs.mkdtempSync(path.join(require("os").tmpdir(), "m2-")), "config.js");
-  fs.writeFileSync(f, cfg); assert.equal(API.flags(f).adjust, false);
-  fs.writeFileSync(f, cfg.replace("OPEN_ADJUST_ENABLED: false", "OPEN_ADJUST_ENABLED: true")); assert.equal(API.flags(f).adjust, true);
+  fs.writeFileSync(f, cfg); assert.equal(API.flags(f).adjust, true);
+  fs.writeFileSync(f, cfg.replace("OPEN_ADJUST_ENABLED: true", "OPEN_ADJUST_ENABLED: false")); assert.equal(API.flags(f).adjust, false);
 });
 
 test("each flag needs the front door and reads its own key; the adjust needs the sidebar", () => {
@@ -211,7 +211,7 @@ test("SHARE_PROMPTS_ENABLED: the places as chips with aria-pressed, the two prom
   assert.equal(S.openPlace.pdf, undefined, "a PDF has no address to open");
 });
 
-test("OPEN_ADJUST_ENABLED: off on this branch; on, the block in the Explore panel, a write's body with mode adjust, that card alone replaced and the set kept", () => {
+test("OPEN_ADJUST_ENABLED: on on this branch; with it, the block in the Explore panel, a write's body with mode adjust, that card alone replaced and the set kept", () => {
   const ex = fn("function explore(", "async function adjust(");
   assert.match(ex, /const adj = adjustOn\(\) && !shownSet\(\)/, "off: no block; an earlier set has none either");
   assert.match(ex, /placeholder="\$\{esc\(A\.hint\)\}"/); assert.match(ex, /<label class="tr-lab" id="pj-adj-l" for="pj-adj">/);

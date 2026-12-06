@@ -10,6 +10,8 @@ import { require, web, root } from "./_load.mjs";
 
 const Q = require(path.join(web, "quests.js"));
 const API = require(path.join(web, "api", "open.js"));
+// every switch off, set here rather than read from web/config.js, so the off half holds whatever the file ships
+const OFF = { companies: false, adjust: false, lookup: false, roleLabel: false };
 const ON = { companies: true };
 
 const map = { role: { id: "product.pm", label: "Product Manager", field: "product" }, role_class: { field: "product", roles: [{ id: "product.pm", label: "Product Manager" }] }, tree: { nodes: [{ id: "roadmap", name: "Roadmapping", state: "must build" }] } };
@@ -93,7 +95,7 @@ test("/api/open: the flag off sends the writer exactly the request of before; on
   const body = target => ({ email: "a@school.edu", text: RESUME, roles: ["pmm"], tech: "no_code", target });
   const logs = [], log = console.log; console.log = (...a) => logs.push(a.join(" "));
   try {
-    for (const [b, fl] of [[body({ company: "ZORBCO", n: 0 }), undefined], [body({ company: "ZORBCO", n: 0, companies: [{ company: "QUUXCO" }] }), undefined], [body({ company: "ZORBCO", n: 0, companies: [{ company: "ZORBCO", n: 0 }] }), ON], [body({ company: "ZORBCO", n: 0, companies: [{ company: "QUUXCO" }] }), ON]])
+    for (const [b, fl] of [[body({ company: "ZORBCO", n: 0 }), OFF], [body({ company: "ZORBCO", n: 0, companies: [{ company: "QUUXCO" }] }), OFF], [body({ company: "ZORBCO", n: 0, companies: [{ company: "ZORBCO", n: 0 }] }), ON], [body({ company: "ZORBCO", n: 0, companies: [{ company: "QUUXCO" }] }), ON]])
       await API({ method: "POST", headers: { host: "h", "x-real-ip": "203.0.113.9" }, body: b }, res(), mk(fl));
   } finally { console.log = log; }
   // two calls a write (the retry); the first three writes are the same bytes

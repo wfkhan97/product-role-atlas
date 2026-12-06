@@ -311,9 +311,9 @@ window.CONFIG = {
   SHARE_PROMPTS_ENABLED: true,
   // "Adjust this project" (2026-12-06): on, with RIGHT_SIDEBAR_ENABLED, the Explore panel has a box and "Rewrite this
   // project", which sends POST /api/open mode "adjust" and swaps that one card (the set before is kept, with
-  // PROJECT_SETS_ENABLED). The function reads this same line and answers 404 while it is off. Off until the owner has
-  // read its eval; then the flip is its own one-line PR.
-  OPEN_ADJUST_ENABLED: false,
+  // PROJECT_SETS_ENABLED). The function reads this same line and answers 404 while it is off. On for the workshop of
+  // 2026-12-07 (UAT M4).
+  OPEN_ADJUST_ENABLED: true,
   // The door as the owner's Main mock (2026-12-06, milestone 3; app.js frontDoor): on, with FRONT_DOOR_ENABLED, the door
   // is centered: the robot, the headline, the new intro, "Get my three projects" and "Just browse jobs", the line "A
   // short chat with GradBuddy. About three minutes." and the examples. "Just browse jobs" opens GradBuddy's greeting on
@@ -332,7 +332,7 @@ window.CONFIG = {
   // over its box. Ask still routes only. Off: the panel as before.
   ASK_THREAD_ENABLED: true,
   // The writer's switches of 2026-12-06 (web/api/open.js FLAG_NAMES reads these lines; the browser reads the same). Each
-  // off is the request of 2026-12-05, byte for byte; each flips in its own one-line PR.
+  // off is the request of 2026-12-05, byte for byte; all four on for the workshop of 2026-12-07 (UAT M4).
   //   OPEN_COMPANIES_ENABLED   the intake takes up to three companies and sends target.companies with two or more;
   //                            off, one company, as before
   //   LINK_READER_ENABLED      "Add a link" under more about you (POST /api/link); off, no such button
@@ -340,10 +340,10 @@ window.CONFIG = {
   //                            "Keep" chip and no role_label
   //   COMPANY_LOOKUP_ENABLED   a company with no posting in reach is researched (web/api/company.js) and the intake
   //                            says "I will research this one"; off, no such line
-  OPEN_COMPANIES_ENABLED: false,
-  LINK_READER_ENABLED: false,
-  OPEN_ROLE_LABEL_ENABLED: false,
-  COMPANY_LOOKUP_ENABLED: false,
+  OPEN_COMPANIES_ENABLED: true,
+  LINK_READER_ENABLED: true,
+  OPEN_ROLE_LABEL_ENABLED: true,
+  COMPANY_LOOKUP_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

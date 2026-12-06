@@ -22,12 +22,12 @@ const deps = o => ({ roles: ROLES, search: q => ROLES.filter(r => r.label.toLowe
 const RESUME = "I worked three years as a product marketing analyst at a software company and led two launches. ".repeat(6);
 const ctx = (o = {}) => ({ live: o.live !== false, acts: [], flags: { companies: false, link: false, roleLabel: false, lookup: false, shots: false, ...o.flags }, counts: o.counts || null, ui: { rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "" }, writing: null, hrefs: {}, drafts: {} });
 
-test("config.js: the three screens' flags on, the four writer switches off, each a plain boolean under its comment", () => {
+test("config.js: the three screens' flags on, the four writer switches on, each a plain boolean under its comment", () => {
   for (const k of ["FRONT_DOOR_CHAT_ENABLED", "CHAT_INTAKE_ENABLED", "ASK_THREAD_ENABLED"]) assert.match(cfg, new RegExp(`^\\s*${k}: true,`, "m"), k);
-  for (const k of ["OPEN_COMPANIES_ENABLED", "LINK_READER_ENABLED", "OPEN_ROLE_LABEL_ENABLED", "COMPANY_LOOKUP_ENABLED"]) assert.match(cfg, new RegExp(`^\\s*${k}: false,`, "m"), k);
-  // web/api/open.js reads the same lines (FLAG_NAMES): with them false, it reads none of the new fields
+  for (const k of ["OPEN_COMPANIES_ENABLED", "LINK_READER_ENABLED", "OPEN_ROLE_LABEL_ENABLED", "COMPANY_LOOKUP_ENABLED"]) assert.match(cfg, new RegExp(`^\\s*${k}: true,`, "m"), k);
+  // web/api/open.js reads the same lines (FLAG_NAMES): with them true (and the adjust), it reads every new field
   const Open = require(path.join(web, "api", "open.js"));
-  assert.deepEqual(Open.flags(path.join(web, "config.js")), { companies: false, adjust: false, lookup: false, roleLabel: false });
+  assert.deepEqual(Open.flags(path.join(web, "config.js")), { companies: true, adjust: true, lookup: true, roleLabel: true });
   assert.ok(html.indexOf(`src="intake_thread.js"`) < html.indexOf(`src="intake_chat.js"`) && html.indexOf(`src="intake_chat.js"`) < html.indexOf(`src="app.js"`), "the engine, the chat, then app.js");
 });
 
