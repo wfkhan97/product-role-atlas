@@ -6162,6 +6162,19 @@ item kept), and the status line says what happened last. Beside those:
 - **The scaler.** The bitmap is closed on the failure paths too, and a JPEG whose base64 passes the function's image
   limit (1,990,000 characters) is encoded once more at 0.7 before the read gives up.
 
+## After Harsh's session: merged and on (2026-12-06)
+
+On the owner's "go": #297 (the fixes), #299 (More about you), #305 (the target), #309 (screenshots) and #306 (the
+three flags on: `OPEN_EXTRAS_ENABLED`, `OPEN_TARGET_ENABLED`, `EXTRAS_IMAGE_ENABLED`) merged in that order; #300 closed
+unmerged, #306 covers it. #309 and #306 each took `main` first: the target and the screenshots had both added a row to
+`README.md`'s flag table and a line to `web/config.js`. Then #307 (the rewrite log), its migration applied through the
+Supabase connector (`list_tables` shows `rewrite_log`) and its flip (#311); then #308 (the identity link), its
+migration (`list_tables` shows `identity_link`; `pg_views` shows `owner_reports.activity_people`) and its flip (#312).
+Each flip also turned the unit test that held its flag off until the migration into one that holds it on.
+
+The phase 2 load test (40 writes at once, 2026-12-05) kept each write's status, time, project count and model, not
+its answer: there are no titles to compare. A next one should save the answers.
+
 ## Later
 
 - **From the target (2026-12-05)**:
@@ -6169,9 +6182,33 @@ item kept), and the status line says what happened last. Beside those:
     in the role, so the target cannot name one; a typed company the file lacks would need its own `target` case.
   - Asking the person their level (entry, mid, senior) instead of assuming entry to senior for every student.
   - Three companies as the target, not one.
-- **From More about you (2026-12-05)**: the extra text aims the projects and nothing else. The read of which skills
-  the resume shows (`Apprentice.ground`) does not see it; files (a LinkedIn PDF, an essay) and a GitHub import are the
-  next steps of the same input.
+- **After Monday's session (2026-12-07), the owner's decisions of 2026-12-05** (findings report of 2026-12-04,
+  section 11, items 7 to 11):
+  - Type size and page width: one pass over every screen (M4).
+  - Context beyond the resume (M5, M7): the box, files and screenshots are built. The extra text aims the projects and
+    nothing else: the read of which skills the resume shows (`Apprentice.ground`) does not see it. A GitHub import is
+    the next step of the same input. In the writer's eval the projects take their subject from the extra text (11 of
+    18 on its aim) but rarely name the tool it names (3 of 18).
+  - Target companies: up to three on question 1 (L4). The writer takes three sample jobs in all, so three companies
+    get one posting each. Read Monday's count of how often a company is set (`front_company`) before building.
+  - Classes stay locked until the goal is set; measure use after Monday (L3).
+  - The person's own model plan: not now (L8).
+- **A secret printed into a session's transcript (2026-12-05; rotate after the 2026-12-07 session, owner)**: a
+  subagent's process listing printed another process's environment into its transcript. The variables printed, by
+  name: `CATALOG_SERVICE_ROLE_KEY`, `CLAUDE_CODE_MESSAGING_TOKEN` (a session token of the app), and three that are
+  not secrets (`FRONT_FLAGS`, `PORT`, two `CLAUDE_CODE_*` switches). The owner rotates each secret one. This
+  checkout's `.env` holds `SUPABASE_SERVICE_ROLE_KEY` and no `CATALOG_SERVICE_ROLE_KEY`, so the printed key may be
+  the backlog project's and not the site's: check which project it opens before rotating. A check for a running
+  Playwright never prints command lines (`pgrep -f playwright >/dev/null && echo running`).
+- **The screenshot reader, from its second review (2026-12-06), left as they are**: the two caps are read and then
+  written, so requests at the same instant can pass them together (as on `/api/ask`); Forget does not cancel a
+  screenshot already posted (the server reads and counts it, the browser drops the text); `/api/shot` reads
+  `EXTRAS_IMAGE_ENABLED` alone, not `OPEN_EXTRAS_ENABLED` with it; a request with no `Origin` header passes, as on Ask.
+  No spec reads a real PDF or Word file, and the 20 s timeout was never measured under load.
+- **UI specs that flaked on 2026-12-06** (final gate at `1486ab5`, nothing else running): `front_jobs.spec` :160 (the
+  blue note after Ask's "Go there") fails about half its runs alone, on `main` at `14ba0a2` too (5 of 8): a real race,
+  not looked into. `jobs_worker.spec` :170, `chrome.spec` :104 (phone) and `classes.spec` :153 each failed once in a
+  whole-suite run and passed three times alone.
 - **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
   another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
   :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;
@@ -6200,14 +6237,6 @@ item kept), and the status line says what happened last. Beside those:
   - `#/skills` keeps "Recommended for you" as its crumb: the menu has no item for it.
   - About's line "A button on About you forgets it all" is true with accounts on only; reword it at the accounts flip.
   - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
-  - The Ask log's switch (2026-12-05, "The Ask log"): the table exists; a one-line PR turns `ASK_LOG_ENABLED` on,
-    after `ASK_ENABLED`, on the owner's word.
-  - The rewrite log's switch (2026-12-05, "The rewrite log"): the owner applies
-    `pipeline/sql/2026-12-05_rewrite_log.sql`, `list_tables` shows `rewrite_log`, then a one-line PR turns
-    `REWRITE_LOG_ENABLED` on.
-  - The identity link's switch (2026-12-05, "The identity link"): the owner applies
-    `pipeline/sql/2026-12-05_identity_link.sql` after the rewrite log's, `list_tables` shows `identity_link`, then a
-    one-line PR turns `IDENTITY_LINK_ENABLED` on; About's Privacy part read again first.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked
