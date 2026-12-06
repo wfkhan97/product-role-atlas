@@ -2091,20 +2091,6 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .jask-acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .jask-note .linkish.link { color: var(--secondary); }
 
-/* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
-   door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
-   screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080
-   px, the wait 780 px, the picked project 820 px, the projects the whole column with no reading measure on their lead
-   (the line under the heading wrapped). The questions were centered already (.sp-page). Nothing here applies without
-   the class, so the flag off is the screen as before. ---------- */
-body.uat-layout .main > .page:has(> .fd-door), body.uat-layout .main > .page:has(> .fd-home) { max-width: 1080px; margin-inline: auto; }
-body.uat-layout .door.fd-door { max-width: none; }
-body.uat-layout .main > .page.pj-page { max-width: none; }
-body.uat-layout .pj > .lead { max-width: none; }
-body.uat-layout .fd-wait { max-width: 780px; margin-inline: auto; }
-body.uat-layout .pj-one { max-width: 820px; }
-/* the phone's dots under the cards: the current one is larger as well as green, so the place is not said by color alone */
-body.uat-layout .pj-dot[aria-current="true"]::after { inset: 8px; }
 /* ---------- the chat family (web/ui.js: UI.bubble, UI.module, UI.steps, UI.thread, UI.sidebar; web/sidebar.js), 2026-12-06 ----------
    The intake thread and the right panel of the owner's mocks, on the tokens. Who speaks is told by place (GradBuddy
    left with the robot, the person right), by a hidden "GradBuddy:" / "You:", and only then by colour. A step's state
@@ -2168,3 +2154,17 @@ body.uat-layout .pj-dot[aria-current="true"]::after { inset: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
 /* ---------- end of the chat family ---------- */
+/* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
+   door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
+   screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080
+   px, the wait 780 px, the picked project 820 px, the projects the whole column with no reading measure on their lead
+   (the line under the heading wrapped). The questions were centered already (.sp-page). Nothing here applies without
+   the class, so the flag off is the screen as before. ---------- */
+body.uat-layout .main > .page:has(> .fd-door), body.uat-layout .main > .page:has(> .fd-home) { max-width: 1080px; margin-inline: auto; }
+body.uat-layout .door.fd-door { max-width: none; }
+body.uat-layout .main > .page.pj-page { max-width: none; }
+body.uat-layout .pj > .lead { max-width: none; }
+body.uat-layout .fd-wait { max-width: 780px; margin-inline: auto; }
+body.uat-layout .pj-one { max-width: 820px; }
+/* the phone's dots under the cards: the current one is larger as well as green, so the place is not said by color alone */
+body.uat-layout .pj-dot[aria-current="true"]::after { inset: 8px; }
