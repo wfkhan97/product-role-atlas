@@ -38,7 +38,7 @@ beside them.
   after the game, under the game's own root class; look changes only through the tokens.
 - The shell: every game draws inside `window.GameShell` (`web/gameshell.js`).
   `frame(el, { game, role, round, rounds, marks, info, quit, cls })` draws the one header (game · role, the round
-  pips, one ⓘ with the rules, the keys, the source and the storage note, one Quit) and returns `{ body, set, live,
+  pips, one ⓘ with the rules, the keys and the source, one Quit) and returns `{ body, set, live,
   focusMeasure }`; the game renders into `body` and calls `set({ round, role, marks })` as it goes. `foot({ primary,
   quiet })` is the one action row (one primary button or link, one quiet action); `results({ measure, record,
   takeaway, visual, link, why, foot })` is the one end-screen template: the measure in plain words, the change since

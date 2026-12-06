@@ -475,8 +475,8 @@ and evals run the code the site runs.
   the one action of any error; `request(text, ctx)` the POST, given up after 5 s; `cardHtml`, `outcomeHtml` (the card,
   the fixed line of `none`, the error's action); `mount(el, opts)` wires the box, the examples, "Go there" and
   "Not what you meant?", with hooks `app.js` turns into the three `Capture.ask` events and the Ask log's rows
-  (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back) and an optional
-  `note` line under the box. The browser stores no sentence: no storage, no address but the search words of Browse
+  (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back); no line under
+  the box (About alone says what we keep). The browser stores no sentence: no storage, no address but the search words of Browse
   jobs (the Ask log, when on, is `app.js` and `capture.js`).
 - `api/ask.js` — Ask GradBuddy's router (README, "Hosting"): `PROMPT` and `TOOL` (one constant each, so the eval sends
   what the site sends), `anthropicBody` (Haiku 5.5, the forced tool, no thinking, effort low, the prompt cached),

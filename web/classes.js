@@ -120,7 +120,6 @@
     // looking at another campus's roster: one line says whose classes these are, with the way back
     const peekLine = peek ? `<p class="small cls-peek" id="cls-peek">${esc(fill(CL.peekLine, { campus: peek.label, mine: mine.label }))} <button type="button" class="linkish link" id="cls-peek-back">${esc(fill(CL.peekBack, { mine: mine.label }))}</button></p>` : "";
     const head = `<p class="eyebrow">${esc(termLabel)} · ${esc(cm.label || "")}${change}</p><h1>${esc(CL.heading)}</h1>${peekLine}${dates ? `<p class="small cls-dates">${esc(dates)}</p>` : ""}`;
-    const privacy = cm.privacy_line ? `<p class="small muted">${esc(cm.privacy_line)}</p>` : "";
     const wireCampus = () => {
       const b = $("#cls-campus"); if (b) b.onclick = () => { S.choosing = true; classes(ctx, { again: true }); };
       const back = $("#cls-peek-back"); if (back) back.onclick = () => { S.peek = null; classes(ctx); };
@@ -129,15 +128,15 @@
     if (!cm.catalog || !cm.catalog_file) {
       const others = Catalog.otherRosters(list, cm, S.flag);
       const anyway = others.length ? `<p class="cls-anyway">${others.map(o => `<button type="button" class="btn" data-peek="${esc(o.id)}">${esc(fill(CL.seeAnyway, { campus: o.label }))}</button>`).join(" ")}</p>` : "";
-      page(`${head}<p class="lead" id="cls-closed">${esc(cm.closed_notice || CL.rosterClosed)}</p>${anyway}${privacy}`, true); wireCampus();
+      page(`${head}<p class="lead" id="cls-closed">${esc(cm.closed_notice || CL.rosterClosed)}</p>${anyway}`, true); wireCampus();
       document.querySelectorAll("[data-peek]").forEach(b => b.onclick = () => { S.peek = b.dataset.peek; classes(ctx); });
       return;
     }
     let data;
     try { data = await Catalog.loadCatalog(cm); }
-    catch (e) { console.error(e); page(`${head}<div class="notice">${esc(fill(CL.rosterFailed, { message: e.message }))}</div>${privacy}`, true); wireCampus(); return; }
+    catch (e) { console.error(e); page(`${head}<div class="notice">${esc(fill(CL.rosterFailed, { message: e.message }))}</div>`, true); wireCampus(); return; }
     if (token !== S.token) return;
-    if (!data.classes.length) { page(`${head}<p class="lead">${esc(CL.rosterEmpty)}</p>${privacy}`, true); wireCampus(); return; }
+    if (!data.classes.length) { page(`${head}<p class="lead">${esc(CL.rosterEmpty)}</p>`, true); wireCampus(); return; }
     const cards = cardsOf(data);
     const ix = await Atlas.index(); await safe(Atlas.product(), null);
     const { query } = Routes.parseRoute(location.hash);
@@ -243,8 +242,7 @@
         <div class="chips">${gapChip ? gapChip + '<span class="lbl">·</span>' : ""}<span class="lbl">${esc(CL.subject)}</span><button type="button" class="chip${!S.subject ? " on" : ""}" data-subject="">${esc(CL.all)}</button>${subjectsAll.map(s => `<button type="button" class="chip${S.subject === s ? " on" : ""}" data-subject="${esc(s)}">${esc(s)}</button>`).join("")}</div>
         ${facets}${noneLine}
         <div class="cls-list" id="cls-list">${shown.map(c => Catalog.cardHtml(c, { campus: cm, roleId: roles.length ? rolesKey : null, rel: rel[c.key] || null, selected: S.selected === c.key, whyOpen: S.why.has(c.key), gaps: gapsOf(c), matched: matchedOf(c) })).join("") || empty}</div>
-        ${applyFoot}
-        ${privacy}`;
+        ${applyFoot}`;
       picks.forEach(p => p.destroy()); picks = []; rolePick = profPick = null;
       page(html); $("#main").firstElementChild.classList.add("wide");
       wire();

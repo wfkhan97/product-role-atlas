@@ -72,7 +72,6 @@
     email: Copy.intake.email,
     button: Copy.intake.button,
     done: Copy.intake.done,
-    privacy: Copy.intake.privacy,
     // the one data-built line over the picker's box, when a role is chosen and the person's fit leaves gaps
     gapsLine: label => Copy.fill(Copy.intake.gapsLine, { label }),
     // the surface a click comes from, for the line: the gap rows' "Help me build this skill" and the fit screen's foot
@@ -826,7 +825,7 @@
     return `<button type="button" class="heart${on ? " on" : ""}${o.save ? " heart-save" : ""}" data-heart="${esc(id)}" data-label="${esc(role)}" aria-pressed="${on}" aria-label="${esc(name)}" title="${esc(aria)}">${icon}${o.save ? ` ${esc(on ? HT.saved : HT.save)}` : ""}</button>`;
   }
   // the line under the open role's Save: kept here, sign in to keep it on your account (accounts on, no session)
-  const heartNote = id => hearted(id) && accountsOn() && !Auth.stored() ? `${esc(HT.kept)} <a href="${esc(signinHref())}" data-heart-signin>${esc(HT.signIn)}</a>` : "";
+  const heartNote = id => hearted(id) && accountsOn() && !Auth.stored() ? `<a href="${esc(signinHref())}" data-heart-signin>${esc(HT.signIn)}</a>` : "";
   function toggleHeart(id) {
     const on = !hearted(id);
     if (window.Capture) Capture.cta("heart", "click", { role_id: id });
@@ -1101,7 +1100,8 @@
   // what every bar shares: Sign out, and the footer's Feedback and Show me around
   function topFoot(name) {
     const el = $("#verbs"), out = el.querySelector("[data-signout]"); if (out) out.onclick = () => signOutNow();
-    const ff = $("#foot-feedback"); if (ff) ff.hidden = !feedbackOn() || name === "door";
+    // Feedback shows on every screen, the door too (owner, 2026-12-05: the way to ask for one's data to be removed)
+    const ff = $("#foot-feedback"); if (ff) ff.hidden = !feedbackOn();
     // with the side menu, "Show me around" is its item under More, not the footer's link (owner, 2026-12-04)
     const fg = $("#foot-guide"); if (fg) fg.hidden = !guideShown(name) || sideMenuOn();
   }
@@ -1280,7 +1280,7 @@
   // ---------- feedback (the visitor journey, step 6, 2026-11-05; web/feedback.js, pipeline/sql/2026-11-05_feedback.sql) ----------
   // A persistent Feedback link in the footer (the top bar's went on 2026-12-02) opens a small sheet: the sentence (at most 500
   // characters), an email only if wanted (empty; the address of the session or the door is one press away, "Use …",
-  // owner's decision 4a of 2026-11-06, so the privacy line stays true), Send; an address that is not an email stops
+  // owner's decision 4a of 2026-11-06), Send; no privacy line (About says what we keep, 2026-12-05); an address that is not an email stops
   // Send with one line. The prompt opens the same
   // sheet once per browser after twelve meaningful actions or six minutes of visible time, never on the door or the
   // sign-in nor within a minute of signing in; shown counts as asked; again after thirty days with new actions; and
@@ -1308,7 +1308,6 @@
       <label class="fb-lab"><textarea id="fb-text" maxlength="${Feedback.LIMITS.text}" placeholder="${esc(FB.placeholder)}" aria-label="${esc(FB.heading)}"></textarea><span id="fb-count">${esc(fill(FB.count, { n: 0, max: Feedback.LIMITS.text }))}</span></label>
       <label class="fb-lab">${esc(FB.emailLabel)}<input type="email" id="fb-email" maxlength="${Feedback.LIMITS.email}" value="" autocomplete="email"></label>
       ${onFile ? `<p class="fb-use"><button type="button" class="linkish link" id="fb-use">${esc(fill(FB.useEmail, { email: onFile }))}</button></p>` : ""}
-      <p class="m-0 small muted">${esc(FB.privacy)}</p>
       ${linkedinUrl() ? `<p class="m-0 small fb-connect"><a href="${esc(linkedinUrl())}" target="_blank" rel="noopener" id="fb-connect">${esc(FB.connect)}</a></p>` : ""}
       <div class="fb-f"><button type="button" class="btn quiet" id="fb-later">${esc(FB.notNow)}</button><button type="button" class="btn primary" id="fb-send">${esc(FB.send)}</button></div>
       <p class="small fb-out" id="fb-out" aria-live="polite"></p>
@@ -1526,7 +1525,6 @@
         <p class="lead">${esc(C.inside)}</p>
         <div class="door-slot" id="door-slot">${tally ? "" : nativeForm()}</div>${tally ? `<p class="small muted door-loading" id="door-loading">${esc(CM.loadingForm)}</p>
         <p class="door-acts door-tally-acts" id="door-tally-acts"><a class="door-skip" href="${esc(Door.next(location.hash))}" id="door-tally-skip">${esc(C.skip)}</a></p>` : ""}
-        ${tally ? "" : `<p class="small muted door-privacy">${esc(C.privacy)}</p>`}
       </section>`, true);
     const go = () => { const next = Door.next(location.hash); if (location.hash === next) route(); else location.hash = next; };
     const passed = where => track("door_passed", doorCtx(where));
@@ -1734,10 +1732,10 @@
     return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies, goal: askGoalId() }) };
   }
   const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
-  // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, the
-  // line under the box says the sentence is kept, and each step of a sentence is one row under one id: the outcome
-  // (shown, none or error) and then go or not_meant after a card. `ms` is the time from the press that sent the
-  // sentence (before the request) to the step. Off: no line, no row.
+  // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, each
+  // step of a sentence is one row under one id: the outcome (shown, none or error) and then go or not_meant after a
+  // card. `ms` is the time from the press that sent the sentence (before the request) to the step. Off: no row. No line
+  // under the box says so: what is kept is said on the About page alone (owner, 2026-12-05).
   const askLogOn = () => !!(window.Capture && Capture.askLogOn && Capture.askLogOn());
   const askNow = () => (window.performance && performance.now ? performance.now() : Date.now());
   // the resolved answer's slots as words: the role's id for the role, every other slot as it stands
@@ -1748,7 +1746,7 @@
     let sent = null;   // the sentence on screen: { id, text, at }, made once per sentence sent
     const log = (event, r) => { if (sent && askLogOn()) Capture.askLog({ id: sent.id, event, text: sent.text, screen: event === "error" ? null : r ? r.screen : "none", slots: event === "error" ? {} : askSlotsOf(r), ms: askNow() - sent.at }); };
     const read = text => { sent = askLogOn() ? { id: Capture.askId(), text, at: askNow() } : null; return askRead(text); };
-    return AskPanel.mount(el, { id, copy: Copy.map.front.ask, Copy, ask: read, note: askLogOn() ? Copy.map.front.ask.saved : "", ...extra,
+    return AskPanel.mount(el, { id, copy: Copy.map.front.ask, Copy, ask: read, ...extra,
       onShown: r => { askEvent("shown", r); log("shown", r); }, onRedo: r => { askEvent("not_meant", r); log("not_meant", r); },
       onNone: r => log("none", r), onError: () => log("error", null),
       onGo: (r, href) => { askEvent("go", r); log("go", r); askLanding = r && r.screen === "jobs" ? href : null; leave(href); }, onFallback: href => { askLanding = null; leave(href); } });
@@ -1907,7 +1905,7 @@
     const levelWord = l => Copy.jobs.levels[four(l)] || "";
     const you = `<p class="small muted lf-you"><a href="#/you">${esc(C.you)}</a></p>`;
     const resumeBox = () => {
-      if (!state.resume || s.change) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${state.resume ? "" : `<div class="chips lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><button type="button" class="chip" id="lf-add">${esc(RC.noResume)}</button></div>`}<p class="small muted">${esc(C.resume.privacy)}</p>${resumeForm()}</section>`;
+      if (!state.resume || s.change) return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2>${state.resume ? "" : `<div class="chips lf-assume" role="group" aria-label="${esc(RC.assumeAria)}"><button type="button" class="chip" id="lf-add">${esc(RC.noResume)}</button></div>`}${resumeForm()}</section>`;
       return `<section class="lf-step"><h2>${esc(C.resume.heading)}</h2><p class="small muted">${esc(state.resume.name)} · ${esc(Routes.You.aiRead(state.resume) ? C.resume.onFile : C.resume.onFileLocal)} · <button type="button" class="linkish link" id="lf-change">${esc(C.resume.change)}</button></p></section>`;
     };
     // what the results assume, as chips over them: the level, one tap to change (the chip pressed is the level used)
@@ -2481,7 +2479,7 @@
       }
       const f = field0(), fl = fieldLabel(f), w = kit ? workWords(kit, f, flow.roles, standards, id => (roleOf(id) || {}).name || "") : null;
       const tuneFoot = tune ? `<a href="#/map/projects" id="fd-tune-back">${esc(FD.tune.back)}</a>` : "";
-      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
+      const html = ({ roles: front ? fdRolesHtml : rolesHtml, resume: front ? fdResumeHtml : resumeHtml, tech: () => frame({ steps, step: "tech", of, live: front, nextLabel: front ? FD.tech.write : Copy.map.flow.next, inner: head("tech") + techStep(flow, "h2", w) + (front ? `<p class="small muted fd-later">${esc(FD.tech.later)}</p>` + fdEmailHtml() : ""), err: errHtml() }), tools: () => frame({ steps, step: "tools", foot: tuneFoot, inner: head("tools") + toolsStep(flow, kit, f, fl, "h2"), err: errHtml() }), share: () => frame({ steps, step: "share", foot: tuneFoot, nextLabel: tune ? FD.tune.write : Copy.map.flow.next, inner: head("share") + shareStep(flow, kit, f, "h2", w), err: errHtml() }), email: emailHtml })[step]();
       page(html, true);
       main.firstElementChild.classList.add("roomy", "sp-page", "of-page");
       openStepAt = step;
@@ -2818,12 +2816,12 @@
       if (!ok) { s.err = R.none; s.errStep = "resume"; draw(); return; }
       fdTyped = ""; s.change = false; go("tech");
     }
-    // 3. How technical: the four answers of the tech step as they are, then the email (filled from the door's), and
-    // the button that writes the projects
+    // 3. How technical: the four answers of the tech step as they are, the line about what comes later under them
+    // (owner, 2026-12-05: never under the email field), then the email (filled from the door's), and the button that
+    // writes the projects
     function fdEmailHtml() {
       const T = FD.tech, bad = s.errStep === "tech" && !!flow.tech && !OF.emailOk(flow.email);
-      return `${signed ? "" : `<label class="tr-lab fd-email">${esc(T.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${bad ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>`}
-        <p class="small muted fd-keeps">${esc(T.keeps)}</p><p class="small muted fd-later">${esc(T.later)}</p>`;
+      return `${signed ? "" : `<label class="tr-lab fd-email">${esc(T.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${bad ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>`}`;
     }
     function wireFdEmail() { const em = $("#sp-email"); if (!em) return; em.oninput = () => { flow.email = em.value; save(); }; em.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); find(); } }; }
     // "Tune these projects" (after the first set): the tools and share answers go onto the tree held here and a new set
@@ -2840,8 +2838,7 @@
     // ---------- f. the email, last, and "Find my projects" ----------
     function emailHtml() {
       return frame({ steps, step: "email", nextLabel: s.busy ? O.finding : O.find, err: errHtml(), live: true, inner: `${head("email")}${ask(O.last.title)}
-        <label class="tr-lab">${esc(O.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${s.errStep === "email" ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>
-        <p class="small sp-privacy">${esc(openQuestsOn() ? O.keepsQuests : O.keeps)}</p>` });
+        <label class="tr-lab">${esc(O.email)}<input type="email" id="sp-email" autocomplete="email" inputmode="email" maxlength="320" placeholder="${esc(O.emailHint)}" value="${esc(flow.email)}"${s.errStep === "email" ? ` aria-invalid="true" aria-describedby="sp-err"` : ""}></label>` });
     }
     function wireEmail() {
       const em = $("#sp-email");
@@ -3111,7 +3108,7 @@
       <section class="pj-dl"><h2>${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p>
         <p>${esc(K.assistLead)}</p><p class="pj-dl-row"><button type="button" class="btn" id="pj-brief-copy">${esc(K.copyBrief)}</button> <button type="button" class="btn" id="pj-brief-dl">${esc(K.downloadBrief)}</button> <span class="small muted" aria-live="polite" id="pj-brief-out"></span></p></section>
       <div class="pj-two"><section><h2>${esc(K.whyRole)}</h2><p>${esc(c.why_role.text)}</p></section><section><h2>${esc(K.whyYou)}</h2><p>${esc(c.why_person.text)}</p></section></div>
-      <section><h2>${esc(K.steps)}</h2><p class="small muted">${esc(K.stepsNote)}</p><ol class="pj-steps">${c.steps.map((st, i) => `<li><label${ticks[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${ticks[i] ? " checked" : ""}> <span>${esc(st)}</span></label></li>`).join("")}</ol></section>
+      <section><h2>${esc(K.steps)}</h2><ol class="pj-steps">${c.steps.map((st, i) => `<li><label${ticks[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${ticks[i] ? " checked" : ""}> <span>${esc(st)}</span></label></li>`).join("")}</ol></section>
       <section><h2>${esc(K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
         <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
       <div class="pj-two"><section><h2>${esc(P.buildWith)}</h2>${tools}</section><section><h2>${esc(P.showOn)}</h2>${live}</section></div>
@@ -3145,7 +3142,7 @@
         body = `<section class="pj-brief"><h2>${esc(K.brief)}</h2>${CK && c.brief ? `<p id="pj-scenario">${esc(c.brief.scenario)}</p>` : ""}<p>${esc(c.ship)}</p>${CK && c.brief ? `<p id="pj-reader">${esc(fill(K.briefFor, { reader: c.brief.reader }))}</p>` : ""}<p class="small muted">${esc(P.buildWith)}: ${(c.build_with || []).flatMap(b => (b.tools || []).map(t => link(t.name, t.url))).join(", ") || esc(W.noTools)}</p></section>
           <section class="pj-dl"><h2>${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p>
             <p>${esc(K.assistLead)}</p><p class="pj-dl-row"><button type="button" class="btn" id="pj-brief-copy">${esc(K.copyBrief)}</button> <button type="button" class="btn" id="pj-brief-dl">${esc(K.downloadBrief)}</button> <span class="small muted" aria-live="polite" id="pj-brief-out"></span></p></section>
-          <section><h2>${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span> ${esc(K.stepsNote)}</p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
+          <section><h2>${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span></p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
           <section><h2>${esc(K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
@@ -3503,8 +3500,7 @@
       const extras = `<section class="sp-more"><h2>${esc(B.more)}</h2><p class="small muted">${esc(B.moreLead)}</p>
         <p><button type="button" class="btn" id="sp-xpick">${esc(B.choose)}</button><input type="file" id="sp-xfile" accept=".pdf,.docx,.txt,.md" multiple hidden tabindex="-1"></p>
         <ul class="sp-xlist">${startExtras.map((x, i) => `<li>${esc(fill(B.added, { name: x.name, chars: fmt(x.text.length) }))} <button type="button" class="linkish link" data-xdrop="${i}">${esc(B.drop)}</button></li>`).join("")}</ul>
-        <p class="small sp-xstatus" id="sp-xstatus" aria-live="polite">${ex.cut ? esc(fill(B.cut, { cap: fmt(Quests.LIMITS.extras) })) : ""}</p>
-        <p class="small sp-privacy">${esc(B.privacy)}</p></section>`;
+        <p class="small sp-xstatus" id="sp-xstatus" aria-live="polite">${ex.cut ? esc(fill(B.cut, { cap: fmt(Quests.LIMITS.extras) })) : ""}</p></section>`;
       return frame("bring", `<h1>${esc(B.title)}</h1><h2 class="sp-sub">${esc(B.resume)}</h2>${band}${resume}${extras}`, !!state.resume);
     }
     async function readBand() {
@@ -3694,7 +3690,7 @@
     page(`<div class="map-head"><h1>${esc(h1)}</h1>${lead ? `<p class="map-lead">${esc(lead)}</p>` : ""}</div>
       <nav class="mapnav" aria-label="${esc(MC.navAria)}">${(anon && !(map.cards || []).length ? [] : ["quests", "tree"]).map(p => `<a href="#/map/${p}"${p === sub ? ` class="on" aria-current="page"` : ""}>${esc(MC.nav[p])}</a>`).join("")}<span class="sp"></span><span class="map-top">${questsOn() && !anon && sub === "quests" ? `<a class="btn primary map-start" href="#/map/start">${esc(MC.startSide)}</a>` : ""}<button type="button" class="btn sm map-print-btn" id="map-print">${esc(MC.print)}</button></span></nav>
       ${anon && sub === "tree" ? `<div id="open-next"></div>` : ""}<div id="map-body"></div>
-      ${anon && sub !== "tree" ? `<div id="open-next"></div>` : ""}${anon ? `<p class="small muted map-only">${esc((map.cards || []).length ? MC.open.keptQuests : MC.open.kept)} <button type="button" class="linkish link" id="open-forget">${esc(MC.open.forget)}</button></p>` : `<p class="small muted map-only">${esc(MC.only)} ${out}</p>`}
+      ${anon && sub !== "tree" ? `<div id="open-next"></div>` : ""}${anon ? `<p class="small muted map-only"><button type="button" class="linkish link" id="open-forget">${esc(MC.open.forget)}</button></p>` : `<p class="small muted map-only">${esc(MC.only)} ${out}</p>`}
       ${treeOn() && selfServe(map) ? `<p class="small muted map-self">${esc(fill(MC.tree.self, { date: MapModel.dateWords(map.published) }))} <a href="#/map?build=1">${esc(MC.tree.again)}</a></p>` : ""}
       <div id="map-print-sheet"></div>`);
     main.firstElementChild.classList.add("wide", "map-page");
@@ -4497,7 +4493,7 @@
   // the account's saved line and its Forget (accounts on): on About you's summary and, with the front door, on its
   // About you (frontYou), the one section and the one handler
   function accountForgetHtml() {
-    return stateOn() ? `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="linkish link" id="you-forget">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p><p class="small" id="you-forget-out" aria-live="polite"></p></section>` : "";
+    return stateOn() ? `<section class="you-saved"><p><button type="button" class="linkish link" id="you-forget">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p><p class="small" id="you-forget-out" aria-live="polite"></p></section>` : "";
   }
   // the forget button (step 3): the person's rows in the three tables go; this browser keeps its own copy
   // 2026-12-02: every table's rows (State.TABLES, the résumé's text included), then this browser's copies of them
@@ -4565,7 +4561,7 @@
       ${forgotten ? `<p class="notice" role="status" id="fd-you-out" tabindex="-1">${esc(Y.forgotten)}</p>` : ""}
       <section class="fd-you-goal" aria-labelledby="fd-you-h"><h2 id="fd-you-h">${esc(F.home.goalAria)}</h2>${held ? frontGoal(held, "fd-you-goal") : `<p class="m-0">${esc(F.side.noGoal)}</p><p><a class="btn primary" href="#/map" id="fd-you-start">${esc(F.door.start)}</a></p>`}</section>
       ${stateOn() ? fdAccountForgetHtml() : kept ? `<p class="fd-you-forget"><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(Y.forget)}</button> <span class="small muted">${esc(Y.forgetLine)}</span></p>
-      <p class="small fd-you-kept" id="fd-you-kept">${esc(Y.emailKept)}</p>${fdForgetAsk(Y.forgetAsk, "fd-forget-yes")}` : ""}</div>`);
+      ${fdForgetAsk(Y.forgetAsk, "fd-forget-yes")}` : ""}</div>`);
     wireAccountForget();
     // Forget asks once (owner, 2026-12-04), as Start over does on the old About you: Keep changes nothing and gives the
     // focus back to Forget; the yes is the one that forgets (with the account on, the account's own, wireAccountForget)
@@ -4581,7 +4577,7 @@
   // the account's Forget on the front door's About you: the same words as accountForgetHtml, a line that the account
   // and its email stay (the delete takes the rows of State.TABLES, never the sign-in), and the confirm row whose yes is
   // the account's own button (#you-forget, wired by wireAccountForget)
-  const fdAccountForgetHtml = () => { const Y = Copy.map.front.you; return `<section class="you-saved"><p class="small muted">${esc(YOU.savedLine)}</p><p><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p>
+  const fdAccountForgetHtml = () => { const Y = Copy.map.front.you; return `<section class="you-saved"><p><button type="button" class="btn" id="fd-you-forget" aria-expanded="false" aria-controls="fd-forget-ask">${esc(YOU.forget)}</button> <span class="small muted">${esc(YOU.forgetLine)}</span></p>
       <p class="small fd-you-kept" id="fd-you-kept">${esc(Y.accountKept)}</p>${fdForgetAsk(Y.accountAsk, "you-forget")}<p class="small" id="you-forget-out" aria-live="polite"></p></section>`; };
   // one line on Explore that says what we know and why each field is there (owner's choices Y3 A and E3)
   function profileStrip(ix, why) {
@@ -6112,8 +6108,8 @@
   const joined = () => store.get("waitlist") || {};
   const intakeDone = what => !!joined()[what];
   const markDone = what => store.set("waitlist", { ...joined(), [what]: new Date().toISOString().slice(0, 10) });
-  // the native box: the line, the form, the privacy line (and "Not now" where the box can close)
-  const intakeNative = (what, roleId, notNow) => `<p class="small">${esc(Intake.line[Intake.surfaceOf(what)])}</p>${intakeForm(what, roleId)}<p class="m-0 mt-1-5 small muted">${esc(Intake.privacy)}${notNow ? " " + notNow : ""}</p>`;
+  // the native box: the line and the form (and "Not now" where the box can close); no privacy line (About alone, 2026-12-05)
+  const intakeNative = (what, roleId, notNow) => `<p class="small">${esc(Intake.line[Intake.surfaceOf(what)])}</p>${intakeForm(what, roleId)}${notNow ? `<p class="m-0 mt-1-5 small muted">${notNow}</p>` : ""}`;
   const intakeForm = (what, roleId) => `<form class="apply-form" data-wait-form="${esc(what)}"${roleId ? ` data-wait-role="${esc(roleId)}"` : ""}><input type="email" required placeholder="${esc(Door.COPY.emailPlaceholder)}" aria-label="${esc(Intake.email)}" autocomplete="email" value="${esc(doorKept().email)}"><button type="submit" class="btn primary">${esc(Intake.button)}</button></form>`;
   // opts.always: drawn whether or not state.wait names it (the fit screen, the launcher, the networking screen, the
   // picker); opts.role_id: the role to record instead of the role screen's (the picker's chosen role)
@@ -6123,8 +6119,8 @@
     const done = intakeDone(what), tally = !done && !!(window.Doors && Doors.formIdFor(Intake.kindOf(what), null, formTheme()));
     if (!done && window.Capture) Capture.cta(Intake.kindOf(what), "shown", intakeCtx(what, opts.role_id));   // its "done" is the intake_<surface> event
     // with a Tally id the slot waits for wireWait; its line keeps the page still until the form draws
-    // Tally's form says the line and the privacy line itself (2026-11-06: the box said both twice), so the box draws
-    // them only around the native form, which is also what the slot falls back to
+    // Tally's form says the line itself (2026-11-06: the box said it twice), so the box draws it only around the native
+    // form, which is also what the slot falls back to
     const notNow = opts.always || done ? "" : `<a href="#/" data-wait-close>${esc(CM.notNow)}</a>`;
     const body = done ? `<p class="small">${esc(Intake.line[Intake.surfaceOf(what)])}</p><p class="m-0 mt-1-5 small"><b>${esc(Intake.done)}</b></p>${notNow ? `<p class="m-0 mt-1-5 small muted">${notNow}</p>` : ""}`
       : tally ? `<div class="apply-slot" data-wait-slot="${esc(what)}"${opts.role_id ? ` data-wait-role="${esc(opts.role_id)}"` : ""}></div><p class="small muted apply-loading">${esc(CM.loadingForm)}</p>${notNow ? `<p class="m-0 mt-1-5 small muted">${notNow}</p>` : ""}`
@@ -6390,7 +6386,7 @@
     const split = c ? (c.teaches ? { teaches: c.teaches, named: c.named } : Atlas.courseSplit(c.found, R.skillById)) : null;
     const form = `${dropZone(CO.drop, c ? esc(fill(CO.read, { name: c.name })) : "")}
       <p class="small muted">${esc(CO.paste)}</p><textarea id="paste" rows="6" aria-label="${esc(CO.aria)}" placeholder="${esc(CO.placeholder)}">${c ? esc(c.text) : ""}</textarea>
-      <div class="m-0 mt-3 mb-1 row"><button type="button" class="btn primary" id="go" data-reads>${esc(CO.button)}</button><span class="small muted">${esc(CM.noLeave)}</span></div>`;
+      <div class="m-0 mt-3 mb-1 row"><button type="button" class="btn primary" id="go" data-reads>${esc(CO.button)}</button></div>`;
     // the level the count reads (2026-11-06: the role page's level carried over unseen), with a control to change it
     const seg = `<div class="seg course-level" role="group" aria-label="${esc(CO.level)}">${["all", ...Atlas.STEPS].map(s => `<button type="button" class="${state.level === s ? "on" : ""}" aria-pressed="${state.level === s}" data-course-level="${s}">${esc(s === "all" ? RL.allLevels : R.stepLabels[s])}</button>`).join("")}</div>`;
     let result = "";
@@ -6508,11 +6504,11 @@
   const niceDate = d => { const [y, m, day] = String(d || "").split("-"); const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]; return m && day ? `${Number(day)} ${names[Number(m) - 1]} ${y}` : esc(d); };
   // employers by where they come from: the Fortune 500 list, venture-backed startups, and the employers added for the MBA set
   const origins = cs => { const n = { fortune: 0, startup: 0, mba: 0 }; for (const c of cs) n[c.group === "startup" ? "startup" : c.group === "mba_employer" ? "mba" : "fortune"]++; return n; };
-  // About (v19 B5): what the site is (the verbs this visitor has: Door.verbs, the open ones; Find classes and the alumni
-  // line only for an address that opens them), what it counts (from the data), how it reads a posting, and privacy (the
-  // funnel events, the list kept true to web/capture.js EVENTS; the email; the resume text once to the model read,
-  // web/infer.js). The page draws once: the class count and the product set arrive late and fill their own cells
-  // (#ab-classes, #ab-roles, #ab-product), so the scroll and an open list stay as they are (2026-11-06).
+  // About (v19 B5; rewritten 2026-12-05): what the site is now (the projects first, then Browse jobs and Who to meet,
+  // and Classes with the alumni line only for an address that opens them), what it counts (from the data), how it reads
+  // a posting, and Privacy: the one place that says what we keep (owner, 2026-12-05), drawn whole with no flag
+  // conditions. The page draws once: the class count and the product set's roles arrive late and fill their own cells
+  // (#ab-classes, #ab-roles), so the scroll and an open list stay as they are (2026-11-06).
   async function about() {
     const [ix, counts] = await Promise.all([Atlas.index(), openCounts()]);
     const AB = Copy.about;
@@ -6524,15 +6520,15 @@
     const gate = campusGate(), verbs = Door.verbs(doorKept().email, {}, null, CAMPUSES || []).filter(v => v.open);
     const classesOpen = verbs.some(v => v.key === "classes");
     page(`<div id="about"><h1>${esc(AB.heading)}</h1>
-      <p class="lead">${esc(AB.lead)} ${esc(AB.counts[verbs.length] || "")}</p>
+      <p class="lead">${esc(AB.lead)} ${esc(AB.counts[classesOpen ? 4 : 3])}</p>
+      <h3>${esc(AB.projects)}</h3>
+      <p class="small">${esc(AB.projectsLine)}</p>
       <h3>${esc(AB.jobs)}</h3>
       <p class="small">${esc(techShown() ? AB.jobsLineTech : AB.jobsLine)}</p>
-      <h3>${esc(AB.skills)}</h3>
-      <p class="small">${esc(AB.skillsLine)}</p>
-      ${classesOpen ? `<h3>${esc(AB.classes)}</h3>
-      <p class="small">${esc(fill(AB.classesLine, { term }))}</p>` : ""}
       <h3>${esc(AB.network)}</h3>
       <p class="small">${esc(AB.networkLine)}${gate.flag ? " " + esc(AB.networkAlumni) : ""}</p>
+      ${classesOpen ? `<h3>${esc(AB.classes)}</h3>
+      <p class="small">${esc(fill(AB.classesLine, { term }))}</p>` : ""}
       <h3>${esc(AB.count)}</h3>
       <div class="about-facts">${fact(fmt(n.nOpen), AB.facts.open)}${fact(fmt(n.nCompanies), AB.facts.employers)}${fact(fmt(roleCount(ix)), AB.facts.roles, "ab-roles")}${classesOpen ? fact("—", fill(AB.facts.classes, { term }), "ab-classes") : ""}</div>
       <p class="small">${esc(fill(AB.countLine, { date: niceDate(M.meta.generated), fortune: fmt(o.fortune), startups: fmt(o.startup), mba: fmt(o.mba) }))}</p>
@@ -6540,15 +6536,15 @@
       <h3>${esc(AB.howRead)}</h3>
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
-      <h3>${esc(AB.privacy)}</h3>
-      <p class="small">${esc(AB.privacyEvents)}${levelEventOn() ? " " + esc(AB.privacyLevel) : ""}</p>
-      <p class="small">${esc(AB.privacyEmail)}</p>${accountsOn() ? `<p class="small">${esc(AB.privacySaved)}</p>` : ""}${feedbackOn() ? `<p class="small">${esc(AB.privacyFeedback)}</p>` : ""}${askOn() && askLogOn() ? `<p class="small">${esc(AB.privacyAsk)}</p>` : ""}
-      <h3>${esc(AB.product)}</h3><div id="ab-product"><p class="small muted">${esc(AB.productLoading)}</p></div></div>`, true);
+      <section id="about-privacy" aria-labelledby="about-privacy-h"><h3 id="about-privacy-h">${esc(AB.privacy)}</h3>
+      ${ABOUT_PRIVACY.map(k => `<p class="small" data-privacy="${k}">${esc(AB[k])}</p>`).join("")}</section></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell
-    Atlas.product().then(P => { const r = cell("#ab-roles b"); if (r) r.textContent = fmt(roleCount(ix)); const G = P.G, el = cell("#ab-product"); if (el) el.innerHTML = `<p class="small">${esc(fill(AB.productLine, { n: fmt(G.meta.n_jobs), us: fmt(G.jobs.filter(j => j.country === M.meta.country).length), families: Object.keys(G.families).filter(f => G.jobs.some(j => j.family === f)).length, companies: fmt(G.meta.n_companies), date: niceDate(G.meta.generated) }))}</p>${disc("about-top-product", esc(AB.topCompanies), `<p>${top(G.meta.companies, 15)}</p>`)}`; }).catch(console.error);
+    Atlas.product().then(() => { const r = cell("#ab-roles b"); if (r) r.textContent = fmt(roleCount(ix)); }).catch(console.error);
     if (window.Catalog && classesOpen) Catalog.loadCatalog().then(d => { const el = cell("#ab-classes b"); if (el) el.textContent = fmt(d.classes.length); }).catch(() => { });
   }
+  // the Privacy part's paragraphs, in order (Copy.about): every one drawn, whatever the flags
+  const ABOUT_PRIVACY = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
 
   // the footer is the About link alone (owner's feedback 2026-11-01; named as the page since 2026-11-06): the count
   // and the refresh date it carried live on #/about, from the same number as home and Find jobs
