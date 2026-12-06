@@ -5730,7 +5730,9 @@ it, since it shows only with no file on file and stands in for the resume. Behin
   prompt in a box to select by hand. The box never stands in for the resume: Next reads the file or the typed lines.
 - **Where the text lives.** In this browser, under `open.extras`: not in `open.flow` or `open.tree`, which the
   account keeps when accounts turn on. Forget, Start over and sign-out clear it. The tree keeps one boolean, whether
-  its last write carried some (`extras`), for home's chip "More about you added".
+  its last write carried some (`extras`), for home's chip "More about you added", which the side menu's goal shows
+  too as soon as the write arrives (`writeOpen` draws it again after a write it keeps; the other chips do not change
+  with a write).
 - **The request.** `writeOpen` reads the key at each send (the first write, "None of these", Try again, Tune) and
   adds `extras` last in the body, only with text. A request with none is the same bytes as before (a UI test compares
   the raw bodies). `/api/open` cleans it as `/api/quests` cleans its own (`Quests.clipExtras`, 20,000) and hands it
@@ -5739,8 +5741,9 @@ it, since it shows only with no file on file and stands in for the resume. Behin
   already says to aim with it and never repeat its private details.
 - **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
   write sent with some). The About page is not edited (the owner, 2026-12-05: privacy lines live on About only, and
-  another thread owns it), and the box carries no line on what is kept or sent: only "Take out anything private
-  first." What the flag makes the site keep is listed in the pull request.
+  another thread owns it), and the box carries no line on what is kept, sent or private: its label, the lead, the
+  count and the copy button (the owner's review, 2026-12-05, took out "Take out anything private first."). What the
+  flag makes the site keep is listed in the pull request.
 - **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
   line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The draft's line
   on what happens to the text ("I send it once… It stays in this browser") is gone under the owner's rule above; it

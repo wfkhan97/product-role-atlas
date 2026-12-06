@@ -1242,8 +1242,7 @@
       extras: {
         label: "Add more about you (optional)",
         lead: "A resume leaves things out. Paste a summary from ChatGPT or Claude, your LinkedIn About section, or notes on projects you built. I use it to aim your projects.",
-        // no line here on what is kept or sent (the owner, 2026-12-05: privacy lines live on About only); the advice stays
-        care: "Take out anything private first.",
+        // no line here on what is kept, sent or private (the owner, 2026-12-05: those live on About only)
         count: "{n} of {max}",
         copy: "Copy a prompt for your AI assistant",
         copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",

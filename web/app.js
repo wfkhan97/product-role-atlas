@@ -2349,6 +2349,9 @@
         held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null;
         if (openExtrasOn()) held.extras = !!extras;   // whether these cards were written with more about the person (home's chip)
         openKeep(held);
+        // the menu's goal draws from the tree kept: drawn again here, so "More about you added" shows when the write
+        // arrives, not at the next screen (2026-12-05; the other chips do not change with a write)
+        if (frontDoorOn()) sideGoal();
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
       } catch (e) {
@@ -2867,8 +2870,8 @@
     function extrasHtml() {
       const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX);
       return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(X.lead)}</p>
-        <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-care fd-extras-n">${esc(v)}</textarea>
-        <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p><p class="small muted fd-extras-care" id="fd-extras-care">${esc(X.care)}</p>
+        <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n">${esc(v)}</textarea>
+        <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p>
         <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
         <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea></div>`;
     }
