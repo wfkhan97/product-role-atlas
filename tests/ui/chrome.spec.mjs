@@ -134,8 +134,8 @@ test("About: the footer link and the page share one name; the count line has no 
   await page.locator("#main h1").waitFor();
   await expect(page.locator("footer.foot a[href='#/about']")).toHaveText(await page.locator("#main h1").innerText());
   const text = await page.locator("#main #about").innerText();
-  // the owner's own sentences (evals/copy_lib.mjs OWNER_WORDS: About's privacy email line) run over on purpose
-  const owners = Object.entries(OWNER_WORDS["web/copy.js"]).filter(([k]) => k.startsWith("about.")).flatMap(([, t]) => sentences(t));
+  // the owner's own sentences (evals/copy_lib.mjs OWNER_WORDS: About's privacy email and resume lines) run over on purpose
+  const owners = Object.entries(OWNER_WORDS["web/copy.js"]).filter(([k]) => k.startsWith("about.")).flatMap(([, t]) => sentences(t)).flatMap(x => [x, x.replace(/résumé/g, "resume")]);   // the front door writes "resume"
   const long = text.split("\n").flatMap(sentences).filter(s => wordCount(s) > MAX_WORDS && !owners.includes(s));
   expect(long).toEqual([]);
 });

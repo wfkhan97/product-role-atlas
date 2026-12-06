@@ -1837,7 +1837,7 @@
     // writing rule's active voice
     privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
     privacyTyped: "We keep what you type into Ask GradBuddy, into “What should be different?” and into Feedback.",
-    privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. We save your projects in your browser, not on our servers.",
+    privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };

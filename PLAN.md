@@ -5737,6 +5737,9 @@ place, the About page's Privacy part. Every other screen lost its line, and the 
 - **Two changes before the merge (owner, 2026-12-05)**: the Privacy part says "the main actions you take", not "the
   buttons you press" (the events hold named calls to action and Ask's steps, not every button); on question 3 the
   line about tools and sharing sits under the four technical choices, never under the email field.
+- **The invited maps (owner, 2026-12-05)**: two invited people's maps sit in the `maps` bucket and hold the résumé
+  lines the read quoted, so "We do not store it." is followed by "If we invited you to a skill map, we keep that map
+  on our servers, with the lines of your resume it quotes." The two maps are not deleted.
 - **Written as if two things are on** (the owner: "Write the Privacy part as if both are on."): the email linked to
   what a person does on the site (today a `waitlist` row has no visitor id; only a Feedback row with a typed email
   carries one), and a log of "What should be different?" (today the sentence goes to `/api/open` as `feedback` and is
