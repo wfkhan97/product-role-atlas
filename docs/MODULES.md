@@ -251,8 +251,9 @@ and evals run the code the site runs.
   `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `land`
   (the first question without an answer), `companyHits` (the company box), `roleFacts` (the wait's counts and top
   skills from a role file), `typedResume` (typed lines, not a file), `flow.company` kept by `clean` and `migrate`
-  (`companyOk`), and `asksLive`: "Who asks for this" with the target company's postings first, then one per employer
-  in an order that follows no name), `FrontGate` (with `FRONT_DOOR_ENABLED`: `OPEN` and `SHUT`, the screens a finished
+  (`companyOk`), `targetOk` and `targetLine` (the tree's `target` and home's one line), and `asksLive`: "Who asks for
+  this" with the target company's postings first (with `reach`, only those it passes), then one per employer in an
+  order that follows no name), `FrontGate` (with `FRONT_DOOR_ENABLED`: `OPEN` and `SHUT`, the screens a finished
   intake opens and what each `NEEDS`; `shut(hash, done)`, `back(hash, nextOf)` the gated address kept in
   `sessionStorage["front.next"]` through `Gate.nextOf`, `onward` the line over home's cards), `FrontMenu` (with
   `SIDE_MENU_ENABLED` too: `ITEMS`, `items(done, on)` with locks and the current one, `shown`, `place`, `read` and
@@ -282,7 +283,7 @@ and evals run the code the site runs.
   (`load`, `setCtx`, `setMarks`, `query`, `titles`, `find`, each a promise; a later query wins and the earlier one
   resolves to null; a fallback sends the last marks again). `jobs.js` also has the Projects flow's sample jobs
   (`sampleQuery` one picked role's question, `sampleResults` grouped by role with the company the words name,
-  `sampleCompany`, `addPick`, `companyPick`, `resolvePicks`, `jobText`, `combinePosting`); `app.js` `openForm` asks
+  `sampleCompany`, `addPick`, `companyPick`, `resolvePicks`, `jobText` (`bare`: title, employer, role and place only), `combinePosting`, and `inReach`: a posting at associate, mid or senior, a row with no level only when the person picked it); `app.js` `openForm` asks
   them through the same client, one question at a time. With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
@@ -363,7 +364,15 @@ and evals run the code the site runs.
   `ask_log` (`ASK_LOG_EVENTS`: `shown`, `go`, `not_meant`, `none`, `error`; the sentence trimmed and cut at
   `ASK_LOG_TEXT`, 200; the screen one of `ASK_SCREENS` or `none`, else null; `askSlots` keeps `ASK_SLOTS` keys with a
   word or true; `ms` capped at an hour; the visitor id), only while `askLogOn()` (`CONFIG.ASK_LOG_ENABLED` and capture
-  on); `askId()` a v4 uuid per sentence.
+  on); `askId()` a v4 uuid per sentence. `Capture.rewriteLog({ text, role, cards })` posts one row to `rewrite_log`
+  (the reason trimmed and cut at `REWRITE_LOG_TEXT`, 600; `role_id` the role id when it has the state tables' shape,
+  else null; `cards` 0 to 3; the visitor id), only while `rewriteLogOn()` (`CONFIG.REWRITE_LOG_ENABLED` and capture
+  on); `app.js` calls it from `writeOpen`, once per "Write three new ones" press that sends a reason.
+  `Capture.link(email)` posts `{ visitor, email }` (trimmed, lower-cased) to `identity_link` once per pair, only while
+  `linkOn()` (`CONFIG.IDENTITY_LINK_ENABLED` and capture on): `localStorage["capture.linked"]` keeps up to eight
+  16-hex hashes of the pairs written, a 409 reads as written, two calls in one page post once. `Capture.waitlist`
+  calls it; `app.js` calls it through `linkEmail` from `keepDoor`, `noteSignedIn`, the invite sign-in's code and once
+  on load with `doorKept().email`; `capture.linked` is one of `PERSONAL_KEYS`.
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
@@ -442,7 +451,8 @@ and evals run the code the site runs.
   named; `allowedPlaces`: the tapped places, plus `portfolio` with a host; `matchTools`: a name is a kit example of
   the kind or a tool the person typed); the class tree the projects aim at (`treeOf`; the field is the map's, never
   the request's); the request (`PROMPT` and `kitBlock` the stable prefix with the cache breakpoint after the kit,
-  `personBlock` the person's material, typed text as data, `request`, `SCHEMA`); `validate` (every rule by id in
+  `personBlock` the person's material, typed text as data, with `<target>` after `<posting>` only when a target names a
+  company, `request`, `SCHEMA`); `validate` (every rule by id in
   `RULES`: `level` and `artifact_only` among them, so no résumé, cover letter or LinkedIn profile rewrite; a failing
   project is dropped; a quote the résumé lacks is cut, as is a share whose place is not allowed or that states a
   duration; `level_mix` notes a mix other than two beginner and one intermediate, never refuses; `avoided` drops a
@@ -483,6 +493,12 @@ and evals run the code the site runs.
   (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back); no line under
   the box (About alone says what we keep). The browser stores no sentence: no storage, no address but the search words of Browse
   jobs (the Ask log, when on, is `app.js` and `capture.js`).
+- `shot.js` — `Shot`, the browser's half of the screenshot reader (behind `EXTRAS_IMAGE_ENABLED` with
+  `OPEN_EXTRAS_ENABLED`: `app.js` `extrasImageOn`): `isImage` (PNG, JPEG, WebP by type or name), `fit` and `scale`
+  (a canvas no larger than `SIDE` 1,568 px, over white, a JPEG at `QUALITY` 0.85, as base64; once more at
+  `RETRY_QUALITY` 0.7 when it passes the function's `MAX_IMAGE`), `request` (the POST to
+  `/api/shot`, given up after 26 s: text, none or one status), `read` (scale, then request). Keeps nothing; `app.js`
+  `readShot` turns the outcome into an item or one status line. `evals/shot.mjs` runs `scale` in Chromium.
 - `api/ask.js` — Ask GradBuddy's router (README, "Hosting"): `PROMPT` and `TOOL` (one constant each, so the eval sends
   what the site sends), `anthropicBody` (Haiku 5.5, the forced tool, no thinking, effort low, the prompt cached),
   `userMessage` (the sentence wrapped as data), `checkInput`, `validate` (the screen one of `SCREENS`, `level` of
@@ -490,9 +506,16 @@ and evals run the code the site runs.
   when true; screen none clears the slots), `call` and `route` (what `evals/ask.mjs` runs), `count` (the two daily
   caps under `ask/` in the `maps` bucket, hashed names, before the call). Reads `ASK_ENABLED` from `config.js`; the
   model never sees a role or company list.
+- `api/shot.js` — the screenshot reader (README, "Hosting"): `PROMPT` and `USER_TEXT` (so the eval sends what the
+  site sends), `anthropicBody` (Haiku 5.5, the image block before the text, effort low, no tool, no sampling),
+  `checkInput` (base64 whose bytes start FF D8 FF), `clean` (control characters out, 4,000 characters at most, "none"
+  in any case read as no text), `call` (what `evals/shot.mjs` runs; a refusal or a cut answer with no text is a
+  failed read; `max_tokens` 8,192), `count` (the two daily caps under `shot/` in the `maps` bucket, before the call: 300
+  per address, 2,000 in all, as Ask's), `logLine` (no image, size, name or text; `cut` when a long answer stopped at
+  `max_tokens`). Reads `EXTRAS_IMAGE_ENABLED` from `config.js`.
 - `api/open.js` — the open flow's project writer with no session (README, "Hosting"): `checkInput` (with
   `answersOf`: the answers cleaned by `Quests.cleanAnswers`, a bare `tech` taken from an older page; `feedback` and
-  `avoid` by `Quests.cleanAsk`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
+  `avoid` by `Quests.cleanAsk`; `targetOf`: the front door's `target`, a company or nothing, for the writer's `<target>`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
   names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`, which
   gets the sample jobs (`Quests.checkJobs`) and the posting, so `<jobs>` and `<posting>` reach the writer and a
   `posting_quote` is checked against that posting. It adds no prompt and no rule of its own.
@@ -547,6 +570,8 @@ and evals run the code the site runs.
 | `2026-11-05_state.sql` | `profiles`, `hearts`, `reads`: own rows for every verb, nothing for anon. |
 | `2026-11-05_feedback.sql` | `feedback`: anon and authenticated insert, never select. |
 | `2026-12-05_ask_log.sql` | `ask_log`: one row per step of an Ask sentence (ask id, visitor, text, screen, slots, event, ms); anon insert, never select. |
+| `2026-12-05_rewrite_log.sql` | `rewrite_log`: one row per rewrite sent with a reason (visitor, text, role_id, cards); anon insert, never select. Not yet applied. |
+| `2026-12-05_identity_link.sql` | `identity_link`: one row per (visitor, email), unique; anon insert, never select. The schema `owner_reports` (not exposed, no usage for anon or authenticated) and its view `activity_people` (security invoker, no grant): every events, ask_log and rewrite_log row with `person` and `test`. Not yet applied. |
 
-All are applied. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
+All are applied but `2026-12-05_rewrite_log.sql` and `2026-12-05_identity_link.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

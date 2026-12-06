@@ -222,6 +222,48 @@ window.CONFIG = {
   // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
   // one-line PR.
   ASK_LOG_ENABLED: true,
+  // The rewrite log (2026-12-05; web/capture.js rewriteLog; PLAN.md "The rewrite log"): on, with CAPTURE_ENABLED, the
+  // reason typed under "What should be different?" on the projects is kept in the rewrite_log table, one row per
+  // "Write three new ones" press that sends one: the reason (at most 600 characters), the tree's first role id, how
+  // many cards were on screen and the visitor id. No email, no project title, and no line on any screen (owner,
+  // 2026-12-05). Off, or with CAPTURE_ENABLED off: no row, no request. /api/open stores nothing either way. Needs
+  // pipeline/sql/2026-12-05_rewrite_log.sql applied (list_tables shows rewrite_log) before it flips; the flip is its
+  // own one-line PR.
+  REWRITE_LOG_ENABLED: true,
+  // The identity link (2026-12-05; web/capture.js link; PLAN.md "The identity link"): on, with CAPTURE_ENABLED, an
+  // email accepted in this browser (question 3, the door and its Tally return, an intake box, a sign-in) and, once on
+  // load, the email the browser already holds are each written to the identity_link table with the capture visitor id,
+  // one row per pair (localStorage capture.linked keeps a hash of each pair written), so the owner counts people
+  // rather than browsers (owner_reports.activity_people). No email on any events, ask_log or rewrite_log row, and no
+  // line on any screen. Off, or with CAPTURE_ENABLED off: no request, no marker. Needs
+  // pipeline/sql/2026-12-05_identity_link.sql applied (list_tables shows identity_link) before it flips; the flip is
+  // its own one-line PR.
+  IDENTITY_LINK_ENABLED: true,
+  // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
+  // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
+  // prompt for the person's own AI assistant, and "Add files" (up to five, read in the browser). The text and the files'
+  // text stay in this browser (open.extras, open.extras.items, never the account) and go, joined, with the resume to
+  // POST /api/open at each write, which hands them to the project writer's <extra> and stores none of it; About's
+  // Privacy part says so. Off: no box, no button, no About line, and the request is the same bytes as before. /api/open takes `extras` whatever this
+  // says: this line is the switch. No migration and no key of its own.
+  OPEN_EXTRAS_ENABLED: true,
+  // The target: a role, a level and a company (2026-12-05; PLAN.md "The target: a role, a level, a company"): on, with
+  // FRONT_DOOR_ENABLED, a company named on question 1 adds only its postings at Associate, Mid or Senior (Jobs.inReach)
+  // to the jobs the tree and the writer read; a job the person picked above Senior stays picked and named, and the tree
+  // and the writer read only its title, company, role and place. POST /api/open then carries `target` ({ company, n }
+  // and/or above: true), which the writer reads as <target>, and home says in one line when there was nothing at the
+  // person's level or the job was a senior one. Off: the request is the same bytes as before. /api/open takes `target`
+  // whatever this says: this line is the switch. No migration and no key of its own.
+  OPEN_TARGET_ENABLED: true,
+  // Screenshots under More about you (2026-12-05; web/shot.js, web/api/shot.js, POST /api/shot; PLAN.md "Screenshots
+  // under More about you"): on, with OPEN_EXTRAS_ENABLED, the button reads "Add files or screenshots" and takes PNG,
+  // JPEG and WebP too. The browser scales each image down (longest side 1,568 px, JPEG) and sends it to /api/shot, where
+  // one model call (Claude Haiku 5.5) writes out its text; that text becomes an item like a file's. Nothing of the image
+  // is stored, in the browser or on the host, and the function stores none of the text. Off: the button, its file types
+  // and the words are as before, and an image picked anyway is never sent. The function reads this line and answers
+  // 404 while it is off. Needs ANTHROPIC_API_KEY and CATALOG_SERVICE_ROLE_KEY in the Vercel project (SHOT_IP_CAP and
+  // SHOT_DAILY_CAP optional); no migration. Flip at the bar of evals/shot.mjs (evals/shot_baseline.md).
+  EXTRAS_IMAGE_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

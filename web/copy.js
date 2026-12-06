@@ -17,8 +17,8 @@
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
 
   // What we keep, what we do not keep and what stays in the browser is said on the About page alone (owner,
-  // 2026-12-05: about.privacy*); no other screen carries a privacy line. The one exception is the projects' line on home
-  // (map.open.projects.kept), which tells a person their projects are not on another device.
+  // 2026-12-05: about.privacy*); no other screen carries a privacy line. With the front door there is no exception: the
+  // projects' line (map.open.projects.kept) is drawn only with the front door off.
 
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
@@ -1230,6 +1230,46 @@
         reading: "Reading what you wrote",
         none: "Add your resume or write two lines to go on.",
       },
+      // more about you, under the resume on question 2 (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05; draft copy for the
+      // owner): the box, its count, and the button that copies `prompt` for the person's own AI assistant. The prompt
+      // is the spec's draft with its list of five set one per line (the copy eval's 20-word sentences).
+      extras: {
+        label: "Add more about you (optional)",
+        // the owner's draft (2026-12-05), with files and no images; leadShots is his draft with screenshots, shown in its
+        // place while CONFIG.EXTRAS_IMAGE_ENABLED is on (app.js extrasImageOn)
+        lead: "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, or notes on projects you built. I use them to choose what your projects are about.",
+        leadShots: "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, a screenshot, or notes on projects you built. I use them to choose what your projects are about.",
+        // no line here on what is kept, sent or private (the owner, 2026-12-05: those live on About only)
+        count: "{n} of {max}",
+        copy: "Copy a prompt for your AI assistant",
+        copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",
+        // the owner's draft (2026-12-05) in place of `copied` while the image flag is on
+        copiedShots: "Copied. Paste it into ChatGPT or Claude, then paste the answer here or add a screenshot of it.",
+        promptAria: "A prompt for your AI assistant",
+        prompt: "Write a summary of me for a tool that suggests portfolio projects for my job search. Use only what you already know about me from our past chats and your memory. Do not invent anything. In plain sentences, cover:\n- What I study and where.\n- My past jobs and what I did in each.\n- Projects I have built or am building, and the tools I used.\n- The tools and skills I am comfortable with.\n- The roles and industries I am aiming for.\n- What I want my career to be about, and why.\n- Things I care about outside work that a project could touch.\nLeave out anything private: health, money, family, relationships, addresses. Keep it under 450 words. If you know little about me, say so and ask me five questions instead.",
+        // the files under the box (2026-12-05): one button, a row per item, at most {max} items in all. An item is
+        // { name, text } whatever read it, so a later reader adds its own button and lines beside these.
+        addFiles: "Add files",
+        // the same button while the image flag is on: it takes PNG, JPEG and WebP too (web/shot.js, /api/shot)
+        addFilesShots: "Add files or screenshots",
+        listAria: "What you added",
+        added: "{name}, {chars} characters",
+        remove: "Remove",
+        removeAria: "Remove {name}",
+        reading: "Reading {name}…",
+        // the status line after a pick or a Remove says what happened last (with the line of a read that failed, and
+        // `full` when the pick reached the cap)
+        addedOne: "Added {name}.",
+        addedMany: "Added {n} files.",
+        removed: "Removed {name}.",
+        full:"You added {max}, the most I take. Remove one to add another.",
+        cantRead: "I could not read {name}.",
+        // also the line of a screenshot the reader found no text in; a screenshot that could not be read takes cantRead
+        empty: "I found no text in {name}.",
+        // a screenshot past the reader's daily limits (/api/shot's 429)
+        shotLimit: "I have read as many screenshots as I can today. Paste the text instead.",
+        cut: "I use the first {cap} characters of what you added.",
+      },
       tech: {
         email: "Your email",
         later: "After your first three projects, you can say which tools you use and where you share your work.",
@@ -1280,6 +1320,13 @@
         goalAria: "Your goal",
         resumeOn: "Resume on file",
         typedOn: "Two lines on file",
+        // the box under the resume held text at the write (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05)
+        extrasOn: "More about you added",
+        // one line under the goal when the target changed what the projects aim at (CONFIG.OPEN_TARGET_ENABLED,
+        // 2026-12-05; the owner's draft): the company had no open job in reach, or a job the person picked was above
+        // Senior. `a` is "a" or "an" for the role.
+        targetNone: "{company} has no open {role} job at your level today, so I aimed these at what {company} builds.",
+        targetAbove: "That job is a senior one, so I aimed these at what {a} {role} could build toward that team.",
         // over the cards after question 3, for a person a gated section sent through the questions
         onward: "Go on to {screen}",
         change: "Change",
@@ -1288,6 +1335,19 @@
         nextAria: "What to do next",
         // over two cards when the writer's checks dropped the third (the write's `dropped`; owner's words, 2026-12-04)
         two: "One project did not pass my checks, so here are two.",
+        // the heading over the cards, by how many are on screen (2026-12-05, Harsh's session: "Your projects" read as
+        // his own past work); Copy.map.open.projects.heading stays the crumb's, the menu's and the tab's name
+        cardsHeading: { 1: "One project for you to build", 2: "Two projects for you to build", 3: "Three projects for you to build" },
+        // the job the person carried in or picked, as a chip over the cards and a line on the wait (2026-12-05)
+        forJob: "For: {title} at {company}",
+        forJobBare: "For: {title}",
+        forJobs: "For {n} jobs you picked",
+        // under "What should be different?" (2026-12-05): the one line there, always; a new set needs a reason of a few
+        // characters, and a press with less turns this line amber
+        reason: "Tell me what to change, so the next three fit you better.",
+        // Forget them under the cards asks once (2026-12-05), as Forget on About you does; its yes and Keep are
+        // Copy.map.front.you's. Forget them clears the projects and the answers to the questions, never the resume.
+        forgetAsk: "Forget these projects and your answers?",
       },
       // home before the intake, and the gate (spec 3.4 and 3.5): what is open now, and what each section needs
       gate: {
@@ -1313,7 +1373,6 @@
       you: {
         lead: "Your goal is what I write your projects for. Change it here, or forget it.",
         forget: "Forget",
-        forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
         // with the account on, its delete takes the rows and never the sign-in
         accountKept: "Your account and its email stay, so you can sign in again.",
         // Forget asks once (owner, 2026-12-04)
@@ -1840,6 +1899,16 @@
     privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
     privacyTyped: "We keep what you type into Ask GradBuddy, into “What should be different?” and into Feedback.",
     privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
+    // "Add more about you" (2026-12-05), one paragraph drawn after privacyResume only while that box is shown
+    // (openExtrasOn): privacyExtrasSent, then privacyExtrasStore, joined with a space. privacyExtrasSent is the owner's
+    // wording (2026-12-05): do not edit it (tests/web/copy.test.mjs pins it). privacyExtrasStore is NOT the owner's: he
+    // wrote "We do not store either." after a sentence on screenshots that belongs to the image flag; with images off
+    // this adapts it to one thing. With CONFIG.EXTRAS_IMAGE_ENABLED on, the paragraph is the owner's three sentences:
+    // privacyExtrasSent, privacyExtrasShot, privacyExtrasStoreBoth (2026-12-05; pinned in tests/web/copy.test.mjs).
+    privacyExtrasSent: "What you add under “Add more about you” goes to our project writer too.",
+    privacyExtrasStore: "We do not store it.",
+    privacyExtrasShot: "A screenshot goes to our AI reader first, to read its text.",
+    privacyExtrasStoreBoth: "We do not store either.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };

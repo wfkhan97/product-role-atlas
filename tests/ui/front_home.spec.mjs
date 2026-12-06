@@ -372,12 +372,12 @@ test("About you: the goal with Change and Forget; Forget clears the flow and the
   const chips = page.locator("#fd-you-goal .fd-chip");
   await expect(chips).toHaveText([held.map.role.label, held.company, H.resumeOn, Copy.map.flow.tech.options.no_code]);
   await expect(page.locator("#fd-you-goal-change")).toHaveAttribute("href", "#/map/find/roles");
-  // with a goal: no green button (Forget is neutral, Change a blue link); Forget and its line on one center line
+  // with a goal: no green button (Forget is neutral, Change a blue link); no line beside Forget (About alone says what
+  // we keep, owner 2026-12-05)
   expect(await mains(page)).toEqual([]);
   await expect(page.locator("#fd-you-forget")).not.toHaveClass(/primary/);
   expect(await colorOf(page.locator("#fd-you-goal-change"))).toBe(await tokenColor(page, "--secondary"));
-  const [fb, fl] = [await page.locator("#fd-you-forget").boundingBox(), await page.locator(".fd-you-forget .small").boundingBox()];
-  if (fl.y < fb.y + fb.height) expect(Math.abs((fb.y + fb.height / 2) - (fl.y + fl.height / 2)), "Forget and its line share a center").toBeLessThan(2);   // beside it (a phone may wrap the line under it)
+  await expect(page.locator(".fd-you-forget .small")).toHaveCount(0);
   await expect(page.locator("#main .opt[data-opt]")).toHaveCount(0);
   if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `about-you-${test.info().project.name}.png`), fullPage: true });
   await axeBoth(page, "front about you");
@@ -400,7 +400,7 @@ test("About you: the goal with Change and Forget; Forget clears the flow and the
   await expect(page.locator("#fd-forget-q")).toHaveText(FD.you.forgetAsk);
   await expect(page.locator("#fd-you-forget")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#fd-forget-keep")).toBeFocused();
-  await expect(page.locator("#fd-forget-yes")).toHaveClass(/primary/);
+  await expect(page.locator("#fd-forget-yes")).not.toHaveClass(/primary/);   // removing is never the main action
   await page.click("#fd-forget-keep");
   await expect(page.locator("#fd-forget-ask")).toBeHidden();
   await expect(page.locator("#fd-you-forget")).toBeFocused();

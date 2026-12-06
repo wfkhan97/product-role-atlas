@@ -362,3 +362,154 @@ test("the Ask log writes rows with no line under the box: no `note` reaches the 
   assert.ok(about.length > 100);
   assert.doesNotMatch(about, /askLogOn|accountsOn|feedbackOn|levelEventOn|CAPTURE_ENABLED/, "the Privacy part has no flag conditions");
 });
+
+// ---------- the rewrite log (2026-12-05): behind REWRITE_LOG_ENABLED until pipeline/sql/2026-12-05_rewrite_log.sql is applied ----------
+const RW_CFG = { ...CFG, REWRITE_LOG_ENABLED: true };
+test("rewriteLog: one row to rewrite_log with exactly visitor, text, role_id and cards; the reason trimmed and cut to 600", async () => {
+  const { C, calls } = make({ config: RW_CFG, storage: memStorage(), local: memStorage(), user: "0f8fad5b-d9cb-469f-a165-70867728950e" });
+  assert.equal(C.rewriteLogOn(), true);
+  assert.equal(C.REWRITE_LOG_TEXT, 600);
+  assert.equal(await C.rewriteLog({ text: "  " + "b".repeat(700) + "  ", role: "data_analyst", cards: 3, email: "a@b.co", title: "A project" }), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/rewrite_log");
+  assert.equal(calls[0].init.headers.Authorization, "Bearer pk");
+  const row = calls[0].body;
+  assert.deepEqual(Object.keys(row).sort(), ["cards", "role_id", "text", "visitor"], "no email, no session, no account id, no title");
+  assert.equal(row.visitor, C.visitor()); assert.match(row.visitor, /^[0-9a-f]{24}$/);
+  assert.equal(row.text, "b".repeat(600)); assert.equal(row.role_id, "data_analyst"); assert.equal(row.cards, 3);
+  // a role off the shape is null; the cards are clamped to 0..3
+  await C.rewriteLog({ text: "more coding", role: "Data Analyst", cards: 7 });
+  await C.rewriteLog({ text: "less coding", role: null, cards: -2 });
+  assert.deepEqual(calls.slice(1).map(c => [c.body.text, c.body.role_id, c.body.cards]), [["more coding", null, 3], ["less coding", null, 0]]);
+  // refused before any fetch: an empty reason
+  for (const bad of [{ text: "   ", role: "pm", cards: 3 }, { role: "pm", cards: 3 }, null]) assert.equal(await C.rewriteLog(bad), false, JSON.stringify(bad));
+  assert.equal(calls.length, 3);
+  assert.equal(calls.filter(c => !/rewrite_log$/.test(c.url)).length, 0, "the log writes no event row and no ask_log row");
+});
+
+test("rewriteLog: nothing leaves with REWRITE_LOG_ENABLED off, or with CAPTURE_ENABLED off (or no Supabase key); rewriteLogOn says the same; the flag is on", async () => {
+  for (const config of [CFG, { ...RW_CFG, CAPTURE_ENABLED: false }, { ...RW_CFG, SUPABASE_PUBLISHABLE_KEY: "" }]) {
+    const { C, calls } = make({ config, storage: memStorage(), local: memStorage() });
+    assert.equal(C.rewriteLogOn(), false);
+    assert.equal(await C.rewriteLog({ text: "more coding", role: "pm", cards: 3 }), false);
+    assert.equal(calls.length, 0);
+  }
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*REWRITE_LOG_ENABLED: true,/m, "on since 2026-12-06: the migration is applied");
+  assert.match(cfg, /2026-12-05_rewrite_log\.sql applied \(list_tables shows rewrite_log\) before it flips[^\n]*\n[^\n]*\n\s*REWRITE_LOG_ENABLED: true,/, "the comment over the flag names the migration and list_tables");
+});
+
+test("the rewrite log's migration: one insert-only table, anon may insert and never select, the columns the browser sends with the checks it keeps, no email", async () => {
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-05_rewrite_log.sql"), "utf8"), code = sql.replace(/--[^\n]*/g, "");
+  assert.match(code, /create table if not exists public\.rewrite_log/);
+  const cols = [...code.matchAll(/^\s{2}([a-z_]+) (?:bigint|timestamptz|text|smallint)\b/gm)].map(m => m[1]);
+  assert.deepEqual(cols, ["id", "created_at", "visitor", "text", "role_id", "cards"]);
+  const { C, calls } = make({ config: RW_CFG, storage: memStorage(), local: memStorage() });
+  await C.rewriteLog({ text: "x", role: "pm", cards: 1 });
+  for (const k of Object.keys(calls[0].body)) assert.ok(cols.includes(k), `${k} is a column`);
+  assert.match(code, new RegExp(`char_length\\(text\\) between 1 and ${C.REWRITE_LOG_TEXT}`));
+  assert.match(code, /cards smallint not null check \(cards between 0 and 3\)/);
+  assert.match(code, /visitor ~ '\^\[0-9a-f\]\{24\}\$'/);
+  assert.match(code, /role_id is null or role_id ~ '\^\[a-z\]\[a-z0-9_\.\]\{1,63\}\$'/);
+  assert.match(code, /enable row level security/);
+  assert.match(code, /revoke all on public\.rewrite_log from anon, authenticated;\s*grant insert on public\.rewrite_log to anon;/);
+  assert.match(code, /for insert to anon\s+with check \(/);
+  assert.ok(!/grant select|for select|for update|for delete/.test(code), "nothing readable or changeable from the browser");
+  for (const c of cols) assert.doesNotMatch(c, /email|user|session|title/, "no email, no account id, no session id, no title");
+  assert.doesNotMatch(code, /drop table|drop column|delete from|alter table public\.(events|waitlist|feedback|ask_log)/i, "nothing of an earlier table changes");
+  // the box's limit is the table's
+  const Quests = require(path.join(web, "quests.js"));
+  assert.equal(Quests.LIMITS.feedback, C.REWRITE_LOG_TEXT);
+});
+
+test("the rewrite log is wired to the press alone: writeOpen logs only a write marked by #pj-rewrite, and draws no line", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /if \(ask && ask\.log && body\.feedback && window\.Capture && Capture\.rewriteLogOn && Capture\.rewriteLogOn\(\)\) Capture\.rewriteLog\(\{ text: body\.feedback, role: body\.roles\[0\], cards: ask\.log\.cards \}\);/);
+  assert.equal((app.match(/Capture\.rewriteLog\(/g) || []).length, 1, "one call site");
+  assert.match(app, /rewrite\(\{ feedback: ui\.feedback, log: true \}\)/, "the Write three new ones press marks its write");
+  assert.equal((app.match(/\blog: true/g) || []).length, 1, "no other caller marks a write (Try again, Tune)");
+  assert.match(app, /held\.ask = ask \? \{ feedback: ask\.feedback \|\| "" \} : null/, "the mark is never kept on the tree");
+  assert.doesNotMatch(app, /rewriteLogOn\(\) \?[^\n]*(note|<p)/, "no line drawn on the flag");
+});
+
+// ---------- the identity link (2026-12-05): behind IDENTITY_LINK_ENABLED until pipeline/sql/2026-12-05_identity_link.sql is applied ----------
+const LINK_CFG = { ...CFG, IDENTITY_LINK_ENABLED: true };
+test("link: one identity_link row with exactly visitor and the email trimmed and lower-cased; once per pair, kept as a hash", async () => {
+  const local = memStorage();
+  const { C, calls } = make({ config: LINK_CFG, storage: memStorage(), local });
+  assert.equal(C.linkOn(), true);
+  assert.equal(await C.link("  Ana.Lee@Cornell.EDU "), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/identity_link");
+  assert.deepEqual(calls[0].body, { visitor: C.visitor(), email: "ana.lee@cornell.edu" });
+  const mark = local.getItem(C.LINKED_KEY);
+  assert.ok(mark && !/@|ana|cornell/i.test(mark), "the marker holds a hash, never the address");
+  assert.match(JSON.parse(mark)[0], /^[0-9a-f]{16}$/);
+  // the same pair again (any case), two at once: no second request
+  assert.equal(await C.link("ana.lee@cornell.edu"), true);
+  await Promise.all([C.link("b@c.io"), C.link("B@c.io")]);
+  assert.equal(calls.length, 2);
+  // not an email: refused before any fetch
+  for (const bad of ["", "nope", "a@b", "x".repeat(320) + "@b.co", null]) assert.equal(await C.link(bad), false, String(bad));
+  assert.equal(calls.length, 2);
+  // a 409 (the pair written before, from another page) reads as done and marks it
+  const local2 = memStorage();
+  const dup = make({ config: LINK_CFG, storage: memStorage(), local: local2, fetch: async () => ({ ok: false, status: 409 }) });
+  assert.equal(await dup.C.link("a@b.co"), true);
+  assert.equal(JSON.parse(local2.getItem("capture.linked")).length, 1);
+});
+
+test("link: the waitlist links the email it takes; no email on the event that follows; off (or capture off) nothing is sent and no marker kept", async () => {
+  const { C, calls } = make({ config: LINK_CFG, storage: memStorage(), local: memStorage() });
+  await C.waitlist("New@Person.co", "build", { role_id: "pmm" });
+  await new Promise(r => setTimeout(r, 0));
+  const urls = calls.map(c => c.url.replace(/^.*\/rest\/v1\//, ""));
+  assert.deepEqual(urls.sort(), ["events", "identity_link", "waitlist"]);
+  assert.equal(calls.find(c => /identity_link$/.test(c.url)).body.email, "new@person.co");
+  for (const c of calls.filter(c => /events$/.test(c.url))) assert.ok(!JSON.stringify(c.body).includes("@"), "no email on an event row");
+  for (const config of [CFG, { ...LINK_CFG, CAPTURE_ENABLED: false }]) {
+    const local = memStorage();
+    const off = make({ config, storage: memStorage(), local });
+    assert.equal(off.C.linkOn(), false);
+    assert.equal(await off.C.link("a@b.co"), false);
+    await off.C.waitlist("a@b.co", "build", {});
+    assert.equal(off.calls.filter(c => /identity_link$/.test(c.url)).length, 0);
+    assert.equal(local.getItem("capture.linked"), null);
+  }
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*IDENTITY_LINK_ENABLED: true,/m, "on since 2026-12-06: the migration is applied");
+  assert.match(cfg, /2026-12-05_identity_link\.sql applied \(list_tables shows identity_link\) before it flips[^\n]*\n[^\n]*\n\s*IDENTITY_LINK_ENABLED: true,/);
+});
+
+test("the identity link's migration: insert-only table with a unique pair, an owner-only view out of the API, no email column anywhere else", () => {
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-05_identity_link.sql"), "utf8"), code = sql.replace(/--[^\n]*/g, "");
+  assert.match(code, /create table if not exists public\.identity_link/);
+  const table = code.slice(code.indexOf("create table"), code.indexOf(");", code.indexOf("create table")));
+  const cols = [...table.matchAll(/^\s{2}([a-z_]+) (?:bigint|timestamptz|text)\b/gm)].map(m => m[1]);
+  assert.deepEqual(cols, ["id", "created_at", "visitor", "email"]);
+  assert.match(table, /visitor text not null check \(visitor ~ '\^\[0-9a-f\]\{24\}\$'\)/);
+  assert.match(table, /email text not null check \(email = lower\(btrim\(email\)\) and char_length\(email\) between 3 and 320/);
+  assert.match(table, /unique \(visitor, email\)/);
+  assert.match(code, /alter table public\.identity_link enable row level security;\s*revoke all on public\.identity_link from anon, authenticated;\s*grant insert on public\.identity_link to anon;/);
+  assert.match(code, /for insert to anon\s+with check \(/);
+  assert.ok(!/grant select|for select|for update|for delete|grant [a-z, ]+ on (schema )?owner_reports/i.test(code), "nothing readable from the browser");
+  // the view: its own schema, the reader's rights, every right revoked
+  assert.match(code, /create schema if not exists owner_reports;\s*revoke all on schema owner_reports from public, anon, authenticated;/);
+  assert.match(code, /create or replace view owner_reports\.activity_people with \(security_invoker = true\)/);
+  assert.match(code, /revoke all on owner_reports\.activity_people from public, anon, authenticated;/);
+  for (const t of ["events", "ask_log", "rewrite_log", "identity_link"]) assert.match(code, new RegExp(`from public\\.${t}\\b`));
+  assert.match(code, /order by visitor, created_at, id/, "a visitor's earliest link");
+  assert.match(code, /l\.email like 'cowork\.%' or l\.email = 'wk332@cornell\.edu'/);
+  assert.match(code, /as person/);
+  assert.doesNotMatch(code, /alter table public\.(events|ask_log|rewrite_log|waitlist)|drop table|delete from/i, "no earlier table changes");
+  for (const f of ["2026-12-05_ask_log.sql", "2026-12-05_rewrite_log.sql", "2026-11-05_journey.sql"]) assert.doesNotMatch(fs.readFileSync(path.join(root, "pipeline", "sql", f), "utf8").replace(/--[^\n]*/g, ""), /^\s*(add column if not exists\s+)?email\s+text/mi, `${f}: no email column`);
+});
+
+test("the identity link is wired where an email is accepted and once on load; capture.linked goes with the personal keys", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /const PERSONAL_KEYS = \[[^\]]*"door\.email"[^\]]*"capture\.linked"\]/);
+  assert.match(app, /function keepDoor\(email, where\) \{\n[^\n]*\n\s*linkEmail\(email\);/);
+  assert.match(app, /const noteSignedIn = \(\) => \{[^\n]*linkEmail\(\(window\.Auth && Auth\.stored\(\) \|\| \{\}\)\.email\)/);
+  assert.match(app, /setTimeout\(\(\) => \{ try \{ linkEmail\(doorKept\(\)\.email\); \} catch \{ \} \}, 0\);/);
+  assert.match(app, /const linkEmail = email => \{ if \(email && window\.Capture && Capture\.linkOn && Capture\.linkOn\(\)\) Capture\.link\(email\); \};/);
+});

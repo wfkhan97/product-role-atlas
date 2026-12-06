@@ -154,6 +154,48 @@ test("a rewrite (\"none of these\"): feedback and avoid are cleaned, reach the w
   assert.ok(logs.length === 1 && !logs[0].includes("SECRET-FEEDBACK") && !logs[0].includes("school.edu"), "the log line holds no feedback and no email");
 });
 
+test("more about you (2026-12-05): extras cleaned as /api/quests cleans its own, passed to the writer's <extra>, \"\" when absent, and never in the log line", async () => {
+  // the check: absent or not text is "", text is cleaned and cut at Quests.LIMITS.extras
+  assert.equal(API.checkInput(BODY, KIT).extras, "", "absent");
+  for (const bad of [null, 7, ["a"], { text: "x" }, true]) assert.equal(API.checkInput({ ...BODY, extras: bad }, KIT).extras, "", JSON.stringify(bad));
+  assert.equal(API.checkInput({ ...BODY, extras: "  I built a tutoring app in Airtable.\u0000 " }, KIT).extras, "I built a tutoring app in Airtable.");
+  const long = API.checkInput({ ...BODY, extras: "y".repeat(Q.LIMITS.extras + 50) }, KIT).extras;
+  assert.equal(long.length, Q.LIMITS.extras, "cut at the writer's cap");
+  const same = b => Q.clipExtras([typeof b.extras === "string" ? b.extras : ""], Q.LIMITS.extras).text;
+  for (const b of [BODY, { ...BODY, extras: " a\u0000b " }, { ...BODY, extras: 3 }]) assert.equal(API.checkInput(b, KIT).extras, same(b), "the same cleaning as /api/quests");
+  // the handler: the text reaches write, "" as before without it; the log line holds none of it
+  const d = deps(storage());
+  const logs = []; const log = console.log; console.log = (...a) => logs.push(a.join(" "));
+  try {
+    assert.equal((await run({ ...BODY, extras: "SECRET-EXTRA-WORDS: a supplier scorecard in Streamlit." }, d)).statusCode, 200);
+    assert.equal((await run(BODY, d)).statusCode, 200);
+  } finally { console.log = log; }
+  assert.equal(d.asked[0].extras, "SECRET-EXTRA-WORDS: a supplier scorecard in Streamlit.");
+  assert.equal(d.asked[1].extras, "", "no extras: write gets \"\" as before");
+  // the block opens with the lines on how to use it (2026-12-05, tests/web/quests.test.mjs), then the text
+  assert.match(Q.personBlock({ ...d.asked[0], map: d.asked[0].map }), /<extra>\n(# [^\n]*\n){3}SECRET-EXTRA-WORDS: a supplier scorecard in Streamlit\.\n<\/extra>$/, "the writer's <extra> holds it");
+  assert.equal(logs.length, 2);
+  for (const l of logs) assert.ok(!/SECRET|EXTRA|Streamlit|scorecard/.test(l), "the log line holds no word of the extras");
+});
+
+test("the target (2026-12-05): checked in the request (a company or nothing; n 0..3; above only true), passed to the writer's <target>, absent as before, and never in the log line", async () => {
+  assert.ok(!("target" in API.checkInput(BODY, KIT)), "absent: the input is as before");
+  assert.deepEqual(API.checkInput({ ...BODY, target: { company: "Spotify", n: 0 } }, KIT).target, { company: "Spotify", n: 0 });
+  assert.deepEqual(API.checkInput({ ...BODY, target: { company: "Spotify\u0000 <b>", n: 7, above: true, x: 1 } }, KIT).target, { company: "Spotify b", above: true });
+  for (const bad of [{ company: "" }, { n: 1 }, "Spotify", [], 0]) assert.ok(!("target" in API.checkInput({ ...BODY, target: bad }, KIT)), JSON.stringify(bad));
+  const d = deps(storage());
+  const logs = []; const log = console.log; console.log = (...a) => logs.push(a.join(" "));
+  try {
+    assert.equal((await run({ ...BODY, target: { company: "SECRETCO", n: 2 } }, d)).statusCode, 200);
+    assert.equal((await run(BODY, d)).statusCode, 200);
+  } finally { console.log = log; }
+  assert.deepEqual(d.asked[0].target, { company: "SECRETCO", n: 2 });
+  assert.ok(!("target" in d.asked[1]), "no target: the writer's input has no key");
+  assert.ok(Q.personBlock({ ...d.asked[0], kit: KIT }).includes("company: SECRETCO\n"));
+  assert.ok(!Q.personBlock({ ...d.asked[1], kit: KIT }).includes("<target>"));
+  for (const l of logs) assert.ok(!l.includes("SECRETCO"), "the log line holds no target");
+});
+
 const MAP_PROJECT = (field, skill) => good({ atlas_skills: [skill], build_with: { kind: "writing", examples: ["WriterOne"] } });
 test("the tech and MBA sets each build a map through the handler (the server's own atlas), and the field picks the kit's kinds", async () => {
   assert.ok(Tree.ROLE_RE.test("tech.software_engineer") && Tree.ROLE_RE.test("product.pm") && Tree.ROLE_RE.test("pmm") && !Tree.ROLE_RE.test("tech.") && !Tree.ROLE_RE.test("evil.pm"));

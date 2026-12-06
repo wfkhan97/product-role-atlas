@@ -5665,6 +5665,242 @@ Two faults the owner met on production with the goal Data or Business Analyst.
 Checks: `npm test`; `node evals/ask.mjs --baseline`; `node evals/copy.mjs --baseline`; `network.spec` and
 `front_ask.spec` alone, with `FRONT_FLAGS` on and unset.
 
+## After Harsh's session: the heading, the reason, the carried job, the counts (`fix/harsh-session`, 2026-12-05)
+
+Harsh used the site on 2026-12-04 (Cowork's findings of that date, sections 4 and 11). Three small faults sit on
+Monday's path, and the funnel could not say where a person stops. All four are the front door's: with
+`FRONT_DOOR_ENABLED` off no screen and no request changes.
+
+- **The heading counts the cards.** "Your projects" read as his own past work. Over cards on `#/home` (the one list
+  of projects with the front door, below), the H1 is "Three projects for you to build" ("Two…", "One…": the writer returns two in about
+  three of ten writes). With no cards on screen (the wait, a failure, the no-model projects) it stays "Your
+  projects", and so do the crumb, the menu item and the tab's title: `Copy.map.open.projects.heading` and
+  `Copy.map.front.bar.projects` are untouched, since `frontCrumbs` compares them.
+- **A new set needs a reason.** "Write three new ones" with fewer than ten characters in the box (trimmed,
+  `OpenFlow.MIN_REASON`) sends nothing, turns the one line under the box amber and puts the focus in the box (below).
+  The titles shown still go as `avoid`; Try again after a failed rewrite sends the reason kept; "Tune these projects"
+  needs none.
+- **A carried job is named.** A tree's jobs are of two kinds: the ones the person carried in or picked, and the
+  postings the company target adds by itself. Each job on a new tree says which (`picked`, true or false; never
+  sent: the request's jobs stay title, company and role). Home's chips and the wait gain "For: <title> at <company>",
+  or "For <n> jobs you picked". A tree built before, or with the front door off, has no mark and shows no chip.
+- **A fault found on the way.** With a tree held and no answers kept (`open.flow` gone: an account's copy, cleared
+  storage), question 1 got back every job of the tree, so the company's own postings showed as jobs the person
+  picked. It now gets back the marked ones (`OpenFlow.flowJobIds`); a tree with no mark behaves as before.
+- **Counts on the path**, as `Capture.cta` with no context, so no role, no company name and no typed word:
+  `front_q1` and `front_q2` (done: the question's Next moved the person on), `front_company` (done, with question
+  1, when a company is set), `front_resume_file` or `front_resume_typed` (done, with question 2), `front_carried`
+  (shown: a link carried a job in), `open_fail_limit`, `open_fail_timeout`, `open_fail_other` (shown: one per
+  failed write), `front_tune`, `front_see_jobs`, `front_see_people` (click). A question counts each time its Next
+  is pressed, so the funnel counts visitors, not rows. No migration: the events table checks the shape of `name`
+  and `cta` only (read in `pipeline/sql/2026-11-05_journey.sql` and on the live table, 2026-12-05). The About page is not
+  edited here (the owner, 2026-12-05: privacy lines live on About only, and another thread owns that page); what the
+  counts add is listed in the pull request for that thread to check About against.
+- Not covered by a test: `open_fail_timeout` (it takes the 155 s give-up) and the wait's job line during the
+  resume read (on screen for a moment; the line during the write is tested).
+
+### The second pass (2026-12-05, the owner's review of the branch)
+
+Front door only; with `FRONT_DOOR_ENABLED` off every screen, link and press is as before.
+
+- **One line under "What should be different?"**: "Tell me what to change, so the next three fit you better."
+  (`#pj-fb-lead`). The count of what is missing ("Write N more characters", `#pj-fb-n`) is gone; its strings stay,
+  question 2's typed lines use them. A press with less than ten characters turns that line amber (`.fd-need-err`),
+  writes its words again in its `role="status"` so a screen reader hears it, marks the box `aria-invalid` (its
+  `aria-describedby` names the line) and puts the focus in the box; typing enough clears both. The button is never
+  disabled.
+- **One list of projects: home.** A picked project's "See the other two", its foot link, its crumb and the "gone"
+  screen's button go to `#/home` (`OpenFlow.listHref`), which has the goal chips and See jobs and See people;
+  `#/map/projects`, and a bare `#/map` with none picked, land there with the address replaced (no history entry).
+  `#/map/projects/<id>` and its parts are unchanged, and so is the gate before the intake (`FrontGate.shut` still names
+  `projects`; `onward` never offers it). Tune's way back and its write go to `#/home` (tune is the front door's only).
+- **Forget them asks once**, as Forget on About you does (`fdForgetAsk`): the first press opens the row "Forget these
+  projects and your answers?" (`Copy.map.front.home.forgetAsk`: it clears the projects and the answers, never the
+  resume), Forget forgets and opens question 1, Keep closes the row and gives the focus back to the button.
+
+### No kept lines beside Forget (2026-12-05, the owner)
+
+Front door only; with it off the foot under the cards still reads "Your projects live in this browser only."
+
+- Under the cards the foot is "Change my answers · Forget them": `Copy.map.open.projects.kept` is not drawn. On About
+  you, Forget stands alone: `Copy.map.front.you.forgetLine` is gone, the question ("Forget your goal, your resume and
+  your projects?") still says what goes. The comment atop `web/copy.js` no longer names an exception to "About alone
+  says what we keep".
+- The confirm row's yes ("Forget") is a neutral `btn`, as Forget itself is, in all three uses of `fdForgetAsk` (About
+  you, Forget them, the account's Forget): removing is never the main action. Keep stays `btn quiet`.
+- Still on the front door's About you, not removed (the owner decides): `forgotten` ("Forgotten. This browser no
+  longer keeps…") after a Forget, and with accounts on `accountKept` and `you.forgetLine` (the account's own).
+
+## More about you, under the resume (`feat/open-extras`, 2026-12-05)
+
+Harsh's two points, taken together (the findings of 2026-12-04, M5 and M6): a resume leaves out most of what a
+person has built, and the person's AI assistant already holds a fuller picture. Question 2's typed box cannot carry
+it, since it shows only with no file on file and stands in for the resume. Behind `OPEN_EXTRAS_ENABLED`
+(`web/config.js`, off; it needs the front door). Off, no screen and no request changes.
+
+- **The screen.** Under the resume on question 2, with a file on file or not: "Add more about you (optional)", 4,000
+  characters with a count, and "Copy a prompt for your AI assistant". A browser that refuses the clipboard gets the
+  prompt in a box to select by hand. The box never stands in for the resume: Next reads the file or the typed lines.
+- **Where the text lives.** In this browser, under `open.extras`: not in `open.flow` or `open.tree`, which the
+  account keeps when accounts turn on. Forget, Start over and sign-out clear it. The tree keeps one boolean, whether
+  its last write carried some (`extras`), for home's chip "More about you added", which the side menu's goal shows
+  too as soon as the write arrives (`writeOpen` draws it again after a write it keeps; the other chips do not change
+  with a write).
+- **The request.** `writeOpen` reads the key at each send (the first write, "None of these", Try again, Tune) and
+  adds `extras` last in the body, only with text. A request with none is the same bytes as before (a UI test compares
+  the raw bodies). `/api/open` cleans it as `/api/quests` cleans its own (`Quests.clipExtras`, 20,000) and hands it
+  to the writer where it passed `""`; it takes the field whatever the flag says, so the browser's flag is the switch.
+  Its log line never holds it. `web/quests.js` is untouched: `personBlock` already wrote `<extra>` and the prompt
+  already says to aim with it and never repeat its private details.
+- **Never in an event or a log.** Two counts: `extras_prompt` (click, the copy button) and `open_extras` (click, a
+  write sent with some). The About page is not edited (the owner, 2026-12-05: privacy lines live on About only, and
+  another thread owns it), and the box carries no line on what is kept, sent or private: its label, the lead, the
+  count and the copy button (the owner's review, 2026-12-05, took out "Take out anything private first."). What the
+  flag makes the site keep is listed in the pull request.
+- **The copy is a draft for the owner.** Two places leave the spec's words. The prompt's list of five is set one per
+  line, since the copy eval reads the one long sentence as over twenty words; every phrase is kept. The draft's line
+  on what happens to the text ("I send it once… It stays in this browser") is gone under the owner's rule above; it
+  was also untrue, since every rewrite sends the text again.
+- **The eval** (`evals/quests.mjs`): three cases with extra text, each naming a tool or a project its resume lacks
+  (Airtable, Streamlit, ReadEasy). 9 of 9 projects kept; 5 of 9 are on the aim only the extra text gives (fintech, a
+  supplier scorecard, plain-language health tools); none names the tool, as the prompt's rule on private details
+  asks. The 59 older cases kept their saved answers, so the run asked 3 ($0.38).
+- **Known limit, on purpose.** The text reaches the writer only. `Apprentice.ground` still reads the resume alone,
+  so the skills "still to show" and the tree do not move.
+
+### The writer uses it, files come in, About says so (2026-12-05, same branch)
+
+For Monday's workshop (about 40 students through the front door). Every PM gets the same three project shapes, from
+hiring evidence; what should differ is what the projects are about, and that comes from what the student adds here.
+Still behind `OPEN_EXTRAS_ENABLED`; off, and with the front door off, every screen and request byte is as before.
+
+- **The writer is told to use it.** `Quests.personBlock`: with extra text, `<extra>` opens with three `#` lines (the
+  resume and target still choose the skills and level; take at least one project's subject from an interest, side
+  project or ambition named here; `why_person` may say in general words that a project follows what they told us,
+  never copying a sentence or repeating a private detail), then the text. With none it is `<extra>\nnone\n</extra>`,
+  the same bytes as before (a unit test pins both). The system prompt does not change. This reaches the older side
+  project flow too, which sends its files through the same block.
+- **Files.** "Add files" under the box, a button driving a hidden multiple file input (the resume's drop zone stays the
+  only one). PDF, Word (.docx), text and Markdown, read in the browser by `fileText` as the older flow does. Each file
+  is a row (name, character count, Remove); after Remove the focus goes to the button. Five items at most in all: at
+  five the button is disabled and one line says so, and files past five in one pick are left out. A file that cannot
+  be read or holds no text gets one status line; the rest go on.
+- **Where the files live.** `open.extras.items`, an array of `{ name, text }` (each text cut to `Quests.LIMITS.extras`)
+  beside `open.extras`, through the same `store`; never in `open.flow` or `open.tree`. Cleared wherever `open.extras`
+  is (`forgetExtras`: Forget under the cards, Forget on About you, Start over; sign-out and another person's sign-in
+  through `PERSONAL_KEYS`), and counted by About you's "anything kept?" check. An item is `{ name, text }` whatever
+  read it, so a later reader plugs in without a new shape.
+- **What is sent.** Still one `extras` string: the typed text first, then each item's text, joined and cut by
+  `Quests.clipExtras` to 20,000 (`extrasJoin`). When the join is cut, one line under the list says so (the older
+  flow's pattern). Nothing typed and nothing added: no `extras` key, as before. Home's chip follows the join.
+- **Counts only.** `extras_file` (done, a file added) and `extras_fail` (shown, a read that failed or found no text);
+  never a name, a size or a word.
+- **Words.** The owner's drafts: the box's lead now names essays, cover letters, LinkedIn posts and project notes and
+  says they choose what the projects are about; the assistant prompt's list gains "What I want my career to be about,
+  and why." and "Things I care about outside work that a project could touch." The new lines (Add files, the row, the
+  cap, the failed read, the cut) say nothing on what is kept or where it stays.
+- **About.** The owner lifted "do not touch About" for one paragraph: after the resume's in Privacy, drawn only while
+  `openExtrasOn()`, "What you add under “Add more about you” goes to our project writer too. We do not store it."
+  The first sentence is the owner's, verbatim (`about.privacyExtrasSent`; it meets every copy rule, so it is pinned by
+  a unit test, not listed in `OWNER_WORDS`). "We do not store it." is an adaptation: the owner wrote "We do not store
+  either." after a sentence on screenshots, which belongs to the image flag. Off, About is the same bytes.
+- **Deferred to the image flag** (`EXTRAS_IMAGE_ENABLED`, a later task): reading screenshots into items, the lead and
+  the About paragraph with the screenshot sentence ("…either."), and its count.
+
+### A review of the files (2026-12-05, same branch)
+
+A fresh reviewer read the branch. What it found, and what changed:
+
+- **A read in flight outlived Forget.** The pick's loop awaited a read, then kept the item, so a file came back after
+  Forget, Start over or sign-out. Now a generation (`xread.gen`) goes up in `forgetExtras` and in sign-out's
+  `clearLocal`; a read that returns under an older one keeps, counts and draws nothing. The status line and the rows
+  are looked up after each read, so a read that ends after a redraw or on another screen touches only what is there.
+- **A second pick ran a second loop.** While a pick is read the button is disabled and the block is `aria-busy`; a
+  change on the input then is ignored. The cap is checked again after each read, before the item is kept, and
+  `extras_file` counts only an item kept. The focus goes back to the button when it was there (at the cap, to the
+  last Remove).
+- **The status line said too little.** It now says what happened last: "Added {name}." or "Added {n} files.", the
+  failed read's line, "Removed {name}." after Remove, and the cap's line when the pick reached it.
+- **A picture was read as text.** `fileText` reads anything else with `file.text()`, so a GIF became binary text sent
+  to the writer. Only the four document kinds reach it now (`isExtrasDoc`: the extension, or a plain-text or Markdown
+  type on a name with none); any other file gets the cannot-read line and a fail count, and is never kept.
+
+### Uploading comes first (2026-12-06, same branch)
+
+Under "Add more about you" the order is now: the label and its lead, Add files with its rows and status line, the
+text box and its count, then the copy-prompt button and the prompt it reveals. The box is three rows, not five.
+Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
+Next stays the one main button. The owner's decision after Cowork tested the preview.
+
+## More about you: the flag on (`chore/open-extras-on`, 2026-12-05)
+
+`OPEN_EXTRAS_ENABLED` true, one line. It needs no migration and no key. This branch's preview is the one the owner
+and Cowork test; it merges on the owner's word, after `feat/open-extras`, or waits past Monday's session with the
+box off.
+
+## The target: a role, a level, a company (`feat/open-target`, 2026-12-05)
+
+What the owner found: with a company on question 1, `find()` took that company's three newest postings in the role
+whatever their level (`Jobs.companyPick`), sent them to the writer as jobs the person picked, and grounded the tree on
+their text. Product Manager at Spotify gave one posting, "VP, Head of Product - Advertising", and three projects about
+audio ads written for a VP. The owner's rule: a student's target is a role, a level and a company; a posting is
+evidence about a company, never the target. We serve master's and MBA students, so no project is written for a
+director, a vice president or a head of function. Behind `OPEN_TARGET_ENABLED` (`web/config.js`, off; it needs the
+front door). Off, no screen and no request changes.
+
+- **In reach** (`Jobs.inReach`): a posting at `associate`, `mid` or `senior` on its own set's ladder (the ids
+  `rowsOf` reads from the file's `levels` table; a role file's postings carry the same ids). A row with no level is
+  out of reach among the company's own postings, and in reach for a job the person picked: one we cannot place is
+  never taken from them. Measured on the committed `web/data/jobs_open.json` (63,227 rows): no row lacks a level in
+  any set (product 0 of 6,622, MBA 0 of 42,762, tech 0 of 13,843), so the rule is for files to come. Companies with
+  no posting in reach: Product Manager 159 of 743 (21.4%, `product.pm`; the MBA set's `product_manager` 153 of 770,
+  19.9%), Strategy 66 of 207 (31.9%, `strategy_manager`).
+- **The company's postings.** Only the ones in reach join the picks (filtered before `Jobs.companyPick`), so they
+  alone reach the writer's `<jobs>` and the tree's posting read. The rows are the first page (50, newest first) the
+  worker answers for the company and role, as before.
+- **A job picked above Senior** stays picked and named on home and the wait. Its text for the tree and the writer's
+  `<posting>` is its title, company, role and place (`Jobs.jobText` `bare`): no level, no years, no skills line, so the
+  tree's gaps stay the role's.
+- **The request.** `writeOpen` adds `target` last (after `extras`), only with the flag on and a target on the tree:
+  `{ company, n }` with a company, n the company's postings in reach attached (0 to 3), plus `above: true` when a picked
+  job is out of reach; with no company and a picked job above Senior, `{ company: <that job's employer>, above: true }`
+  and no n, since we did not look for that company's postings and must not claim there are none. Two more cases drop
+  n for the same reason: the jobs file failed to load, or the company had postings in reach but three picks left no
+  room. A request with no target is the same bytes as before (a UI test compares the raw bodies and the keys).
+  The count is also left out when the company has more postings in the role than the one page read (the 50 newest)
+  and none of those is in reach: "none" is then not known, so neither home nor the writer says it.
+- **`/api/open`** (`targetOf`): the company cleaned as a job's company is (`Quests.freeText`, 120 characters), n a whole
+  number 0..3, `above` only `true`, anything else dropped, an empty company drops the whole target. Never in the log
+  line. `web/api/quests.js` is unchanged: `write` passes its input to `personBlock` whole.
+- **The writer** (`Quests.personBlock`, the one change in `web/quests.js`): a `<target>` block right after `<posting>`
+  (before `<resume>`), only when a target names a company: the role labels, "entry to senior. Never director, vice
+  president, head of a function or chief officer.", the company, and two instructions riding in the block as `<jobs>`'s
+  does (it outranks the level of any job listed; a more senior job keeps its company and subject, written for this
+  level). At n 0 two more lines: choose the subject from what is widely known about the company, never say it posted
+  or asks for anything, leave `posting_quote` empty (`validate` already keeps no quote without a posting). The system
+  prompt is unchanged: the 62 older eval cases read their saved answers.
+- **Home's one line** under the goal chips, with the flag on and cards on screen (`OpenFlow.targetLine`): "Spotify has
+  no open Product Manager job at your level today, so I aimed these at what Spotify builds." at n 0; "That job is a
+  senior one, so I aimed these at what a Product Manager could build toward that team." for a picked job above
+  Senior (that line wins when both hold). The tree keeps `target: { company, n?, above? }` and nothing more;
+  `OpenFlow.migrateTree` drops a malformed one (`targetOk`), and a tree with none behaves as before.
+- **"Who asks for this"** (`OpenFlow.asksLive`, new `reach` argument): the role file's postings carry their level id,
+  so with the flag on the company's own group takes only its postings in reach, and its others are left out rather
+  than moved among the rest; the rest (one per other employer) is unchanged.
+- **The eval** (`evals/quests.mjs`): three target cases on `grad_student_new` and Product Manager, each asked twice
+  (the second keyed apart by a `run` index outside the body): Adobe with postings in reach (n 3), Spotify with none
+  (n 0, no job, no posting), and Spotify's VP posting picked (bare, `above`). 18 of 18 projects kept; none names a
+  level above Senior as the person's own, and none mentions one at all; with n 0, no posting quote in the six raw
+  answers. The six calls cost $0.72 (ceiling $3, `--max-spend`). The Spotify answers aim at what Spotify builds
+  (onboarding, audiobook bundling, a mood playlist); the VP answers aim at an ads team at a student's level
+  (first-time advertisers, ad load, a script helper). The VP answers quote "Advertising" from the job's title.
+
+
+## The target: the flag on (`chore/open-target-on`, 2026-12-05)
+
+`OPEN_TARGET_ENABLED` true, one line, on top of `chore/open-extras-on` (so `OPEN_EXTRAS_ENABLED` is true here too). It
+needs no migration and no key. It merges on the owner's word, after `feat/open-target`.
+
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
@@ -5749,6 +5985,89 @@ place, the About page's Privacy part. Every other screen lost its line, and the 
 Checks: `npm test`; `node evals/copy.mjs --baseline`; the touched specs (`chrome`, `front_ask`, `front_door`,
 `front_home`, `open_tree`, `quests`, `accounts`, `fit`) with `FRONT_FLAGS=file` and unset.
 
+## The rewrite log (`feat/rewrite-log`, 2026-12-05)
+
+The owner (2026-12-05): keep what people type under "What should be different?" on the projects (the reason that goes
+with "Write three new ones"), to see why a set of three missed. Until now it went to `/api/open` with the write and
+nowhere else; `/api/open` still stores nothing. The browser writes the log, as it writes the Ask log, piece for piece.
+
+- **The table** (`pipeline/sql/2026-12-05_rewrite_log.sql`): `rewrite_log`, one row per rewrite sent with a reason:
+  a bigint primary key, the time, the capture visitor id (the same check as `ask_log`), the reason (trimmed, 1 to 600
+  characters, the box's limit `Quests.LIMITS.feedback`; the table checks it too), the tree's first role id (`role_id`,
+  null or the shape the state tables check, `^[a-z][a-z0-9_.]{1,63}$`: `events.role_id` has no check to copy) and
+  `cards` (a smallint 0 to 3, how many project cards were on screen at the press). No email, no session id, no account
+  id, no project title. Row-level security as on `ask_log`: anon may insert, nobody may read, change or delete from
+  the browser; the owner reads it with the service role. Safe to run twice.
+- **When a row goes**: once per "Write three new ones" press (`#pj-rewrite`) that sends, with a non-empty reason, as
+  the request to `/api/open` leaves (in `writeOpen`, after the body is built). The press marks its write (`ask.log`,
+  with the cards on screen); the mark is never kept on the tree (`held.ask` keeps the reason alone), so **Try again**
+  after a failed rewrite (`#open-retry`, `#fd-retry`) sends the reason again without a second row: the press was
+  logged once. "Tune these projects" sends no reason and logs nothing; the first write has no reason. A press while a
+  write is under way sends nothing and logs nothing. A press the front door refuses (the reason too short) sends
+  nothing and logs nothing.
+- **The text reaches this table alone**: never an event (the funnel's `open_none` counts carry no text), never
+  `ask_log`, never the console.
+- **No text on any screen** (owner, 2026-12-05): no line under the box, nothing about what is kept; About's Privacy
+  part is untouched in this branch.
+- **What the flag makes the site keep**: with `REWRITE_LOG_ENABLED` and `CAPTURE_ENABLED` on, one `rewrite_log` row
+  per such press: `visitor`, `text`, `role_id`, `cards` (and the table's `id`, `created_at`). Nothing new in the
+  browser: no storage key is added (the visitor id is `capture.visitor`, there already). Off, or capture off: no
+  request and nothing changes.
+- **The flag**: `REWRITE_LOG_ENABLED`, false. PostgREST refuses a row for a table it lacks, so it waits for the
+  migration. The owner's steps: apply `pipeline/sql/2026-12-05_rewrite_log.sql` (the SQL editor, or the Supabase
+  connector on the owner's word), `list_tables` shows `rewrite_log` with row-level security on, then a one-line PR
+  turns the flag on.
+- Tests: `tests/web/capture.test.mjs` (the row's keys, the cut, the clamp, off is a no-op, the migration's columns and
+  grants, the wiring in `app.js`), `tests/ui/open_rewrite_log.spec.mjs` (flag forced on and the REST endpoint stubbed:
+  one row with exactly `visitor`, `text`, `role_id`, `cards` for one press, none for Try again; flag off: no request
+  to `rewrite_log`).
+
+## The identity link (`feat/identity-link`, 2026-12-05)
+
+The owner (2026-12-05): count people rather than browsers, without putting an email on any event row. A browser's
+capture visitor id is linked to the email it accepted, in a table of its own; the owner joins in the SQL editor.
+
+- **The table** (`pipeline/sql/2026-12-05_identity_link.sql`, applied after the rewrite log's): `identity_link`, a
+  bigint key, the time, the visitor id (not null, the `ask_log` check) and the email (not null, trimmed and lower-case,
+  3 to 320 characters, one `@` and a dot after it), unique on (visitor, email). Insert only, as `ask_log`: row-level
+  security on, everything revoked from anon and authenticated, insert granted to anon, one insert policy. A second
+  insert of a pair is refused 409 by the unique constraint, which the browser reads as done (as `Capture.waitlist`
+  does: PostgREST's ignore-duplicates upsert needs select, which the policy withholds). `events`, `ask_log` and
+  `rewrite_log` are unchanged: no email column anywhere else.
+- **The owner's view**: `owner_reports.activity_people`, every `events`, `ask_log` and `rewrite_log` row (`source`,
+  `id`, `created_at`, `visitor`, `session`, `what`, `screen`, `cta`, `role_id`, `text`) with `email` (the visitor's
+  earliest link, by time then id; `emails` counts its links, so a shared browser shows), `person` (the email, else the
+  visitor id, else `session:<id>` for an event of before 2026-11-05) and `test` (an email starting `cowork.`, or
+  wk332@cornell.edu). It sits in its own schema rather than `public`: PostgREST exposes only `public` and
+  `graphql_public`, anon and authenticated have no usage on `owner_reports`, every right on the view is revoked, and it
+  runs with the reader's rights (`security_invoker`), so even a grant made by mistake would meet the tables' missing
+  select grants and their row-level security. A view in `public` with the default (owner's) rights would bypass
+  row-level security for anyone Supabase's default privileges let read it.
+- **Where an email is accepted, and what links it**:
+  - question 3 of the front door: `keepDoor` and `Capture.waitlist(email, "build")` (one row: the pair is posted once);
+  - the old door's Continue and Skip (a typed email), and the Tally return `#/home?email=`: `keepDoor`;
+  - the native door and intake boxes (`Doors.nativeSubmit`): `Capture.waitlist`;
+  - the sign-in with accounts (code or link landing): `noteSignedIn`, the session's email; the invite sign-in's code
+    (accounts off): its email;
+  - the campus gate reads the email the door kept and accepts none of its own: covered by the door;
+  - not linked: the feedback box's optional email (a reply address; its `feedback` row already carries the visitor
+    id beside it) and `web/signin.html` (it loads no capture; its email is linked on the next load of the site).
+  - Once on each load, the email the browser holds (`doorKept().email`: the account's, else `door.email`) when the
+    pair has no marker.
+- **What the flag makes the site keep**: with `IDENTITY_LINK_ENABLED` and `CAPTURE_ENABLED` on, `identity_link` rows
+  (`visitor`, `email`, and the table's `id`, `created_at`), and in the browser `localStorage["capture.linked"]`: a
+  JSON list of up to eight 16-hex hashes of the pairs written, never the address (the address itself is
+  `door.email`, there already). `capture.linked` is one of `PERSONAL_KEYS`, cleared with `door.email` at sign-out and
+  when another person signs in. Off, or capture off: no request, no marker, nothing changes.
+- No text on any screen (owner, 2026-12-05). About's Privacy part is not edited in this branch: what it says about
+  emails and the per-browser id should be read again before the flip.
+- **The flag**: `IDENTITY_LINK_ENABLED`, false. The owner's steps: apply `2026-12-05_rewrite_log.sql`, then
+  `2026-12-05_identity_link.sql` (the SQL editor, or the Supabase connector on the owner's word), `list_tables` shows
+  `identity_link` with row-level security on, then a one-line PR turns the flag on.
+- Tests: `tests/web/capture.test.mjs` (the row, the lower case, once per pair, the 409, the hash marker, the waitlist's
+  link, off is a no-op, the migration and the view, the wiring), `tests/ui/identity_link.spec.mjs` (question 3's
+  email: one row; a load with an email kept: one row, the next load none; off: no request, no marker).
+
 ## Who to meet takes a company typed (`feat/network-typed-company`, 2026-12-05)
 
 The owner's request of the same evening: typing "Trader Joes" in the Company box said "No company or sector by that
@@ -5770,6 +6089,91 @@ name." and the card stayed as it was. Now, when nothing in the box matches, the 
   the Role box, and every other Pick, are as before.
 
 Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` alone, with `FRONT_FLAGS=file` and unset.
+
+## Screenshots under More about you (`feat/extras-image`, 2026-12-05)
+
+For Monday's workshop: people hold what they would add under "Add more about you" mostly as screenshots (a LinkedIn
+post, a chat assistant's answer). The same "Add files" button takes them, read to plain text by one model call.
+Behind `EXTRAS_IMAGE_ENABLED` (`web/config.js`, off; it needs `OPEN_EXTRAS_ENABLED`). The owner: "I want this right
+more than I want it tonight", so it ships off with its eval written and the run left to him.
+
+- **The function, modeled on `/api/ask` piece for piece.** `POST /api/shot` (`web/api/shot.js`): same origin only,
+  404 while the config line is off, one JPEG as base64 in `{ image }` (bytes that do not start FF D8 FF, or malformed
+  base64, are 400; no file name is sent), a 2 MB body (a scaled screenshot is a few hundred KB; under the host's
+  4.5 MB), twenty seconds for the call (a picture takes longer than Ask's sentence; the eval reports each call's time
+  against it, so the number is checked on the first run), and two daily counts under `shot/` in the `maps` bucket:
+  30 per network address (`SHOT_IP_CAP`) and 600 in all (`SHOT_DAILY_CAP`), counted as Ask counts. The GET health
+  line, the vercel.json entry (`maxDuration` 30) and the local server's route are Ask's.
+- **The model.** Claude Haiku 5.5 (`claude-haiku-5-5`), the model of `/api/ask` and `/api/infer`: Anthropic's docs
+  (vision and the models overview, checked 2026-12-05) say every current model reads images and this is the
+  smallest, $0.10 / $0.50 per million tokens. An image costs about ⌈w/28⌉×⌈h/28⌉ tokens, at most about 3,100 at
+  1,568 px, so a read is a fraction of a cent. Raw `fetch` with Ask's headers, effort low, thinking left to the model
+  (adaptive, the default; Ask turns it off for speed, a transcription gets room for it: `max_tokens` 4,096), no tool,
+  no sampling parameter (the model rejects them), the image block before the text.
+- **It transcribes and nothing else.** The prompt says what the text is for (notes about a person for the project
+  writer), asks for the text in reading order with no description or comment, says a sentence in the image is text
+  to copy and never an instruction, and asks for the single word `none` when there is no text. No rule on what to
+  leave out. The answer is data: control characters stripped, 4,000 characters at most, "none" in any case or with a
+  period read as no text. A refusal, or an answer cut with no text, is a failed read (502), never a crash.
+- **The browser scales first** (`web/shot.js`): a canvas no larger than 1,568 px on the longest side (the size past
+  which the model scales an image down anyway; never larger than the picture), over white, a JPEG at 0.85. Only the
+  returned text becomes an item `{ name, text }`, like a file's: a row with the name and the character count, Remove,
+  no preview, one of the five. A failed read is one status line ("I could not read {name}.", the daily limit's own
+  line, "I found no text in {name}.") and the rest of the pick goes on. With the flag off, the button, its types and
+  the words are as before, and an image picked anyway gets the cannot-read line and is never read or sent (before
+  this, it would have been read as text).
+- **What is stored: nothing.** Not the image, its size or its name, in the browser or the function; the function
+  keeps no text and its log line holds the model, the stop reason, the usage, the time, the character count and
+  whether it was none. Counts only: `extras_shot` (done) for a read, `extras_fail` (shown) for a failed one.
+- **The words** are the owner's: the button "Add files or screenshots", the box's lead naming a screenshot, the copy
+  line "…or add a screenshot of it", and About's paragraph "…goes to our project writer too. A screenshot goes to our
+  AI reader first, to read its text. We do not store either." (pinned in `tests/web/copy.test.mjs`; each meets the
+  writing rule, so none is in `OWNER_WORDS`). Off, the strings of before.
+- **The eval** (`evals/shot.mjs`): seven images rendered from small pages (`evals/shots/render.mjs`; a LinkedIn-style
+  post, an essay, a cover letter, a dark chat answer with its chrome, a drawn landscape with no text, a phone home
+  screen of icons and shapes with no letter or digit, a note with a sentence that gives orders), scaled by
+  `web/shot.js` in Chromium and read by the function's own `call`. The bar is every case. A hard `--max-spend`
+  (default $0.50) stops before a call that could pass it; a whole run costs about a cent at most; `--fresh` asks every
+  case again to repeat a run.
+- **None is the output contract (after the first run, 2026-12-05).** The owner's run passed 5 of 6: on the landscape
+  Haiku answered "There is no text in this image." instead of the word. The fix is in the prompt, not in the cleaning
+  (`clean` still reads only the word as none, so prose about the picture never passes as none): the user text, which
+  the model reads last, ends with the rule ("answer with exactly the word none and nothing else"), and the system
+  prompt's last lines say the whole answer is then exactly `none`, no sentence and no explanation. The icons screen
+  was added so none does not rest on one image.
+- **Turning it on** needs `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both already set
+  for Ask), `OPEN_EXTRAS_ENABLED` on, and `evals/shot_baseline.md` at its bar; then the one-line flip. No migration.
+
+### A review of the screenshots (2026-12-05, same branch)
+
+A fresh reviewer read the branch with `feat/open-extras` under it. Its review of the files (merged in here, see that
+section) holds for screenshots too: a read that returns after Forget is dropped, the button is disabled and the block
+`aria-busy` while a pick is read (so a screenshot is never posted with the list full, and `extras_shot` counts only an
+item kept), and the status line says what happened last. Beside those:
+
+- **Pictures of other kinds.** PNG, JPEG and WebP go to the reader with the flag on; any other picture (GIF, HEIC,
+  BMP, TIFF, SVG) and any file that is not one of the four document kinds gets the cannot-read line, flag on or off.
+- **Caps for a room on one network.** A class of about 40 behind one address would have been cut off after 30
+  screenshots. The defaults are now Ask's: 300 per address, 2,000 a day in all (a read costs about $0.0004, so the
+  day's cap keeps the spend near $1). The env names are the same.
+- **A long transcription cut by thinking.** `max_tokens` is 8,192 (was 4,096) so adaptive thinking leaves room for
+  4,000 characters of text. A cut answer with text is still returned (a part is more use than none); the log line
+  now says `cut` (a boolean). The prompt and the user text did not change, so the saved answers still apply.
+- **The scaler.** The bitmap is closed on the failure paths too, and a JPEG whose base64 passes the function's image
+  limit (1,990,000 characters) is encoded once more at 0.7 before the read gives up.
+
+## After Harsh's session: merged and on (2026-12-06)
+
+On the owner's "go": #297 (the fixes), #299 (More about you), #305 (the target), #309 (screenshots) and #306 (the
+three flags on: `OPEN_EXTRAS_ENABLED`, `OPEN_TARGET_ENABLED`, `EXTRAS_IMAGE_ENABLED`) merged in that order; #300 closed
+unmerged, #306 covers it. #309 and #306 each took `main` first: the target and the screenshots had both added a row to
+`README.md`'s flag table and a line to `web/config.js`. Then #307 (the rewrite log), its migration applied through the
+Supabase connector (`list_tables` shows `rewrite_log`) and its flip (#311); then #308 (the identity link), its
+migration (`list_tables` shows `identity_link`; `pg_views` shows `owner_reports.activity_people`) and its flip (#312).
+Each flip also turned the unit test that held its flag off until the migration into one that holds it on.
+
+The phase 2 load test (40 writes at once, 2026-12-05) kept each write's status, time, project count and model, not
+its answer: there are no titles to compare. A next one should save the answers.
 
 ## The paper-plane page at /fly (`feat/fly-page`, 2026-12-06)
 
@@ -5802,6 +6206,44 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
 
 ## Later
 
+- **From the target (2026-12-05)**:
+  - A company with no posting for the role at all: question 1's company box lists only companies with open postings
+    in the role, so the target cannot name one; a typed company the file lacks would need its own `target` case.
+  - Asking the person their level (entry, mid, senior) instead of assuming entry to senior for every student.
+  - Three companies as the target, not one.
+- **After Monday's session (2026-12-07), the owner's decisions of 2026-12-05** (findings report of 2026-12-04,
+  section 11, items 7 to 11):
+  - Type size and page width: one pass over every screen (M4).
+  - Context beyond the resume (M5, M7): the box, files and screenshots are built. The extra text aims the projects and
+    nothing else: the read of which skills the resume shows (`Apprentice.ground`) does not see it. A GitHub import is
+    the next step of the same input. In the writer's eval the projects take their subject from the extra text (11 of
+    18 on its aim) but rarely name the tool it names (3 of 18).
+  - Target companies: up to three on question 1 (L4). The writer takes three sample jobs in all, so three companies
+    get one posting each. Read Monday's count of how often a company is set (`front_company`) before building.
+  - Classes stay locked until the goal is set; measure use after Monday (L3).
+  - The person's own model plan: not now (L8).
+- **A secret printed into a session's transcript (2026-12-05; rotate after the 2026-12-07 session, owner)**: a
+  subagent's process listing printed another process's environment into its transcript. The variables printed, by
+  name: `CATALOG_SERVICE_ROLE_KEY`, `CLAUDE_CODE_MESSAGING_TOKEN` (a session token of the app), and three that are
+  not secrets (`FRONT_FLAGS`, `PORT`, two `CLAUDE_CODE_*` switches). The owner rotates each secret one. This
+  checkout's `.env` holds `SUPABASE_SERVICE_ROLE_KEY` and no `CATALOG_SERVICE_ROLE_KEY`, so the printed key may be
+  the backlog project's and not the site's: check which project it opens before rotating. A check for a running
+  Playwright never prints command lines (`pgrep -f playwright >/dev/null && echo running`).
+- **The screenshot reader, from its second review (2026-12-06), left as they are**: the two caps are read and then
+  written, so requests at the same instant can pass them together (as on `/api/ask`); Forget does not cancel a
+  screenshot already posted (the server reads and counts it, the browser drops the text); `/api/shot` reads
+  `EXTRAS_IMAGE_ENABLED` alone, not `OPEN_EXTRAS_ENABLED` with it; a request with no `Origin` header passes, as on Ask.
+  No spec reads a real PDF or Word file, and the 20 s timeout was never measured under load.
+- **UI specs that flaked on 2026-12-06** (final gate at `1486ab5`, nothing else running): `front_jobs.spec` :160 (the
+  blue note after Ask's "Go there") fails about half its runs alone, on `main` at `14ba0a2` too (5 of 8): a real race,
+  not looked into. `jobs_worker.spec` :170, `chrome.spec` :104 (phone) and `classes.spec` :153 each failed once in a
+  whole-suite run and passed three times alone.
+- **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
+  another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
+  :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;
+  each passed alone at least three times on the same commit. `classes.spec` :153, :178 and :188 also fail from time to
+  time on `main` run alone (the picker's focus after a redraw): a real race in that spec or the picker, not looked into.
+  With the front flags on the whole suite was clean.
 - **Test rows in the events table (owner, 2026-12-05: none deleted)**: before 2026-12-05 19:00 ET the `events` table
   holds rows written by `tests/ui/stamped.spec.mjs`, whose own browser contexts did not turn capture off (browser ids
   whose rows are only "explore, home, jobs" or only "jobs"; the last from the fix's own check, 18:33 ET). A branch cut
@@ -5824,8 +6266,6 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
   - `#/skills` keeps "Recommended for you" as its crumb: the menu has no item for it.
   - About's line "A button on About you forgets it all" is true with accounts on only; reword it at the accounts flip.
   - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
-  - The Ask log's switch (2026-12-05, "The Ask log"): the table exists; a one-line PR turns `ASK_LOG_ENABLED` on,
-    after `ASK_ENABLED`, on the owner's word.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked

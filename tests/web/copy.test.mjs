@@ -72,6 +72,31 @@ test("the owner's own words skip the length rule only while they are the live te
   assert.deepEqual(Object.keys(OWNER_WORDS), ["web/copy.js"], "only the screen table carries owner's words");
 });
 
+// the owner's sentence on "Add more about you" (2026-12-05): it meets every rule, so it needs no OWNER_WORDS entry, and
+// it is pinned here instead; "We do not store it." is the adaptation for a page without the image sentence
+test("About's line on Add more about you: the owner's sentence verbatim, then the one-thing store sentence; it needs no exception", () => {
+  assert.equal(Copy.about.privacyExtrasSent, "What you add under “Add more about you” goes to our project writer too.");
+  assert.equal(Copy.about.privacyExtrasStore, "We do not store it.");
+  for (const p of ["about.privacyExtrasSent", "about.privacyExtrasStore"]) {
+    assert.ok(!(p in OWNER_WORDS["web/copy.js"]), `${p} is not an exception`);
+    assert.deepEqual(checkAll([{ path: p, text: p === "about.privacyExtrasSent" ? Copy.about.privacyExtrasSent : Copy.about.privacyExtrasStore }]), [], `${p} meets every rule`);
+  }
+});
+
+// screenshots under the box (2026-12-05, CONFIG.EXTRAS_IMAGE_ENABLED): the owner's three sentences of About's paragraph
+// and his two drafts for the box, verbatim; each meets every rule, so none is an exception
+test("screenshots: the owner's About sentences and his two box drafts verbatim; none needs an exception", () => {
+  const A = Copy.about, X = Copy.map.front.extras;
+  assert.equal([A.privacyExtrasSent, A.privacyExtrasShot, A.privacyExtrasStoreBoth].join(" "), "What you add under “Add more about you” goes to our project writer too. A screenshot goes to our AI reader first, to read its text. We do not store either.");
+  assert.equal(X.leadShots, "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, a screenshot, or notes on projects you built. I use them to choose what your projects are about.");
+  assert.equal(X.copiedShots, "Copied. Paste it into ChatGPT or Claude, then paste the answer here or add a screenshot of it.");
+  const pins = { "about.privacyExtrasShot": A.privacyExtrasShot, "about.privacyExtrasStoreBoth": A.privacyExtrasStoreBoth, "map.front.extras.leadShots": X.leadShots, "map.front.extras.copiedShots": X.copiedShots };
+  for (const [p, text] of Object.entries(pins)) {
+    assert.ok(!(p in OWNER_WORDS["web/copy.js"]), `${p} is not an exception`);
+    assert.deepEqual(checkAll([{ path: p, text }]), [], `${p} meets every rule`);
+  }
+});
+
 test("no screen string says utilize, leverage, facilitate, via or in order to, and no fit line carries a percentage", () => {
   const list = strings(Copy);
   for (const { path: p, text } of list) {

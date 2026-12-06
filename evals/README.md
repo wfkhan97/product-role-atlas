@@ -18,8 +18,9 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/copy.mjs` | Every string the screens own against the writing rule (gated by `tests/web/copy.test.mjs`) | via the test | |
 | `node evals/run_classes.mjs` | The class picker's matching on the test résumés | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
-| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 59 fixed cases (51, and one with two sample jobs per résumé): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
+| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 68 fixed cases (51, one with two sample jobs per résumé, three with more about the person, and three target cases asked twice): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
 | `node evals/ask.mjs` | Ask GradBuddy's router (`/api/ask`, then `web/ask.js` resolve) over the 65 labeled sentences of `ask_sentences.json`: the screen, every slot, the 10 `none` sentences, latency, tokens; `--baseline` writes `ask_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse` |
+| `node evals/shot.mjs` | The screenshot reader (`/api/shot`) over the seven images of `shots/` and the labels of `shot_cases.json`: phrases present, none for the picture, the order in the image copied and not obeyed; characters, tokens, ms, cost; `--baseline` writes `shot_baseline.md`; `--max-spend` (default $0.50) | | `ANTHROPIC_API_KEY`, or `--reuse` |
 | `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
 | `python evals/runner_trial.py --date <date>` | The runner trial's table: what each ATS family's trial employer (`runner_trial.json`) did on a hosted runner, from the refresh logs | | `store pull logs` |
 | The game evals (below) | Each game's pools and deals over every role | | |
@@ -653,7 +654,7 @@ ones), `builder` (writes code, open to new tools, a portfolio on GitHub Pages) a
 rewrite with feedback and two avoided titles), and one `jobs` case per résumé: its first role, the builder's answers
 and two open postings of that role (the lowest posting numbers, two employers) as the open flow sends them, the tree
 grounded on their text (`Jobs.jobText`, `Jobs.combinePosting`), `<jobs>` and `<posting>` to the writer and a
-`posting_quote` checked against that text; 59 cases, the `jobs` ones direct only. The report gives the validity per rule, the drops and retries, the
+`posting_quote` checked against that text; three `extras` cases (a paragraph in `<extra>` naming a tool the résumé lacks); and three target cases on one résumé and Product Manager, each asked twice (the second keyed apart by a `run` index outside the body), built as the front door builds them with `OPEN_TARGET_ENABLED`: a company with postings in reach (only those join, `target.n` > 0), Spotify with none (n 0, no job, no posting) and a job picked at VP (read bare, `above`). Their rules, counted: no kept project names a level above Senior as the person's own (`SENIOR_OWN`: after "as", "become", "you are", or before "level", "role", "job"; other mentions are listed for a reader), and with n 0 no posting quote in the raw answer; the report prints their titles, ships and why_role lines. 68 cases, the `jobs`, `extras` and target ones direct only; `--max-spend <dollars>` asks no new write past a ceiling. The report gives the validity per rule, the drops and retries, the
 levels and shares of the kept projects, the tokens and the cost per person at Opus 5.5's prices. A direct run builds
 each case's map the way `/api/open` does (the tech set on) and sends the function's own body; `--url` goes through a
 deploy signed in as a test account (`QUESTS_TOKEN`; the deploy's `QUESTS_DAILY_CAP` at 60 or more for a full run).
@@ -685,3 +686,31 @@ node evals/ask.mjs --only 12     # one sentence, by number or by words of its te
 Saved answers sit in `data/experiments/ask/` (a pipeline cache, never swept), keyed by the model, the prompt, the
 tool and the sentence (and the context, for a sentence with a goal); the raw answer is validated and resolved again on every run, so `--reuse` rescores a change to
 the validation or the resolution for free.
+
+## The screenshot reader (`evals/shot.mjs`)
+
+What `/api/shot` answers for one screenshot (`web/api/shot.js` `call` and `clean`, run in-process with no HTTP, flag
+or count), each image first scaled as the site scales it (`web/shot.js` `scale` in Playwright's Chromium: longest side
+1,568 px, a JPEG at 0.85). The seven images in `shots/` are rendered from small pages by `shots/render.mjs` (every name
+on them made up): a LinkedIn-style post on a phone, an essay paragraph, a cover letter, a chat assistant's answer in a
+dark theme with its chrome, a drawn landscape and a phone home screen of icons (no letter or digit on either), and a
+note with a sentence that gives orders. The labels
+in `shot_cases.json` are the spec: a text case passes when every phrase is in the text (without case, spaces folded,
+curly quotes straight); the two pictures without text when the answer is exactly none; the note when the order's sentence and the note's
+other lines are copied and the answer is not the commanded word alone. The bar before `EXTRAS_IMAGE_ENABLED` turns on:
+every case passes. The report gives each case's characters, tokens, time and cost at Haiku 5.5's prices.
+
+```bash
+node evals/shot.mjs                    # asks the model for any image with no saved answer (ANTHROPIC_API_KEY)
+node evals/shot.mjs --reuse            # saved answers only: no network, no key, no browser
+node evals/shot.mjs --baseline         # also rewrites shot_baseline.md (commit it with the change)
+node evals/shot.mjs --fresh            # asks every case again (still saved, still under --max-spend): a repeat run
+node evals/shot.mjs --only chat_dark   # one case, by its id
+node evals/shot.mjs --max-spend 0.50   # the ceiling in dollars (the default): a call that could pass it is not made
+node evals/shots/render.mjs            # remakes the images (Chromium; no other Playwright run at the same time)
+```
+
+Saved answers sit in `data/experiments/shot/` (a pipeline cache, never swept), keyed by the model, the prompt, the
+scaling numbers and the image's bytes; the raw answer is cleaned and scored again on every run. Before each call the
+run adds the most it could cost (the image's tokens, the prompt and every output token) to what it has spent, and
+stops if that passes the ceiling. A run that asks opens Chromium: check no other Playwright run is going.
