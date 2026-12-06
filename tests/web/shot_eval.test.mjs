@@ -71,6 +71,30 @@ test("the spend ceiling stops before a call that could pass it, and nothing afte
   assert.equal(none.counts.asked, 0);
 });
 
+test("--fresh asks every case again though answers are saved, saves the new ones, and stays under the ceiling", async () => {
+  const dir = tmp(), first = model(rightAnswer);
+  await E.run({ key: "k", fetchImpl: first.fetchImpl, scaler, cacheDir: dir });
+  const again = model(c => c.none ? "none" : (c.has || []).join(" ") + " again");
+  const out = await E.run({ fresh: true, key: "k", fetchImpl: again.fetchImpl, scaler, cacheDir: dir });
+  assert.equal(again.sent.length, E.CASES.length);
+  assert.equal(out.counts.saved, 0); assert.equal(out.counts.asked, E.CASES.length);
+  const reread = await E.run({ reuse: true, key: "", scaler, cacheDir: dir });
+  assert.ok(reread.rows.filter(r => !r.c.none).every(r => r.o.text.endsWith("again")), "the fresh answers replaced the saved ones");
+  const capped = model(rightAnswer);
+  const held = await E.run({ fresh: true, key: "k", fetchImpl: capped.fetchImpl, scaler, cacheDir: dir, maxSpend: 0 });
+  assert.equal(capped.sent.length, 0); assert.equal(held.counts.held, E.CASES.length);
+});
+
+test("two pictures without text, each due none; a sentence about the picture is not none", () => {
+  const nones = E.CASES.filter(c => c.none).map(c => c.id);
+  assert.deepEqual(nones, ["photo", "app_icons"]);
+  const rec = raw => ({ raw, stop: "end_turn", usage: {} });
+  for (const id of nones) {
+    assert.equal(E.score(E.CASES.find(c => c.id === id), rec("There is no text in this image.")).pass, false);
+    assert.equal(E.score(E.CASES.find(c => c.id === id), rec("none")).pass, true);
+  }
+});
+
 test("no key and no saved answer: the run says so and calls nothing", async () => {
   await assert.rejects(E.run({ key: "", fetchImpl: () => { throw new Error("no call"); }, scaler, cacheDir: tmp() }), e => e.code === "nokey");
 });

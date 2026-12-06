@@ -5952,11 +5952,18 @@ more than I want it tonight", so it ships off with its eval written and the run 
   line "…or add a screenshot of it", and About's paragraph "…goes to our project writer too. A screenshot goes to our
   AI reader first, to read its text. We do not store either." (pinned in `tests/web/copy.test.mjs`; each meets the
   writing rule, so none is in `OWNER_WORDS`). Off, the strings of before.
-- **The eval** (`evals/shot.mjs`): six images rendered from small pages (`evals/shots/render.mjs`; a LinkedIn-style
-  post, an essay, a cover letter, a dark chat answer with its chrome, a drawn landscape with no text, a note with a
-  sentence that gives orders), scaled by `web/shot.js` in Chromium and read by the function's own `call`. The bar is
-  every case. A hard `--max-spend` (default $0.50) stops before a call that could pass it; a whole run costs about a
-  cent at most.
+- **The eval** (`evals/shot.mjs`): seven images rendered from small pages (`evals/shots/render.mjs`; a LinkedIn-style
+  post, an essay, a cover letter, a dark chat answer with its chrome, a drawn landscape with no text, a phone home
+  screen of icons and shapes with no letter or digit, a note with a sentence that gives orders), scaled by
+  `web/shot.js` in Chromium and read by the function's own `call`. The bar is every case. A hard `--max-spend`
+  (default $0.50) stops before a call that could pass it; a whole run costs about a cent at most; `--fresh` asks every
+  case again to repeat a run.
+- **None is the output contract (after the first run, 2026-12-05).** The owner's run passed 5 of 6: on the landscape
+  Haiku answered "There is no text in this image." instead of the word. The fix is in the prompt, not in the cleaning
+  (`clean` still reads only the word as none, so prose about the picture never passes as none): the user text, which
+  the model reads last, ends with the rule ("answer with exactly the word none and nothing else"), and the system
+  prompt's last lines say the whole answer is then exactly `none`, no sentence and no explanation. The icons screen
+  was added so none does not rest on one image.
 - **Turning it on** needs `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (both already set
   for Ask), `OPEN_EXTRAS_ENABLED` on, and `evals/shot_baseline.md` at its bar; then the one-line flip. No migration.
 

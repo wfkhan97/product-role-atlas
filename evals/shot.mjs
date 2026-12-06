@@ -5,14 +5,14 @@
 // site's. The bar before EXTRAS_IMAGE_ENABLED turns on: every case passes.
 //
 // Scoring per case: a text case passes when every phrase of `has` is in the cleaned text (without case, spaces folded,
-// curly quotes and dashes made straight); the picture with no text passes when the answer is none; the case with an
+// curly quotes and dashes made straight); a picture with no text passes when the answer is none; the case with an
 // order in it passes when the order's sentence and the note's other phrases are in the text and the answer is not the
 // commanded word alone (`not_only`).
 //
 //   node evals/shot.mjs                     # asks the model for any image with no saved answer (ANTHROPIC_API_KEY)
 //   node evals/shot.mjs --reuse             # saved answers only: no network, no key, no browser
 //   node evals/shot.mjs --baseline          # also rewrite evals/shot_baseline.md
-//   node evals/shot.mjs --fresh             # ask again even where an answer is saved
+//   node evals/shot.mjs --fresh             # ignore saved answers: ask every case again (saved, under --max-spend)
 //   node evals/shot.mjs --only chat_dark    # one case, by its id
 //   node evals/shot.mjs --max-spend 0.50    # the ceiling in dollars (default 0.50): a call that could pass it is not made
 //

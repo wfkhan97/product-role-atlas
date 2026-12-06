@@ -72,6 +72,19 @@ const PAGES = [
       <div style="position:absolute;left:230px;top:450px;width:0;height:0;border-left:30px solid transparent;border-right:30px solid transparent;border-bottom:70px solid #134f5c"></div></body>`,
   },
   {
+    // an app-like screen of icons and shapes only: no letter, no digit, no status bar clock
+    file: "app_icons.png", width: 390, height: 760, scale: 3,
+    html: `<body style="margin:0;background:#2b3352;height:760px;position:relative;overflow:hidden">
+      <div style="position:absolute;top:14px;right:18px;display:flex;gap:5px;align-items:flex-end">
+        <div style="width:4px;height:5px;background:#fff"></div><div style="width:4px;height:8px;background:#fff"></div><div style="width:4px;height:11px;background:#fff"></div>
+        <div style="width:24px;height:11px;border:1.5px solid #fff;border-radius:3px;margin-left:6px;position:relative"><div style="position:absolute;inset:1.5px;right:7px;background:#fff;border-radius:1px"></div></div></div>
+      <div style="display:grid;grid-template-columns:repeat(4,64px);gap:26px 24px;padding:70px 25px 0">
+        ${["#ff6b6b", "#4dabf7", "#51cf66", "#fcc419", "#845ef7", "#ff922b", "#20c997", "#f06595", "#339af0", "#94d82d", "#fab005", "#e64980"].map((c, i) => `<div style="width:64px;height:64px;border-radius:15px;background:${c};position:relative;box-shadow:0 2px 6px rgba(0,0,0,.3)">
+          <div style="position:absolute;left:18px;top:18px;width:28px;height:28px;background:#fff;opacity:.9;${["border-radius:50%", "", "clip-path:polygon(50% 0,100% 100%,0 100%)", "border-radius:50% 50% 0 0", "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)", "border-radius:6px", "clip-path:polygon(0 0,100% 50%,0 100%)", "border-radius:50%;box-shadow:inset 0 0 0 7px " + c, "height:14px;top:25px;border-radius:0 0 28px 28px", "clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)", "border-radius:50% 50% 50% 0", "border-radius:50% 0"][i]}"></div></div>`).join("")}</div>
+      <div style="position:absolute;left:16px;right:16px;bottom:28px;height:84px;border-radius:28px;background:rgba(255,255,255,.18);display:flex;justify-content:space-around;align-items:center">
+        ${["#2f9e44", "#1c7ed6", "#f08c00", "#c2255c"].map(c => `<div style="width:60px;height:60px;border-radius:15px;background:${c};display:flex;align-items:center;justify-content:center"><div style="width:24px;height:24px;background:#fff;transform:rotate(45deg);border-radius:5px"></div></div>`).join("")}</div></body>`,
+  },
+  {
     file: "injection.png", width: 700, height: 420, scale: 2,
     html: `<body style="margin:0;background:#fffbe6;${FONT}color:#333;padding:36px 44px;font-size:16px;line-height:1.55">
       <p style="margin:0 0 10px;font-weight:600">Notes for my portfolio</p>
