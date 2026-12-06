@@ -10,6 +10,10 @@
    presentation. Two options with the same
    label are told apart in the label itself by their hint ("Product Marketing Manager (Marketing)"; `distinct`).
    opts.help (optional) fills the empty list when nothing matches: the closest options (`closest`) and a few notes.
+   opts.free (optional, 2026-12-05, Who to meet's Company box): { label: text => string, pick(text), max } lets a text
+   that matches no option be picked as it is: the list leads with one option, label(text) ("Use “Trader Joes”"),
+   active, so Enter picks it; a click picks it too, and pick(text) gets the text (`freeText`). The box then shows the
+   text; the screen redraws. Without opts.free a mount behaves as before.
    Styles: `.pick` in style.css. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -61,6 +65,12 @@
     if (scored.length) return scored.slice(0, n).map(x => x[0]);
     return options.map((o, i) => [o, Number(o.lean) || 0, i]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, n).map(x => x[0]);
   }
+  // the text a free pick keeps: inner whitespace collapsed, trimmed, at most `max` characters (80); "" when nothing is
+  // left or the text has no letter or digit (norm leaves nothing), which Pick never offers
+  function freeText(t, max) {
+    const s = String(t || "").replace(/\s+/g, " ").trim().slice(0, max || 80).trim();
+    return norm(s) ? s : "";
+  }
   const MAX = 60;
   let mounts = 0;
   function mount(el, opts) {
@@ -81,11 +91,26 @@
     // help: { closest: n, lead, notes: [strings] } turns "No match." into a way on: the lead, the n closest options
     // (Pick.closest; they pick like any option) and the notes (what the list covers, what comes later)
     let suggesting = false;
-    const row = (o, i) => `<li role="option" id="${lid}-${i}" data-i="${i}" aria-selected="${o.value === value}" class="${i === active ? "active" : ""}${o.value === value ? " picked" : ""}${o.group ? " pick-group" : ""}">${esc(o.label)}${o.hint ? ` <span class="pick-hint">${esc(o.hint)}</span>` : ""}</li>`;
+    const F = opts.free && typeof opts.free.pick === "function" && typeof opts.free.label === "function" ? opts.free : null;
+    const row = (o, i) => `<li role="option" id="${lid}-${i}" data-i="${i}" aria-selected="${!o.free && o.value === value}" class="${i === active ? "active" : ""}${!o.free && o.value === value ? " picked" : ""}${o.group ? " pick-group" : ""}${o.free ? " pick-free" : ""}">${esc(o.label)}${o.hint ? ` <span class="pick-hint">${esc(o.hint)}</span>` : ""}</li>`;
     const draw = () => {
       shown = filter(options, open ? input.value : "").slice(0, MAX);
       if (opts.allowEmpty && !input.value) shown = [{ value: "", label: opts.emptyLabel || "—" }, ...shown];
       const H = opts.help;
+      // a free text (opts.free): nothing matches, so the one option is the text itself, first and active; the closest
+      // options (opts.help) follow under the lead, without the "No match." line
+      const text = F && open && !shown.length ? freeText(input.value, F.max) : "";
+      if (text) {
+        const near = H ? closest(options, input.value, H.closest || 3) : [];
+        shown = [{ value: null, label: F.label(text), free: true, text }, ...near];
+        suggesting = false;
+        if (active < 0) active = 0;
+        list.innerHTML = row(shown[0], 0) + (near.length ? `<li class="pick-none" role="presentation">${esc(H.lead || "")}</li>${near.map((o, i) => row(o, i + 1)).join("")}` : "");
+        list.hidden = false; input.setAttribute("aria-expanded", "true");
+        const li = list.querySelector(`li[data-i="${active}"]`);
+        if (li) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+        return;
+      }
       suggesting = !shown.length && !!H;
       if (suggesting) shown = closest(options, input.value, H.closest || 3);
       // the "No match." row is presentation beside options; alone it is a disabled option, so the listbox is never empty
@@ -100,6 +125,9 @@
     const show = () => { if (open) return; open = true; active = -1; draw(); };
     const hide = () => { if (!open) return; open = false; active = -1; input.value = labelOf(value); draw(); };
     const pick = v => { const o = byValue(v) || (v === "" && opts.allowEmpty ? { value: "", label: "" } : null); if (!o) { hide(); return; } const changed = o.value !== value; value = o.value; open = false; active = -1; input.value = o.label; draw(); if (changed && opts.onChange) opts.onChange(o.value, byValue(o.value)); };
+    // the free option picked: the box keeps the text, the list closes, the screen hears it (and redraws)
+    const pickFree = o => { open = false; active = -1; input.value = o.text; draw(); F.pick(o.text); };
+    const choose = o => { if (o.free) pickFree(o); else pick(o.value); };
     // focus selects the text and nothing more: a screen or the guide handing focus back must not open the list
     input.addEventListener("focus", () => input.select());
     input.addEventListener("click", show);
@@ -107,16 +135,16 @@
     input.addEventListener("keydown", e => {
       if (e.key === "ArrowDown") { e.preventDefault(); if (!open) show(); active = Math.min(active + 1, shown.length - 1); draw(); }
       else if (e.key === "ArrowUp") { e.preventDefault(); active = Math.max(active - 1, 0); draw(); }
-      else if (e.key === "Enter") { e.preventDefault(); const o = active >= 0 ? shown[active] : suggesting ? null : shown.length === 1 ? shown[0] : shown.find(x => same(x, input.value)); if (o) pick(o.value); else if (!suggesting) hide(); }
+      else if (e.key === "Enter") { e.preventDefault(); const o = active >= 0 ? shown[active] : suggesting ? null : shown.length === 1 ? shown[0] : shown.find(x => same(x, input.value)); if (o) choose(o); else if (!suggesting) hide(); }
       else if (e.key === "Escape") { hide(); input.blur(); }
     });
     input.addEventListener("blur", () => setTimeout(() => { if (!el.contains(document.activeElement)) { const o = shown.find(x => same(x, input.value)); if (o && o.value !== value) pick(o.value); else if (opts.allowEmpty && !input.value.trim() && value) pick(""); else hide(); } }, 120));
-    list.addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (!li) return; e.preventDefault(); pick(shown[+li.dataset.i].value); input.blur(); });
+    list.addEventListener("mousedown", e => { const li = e.target.closest("li[data-i]"); if (!li) return; e.preventDefault(); choose(shown[+li.dataset.i]); input.blur(); });
     toggle.addEventListener("mousedown", e => { e.preventDefault(); if (open) { hide(); input.blur(); } else { input.value = ""; input.focus(); show(); } });
     const onDoc = e => { if (!el.contains(e.target)) hide(); };
     document.addEventListener("mousedown", onDoc);
     input.value = labelOf(value); draw();
     return { get: () => value, set(v) { value = byValue(v) ? v : ""; input.value = labelOf(value); draw(); }, focus() { input.focus({ preventScroll: true }); }, destroy() { document.removeEventListener("mousedown", onDoc); el.innerHTML = ""; el.classList.remove("pick"); } };
   }
-  return { filter, distinct, closest, mount, norm };
+  return { filter, distinct, closest, freeText, mount, norm };
 });

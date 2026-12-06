@@ -5905,6 +5905,28 @@ place, the About page's Privacy part. Every other screen lost its line, and the 
 Checks: `npm test`; `node evals/copy.mjs --baseline`; the touched specs (`chrome`, `front_ask`, `front_door`,
 `front_home`, `open_tree`, `quests`, `accounts`, `fit`) with `FRONT_FLAGS=file` and unset.
 
+## Who to meet takes a company typed (`feat/network-typed-company`, 2026-12-05)
+
+The owner's request of the same evening: typing "Trader Joes" in the Company box said "No company or sector by that
+name." and the card stayed as it was. Now, when nothing in the box matches, the list offers one option.
+
+- **Use "Trader Joes".** The option leads the list and is the active one: Enter picks it, a click picks it, the arrows
+  and `aria-activedescendant` treat it as any option. The text is kept as typed, trimmed, inner spaces collapsed, at
+  most 80 characters; nothing is offered for an empty text or one with no letter or digit. A text that matches an option
+  in any case, or a sector word ("fintech"), is a match and offers no Use option. `Copy.network.companyUse`.
+- **What the list drops.** The "No company or sector by that name." line and the sector note go when the Use option
+  shows; the closest companies (`Pick.closest`, under "These come closest:") stay under it, since they read cleanly
+  there ("Capital Zeta" offers Capital One Financial). For most names none are close and the option is alone.
+- **The same path as `target=`.** The pick runs `learnCompany` for the name before the redraw, then keeps it as the
+  address's company is kept (the section above): the box, `target=` in the address, the line ("We have no postings for
+  Trader Joes." or, for "netflix", "Netflix has no open … postings right now."), the role's talking points in general.
+  A typed company drops a sector the box was narrowed to: the person asked for a company. A pick, a tab or a role
+  changed while `learnCompany` waits wins over its late answer.
+- **Opt-in.** `web/pick.js` gains `opts.free` and `Pick.freeText`; only the Company box passes it. Faculty on campus and
+  the Role box, and every other Pick, are as before.
+
+Checks: `npm test`; `node evals/copy.mjs --baseline`; `network.spec` alone, with `FRONT_FLAGS=file` and unset.
+
 ## Later
 
 - **From the target (2026-12-05)**:
