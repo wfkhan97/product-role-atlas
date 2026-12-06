@@ -94,6 +94,10 @@
   `node evals/ask.mjs --baseline` (`--reuse` rescores a change to the validation or the resolution from the saved
   answers without a call) and committing `evals/ask_baseline.md`. `ASK_ENABLED` stays off below the bar the baseline
   states. Labels in `evals/ask_sentences.json` are the spec; change one only with the reason in the commit.
+- Touching the screenshot reader (`web/api/shot.js`: the prompt, the model, the cleaning; `web/shot.js`: the scaling)
+  means `node evals/shot.mjs --baseline` (`--reuse` rescores a change to the cleaning from the saved answers without a
+  call; `--max-spend` caps a run) and committing `evals/shot_baseline.md`. `EXTRAS_IMAGE_ENABLED` stays off below the
+  bar the baseline states. Labels in `evals/shot_cases.json` are the spec; change one only with the reason in the commit.
 - Touching `web/copy.js` means `node evals/copy.mjs --baseline` and committing `evals/copy_baseline.md`.
 - A change a screen shows means `npm run test:ui` (`tests/README.md`).
 - Secrets go in `.env` (gitignored), the repository's Actions secrets, or the Vercel project's environment; never in
