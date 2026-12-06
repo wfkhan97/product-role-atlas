@@ -2349,7 +2349,7 @@
         openKeep(held);
         // the menu's goal draws from the tree kept: drawn again here, so "More about you added" shows when the write
         // arrives, not at the next screen (2026-12-05; the other chips do not change with a write)
-        if (frontDoorOn()) sideGoal();
+        if (openExtrasOn()) sideGoal();
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
       } catch (e) {
