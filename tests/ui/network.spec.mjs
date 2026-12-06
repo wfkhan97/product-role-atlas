@@ -41,6 +41,7 @@ for (const q of ["nurse", "teacher"]) {
     const list = page.locator("#main #nw-role .pick-list");
     await expect(list).toBeVisible();
     await expect(list.locator(".pick-none")).toContainText("No role has that name");
+    await expect(list.locator(".pick-free"), "the Role box offers no Use option").toHaveCount(0);
     const roles = await list.locator("li[role=option]").allTextContents();
     expect(roles.length, "the closest roles").toBeGreaterThan(0);
     await expect(list.locator(".pick-note").first()).toContainText("Product");
@@ -166,6 +167,7 @@ test("the Company box: \"fintech\" finds the Fintech sector and its companies; a
   await box.click(); await box.fill("fintech");
   const first = page.locator("#main #nw-target li[role=option]").first();
   await expect(first).toContainText("Fintech");
+  await expect(page.locator("#main #nw-target .pick-free"), "a sector word matches: no Use option").toHaveCount(0);
   await expect(first.locator(".pick-hint")).toHaveText(/^\d+ companies hiring this role$/);
   const n = +(await first.locator(".pick-hint").textContent()).split(" ")[0];
   await box.press("ArrowDown"); await box.press("Enter");
@@ -212,9 +214,10 @@ test("the Company box: a company name still finds the company, and a word no com
   await box.press("Enter");
   await expect(page.locator("#main #nw-target input")).toHaveValue(name);
   await expect(page.locator("#main #nw-sector")).toHaveCount(0);
+  // a word no company or sector holds: the one option is the word itself (Use "zzqx", 2026-12-05), no "No company" line
   await box.click(); await box.fill("zzqx");
-  await expect(page.locator("#main #nw-target .pick-list")).toContainText(NC0.companyNoMatch);
-  await expect(page.locator("#main #nw-target .pick-list")).toContainText(NC0.companySectors);
+  await expect(page.locator("#main #nw-target li[role=option]")).toHaveText([Copy.fill(NC0.companyUse, { text: "zzqx" })]);
+  await expect(page.locator("#main #nw-target .pick-list")).not.toContainText(NC0.companyNoMatch);
 });
 
 // ---------- the role the screen opens on (2026-12-02, @webkit: the desktop-webkit project runs these too) ----------
@@ -358,4 +361,58 @@ test("Who to meet: a listed company, in the address's case or another, is that c
     await expect(note).toHaveCount(0);
     expect(await targetOf(page)).toBe(name);
   }
+});
+
+// a company typed that the Company box does not hold (the owner, 2026-12-05): the list offers one option, Use "Trader
+// Joes"; Enter or a click keeps it as an address's target= is kept, with the line and the role's talking points in
+// general; a listed company picked afterwards takes the line away. The Role box (another Pick) offers no Use option.
+const useOf = text => Copy.fill(Copy.network.companyUse, { text });
+for (const how of ["Enter", "click"]) {
+  test(`the Company box: a company typed that the list does not hold is kept, picked by ${how}`, async ({ visitor }) => {
+    const page = await visit(visitor, "#/network?role=data_analyst&type=hm");
+    const box = page.locator("#main #nw-target input"), note = page.locator("#main #nw-note");
+    const listed = await page.locator("#main .nw-emps .r .t").evaluateAll(xs => xs.map(x => x.textContent.trim()));
+    await expect(note).toHaveCount(0);
+    await box.click(); await box.fill("  Trader   Joes ");
+    const opts = page.locator("#main #nw-target li[role=option]");
+    await expect(opts).toHaveText([useOf("Trader Joes")]);
+    await expect(opts.first()).toHaveClass(/active/);
+    await expect(box).toHaveAttribute("aria-activedescendant", await opts.first().getAttribute("id"));
+    await expect(page.locator("#main #nw-target .pick-list")).not.toContainText(Copy.network.companyNoMatch);
+    if (how === "Enter") await box.press("Enter"); else await opts.first().click();
+    await expect(box).toHaveValue("Trader Joes");
+    await expect(note).toHaveText(Copy.fill(Copy.network.companyNoData, { company: "Trader Joes" }));
+    expect(await targetOf(page)).toBe("Trader Joes");
+    expect(await page.evaluate(() => location.hash)).toMatch(/target=Trader(\+|%20)Joes/);
+    const card = await page.locator("#main #nw-prep").innerText();
+    for (const o of listed) expect(card.includes(o), `the card names ${o}`).toBe(false);
+    const outs = await page.locator("#main .nw-outs a").evaluateAll(as => as.map(a => decodeURIComponent(a.href.replace(/\+/g, " "))));
+    expect(outs.some(h => h.includes("Trader Joes")), "a search names Trader Joes").toBe(true);
+    // a listed employer picked afterwards: the line goes
+    await box.click(); await box.fill(listed[1]);
+    await page.locator("#main #nw-target li[role=option]").filter({ hasText: listed[1] }).first().click();
+    await expect(box).toHaveValue(listed[1]);
+    await expect(note).toHaveCount(0);
+    expect(await targetOf(page)).toBe(listed[1]);
+  });
+}
+test("the Company box: \"netflix\" typed is Netflix as our postings write it, with the no-open-postings line; the Role box offers no Use option", async ({ visitor }) => {
+  const page = await visit(visitor, "#/network?role=data_analyst&type=hm");
+  const box = page.locator("#main #nw-target input"), note = page.locator("#main #nw-note");
+  await box.click(); await box.fill("netflix");
+  const opts = page.locator("#main #nw-target li[role=option]");
+  await expect(opts.first()).toHaveText(useOf("netflix"));
+  await expect(opts.first()).toHaveAttribute("aria-selected", "false");
+  await box.press("ArrowDown"); await box.press("ArrowUp");
+  await expect(opts.first()).toHaveClass(/active/);
+  await box.press("Enter");
+  await expect(box).toHaveValue("Netflix");
+  await expect(note).toHaveText(Copy.fill(Copy.network.companyNoOpen, { company: "Netflix", role: ROLE_DA }));
+  expect(await targetOf(page)).toBe("Netflix");
+  // the Role box: a text no role matches gives its "No role" line and the closest roles, never a Use option
+  const role = page.locator("#main #nw-role input");
+  await role.click(); await role.fill("Trader Joes");
+  await expect(page.locator("#main #nw-role .pick-list")).toBeVisible();
+  await expect(page.locator("#main #nw-role .pick-free")).toHaveCount(0);
+  await expect(page.locator("#main #nw-role .pick-list")).not.toContainText(useOf("Trader Joes"));
 });
