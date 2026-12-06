@@ -2281,6 +2281,9 @@
   // both are read at each write's send (writeOpen, one `extras` string); the tree keeps only whether a write carried
   // some (held.extras, home's chip). Never in an event, a log line or the Ask log.
   const openExtrasOn = () => frontDoorOn() && !!(window.CONFIG || {}).OPEN_EXTRAS_ENABLED;
+  // screenshots under the box (2026-12-05, CONFIG.EXTRAS_IMAGE_ENABLED, with the box): the same button takes PNG, JPEG
+  // and WebP, each scaled in this browser and read to text by /api/shot (web/shot.js); only the text becomes an item
+  const extrasImageOn = () => openExtrasOn() && !!(window.CONFIG || {}).EXTRAS_IMAGE_ENABLED && !!window.Shot;
   const OPEN_EXTRAS_KEY = "open.extras", EXTRAS_MAX = 4000;
   const extrasTyped = () => { const v = store.get(OPEN_EXTRAS_KEY); return typeof v === "string" ? v : ""; };
   // The target (2026-12-05, CONFIG.OPEN_TARGET_ENABLED, with the front door): a student's target is a role, a level
@@ -2909,13 +2912,13 @@
     // (open.extras). The copy button is a second action: Next stays the one main button on the screen.
     const extrasCount = n => fill(FD.extras.count, { n: fmt(n), max: fmt(EXTRAS_MAX) });
     function extrasHtml() {
-      const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX);
-      return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(X.lead)}</p>
+      const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX), shots = extrasImageOn();
+      return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(shots ? X.leadShots : X.lead)}</p>
         <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n">${esc(v)}</textarea>
         <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p>
         <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
         <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea>
-        <div class="fd-xfiles"><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md" multiple hidden tabindex="-1"></p>
+        <div class="fd-xfiles"><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(shots ? X.addFilesShots : X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md${shots ? "," + Shot.ACCEPT : ""}" multiple hidden tabindex="-1"></p>
         <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status"></p></div></div>`;
     }
     // the files' rows (an item { name, text } each, open.extras.items), the line at the cap, and the line when what a
@@ -2940,7 +2943,9 @@
     }
     // Add files: each file read in this browser (fileText, as the resume's), one at a time; a file that cannot be read
     // or holds no text gets one line and the rest go on; files past the cap are left out and the cap's line says so.
-    // Counts only: a file added, a read that failed; never a name, a size or a word.
+    // An image (PNG, JPEG, WebP): with the image flag on, read to text by /api/shot (readShot); off, it is never read or
+    // sent and gets the cannot-read line. Counts only: a file added, a screenshot read, a read that failed; never a
+    // name, a size or a word.
     function wireXfiles() {
       const pick = $("#fd-xpick"), input = $("#fd-xfile"), st = $("#fd-xstatus"); if (!pick || !input) return;
       const X = FD.extras;
@@ -2952,6 +2957,13 @@
           if (extrasItems().length >= EXTRAS_ITEMS) break;
           if (st) st.textContent = fill(X.reading, { name: f.name });
           let text = "";
+          if (window.Shot && Shot.isImage(f)) {
+            const r = extrasImageOn() ? await readShot(f) : { line: X.cantRead };
+            if (r.line) { line = fill(r.line, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); continue; }
+            keepExtrasItems([...extrasItems(), { name: f.name, text: r.text }]);
+            if (window.Capture) Capture.cta("extras_shot", "done");
+            continue;
+          }
           try { text = String(await fileText(f) || "").replace(/\u0000/g, "").trim(); } catch (e) { console.error(e); line = fill(X.cantRead, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); continue; }
           if (!text) { line = fill(X.empty, { name: f.name }); if (window.Capture) Capture.cta("extras_fail", "shown"); continue; }
           keepExtrasItems([...extrasItems(), { name: f.name, text }]);
@@ -2961,6 +2973,14 @@
         drawXrows();
       };
       drawXrows();
+    }
+    // one screenshot: scaled and read by /api/shot (web/shot.js). { text } or { line } (the status line's template):
+    // none is "no text", the daily limits their own line, anything else "could not read". Nothing of the image is kept.
+    async function readShot(f) {
+      const X = FD.extras, r = await Shot.read(f);
+      if (r.ok && r.none) return { line: X.empty };
+      if (r.ok) { const text = String(r.text).replace(/\u0000/g, "").trim(); return text ? { text } : { line: X.empty }; }
+      return { line: r.status === 429 ? X.shotLimit : X.cantRead };
     }
     function wireExtras() {
       const t = $("#fd-extras"), n = $("#fd-extras-n"), b = $("#fd-extras-copy"); if (!t) return;
@@ -2974,7 +2994,7 @@
       // prompt to select by hand. One count of the press, never more.
       if (b) b.onclick = async () => {
         if (window.Capture) Capture.cta("extras_prompt", "click");
-        const ok = await copyText(FD.extras.prompt, $("#fd-extras-out"), { copied: FD.extras.copied, stay: true });
+        const ok = await copyText(FD.extras.prompt, $("#fd-extras-out"), { copied: extrasImageOn() ? FD.extras.copiedShots : FD.extras.copied, stay: true });
         const box = $("#fd-extras-prompt"); if (box && !ok) { box.hidden = false; box.focus(); box.select(); }
       };
     }
@@ -6795,7 +6815,8 @@
   // (openExtrasOn, 2026-12-05), so with the flag off the part is as before
   const ABOUT_PRIVACY = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
   const aboutPrivacy = () => openExtrasOn() ? ABOUT_PRIVACY.flatMap(k => k === "privacyResume" ? [k, "privacyExtras"] : [k]) : ABOUT_PRIVACY;
-  const aboutExtrasLine = AB => [AB.privacyExtrasSent, AB.privacyExtrasStore].join(" ");
+  // with screenshots on (extrasImageOn), the owner's three sentences: what is sent, the screenshot's reader, "either"
+  const aboutExtrasLine = AB => (extrasImageOn() ? [AB.privacyExtrasSent, AB.privacyExtrasShot, AB.privacyExtrasStoreBoth] : [AB.privacyExtrasSent, AB.privacyExtrasStore]).join(" ");
 
   // the footer is the About link alone (owner's feedback 2026-11-01; named as the page since 2026-11-06): the count
   // and the refresh date it carried live on #/about, from the same number as home and Find jobs

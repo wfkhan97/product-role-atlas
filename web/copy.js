@@ -1235,17 +1235,23 @@
       // is the spec's draft with its list of five set one per line (the copy eval's 20-word sentences).
       extras: {
         label: "Add more about you (optional)",
-        // the owner's draft (2026-12-05), with files and no images: the image flag's task adds its own lead beside this one
+        // the owner's draft (2026-12-05), with files and no images; leadShots is his draft with screenshots, shown in its
+        // place while CONFIG.EXTRAS_IMAGE_ENABLED is on (app.js extrasImageOn)
         lead: "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, or notes on projects you built. I use them to choose what your projects are about.",
+        leadShots: "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, a screenshot, or notes on projects you built. I use them to choose what your projects are about.",
         // no line here on what is kept, sent or private (the owner, 2026-12-05: those live on About only)
         count: "{n} of {max}",
         copy: "Copy a prompt for your AI assistant",
         copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",
+        // the owner's draft (2026-12-05) in place of `copied` while the image flag is on
+        copiedShots: "Copied. Paste it into ChatGPT or Claude, then paste the answer here or add a screenshot of it.",
         promptAria: "A prompt for your AI assistant",
         prompt: "Write a summary of me for a tool that suggests portfolio projects for my job search. Use only what you already know about me from our past chats and your memory. Do not invent anything. In plain sentences, cover:\n- What I study and where.\n- My past jobs and what I did in each.\n- Projects I have built or am building, and the tools I used.\n- The tools and skills I am comfortable with.\n- The roles and industries I am aiming for.\n- What I want my career to be about, and why.\n- Things I care about outside work that a project could touch.\nLeave out anything private: health, money, family, relationships, addresses. Keep it under 450 words. If you know little about me, say so and ask me five questions instead.",
         // the files under the box (2026-12-05): one button, a row per item, at most {max} items in all. An item is
         // { name, text } whatever read it, so a later reader adds its own button and lines beside these.
         addFiles: "Add files",
+        // the same button while the image flag is on: it takes PNG, JPEG and WebP too (web/shot.js, /api/shot)
+        addFilesShots: "Add files or screenshots",
         listAria: "What you added",
         added: "{name}, {chars} characters",
         remove: "Remove",
@@ -1253,7 +1259,10 @@
         reading: "Reading {name}…",
         full: "You added {max}, the most I take. Remove one to add another.",
         cantRead: "I could not read {name}.",
+        // also the line of a screenshot the reader found no text in; a screenshot that could not be read takes cantRead
         empty: "I found no text in {name}.",
+        // a screenshot past the reader's daily limits (/api/shot's 429)
+        shotLimit: "I have read as many screenshots as I can today. Paste the text instead.",
         cut: "I use the first {cap} characters of what you added.",
       },
       tech: {
@@ -1889,9 +1898,12 @@
     // (openExtrasOn): privacyExtrasSent, then privacyExtrasStore, joined with a space. privacyExtrasSent is the owner's
     // wording (2026-12-05): do not edit it (tests/web/copy.test.mjs pins it). privacyExtrasStore is NOT the owner's: he
     // wrote "We do not store either." after a sentence on screenshots that belongs to the image flag; with images off
-    // this adapts it to one thing. The image flag's task puts its sentence between the two and says "either".
+    // this adapts it to one thing. With CONFIG.EXTRAS_IMAGE_ENABLED on, the paragraph is the owner's three sentences:
+    // privacyExtrasSent, privacyExtrasShot, privacyExtrasStoreBoth (2026-12-05; pinned in tests/web/copy.test.mjs).
     privacyExtrasSent: "What you add under “Add more about you” goes to our project writer too.",
     privacyExtrasStore: "We do not store it.",
+    privacyExtrasShot: "A screenshot goes to our AI reader first, to read its text.",
+    privacyExtrasStoreBoth: "We do not store either.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };
