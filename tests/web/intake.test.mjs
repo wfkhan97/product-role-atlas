@@ -16,10 +16,11 @@ function strings(x, out = []) {
   else if (x && typeof x === "object") Object.values(x).forEach(v => strings(v, out));
   return out;
 }
-const all = () => [...strings({ heading: Intake.heading, headings: Intake.headings, line: Intake.line, email: Intake.email, button: Intake.button, done: Intake.done, privacy: Intake.privacy }), Intake.gapsLine("Product Manager")];
+const all = () => [...strings({ heading: Intake.heading, headings: Intake.headings, line: Intake.line, email: Intake.email, button: Intake.button, done: Intake.done }), Intake.gapsLine("Product Manager")];
 
 test("the table holds every string the box draws, with one line per surface", () => {
-  for (const k of ["heading", "email", "button", "done", "privacy"]) assert.ok(Intake[k] && typeof Intake[k] === "string", k);
+  for (const k of ["heading", "email", "button", "done"]) assert.ok(Intake[k] && typeof Intake[k] === "string", k);
+  assert.equal(Intake.privacy, undefined, "no privacy line in the box (About alone, 2026-12-05)");
   assert.deepEqual(Object.keys(Intake.line), ["skills", "network", "classes", "positioning"]);
   assert.ok(!/coming soon/i.test(Intake.heading) && !/^GradBuddy is/.test(Intake.heading), "the site is GradBuddy: no heading says GradBuddy is coming");
   assert.equal(Intake.button, "Notify me");

@@ -10,7 +10,7 @@
    wrote is drawn as text but a slot's own words (the place, the search words and a word nothing matched), and those
    are escaped. This file keeps the sentence in the box and nowhere else: no storage, no address but the jobs search
    words of the fallback or of an answer that carries them. (With CONFIG.ASK_LOG_ENABLED on, app.js hands each step
-   to Capture.askLog and passes the `note` line drawn under the box.)
+   to Capture.askLog; what is kept is said on the About page alone, owner 2026-12-05.)
 
      AskPanel.card(resolved, Copy)    { screen, name, chips: [{ slot, text }], href } for an answer with a screen, else null
      AskPanel.fallbackHref(text)      Browse jobs with the sentence in its search box (#/jobs?q=…)
@@ -82,8 +82,7 @@
 
   // ---------- the body, wired (the browser) ----------
   // opts: id (the prefix of every id), copy (Copy.map.front.ask), Copy (the whole table), label (the box's visible
-  // label), send (the box's button), examples (shown at the start), note (a line under the box, the Ask log's: none
-  // drawn without it), ask(text) → { ok, resolved } | { ok: false } (the request and the resolve, app.js; called once
+  // label), send (the box's button), examples (shown at the start), ask(text) → { ok, resolved } | { ok: false } (the request and the resolve, app.js; called once
   // per sentence sent), onShown(resolved), onGo(resolved, href), onRedo(resolved), onNone(resolved), onError(),
   // onFallback(). Only the latest sentence's outcome draws and calls back: an answer overtaken by a newer one does neither.
   function mount(el, opts) {
@@ -95,8 +94,7 @@
         <div class="ask-ex-list" role="group" aria-labelledby="${id}-ex-h">${K.examples.map((t, i) => `<button type="button" class="chip ask-ex-b" data-ask-ex="${i}">${esc(t)}</button>`).join("")}</div></div>
       <form class="ask-form" id="${id}-form" novalidate>
         <label class="ask-lab" for="${id}-q">${esc(o.label || K.label)}</label>
-        <div class="ask-row"><input type="text" id="${id}-q" name="q" maxlength="${LIMIT}" autocomplete="off" enterkeyhint="go" placeholder="${esc(K.placeholder)}"${o.note ? ` aria-describedby="${id}-note"` : ""}><button type="submit" class="btn ask-send" id="${id}-send">${esc(o.send || K.send)}</button></div>
-        ${o.note ? `<p class="small muted ask-note" id="${id}-note">${esc(o.note)}</p>` : ""}
+        <div class="ask-row"><input type="text" id="${id}-q" name="q" maxlength="${LIMIT}" autocomplete="off" enterkeyhint="go" placeholder="${esc(K.placeholder)}"><button type="submit" class="btn ask-send" id="${id}-send">${esc(o.send || K.send)}</button></div>
       </form>`;
     const $ = s => el.querySelector(s), q = $(`#${id}-q`), out = $(`#${id}-out`), said = $(`#${id}-said`), ex = $(`#${id}-ex`), send = $(`#${id}-send`), form = $(`#${id}-form`);
     const show = (kind, x) => { out.innerHTML = outcomeHtml(kind, x || {}, K, id); };

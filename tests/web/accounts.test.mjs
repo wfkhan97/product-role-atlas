@@ -406,9 +406,11 @@ test("app.js: unsent changes are a dirty list kept across reloads, cleared item 
 test("the accounts lines replace every promise that the résumé is never stored, only with the flag on", () => {
   const keys = Object.keys(Copy.accounts.over);
   for (const p of keys) { const v = p.split(".").reduce((o, k) => o && o[k], Copy); assert.equal(typeof v, "string", p); }
-  for (const p of ["door.privacy", "you.resumeLead", "you.savedLine", "you.forgetLine", "role.rail.dropLead", "fit.addLead", "skills.resume.privacy", "about.privacyEmail", "about.privacySaved", "signin.codeNote", "map.open.keepsQuests"]) assert.ok(keys.includes(p), p);
-  // off: the old promise stays; on: nothing says the text is not stored
-  assert.match(Copy.about.privacyEmail, /We do not store the text/);
+  for (const p of ["you.forgetLine", "you.startOverAsk", "map.open.projects.kept", "map.open.picked.gone"]) assert.ok(keys.includes(p), p);
+  // the privacy lines left every screen but About (owner, 2026-12-05), and About's Privacy part has no flag condition:
+  // the accounts table replaces none of them, and the lines it used to replace are gone
+  for (const p of ["door.privacy", "you.savedLine", "skills.resume.privacy", "about.privacyEmail", "about.privacySaved", "map.open.keeps", "map.open.keepsQuests", "map.open.kept", "map.open.keptQuests", "map.open.picked.stepsNote", "heart.kept"]) assert.ok(!keys.includes(p), p);
+  for (const p of ["door.privacy", "you.savedLine", "skills.resume.privacy", "about.privacySaved", "map.open.keeps", "map.open.keepsQuests", "map.open.kept", "map.open.keptQuests", "map.open.picked.stepsNote", "heart.kept"]) assert.equal(p.split(".").reduce((o, k) => o && o[k], Copy), undefined, `${p} is gone`);
   const read = (C, p) => p.split(".").reduce((o, k) => o[k], C);
   for (const p of keys) assert.ok(!/not store|never does|stays here|this browser only|We keep neither/i.test(read(CopyOn, p)), p);
   assert.throws(() => Copy.withAccounts({ signin: {} }), /no line at/, "a renamed line fails here");
@@ -421,7 +423,7 @@ test("the accounts lines replace every promise that the résumé is never stored
     assert.equal(read(on, p), Copy.accounts.over[p], `on: ${p}`);
     assert.equal(read(off, p), read(Copy, p), `off: ${p} as the table has it`);
   }
-  assert.match(off.about.privacyEmail, /We do not store the text/);
+  assert.equal(on.about.privacyResume, off.about.privacyResume, "About's Privacy part is the same with the flag on or off");
 });
 
 test("app.js: the gate in route() runs before any screen, the account's copy goes through the browser's own reader, sign-out and Forget clear", () => {

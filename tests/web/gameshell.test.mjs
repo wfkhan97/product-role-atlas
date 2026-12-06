@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import path from "path";
 import { require, web } from "./_load.mjs";
 
-const { record: R, info, pips, foot, results, STORAGE_NOTE, KEYS_NOTE } = require(path.join(web, "gameshell.js"));
+const { record: R, info, pips, foot, results, KEYS_NOTE } = require(path.join(web, "gameshell.js"));
 
 test("normalize: junk, a missing record and foreign shapes all give an empty record of the current version", () => {
   for (const raw of [null, undefined, 7, "x", [], { games: [1, 2] }, { games: { a: 3, b: "x" } }]) assert.deepEqual(R.normalize(raw), { v: R.VERSION, games: {}, roles: {} });
@@ -29,13 +29,12 @@ test("noteGame never changes its input, and gameOf reads an entry or an empty on
   assert.deepEqual(R.gameOf(null, "cl"), {});
 });
 
-test("info joins the rules, the keys (the shared convention unless given), the source and the storage note", () => {
+test("info joins the rules, the keys (the shared convention unless given) and the source; no storage note (privacy lines live on About alone, 2026-12-05)", () => {
   const t = info({ rules: "Rules.", source: "Source." });
-  assert.ok(t.startsWith(`Rules. ${KEYS_NOTE} Source. `));
-  assert.ok(t.endsWith(STORAGE_NOTE));
+  assert.equal(t, `Rules. ${KEYS_NOTE} Source.`);
   assert.equal(KEYS_NOTE, "Keys: 1 to 4 choose, Enter confirms, Esc quits.");
-  assert.ok(/stay in this browser/.test(STORAGE_NOTE), "the storage note says the results stay here (the words are web/copy.js, Copy.games.storage)");
-  assert.equal(info({ rules: "R.", keys: false }), `R. ${STORAGE_NOTE}`);
+  assert.doesNotMatch(t, /browser/);
+  assert.equal(info({ rules: "R.", keys: false }), "R.");
 });
 
 test("pips: done, now, the rest; marks paint finished rounds; no rounds means no pips", () => {

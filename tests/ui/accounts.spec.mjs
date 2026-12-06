@@ -108,7 +108,7 @@ test("the gate: the door is the sign-in and then Find jobs; About and the sign-i
   await expect.poll(() => hash(page)).toBe("#/signin");
   await page.goto("/#/about");
   await expect(page.locator("#main h1")).toHaveText(Copy.about.heading);
-  await expect(page.locator("#main")).toContainText(Copy.about.privacySaved);
+  await expect(page.locator("#about-privacy")).toContainText(Copy.about.privacyRemove);
   await page.goto("/#/signin");
   await page.evaluate(() => { window.__hashes = []; addEventListener("hashchange", e => window.__hashes.push(new URL(e.newURL).hash)); });
   await codeSignin(page, "one@cornell.edu");
