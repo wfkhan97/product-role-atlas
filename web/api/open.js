@@ -53,7 +53,14 @@
                  with target.company first, cleaned alike, the same name once; the cleaned target keeps `companies`
                  only with two or more, so one company in either shape is the request of before.
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
+                 mode?: "adjust", adjust?: { cards: [the cards held, 1 to 3: a project as returned here, or the map card
+                 Quests.cardOf made of it], index: 0..cards.length-1, ask: the person's sentence (at most 600 characters,
+                 free text) } ("Adjust this project", 2026-12-06, OPEN_ADJUST_ENABLED; off: 404 off). Everything else is
+                 a write's body; feedback and avoid are not read. The writer gets the <adjust> block (Quests.adjustBlock)
+                 and writes one project at the card's level; counted, capped and given back as a write.
      response  { ok: true, projects: [...], model, dropped }   (a project's shape: web/api/quests.js)
+               adjust: { ok: true, project: { ...a project, id: "p<index + 1>" }, index, model, dropped } · 400
+               bad_adjust | adjust_ask_required
                404 off · 403 cross_origin · 400 email_required | text_required | text_too_short | roles_required |
                too_many_roles | dup_role | unknown_role | mixed_fields | bad_jobs · 413 · 429 rate_limited { scope: "email" |
                "ip" | "day", or with accounts "user" | "day" } · 401 no_session (accounts on) · 422 no_valid ·
@@ -216,7 +223,12 @@ async function handler(req, res, deps = {}) {
     if (!user) return send(res, 401, { error: "no_session" });
   }
   let raw; try { raw = await readBody(req); } catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? "body_too_large" : "bad_json" }); }
+  // "Adjust this project" (2026-12-06): mode "adjust", served only with OPEN_ADJUST_ENABLED; any other mode is a write
+  const adjusting = !!raw && typeof raw === "object" && raw.mode === "adjust";
+  if (adjusting && !fl.adjust) return send(res, 404, { error: "off" });
   const input = checkInput(raw, kit, user ? user.email || "" : null, fl); if (input.error) return send(res, input.status, { error: input.error });
+  const adjust = adjusting ? Quests.cleanAdjust(raw.adjust) : null;
+  if (adjust && adjust.error) return send(res, 400, { error: adjust.error });
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   const io = { fetchImpl, cfg, key, signal: ctl.signal };
   const t0 = Date.now();
@@ -230,7 +242,15 @@ async function handler(req, res, deps = {}) {
     const c = await count(who, day, cap, io);
     if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
     counted = { who, day };
-    const out = await QuestsApi.write({ map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
+    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
+    if (adjust) {
+      // one card: no "none of these" parts (the other cards' titles ride in <adjust>), the same caps and refund
+      const one = await QuestsApi.rewriteOne({ ...writeIn, feedback: "", avoid: [], adjust }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
+      console.log(JSON.stringify({ fn: "open", mode: "adjust", model: one.model, stops: one.stops, calls: one.calls, usage: one.usage, kept: one.project ? 1 : 0, dropped: one.dropped.map(d => d.rules), ms: Date.now() - t0 }));
+      if (!one.project) { await refund(counted.who, counted.day, io); return send(res, 422, { error: "no_valid" }); }
+      return send(res, 200, { ok: true, project: { ...one.project, id: `p${adjust.index + 1}` }, index: adjust.index, model: one.model, dropped: one.dropped.map(d => d.rules) });
+    }
+    const out = await QuestsApi.write(writeIn, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
     console.log(JSON.stringify({ fn: "open", model: out.model, stops: out.stops, calls: out.calls, usage: out.usage, kept: out.projects.length, dropped: out.dropped.map(d => d.rules), ms: Date.now() - t0 }));
     if (!out.projects.length) { await refund(counted.who, counted.day, io); return send(res, 422, { error: "no_valid" }); }
     return send(res, 200, { ok: true, projects: out.projects, model: out.model, dropped: out.dropped.map(d => d.rules) });
