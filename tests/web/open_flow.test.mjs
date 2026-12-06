@@ -255,7 +255,7 @@ test("migrateTree: the tree of 2026-11-27 is kept whole; bad cards, a pick of no
 });
 test("the open form reads open.flow and open.tree through migrate, says a reset in one line, and saves the version", () => {
   assert.match(src, /OF\.migrate\(saved != null \? saved/);
-  assert.match(src, /Routes\.OpenFlow\.migrateTree\(store\.get\(OPEN_KEY\)\)/);
+  assert.match(src, /Routes\.OpenFlow\.migrateTree\(store\.get\(OPEN_KEY\), setsOn\(\) \? store\.get\(OPEN_SETS_KEY\) : null\)/, "with the sets on, a pick from an earlier set is found there (2026-12-06)");
   assert.match(src, /id="sp-reset" role="status">\$\{esc\(O\.reset\)\}/);
   assert.equal(typeof Copy.map.open.reset, "string");
 });

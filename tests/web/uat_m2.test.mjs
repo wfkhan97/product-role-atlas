@@ -116,6 +116,65 @@ test("Quests.findCard: the held cards first, then each set's, newest first; Ques
   assert.equal(Q.setWhen("", now), null); assert.equal(Q.setWhen("not a date", now), null);
 });
 
+// a project as /api/open returns it, for Quests.cardOf
+const KIT1 = { kinds: [{ id: "writing", label: "Docs", fields: "all", examples: [] }], places: [{ id: "linkedin", label: "LinkedIn", type: "social", fields: "all" }], portfolio_hosts: [] };
+const proj = (title, ship = "A page.") => ({ title, ship, level: "beginner", artifact: "live_page", atlas_skills: ["roadmap"], steps: ["a", "b", "c"], prompt: "p",
+  build_with: { kind: "writing", examples: [] }, live_on: { place: "linkedin" }, share: null, why_role: { text: "" }, why_person: { text: "" } });
+// three projects written as app.js writeOpen does with the sets on: each card's id apart from every card held or in a set
+const write = (held, sets, projects, date) => {
+  const taken = Q.takenIds(held, sets); let m = { cards: [], worlds: [] }; const cards = [];
+  for (const p of projects) { const c = Q.cardOf(p, m, { kit: KIT1, date, taken }); cards.push(c); m = Q.addSide(m, c); }
+  return cards;
+};
+
+test("card ids are unique across the sets: the same title in a second write, an adjust that keeps the title; findCard returns each set's own card", () => {
+  const first = write(heldOf([]), [], [proj("Launch teardown", "one"), proj("Pricing page", "one"), proj("Win-loss memo", "one")], "2026-12-05");
+  assert.deepEqual(first.map(c => c.id), ["side-launch-teardown", "side-pricing-page", "side-win-loss-memo"]);
+  let held = heldOf(first), sets = Q.syncSets([], held, "2026-12-05T10:00:00Z");
+  // a second write with a title of the first: its own id; the first set's cards keep theirs
+  const second = write(held, sets, [proj("Launch teardown", "two"), proj("Churn study", "two"), proj("Pricing page", "two")], "2026-12-06");
+  assert.deepEqual(second.map(c => c.id), ["side-launch-teardown-2", "side-churn-study", "side-pricing-page-2"]);
+  held = heldOf(second); sets = Q.addSet(sets, Q.setOf(held, "2026-12-06T10:00:00Z"));
+  assert.deepEqual(sets[1].cards.map(c => c.id), first.map(c => c.id), "ids of cards already kept never change");
+  // an adjust of card 0 that keeps its title: apart from the other two and from the card it replaces (still in a set)
+  let m = { cards: [], worlds: [] }; second.forEach((c, k) => { if (k !== 0) m = Q.addSide(m, c); });
+  const adj = Q.cardOf(proj("Launch teardown", "adjusted"), m, { kit: KIT1, taken: Q.takenIds(held, sets) });
+  assert.equal(adj.id, "side-launch-teardown-3");
+  const held3 = heldOf(second.map((c, k) => k === 0 ? adj : c)); sets = Q.addSet(sets, Q.setOf(held3, "2026-12-06T11:00:00Z"));
+  // each set's own card, by id, whichever set is held
+  assert.equal(Q.findCard(held3, sets, "side-launch-teardown").ship, "one");
+  assert.equal(Q.findCard(held3, sets, "side-launch-teardown-2").ship, "two");
+  assert.equal(Q.findCard(held3, sets, "side-launch-teardown-3").ship, "adjusted");
+  assert.equal(Q.findCard(heldOf(first), sets, "side-pricing-page-2").ship, "two");
+  // without `taken` (the sets off) cardOf is as before
+  assert.equal(Q.cardOf(proj("Launch teardown"), { cards: [] }, { kit: KIT1 }).id, "side-launch-teardown");
+});
+
+test("syncSets: a stale tab's cards already in any set add nothing; a set made from cards written before sets takes their date alone", () => {
+  const A = [card("side-a", "A"), card("side-b", "B")], B = [card("side-c", "C")];
+  const sets = Q.addSet(Q.syncSets([], heldOf(A), "2026-12-06T09:00:00Z"), Q.setOf(heldOf(B), "2026-12-06T10:00:00Z"));
+  assert.deepEqual(Q.syncSets(sets, heldOf(A), "2026-12-06T12:00:00Z"), sets, "an older set is not added again as the latest");
+  const old = [{ ...card("side-x", "X"), written: "2026-11-30" }, { ...card("side-y", "Y"), written: "2026-12-01" }];
+  const s = Q.syncSets([], heldOf(old), "2026-12-06T12:00:00.000Z");
+  assert.equal(s[0].at, "2026-12-01", "the cards' own written date, a date alone");
+  assert.equal(Q.setWhen(s[0].at, new Date(2026, 11, 6, 12)).time, null);
+  assert.equal(Q.syncSets([], heldOf([card("side-z", "Z")]), "2026-12-06T12:00:00.000Z")[0].at, "2026-12-06T12:00:00.000Z", "no written date: `at`");
+  assert.equal(Q.addSet([], Q.setOf(heldOf(old), "2026-12-06T12:00:00.000Z"))[0].at, "2026-12-06T12:00:00.000Z", "a fresh write keeps its own time");
+});
+
+test("a pick from an earlier set survives: migrateTree finds it in the sets; home's row and a bare #/map look there too", () => {
+  const { OpenFlow } = require(path.join(web, "app.js"));
+  const tree = { map: { role: { id: "product.pm" }, tree: { nodes: [] } }, roles: ["product.pm"], email: "", posting: "", cards: [card("side-new", "New")], pick: "side-old" };
+  const sets = [Q.setOf(heldOf([card("side-new", "New")]), "2"), Q.setOf(heldOf([card("side-old", "Old")]), "1")];
+  const kept = OpenFlow.migrateTree(tree, sets);
+  assert.deepEqual(kept.reset, []); assert.equal(kept.tree.pick, "side-old");
+  const gone = OpenFlow.migrateTree(tree);
+  assert.deepEqual(gone.reset, ["pick"], "with no sets (the flag off) a pick not held is reset as before"); assert.equal(gone.tree.pick, null);
+  assert.match(app, /Routes\.OpenFlow\.migrateTree\(store\.get\(OPEN_KEY\), setsOn\(\) \? store\.get\(OPEN_SETS_KEY\) : null\)/);
+  assert.match(fn("function inHand(", "async function home()"), /const picked = held && held\.pick \? cardById\(held, held\.pick\) : null;/);
+  assert.match(fn("async function openScreen()", "await projectsScreen(held, id, part);"), /const has = id => !!cardById\(held, id\);/);
+});
+
 test("BUILD_GUIDE_ENABLED: Build opens on Take it with you, then the prompt with its tool and the plugin line, then the steps; no brief buttons; the guide gets the assistant part; off, as before", () => {
   const pk = fn("function pickedScreen(", "async function drawOpenNext(");
   const on = pk.slice(pk.indexOf('} else if (at === "build" && buildGuideOn()) {'), pk.indexOf('} else if (at === "build") {'));
@@ -160,7 +219,7 @@ test("OPEN_ADJUST_ENABLED: off on this branch; on, the block in the Explore pane
   assert.match(ao, /const body = \{ \.\.\.openBody\(held, null\), mode: "adjust", adjust: \{ cards, index, ask: String\(ask \|\| ""\)\.slice\(0, Quests\.LIMITS\.adjustAsk\) \} \};/);
   assert.match(ao, /setTimeout\(\(\) => stop\.abort\(\), OPEN_WRITE_MS\)/, "the write's timeout");
   assert.match(ao, /r\.status === 401 && accountsOn\(\)/); assert.match(ao, /limited: r\.status === 429/);
-  assert.match(ao, /Quests\.cardOf\(j\.project, m, \{ kit, date: todayIso\(\), model: j\.model \}\)/);
+  assert.match(ao, /Quests\.cardOf\(j\.project, m, \{ kit, date: todayIso\(\), model: j\.model, taken: setsOn\(\) \? Quests\.takenIds\(held, setsHeld\(\)\) : null \}\)/, "its id apart from every card held or in a set");
   assert.match(ao, /held\.cards = cards\.map\(\(c, k\) => k === index \? card : c\)/, "only that card");
   assert.ok(ao.indexOf("keepSet(held);") < ao.indexOf("held.cards = cards.map") && ao.indexOf("keepSet(held, true);") > ao.indexOf("held.cards = cards.map"), "the set before is kept");
   const ad = fn("async function adjust(", "let quiet = false;");

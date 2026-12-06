@@ -48,7 +48,7 @@ const { sameOrigin, send } = require("./infer.js");
 
 const WEB = path.join(__dirname, "..");
 const BUCKET = "maps";
-const LIMITS = { body: 4096, url: 2048, text: 6000, title: 200, bytes: 1000000, timeoutMs: 8000, redirects: 3, minWords: 40 };
+const LIMITS = { body: 4096, url: 2048, text: 6000, title: 200, html: 300000, bytes: 1000000, timeoutMs: 8000, redirects: 3, minWords: 40 };
 const REASONS = ["bad_url", "blocked", "dns", "timeout", "network", "status", "redirects", "not_html", "encoding", "too_little_text"];
 const num = (v, d) => { const n = +v; return Number.isInteger(n) && n >= 0 ? n : d; };
 const caps = (env = process.env) => ({ ip: num(env.LINK_IP_CAP, 300), day: num(env.LINK_DAILY_CAP, 2000) });
@@ -202,14 +202,57 @@ function tidy(s, cap = LIMITS.text) {
   return { text: (sp > cap - 200 ? c.slice(0, sp) : c).trim(), cut: true };
 }
 const DROP = "script|style|noscript|template|svg|math|iframe|object|embed|canvas|head|nav|footer|select|button|form";
-const BLOCK = /<\/?(?:p|div|br|li|ul|ol|h[1-6]|tr|td|th|table|section|article|header|main|aside|blockquote|pre|dd|dt|dl|hr|figure|figcaption|address)\b[^>]*>/gi;
+const BLOCK = /<\/?(?:p|div|br|li|ul|ol|h[1-6]|tr|td|th|table|section|article|header|main|aside|blockquote|pre|dd|dt|dl|hr|figure|figcaption|address)\b[^<>]*>/gi;
+// Every pass below is linear in the page (a crafted page of "<svg>" or "<a" repeated must not stall the function:
+// the timer cannot interrupt a regex): tags are `[^<>]*`, so no match runs past the next "<", and the dropped
+// elements are found by an indexOf scan, not a lazy backreference.
+const DROP_OPEN = new RegExp(`<(${DROP})(?![\\w])`, "gi");
+const wordAt = (s, i) => i < s.length && /\w/.test(s[i]);
+// the index just past `</name ... >` at or after `from`, or -1 when no closing tag follows
+function closeAfter(lower, name, from) {
+  for (let i = lower.indexOf(`</${name}`, from); i >= 0; i = lower.indexOf(`</${name}`, i + 2)) {
+    let j = i + 2 + name.length;
+    if (wordAt(lower, j)) continue;
+    while (j < lower.length && /\s/.test(lower[j])) j++;
+    if (lower[j] === ">") return j + 1;
+    if (j >= lower.length) return -1;
+  }
+  return -1;
+}
+// the dropped elements out, each from its opening tag through its closing tag; one with no closing tag runs to the
+// end, except <head>, whose closing tag HTML leaves optional (only its opening tag goes)
+function dropElements(h) {
+  const lower = h.toLowerCase(), none = new Set();
+  let out = "", at = 0, m;
+  DROP_OPEN.lastIndex = 0;
+  while ((m = DROP_OPEN.exec(h))) {
+    const name = m[1].toLowerCase(), start = m.index;
+    const end = none.has(name) ? -1 : closeAfter(lower, name, start + 1 + name.length);
+    if (end < 0) {
+      none.add(name);   // no closing tag after this one means none after a later one either: the scan stays linear
+      if (name !== "head") { out += h.slice(at, start) + " "; at = h.length; break; }
+      continue;
+    }
+    out += h.slice(at, start) + " "; at = end; DROP_OPEN.lastIndex = end;
+  }
+  return out + h.slice(at);
+}
+function titleOf(h) {
+  const lower = h.toLowerCase();
+  for (let i = lower.indexOf("<title"); i >= 0; i = lower.indexOf("<title", i + 1)) {
+    if (wordAt(lower, i + 6)) continue;
+    const gt = lower.indexOf(">", i + 6); if (gt < 0) return "";
+    const close = lower.indexOf("</title", gt + 1); if (close < 0) return "";
+    return h.slice(gt + 1, close);
+  }
+  return "";
+}
 function htmlToText(html) {
-  let h = String(html || "");
-  const title = tidy(entities(((/<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(h) || [])[1] || "").replace(/<[^>]*>/g, " ")).replace(/\s+/g, " "), LIMITS.title).text;
+  let h = String(html || "").slice(0, LIMITS.html);
+  const title = tidy(entities(titleOf(h).replace(/<[^<>]*>/g, " ")).replace(/\s+/g, " "), LIMITS.title).text;
   h = h.replace(/<!--[\s\S]*?(?:-->|$)/g, " ").replace(/<!\[CDATA\[[\s\S]*?(?:\]\]>|$)/g, " ");
-  h = h.replace(new RegExp(`<(${DROP})\\b[\\s\\S]*?<\\/\\1\\s*>`, "gi"), " ");
-  h = h.replace(/<(script|style)\b[\s\S]*$/i, " ");   // one left open runs to the end
-  h = h.replace(BLOCK, "\n").replace(/<[^>]*>/g, " ").replace(/<[^>]*$/, " ");
+  h = dropElements(h);
+  h = h.replace(BLOCK, "\n").replace(/<[^<>]*>/g, " ").replace(/<[^<>]*$/, " ");
   return { title, ...tidy(entities(h)) };
 }
 const wordCount = s => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;

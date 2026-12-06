@@ -455,7 +455,7 @@
     // the tree kept in this browser (open.tree): kept when its map has a role and a tree of nodes, else reset whole;
     // within it, the parts the screens read are checked and the bad ones reset. Older trees kept tech, tools and
     // accounts beside the map (2026-11-11, 2026-11-12): tech and the "use" tools move into `flow`, accounts goes.
-    migrateTree(raw) {
+    migrateTree(raw, sets) {
       let o = raw;
       if (typeof o === "string") { try { o = JSON.parse(o); } catch { o = undefined; } }
       if (o == null && raw == null) return { tree: null, reset: [] };
@@ -491,7 +491,9 @@
         if (!Array.isArray(t.cards) || ok.length !== t.cards.length) reset.push("cards");
         t.cards = ok.length ? ok : null;
       }
-      if (t.pick != null && !(t.cards || []).some(c => c.id === t.pick)) { reset.push("pick"); t.pick = null; }
+      // `sets` (open.sets, with PROJECT_SETS_ENABLED): a project picked from an earlier set is found there and kept
+      const inSets = id => Array.isArray(sets) && sets.some(x => x && Array.isArray(x.cards) && x.cards.some(c => c && c.id === id));
+      if (t.pick != null && !(t.cards || []).some(c => c.id === t.pick) && !inSets(t.pick)) { reset.push("pick"); t.pick = null; }
       if (t.mine != null && !obj(t.mine)) { reset.push("mine"); t.mine = {}; }
       if (t.seen != null && !(Array.isArray(t.seen) && t.seen.every(isStr))) { reset.push("seen"); t.seen = []; }
       if (t.why != null && !["limited", "failed"].includes(t.why)) { reset.push("why"); t.why = null; }
@@ -808,9 +810,10 @@
     if (e.key === "Tab" && !fbOpen) { const pd = postingDialog(); if (isModal(pd)) { trapTab(pd, e); return; } }
     if (e.key !== "Escape") return;
     if (fbOpen) return;   // the feedback dialog is on top and closes itself; what is under it stays
-    if (tipFor) { hideTip(); return; }
-    if (state.more && $("#drawer")) { state.more = false; keepScroll(renderRole); return; }
-    if (asideEsc && !aside.hidden) { asideEsc(); return; }
+    // each press that closes something prevents its default, so the right panel (web/sidebar.js) leaves it alone
+    if (tipFor) { e.preventDefault(); hideTip(); return; }
+    if (state.more && $("#drawer")) { e.preventDefault(); state.more = false; keepScroll(renderRole); return; }
+    if (asideEsc && !aside.hidden) { e.preventDefault(); asideEsc(); return; }
     if (state.selected && !aside.hidden) select(null, Routes.parseRoute(location.hash).name !== "role");
   });
 
@@ -1168,7 +1171,7 @@
   // home's "See people", the bar and the side menu all link to it
   const peopleHref = held => held ? Routes.FrontMenu.people((held.roles || [])[0] || held.map.role.id, held.company || "") : "#/network";
   document.addEventListener("click", e => { const m = document.querySelector("#fd-more[open]"); if (m && !m.contains(e.target)) m.open = false; });
-  document.addEventListener("keydown", e => { const m = document.querySelector("#fd-more[open]"); if (e.key === "Escape" && m) { m.open = false; m.querySelector("summary").focus(); } });
+  document.addEventListener("keydown", e => { const m = document.querySelector("#fd-more[open]"); if (e.key === "Escape" && m) { e.preventDefault(); m.open = false; m.querySelector("summary").focus(); } });
   // The side menu that folds (2026-12-04, CONFIG.SIDE_MENU_ENABLED with the front door; the spec's 3.6, "Home C"). The
   // bar's items (Routes.FrontMenu.ITEMS: three, then Classes and Explore roles under More) with an icon each, the
   // current one marked (FRONT_SECTION), a lock on a section that waits for the intake (the link goes where the bar's
@@ -1627,7 +1630,7 @@
     const H = Copy.home.hand, r = state.resume;
     const saved = hearts().filter(id => ix.roles[id]);
     const held = openOn() ? openTree() : null, cards = held && Array.isArray(held.cards) ? held.cards : [];
-    const picked = held && held.pick ? cards.find(c => c.id === held.pick) : null;
+    const picked = held && held.pick ? cardById(held, held.pick) : null;   // with the sets on, a pick from an earlier set too
     let applied = 0, opened = 0;
     if (marks) for (const l of marks.values()) { if (l === Jobs.MARK.applied) applied += 1; else if (l === Jobs.MARK.visited) opened += 1; }
     if (!r && !saved.length && !cards.length && !applied && !opened) return "";
@@ -2458,7 +2461,8 @@
         if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
         const j = await r.json(), cards = [];
         let m = { ...held.map, cards: [], worlds: [] };
-        for (const p of j.projects || []) { const c = Quests.cardOf(p, m, { kit, date: todayIso(), model: j.model }); cards.push(c); m = Quests.addSide(m, c); }
+        const taken = setsOn() ? Quests.takenIds(held, setsHeld()) : null;   // ids no card held or in a set has (PROJECT_SETS_ENABLED)
+        for (const p of j.projects || []) { const c = Quests.cardOf(p, m, { kit, date: todayIso(), model: j.model, taken }); cards.push(c); m = Quests.addSide(m, c); }
         if (!cards.length) throw new Error("open: no project");
         keepSet(held);   // the sets (PROJECT_SETS_ENABLED): the cards held before this write are a set first, if not one yet
         held.seen = [...new Set([...(held.seen || []), ...(held.cards || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
@@ -2483,7 +2487,7 @@
   }
   // "Adjust this project" (OPEN_ADJUST_ENABLED, 2026-12-06): one card rewritten from the person's sentence. The body of a
   // write (openBody), then mode "adjust" and the cards as held with the index and the sentence (web/api/open.js). The
-  // answer's one project becomes a card as a write's do (Quests.cardOf, its id kept apart from the other two) and takes
+  // answer's one project becomes a card as a write's do (Quests.cardOf, its id kept apart from the other two and, with the sets on, from every card held or in a set) and takes
   // that card's place; the other two stay. With the sets on, the set before is kept and the new three are the newest.
   // The same timeout, the same 401 and 429 handling as a write; a failure keeps the old card. { ok, card } or { why, scope }.
   let openAdjusting = null;
@@ -2507,7 +2511,7 @@
         if (openHeld !== held || (held.cards || []).map(c => c.id).join("|") !== cards.map(c => c.id).join("|")) throw new Error("adjust: the cards changed");
         let m = { ...held.map, cards: [], worlds: [] };
         cards.forEach((c, k) => { if (k !== index) m = Quests.addSide(m, c); });
-        const card = Quests.cardOf(j.project, m, { kit, date: todayIso(), model: j.model });
+        const card = Quests.cardOf(j.project, m, { kit, date: todayIso(), model: j.model, taken: setsOn() ? Quests.takenIds(held, setsHeld()) : null });
         keepSet(held);   // the three before the adjust are a set, if not one yet
         held.cards = cards.map((c, k) => k === index ? card : c); openKeep(held);
         keepSet(held, true);
@@ -2531,7 +2535,7 @@
   let openResetNote = false;
   const openTree = () => {
     if (!openHeld) {
-      const m = Routes.OpenFlow.migrateTree(store.get(OPEN_KEY));
+      const m = Routes.OpenFlow.migrateTree(store.get(OPEN_KEY), setsOn() ? store.get(OPEN_SETS_KEY) : null);
       if (m.reset.length) { openResetNote = true; store.set(OPEN_KEY, m.tree); }
       openHeld = m.tree;
     }
@@ -2555,7 +2559,7 @@
     if (sub === "find") { await openForm(held); return; }
     if (!skillTreeOn()) {
       if (!held || R0.query.role) { await openForm(held); return; }
-      const has = id => (held.cards || []).some(c => c.id === id);
+      const has = id => !!cardById(held, id);   // with the sets on, a pick from an earlier set too
       const id = sub === "projects" ? R0.parts[2] || null : !sub && !R0.query.build && held.pick && has(held.pick) ? held.pick : null;
       const part = id && partsOn() && sub === "projects" ? partOf(R0.parts[3]) : null;
       const want = id ? partHref(id, part) : Routes.OpenFlow.listHref(frontDoorOn());
@@ -4668,8 +4672,8 @@
   }
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !mapUi || Routes.parseRoute(location.hash).name !== "map") return;
-    const pop = $("#map-howpop"); if (pop && !pop.hidden) { howOpen(false); const b = $("#map-how"); if (b) b.focus(); return; }
-    if (mapUi.panel && !aside.hidden) closePanel();
+    const pop = $("#map-howpop"); if (pop && !pop.hidden) { e.preventDefault(); howOpen(false); const b = $("#map-how"); if (b) b.focus(); return; }
+    if (mapUi.panel && !aside.hidden) { e.preventDefault(); closePanel(); }
   });
 
   // ---------- the print page: one landscape sheet (@media print in style.css) ----------

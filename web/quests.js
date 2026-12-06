@@ -544,8 +544,10 @@ Answer with JSON only, in the schema given.`;
   // the person's own pick, written by a model, never the owner's; no hours or window (no time estimate shows). `level`
   // stays the map's "side" world (pipeline/apprentice/check.mjs); the project's own level is `project_level`.
   // build_with and live_on keep the map's list of { name, note } and carry the kit's ids, tools and urls beside them.
-  function cardOf(project, map, { kit, date, model = MODEL } = {}) {
-    const m = map || {}, ids = new Set(list(m.cards).map(c => c.id));
+  // `taken`: more ids the new card must not reuse (with the sets on, every card held and every card of open.sets: a
+  // card's id names its page and its ticks, so a second write or an adjust under the same title gets its own)
+  function cardOf(project, map, { kit, date, model = MODEL, taken } = {}) {
+    const m = map || {}, ids = new Set([...list(m.cards).map(c => c.id), ...(taken || [])]);
     let id = `side-${slug(project.title)}`, n = 2;
     while (ids.has(id)) id = `side-${slug(project.title)}-${n++}`;
     const T = treeOf(m), first = T.skills.find(s => s.id === project.atlas_skills[0]) || {};
@@ -636,13 +638,18 @@ Answer with JSON only, in the schema given.`;
   // the list as kept, cleaned: sets with cards, newest first, at most `max`
   const cleanSets = (sets, max = SETS_MAX) => list(sets).filter(s => s && typeof s === "object" && typeof s.id === "string" && list(s.cards).length).slice(0, max);
   const addSet = (sets, set, max = SETS_MAX) => [set, ...cleanSets(sets, Infinity).filter(s => s.id !== set.id)].slice(0, max);
-  // the sets with the held cards as the newest, when they are not already: the list a page draws (a write, or cards held
-  // before sets existed, become a set here). `at` is used only when a set is added.
+  // the sets with the held cards as the newest, when they are not a set yet: the list a page draws (cards held before
+  // sets existed become a set here, on home or before a write; the "fresh" sets of app.js keepSet carry their own time).
+  // `at` is used only when a set is added. A set with the same cards anywhere in the list is not added again (a stale second tab would else add an old set as the latest). A set made here did not
+  // exist when its cards were written: its time is their own written date, a date alone (`at` when none has one).
+  const writtenOf = cards => list(cards).map(c => c && c.written).filter(d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d)).sort().pop() || null;
   function syncSets(sets, held, at) {
-    const s = cleanSets(sets, Infinity), cards = list((held || {}).cards);
-    if (!cards.length || (s.length && cardIds(s[0].cards) === cardIds(cards))) return s.slice(0, SETS_MAX);
-    return addSet(s, setOf(held, at));
+    const s = cleanSets(sets, Infinity), cards = list((held || {}).cards), ids = cardIds(cards);
+    if (!cards.length || s.some(x => cardIds(x.cards) === ids)) return s.slice(0, SETS_MAX);
+    return addSet(s, setOf(held, writtenOf(cards) || at));
   }
+  // every card id held and in the sets: the ids a new card must not reuse (cardOf's `taken`)
+  const takenIds = (held, sets) => new Set([...list((held || {}).cards), ...cleanSets(sets, Infinity).flatMap(x => list(x.cards))].map(c => c && c.id).filter(Boolean));
   // a card by id: the held cards first, then each set's, newest first
   function findCard(held, sets, id) {
     for (const c of list((held || {}).cards)) if (c && c.id === id) return c;
@@ -659,5 +666,5 @@ Answer with JSON only, in the schema given.`;
     const diff = Math.round((day0(n) - day0(d)) / 86400000);
     return { day: diff === 0 ? "today" : diff === 1 ? "yesterday" : null, date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }), time: dateOnly ? null : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) };
   }
-  return { SETS_MAX, setOf, cleanSets, addSet, syncSets, findCard, setWhen, checkJobs, whoAsks, targetCompanies, factsBlock, roleLabelOf, cleanCard, cleanAdjust, adjustBlock, ARTIFACTS, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
+  return { SETS_MAX, setOf, cleanSets, addSet, syncSets, takenIds, findCard, setWhen, checkJobs, whoAsks, targetCompanies, factsBlock, roleLabelOf, cleanCard, cleanAdjust, adjustBlock, ARTIFACTS, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
 });

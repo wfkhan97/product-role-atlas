@@ -159,6 +159,35 @@ test("htmlToText: fixtures for the parts that trip a naive strip", () => {
   assert.equal(L.wordCount("Jane’s 12 dashboards, and-more."), 4);
 });
 
+test("htmlToText: crafted pages stay linear (1 MB of open tags, with and without the 300 KB cut)", () => {
+  const units = ["<svg>", "<a", "<script", "<title>", "<!--", "<", "<head>", "<nav>", "</svg ", "<p "];
+  const cut = L.LIMITS.html;
+  try {
+    for (const limit of [cut, Infinity]) {
+      L.LIMITS.html = limit;
+      for (const u of units) {
+        const page = u.repeat(Math.ceil(1e6 / u.length));
+        const t0 = process.hrtime.bigint();
+        const r = L.htmlToText(page);
+        const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+        assert.ok(ms < 400, `${JSON.stringify(u)} x ${page.length} (cut ${limit}) took ${ms.toFixed(0)} ms`);
+        assert.equal(typeof r.text, "string");
+      }
+    }
+  } finally { L.LIMITS.html = cut; }
+});
+
+test("htmlToText: an element left open drops to the end, an open <head> only its tag; the page is cut before stripping", () => {
+  assert.equal(L.htmlToText("<p>kept</p><svg><text>never").text, "kept");
+  assert.equal(L.htmlToText("<p>kept</p><nav><a>never</a>").text, "kept");
+  assert.equal(L.htmlToText("<html><head><title>T</title><body><nav>n</nav><p>hello</p>").title, "T");
+  assert.match(L.htmlToText("<html><head><title>T</title><body><nav>n</nav><p>hello</p>").text, /hello$/);
+  assert.equal(L.htmlToText("<svg>a</svg><p>mid</p><svg>b</svg ><p>end</p>").text, "mid\n\nend");
+  assert.equal(L.htmlToText("<SCRIPT>x</script ><p>case</p><svgx>kept</svgx>").text, "case\nkept");
+  const big = L.htmlToText(`<p>${"word ".repeat(L.LIMITS.html / 5)}</p><p>TAIL</p>`);
+  assert.ok(big.cut && !big.text.includes("TAIL"));
+});
+
 test("the handler: off is 404; caps answer 429 before any read; a read's answer carries ok and reason only; the log holds no address and no word", async () => {
   const objects = {};
   const fetchImpl = async (url, init = {}) => { const m = /\/storage\/v1\/object\/maps\/(.+)$/.exec(url); if (!m) return { ok: false, status: 500 }; if (!init.method) return objects[m[1]] ? { ok: true, status: 200, json: async () => objects[m[1]] } : { ok: false, status: 404 }; objects[m[1]] = JSON.parse(init.body); return { ok: true, status: 200 }; };

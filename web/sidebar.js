@@ -7,7 +7,10 @@
    it leaves any region. At 640 px and under it covers the screen, so it is modal: aria-modal="true", a scrim behind
    it, Tab and Shift+Tab go round its own controls, and a press on the scrim closes it. A change of width while open
    switches between the two. Escape and its × (any [data-sidebar-close] inside) close it in both, and focus goes back
-   to the control that opened it. One panel is open at a time. The slide is a class (.open) on a transition that
+   to the control that opened it. Escape closes it with the focus back in the page too (a listener on the document while
+   it is open), unless something else took that press first: another dialog's own Escape (the Ask panel stops it, the
+   side menu and the bar's More prevent its default), an open <dialog> (the feedback sheet), or the focus inside
+   another dialog. One press closes one thing. One panel is open at a time. The slide is a class (.open) on a transition that
    prefers-reduced-motion turns off (style.css).
 
      Sidebar.open(el, opener, opts)   show el (the <aside>), focus its [data-autofocus] or its heading. opener gets
@@ -15,6 +18,7 @@
      Sidebar.close(opts)              close the open panel; opts.back false keeps focus where it is (a link that leaves).
      Sidebar.current()                the open panel's element, or null.
      Sidebar.nextFocus(list, at, shift)  pure: where Tab goes in a modal panel, or null to let the browser move.
+     Sidebar.pageEscape(e, panel, active, modalOpen)  pure: whether an Escape that reached the document is the panel's.
      Sidebar.NARROW                   the media query under which the panel is modal. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -36,12 +40,20 @@
     return null;
   }
 
+  // an Escape that bubbled to the document closes the open panel unless another dialog handled it (its default
+  // prevented), a <dialog> is open, or the focus is inside another dialog
+  function pageEscape(e, panel, active, modalOpen) {
+    if (!e || e.key !== "Escape" || e.defaultPrevented || modalOpen) return false;
+    const other = active && active.closest ? active.closest('[role="dialog"], dialog, [aria-modal="true"]') : null;
+    return !other || other === panel;
+  }
+
   const mq = q => { try { return typeof window !== "undefined" && window.matchMedia ? window.matchMedia(q) : null; } catch { return null; } };
   const narrow = () => { const m = mq(NARROW); return !!(m && m.matches); };
   const calm = () => { const m = mq("(prefers-reduced-motion: reduce)"); return !!(m && m.matches); };
   const shown = el => !el.disabled && !el.hidden && (!el.getClientRects || el.getClientRects().length > 0);
 
-  let cur = null;   // { el, opener, opts, onKey, onClick, m, onMq }
+  let cur = null;   // { el, opener, opts, onKey, onDocKey, onClick, m, onMq }
 
   function scrim() {
     let s = document.getElementById("sidebar-scrim");
@@ -73,9 +85,15 @@
       const to = nextFocus([...el.querySelectorAll(TAB_STOPS)].filter(shown), document.activeElement, e.shiftKey);
       if (to) { e.preventDefault(); to.focus(); }
     };
+    cur.onDocKey = e => {
+      if (!cur || cur.el !== el) return;
+      const modal = !!(document.querySelector && document.querySelector("dialog[open]"));
+      if (pageEscape(e, el, document.activeElement, modal)) { e.preventDefault(); close(); }
+    };
     cur.onClick = e => { if (e.target && e.target.closest && e.target.closest("[data-sidebar-close]")) close(); };
     el.addEventListener("keydown", cur.onKey);
     el.addEventListener("click", cur.onClick);
+    if (document.addEventListener) document.addEventListener("keydown", cur.onDocKey);
     scrim().onclick = () => close();
     cur.m = mq(NARROW);
     if (cur.m && cur.m.addEventListener) { cur.onMq = () => sync(); cur.m.addEventListener("change", cur.onMq); }
@@ -90,9 +108,10 @@
 
   function close(opts) {
     if (!cur) return;
-    const { el, opener, opts: o, onKey, onClick, m, onMq } = cur, back = !opts || opts.back !== false;
+    const { el, opener, opts: o, onKey, onDocKey, onClick, m, onMq } = cur, back = !opts || opts.back !== false;
     cur = null;
     el.removeEventListener("keydown", onKey);
+    if (document.removeEventListener) document.removeEventListener("keydown", onDocKey);
     el.removeEventListener("click", onClick);
     if (m && onMq && m.removeEventListener) m.removeEventListener("change", onMq);
     el.setAttribute("aria-modal", "false");
@@ -108,5 +127,5 @@
 
   const current = () => (cur ? cur.el : null);
 
-  return { NARROW, SLIDE_MS, nextFocus, open, close, current };
+  return { NARROW, SLIDE_MS, nextFocus, pageEscape, open, close, current };
 });

@@ -171,6 +171,45 @@ test("the sets: two writes leave one earlier set, a reload keeps it; it opens la
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
+test("a project picked from an earlier set stays picked: home after a reload keeps it, a bare #/map opens it, no reset line", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": noCards() }, answer: (b, n) => ok(n === 1 ? SET1 : SET2) });
+  await expect(page.locator("#pj-row .pj-card h2")).toHaveText(SET1.map(p => p.title));
+  await page.click("#pj-none-open");
+  await page.fill("#pj-fb", "Less writing and more data, please.");
+  await page.click("#pj-rewrite");
+  await expect(page.locator("#pj-row .pj-card h2")).toHaveText(SET2.map(p => p.title));
+  await page.click("#pj-sets summary");
+  await page.click("[data-open-set]");
+  const old = await page.locator("[data-explore]").first().getAttribute("data-explore");
+  await page.locator("[data-explore]").first().click();
+  await page.click("#pj-side-start");
+  await expect.poll(() => hashOf(page)).toBe(`#/map/projects/${old}/build`);
+  await page.goto("/#/home");
+  await expect(page.locator("#pj-row .pj-card h2")).toHaveCount(3);
+  await page.reload();
+  await expect(page.locator("#pj-row .pj-card h2")).toHaveText(SET2.map(p => p.title));
+  expect((await stored(page, "open.tree")).pick, "the pick is not erased on the reload").toBe(old);
+  await page.goto("/#/map");
+  await expect.poll(() => hashOf(page)).toBe(`#/map/projects/${old}`);
+  await expect(page.locator(".pj-one h1")).toHaveText(SET1[0].title);
+  await page.goto("/#/map/find/roles");
+  await expect(page.locator("#main h1").first()).toBeVisible();
+  await expect(page.locator("#sp-reset"), "nothing was reset").toHaveCount(0);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("Escape closes the Explore panel with the focus back in the page", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": held() } });
+  await page.locator(`[data-explore="${FIRST}"]`).click();
+  const side = page.locator("#pj-side");
+  await expect(side).toBeVisible();
+  await page.locator(".pj h1").evaluate(h => { h.tabIndex = -1; h.focus(); });
+  expect(await page.evaluate(() => !document.activeElement.closest("#pj-side"))).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(side).toBeHidden();
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
 test("Build with the guide part: Take it with you first, one button and no brief buttons; the prompt card names its tool and the plugin; the file carries the part for an AI assistant", async ({ visitor }) => {
   const t = JSON.parse(held()); t.company = "Harvey"; t.answers = { tech: "ai_tools", tools: {}, places: [] };
   const page = await open(visitor, `#/map/projects/${FIRST}/build`, { storage: { resume: RESUME, "open.tree": JSON.stringify(t) } });

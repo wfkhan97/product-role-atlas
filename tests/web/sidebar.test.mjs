@@ -40,7 +40,11 @@ function fakeEl(tag, o = {}) {
 let doc, width;
 function page() {
   const body = fakeEl("body"), html = fakeEl("html"), byId = {};
-  doc = { body, documentElement: html, activeElement: null, getElementById: id => byId[id] || null, createElement: t => fakeEl(t) };
+  const dh = {};
+  doc = { body, documentElement: html, activeElement: null, getElementById: id => byId[id] || null, createElement: t => fakeEl(t), dialogOpen: false,
+    querySelector: sel => (sel === "dialog[open]" && doc.dialogOpen ? {} : null),
+    addEventListener: (t, f) => { (dh[t] ||= []).push(f); }, removeEventListener: (t, f) => { dh[t] = (dh[t] || []).filter(x => x !== f); },
+    fire: (t, e) => (dh[t] || []).forEach(f => f(e)), handlers: dh };
   body.append = x => { byId[x.id] = x; };
   globalThis.document = doc;
   globalThis.window = { matchMedia: q => ({ matches: q === Sidebar.NARROW ? width <= 640 : q.includes("reduced-motion"), addEventListener() { }, removeEventListener() { } }) };
@@ -50,7 +54,7 @@ function page() {
   el.children.push(title, x, field);
   return { el, opener, title, x, field };
 }
-const key = (k, shift) => ({ key: k, shiftKey: !!shift, prevented: false, preventDefault() { this.prevented = true; }, stopPropagation() { } });
+const key = (k, shift) => ({ key: k, shiftKey: !!shift, prevented: false, get defaultPrevented() { return this.prevented; }, preventDefault() { this.prevented = true; }, stopPropagation() { } });
 
 test("open beside the page: non-modal, no scrim, focus on its heading; Escape closes and focus goes back", () => {
   width = 1280;
@@ -111,4 +115,36 @@ test("one panel at a time; close with back false leaves focus where it is", () =
   Sidebar.close({ back: false });
   assert.equal(doc.activeElement, link);
   Sidebar.close();   // nothing open: no error
+});
+
+test("pageEscape: an Escape that reached the document is the panel's unless another dialog took it", () => {
+  const panel = { n: "panel" }, inPanel = { closest: () => panel }, inPage = { closest: () => null }, inAsk = { closest: () => ({ n: "ask" }) };
+  const esc = (prevented = false) => ({ key: "Escape", defaultPrevented: prevented });
+  assert.equal(Sidebar.pageEscape(esc(), panel, inPage, false), true, "focus back in the page");
+  assert.equal(Sidebar.pageEscape(esc(), panel, inPanel, false), true);
+  assert.equal(Sidebar.pageEscape(esc(), panel, null, false), true);
+  assert.equal(Sidebar.pageEscape(esc(true), panel, inPage, false), false, "the side menu or the bar's More closed something with it");
+  assert.equal(Sidebar.pageEscape(esc(), panel, inPage, true), false, "the feedback sheet (a <dialog>) is open");
+  assert.equal(Sidebar.pageEscape(esc(), panel, inAsk, false), false, "the focus is in another dialog");
+  assert.equal(Sidebar.pageEscape({ key: "Enter" }, panel, inPage, false), false);
+});
+
+test("Escape with the focus back in the page closes the panel; the document listener goes with it", () => {
+  width = 1280;
+  const { el, opener } = page();
+  Sidebar.open(el, opener);
+  assert.equal((doc.handlers.keydown || []).length, 1, "a listener on the document while it is open");
+  const link = fakeEl("a"); link.closest = () => null; link.focus();
+  doc.dialogOpen = true;
+  doc.fire("keydown", key("Escape"));
+  assert.equal(Sidebar.current(), el, "an open <dialog> keeps the press");
+  doc.dialogOpen = false;
+  const taken = key("Escape"); taken.preventDefault();
+  doc.fire("keydown", taken);
+  assert.equal(Sidebar.current(), el, "a press another handler took is left alone");
+  const e = key("Escape"); doc.fire("keydown", e);
+  assert.ok(e.prevented);
+  assert.equal(Sidebar.current(), null);
+  assert.equal(doc.activeElement, opener, "focus goes back to the opener");
+  assert.equal((doc.handlers.keydown || []).length, 0, "removed on close");
 });
