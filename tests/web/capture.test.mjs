@@ -431,3 +431,85 @@ test("the rewrite log is wired to the press alone: writeOpen logs only a write m
   assert.match(app, /held\.ask = ask \? \{ feedback: ask\.feedback \|\| "" \} : null/, "the mark is never kept on the tree");
   assert.doesNotMatch(app, /rewriteLogOn\(\) \?[^\n]*(note|<p)/, "no line drawn on the flag");
 });
+
+// ---------- the identity link (2026-12-05): behind IDENTITY_LINK_ENABLED until pipeline/sql/2026-12-05_identity_link.sql is applied ----------
+const LINK_CFG = { ...CFG, IDENTITY_LINK_ENABLED: true };
+test("link: one identity_link row with exactly visitor and the email trimmed and lower-cased; once per pair, kept as a hash", async () => {
+  const local = memStorage();
+  const { C, calls } = make({ config: LINK_CFG, storage: memStorage(), local });
+  assert.equal(C.linkOn(), true);
+  assert.equal(await C.link("  Ana.Lee@Cornell.EDU "), true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://x.supabase.co/rest/v1/identity_link");
+  assert.deepEqual(calls[0].body, { visitor: C.visitor(), email: "ana.lee@cornell.edu" });
+  const mark = local.getItem(C.LINKED_KEY);
+  assert.ok(mark && !/@|ana|cornell/i.test(mark), "the marker holds a hash, never the address");
+  assert.match(JSON.parse(mark)[0], /^[0-9a-f]{16}$/);
+  // the same pair again (any case), two at once: no second request
+  assert.equal(await C.link("ana.lee@cornell.edu"), true);
+  await Promise.all([C.link("b@c.io"), C.link("B@c.io")]);
+  assert.equal(calls.length, 2);
+  // not an email: refused before any fetch
+  for (const bad of ["", "nope", "a@b", "x".repeat(320) + "@b.co", null]) assert.equal(await C.link(bad), false, String(bad));
+  assert.equal(calls.length, 2);
+  // a 409 (the pair written before, from another page) reads as done and marks it
+  const local2 = memStorage();
+  const dup = make({ config: LINK_CFG, storage: memStorage(), local: local2, fetch: async () => ({ ok: false, status: 409 }) });
+  assert.equal(await dup.C.link("a@b.co"), true);
+  assert.equal(JSON.parse(local2.getItem("capture.linked")).length, 1);
+});
+
+test("link: the waitlist links the email it takes; no email on the event that follows; off (or capture off) nothing is sent and no marker kept", async () => {
+  const { C, calls } = make({ config: LINK_CFG, storage: memStorage(), local: memStorage() });
+  await C.waitlist("New@Person.co", "build", { role_id: "pmm" });
+  await new Promise(r => setTimeout(r, 0));
+  const urls = calls.map(c => c.url.replace(/^.*\/rest\/v1\//, ""));
+  assert.deepEqual(urls.sort(), ["events", "identity_link", "waitlist"]);
+  assert.equal(calls.find(c => /identity_link$/.test(c.url)).body.email, "new@person.co");
+  for (const c of calls.filter(c => /events$/.test(c.url))) assert.ok(!JSON.stringify(c.body).includes("@"), "no email on an event row");
+  for (const config of [CFG, { ...LINK_CFG, CAPTURE_ENABLED: false }]) {
+    const local = memStorage();
+    const off = make({ config, storage: memStorage(), local });
+    assert.equal(off.C.linkOn(), false);
+    assert.equal(await off.C.link("a@b.co"), false);
+    await off.C.waitlist("a@b.co", "build", {});
+    assert.equal(off.calls.filter(c => /identity_link$/.test(c.url)).length, 0);
+    assert.equal(local.getItem("capture.linked"), null);
+  }
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*IDENTITY_LINK_ENABLED: false,/m, "off until the migration is applied");
+  assert.match(cfg, /2026-12-05_identity_link\.sql applied \(list_tables shows identity_link\) before it flips[^\n]*\n[^\n]*\n\s*IDENTITY_LINK_ENABLED: false,/);
+});
+
+test("the identity link's migration: insert-only table with a unique pair, an owner-only view out of the API, no email column anywhere else", () => {
+  const sql = fs.readFileSync(path.join(root, "pipeline", "sql", "2026-12-05_identity_link.sql"), "utf8"), code = sql.replace(/--[^\n]*/g, "");
+  assert.match(code, /create table if not exists public\.identity_link/);
+  const table = code.slice(code.indexOf("create table"), code.indexOf(");", code.indexOf("create table")));
+  const cols = [...table.matchAll(/^\s{2}([a-z_]+) (?:bigint|timestamptz|text)\b/gm)].map(m => m[1]);
+  assert.deepEqual(cols, ["id", "created_at", "visitor", "email"]);
+  assert.match(table, /visitor text not null check \(visitor ~ '\^\[0-9a-f\]\{24\}\$'\)/);
+  assert.match(table, /email text not null check \(email = lower\(btrim\(email\)\) and char_length\(email\) between 3 and 320/);
+  assert.match(table, /unique \(visitor, email\)/);
+  assert.match(code, /alter table public\.identity_link enable row level security;\s*revoke all on public\.identity_link from anon, authenticated;\s*grant insert on public\.identity_link to anon;/);
+  assert.match(code, /for insert to anon\s+with check \(/);
+  assert.ok(!/grant select|for select|for update|for delete|grant [a-z, ]+ on (schema )?owner_reports/i.test(code), "nothing readable from the browser");
+  // the view: its own schema, the reader's rights, every right revoked
+  assert.match(code, /create schema if not exists owner_reports;\s*revoke all on schema owner_reports from public, anon, authenticated;/);
+  assert.match(code, /create or replace view owner_reports\.activity_people with \(security_invoker = true\)/);
+  assert.match(code, /revoke all on owner_reports\.activity_people from public, anon, authenticated;/);
+  for (const t of ["events", "ask_log", "rewrite_log", "identity_link"]) assert.match(code, new RegExp(`from public\\.${t}\\b`));
+  assert.match(code, /order by visitor, created_at, id/, "a visitor's earliest link");
+  assert.match(code, /l\.email like 'cowork\.%' or l\.email = 'wk332@cornell\.edu'/);
+  assert.match(code, /as person/);
+  assert.doesNotMatch(code, /alter table public\.(events|ask_log|rewrite_log|waitlist)|drop table|delete from/i, "no earlier table changes");
+  for (const f of ["2026-12-05_ask_log.sql", "2026-12-05_rewrite_log.sql", "2026-11-05_journey.sql"]) assert.doesNotMatch(fs.readFileSync(path.join(root, "pipeline", "sql", f), "utf8").replace(/--[^\n]*/g, ""), /^\s*(add column if not exists\s+)?email\s+text/mi, `${f}: no email column`);
+});
+
+test("the identity link is wired where an email is accepted and once on load; capture.linked goes with the personal keys", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /const PERSONAL_KEYS = \[[^\]]*"door\.email"[^\]]*"capture\.linked"\]/);
+  assert.match(app, /function keepDoor\(email, where\) \{\n[^\n]*\n\s*linkEmail\(email\);/);
+  assert.match(app, /const noteSignedIn = \(\) => \{[^\n]*linkEmail\(\(window\.Auth && Auth\.stored\(\) \|\| \{\}\)\.email\)/);
+  assert.match(app, /setTimeout\(\(\) => \{ try \{ linkEmail\(doorKept\(\)\.email\); \} catch \{ \} \}, 0\);/);
+  assert.match(app, /const linkEmail = email => \{ if \(email && window\.Capture && Capture\.linkOn && Capture\.linkOn\(\)\) Capture\.link\(email\); \};/);
+});
