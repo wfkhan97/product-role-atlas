@@ -507,6 +507,13 @@ and evals run the code the site runs.
   when true; screen none clears the slots), `call` and `route` (what `evals/ask.mjs` runs), `count` (the two daily
   caps under `ask/` in the `maps` bucket, hashed names, before the call). Reads `ASK_ENABLED` from `config.js`; the
   model never sees a role or company list.
+- `api/link.js` — the link reader (README, "Hosting"): `checkUrl` (scheme, port, credentials, local names; a literal
+  IP judged by `publicAddress`), `parseIPv4`/`parseIPv6`/`publicV4`/`publicV6` (the non-public ranges), `resolveChecked`
+  (every address of the host public), `transport` (node http(s) with a lookup pinned to the checked address),
+  `readCapped` (1 MB, gzip/deflate/br), `htmlToText` and `tidy` (scripts, styles, nav, footer and tags out, entities
+  decoded, angle brackets and control characters out, 6,000 characters), `read` (at most 3 redirects, each checked
+  again; 8 s), `count` (two daily caps under `link/` in the `maps` bucket). Reads `LINK_READER_ENABLED` from
+  `config.js`.
 - `api/shot.js` — the screenshot reader (README, "Hosting"): `PROMPT` and `USER_TEXT` (so the eval sends what the
   site sends), `anthropicBody` (Haiku 5.5, the image block before the text, effort low, no tool, no sampling),
   `checkInput` (base64 whose bytes start FF D8 FF), `clean` (control characters out, 4,000 characters at most, "none"

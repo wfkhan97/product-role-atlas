@@ -40,6 +40,10 @@
       "includeFiles": "config.js",
       "maxDuration": 30
     },
+    "api/link.js": {
+      "includeFiles": "config.js",
+      "maxDuration": 15
+    },
     "api/quests.js": {
       "includeFiles": "{config.js,data/build_kit.json,data/standards.json}",
       "maxDuration": 90
