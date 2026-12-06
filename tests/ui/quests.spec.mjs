@@ -100,12 +100,12 @@ test("Start a side project: a person with no map walks a to f, picks a project a
   await clean(page);
   await shot(page, "a-aim", info);
   await page.locator("#sp-go").click();
-  // b: the résumé on file, the band in words, the extras with the privacy line
+  // b: the résumé on file, the band in words, the extras (no privacy line: About alone, 2026-12-05)
   await expect.poll(() => hashOf(page)).toBe("#/map/start/bring");
   await expect(page.locator(".sp h1")).toHaveText(S.bring.title);
   await expect(page.locator(".sp-file")).toContainText(Copy.fill(S.bring.onFile, { name: "resume.pdf" }));
   await expect(page.locator(".sp-band")).toContainText("for Product Marketing Manager");
-  await expect(page.locator(".sp-privacy")).toHaveText(S.bring.privacy);
+  await expect(page.locator(".sp-privacy")).toHaveCount(0);
   await page.locator("#sp-xfile").setInputFiles({ name: "essay.txt", mimeType: "text/plain", buffer: Buffer.from("I ran a WhatsApp community of freight forwarders and wrote its weekly brief.") });
   await expect(page.locator(".sp-xlist li")).toContainText("essay.txt");
   await clean(page);

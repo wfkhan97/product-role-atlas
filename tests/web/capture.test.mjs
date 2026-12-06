@@ -347,3 +347,18 @@ test("the Ask log's migration: one insert-only table, anon may insert and never 
   for (const c of cols) assert.doesNotMatch(c, /email|user|session/, "no email, no account id, no session id");
   assert.doesNotMatch(code, /drop table|drop column|delete from|alter table public\.(events|waitlist|feedback)/i, "nothing of an earlier table changes");
 });
+
+// Privacy lines live on the About page alone (owner, 2026-12-05): the Ask log keeps writing its rows, but no line under
+// Ask's box says so, on the door or in the panel; About's Privacy part names Ask GradBuddy, drawn whatever the flags.
+test("the Ask log writes rows with no line under the box: no `note` reaches the panel, no copy key holds the old line; About names it", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8"), panel = fs.readFileSync(path.join(web, "askpanel.js"), "utf8");
+  const Copy = require(path.join(web, "copy.js"));
+  assert.equal(Copy.map.front.ask.saved, undefined);
+  assert.doesNotMatch(app, /note: askLogOn\(\)|front\.ask\.saved/);
+  assert.doesNotMatch(panel, /o\.note|ask-note|-note"/);
+  assert.match(app, /Capture\.askLog\(\{ id: sent\.id, event/, "the rows still go");
+  assert.match(Copy.about.privacyTyped, /Ask GradBuddy/);
+  const about = app.slice(app.indexOf("async function about()"), app.indexOf("const ABOUT_PRIVACY"));
+  assert.ok(about.length > 100);
+  assert.doesNotMatch(about, /askLogOn|accountsOn|feedbackOn|levelEventOn|CAPTURE_ENABLED/, "the Privacy part has no flag conditions");
+});

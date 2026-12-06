@@ -2061,7 +2061,6 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ask-lab { font-size: var(--text-sm); font-weight: var(--weight-medium); }
 .ask-row { display: flex; gap: var(--space-2); }
 .ask-row input { flex: 1 1 auto; min-width: 0; }
-.ask-note { margin: 0; }   /* the Ask log's line under the box (CONFIG.ASK_LOG_ENABLED) */
 .ask-row input:focus-visible { outline: 2px solid var(--secondary); outline-offset: 1px; border-color: var(--secondary); }
 .ask-busy { margin: 0; }
 
