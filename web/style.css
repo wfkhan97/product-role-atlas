@@ -2105,3 +2105,66 @@ body.uat-layout .fd-wait { max-width: 780px; margin-inline: auto; }
 body.uat-layout .pj-one { max-width: 820px; }
 /* the phone's dots under the cards: the current one is larger as well as green, so the place is not said by color alone */
 body.uat-layout .pj-dot[aria-current="true"]::after { inset: 8px; }
+/* ---------- the chat family (web/ui.js: UI.bubble, UI.module, UI.steps, UI.thread, UI.sidebar; web/sidebar.js), 2026-12-06 ----------
+   The intake thread and the right panel of the owner's mocks, on the tokens. Who speaks is told by place (GradBuddy
+   left with the robot, the person right), by a hidden "GradBuddy:" / "You:", and only then by colour. A step's state
+   is a glyph and a word; its colour is a third cue. Every control here is 44 px or more. */
+.msg { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.msg > .fd-bot { margin-top: 2px; }
+.msg-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.msg-body > :where(p, ul, ol) { margin: 0; }
+.msg.bot .msg-body { flex: 1 1 auto; padding: var(--space-3-5) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg); background: var(--card); color: var(--card-foreground); }
+.msg-title { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.msg.me { flex-direction: column; align-items: flex-end; gap: var(--space-1); align-self: flex-end; max-width: min(520px, 85%); }
+.msg.me .msg-body { padding: var(--space-2-5) var(--space-3-5); border: 1px solid var(--primary); border-radius: var(--radius-lg) var(--radius-sm) var(--radius-lg) var(--radius-lg); background: var(--primary-tint); color: var(--heading-foreground); }
+.msg-change { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1); font-size: var(--text-sm); }
+.msg-mod { display: grid; gap: var(--space-2-5); min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); }
+.msg-mod-title { margin: 0; color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.msg-mod-body { display: grid; gap: var(--space-2); min-width: 0; }
+.msg-mod-body > p { margin: 0; }
+.msg-mod.fold { padding: 0; border: 0; background: none; }
+.msg-mod-sum { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--secondary); cursor: pointer; list-style: none; }
+.msg-mod-sum::-webkit-details-marker { display: none; }
+.msg-mod-sum::before { content: "▸"; flex: none; width: 14px; }
+.msg-mod.fold[open] > .msg-mod-sum::before { content: "▾"; }
+.msg-mod-sum:hover { color: var(--heading-foreground); }
+.steplines { display: grid; gap: var(--space-2-5); margin: 0; padding: 0; list-style: none; }
+.stepline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.stepline-g { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stepline-s { font-size: var(--text-sm); color: var(--muted-foreground); }
+.stepline.done .stepline-g { color: var(--primary); }
+.stepline.running .stepline-g { color: var(--secondary); animation: spin var(--duration-slow) linear infinite; }
+.stepline.running .stepline-t { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.stepline.waiting { color: var(--muted-foreground); }
+.stepline.waiting .stepline-g { stroke-width: 1.4; }
+@media (prefers-reduced-motion: reduce) { .stepline.running .stepline-g { animation: none; } }
+.thread { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; }
+.thread-log { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+.composer { position: sticky; bottom: 0; display: grid; gap: var(--space-1-5); margin: 0; padding: var(--space-4) 0 calc(var(--space-2) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--background); }
+.composer-lab { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--heading-foreground); }
+.composer-row { display: flex; align-items: flex-end; gap: var(--space-2); }
+.composer-row > input, .composer-row > textarea { flex: 1 1 auto; min-width: 0; min-height: 44px; }
+.composer-row > textarea { resize: none; field-sizing: content; max-height: 40vh; }
+.composer-send { flex: none; min-height: 44px; }
+.composer-hint { margin: 0; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sidebar { position: fixed; top: var(--topbar-height); right: 0; bottom: 0; z-index: var(--z-drawer); display: flex; flex-direction: column; gap: var(--space-3-5); width: min(440px, 100vw); padding: var(--space-6) var(--space-6) 0; overflow-y: auto; overscroll-behavior: contain; background: var(--card); color: var(--card-foreground); border-left: 1px solid var(--border); box-shadow: var(--shadow-panel); transform: translateX(100%); transition: transform var(--duration-base) var(--ease-out); }
+.sidebar.open { transform: none; }
+.sidebar[hidden] { display: none; }
+.sidebar-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.sidebar-eyebrow { min-width: 0; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sidebar-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); }
+.sidebar-title:focus { outline: none; }
+.sidebar-title:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sidebar-x { flex: none; width: 44px; height: 44px; }
+.sidebar-body { display: grid; gap: var(--space-3-5); align-content: start; min-width: 0; }
+.sidebar-body > :where(p, ul, ol, h3) { margin: 0; }
+.sidebar-foot { position: sticky; bottom: 0; display: grid; gap: var(--space-3); margin-top: auto; padding: var(--space-4) 0 calc(var(--space-6) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--card); }
+.sidebar-scrim { position: fixed; inset: 0; z-index: calc(var(--z-drawer) - 1); background: var(--scrim); }
+.sidebar-scrim[hidden] { display: none; }
+@media (max-width: 640px) {
+  .sidebar { top: 0; z-index: var(--z-dialog); width: 100vw; padding: var(--space-4) var(--gutter) 0; border-left: 0; }
+  .sidebar-scrim { z-index: calc(var(--z-dialog) - 1); }
+  html.sidebar-lock, html.sidebar-lock body { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+/* ---------- end of the chat family ---------- */
