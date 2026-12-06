@@ -123,7 +123,16 @@ test("the words: \"resume\" without accents, the tech answers as today, the wait
   // wait's sentence in the owner's words while UAT_COPY_ENABLED is on (2026-12-06, the Chat-writing mock): no other
   assert.equal(F.door.time, "Three questions. About two minutes.");
   assert.equal(F.wait.leadUat, "This takes a couple of minutes. Please keep this tab open.");
-  assert.equal((all.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 3, "no other duration");
+  // (the intake thread and the door of milestone 3, 2026-12-06, apart: the mocks' own lines and the measured time)
+  const rest = JSON.stringify({ ...F, intake: null, chat: null });
+  assert.equal((rest.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 3, "no other duration");
+  assert.equal(F.chat.time, "A short chat with GradBuddy. About three minutes.", "the Main mock's line");
+  assert.equal(F.intake.writing.lead, "This takes a couple of minutes. Please keep this tab open.", "the Chat-writing mock's line");
+  assert.deepEqual([F.intake.ready.minute, F.intake.ready.minutes, F.intake.ready.second, F.intake.ready.seconds], ["1 minute", "{n} minutes", "1 second", "{n} seconds"], "the time a write took, measured");
+  const vals = [], walk = o => Object.values(o).forEach(v => typeof v === "string" ? vals.push(v) : v && typeof v === "object" && walk(v));
+  walk({ chat: F.chat, intake: F.intake });
+  const durs = vals.join("\n").match(/\bminutes?\b|\bseconds?\b/gi) || [];
+  assert.equal(durs.length, 6, "no other duration in the thread or the door");
   assert.deepEqual(Object.keys(Copy.map.flow.tech.options), ["no_code", "ai_tools", "read_code", "write_code"]);
 });
 

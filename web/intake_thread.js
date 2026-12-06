@@ -54,11 +54,14 @@
                                     bound to the kit and field; else a mirror of it), plus companies, tools, share,
                                     role_label; null until the intake is complete
      validate(step, text)           the composer's check: null or { key, vars }
-     COPY, SOURCES, LIMITS, STEPS, KEY   the strings (word for word from the mocks), where each came from, the caps */
+     COPY, SOURCES, LIMITS, STEPS, KEY   the strings (word for word from the mocks; they live in web/copy.js under
+                                    map.front.intake, loaded first), where each came from, the caps
+   deps.maxCompanies (1 to LIMITS.companies, default the limit): how many companies the step takes (one while
+   CONFIG.OPEN_COMPANIES_ENABLED is off). A link's read may carry a title (update's patch.title): the item's name. */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.IntakeThread = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
+  else root.IntakeThread = factory(root.Copy);
+})(typeof self !== "undefined" ? self : this, function (Copy) {
   "use strict";
   const VERSION = 1, KIND = "intake_thread";
   // the suggested storage key: this browser only (it holds the resume text and the extras), never in SYNCED_KEYS
@@ -102,152 +105,7 @@
   const ROLE_RE = /^[a-z][a-z0-9_.]{1,63}$/;        // web/state.js ROLE_RE
 
   // ---------- the strings: word for word from the mocks (SOURCES says which); "invented" where no mock has one ----------
-  const COPY = {
-    title: "Get my three projects",
-    thread: { earlier: "Earlier answers stay in the thread. Scroll up to see or change them.", none: "None for now.", change: "Change" },
-    greeting: "Hi, I'm GradBuddy. I can help you find project ideas for your portfolio, based on your past experience and the jobs you are applying for.",
-    role: {
-      q: "What is the one role you are targeting most after graduation?",
-      lead: "My database has tens of thousands of open jobs. I use them when I write your project ideas. Each project aims at the skills those postings ask for, and builds on the skills you already have from your work experience.",
-      common: "Common roles",
-      notSure: "Not sure yet? Explore roles first",
-      notSureMe: "Not sure yet",
-      placeholder: "Type a role, a field or a job title",
-      send: "Send",
-    },
-    notsure: {
-      lead: "That's fine. There are two ways to start.",
-      resume: "Recommend roles from my resume",
-      resumeBody: "Upload your resume. I name the roles your past experience fits best.",
-      explore: "Let me explore",
-      exploreBody: "Tell me some roles you are thinking about. I show what I have close to them.",
-      recs: "These are the roles your past experience fits best. Pick one, or type another.",
-      reading: "Reading your resume for roles…",
-    },
-    closest: {
-      lead: "I don't have a role called \"{words}\". These are the closest roles I found. Pick one, or keep your own words and I write for that role from what I know.",
-      none: "I don't have a role called \"{words}\", and nothing close to it. Try other words, or look by field.",
-      keep: "Keep \"{words}\"",
-      byField: "Or look by field",
-      fieldRoles: "{names}, +{n} more roles",
-      open: "{n} open",
-      all: "See all {n} fields",
-    },
-    companies: {
-      q: "Which companies are you targeting?",
-      lead: "This is optional. Add up to three. If a company is in my database, I use its open postings. If it is not, I do my own research on the company to shape your projects.",
-      moreOne: "You can add one more.",
-      more: "You can add {n} more.",
-      full: "You added {max}, the most I take. Remove one to add another.",
-      dupe: "{company} is already on your list.",
-      long: "Use at most {max} characters.",
-      remove: "Remove {company}",
-      placeholder: "Type a company name, then press Enter",
-      next: "Next",
-    },
-    resume: {
-      q: "Show me your resume.",
-      lead: "I use it to see which skills you already show, so no project repeats them.",
-      choose: "Choose a file",
-      drop: "or drop a PDF or Word file here",
-      fold: "Don't have your resume on this device?",
-      foldLead: "Paste the text of your resume, or add a screenshot of it.",
-      placeholder: "Paste your resume text",
-      aria: "Resume text",
-      pasted: "My pasted resume",
-      none: "Add your resume to go on.",
-      min: "Write at least {n} characters.",
-      short: "Write {n} more characters.",
-      shortOne: "Write 1 more character.",
-      fewWords: "{name}: we read only {words} words. If this is a scan, try a text or DOCX export.",
-      next: "Next",
-    },
-    extras: {
-      q: "Add more about you.",
-      lead: "This is optional. A resume leaves things out. The more I know, the more personal your projects are.",
-      promptLead: "To get context quickly, paste this prompt into Claude or ChatGPT. It writes a short summary that I use to make your projects more compelling and personal.",
-      copy: "Copy a prompt for your AI assistant",
-      also: "You can also add an essay, a cover letter, a LinkedIn post, a GitHub repo or a job link. A screenshot is fine.",
-      addFiles: "Add files or screenshots",
-      addLink: "Add a link",
-      chars: "{chars} characters",
-      reading: "Reading {name}…",
-      linkFailed: "I'm sorry, I could not read this page. Please add a screenshot of it instead.",
-      addShot: "Add a screenshot",
-      remove: "Remove",
-      removeAria: "Remove {name}",
-      full: "You added {max}, the most I take. Remove one to add another.",
-      empty: "I found no text in {name}.",
-      badLink: "That does not look like a link.",
-      notes: "my notes",
-      placeholder: "Paste your summary or type notes here",
-      next: "Next",
-    },
-    code: {
-      q: "Do you use code in your work?",
-      options: { no_code: "No, I don't code", ai_tools: "I make things with AI tools", read_code: "I can read and change a little code", write_code: "I write code, such as Python or SQL" },
-      none: "Pick the one closest to you to go on.",
-    },
-    tools: {
-      q: "Which tools do you already use or feel comfortable with?",
-      lead: "Tap the ones you have tried. Your projects use them first.",
-      tryNew: "Open to trying a new tool?",
-      yes: "Yes",
-      no: "No",
-      meYes: "{names}. Open to a new tool.",
-      meNo: "{names}. Not open to a new tool.",
-      meYesOnly: "Open to a new tool.",
-      meNoOnly: "Not open to a new tool.",
-      placeholder: "Type another tool, then press Enter",
-      remove: "Remove {name}",
-      full: "That is as many tools as I take. Remove one to add another.",
-      next: "Next",
-    },
-    share: {
-      q: "Where do you want to show your work when it is done?",
-      options: { linkedin: "LinkedIn", github: "GitHub", own_site: "My own site", pdf: "A PDF I can send", not_sure: "Not sure yet" },
-    },
-    email: { q: "Last one. What is your email?", placeholder: "Your school email", write: "Write my projects", bad: "Enter your email to go on." },
-    writing: {
-      title: "I'm coming up with projects for you.",
-      lead: "This takes a couple of minutes. Please keep this tab open.",
-      doing: "What I'm doing",
-      read: "Read your resume against {n} open {role} postings",
-      readBare: "Read your resume against the open {role} postings",
-      company: "Looked at {companies}'s open postings at your level",
-      write: "Writing three projects that build the skills you still need",
-      check: "Check each project against my rules",
-      done: "Done", now: "Now", next: "Next",
-      failed: "I could not write your projects just now.",
-      timeout: "The writer took too long to answer, so I stopped waiting.",
-      limited: "This email has reached today's limit on new projects, so come back tomorrow.",
-      limitedIp: "This network has reached today's limit on new projects, so try another connection.",
-      limitedDay: "We reached today's limit on new projects for everyone, so come back tomorrow.",
-      retry: "Try again",
-    },
-    wait: {
-      title: "While you wait",
-      open: "{role} roles are open on GradBuddy now",
-      employers: "employers are hiring for the role",
-      most: "Asked for most:",
-      network: "Interested in networking? I can help you find alumni and people in this role at {company}.",
-      networkBare: "Interested in networking? I can help you find alumni and people in this role.",
-      browse: "Browse the roles in a new tab",
-      meet: "See who to meet in a new tab",
-      foot: "This card goes away when your projects are ready.",
-    },
-    ready: {
-      wrote: "Wrote three projects in {time}",
-      title: "Your projects are ready.",
-      head: "Three projects · {role}",
-      headCompany: "Three projects · {role} · {company}",
-      quick: "Quick win",
-      stretch: "Stretch",
-      see: "See my projects",
-      foot: "You can ask me to change them at any time. From here, I'm the button at the bottom right of every page, and this chat comes with me.",
-      minute: "1 minute", minutes: "{n} minutes", second: "1 second", seconds: "{n} seconds",
-    },
-  };
+  const COPY = Copy.map.front.intake;
   // where each string came from: a mock file under data/experiments/scratch/uat-2026-12-06-mocks/, web/copy.js (the path),
   // or "invented" (no mock has it; for the owner to read). A key not listed under a group takes the group's source.
   const SOURCES = {
@@ -256,24 +114,26 @@
     greeting: "Chat-role",
     "role.q": "Chat-role", "role.lead": "Chat-role", "role.common": "Chat-role", "role.notSure": "Chat-role", "role.notSureMe": "Chat-notsure", "role.placeholder": "Chat-notsure", "role.send": "Chat-notsure",
     "notsure.lead": "Chat-notsure", "notsure.resume": "Chat-notsure", "notsure.resumeBody": "Chat-notsure", "notsure.explore": "Chat-notsure", "notsure.exploreBody": "Chat-notsure",
-    "notsure.recs": "invented", "notsure.reading": "invented",
+    "notsure.recs": "invented", "notsure.reading": "invented", "notsure.none": "invented",
     "closest.lead": "Chat-notsure", "closest.none": "invented", "closest.keep": "Chat-notsure", "closest.byField": "Chat-notsure", "closest.fieldRoles": "Chat-notsure", "closest.open": "Chat-notsure", "closest.all": "Chat-notsure",
     "companies.q": "Chat-role", "companies.lead": "Chat-role", "companies.moreOne": "Chat-role", "companies.more": "invented (Chat-role's line with a number)", "companies.full": "copy.js map.front.extras.full",
+    "companies.leadNoLookup": "Chat-role (its last sentence left out)", "companies.leadOne": "Chat-role (without 'Add up to three')", "companies.leadOneNoLookup": "Chat-role (both left out)", "companies.research": "Chat-role",
     "companies.dupe": "invented", "companies.long": "invented", "companies.remove": "Chat-role (aria 'Remove Harvey') = copy.js map.front.company.remove", "companies.placeholder": "Chat-role", "companies.next": "Chat-role",
     "resume.q": "Chat-resume", "resume.lead": "Chat-resume", "resume.choose": "Chat-resume", "resume.drop": "Chat-resume", "resume.fold": "Chat-resume", "resume.foldLead": "Chat-resume", "resume.placeholder": "Chat-resume", "resume.aria": "Chat-resume",
     "resume.pasted": "invented", "resume.none": "invented (copy.js map.front.resume.none names two typed lines)", "resume.min": "copy.js map.front.resume.min", "resume.short": "copy.js map.front.resume.short", "resume.shortOne": "copy.js map.front.resume.shortOne",
-    "resume.fewWords": "copy.js common.resume.fewWords", "resume.next": "Chat-resume",
+    "resume.fewWords": "copy.js common.resume.fewWords", "resume.next": "Chat-resume", "resume.reading": "copy.js map.front.extras.reading", "resume.cantRead": "copy.js map.front.extras.cantRead",
     "extras.q": "Chat-resume", "extras.lead": "Chat-resume", "extras.promptLead": "Chat-resume", "extras.copy": "Chat-resume = copy.js map.front.extras.copy", "extras.also": "Chat-resume", "extras.addFiles": "Chat-resume = copy.js map.front.extras.addFilesShots",
     "extras.addLink": "Chat-resume", "extras.chars": "Chat-resume ('2,140 characters')", "extras.reading": "copy.js map.front.extras.reading", "extras.linkFailed": "Chat-resume", "extras.addShot": "Chat-resume", "extras.remove": "Chat-resume",
     "extras.removeAria": "Chat-resume (aria) = copy.js map.front.extras.removeAria", "extras.full": "copy.js map.front.extras.full", "extras.empty": "copy.js map.front.extras.empty", "extras.badLink": "invented", "extras.notes": "invented (Chat-tools says 'a summary from Claude', which the thread cannot know)",
+    "extras.linkLabel": "invented", "extras.linkAdd": "invented", "extras.shotLimit": "copy.js map.front.extras.shotLimit", "extras.copied": "copy.js map.front.extras.copied ('above' made 'below')",
     "extras.placeholder": "Chat-resume", "extras.next": "Chat-resume", "extras.prompt": "copy.js map.front.extras.prompt (not repeated here: promptRef)",
     "code.q": "Chat-tools", "code.options": "Chat-tools = copy.js map.flow.tech.files.options", "code.none": "copy.js map.open.noTech",
     "tools.q": "Chat-tools", "tools.lead": "Chat-tools", "tools.tryNew": "Chat-tools", "tools.yes": "Chat-tools", "tools.no": "Chat-tools", "tools.meYes": "Chat-tools", "tools.chips": "Chat-tools (the nine chips)",
     "tools.meNo": "invented", "tools.meYesOnly": "invented", "tools.meNoOnly": "invented", "tools.placeholder": "invented", "tools.remove": "invented (the pattern of copy.js map.front.extras.removeAria)", "tools.next": "invented (the mocks' Next)", "tools.full": "invented",
-    "share.q": "Chat-tools", "share.options": "Chat-tools",
+    "share.q": "Chat-tools ('when it is done' made 'when it is ready': the copy rule refuses the passive)", "share.options": "Chat-tools",
     "email.q": "Chat-tools", "email.placeholder": "Chat-tools", "email.write": "Chat-tools", "email.bad": "copy.js map.open.badEmail",
     "writing.title": "Chat-writing", "writing.lead": "Chat-writing", "writing.doing": "Chat-writing", "writing.read": "Chat-writing", "writing.readBare": "copy.js map.front.wait.read", "writing.company": "Chat-writing",
-    "writing.write": "Chat-writing", "writing.check": "Chat-writing", "writing.done": "Chat-writing", "writing.now": "Chat-writing", "writing.next": "Chat-writing",
+    "writing.write": "Chat-writing", "writing.check": "Chat-writing", "writing.research": "invented", "writing.done": "Chat-writing", "writing.now": "Chat-writing", "writing.next": "Chat-writing",
     "writing.failed": "copy.js map.front.wait.failed", "writing.timeout": "copy.js map.front.wait.timeout", "writing.limited": "copy.js map.front.wait.limited", "writing.limitedIp": "copy.js map.front.wait.limitedIp", "writing.limitedDay": "copy.js map.front.wait.limitedDay", "writing.retry": "copy.js map.front.wait.retry",
     "wait.title": "Chat-writing", "wait.open": "Chat-writing", "wait.employers": "Chat-writing", "wait.most": "Chat-writing", "wait.network": "Chat-writing", "wait.networkBare": "invented (Chat-writing's line without a company)",
     "wait.browse": "Chat-writing", "wait.meet": "Chat-writing", "wait.foot": "Chat-writing",
@@ -310,6 +170,7 @@
   const roleName = (s, id) => { const r = roleOf(s, id); return r ? r.name || r.label || id : id; };
   const sessionEmail = s => { const e = depsOf(s).email; return typeof e === "string" && emailOk(e) ? e.trim() : null; };
   const stepsOf = s => sessionEmail(s) ? STEPS.filter(x => x !== "email") : STEPS.slice();
+  const maxCos = s => { const m = depsOf(s).maxCompanies; return Number.isInteger(m) && m >= 1 && m <= LIMITS.companies ? m : LIMITS.companies; };
 
   const emptyAnswers = () => ({ role: null, companies: [], resume: null, extras: { notes: "", items: [] }, code: null, tools: { picked: [], own: [], try_new: null }, share: null, email: "" });
   const emptyExplore = () => ({ notSure: false, way: null, q: "", field: null, all: false, closest: null, recs: null });
@@ -378,7 +239,7 @@
         if (clean.some(c => c.toLowerCase() === n.toLowerCase())) continue;
         clean.push(n);
       }
-      if (clean.length > LIMITS.companies) return fail(s, step, "companies.full", { max: LIMITS.companies });
+      if (clean.length > maxCos(s)) return fail(s, step, "companies.full", { max: maxCos(s) });
       t.answers.companies = clean;
       return mark(t, "companies", clean.length ? "done" : "skipped");
     }
@@ -446,7 +307,7 @@
     const q = String(text || "").replace(/\s+/g, " ").trim().slice(0, LIMITS.query);
     if (!q) return fail(s, "role", "role.empty");
     const n = norm(q), rs = rolesOf(s) || [];
-    const exact = rs.find(r => [r.label, r.name, r.alias].some(x => x && norm(x) === n));
+    const own = norm(ownWords(q)), exact = rs.find(r => [r.label, r.name, r.alias].some(x => x && (norm(x) === n || norm(x) === own)));   // "Chief of staff at a startup" names Chief of Staff
     if (exact) { const t = clone(s); t.drafts.role = ""; return answer(t, "role", { id: exact.id }); }
     const t = clone(s), f = fieldsOf(s).find(x => norm(x.label) === n);
     t.explore = { ...t.explore, q, field: f ? f.id : null, all: false, closest: null, way: t.explore.notSure ? "explore" : null };
@@ -473,7 +334,7 @@
       const n = str(x).replace(/\s+/g, " ").trim();
       const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars);
       if (t.answers.companies.some(c => c.toLowerCase() === n.toLowerCase())) return fail(s, step, "companies.dupe", { company: n });
-      if (t.answers.companies.length >= LIMITS.companies) return fail(s, step, "companies.full", { max: LIMITS.companies });
+      if (t.answers.companies.length >= maxCos(s)) return fail(s, step, "companies.full", { max: maxCos(s) });
       t.answers.companies.push(n); delete t.drafts.companies; t.error = null;
       return t;
     }
@@ -531,7 +392,7 @@
     const t = clone(s), it = t.answers.extras.items.find(i => i.id === id && i.kind === "link");
     if (!it || !isObj(patch)) return s;
     const text = str(patch.text).replace(/\u0000/g, "").trim().slice(0, LIMITS.itemText);
-    if (patch.status === "read" && text) { it.status = "read"; it.text = text; }
+    if (patch.status === "read" && text) { it.status = "read"; it.text = text; const n = str(patch.title).replace(/\s+/g, " ").trim().slice(0, LIMITS.name); if (n) it.name = n; }
     else if (patch.status === "failed" || patch.status === "read") { it.status = "failed"; it.text = ""; }
     else if (patch.status === "reading") { it.status = "reading"; it.text = ""; }
     return t;
@@ -672,7 +533,7 @@
     if (step === "role") return A.role ? A.role.label || roleName(s, A.role.id) : "";
     if (step === "companies") return A.companies.join(", ");
     if (step === "resume") return A.resume ? A.resume.kind === "paste" ? T("resume.pasted") : A.resume.name || T("resume.pasted") : "";
-    if (step === "extras") { const xs = A.extras.items.map(i => i.kind === "link" ? linkShown(i.url) : i.name); if (A.extras.notes) xs.push(T("extras.notes")); return xs.join(", "); }
+    if (step === "extras") { const xs = A.extras.items.map(i => i.kind === "link" ? i.name || linkShown(i.url) : i.name); if (A.extras.notes) xs.push(T("extras.notes")); return xs.join(", "); }
     if (step === "code") return A.code ? COPY.code.options[A.code] : "";
     if (step === "tools") {
       const names = toolNames(s), tn = A.tools.try_new;
@@ -688,7 +549,7 @@
     const go = { fn: "send" };
     switch (cur) {
       case "role": return { step: "role", accepts: true, multiline: false, placeholder: T("role.placeholder"), placeholderKey: "role.placeholder", maxLength: LIMITS.query, enter: go, button: { label: T("role.send"), key: "role.send", act: go } };
-      case "companies": { const full = s.answers.companies.length >= LIMITS.companies; return { step: cur, accepts: !full, multiline: false, placeholder: T("companies.placeholder"), placeholderKey: "companies.placeholder", maxLength: LIMITS.company, enter: go, button: { label: T("companies.next"), key: "companies.next", act: { fn: "answer", step: cur } } }; }
+      case "companies": { const full = s.answers.companies.length >= maxCos(s); return { step: cur, accepts: !full, multiline: false, placeholder: T("companies.placeholder"), placeholderKey: "companies.placeholder", maxLength: LIMITS.company, enter: go, button: { label: T("companies.next"), key: "companies.next", act: { fn: "answer", step: cur } } }; }
       case "resume": return { step: cur, accepts: true, multiline: true, placeholder: T("resume.placeholder"), placeholderKey: "resume.placeholder", maxLength: LIMITS.text, minLength: LIMITS.minText, enter: null, button: { label: T("resume.next"), key: "resume.next", act: go } };
       case "extras": return { step: cur, accepts: true, multiline: true, placeholder: T("extras.placeholder"), placeholderKey: "extras.placeholder", maxLength: LIMITS.notes, enter: null, button: { label: T("extras.next"), key: "extras.next", act: go } };
       case "code": case "share": return { step: cur, accepts: false, multiline: false, placeholder: "", placeholderKey: null, maxLength: 0, enter: null, button: null };
@@ -757,16 +618,16 @@
       if (!shown(st)) continue;
       const active = st === cur;
       if (st === "companies") {
-        const xs = A.companies, left = LIMITS.companies - xs.length;
+        const xs = A.companies, max = maxCos(s), left = max - xs.length;
         bot(st, [L("companies.q"), L("companies.lead", null, "muted")], [
           { type: "chips", options: xs.map(c => ({ value: c, label: c, on: true, remove: T("companies.remove", { company: c }), act: { fn: "remove", step: st, value: c } })) },
-          { type: "text", tone: "small", text: left === 0 ? T("companies.full", { max: LIMITS.companies }) : left === 1 ? T("companies.moreOne") : xs.length ? T("companies.more", { n: left }) : "" }], active);
+          { type: "text", tone: "small", text: max === 1 ? "" : left === 0 ? T("companies.full", { max }) : left === 1 ? T("companies.moreOne") : xs.length ? T("companies.more", { n: left }) : "" }], active);
       } else if (st === "resume") {
         if (inRoleResume) continue;
         resumeItems(false); continue;
       } else if (st === "extras") {
         const list = A.extras.items.map(i => i.kind === "link"
-          ? { id: i.id, label: linkShown(i.url), sub: i.status === "reading" ? T("extras.reading", { name: linkShown(i.url) }) : i.status === "failed" ? T("extras.linkFailed") : T("extras.chars", { chars: fmt(i.text.length) }), failed: i.status === "failed",
+          ? { id: i.id, label: i.name || linkShown(i.url), sub: i.status === "reading" ? T("extras.reading", { name: linkShown(i.url) }) : i.status === "failed" ? T("extras.linkFailed") : T("extras.chars", { chars: fmt(i.text.length) }), failed: i.status === "failed",
             remove: T("extras.removeAria", { name: linkShown(i.url) }), act: { fn: "remove", step: st, value: i.id }, actions: i.status === "failed" ? [{ label: T("extras.addShot"), act: { ext: "addScreenshot", id: i.id } }, { label: T("extras.remove"), act: { fn: "remove", step: st, value: i.id } }] : [] }
           : { id: i.id, label: i.name, sub: T("extras.chars", { chars: fmt(i.text.length) }), failed: false, remove: T("extras.removeAria", { name: i.name }), act: { fn: "remove", step: st, value: i.id }, actions: [] });
         bot(st, [L("extras.q"), L("extras.lead", null, "muted")], [
@@ -880,7 +741,7 @@
         const items = [];
         for (const i of Array.isArray(a.extras.items) ? a.extras.items.slice(0, LIMITS.items) : []) {
           if (!isObj(i) || !Number.isInteger(i.id) || i.id < 1 || items.some(x => x.id === i.id) || !ITEM_KINDS.includes(i.kind)) continue;
-          if (i.kind === "link") { if (typeof i.url === "string" && URL_RE.test(i.url) && i.url.length <= LIMITS.url && ["reading", "read", "failed"].includes(i.status)) items.push({ id: i.id, kind: "link", url: i.url, status: i.status === "read" && !str(i.text).trim() ? "failed" : i.status, text: i.status === "read" ? str(i.text).slice(0, LIMITS.itemText) : "" }); }
+          if (i.kind === "link") { if (typeof i.url === "string" && URL_RE.test(i.url) && i.url.length <= LIMITS.url && ["reading", "read", "failed"].includes(i.status)) items.push({ id: i.id, kind: "link", url: i.url, status: i.status === "read" && !str(i.text).trim() ? "failed" : i.status, text: i.status === "read" ? str(i.text).slice(0, LIMITS.itemText) : "", ...(i.status === "read" && typeof i.name === "string" && i.name.trim() ? { name: i.name.trim().slice(0, LIMITS.name) } : {}) }); }
           else if (typeof i.text === "string" && i.text.trim()) items.push({ id: i.id, kind: i.kind, name: str(i.name).slice(0, LIMITS.name), text: i.text.slice(0, LIMITS.itemText) });
         }
         t.answers.extras = { notes: str(a.extras.notes).slice(0, LIMITS.notes), items }; ok.extras = true;

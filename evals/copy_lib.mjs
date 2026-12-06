@@ -25,6 +25,9 @@ export const OWNER_WORDS = {
     // the invited maps' sentence, the owner's (2026-12-05)
     // the Share part's line under the tips, the owner's Share mock (2026-12-06)
     "map.open.share.before": "Before you send it to anyone: the link opens without a sign-in, the first page says what it is and which role it is for, and you can defend every number in an interview.",
+    // the intake thread's greeting and the role question's lead, the owner's approved mocks word for word (2026-12-06)
+    "map.front.intake.greeting": "Hi, I'm GradBuddy. I can help you find project ideas for your portfolio, based on your past experience and the jobs you are applying for.",
+    "map.front.intake.role.lead": "My database has tens of thousands of open jobs. I use them when I write your project ideas. Each project aims at the skills those postings ask for, and builds on the skills you already have from your work experience.",
     "about.privacyResume": "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
   },
 };
