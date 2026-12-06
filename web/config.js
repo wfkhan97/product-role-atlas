@@ -230,6 +230,15 @@ window.CONFIG = {
   // Privacy part says so. Off: no box, no button, no About line, and the request is the same bytes as before. /api/open takes `extras` whatever this
   // says: this line is the switch. No migration and no key of its own.
   OPEN_EXTRAS_ENABLED: false,
+  // Screenshots under More about you (2026-12-05; web/shot.js, web/api/shot.js, POST /api/shot; PLAN.md "Screenshots
+  // under More about you"): on, with OPEN_EXTRAS_ENABLED, the button reads "Add files or screenshots" and takes PNG,
+  // JPEG and WebP too. The browser scales each image down (longest side 1,568 px, JPEG) and sends it to /api/shot, where
+  // one model call (Claude Haiku 5.5) writes out its text; that text becomes an item like a file's. Nothing of the image
+  // is stored, in the browser or on the host, and the function stores none of the text. Off: the button, its file types
+  // and the words are as before, and an image picked anyway is never sent. The function reads this line and answers
+  // 404 while it is off. Needs ANTHROPIC_API_KEY and CATALOG_SERVICE_ROLE_KEY in the Vercel project (SHOT_IP_CAP and
+  // SHOT_DAILY_CAP optional); no migration. Flip at the bar of evals/shot.mjs (evals/shot_baseline.md).
+  EXTRAS_IMAGE_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).
