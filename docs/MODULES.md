@@ -488,6 +488,12 @@ and evals run the code the site runs.
   (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back); no line under
   the box (About alone says what we keep). The browser stores no sentence: no storage, no address but the search words of Browse
   jobs (the Ask log, when on, is `app.js` and `capture.js`).
+- `shot.js` — `Shot`, the browser's half of the screenshot reader (behind `EXTRAS_IMAGE_ENABLED` with
+  `OPEN_EXTRAS_ENABLED`: `app.js` `extrasImageOn`): `isImage` (PNG, JPEG, WebP by type or name), `fit` and `scale`
+  (a canvas no larger than `SIDE` 1,568 px, over white, a JPEG at `QUALITY` 0.85, as base64; once more at
+  `RETRY_QUALITY` 0.7 when it passes the function's `MAX_IMAGE`), `request` (the POST to
+  `/api/shot`, given up after 26 s: text, none or one status), `read` (scale, then request). Keeps nothing; `app.js`
+  `readShot` turns the outcome into an item or one status line. `evals/shot.mjs` runs `scale` in Chromium.
 - `api/ask.js` — Ask GradBuddy's router (README, "Hosting"): `PROMPT` and `TOOL` (one constant each, so the eval sends
   what the site sends), `anthropicBody` (Haiku 5.5, the forced tool, no thinking, effort low, the prompt cached),
   `userMessage` (the sentence wrapped as data), `checkInput`, `validate` (the screen one of `SCREENS`, `level` of
@@ -495,6 +501,13 @@ and evals run the code the site runs.
   when true; screen none clears the slots), `call` and `route` (what `evals/ask.mjs` runs), `count` (the two daily
   caps under `ask/` in the `maps` bucket, hashed names, before the call). Reads `ASK_ENABLED` from `config.js`; the
   model never sees a role or company list.
+- `api/shot.js` — the screenshot reader (README, "Hosting"): `PROMPT` and `USER_TEXT` (so the eval sends what the
+  site sends), `anthropicBody` (Haiku 5.5, the image block before the text, effort low, no tool, no sampling),
+  `checkInput` (base64 whose bytes start FF D8 FF), `clean` (control characters out, 4,000 characters at most, "none"
+  in any case read as no text), `call` (what `evals/shot.mjs` runs; a refusal or a cut answer with no text is a
+  failed read; `max_tokens` 8,192), `count` (the two daily caps under `shot/` in the `maps` bucket, before the call: 300
+  per address, 2,000 in all, as Ask's), `logLine` (no image, size, name or text; `cut` when a long answer stopped at
+  `max_tokens`). Reads `EXTRAS_IMAGE_ENABLED` from `config.js`.
 - `api/open.js` — the open flow's project writer with no session (README, "Hosting"): `checkInput` (with
   `answersOf`: the answers cleaned by `Quests.cleanAnswers`, a bare `tech` taken from an older page; `feedback` and
   `avoid` by `Quests.cleanAsk`; `targetOf`: the front door's `target`, a company or nothing, for the writer's `<target>`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
