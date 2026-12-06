@@ -68,11 +68,11 @@ Every string a screen owns is in `web/copy.js` and checked by `node evals/copy.m
   (title, employer, role) and the posting text (the jobs' and a pasted posting) to `/api/open` once per write ("None of these" adds what should be different and the titles shown); the
   function keeps three hashed counts and nothing else. A syllabus never leaves; a pasted posting leaves only with a
   tree build or a write.
-- **An Ask sentence** (`ASK_ENABLED`, off): to `/api/ask` once per ask, with the goal held as words (the role's label
+- **An Ask sentence** (`ASK_ENABLED`): to `/api/ask` once per ask, with the goal held as words (the role's label
   and the company), sent to the model and dropped; the function logs the screen and the slot names, never the
   sentence. With `ASK_LOG_ENABLED` off the browser keeps it in the box only; on (and capture on), the browser writes
   it to `ask_log` (below); About's Privacy part says so, no line under the box.
-- **A screenshot** (`EXTRAS_IMAGE_ENABLED`, off): added under "Add more about you", it is scaled in the browser and
+- **A screenshot** (`EXTRAS_IMAGE_ENABLED`): added under "Add more about you", it is scaled in the browser and
   sent once to `/api/shot`, which sends it to the model and returns its text; neither the browser nor the function
   keeps the image, and the function keeps no text. The text joins the box's other items (kept in this browser) and
   goes with them to `/api/open` at each write.
@@ -106,6 +106,7 @@ flips in a one-line pull request once what it needs is in place.
 | Flag | State | What it gates | What it needs |
 |---|---|---|---|
 | `CAPTURE_ENABLED`, `JOURNEY_ENABLED` | on | Events, calls to action, the heartbeat into the `events` table. | The capture and journey migrations (applied). |
+| `LEVEL_EVENT_ENABLED` | off | With `JOURNEY_ENABLED`, a level chip on Recommended for you sends one `level_set` event with the level picked in `events.level`. Off: nothing is sent. | `pipeline/sql/2026-12-02_level_event.sql` applied (`list_tables` shows `events.level`; not applied). |
 | `INFER_ENABLED` | on | The model read of a résumé (`/api/infer`). | `ANTHROPIC_API_KEY` in the Vercel project. |
 | `MAPS_ENABLED` | on | `#/map`, the invited magic-link sign-in, the private `maps` bucket. | The maps migration (applied). |
 | `TREE_ENABLED` | on | The self-serve tree form on `#/map` and "See how your skills compare" on the fit screen (`/api/tree`). | `CATALOG_SERVICE_ROLE_KEY` in the Vercel project (set); `GET /api/tree` must answer `storage: true`. |
@@ -139,6 +140,7 @@ flips in a one-line pull request once what it needs is in place.
 | `IDENTITY_LINK_ENABLED` | on | With `CAPTURE_ENABLED`, the identity link: an email accepted in this browser (question 3, the door and its Tally return, an intake box, a sign-in) and, once on a load, the email already kept, each written to `identity_link` as `{ visitor, email }` (lower-cased), one row per pair (`Capture.link`; `localStorage["capture.linked"]` keeps a hash of each pair written). No email on any event, `ask_log` or `rewrite_log` row; no line on any screen. The owner counts people in `owner_reports.activity_people`. Off, or capture off: no request, no marker. | `pipeline/sql/2026-12-05_identity_link.sql` applied after the rewrite log's (`list_tables` shows `identity_link`). |
 | `EXPLORE_LEVELS_ENABLED` | on | Four level boxes on a field's roles and on Explore careers' role lists (the résumé's levels first, else all; a person's choice kept as the pref `explore.level`), and every role card's share of postings per level. | Nothing: no migration (the choice is a pref, on the account only with `ACCOUNTS_ENABLED`). |
 | `IENYC_ENABLED` | off | The IE New York campus in Find classes. | Its course catalog file. |
+| `ITHACA_ROSTER_ENABLED` | off | Ithaca's roster in Find classes: Johnson's Spring 2027 graduate classes taught there (`web/data/catalog/ithaca.json`). Off, Ithaca is listed with no roster and the picker offers Cornell Tech's classes. | The owner's read of `ithaca.json`; its band thresholds (`PLAN.md`, Later). |
 | `AUTH_ENABLED` | off | Unused: nothing behind the picker is private. | |
 
 ## Run it
@@ -243,7 +245,7 @@ redirect, scoped to that host, so previews and the domain are untouched). What a
 (`localStorage`: projects, hearts, résumé, theme) stays there; the owner accepts that. Production deploys from `main`; every pull request gets a preview URL behind Vercel's sign-in.
 `web/data/local/` (gitignored) is never hosted.
 
-Five serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names (and
+Six serverless functions ride along under `web/api/`, bundled with the data files `web/vercel.json` names (and
 each given its time limit there):
 
 | Function | What it does | Needs | Health |
