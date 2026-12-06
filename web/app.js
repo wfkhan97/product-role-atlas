@@ -6672,16 +6672,14 @@
       <p class="small">${esc(AB.howReadLine)}</p>
       <p class="small">${esc(AB.editorial)}</p>
       <section id="about-privacy" aria-labelledby="about-privacy-h"><h3 id="about-privacy-h">${esc(AB.privacy)}</h3>
-      ${aboutPrivacy().map(k => `<p class="small" data-privacy="${k}">${esc(AB[k])}</p>`).join("")}</section></div>`, true);
+      ${ABOUT_PRIVACY.map(k => `<p class="small" data-privacy="${k}">${esc(AB[k])}</p>`).join("")}</section></div>`, true);
     const cell = sel => location.hash.startsWith("#/about") ? main.querySelector(sel) : null;
     // the product set's roles join the index's when it loads (roleCount): the roles fact counts them in its own cell
     Atlas.product().then(() => { const r = cell("#ab-roles b"); if (r) r.textContent = fmt(roleCount(ix)); }).catch(console.error);
     if (window.Catalog && classesOpen) Catalog.loadCatalog().then(d => { const el = cell("#ab-classes b"); if (el) el.textContent = fmt(d.classes.length); }).catch(() => { });
   }
-  // the Privacy part's paragraphs, in order (Copy.about): every one drawn, whatever the flags; the owner's line on
-  // "Add more about you" (privacyExtras) joins after the resume's only while that box is shown (openExtrasOn)
+  // the Privacy part's paragraphs, in order (Copy.about): every one drawn, whatever the flags
   const ABOUT_PRIVACY = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
-  const aboutPrivacy = () => openExtrasOn() ? ABOUT_PRIVACY.flatMap(k => k === "privacyResume" ? [k, "privacyExtras"] : [k]) : ABOUT_PRIVACY;
 
   // the footer is the About link alone (owner's feedback 2026-11-01; named as the page since 2026-11-06): the count
   // and the refresh date it carried live on #/about, from the same number as home and Find jobs
