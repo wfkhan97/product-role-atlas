@@ -6268,6 +6268,100 @@ with each step's heading agreeing, the one outside link, the PDF's hash; `build_
 rewrites); `npx playwright test -c tests/ui/playwright.config.mjs workshop` (phone and desktop; nothing wider than a
 phone; axe: no violations).
 
+## UAT 2026-12-06 (`feat/uat-dec6`, 2026-12-06)
+
+The owner walked through gradbuddy.dev on 2026-12-06 and asked for changes before the workshop of 2026-12-07. The
+build followed his transcript and fourteen mocks he approved (Main, Door-steps, Door-browse, the six Chat mocks,
+Projects, Projects-explore, Projects-ask, Build, Share), in four milestones, every change behind a flag in
+`web/config.js` whose off state is the screen of 2026-12-05.
+
+The owner's decisions (2026-12-06):
+- **The intake is one scripted chat** with GradBuddy, not three question screens (`web/intake_thread.js`, a pure
+  reducer; `web/intake_chat.js` draws it). Scripted, not a model: every turn is the mocks' words, nothing is
+  generated, and the request to `/api/open` keeps its fields. "Not sure yet" stays inside the role step.
+- **Tools and where to share are asked in the intake**, so "Tune these projects" goes once the chat asks them.
+- **Up to three companies** ("two or three"; three taken), optional.
+- **"Quick win" and "Stretch"** are the display words for beginner and intermediate. Words only: no stored value,
+  request field, eval label or event changes.
+- **A company with no postings gets a web lookup**; when the lookup fails or is slow, the writer writes from what it
+  knows ("Book of the Month" in the transcript).
+- **Shared components live in `web/ui.js`**: the chat family (bubble, module, steps, thread, sidebar, bot) on the
+  tokens. No shadcn: the site has no build step and ships no dependency (the owner had thought it used shadcn).
+- **The mocks are approved as they are**; a difference the build kept is listed below.
+- **The feedback pop-up off** ("turn the flag off"); the footer's Feedback link stays.
+
+Taken during the build:
+- **No time estimate in the Explore panel** (the mock says "About one weekend"): the owner's rule of 2026-11-10.
+- **"Adjust this project" shares the write cap**: it counts, caps and refunds as a write (`OPEN_QUESTS_EMAIL_CAP`, 4
+  a day per email by default). Simplest for Monday; its own cap is the other option.
+- **Project sets are kept in this browser only** (`localStorage["open.sets"]`, never the account, cleared by Forget
+  them and at sign-out), the ten newest; a project picked from an older set keeps its page and its ticks. No line on
+  any screen says how many are kept: lines about what is kept live on About only.
+- **The thread is kept in this browser only** (`open.thread`), so a reload mid-intake loses nothing; a reload
+  mid-write writes again.
+- **The company lookup runs server-side inside `/api/open`** (`web/api/company.js`), not as a call the browser makes:
+  it sits behind the write's caps, no endpoint can be driven alone, the facts never pass through the browser, and
+  one cache serves everyone (`open/company/<hash>` in the `maps` bucket, 30 days, 3 when none were found; no
+  migration). One Haiku 5.5 call with the web search tool, two searches at most, 20 s for all companies at once; the
+  facts are checked line by line and reach the writer as untrusted `<company_facts>`. The log holds counts only.
+- **The link reader** (`POST /api/link`) reads one public page server-side for "Add a link". Every check runs before a
+  connection and again on each redirect: http(s), port 80 or 443, no credentials, no local names; every resolved
+  address public (private, loopback, link-local and the metadata address, CGNAT, multicast, reserved, documentation;
+  IPv4-mapped IPv6 as its IPv4; NAT64, 6to4 and Teredo refused); the socket pinned to the checked address. At most 3
+  redirects, 8 s, 1 MB, text/html or text/plain, fewer than 40 words is no page; 6,000 characters back. Caps
+  `LINK_IP_CAP` 300 and `LINK_DAILY_CAP` 2,000 a day. Stores nothing; the log holds no address or word. A page it
+  cannot read asks for a screenshot.
+- **A role the atlas lacks keeps the person's words** (`role_label`): the tree is grounded on the closest role, the
+  writer names the role in their words.
+- **The writer's switches each send the request of 2026-12-05 byte for byte when off or unused**, held by
+  `tests/web/open_companies.test.mjs`, `open_adjust.test.mjs`, `open_role_label.test.mjs` and `company.test.mjs`;
+  each has a run-through case in `evals/quests.mjs` (72 cases, asked once live, about $0.52 in all with three live
+  lookups).
+- **The review's findings, fixed** (`36d995b`): the link reader strips HTML in linear time; picks, ids and dates hold
+  across project sets; Escape closes the right panel from the page.
+- New capture events for the new buttons (no text logged): `front_example_steps`, `front_example_start`,
+  `open_explore`, `open_set`, `open_adjust`, `open_share_place`, `open_share_portfolio`, `open_share_post`.
+
+The flags (all on but `FEEDBACK_PROMPT_ENABLED`; none needs a migration):
+- `UAT_COPY_ENABLED`: the owner's words (no sample-resume line or Ask box on the door, "Example · kind" on its cards;
+  no "Go on to …" or blocks under the cards; "These don't suit me"; Quick win and Stretch; "See generated projects").
+- `FEEDBACK_PROMPT_ENABLED` (off): the prompt never opens by itself.
+- `UAT_LAYOUT_ENABLED`: the door, the wait and the picked project centered at the mocks' widths; the company chip.
+- `RIGHT_SIDEBAR_ENABLED`: the door's "See the steps" and each card's "Explore" open a panel on the right; "Start
+  building" picks and opens Build.
+- `PROJECT_SETS_ENABLED`: every write a set in this browser, "Previously generated" under the cards.
+- `BUILD_GUIDE_ENABLED`: Build opens on "Take it with you" with one button, the guide, which carries a part for the
+  person's AI assistant (`ProjectGuide.ASSIST`); the two brief buttons go.
+- `SHARE_PROMPTS_ENABLED`: Share is a place picker, two fixed prompts (portfolio, post) and the place's tips (from
+  Cowork's `share_tips.md`, word for word).
+- `OPEN_ADJUST_ENABLED`: "Adjust this project" in the Explore panel rewrites one card (`/api/open` mode `adjust`).
+- `FRONT_DOOR_CHAT_ENABLED`: the Main mock's door; "Just browse jobs" opens GradBuddy's greeting with one box.
+- `CHAT_INTAKE_ENABLED`: the intake as one thread; the side menu folded and Ask hidden until the projects are ready.
+- `ASK_THREAD_ENABLED`: Ask's panel shows the setup chat, folded and read only; Ask still routes only.
+- `OPEN_COMPANIES_ENABLED`: up to three companies (`target.companies` with two or more).
+- `LINK_READER_ENABLED`: "Add a link" under more about you (`/api/link`).
+- `OPEN_ROLE_LABEL_ENABLED`: the "Keep" chip and `role_label`.
+- `COMPANY_LOOKUP_ENABLED`: the lookup inside `/api/open`; the intake says "I will research this one".
+
+Checked: `npm test` after each milestone (1,025 tests after milestone 2 with `main` merged, none failing; 1,014 after
+milestone 3's commit); `node evals/copy.mjs --baseline` with zero offenders each time (the owner's sentences over 20
+words named in `evals/copy_lib.mjs`); `node evals/quests.mjs --reuse --baseline` unchanged (72 of 72, no call);
+the new specs `tests/ui/uat_dec6.spec.mjs`, `uat_m2.spec.mjs` (22 of 22) and `uat_m3.spec.mjs`, with every other
+spec served milestone 3's flags off (`tests/ui/fixtures.mjs` `M3_FLAGS`) so the old screens stay tested; flags off
+against before by screenshot (30 of 36 byte-identical after milestone 1; the six that differ, opened or not, were
+left for the final pass). The whole UI suite under load 10 and the checks at the preview address were milestone 5's.
+The workshop guide (`/workshop`) was brought to these screens and its PDF printed again.
+
+Differences from the mocks, kept:
+- The Explore panel: no time estimate; "For: …" on its own line under "What you make"; the level pill grey.
+- The projects page: "Build it with" lists every tool the project names; "Change my answers · Forget them" stays at
+  the foot; the side menu keeps its "Your goal" box.
+- Build: the plugin line names both tools when there are two; "Next: share it" and "Back to the start" stay.
+- Share: "It asks how you set up your portfolio" (the copy rule refuses the mock's passive); the post card quotes the
+  project's own question as written; the PDF place is "Tips for a PDF you send" with no Open link, GitHub Pages opens
+  github.com; "Back to the steps" and, once every step is ticked, "You finished this one" stay.
+- The chat: "Where do you want to show your work when it is ready?" (the mock's "when it is done" is passive).
+
 ## Later
 
 **First, in this order** (owner, 2026-12-06)
@@ -6297,8 +6391,7 @@ phone; axe: no violations).
 4. **One pass over every screen for type size and page width** (findings report of 2026-12-04, M4), taking with it
    the four fixes left from Urbee's session (the "See the role" link, level percentages on role cards, the skills
    chart, the events box) and Browse jobs on a phone.
-5. **Waiting on Monday's counts**: three target companies on question 1 (L4; the writer takes three sample jobs in
-   all, so three companies get one posting each); asking the person their level (entry, mid, senior) instead of
+5. **Waiting on Monday's counts** (three target companies are built: "UAT 2026-12-06"): asking the person their level (entry, mid, senior) instead of
    assuming entry to senior for every student; Classes, locked until the goal is set (L3; measure use).
 6. **UI tests for the six front-door paths that have none**, before the next change to those paths: a picked
    project's brief, the writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second
@@ -6310,9 +6403,26 @@ phone; axe: no violations).
     used the guide. Offered to the owner and left for after the session.
   - After 2026-12-07 the page still names that date and time. Keep it as the record, or make it the guide for the
     next session: the owner decides after reading the exit forms.
-- **From the target (2026-12-05)**: a company with no posting for the role at all. Question 1's company box lists
-  only companies with open postings in the role, so the target cannot name one; a typed company the file lacks would
-  need its own `target` case.
+- **From the run-through (UAT 2026-12-06), not built**:
+  - The free-form agent: a goal change from a chat message, tool calls, a regenerate from the chat (the Projects-ask
+    mock's "Here is what changes" confirmation). Today the intake is scripted and Ask routes only.
+  - Live model thinking in the writing message: its steps follow the build and the write's own events, not the
+    model's reasoning.
+  - The skills panel missing on Explore roles for Software engineering, Product and Security: the owner saw empty
+    space where the skill tree should be.
+  - A type-ahead of known companies in the chat's companies step (today a typed name, matched to the jobs file after).
+  - Single-flight for concurrent first lookups of one company: two writes at the same instant both call the model
+    before either caches.
+  - The link reader: a timeout per hop (today 8 s for the whole read), and caps counted atomically (read, then
+    written, as on `/api/ask` and `/api/shot`).
+  - An account-pulled tree drops a pick from an earlier project set (sets stay in the browser; accounts are off).
+  - The owner's open questions from the build reports, each a choice then a change: whether the writer names a
+    company in a project written from looked-up facts (today "a book-subscription company"); whether the Share card
+    rewords the project's question into its sentence (needs a model or a writer field); whether the projects page
+    drops the side menu's "Your goal" box, which repeats the tags over the cards.
+- **Later, after the owner accepts the run-through**: sweep `data/experiments/scratch/uat-2026-12-06-mocks/` with
+  `./sweep_scratch.sh --go` (the transcript, the mocks, `share_tips.md` and the milestone reports stay until he says
+  the work is accepted).
 - **Context beyond the resume** (findings M5, M7; the box, files and screenshots are built): the extra text aims the
   projects and nothing else: the read of which skills the resume shows (`Apprentice.ground`) does not see it. In the
   writer's eval the projects take their subject from the extra text (11 of 18 on its aim) but rarely name the tool it
@@ -6451,8 +6561,8 @@ One line per item; the section that explains it is named where it helps.
     `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
   - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
     open postings are not filtered by level. `PROJECT_ASKS_ENABLED` hides it.
-  - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
-    reload while projects are being written uses one too.
+  - Say in the room that a person has a set number of writes a day, that "These don't suit me" and "Rewrite this
+    project" each use one, and that a reload while projects are being written uses one too.
   - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
 - Read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule
   on `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
@@ -6550,7 +6660,8 @@ One line per item; the section that explains it is named where it helps.
   (`evals/README.md`, "Evals to build", 10).
 - A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow
   grounds tech roles with none ("Evals to build", 12).
-- A real back-and-forth on a project (a chat after the pick); today "None of these" and its box are the only turn.
+- A real back-and-forth on a project (a chat after the pick); today "These don't suit me" and "Adjust this project"
+  are the only turns (the free-form agent is under "From the run-through").
 - A side project on a map the owner wrote is lost at the owner's next republish (`map_publish` writes the file
   whole): carry `kind: "side_project"` cards over in `assemble.mjs` from the published map, or keep the flow to
   self-serve maps.

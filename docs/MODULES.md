@@ -215,7 +215,8 @@ and evals run the code the site runs.
   (flag → email domains), `CATALOG_TERM`, the Tally form ids, `SESSION_URL` (the free session under the projects; the paid one is `BOOKING_TALLY`), `LINKEDIN_URL` (the feedback box).
 - `copy.js` — every string a screen owns, one table grouped by screen (`Copy.door`, `.home`, `.intake`, `.you`,
   `.explore`, `.role`, `.fit`, `.jobs`, `.skills`, `.network`, `.classes`, `.signin`, `.heart`, `.feedback`, `.map`,
-  `.about`, `.games`, `.guide`, `.common`; the front door's under `.map.front`). `Copy.fill(template, vars)` fills
+  `.about`, `.games`, `.guide`, `.common`; the front door's under `.map.front`, the intake chat's under
+  `.map.front.intake` (`web/intake_thread.js` reads it as its `COPY`) and the chat door's and Ask thread's under `.map.front.chat`). `Copy.fill(template, vars)` fills
   `{slots}`. `Copy.withFront(table)` rewrites every string in place to "resume" and "practice"; the file runs it at
   load when `CONFIG.FRONT_DOOR_ENABLED` is on, as it runs `withAccounts` for `ACCOUNTS_ENABLED`. Checked by `evals/copy.mjs` and
   `tests/web/copy.test.mjs`: sentences of at most 20 words, active voice, no utilize, leverage, facilitate, via,
@@ -266,7 +267,7 @@ and evals run the code the site runs.
   `body.fd-on` and `body.fd-look`, `robot`) and Ask's chrome (`askOn`: `ASK_ENABLED` with the front door; `askChrome`
   the button and its non-modal panel, `askDoor` the door's box, both bodies `AskPanel.mount` through `askMount`, `askEvent` the funnel's three events, and with `ASK_LOG_ENABLED` the Ask log's rows and line); the role screen's rail, the fit screen, the course screen, the event screen, the apprentice map's
   screens (with `SKILL_TREE_ENABLED` off, `mapScreen` hands every `#/map` address to `openScreen`), the open flow's
-  projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with the writer's parts (done-when, checks, the brief, the own-words step, the question) behind `PROJECT_CHECKS_ENABLED` and "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
+  projects (`projectsScreen`: the three cards, "None of these"; `pickedScreen`: the picked project and its download, one page or, with `PROJECT_PARTS_ENABLED`, the three parts Start, Build and Share drawn by its `partsPage`, with the writer's parts (done-when, checks, the brief, the own-words step, the question) behind `PROJECT_CHECKS_ENABLED` and "Who asks for this" from `Quests.whoAsks` behind `PROJECT_ASKS_ENABLED`; the lighter card behind `PROJECT_CARD_LIGHT_ENABLED`; with the run-through's flags of 2026-12-06: the Explore panel (`explore`, through `UI.sidebar` and `Sidebar`; "Start building" picks, "Adjust this project" posts mode `adjust`), the project sets (`keepSet`, `setLine`, `setsList` over `Quests.setOf`/`syncSets`/`findCard`, `localStorage["open.sets"]`), Build's "Take it with you" (`guideAssistant` for the guide's assistant part) and Share's place picker and two prompts), the chat door (`chatDoor`, `FRONT_DOOR_CHAT_ENABLED`), the intake chat (`chatScreen` mounts `IntakeChat`, `chatBuild` grounds the tree and calls `writeOpen`; `CHAT_INTAKE_ENABLED`), Ask's setup chat (`askThread`, `askBuild`; `ASK_THREAD_ENABLED`), the hearts (`heartHtml`, `toggleHeart`), the feedback box (`openFeedback`, `maybePrompt`), the tree form,
   one drop zone with a real "choose a file" button (a chosen résumé of 40 words or more is kept at once; each
   screen passes the step that follows to `wireResumeForm`). `route()` calls `Guide.after` once a screen draws (the feedback
   prompt waits while a tip is due or open); Back and Forward put the scroll back on Browse jobs, a field and a role
@@ -467,6 +468,12 @@ and evals run the code the site runs.
   title already shown); `LEVELS`; `cardOf` (kind `side_project`, level `side`, the project's level as
   `project_level`, `build_with` with each tool's `url`, `free` and `own`, `live_on` with the place's label and note,
   `share`) and `addSide` (in the world `side` first on the path), `keepSide` (a rebuild keeps them), the daily cap.
+  The parts of 2026-12-06, each absent from the request when unused: `targetCompanies` (two or three companies, a
+  many-company `<target>`), `roleLabelOf` (the person's own role name, a `<role_name>` block), `factsBlock` (the
+  lookup's `<company_facts>`, untrusted), `cleanAdjust`, `cleanCard` and `adjustBlock` (mode `adjust`: one card and
+  a sentence, an `<adjust>` block last; `api/quests.js` `rewriteOne` validates the one project as a write's); and the
+  project sets the browser keeps (`SETS_MAX` 10, `setOf`, `cleanSets`, `addSet`, `syncSets`, `takenIds`, `findCard`,
+  `setWhen`).
   The kit is `data/build_kit.json`, the one file that names products: `kinds` (`fields`, `code`, `examples` each with
   `url`, `checked` and `free`: "free plan" when the allowance refreshes at no cost, "free trial" for one-time credits,
   else null), `places` (`type` social, page or portfolio; `default` on LinkedIn) and `portfolio_hosts`. File order is
@@ -480,7 +487,13 @@ and evals run the code the site runs.
   "Add it to your portfolio" from the host's template in `HOSTS` (code, builder, other; a code host gets a prompt),
   never from a model; `WORDS` holds every fixed sentence; `files: true` (a role whose field has no code kind in the
   kit, `Routes.OpenFlow.codeField`) takes `WORDS.files` through `wordsFor`: a PDF, LinkedIn and a coffee chat where a
-  code role reads a public link; `esc` and `safeUrl` guard every value. Pure, no network.
+  code role reads a public link; `levels` the screen's level words (Quick win, Stretch); with `assistant` (`BUILD_GUIDE_ENABLED`) the
+  file opens on "For your AI assistant" (`ASSIST`, `assistantText`: the coaching rules, the target, the code answer,
+  the tools, the skill names the resume read showed, the plugin question; never the resume's text or the email) in
+  place of the folded brief; `SHARE_PLACES` (five places, each with its address and tips) and `placeFor(answers)`,
+  and `portfolioPrompt`/`postPrompt` (`PROMPTS`, fixed templates filled from the project and the place; the post
+  prompt asks the project's question first) for Share (`SHARE_PROMPTS_ENABLED`); `esc` and `safeUrl` guard every
+  value. Pure, no network.
 - `infer.js` — the browser side of the model read: `Infer.read(text, found, set)` calls `/api/infer`, keeps the answer per
   résumé text and set, `Infer.forget()`. The set is `"both"`, or `"all"` with `TECH_ENABLED` on: the route's list then
   adds the tech set's own skills, and `found` adds what the tech patterns found (`Atlas.roughFit`'s `shownT`).
@@ -501,6 +514,24 @@ and evals run the code the site runs.
   (`onShown`, `onGo`, `onRedo`, `onNone`, `onError`; only the latest sentence's outcome calls back); no line under
   the box (About alone says what we keep). The browser stores no sentence: no storage, no address but the search words of Browse
   jobs (the Ask log, when on, is `app.js` and `capture.js`).
+- `intake_thread.js` — `IntakeThread`, the intake as one scripted chat (`CHAT_INTAKE_ENABLED`), pure: no DOM,
+  network or model. A reducer over a plain state (`create`, `act`, `answer`, `send`, `add`, `remove`, `set`, `skip`,
+  `change`, `cancel`, `draft`, `closest`, `suggest`, `writing`, `ready`) and `view(state)`, what to draw. `STEPS`:
+  role, companies (up to `LIMITS.companies`, one with `deps.maxCompanies` 1), resume, extras, code, tools, share,
+  email; then the phases writing and ready. A change to an earlier answer re-asks that step alone. `serialize` and
+  `restore` (versioned; an old or garbled blob is a fresh thread), `flow` (the answers as `open.flow`), `payload` (the
+  body `writeOpen` sends; for an intake that uses none of the new steps, the body of before), `validate`; `COPY` is
+  `Copy.map.front.intake`, `SOURCES` says which mock each string came from.
+- `intake_chat.js` — `IntakeChat`, the intake thread's screen: `create(deps)` gets from `app.js` the roles, the
+  role search, the readers, the resume takers, the link reader, the company counts, the build, the write and the
+  chrome, and calls no network itself; `mount` draws the log (`role="log"`, each message patched in place so the
+  focus stays) and the box; keeps the thread in `localStorage["open.thread"]` (`IntakeThread.KEY`) with `at`, `co`
+  and `jobs` beside it. `STEP_OF` (the old step names to the thread's), `reopen`, `setup` (the saved chat for Ask's
+  panel), `research` (the companies with no open posting in the role), `itemHtml`.
+- `sidebar.js` — `Sidebar`, the right panel's behavior (`UI.sidebar` draws it): `open(el, opener, opts)`, `close`,
+  `current`; non-modal beside the page, modal at 640 px and under (`NARROW`: a scrim, Tab kept inside by the pure
+  `nextFocus`); Escape (from the page too, `pageEscape`, unless another dialog took it), the × and the scrim close it
+  and the focus goes back to the opener. One panel at a time.
 - `shot.js` — `Shot`, the browser's half of the screenshot reader (behind `EXTRAS_IMAGE_ENABLED` with
   `OPEN_EXTRAS_ENABLED`: `app.js` `extrasImageOn`): `isImage` (PNG, JPEG, WebP by type or name), `fit` and `scale`
   (a canvas no larger than `SIDE` 1,568 px, over white, a JPEG at `QUALITY` 0.85, as base64; once more at
@@ -539,7 +570,10 @@ and evals run the code the site runs.
   `avoid` by `Quests.cleanAsk`; `targetOf`: the front door's `target`, a company or nothing, for the writer's `<target>`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
   names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`, which
   gets the sample jobs (`Quests.checkJobs`) and the posting, so `<jobs>` and `<posting>` reach the writer and a
-  `posting_quote` is checked against that posting. It adds no prompt and no rule of its own.
+  `posting_quote` is checked against that posting. It adds no prompt and no rule of its own. `FLAG_NAMES`: the
+  writer's switches it reads from `config.js` (2026-12-06): the target's companies, `role_label`, the company lookup
+  (`company.js` `factsFor` after the write is counted, for the companies with `n` 0) and mode `adjust` (`quests.js`
+  `rewriteOne`, counted as a write; 404 off).
 - `api/infer.js`, `api/tree.js`, `api/quests.js` — the other three functions (README, "Hosting"). `quests.js` authenticates
   as `tree.js` does and reuses its Storage calls; raw `fetch` to the Messages API, as `infer.js`. `tree.js` identifies the caller through
   GoTrue (`/auth/v1/user` with the session's token), reads the existing map with the service key, refuses to
@@ -560,7 +594,10 @@ and evals run the code the site runs.
   dependency.
 - `ui.js` — the shared components as render helpers (`window.UI`), each returning an HTML string for a template
   literal: `cx`, `attrs`, `btn`, `linkBtn`, `close`, `chip`, `pill`, `eyebrow`, `spinner`, `skel`, `callout`, `status`,
-  `field`. Each has one rule set in `style.css`, and a screen places a component, never draws it:
+  `field`, and the chat family (2026-12-06): `bot` (the robot's head), `bubble` (one message, GradBuddy's on the left
+  or the person's on the right, each with a hidden "GradBuddy:" / "You:"; a Change button under an answer), `module`
+  (a block of controls in a message, or a fold), `steps` (a long job's steps, a glyph and a word per state), `thread`
+  (the log and the box under it) and `sidebar` (the right panel; `sidebar.js` gives it its behavior). Each has one rule set in `style.css`, and a screen places a component, never draws it:
   `.btn` (`.primary`, `.quiet`; `.sm`, `.lg`; hover, press, disabled), `button.close`, `.icon`, the field (every
   text input, select and text area through one `:where()` rule; `.input-sm`, `.input-lg`; `.field`), `.chip` (`.on`
   or `aria-pressed`; `.lg`; `.dead`), `.seg` (`.lg`), `.pill` (`.blue`, `.amber`, `.neutral`), `.callout` (`.wait`

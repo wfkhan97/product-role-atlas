@@ -28,7 +28,7 @@ test("Copy the scoping prompt puts the prompt on the clipboard", async ({ visito
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/workshop");
   await page.locator("#ws-copy").click();
-  await expect(page.locator("#ws-copied")).toHaveText(/Copied/);
+  await expect(page.locator("#ws-copied")).toHaveText(/^Copied\. .*guide file/);
   const clip = await page.evaluate(() => navigator.clipboard.readText());
   expect(clip).toMatch(/^Before we start step 1, help me scope this project\./);
   expect(clip).toMatch(/Do not start building yet\.$/);
