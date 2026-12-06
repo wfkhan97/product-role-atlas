@@ -232,9 +232,10 @@ window.CONFIG = {
   REWRITE_LOG_ENABLED: false,
   // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
   // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
-  // prompt for the person's own AI assistant. The text stays in this browser (open.extras, never the account) and goes
-  // with the resume to POST /api/open at each write, which hands it to the project writer's <extra> and stores none of
-  // it. Off: no box, no button, and the request is the same bytes as before. /api/open takes `extras` whatever this
+  // prompt for the person's own AI assistant, and "Add files" (up to five, read in the browser). The text and the files'
+  // text stay in this browser (open.extras, open.extras.items, never the account) and go, joined, with the resume to
+  // POST /api/open at each write, which hands them to the project writer's <extra> and stores none of it; About's
+  // Privacy part says so. Off: no box, no button, no About line, and the request is the same bytes as before. /api/open takes `extras` whatever this
   // says: this line is the switch. No migration and no key of its own.
   OPEN_EXTRAS_ENABLED: false,
   // The target: a role, a level and a company (2026-12-05; PLAN.md "The target: a role, a level, a company"): on, with
