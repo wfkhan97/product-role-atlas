@@ -6410,7 +6410,6 @@ One line per item; the section that explains it is named where it helps.
   - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
     reload while projects are being written uses one too.
   - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
-  - Delete the test row `prod-check@example.com` from the sign-ups (the production check of 2026-11-29).
 - Read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule
   on `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
