@@ -6403,8 +6403,6 @@ One line per item; the section that explains it is named where it helps.
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - **Before the session on Monday 2026-12-07** (the three room caps are in the Vercel project: listed for Production
   on 2026-12-06, values not read from here):
-  - One full run on production with the owner's own résumé: the questions, the three projects, Start, Build and
-    Share, the guide and the brief downloaded.
   - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
     `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
   - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
@@ -6412,8 +6410,6 @@ One line per item; the section that explains it is named where it helps.
   - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
     reload while projects are being written uses one too.
   - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
-  - Click the three booking links on the page (the 30-minute calendar, the $40 Tally form, LinkedIn): set in
-    `web/config.js`, not clicked through since 2026-11-27.
   - Delete the test row `prod-check@example.com` from the sign-ups (the production check of 2026-11-29).
 - Read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule
   on `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
