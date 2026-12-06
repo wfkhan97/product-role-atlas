@@ -6259,6 +6259,9 @@ address and its QR code.
 - **A public link, not a portfolio, in the room** (the owner): Step 5 ends on one link that opens in a private window.
   The portfolio is the checklist for the break.
 - **Page text lives in the page**, not `copy.js`, as on `/fly`. `web/workshop.js` holds only the copy button.
+- **What is kept is not restated** (the rule in `CLAUDE.md`, 2026-12-06: privacy lines live on the About page alone):
+  the page points to About GradBuddy and says nothing of what is kept or sent. It does say the projects live in the
+  browser, because that is why a person downloads the one they pick.
 
 Checks: `npm test` (`tests/web/workshop.test.mjs`: the rewrite, the names against the app, the timetable adding to 90
 with each step's heading agreeing, the one outside link, the PDF's hash; `build_stamp.test.mjs` now expects two
