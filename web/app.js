@@ -354,7 +354,9 @@
     // (`max` at most): the ones asking for more of the skills first, then the newest, then an order that follows no
     // name (a hash of the posting's address), so the list never reads as A to Z. The counts stay Quests.whoAsks's.
     // [{ company, title, url }]
-    asksLive(jobs, skillIds, company, max = 3) {
+    // `reach` (the target, 2026-12-05): when given, the company's own group takes only the postings it passes, and the
+    // company's others are left out (never moved among the rest), so an out-of-reach posting is never listed first
+    asksLive(jobs, skillIds, company, max = 3, reach = null) {
       const want = new Set((Array.isArray(skillIds) ? skillIds : []).flatMap(id => { const t = String(id || ""); return [t, t.replace(/^[a-z]+\./, "")]; }).filter(Boolean));
       const hits = j => (Array.isArray(j.skills) ? j.skills : []).filter(k => want.has(k) || want.has(String(k).replace(/^[a-z]+\./, ""))).length;
       const open = (Array.isArray(jobs) ? jobs : []).map(j => ({ j, k: hits(j) })).filter(x => x.k > 0 && x.j.open && /^https?:\/\/[^\s"'<>]+$/i.test(String(x.j.url || "")) && x.j.company && x.j.title);
@@ -364,7 +366,7 @@
       const row = j => ({ company: String(j.company), title: String(j.title), url: String(j.url) });
       const seen = new Set(), rest = [];
       for (const { j } of open.filter(x => !own(x)).sort(order)) { if (seen.has(j.company)) continue; seen.add(j.company); rest.push(row(j)); if (rest.length >= max) break; }
-      return [...open.filter(own).sort(order).slice(0, max).map(x => row(x.j)), ...rest];
+      return [...open.filter(x => own(x) && (!reach || reach(x.j))).sort(order).slice(0, max).map(x => row(x.j)), ...rest];
     },
     companyHits(counts, q, max = 6) {
       const typed = normWords(q); if (!typed) return [];
@@ -412,6 +414,16 @@
       return out;
     },
     companyOk: x => typeof x === "string" && !!x.trim() && x.trim().length <= LIM.company,
+    // the target a tree keeps and a write sends (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05): { company, n?, above? } with a
+    // company as companyOk takes it, n a whole number 0..3, above only true, no other key; a copy in that order, or null
+    targetOk(x) {
+      if (!x || typeof x !== "object" || Array.isArray(x) || Object.keys(x).some(k => !["company", "n", "above"].includes(k))) return null;
+      if (!OpenFlow.companyOk(x.company) || (x.n !== undefined && !(Number.isInteger(x.n) && x.n >= 0 && x.n <= 3)) || (x.above !== undefined && x.above !== true)) return null;
+      return { company: x.company.trim(), ...(x.n !== undefined ? { n: x.n } : {}), ...(x.above ? { above: true } : {}) };
+    },
+    // home's one line under the goal (2026-12-05): "above" when a picked job was above Senior, else "none" when the
+    // company had no posting in reach (n 0), else null
+    targetLine: x => { const g = OpenFlow.targetOk(x); return !g ? null : g.above ? "above" : g.n === 0 ? "none" : null; },
     // The saved state's version (2026-12-02). Stored answers carry `v`; none before this date did. Two shapes came
     // before it: the one of 2026-11-12 (tools "use" or "learn", an `accounts` step) and the one of 2026-11-27 (tools
     // "use", try_new, places, own_places, portfolio). migrate keeps what is valid and resets only what is not, naming
@@ -461,6 +473,8 @@
       if (t.company != null && !OpenFlow.companyOk(t.company)) { reset.push("company"); delete t.company; }
       // whether the last write carried more about the person (2026-12-05): a boolean, never the text
       if (t.extras != null && typeof t.extras !== "boolean") { reset.push("extras"); delete t.extras; }
+      // the target the tree was built for (2026-12-05): { company, n?, above? } and nothing else, else gone
+      if (t.target != null && !OpenFlow.targetOk(t.target)) { reset.push("target"); delete t.target; }
       const old = {};
       if (t.tech != null) old.tech = t.tech;
       if (t.tools != null) old.tools = t.tools;
@@ -1856,6 +1870,14 @@
     const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
+  // home's one line under the goal when the target changed the projects' aim (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05):
+  // a job picked above Senior, else a company with nothing in reach; nothing else, and nothing on what the site keeps
+  function frontTarget(held) {
+    const k = openTargetOn() ? Routes.OpenFlow.targetLine(held.target) : null; if (!k) return "";
+    const H = Copy.map.front.home, role = held.map.role.label || "";
+    const text = k === "above" ? fill(H.targetAbove, { a: /^[aeiou]/i.test(role) ? "an" : "a", role }) : fill(H.targetNone, { company: held.target.company.trim(), role });
+    return `<p class="fd-target small muted" id="fd-target">${esc(text)}</p>`;
+  }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
   // hiring managers at the company, when there is one)
   function frontOnward(held) {
@@ -2267,6 +2289,12 @@
   const openExtrasOn = () => frontDoorOn() && !!(window.CONFIG || {}).OPEN_EXTRAS_ENABLED;
   const OPEN_EXTRAS_KEY = "open.extras", EXTRAS_MAX = 4000;
   const extrasTyped = () => { const v = store.get(OPEN_EXTRAS_KEY); return typeof v === "string" ? v : ""; };
+  // The target (2026-12-05, CONFIG.OPEN_TARGET_ENABLED, with the front door): a student's target is a role, a level
+  // and a company, and a posting is evidence about the company, never the target. find() adds only the company's
+  // postings in reach (Jobs.inReach), reads a picked job above Senior by its title, company, role and place alone, and
+  // keeps on the tree only what home's line and the request need (held.target: { company, n?, above? }); writeOpen sends
+  // it as `target`. Off: no target on the tree, none in the request, and find() reads the jobs as before.
+  const openTargetOn = () => frontDoorOn() && !!(window.CONFIG || {}).OPEN_TARGET_ENABLED;
   // the files added above the box (2026-12-05): items { name, text } whatever read them, at most EXTRAS_ITEMS in all,
   // each text bound to the writer's cap, in this browser only (open.extras.items, beside open.extras and cleared with it)
   const OPEN_EXTRAS_ITEMS_KEY = "open.extras.items", EXTRAS_ITEMS = 5;
@@ -2343,6 +2371,10 @@
         // count that a write carried some, never the text.
         const extras = openExtrasOn() ? extrasJoin().text : "";
         if (extras) { body.extras = extras; if (window.Capture) Capture.cta("open_extras", "click"); }
+        // the target (2026-12-05): after every other key and only with the flag on and a target on the tree, so a write
+        // without one is the same bytes as before
+        const target = openTargetOn() ? Routes.OpenFlow.targetOk(held.target) : null;
+        if (target) body.target = target;
         // the function stops at 140 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
@@ -3070,26 +3102,44 @@
         // these are named on home and the wait (`picked` on each job of the tree; never sent: writeOpen sends title,
         // company and role). With the front door off no mark is written: the tree is as it was.
         const own = new Set(picks.map(p => p.id));
+        // the target (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05): `looked` says the company's postings were read, `inPool`
+        // how many of them were in reach (so n is never 0 when some were left out only for want of room)
+        const aim = front && openTargetOn();
+        let looked = false, inPool = 0, more = false;   // `more`: the company has postings past the page read, so "none in reach" is not known
         // the front door's company (2026-12-04): its newest postings in the picked role join the picks, as "Any job
-        // at <Company>" adds them (Jobs.companyPick, three in all at most); the jobs file failing leaves them out
+        // at <Company>" adds them (Jobs.companyPick, three in all at most); the jobs file failing leaves them out.
+        // With the target on (2026-12-05) only the ones in reach join: a director's posting is not evidence for a student.
         if (front && flow.company) {
           try {
             await loadJobs();
             const rows = [];
-            for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role, { company: flow.company })); if (a) rows.push(...a.rows.filter(r => r.company === flow.company)); }
+            for (const role of flow.roles.slice()) { const a = await askJobs(Jobs.sampleQuery("", role, { company: flow.company })); if (a) { if (a.pages > 1) more = true; rows.push(...a.rows.filter(r => r.company === flow.company)); } }
             for (const r of rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
-            const ids = [...picks.map(p => p.id), ...Jobs.companyPick(rows, picks.map(p => p.id), Jobs.SAMPLE.cap)];
+            const pool = aim ? rows.filter(r => Jobs.inReach(r)) : rows;
+            const ids = [...picks.map(p => p.id), ...Jobs.companyPick(pool, picks.map(p => p.id), Jobs.SAMPLE.cap)];
             picks = Jobs.resolvePicks(ids, id => openJobRows.get(id) || null, flow.roles, jobKey).kept;
+            looked = true; inPool = pool.length;
           } catch (e) { console.error(e); }
         }
+        // a job the person picked or carried in above Senior (the target on): kept and named, read bare (Jobs.jobText o.bare)
+        const above = aim ? picks.filter(p => own.has(p.id) && !Jobs.inReach(p.row, { picked: true })) : [];
+        const bare = new Set(above.map(p => p.id));
         const pasted = (flow.posting || "").slice(0, 20000);
-        const posting = picks.length ? Jobs.combinePosting([...picks.map((p, i) => `Job ${i + 1}: ${Jobs.jobText(p.row, openJobsData && openJobsData.ctx)}`), pasted.trim() ? `A posting the person pasted:\n${pasted}` : ""], 20000) : pasted;
+        const posting = picks.length ? Jobs.combinePosting([...picks.map((p, i) => `Job ${i + 1}: ${Jobs.jobText(p.row, openJobsData && openJobsData.ctx, bare.has(p.id) ? { bare: true } : undefined)}`), pasted.trim() ? `A posting the person pasted:\n${pasted}` : ""], 20000) : pasted;
         const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting, today: todayIso() });
         const { map } = Apprentice.selfServeMap(g, { campus: (campusGate().campus || {}).label || null, date: todayIso() });
         const keep = quests ? { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } } : {};
         const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, ...(front ? { picked: own.has(p.id) } : {}) }));
         openHeld = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: quests ? OF.answers(flow, kit, field0()) : null, cards: null, mine: {}, asked: null, why: null, pick: null, seen: [] };
         if (front && flow.company) openHeld.company = flow.company;
+        // the target the writer reads and home's line (2026-12-05): with a company, n = its postings in reach attached
+        // (left out when the jobs file failed, or when some were in reach but the picks left no room: never a false
+        // "none"); a picked job above Senior adds above: true, and with no company names that job's employer, with no n
+        if (aim) {
+          const co = flow.company || (above.find(p => p.row.company) || { row: {} }).row.company || "";
+          const n = picks.filter(p => p.row.company === flow.company && Jobs.inReach(p.row, { picked: own.has(p.id) }) && !bare.has(p.id)).length;
+          if (co && (flow.company || above.length)) openHeld.target = { company: co, ...(flow.company && looked && (n > 0 || (!inPool && !more)) ? { n: Math.min(3, n) } : {}), ...(above.length ? { above: true } : {}) };
+        }
         store.set(OPEN_KEY, openHeld);   // a browser that refuses storage keeps it for this page
       } catch (e) { console.error(e); s.busy = false; if (atFind()) { if (front) s.fail = true; else { s.err = O.failed; s.errStep = lastStep; } draw(); } return; }
       if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
@@ -3253,7 +3303,7 @@
       // the front door (2026-12-05, Harsh's session): the heading counts the cards on screen ("Three projects for you to
       // build"); with none (the no-model projects) it stays P.heading, which the crumb, the menu and the tab title keep
       const h1 = front && cards.length && !writing() ? Copy.map.front.home.cardsHeading[cards.length] || P.heading : P.heading;
-      page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
+      page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${cards.length && !writing() ? frontTarget(held) : ""}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
@@ -3404,7 +3454,7 @@
       </div>`);
       // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
       if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
-        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (A && frontDoorOn()) A.live = Routes.OpenFlow.asksLive(R.jobs, c.atlas_skills, held.company); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
+        const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (A && frontDoorOn()) A.live = Routes.OpenFlow.asksLive(R.jobs, c.atlas_skills, held.company, 3, openTargetOn() ? r => Jobs.inReach(r) : null); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
         el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { n: fmt(A.n), m: fmt(A.total), role, employers: fmt(A.employers) }))}</p>
           ${A.sectors.length ? `<p class="pj-skills">${A.sectors.map(s => `<span class="chip">${esc(s.name)}</span>`).join(" ")}</p>` : ""}
           ${A.live.length ? `<h3>${esc(K.asksLive)}</h3><ul class="pj-others">${A.live.map(j => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(fill(K.asksAt, { title: j.title, company: j.company }))}</a></li>`).join("")}</ul>` : ""}

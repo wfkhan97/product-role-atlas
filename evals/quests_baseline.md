@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-06: 68 of 68 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -36,6 +36,12 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, mod
 - grad_student_new · tech.data_engineer · rewrite: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · jobs: 3 asked, 3 kept; stop end_turn
 - grad_student_new · pmm · extras: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · target in-reach: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · target in-reach (ask 2): 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · target none: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · target none (ask 2): 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · target vp: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · target vp (ask 2): 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · rewrite: 3 asked, 3 kept; stop end_turn
@@ -66,7 +72,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (186 projects asked, 185 kept)
+## Validity per rule (204 projects asked, 203 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -83,7 +89,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, mod
 | steps_count | 0 | 0% |
 | step_words | 0 | 0% |
 | prompt_words | 0 | 0% |
-| no_duration | 1 | 1% |
+| no_duration | 1 | 0% |
 | no_mission | 0 | 0% |
 | why_voice | 0 | 0% |
 | avoided | 0 | 0% |
@@ -92,7 +98,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, mod
 | share_dropped | 0 | 0% |
 | level_mix | 0 | 0% |
 | done_dropped | 0 | 0% |
-| checks_dropped | 3 | 2% |
+| checks_dropped | 3 | 1% |
 | own_dropped | 0 | 0% |
 | brief_dropped | 0 | 0% |
 | reflect_dropped | 0 | 0% |
@@ -101,12 +107,81 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 62 of 62 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 123 beginner, 62 intermediate; with a share: 185 of 185
+- levels: 135 beginner, 68 intermediate; with a share: 203 of 203
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
+- target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
+
+## The target cases, to read
+
+### grad_student_new · product.pm · target in-reach
+- **Ranked onboarding experiments for a creative app**
+  - ships: A deck ranking five onboarding experiments for a design app, three worked out with cuts stated.
+  - why_role: Adobe PMs choose which journey fixes ship first. Ranking with stated cuts shows that judgment. (quote: "Prioritization & trade-offs")
+- **Stakeholder map for launching an AI journey feature**
+  - ships: A board mapping every stakeholder of an AI feature launch to their concern and update.
+  - why_role: Platform PMs at Adobe ship through many teams they do not manage. Mapping objections shows influence without authority. (quote: "Influence without authority")
+- **LLM theme tagger for public product feedback**
+  - ships: A page showing LLM-tagged themes from public reviews of a marketing tool, checked by a PM.
+  - why_role: Adobe's PM roles ask for hands-on judgment about generative AI. Measuring where the model fails shows it. (quote: "Generative AI / LLMs & agents")
+
+### grad_student_new · product.pm · target in-reach (ask 2)
+- **Ranked onboarding experiments for a free creative app**
+  - ships: A short deck ranking five onboarding experiments for a free creative app, three worked out.
+  - why_role: Adobe PMs choose what to build next and defend what they cut. This deck shows that choice openly. (quote: "Prioritization & trade-offs")
+- **Who a product change forgot: a stakeholder finding**
+  - ships: A one-page finding mapping stakeholders in a public product change users pushed back on.
+  - why_role: A Customer Journey PM at Adobe moves marketing, sales and support without owning them. Mapping stakeholders is where that starts. (quote: "Influence without authority")
+- **Feedback tagger by customer journey stage, user-tested**
+  - ships: A live page that tags customer feedback by journey stage and sentiment, tested with real users.
+  - why_role: Adobe's Customer Journey PM role asks for AI judgment. Shipping an LLM feature and testing it with users shows it. (quote: "AI / machine learning")
+
+### grad_student_new · product.pm · target none
+- **Ranked onboarding experiments for Spotify's new listeners**
+  - ships: A short deck ranking eight onboarding experiments for Spotify, three worked out in detail.
+  - why_role: PM interviews ask you to rank ideas for a real new-user flow and defend the order.
+- **Who wins when audiobooks join Premium**
+  - ships: A one-page finding mapping stakeholders in Spotify's audiobook bundling, with every claim sourced.
+  - why_role: PMs ship features that touch partners with competing interests. Mapping them first is how trade-offs get made.
+- **Mood-to-playlist prototype tested with five real listeners**
+  - ships: A live web prototype turning a listener's mood into a playlist outline, with test notes.
+  - why_role: Product teams now ship AI features. PMs need to know where models fail with real users.
+
+### grad_student_new · product.pm · target none (ask 2)
+- **Ranked onboarding experiments for a music streaming app**
+  - ships: A deck ranking ten onboarding experiments for Spotify's new users, with three worked out.
+  - why_role: Product managers must choose what to test first and defend what they cut. A ranked experiment list shows that judgment.
+- **Who wins and loses in a streaming bundle change**
+  - ships: A one-page finding mapping listeners, authors and songwriters affected by Spotify's audiobook bundling.
+  - why_role: Product managers weigh groups with competing interests before shipping. Mapping them from evidence shows that skill.
+- **AI podcast summary prototype tested with five listeners**
+  - ships: A live prototype adding AI episode summaries to a podcast page, revised after five listener tests.
+  - why_role: Product managers increasingly ship AI features and must judge where they fail. Testing with real users proves that judgment.
+
+### grad_student_new · product.pm · target vp
+- **Ranked experiments for a new advertiser's first audio ad**
+  - ships: A deck ranking experiments to help first-time advertisers launch an audio ad, three fully worked.
+  - why_role: Advertising product teams grow by getting new advertisers to a first campaign. Ranking experiments shows you choose what to build first. (quote: "Advertising")
+- **Who wins and loses from one audio ad change**
+  - ships: A one-page finding weighing one public ad product change for listeners, advertisers and creators.
+  - why_role: An ads product team answers to listeners, advertisers and creators at once. Weighing them openly is stakeholder management. (quote: "Advertising")
+- **Audio ad script helper tested with small businesses**
+  - ships: A live page that turns a small business's details into audio ad scripts, tested with owners.
+  - why_role: Ads teams are adding AI to help advertisers make creative. Shipping one and testing it shows you can. (quote: "Advertising")
+
+### grad_student_new · product.pm · target vp (ask 2)
+- **Ranked experiments for first-time audio advertiser onboarding**
+  - ships: A short deck ranking experiments that help first-time advertisers launch their first audio ad.
+  - why_role: Ad products grow when new advertisers reach a live campaign. Ranking experiments with guardrails is everyday PM work. (quote: "Advertising")
+- **Stakeholder map for a podcast ad frequency change**
+  - ships: A sourced stakeholder map showing who wins and loses when podcast ad load changes.
+  - why_role: Ad changes touch listeners, creators and advertisers at once. PMs line them up before anything ships. (quote: "Advertising")
+- **AI script checker for small business audio ads**
+  - ships: A web app that reviews a draft audio ad script and suggests a clearer rewrite.
+  - why_role: Ad products now use AI to help advertisers make creative. PMs must judge where model output helps or misleads. (quote: "Advertising")
 
 ## Drops and cost
-- cases read: 62 of 62; asked this run: 0
-- projects dropped: 1 of 186 (1%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 127969 in, 334806 out, 294900 cache read, 9830 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $7.32 in all, $0.118 per person (one write)
+- cases read: 68 of 68; asked this run: 0
+- projects dropped: 1 of 204 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 145861 in, 365836 out, 319475 cache read, 14745 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.04 in all, $0.118 per person (one write)

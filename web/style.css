@@ -1909,6 +1909,8 @@ h2.sp-ask:focus { outline: none; }
 .fd-goal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
 .fd-chip { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); font-size: var(--text-sm); }
 .fd-goal a { font-size: var(--text-sm); }
+/* the target's one line under the goal (2026-12-05, CONFIG.OPEN_TARGET_ENABLED): pulled up to the chips it explains */
+.fd-target { margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
 /* home's line back to the section a gated address asked for, over the cards */
 .fd-back { margin: 0 0 var(--space-4); }
 /* About you with the front door: the goal, then Forget */

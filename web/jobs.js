@@ -463,7 +463,8 @@
   //   companyPick(rows, picks, cap)  the company's newest postings that fit under the cap (one of a copied listing)
   //   resolvePicks(ids, rowOf, roles, keyOf)  { kept: [{ id, row, role }], dropped }: ids that still name an open
   //                                  posting of a picked role (role: the picked role it counts under)
-  //   jobText(row, ctx), combinePosting(parts, cap)  the text the tree and the writer read for the picks
+  //   jobText(row, ctx, o), combinePosting(parts, cap)  the text the tree and the writer read for the picks
+  //   inReach(row, o)                the posting is at a level a student aims for (the front door's target, 2026-12-05)
   const SAMPLE = { cap: 3, perRole: 5, posting: 20000 };
   const JOB_ID = JOB_ID_RE;   // a posting's id in the file, as a link carries it (jobRefOf)
   const sampleQuery = (q, role, o) => {
@@ -526,18 +527,28 @@
   }
   // One posting as text for the tree's posting read (web/apprentice.js) and the writer's <posting>. The file holds no
   // posting's own words: its title, employer, role, place, level and the skills it asks for are what there is.
-  function jobText(row, ctx) {
+  // o.bare (the front door's target, 2026-12-05): a job the person picked above Senior keeps its title, employer, role
+  // and place only, so neither the tree's gaps nor the writer read a director's level, years or skills
+  function jobText(row, ctx, o) {
     if (!row) return "";
-    const skills = (ctx && ctx.skillNames ? [].concat(ctx.skillNames(row) || []) : []).filter(Boolean);
+    const bare = !!(o && o.bare);
+    const skills = bare ? [] : (ctx && ctx.skillNames ? [].concat(ctx.skillNames(row) || []) : []).filter(Boolean);
     return [
       `${row.title || ""}${row.company ? ` at ${row.company}` : ""}`,
       roleName(row, ctx) ? `Role: ${roleName(row, ctx)}` : "",
       row.location ? `Location: ${row.location}${row.remote ? " (remote)" : ""}` : row.remote ? "Location: remote" : "",
-      levelLabel(row) ? `Level: ${levelLabel(row)}` : "",
-      row.yoe != null ? `Years of experience asked: ${row.yoe}` : "",
+      !bare && levelLabel(row) ? `Level: ${levelLabel(row)}` : "",
+      !bare && row.yoe != null ? `Years of experience asked: ${row.yoe}` : "",
       skills.length ? `The posting asks for: ${skills.join(", ")}` : "",
     ].filter(Boolean).join("\n");
   }
+  // In reach (the front door's target, 2026-12-05): a student's target is a role, a level and a company, and we serve
+  // master's and MBA students, so a posting is in reach at associate, mid or senior on its own set's ladder (the ids
+  // rowsOf reads from the file's `levels` table; a role file's postings carry the same ids). Staff, group, director,
+  // vp and cpo are not. A row with no level is out of reach, except for a job the person picked (o.picked): one we
+  // cannot place is never taken from them.
+  const REACH = ["associate", "mid", "senior"];
+  const inReach = (row, o) => { const lv = row && typeof row.level === "string" ? row.level : ""; return lv ? REACH.includes(lv) : !!(o && o.picked); };
   // The parts joined with a line between them, the whole at most `cap` characters. When it is over, the room is shared
   // evenly: a part shorter than its share keeps all of it and gives the rest to the longer ones, so three jobs and a
   // pasted posting all fit.
@@ -978,5 +989,5 @@
     };
   }
 
-  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, FRONT_OPEN, MORE_GROUP, moreCount, chipShown, ASK_KEYS, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
+  return { SAMPLE, JOB_ID, sampleQuery, sampleCompany, sampleResults, addPick, companyPick, resolvePicks, jobText, combinePosting, inReach, REACH, canonicalUrl, hash64, jobKey, KEY_RE, jobRef, jobRefOf, pageHref, findRow, MARK, MARKS, VIEWS, viewHit, isNew, visitDay, marksOf, openStore, titleIndex, titleCounts, tableCtx, answer, host, client, PAGE, PRODUCT_NS, FIT_FLOOR, fitShare, FLAGS, rowsOf, LEVEL_WORDS, ENTRIES, ENTRY_IDS, SPONSOR, EMPLOYERS, YEARS, SORTS, defaultSort, sortChoices, FRONT_OPEN, MORE_GROUP, moreCount, chipShown, ASK_KEYS, KEYS, yearsHit, levelWord, levelLabel, levelLabels, employerOf, fieldOfRole, fieldLookup, roleKey, roleInField, words, ALIASES, strengthOf, searchJobs, searchJobsRelaxed, queryHints, dropWords, blankFilter, filterJobs, facetCounts, isFiltered, fitOf, fitLine, cardFacts, visaFlag, onward, dateOf, dayLabel, dateLine, farAbove, sortJobs, dedupe, pageOf, blankState, parseState, stateQuery, filterOf };
 });

@@ -230,6 +230,14 @@ window.CONFIG = {
   // Privacy part says so. Off: no box, no button, no About line, and the request is the same bytes as before. /api/open takes `extras` whatever this
   // says: this line is the switch. No migration and no key of its own.
   OPEN_EXTRAS_ENABLED: false,
+  // The target: a role, a level and a company (2026-12-05; PLAN.md "The target: a role, a level, a company"): on, with
+  // FRONT_DOOR_ENABLED, a company named on question 1 adds only its postings at Associate, Mid or Senior (Jobs.inReach)
+  // to the jobs the tree and the writer read; a job the person picked above Senior stays picked and named, and the tree
+  // and the writer read only its title, company, role and place. POST /api/open then carries `target` ({ company, n }
+  // and/or above: true), which the writer reads as <target>, and home says in one line when there was nothing at the
+  // person's level or the job was a senior one. Off: the request is the same bytes as before. /api/open takes `target`
+  // whatever this says: this line is the switch. No migration and no key of its own.
+  OPEN_TARGET_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

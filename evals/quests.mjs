@@ -8,6 +8,13 @@
 // (2026-12-05, the front door's box under the resume, CONFIG.OPEN_EXTRAS_ENABLED): the first role, the builder's
 // answers and a paragraph in the writer's <extra> that names a tool or a project the résumé does not (EXTRAS); the
 // report counts the kept projects that name it. The other cases send extras "" as before, so their keys hold.
+// Three target cases (2026-12-05, the front door's target, CONFIG.OPEN_TARGET_ENABLED), each asked twice (the second
+// ask's saved answer is keyed apart by its `run` index, which is outside the request body): one résumé, Product
+// Manager, built as the browser builds them (TARGETS): a company with postings in reach (only those join, n > 0), a
+// company with none (Spotify as web/data/jobs_open.json stands: n 0, no job and no posting), and a job picked at VP
+// (read bare by Jobs.jobText, `above`). The report counts the kept projects that name a level above Senior as the
+// person's own (SENIOR_OWN) and, with n 0, the raw answers' posting quotes, and prints each answer's titles, ships and
+// why_role lines. The other cases send no target, so their keys hold.
 // It reports the validity rate per rule (level_mix and share_dropped are notes, not drops), how often a project was
 // dropped, the token usage and the cost per person at Claude Opus 5.5's prices, and writes evals/quests_baseline.md.
 //
@@ -21,6 +28,7 @@
 //                                        # a preview behind Vercel Authentication takes INFER_COOKIE; the deploy
 //                                        # needs QUESTS_DAILY_CAP of 60 or more for one full run (51 cases; the eight sample-jobs cases and the three more-about-you cases run direct only) (the cap counts calls)
 //   node evals/quests.mjs --only grad     # filter cases by substring
+//   node evals/quests.mjs --max-spend 3   # ask no new write once this run's calls leave less than one write's room
 //
 // A direct case builds the person's map the way /api/tree does (web/apprentice.js over the atlas on disk) and sends
 // exactly the body the function sends (web/api/quests.js body). Saved answers: data/experiments/quests/<hash>.json
@@ -53,6 +61,7 @@ const args = process.argv.slice(2);
 const reuse = args.includes("--reuse"), baseline = args.includes("--baseline");
 const only = args.includes("--only") ? args[args.indexOf("--only") + 1] : null;
 const url = args.includes("--url") ? args[args.indexOf("--url") + 1] : null;
+const maxSpend = args.includes("--max-spend") ? Number(args[args.indexOf("--max-spend") + 1]) : Infinity;
 if (url && !/^https?:\/\/[^/]+\/.*api\/quests\/?$/.test(url)) { console.error(`--url wants the route itself, e.g. https://<deploy>/api/quests (got ${url})`); process.exit(1); }
 if (url && !reuse && !process.env.QUESTS_TOKEN) { console.error("--url needs QUESTS_TOKEN, the session access token of a test account"); process.exit(1); }
 const CACHE = path.join(root, "data/experiments/quests");
@@ -83,6 +92,22 @@ const EXTRAS = {
   experienced_with_coursework: { named: "Streamlit", aim: /scorecard/i, text: "LinkedIn About: Procurement manager moving into product marketing. Last spring I taught myself Python and built a supplier scorecard app in Streamlit that pulls our delivery data and ranks vendors each week; my team still uses it. I like turning messy operations data into a story a buyer or an executive can act on." },
   pivot_phd_hci: { named: "ReadEasy", aim: /plain[- ]language/i, text: "Summary from my AI assistant: Priya is finishing a PhD in HCI. Her side project is ReadEasy, a Chrome extension that rewrites dense health pages in plain language; 300 people installed it after a Reddit post. She is aiming at market research and UX research roles in health tech, and she is comfortable with R, Python, survey design and interviewing." },
 };
+// The target cases (2026-12-05): the résumé, the role and the browser's three paths (web/app.js find()). `company`:
+// that company's postings of the role, in reach only (Jobs.inReach), the newest three (Jobs.companyPick), and n how
+// many; `picked`: a posting id the person carried in, read bare when above Senior. Two asks each (`run` 0 and 1).
+const TARGETS = { sample: "grad_student_new", role: "product.pm", cases: [{ kind: "in-reach", company: "Adobe" }, { kind: "none", company: "Spotify" }, { kind: "vp", picked: "p8450" }] };
+// A level above Senior named as the person's own (the target's rule): a senior title after "as", "become" and the like,
+// after "you are" and the like, or before "level", "role", "job", "position", "title" or "track". A mention of someone
+// else at that level ("present it to the VP of Ads", "what a director would ask") is not the person's own, so it is
+// listed apart (SENIOR_ANY) for a reader, never counted as a fail.
+const SENIOR = "(?:senior\\s+|associate\\s+)?(?:director|vice[- ]president|s?vp|evp|head of [a-z]+(?: [a-z]+)?|chief [a-z]+ officer|c[empot]o)";
+const SENIOR_OWN = [
+  new RegExp(`\\b(?:as|become|becoming|be|step into|stepping into|land|landing|promoted to|hired as)\\s+(?:a|an|the|your)?\\s*${SENIOR}\\b`, "i"),
+  new RegExp(`\\byou(?:'re|'ll be| are| will be| would be| could be| become| as)\\s+(?:a|an|the)?\\s*${SENIOR}\\b`, "i"),
+  new RegExp(`\\b${SENIOR}[- ](?:level|role|job|position|title|track|seat)\\b`, "i"),
+];
+const SENIOR_ANY = new RegExp(`\\b${SENIOR}\\b`, "i");
+const seniorFields = p => ({ title: p.title, ship: p.ship, why_role: (p.why_role || {}).text, why_person: (p.why_person || {}).text });
 
 function apiKey() {
   if (process.env.ANTHROPIC_API_KEY) return process.env.ANTHROPIC_API_KEY;
@@ -120,9 +145,23 @@ function sampleJobs(role) {
   return { jobs: picked.map(r => ({ title: r.title, company: r.company, role })), posting: Jobs.combinePosting(picked.map((r, i) => `Job ${i + 1}: ${Jobs.jobText(r, jctx)}`), 20000) };
 }
 
+const str = x => typeof x === "string" ? x.trim() : "";
+async function targetCase(c, role) {
+  await atlas.role(role);   // the role's labels in the index (jctx.roleName)
+  const rows = JSTORE.rows.filter(r => JKEY(r.role) === JKEY(role));
+  if (c.company) {
+    const ids = Jobs.companyPick(rows.filter(r => r.company === c.company && Jobs.inReach(r)), [], Jobs.SAMPLE.cap), picked = ids.map(id => JSTORE.byId.get(id));
+    return { jobs: picked.map(r => ({ title: r.title, company: r.company, role })), posting: picked.length ? Jobs.combinePosting(picked.map((r, i) => `Job ${i + 1}: ${Jobs.jobText(r, jctx)}`), 20000) : "", target: { company: c.company, n: picked.length } };
+  }
+  const r = JSTORE.byId.get(c.picked), above = !Jobs.inReach(r, { picked: true });
+  return { jobs: [{ title: r.title, company: r.company, role }], posting: Jobs.combinePosting([`Job 1: ${Jobs.jobText(r, jctx, above ? { bare: true } : undefined)}`], 20000), target: { company: r.company, ...(above ? { above: true } : {}) } };
+}
+
 const lines = [], out = s => { lines.push(s); console.log(s); };
 const fails = Object.fromEntries(Q.RULES.map(r => [r, 0]));
 let jobProjects = 0, quoted = 0, named = 0, extraCases = 0, extraProjects = 0, extraNamed = 0, extraAimed = 0;
+let spent = 0, ceilinged = 0;
+const tgt = { cases: 0, projects: 0, own: 0, ownHits: [], any: [], noneQuotesRaw: 0, noneQuotesKept: 0, noneProjects: 0, read: [] };
 let cases = 0, missing = 0, asked = 0, projectsAsked = 0, projectsKept = 0, zero = 0, retried = 0, total$ = 0, shares = 0;
 const levels = { beginner: 0, intermediate: 0 };
 const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -135,22 +174,27 @@ for (const f of samples) {
   const todo = roles.flatMap(role => Object.entries(PROFILES).map(([pname, prof]) => ({ role, pname, prof })));
   if (!url) todo.push({ role: roles[0], pname: "jobs", prof: PROFILES.builder, sample: sampleJobs(roles[0]) });   // the route's own body has no jobs
   if (!url && EXTRAS[name]) todo.push({ role: roles[0], pname: "extras", prof: PROFILES.builder, extra: EXTRAS[name] });   // run direct, as /api/open passes it
-  for (const { role, pname, prof, sample, extra } of todo) {
+  if (!url && name === TARGETS.sample) for (const c of TARGETS.cases) for (const run of [0, 1]) todo.push({ role: TARGETS.role, pname: `target ${c.kind}${run ? " (ask 2)" : ""}`, prof: PROFILES.builder, tcase: await targetCase(c, TARGETS.role), run });
+  for (const { role, pname, prof, sample, extra, tcase, run } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
     if (only && !id.includes(only)) continue;
-    const posting = sample ? sample.posting : "";
+    const posting = sample ? sample.posting : tcase ? tcase.posting : "";
     const map = await mapFor(text, role, posting);
-    const input = { map, resume: text, extras: extra ? extra.text : "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}) };
+    const input = { map, resume: text, extras: extra ? extra.text : "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}),
+      ...(tcase ? { ...(tcase.jobs.length ? { jobs: tcase.jobs } : {}), posting, target: tcase.target } : {}) };
     const body = API.body(input);
-    const k = sha(JSON.stringify([url ? "route" : "direct", body])).slice(0, 24), file = path.join(CACHE, k + ".json");
+    // the second ask of a target case is keyed apart by its run index, outside the body: the request is the same
+    const k = sha(JSON.stringify([url ? "route" : "direct", body, ...(run ? [{ run }] : [])])).slice(0, 24), file = path.join(CACHE, k + ".json");
     let rec = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+    // a write is two calls at most (the retry); none starts once this run's spend leaves less than that room (~$0.80)
+    if (!rec && !reuse && (key || url) && spent + 0.8 > maxSpend) { ceilinged++; missing++; out(`- ${id}: not asked (this run has spent $${spent.toFixed(2)} of the $${maxSpend} ceiling)`); continue; }
     if (!rec && !reuse && (key || url)) {
       try {
         if (url) { const r = await viaRoute(text, role, { answers, ...ask }); rec = { via: "route", host: new URL(url).host, case: id, at: new Date().toISOString(), ...r }; }
         else {
           const calls = [];
-          const call = async (inp, o) => { const r = await API.callModel(inp, o); calls.push({ answer: r.answer, stop: r.stop, usage: r.usage, model: r.model }); return r; };
+          const call = async (inp, o) => { const r = await API.callModel(inp, o); calls.push({ answer: r.answer, stop: r.stop, usage: r.usage, model: r.model }); spent += dollars(r.usage); return r; };
           await API.write(input, { apiKey: key, call });
           rec = { via: "direct", case: id, at: new Date().toISOString(), calls };   // the answers, never the résumé
         }
@@ -172,6 +216,20 @@ for (const f of samples) {
         kept = v.projects.length;
         if (kept) for (const p of v.projects) { levels[p.level] = (levels[p.level] || 0) + 1; if (p.share) shares++; if (sample && p.why_role.posting_quote) quoted++; if (sample && sample.jobs.some(j => p.why_role.text.includes(j.company))) named++; }
         if (sample) jobProjects += kept;
+        if (tcase) {
+          if (i === 0) tgt.cases++;
+          if (tcase.target.n === 0) for (const p of (c.answer && c.answer.projects) || []) if (str((p.why_role || {}).posting_quote)) tgt.noneQuotesRaw++;
+          if (kept) {
+            tgt.projects += kept;
+            if (tcase.target.n === 0) { tgt.noneProjects += kept; tgt.noneQuotesKept += v.projects.filter(p => p.why_role.posting_quote).length; }
+            for (const p of v.projects) {
+              const f = seniorFields(p), own = Object.entries(f).filter(([, t]) => SENIOR_OWN.some(re => re.test(t || "")));
+              if (own.length) { tgt.own++; tgt.ownHits.push(`${id}: ${own.map(([k2, t]) => `${k2} "${t}"`).join("; ")}`); }
+              for (const [k2, t] of Object.entries(f)) if (SENIOR_ANY.test(t || "") && !own.some(([o]) => o === k2)) tgt.any.push(`${id}, ${k2}: "${t}"`);
+            }
+            tgt.read.push({ id, projects: v.projects.map(p => ({ title: p.title, ship: p.ship, why_role: p.why_role.text, quote: p.why_role.posting_quote })), dropped: v.dropped.map(d => d.rules.join("+")) });
+          }
+        }
         if (extra) { extraCases++; extraProjects += kept; if (kept) { extraNamed += v.projects.filter(p => JSON.stringify(p).toLowerCase().includes(extra.named.toLowerCase())).length; extraAimed += v.projects.filter(p => extra.aim.test(JSON.stringify(p))).length; } }
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
@@ -200,8 +258,18 @@ out(`\n## The kept projects`);
 out(`- levels: ${levels.beginner} beginner, ${levels.intermediate} intermediate; with a share: ${shares} of ${projectsKept}`);
 out(`- sample-jobs cases: ${jobProjects} projects kept; a why_role naming a picked job's employer: ${named}; a posting_quote the posting holds: ${quoted}`);
 out(`- more-about-you cases: ${extraCases} read, ${extraProjects} projects kept; a project on the aim only the extra text gives: ${extraAimed}; a project naming the tool or project only the extra text names: ${extraNamed} (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)`);
+out(`- target cases: ${tgt.cases} read, ${tgt.projects} projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): ${tgt.own}; with n 0, a posting_quote in the raw answers: ${tgt.noneQuotesRaw}, kept: ${tgt.noneQuotesKept} of ${tgt.noneProjects}`);
+for (const h of tgt.ownHits) out(`  - own: ${h}`);
+if (tgt.any.length) { out(`  - other mentions of a level above Senior (someone else's, for a reader; not counted):`); for (const a of tgt.any) out(`    - ${a}`); }
+if (tgt.read.length) {
+  out(`\n## The target cases, to read`);
+  for (const r of tgt.read) {
+    out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
+    for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - why_role: ${p.why_role}${p.quote ? ` (quote: "${p.quote}")` : ""}`);
+  }
+}
 out(`\n## Drops and cost`);
-out(`- cases read: ${cases} of ${cases + missing}${missing ? ` (${missing} with no saved answer)` : ""}; asked this run: ${asked}`);
+out(`- cases read: ${cases} of ${cases + missing}${missing ? ` (${missing} with no saved answer)` : ""}; asked this run: ${asked}${asked ? `, $${spent.toFixed(2)} spent on those calls` : ""}${ceilinged ? `; ${ceilinged} left unasked at the ceiling` : ""}`);
 out(`- projects dropped: ${projectsAsked - projectsKept} of ${projectsAsked} (${pct(projectsAsked - projectsKept, projectsAsked)}); cases with no project kept after the retry: ${zero}; retries: ${retried}`);
 out(`- tokens: ${usage.input_tokens} in, ${usage.output_tokens} out, ${usage.cache_read_input_tokens} cache read, ${usage.cache_creation_input_tokens} cache written`);
 out(`- cost at Opus 5.5 ($${RATES.in} / $${RATES.out} per million in / out): $${total$.toFixed(2)} in all, $${cases ? (total$ / cases).toFixed(3) : "–"} per person (one write)`);
