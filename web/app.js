@@ -416,10 +416,21 @@
     companyOk: x => typeof x === "string" && !!x.trim() && x.trim().length <= LIM.company,
     // the target a tree keeps and a write sends (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05): { company, n?, above? } with a
     // company as companyOk takes it, n a whole number 0..3, above only true, no other key; a copy in that order, or null
+    // `companies` (CONFIG.OPEN_COMPANIES_ENABLED, 2026-12-06): two or three { company, n? } with the first the company
+    // above, each as the company is, no name twice; one or none is no `companies` (web/api/open.js targetOf's rule)
     targetOk(x) {
-      if (!x || typeof x !== "object" || Array.isArray(x) || Object.keys(x).some(k => !["company", "n", "above"].includes(k))) return null;
-      if (!OpenFlow.companyOk(x.company) || (x.n !== undefined && !(Number.isInteger(x.n) && x.n >= 0 && x.n <= 3)) || (x.above !== undefined && x.above !== true)) return null;
-      return { company: x.company.trim(), ...(x.n !== undefined ? { n: x.n } : {}), ...(x.above ? { above: true } : {}) };
+      if (!x || typeof x !== "object" || Array.isArray(x) || Object.keys(x).some(k => !["company", "n", "above", "companies"].includes(k))) return null;
+      const nOk = n => n === undefined || (Number.isInteger(n) && n >= 0 && n <= 3);
+      if (!OpenFlow.companyOk(x.company) || !nOk(x.n) || (x.above !== undefined && x.above !== true)) return null;
+      let cos = null;
+      if (x.companies !== undefined) {
+        const xs = x.companies, one = c => !!c && typeof c === "object" && !Array.isArray(c) && !Object.keys(c).some(k => !["company", "n"].includes(k)) && OpenFlow.companyOk(c.company) && nOk(c.n);
+        if (!Array.isArray(xs) || xs.length < 2 || xs.length > 3 || !xs.every(one)) return null;
+        const names = xs.map(c => normWords(c.company));
+        if (new Set(names).size !== names.length || names[0] !== normWords(x.company)) return null;
+        cos = xs.map(c => ({ company: c.company.trim(), ...(c.n !== undefined ? { n: c.n } : {}) }));
+      }
+      return { company: x.company.trim(), ...(x.n !== undefined ? { n: x.n } : {}), ...(x.above ? { above: true } : {}), ...(cos ? { companies: cos } : {}) };
     },
     // home's one line under the goal (2026-12-05): "above" when a picked job was above Senior, else "none" when the
     // company had no posting in reach (n 0), else null
@@ -837,7 +848,7 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "open.extras.items", "open.sets", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next", "capture.linked"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "open.extras.items", "open.sets", "open.thread", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next", "capture.linked"];
   // the reads of "Add more about you" (wireXfiles): `gen` goes up whenever its items are cleared (forgetExtras, and
   // sign-out's clearLocal), so a read that returns under an older one is dropped; `busy` is the pick being read
   // ({ line }, the status line it shows), null when none is. Here, before clearLocal, so a sign-out at boot finds them.
@@ -982,6 +993,7 @@
     }
     if (!all) return;
     for (const k of PERSONAL_KEYS) rawDrop(k);
+    if (chatCtl) chatCtl.forget();   // open.thread went with them: the thread in memory too
     dropExtrasReads();   // open.extras.items went with them: a read still running adds nothing back
     if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); rawDrop(TRACK_PENDING_KEY); }
     try { sessionStorage.removeItem("quests.extras"); } catch { }
@@ -1193,6 +1205,9 @@
   };
   const sideIcon = k => `<svg class="fd-side-i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${SIDE_ICON[k]}</svg>`;
   let side = null, sideName = null, sideOverlay = false;   // side: the menu's elements once built; sideOverlay: open over the page (under 1024 px)
+  // the intake as one thread (CONFIG.CHAT_INTAKE_ENABLED): from the door's press until the projects are ready the menu is
+  // folded (a press of its button opens it for this screen, kept nowhere) and Ask's button is hidden (chatSetHold)
+  let chatHold = false, chatHoldOpen = false;
   const sideWide = () => window.innerWidth >= Routes.FrontMenu.WIDE;
   const sideKept = () => { try { return localStorage.getItem(Routes.FrontMenu.KEY); } catch { return null; } };
   function sideBuild() {
@@ -1208,6 +1223,7 @@
     btn.onclick = () => {
       if (!sideWide()) { if (sideOverlay) sideClose(); else sideOpen(); return; }
       const open = !document.body.classList.contains("fd-folded");
+      if (chatHold) { chatHoldOpen = !open; sideApply(); return; }
       try { localStorage.setItem(Routes.FrontMenu.KEY, Routes.FrontMenu.keep(sideKept(), sideName, !open)); } catch { }
       sideApply();
     };
@@ -1232,7 +1248,7 @@
   function sideApply() {
     if (!side) return;
     const S = Copy.map.front.side, wide = sideWide(), b = document.body.classList, on = b.contains("fd-sm");
-    const open = on && (wide ? Routes.FrontMenu.open(window.innerWidth, sideName, Routes.FrontMenu.read(sideKept())) : sideOverlay);
+    const open = on && (wide ? (chatHold ? chatHoldOpen : Routes.FrontMenu.open(window.innerWidth, sideName, Routes.FrontMenu.read(sideKept()))) : sideOverlay);
     if (wide || !on) sideOverlay = false;
     b.toggle("fd-folded", on && wide && !open);
     b.toggle("fd-side-open", on && !wide && sideOverlay);
@@ -1502,7 +1518,7 @@
     // that puts a place back opens no tip. The screen stays due, and a fresh visit shows it
     const placed = !!restoreY;
     const arrive = () => { if (entryNow !== entry) return; const y = restoreY; restoreY = null; if (y) window.scrollTo(0, y); };
-    screenNow = name; SkillMap.leave(); leaveRail(); topBar(name);
+    screenNow = name; SkillMap.leave(); leaveRail(); chatSetHold(chatHoldFor(parsed), true); topBar(name);
     // every route is a screen event (2026-11-05, web/capture.js SCREENS; the drop-off report counts them): the launcher
     // sends the same event Explore sends, since it is the screen that picks a role; the door sends `door` (v19 B7) and
     // `door_passed` itself when Continue or Skip goes through; the rest carry the id on screen
@@ -1747,6 +1763,7 @@
   async function frontDoor() {
     crumbs([]); showAside(null);
     if (frontDone()) { toHash("#/home"); return; }
+    if (chatDoorOn()) return chatDoor();
     const D = Copy.map.front.door;
     page(`<section class="door fd-door" aria-labelledby="fd-door-h">
         <div class="fd-greet">${robot(72)}<div class="fd-bubble"><h1 id="fd-door-h">${esc(D.headline)}</h1><p class="lead">${esc(D.lead)}</p>
@@ -1761,6 +1778,46 @@
     const slot = $("#fd-shelf"); if (!slot || Routes.parseRoute(location.hash).name !== "door") return;
     // UAT_COPY_ENABLED (owner, 2026-12-06): no lead under the heading, and each card's label "Example · <its kind>"
     slot.outerHTML = shelfHtml(examples, null, null, null, uatCopyOn() ? { heading: D.examples, lead: "", tag: D.tag, plain: true } : { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
+  }
+  // The door of the owner's Main mock (CONFIG.FRONT_DOOR_CHAT_ENABLED, 2026-12-06): centered, the robot, the headline,
+  // the new intro, "Get my three projects" (the thread) and "Just browse jobs", the line under them and the examples.
+  // "Just browse jobs" is a toggle (aria-pressed, a check mark and weight when chosen): it opens GradBuddy's greeting on
+  // the door (the Door-browse mock) with three example sentences and one box, read by Ask's router as the door's old box
+  // was (askMount); with ASK_ENABLED off the box opens Browse jobs on its words (AskPanel.fallbackHref). While it is
+  // open the intro, the line and the examples step aside, as the mock has it. Leaving by it passes the door.
+  async function chatDoor() {
+    const D = Copy.map.front.door, K = Copy.map.front.chat, B = K.browse;
+    page(`<section class="door fd-door fdc-door" id="fdc-door" aria-labelledby="fd-door-h">
+        <div class="fdc-hero"><span class="fdc-bot">${robot(72)}</span><h1 id="fd-door-h">${esc(D.headline)}</h1><p class="lead fdc-lead">${esc(K.lead)}</p>
+          <p class="fd-acts fdc-acts"><a class="btn primary lg" href="#/map" id="fd-start" data-front="front_projects">${esc(D.start)}</a><button type="button" class="btn lg fdc-browse-btn" id="fd-browse" aria-pressed="false" aria-controls="fdc-browse"><span class="fdc-mark" aria-hidden="true">✓</span>${esc(D.browse)}</button></p>
+          <p class="small muted fdc-time">${esc(K.time)}</p></div>
+        <section class="card fdc-browse" id="fdc-browse" aria-label="${esc(B.aria)}" hidden>
+          <div class="fdc-hi">${UI.bot(32)}<div class="fdc-hi-t"><p class="fdc-hi-h">${esc(B.hi)}</p><p>${esc(B.line)}</p></div></div>
+          <div id="fdc-ask" class="fdc-ask"></div>
+          <p class="m-0"><a href="#/jobs" id="fdc-all" class="fdc-all">${esc(B.all)}</a></p></section>
+        <div id="fd-shelf"></div>
+      </section>`);
+    wireFront(true);
+    const sec = $("#fdc-door"), bt = $("#fd-browse"), box = $("#fdc-browse"), slot = $("#fdc-ask");
+    const copy = { ...Copy.map.front.ask, examplesLabel: B.tryThese, examples: B.examples, placeholder: B.label, label: B.label };
+    if (askOn()) askMount(slot, "fdc-ask", { copy, label: B.label, send: B.find, examples: true, go: () => skipDoor() });
+    else {
+      // Ask off: the same box and examples, and the words open Browse jobs (the fallback Ask's own card offers)
+      slot.innerHTML = `<div class="ask-ex"><p class="small muted m-0" id="fdc-ask-ex-h">${esc(B.tryThese)}</p><div class="ask-ex-list" role="group" aria-labelledby="fdc-ask-ex-h">${B.examples.map((t, i) => `<button type="button" class="chip ask-ex-b" data-fdc-ex="${i}">${esc(t)}</button>`).join("")}</div></div>
+        <form class="ask-form" id="fdc-ask-form" novalidate><label class="ask-lab" for="fdc-ask-q">${esc(B.label)}</label><div class="ask-row"><input type="text" id="fdc-ask-q" maxlength="${AskPanel.LIMIT}" autocomplete="off" enterkeyhint="go" placeholder="${esc(B.label)}"><button type="submit" class="btn ask-send" id="fdc-ask-send">${esc(B.find)}</button></div></form>`;
+      const go = text => { skipDoor(); location.hash = AskPanel.fallbackHref(text); };
+      $("#fdc-ask-form").onsubmit = e => { e.preventDefault(); go($("#fdc-ask-q").value); };
+      slot.querySelectorAll("[data-fdc-ex]").forEach(b => b.onclick = () => go(B.examples[+b.dataset.fdcEx]));
+    }
+    $("#fdc-all").onclick = () => skipDoor();
+    bt.onclick = () => {
+      const on = bt.getAttribute("aria-pressed") !== "true";
+      bt.setAttribute("aria-pressed", String(on)); box.hidden = !on; sec.classList.toggle("fdc-browsing", on);
+      if (on) { if (window.Capture) Capture.cta("front_browse", "click"); const q = slot.querySelector("input"); if (q) q.focus(); }
+    };
+    const examples = await (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; });
+    const shelf = $("#fd-shelf"); if (!shelf || Routes.parseRoute(location.hash).name !== "door") return;
+    shelf.outerHTML = shelfHtml(examples, null, null, null, uatCopyOn() ? { heading: D.examples, lead: "", tag: D.tag, plain: true } : { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
   }
   // ---------- 1b. Ask GradBuddy (step 5, 2026-12-04, CONFIG.ASK_ENABLED with the front door; the spec's section 4) ----------
   // Route only. A floating button, bottom right, on every screen but the door (the robot's head, blue: Ask's color),
@@ -1826,7 +1883,7 @@
     panel.id = "ask-panel"; panel.className = "ask-panel"; panel.hidden = true;
     panel.setAttribute("role", "dialog"); panel.setAttribute("aria-labelledby", "ask-h"); panel.setAttribute("aria-describedby", "ask-lead");
     panel.innerHTML = `<div class="ask-head"><h2 id="ask-h">${robot(24, { head: true })}<span>${esc(K.heading)}</span></h2>${UI.close(K.close, { id: "ask-x" })}</div>
-      <p class="small muted m-0" id="ask-lead">${esc(K.lead)}</p><div class="ask-body" id="ask-body"></div>`;
+      <p class="small muted m-0" id="ask-lead">${esc(K.lead)}</p><div class="ask-thread" id="ask-thread" hidden></div><div class="ask-body" id="ask-body"></div>`;
     document.body.append(panel, btn);
     btn.onclick = () => panel.hidden ? askOpen() : askClose(true);
     panel.querySelector("#ask-x").onclick = () => askClose(true);
@@ -1834,12 +1891,12 @@
     const body = askMount(panel.querySelector("#ask-body"), "ask", { go: () => askClose(false) });
     return (askEls = { btn, panel, body });
   }
-  function askOpen() { const A = askBuild(); A.panel.hidden = false; A.btn.setAttribute("aria-expanded", "true"); A.body.focus(); }
+  function askOpen() { const A = askBuild(); A.panel.hidden = false; A.btn.setAttribute("aria-expanded", "true"); askThread(); A.body.focus(); }
   function askClose(back) { if (!askEls || askEls.panel.hidden) return; askEls.panel.hidden = true; askEls.btn.setAttribute("aria-expanded", "false"); if (back) askEls.btn.focus(); }
   const askIsOpen = () => !!(askEls && !askEls.panel.hidden);
   // per route (topBar): the button on every screen but the door; the panel put away on the door or with the flag off
   function askChrome(name) {
-    const on = askOn() && name !== "door";
+    const on = askOn() && name !== "door" && !chatHold;
     document.body.classList.toggle("ask-on", on);
     if (!on && !askEls) return;
     const A = askBuild();
@@ -1886,7 +1943,7 @@
   function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
     const job = Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs));
-    const chips = [held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's one line under the goal when the target changed the projects' aim (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05):
@@ -2309,6 +2366,13 @@
   // question 1's company is the shared chip with nothing left over after a pick. Off: every screen as before.
   const uatCopyOn = () => frontDoorOn() && !!(window.CONFIG || {}).UAT_COPY_ENABLED;
   const uatLayoutOn = () => frontDoorOn() && !!(window.CONFIG || {}).UAT_LAYOUT_ENABLED;
+  // Milestone 3 of the run-through (2026-12-06), with the front door: FRONT_DOOR_CHAT_ENABLED the door of the Main mock
+  // (chatDoor), CHAT_INTAKE_ENABLED the intake as one thread (web/intake_chat.js; chatScreen), ASK_THREAD_ENABLED the
+  // setup chat in Ask's panel (askThread). The writer's switches (OPEN_COMPANIES_ENABLED, LINK_READER_ENABLED,
+  // OPEN_ROLE_LABEL_ENABLED, COMPANY_LOOKUP_ENABLED) are read by web/api/open.js too. Off: every screen as before.
+  const cfgOn = k => !!(window.CONFIG || {})[k];
+  const chatDoorOn = () => frontDoorOn() && cfgOn("FRONT_DOOR_CHAT_ENABLED");
+  const chatIntakeOn = () => frontDoorOn() && cfgOn("CHAT_INTAKE_ENABLED") && !!(window.IntakeChat && window.IntakeThread);
   // the level words on screen: "Quick win" and "Stretch" with UAT_COPY_ENABLED, else the plain words of 2026-11-29
   const uatLevels = () => { const P = Copy.map.open.projects; return uatCopyOn() ? P.levelsUat : P.levelsPlain; };
   // Milestone 2 of the run-through (2026-12-06), each with the front door; off, each draws what it drew:
@@ -2316,7 +2380,6 @@
   // PROJECT_SETS_ENABLED every write is a set kept in this browser (open.sets); BUILD_GUIDE_ENABLED and
   // SHARE_PROMPTS_ENABLED the picked project's Build and Share parts as the mocks; OPEN_ADJUST_ENABLED "Adjust this
   // project" in the Explore panel (the function reads the same line).
-  const cfgOn = k => !!(window.CONFIG || {})[k];
   const sidebarOn = () => frontDoorOn() && cfgOn("RIGHT_SIDEBAR_ENABLED") && !!window.Sidebar;
   const setsOn = () => frontDoorOn() && cfgOn("PROJECT_SETS_ENABLED");
   const buildGuideOn = () => frontDoorOn() && partsOn() && cfgOn("BUILD_GUIDE_ENABLED");
@@ -2429,7 +2492,11 @@
     // the target (2026-12-05): after every other key and only with the flag on and a target on the tree, so a write
     // without one is the same bytes as before
     const target = openTargetOn() ? Routes.OpenFlow.targetOk(held.target) : null;
+    if (target && target.companies && !cfgOn("OPEN_COMPANIES_ENABLED")) delete target.companies;   // off: one company, as before
     if (target) body.target = target;
+    // the person's own words for a role the atlas lacks (OPEN_ROLE_LABEL_ENABLED, 2026-12-06): kept on the tree, so a
+    // rewrite sends it again; off, or none, the request is the same bytes as before
+    if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && typeof held.role_label === "string" && held.role_label.trim()) body.role_label = held.role_label.trim().slice(0, 80);
     return body;
   }
   function writeOpen(held, ask) {
@@ -2547,6 +2614,7 @@
   function forgetOpen() {
     openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); forgetExtras(); mapUi = null;
     store.set(OPEN_SETS_KEY, null); setShown = null;   // the sets of projects go with the projects (PROJECT_SETS_ENABLED)
+    store.set(CHAT_KEY, null); if (chatCtl) chatCtl.forget();
     fdTyped = ""; frontBackDrop();
   }
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
@@ -2556,9 +2624,11 @@
   // before: the form while there is no tree, on ?build=1 and on a step, else the tree held in this browser.
   async function openScreen() {
     const R0 = Routes.parseRoute(location.hash), held = openTree(), sub = R0.parts[1];
-    if (sub === "find") { await openForm(held); return; }
+    // the intake as one thread (CONFIG.CHAT_INTAKE_ENABLED): every address today's questions answer to opens it
+    const form = h => chatIntakeOn() ? chatScreen() : openForm(h);
+    if (sub === "find") { await form(held); return; }
     if (!skillTreeOn()) {
-      if (!held || R0.query.role) { await openForm(held); return; }
+      if (!held || R0.query.role) { await form(held); return; }
       const has = id => !!cardById(held, id);   // with the sets on, a pick from an earlier set too
       const id = sub === "projects" ? R0.parts[2] || null : !sub && !R0.query.build && held.pick && has(held.pick) ? held.pick : null;
       const part = id && partsOn() && sub === "projects" ? partOf(R0.parts[3]) : null;
@@ -2581,6 +2651,176 @@
     if (location.hash !== want) history.replaceState(null, "", location.pathname + location.search + want);
     drawMap(map, ix, "", true);
     drawOpenNext(held, ix);
+  }
+  // ---------- the intake as one thread (CONFIG.CHAT_INTAKE_ENABLED, milestone 3 of 2026-12-06; web/intake_chat.js) ----------
+  // #/map/find (and #/map with nothing held, a link that names a role, and each of today's steps, #/map/find/<step>,
+  // which opens the thread on that step) is the thread; the address becomes #/map/find. The thread is kept in this
+  // browser only (CHAT_KEY, in PERSONAL_KEYS, never the account). What the old questions sent still goes, field for
+  // field: the answers become open.flow, more about you open.extras and its items, the tree is grounded here
+  // (chatBuild, as question 3's Find grounds it) and writeOpen writes, unchanged.
+  const CHAT_KEY = "open.thread";
+  let chatCtl = null, chatRoles = null, chatRolesPr = null;
+  const chatKept = () => { const v = store.get(CHAT_KEY); return v && typeof v === "object" && !Array.isArray(v) ? v : null; };
+  const chatRolesLoad = () => chatRolesPr ||= Promise.all([askRoles(), Atlas.index()]).then(([rs, ix]) => (chatRoles = rs.map(r => ({ ...r, nOpen: (ix.roles[r.id] || {}).nOpen || 0 })))).catch(e => { chatRolesPr = null; throw e; });
+  // the chrome while the thread is not ready: the side menu folded and Ask's button hidden (`quiet`: topBar follows)
+  function chatSetHold(on, quiet) {
+    if (chatHold !== on) chatHoldOpen = false;
+    chatHold = !!on; document.body.classList.toggle("fd-chat-hold", chatHold);
+    if (!quiet) { sideApply(); askChrome(screenNow); }
+  }
+  const chatHoldFor = R => chatIntakeOn() && R.name === "map" && (R.parts[1] === "find" || (!R.parts[1] && (!openTree() || !!R.query.role))) && (chatKept() || {}).phase !== "ready";
+  // a tree held from the questions of before (no thread kept): the thread starts from what it holds, so Change on the
+  // projects asks again only what it lacks
+  function chatSeed() {
+    const held = openTree(); if (!held) return null;
+    const a = held.answers || {}, r = state.resume, OF = Routes.OpenFlow;
+    const names = String(a.own_tools || "").split(",").map(x => x.trim()).filter(Boolean), TL = IntakeThread.TOOLS;
+    const picked = TL.filter(([, l]) => names.includes(l)).map(([id]) => id), own = names.filter(n => !TL.some(([, l]) => l === n));
+    const places = Array.isArray(a.places) ? a.places : [], share = places.includes("linkedin") ? "linkedin" : places.includes("github_pages") ? "github" : null;
+    const cos = held.target && Array.isArray(held.target.companies) ? held.target.companies.map(c => c.company) : held.company ? [held.company] : [];
+    const tech = a.tech || (held.flow || {}).tech || null, items = extrasItems();
+    return { v: IntakeThread.VERSION, kind: "intake_thread", phase: (held.cards || []).length ? "ready" : "intake",
+      answers: { role: { id: (held.roles || [])[0] || held.map.role.id, ...(held.role_label ? { label: held.role_label } : {}) }, companies: cos, resume: r ? { kind: OF.typedResume(r) ? "paste" : "file", name: r.name || "", text: r.text } : null,
+        extras: { notes: extrasTyped(), items: items.map((x, i) => ({ id: i + 1, kind: "file", name: x.name, text: x.text })) }, code: tech, tools: { picked, own, try_new: a.try_new === true || a.try_new === false ? a.try_new : null }, share, email: held.email || "" },
+      status: { role: "done", companies: cos.length ? "done" : "skipped", ...(r ? { resume: "done" } : {}), extras: extrasHeld() ? "done" : "skipped", ...(tech ? { code: "done" } : {}), tools: picked.length || own.length ? "done" : "skipped", share: share ? "done" : "skipped", ...(held.email ? { email: "done" } : {}) },
+      ready: { cards: (held.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null }, seq: items.length };
+  }
+  const chatWhy = held => held.why === "limited" ? (held.whyScope === "ip" ? "limitedIp" : held.whyScope === "day" ? "limitedDay" : "limited") : held.whyScope === "timeout" ? "timeout" : "failed";
+  async function chatShot(f) {
+    const X = Copy.map.front.extras, r = await Shot.read(f);
+    if (r.ok && r.none) return { line: X.empty };
+    if (r.ok) { const text = String(r.text || "").replace(/\u0000/g, "").trim(); return text ? { text } : { line: X.empty }; }
+    return { line: r.status === 429 ? X.shotLimit : X.cantRead };
+  }
+  async function chatLink(url) {
+    if (!cfgOn("LINK_READER_ENABLED")) return { ok: false };
+    try {
+      const r = await fetch("api/link", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url }) });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      return j && j.ok === true && typeof j.text === "string" && j.text.trim() ? { ok: true, title: typeof j.title === "string" ? j.title : "", text: j.text } : { ok: false };
+    } catch { return { ok: false }; }
+  }
+  const chat = () => chatCtl ||= IntakeChat.create({
+    roles: () => chatRoles || undefined,
+    email: () => { const s = accountsOn() ? Auth.stored() : null; return s && s.email ? s.email : null; },
+    search: q => RoleSearch.hits(chatRoles || [], q, {}),
+    titles: q => roleTitles(q).then(t => RoleSearch.hits(chatRoles || [], q, { titles: t }).map(r => r.id)),
+    // "Recommend roles from my resume": the site's own recommender (Launcher.recommend over the rough read), as
+    // Recommended for you names roles
+    recommend: async () => { const [ix, rg] = await Promise.all([Atlas.index(), rough()]); const r = Launcher.recommend(ix, rg, {}); return [...r.near, ...r.far].sort((x, y) => y.score - x.score).map(x => x.id); },
+    readFile: f => fileText(f), isImage: f => !!(window.Shot && Shot.isImage(f)), isDoc: f => isExtrasDoc(f), readShot: chatShot,
+    shotAccept: () => (window.Shot && Shot.ACCEPT) || "image/png,image/jpeg,image/webp",
+    takeResume: r => takeResume(r), takeTyped: t => takeTyped(t), readLink: chatLink,
+    copyPrompt: async () => { const X = Copy.map.front.extras; if (window.Capture) Capture.cta("extras_prompt", "click"); const out = document.createElement("span"); const ok = await copyText(X.prompt, out, { copied: Copy.map.front.intake.extras.copied, stay: true }); return { ok, line: out.textContent }; },
+    companyCounts: async id => { openJobsData = await jobsData(); const a = await openJobsData.search.query(Jobs.sampleQuery("", id)); return (a && a.companies) || {}; },
+    build: (t, o) => chatBuild(t, o), write: held => writeOpen(held), why: chatWhy,
+    facts: id => id ? Atlas.role(id).then(R => Routes.OpenFlow.roleFacts(R)).catch(() => null) : null,
+    held: () => openTree(),
+    hrefs: t => { const id = (t.answers.role || {}).id || ""; return { browseRoles: "#/jobs?" + Jobs.stateQuery({ role: id }, "newest"), whoToMeet: Routes.FrontMenu.people(id, t.answers.companies[0] || ""), seeProjects: Routes.OpenFlow.listHref(true) }; },
+    hold: on => chatSetHold(on && Routes.parseRoute(location.hash).name === "map"),
+    flags: () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn() }),
+    stored: () => chatKept(), store: v => store.set(CHAT_KEY, v), seed: () => chatSeed(),
+  });
+  async function chatScreen() {
+    const R0 = Routes.parseRoute(location.hash), L = Copy.map.front.intake;
+    crumbs([[L.title, null]]); showAside(null);
+    page(`<h1>${esc(L.title)}</h1><p class="lead">${esc(Copy.map.loading)}</p>`, true);
+    await chatRolesLoad().catch(e => console.error(e));
+    if (Routes.parseRoute(location.hash).name !== "map") return;
+    const role = R0.query.role && (chatRoles || []).some(r => r.id === R0.query.role) ? R0.query.role : null;
+    const jobs = role && /^[pmt]\d{1,9}$/.test(R0.query.job || "") ? [R0.query.job] : [];
+    if (location.hash !== "#/map/find") history.replaceState(null, "", location.pathname + location.search + "#/map/find");
+    page(`<div class="ic-page" id="ic-page"></div>`);
+    main.firstElementChild.classList.add("ic-shell");
+    chat().mount($("#ic-page"), { at: R0.parts[1] === "find" ? R0.parts[2] || null : null, role, jobs });
+    if (!openShown && window.Capture) { openShown = true; Capture.cta("open_tree", "shown"); }
+  }
+  // the tree for the thread's answers, grounded here as question 3's Find grounds it: the jobs a link carried in, each
+  // company's newest postings in reach (one at a time, three in all at most; one company: as question 1 added them), the
+  // target with each company's n (0 when it has none in reach and no page left unread), the person's words for the role
+  async function chatBuild(t, { at, jobs: carried, stage }) {
+    const OF = Routes.OpenFlow, A = t.answers;
+    const h0 = openTree();
+    if (h0 && h0.threadAt === at && !(h0.cards || []).length) return h0;   // Try again: the tree this write grounded
+    const sess = accountsOn() ? Auth.stored() : null, signed = !!(sess && sess.email);
+    const cos = A.companies.slice(0, cfgOn("OPEN_COMPANIES_ENABLED") ? 3 : 1);
+    const flow = OF.clean({ ...IntakeThread.flow(t), jobs: carried || [], ...(cos.length ? { company: cos[0] } : {}) });
+    if (signed) flow.email = sess.email;
+    store.set(OPEN_FLOW_KEY, { ...flow, v: OF.VERSION });
+    // more about you where every write reads it (writeOpen's extrasJoin): the notes, then each item with text
+    if (openExtrasOn()) { store.set(OPEN_EXTRAS_KEY, A.extras.notes || null); keepExtrasItems(A.extras.items.filter(i => i.text).map(i => ({ name: i.name || i.url || "", text: i.text }))); }
+    if (!state.resume && A.resume) { state.resume = { text: A.resume.text, name: A.resume.name || Copy.map.front.resume.typedName, words: A.resume.text.split(/\s+/).length, ...(A.resume.kind === "paste" ? { typed: true } : {}) }; store.set("resume", state.resume); }
+    const email = flow.email.trim();
+    if (!signed) keepDoor(email, doorKept().where);
+    if (window.Capture) Capture.cta("open_tree", "click");
+    const [kit, roles] = await Promise.all([buildKit(), askRoles(), loadApprentice()]);
+    const field = (roles.find(r => r.id === flow.roles[0]) || {}).field || null;
+    const aim = openTargetOn(), jk = id => openJobsData ? openJobsData.ctx.roleKey(id) : id, rowOf = id => openJobRows.get(id) || null;
+    let picks = [];
+    if (flow.jobs.length) {
+      try {
+        openJobsData = await jobsData();
+        for (const id of flow.jobs) if (!openJobRows.has(id)) { const a = await openJobsData.search.query(Jobs.sampleQuery("", flow.roles[0], { open: id })); if (a && a.open) openJobRows.set(id, a.open); }
+        picks = Jobs.resolvePicks(flow.jobs, rowOf, flow.roles, jk).kept;
+      } catch (e) { console.error(e); }
+    }
+    const own = new Set(picks.map(p => p.id)), per = {};
+    if (cos.length) {
+      try {
+        openJobsData = await jobsData();
+        const pools = [];
+        for (const c of cos) {
+          const rows = []; let more = false;
+          for (const role of flow.roles) { const a = await openJobsData.search.query(Jobs.sampleQuery("", role, { company: c })); if (a) { if (a.pages > 1) more = true; rows.push(...a.rows.filter(r => r.company === c)); } }
+          for (const r of rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
+          const pool = aim ? rows.filter(r => Jobs.inReach(r)) : rows;
+          per[c] = { inPool: pool.length, more }; pools.push(pool);
+        }
+        let ids = picks.map(p => p.id);
+        if (pools.length === 1) ids = [...ids, ...Jobs.companyPick(pools[0], ids, Jobs.SAMPLE.cap)];
+        else for (let round = 0; round < Jobs.SAMPLE.cap; round++) for (const pool of pools) if (ids.length < Jobs.SAMPLE.cap) ids = [...ids, ...Jobs.companyPick(pool, ids, ids.length + 1)];
+        picks = Jobs.resolvePicks(ids, rowOf, flow.roles, jk).kept;
+      } catch (e) { console.error(e); }
+    }
+    const above = aim ? picks.filter(p => own.has(p.id) && !Jobs.inReach(p.row, { picked: true })) : [];
+    const bare = new Set(above.map(p => p.id)), pasted = (flow.posting || "").slice(0, 20000);
+    const posting = picks.length ? Jobs.combinePosting([...picks.map((p, i) => `Job ${i + 1}: ${Jobs.jobText(p.row, openJobsData && openJobsData.ctx, bare.has(p.id) ? { bare: true } : undefined)}`), pasted.trim() ? `A posting the person pasted:\n${pasted}` : ""], 20000) : pasted;
+    const g = await Apprentice.ground({ A: Atlas, Matcher, EvidenceText }, { profile: state.resume.text, roles: [...flow.roles], posting, today: todayIso() });
+    const { map } = Apprentice.selfServeMap(g, { campus: (campusGate().campus || {}).label || null, date: todayIso() });
+    const keep = { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } };
+    const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, picked: own.has(p.id) }));
+    const held = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: OF.answers(flow, kit, field), cards: null, mine: {}, asked: null, why: null, pick: null, seen: [], threadAt: at };
+    if (cos.length) held.company = cos[0];
+    if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && A.role.label) held.role_label = A.role.label;
+    if (aim) {
+      const nOf = c => { const p = per[c]; if (!p) return undefined; const n = picks.filter(x => x.row.company === c && Jobs.inReach(x.row, { picked: own.has(x.id) }) && !bare.has(x.id)).length; return n > 0 || (!p.inPool && !p.more) ? Math.min(3, n) : undefined; };
+      const one = c => { const n = nOf(c); return { company: c, ...(n !== undefined ? { n } : {}) }; };
+      const co = cos[0] || (above.find(p => p.row.company) || { row: {} }).row.company || "";
+      if (co) held.target = { ...one(co), ...(above.length ? { above: true } : {}), ...(cos.length > 1 ? { companies: cos.map(one) } : {}) };
+    }
+    openHeld = held; store.set(OPEN_KEY, held);
+    if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
+    if (cos.length) stage("company");
+    if (side) sideGoal();
+    return held;
+  }
+  // Ask's panel with the setup chat (CONFIG.ASK_THREAD_ENABLED, the Projects-ask mock): once the projects are ready, the
+  // thread folded ("Your setup chat · N messages", each question and answer, read only) and GradBuddy's line over the
+  // box, in place of the panel's lead. Ask still routes only: the box under it is the router's.
+  const askThreadOn = () => askOn() && cfgOn("ASK_THREAD_ENABLED") && chatIntakeOn();
+  async function askThread() {
+    const el = askEls && askEls.panel.querySelector("#ask-thread"), lead = askEls && askEls.panel.querySelector("#ask-lead"); if (!el) return;
+    const show = items => {
+      el.hidden = !items; if (lead) lead.hidden = !!items;
+      askEls.panel.setAttribute("aria-describedby", items ? "ask-ready" : "ask-lead");
+      if (!items) { el.innerHTML = ""; return; }
+      const K = Copy.map.front.chat;
+      el.innerHTML = `<details class="msg-mod fold ask-setup" id="ask-setup"><summary class="msg-mod-sum">${esc(items.length === 1 ? K.setupOne : fill(K.setup, { n: items.length }))}</summary><div class="msg-mod-body ask-setup-log">${items.map(x => UI.bubble(esc(x.text), { from: x.from })).join("")}</div></details>${UI.bubble(`<p id="ask-ready">${esc(K.ready)}</p>`)}`;
+    };
+    if (!askThreadOn() || (chatKept() || {}).phase !== "ready") { show(null); return; }
+    await chatRolesLoad().catch(e => console.error(e));
+    const t = chat().state();
+    show(t.phase === "ready" ? IntakeChat.setup(t) : null);
   }
   // ---------- the open form (#/map/find/<step>, 2026-11-12; the portfolio flow, 2026-11-27; the pure parts are Routes.OpenFlow) ----------
   // One question per screen, the side-project flow's look and its steps (stepFrame, techStep, toolsStep, shareStep):
@@ -3477,7 +3717,7 @@
         // the front door: two cards from a write whose checks dropped one say so, over the cards (owner, 2026-12-04)
         const two = front && cards.length === 2 && held.dropped > 0 ? `<p class="fd-two" id="fd-two">${esc(Copy.map.front.home.two)}</p>` : "";
         body = `<p class="lead">${esc(side ? P.leadSide : fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${setsOn() ? setLine(earlier) : ""}${earlier ? "" : two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${earlier ? "" : whyHtml()}
-          ${front && !earlier ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
+          ${front && !earlier && !chatIntakeOn() ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
           ${earlier ? "" : `<section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
             ${front ? `<p class="small fd-reason${ui.short ? " fd-need-err" : " muted"}" id="pj-fb-lead" role="status">${esc(Copy.map.front.home.reason)}</p>` : ""}
             <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(uatCopyOn() ? P.noneUat : P.none)}</button></p>`}</section>`}${setsOn() ? setsList(earlier) : ""}`;

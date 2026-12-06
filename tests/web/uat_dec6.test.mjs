@@ -104,5 +104,6 @@ test("the company chip: UI.chip's × apart from the name with no box of its own,
   assert.match(app, /pickCo\(h\[s\.cohi\]\.name, true\)/, "Enter still lands on the ×");
   assert.match(app, /if \(d && \(kb \|\| !uatLayoutOn\(\)\)\) d\.focus\(\);/);
   // no other screen draws .chip-x, so the shared rule changes nothing with the flag off
-  for (const f of fs.readdirSync(web).filter(f => f.endsWith(".js") && f !== "ui.js")) assert.ok(!fs.readFileSync(path.join(web, f), "utf8").includes("chip-x"), f);
+  // (web/intake_chat.js draws the same picked chip, with its research note inside, behind CONFIG.CHAT_INTAKE_ENABLED)
+  for (const f of fs.readdirSync(web).filter(f => f.endsWith(".js") && f !== "ui.js" && f !== "intake_chat.js")) assert.ok(!fs.readFileSync(path.join(web, f), "utf8").includes("chip-x"), f);
 });
