@@ -240,3 +240,194 @@ test("D: the side menu's goal says More about you added when the write arrives, 
   expect(await goal.locator(".fd-chip").allTextContents()).toEqual(await page.locator("#fd-goal .fd-chip").allTextContents());
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
+
+// ---------- files under the box (2026-12-05): an item { name, text } each, open.extras.items, five at most ----------
+const ITEMS = "open.extras.items";
+const txt = (name, text) => ({ name, mimeType: "text/plain", buffer: Buffer.from(text, "utf8") });
+const ESSAY = "Quorvane essay: why I started a campus repair cafe and what it taught me about users.";
+const NOTES = "Plimsoll notes on a budgeting app I prototyped in Figma for international students.";
+const itemsHeld = page => page.evaluate(k => JSON.parse(localStorage.getItem(k) || "null"), ITEMS);
+const fmt = n => n.toLocaleString("en-US");
+
+test("D, files: Add files reads a file into a row with its count; Remove takes it out and gives the focus to the button; the key holds only the items", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  const pick = page.locator("#fd-xpick");
+  await expect(pick).toHaveText(X.addFiles);
+  await expect(pick).toBeEnabled();
+  await expect(pick).not.toHaveClass(/primary/);
+  await expect(page.locator("#main .btn.primary:visible")).toHaveCount(1);
+  await expect(page.locator("#fd-xfile")).toHaveAttribute("type", "file");
+  await expect(page.locator("#fd-xfile")).toHaveAttribute("multiple", "");
+  await expect(page.locator("#fd-xstatus")).toHaveAttribute("role", "status");
+  // one drop zone on the screen: the resume's
+  await expect(page.locator(".drop")).toHaveCount(await page.locator("#drop").count());
+  expect(await itemsHeld(page)).toBeNull();
+  await page.setInputFiles("#fd-xfile", [txt("essay.txt", "  " + ESSAY + "\n")]);
+  const list = page.locator("#fd-xlist");
+  await expect(list).toHaveAttribute("aria-label", X.listAria);
+  await expect(list.locator("li")).toHaveCount(1);
+  await expect(list.locator("li").first()).toContainText(Copy.fill(X.added, { name: "essay.txt", chars: fmt(ESSAY.length) }));
+  await expect(list.locator("[data-xremove]")).toHaveAttribute("aria-label", Copy.fill(X.removeAria, { name: "essay.txt" }));
+  expect(await itemsHeld(page)).toEqual([{ name: "essay.txt", text: ESSAY }]);
+  // never in the flow or the tree
+  expect(await page.evaluate(() => (localStorage.getItem("open.tree") || "") + (localStorage.getItem("open.flow") || ""))).not.toContain("Quorvane");
+  await expect.poll(() => ctas(page).filter(c => c === "extras_file:done").length).toBe(1);
+  // the screen's lines say nothing about where the file goes or stays
+  for (const line of await page.locator(".fd-extras label, .fd-extras p, .fd-extras li").allTextContents()) expect(line).not.toMatch(/private|keep|kept|browser|store|screenshot/i);
+  await list.locator("[data-xremove]").click();
+  await expect(page.locator("#fd-xlist")).toHaveCount(0);
+  await expect(pick).toBeFocused();
+  expect(await page.evaluate(k => localStorage.getItem(k), ITEMS)).toBeNull();
+  for (const e of page.events) expect(e).not.toMatch(/Quorvane|essay\.txt/);
+  for (const l of page.lines) expect(l).not.toMatch(/Quorvane|essay\.txt/);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("D, files: five items at most; a pick past five keeps the first ones, the button is disabled and one line says so; Remove opens it again", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  await page.setInputFiles("#fd-xfile", [1, 2, 3].map(i => txt(`a${i}.md`, `Note ${i} on a project.`)));
+  await expect(page.locator("#fd-xlist li")).toHaveCount(3);
+  await expect(page.locator("#fd-xfull")).toHaveCount(0);
+  await page.setInputFiles("#fd-xfile", [4, 5, 6].map(i => txt(`a${i}.txt`, `Note ${i} on a project.`)));
+  await expect(page.locator("#fd-xlist li")).toHaveCount(5);
+  await expect(page.locator("#fd-xpick")).toBeDisabled();
+  await expect(page.locator("#fd-xfull")).toHaveText(Copy.fill(X.full, { max: "5" }));
+  expect((await itemsHeld(page)).map(x => x.name)).toEqual(["a1.md", "a2.md", "a3.md", "a4.txt", "a5.txt"]);
+  await page.locator('[data-xremove="1"]').click();
+  await expect(page.locator("#fd-xlist li")).toHaveCount(4);
+  await expect(page.locator("#fd-xpick")).toBeEnabled();
+  await expect(page.locator("#fd-xpick")).toBeFocused();
+  await expect(page.locator("#fd-xfull")).toHaveCount(0);
+  expect((await itemsHeld(page)).map(x => x.name)).toEqual(["a1.md", "a3.md", "a4.txt", "a5.txt"]);
+  // a reload draws the rows again from this browser
+  await page.reload(); await at(page, "resume");
+  await expect(page.locator("#fd-xlist li")).toHaveCount(4);
+});
+
+test("D, files: a file that cannot be read and an empty one each get one status line; nothing else breaks and the next file still adds", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await toResume(page);
+  await page.evaluate(() => { window.mammoth = { extractRawText: () => Promise.reject(new Error("not a docx")) }; });
+  await page.setInputFiles("#fd-xfile", [{ name: "cv.docx", mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", buffer: Buffer.from("not a zip") }]);
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.cantRead, { name: "cv.docx" }));
+  await page.setInputFiles("#fd-xfile", [txt("blank.txt", "   \n\t ")]);
+  await expect(page.locator("#fd-xstatus")).toHaveText(Copy.fill(X.empty, { name: "blank.txt" }));
+  await expect(page.locator("#fd-xlist")).toHaveCount(0);
+  expect(await itemsHeld(page)).toBeNull();
+  await expect.poll(() => ctas(page).filter(c => c === "extras_fail:shown").length).toBe(2);
+  await page.setInputFiles("#fd-xfile", [txt("notes.txt", NOTES)]);
+  await expect(page.locator("#fd-xlist li")).toHaveCount(1);
+  await expect(page.locator("#fd-xstatus")).toHaveText("");
+  // the step still goes on
+  await page.click("#sp-go"); await at(page, "tech");
+});
+
+test("D, files: the request's extras is the typed text then each file in order, one string; home says so; no event or console line holds a word", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await walk(page, async () => {
+    await page.fill("#fd-extras", EXTRA);
+    await page.setInputFiles("#fd-xfile", [txt("essay.txt", ESSAY), txt("notes.md", NOTES)]);
+    await expect(page.locator("#fd-xlist li")).toHaveCount(2);
+  });
+  expect(page.asked[0].extras).toBe([EXTRA, ESSAY, NOTES].join("\n\n---\n\n"));
+  expect(Object.keys(page.asked[0]).pop()).toBe("extras");
+  await expect(page.locator("#fd-goal")).toContainText(H.extrasOn);
+  for (const e of page.events) expect(e).not.toMatch(/Zorblat|Quorvane|Plimsoll|essay\.txt|notes\.md/);
+  for (const l of page.lines) expect(l).not.toMatch(/Zorblat|Quorvane|Plimsoll|essay\.txt|notes\.md/);
+  // files alone, nothing typed: the files' join
+  const p2 = await open(visitor, "#/map", { storage: { resume: RESUME, [ITEMS]: JSON.stringify([{ name: "notes.md", text: NOTES }]) } });
+  await walk(p2);
+  expect(p2.asked[0].extras).toBe(NOTES);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("D, files: past the writer's cap the join is cut and one line under the list says so; the typed text moves the line too", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  const big = "w".repeat(19000);
+  await walk(page, async () => {
+    await page.setInputFiles("#fd-xfile", [txt("long.txt", big)]);
+    await expect(page.locator("#fd-xlist li")).toHaveCount(1);
+    await expect(page.locator("#fd-xcut")).toHaveCount(0);
+    await page.fill("#fd-extras", "t".repeat(2000));
+    await expect(page.locator("#fd-xcut")).toHaveText(Copy.fill(X.cut, { cap: "20,000" }));
+    await page.fill("#fd-extras", "short");
+    await expect(page.locator("#fd-xcut")).toHaveCount(0);
+    await page.fill("#fd-extras", "t".repeat(2000));
+    await expect(page.locator("#fd-xcut")).toBeVisible();
+  });
+  expect(page.asked[0].extras.length).toBe(20000);
+  expect(page.asked[0].extras.startsWith("t".repeat(2000) + "\n\n---\n\nw")).toBe(true);
+});
+
+test("D, files: a file added and removed leaves a request the same bytes as the flag off, with no extras key", async ({ visitor }) => {
+  const on = await open(visitor, "#/map", { storage: { resume: RESUME } });
+  await walk(on, async () => {
+    await on.setInputFiles("#fd-xfile", [txt("essay.txt", ESSAY)]);
+    await on.locator("[data-xremove]").click();
+    await expect(on.locator("#fd-xlist")).toHaveCount(0);
+  });
+  const off = await open(visitor, "#/map", { flags: OFF, storage: { resume: RESUME } });
+  await walk(off);
+  expect(Object.keys(on.asked[0])).not.toContain("extras");
+  expect(on.raw[0]).toBe(off.raw[0]);
+  await expect(on.locator("#fd-goal")).not.toContainText(H.extrasOn);
+});
+
+test("D, files: Forget on About you, Forget them under the cards and Start over each clear the items; About you counts them as kept", async ({ visitor }) => {
+  const items = JSON.stringify([{ name: "essay.txt", text: ESSAY }]);
+  // About you: the items alone make Forget show
+  const you = await open(visitor, "#/you", { storage: { [ITEMS]: items } });
+  await you.locator("#fd-you-forget").click();
+  await you.click("#fd-forget-yes");
+  await expect(you.locator("#fd-you-out")).toHaveText(FD.you.forgotten);
+  expect(await itemsHeld(you)).toBeNull();
+  // Forget them under the cards
+  const t = JSON.parse(HELD_TREE); t.email = EMAIL;
+  const home = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": JSON.stringify(t), [ITEMS]: items, "open.extras": JSON.stringify(EXTRA) } });
+  await expect(cards(home)).toHaveCount(3);
+  await home.click("#open-forget"); await home.click("#open-forget-yes");
+  await expect.poll(() => hashOf(home)).toBe("#/map/find/roles");
+  expect(await home.evaluate(k => [localStorage.getItem(k), localStorage.getItem("open.extras")], ITEMS)).toEqual([null, null]);
+  // Start over on the About you of before the front door
+  const old = await open(visitor, "#/you", { flags: { ...OFF, FRONT_DOOR_ENABLED: false }, storage: { resume: RESUME, you: JSON.stringify({ where: "business", stage: "looking", fields: [] }), [ITEMS]: items } });
+  await old.click("#start-over"); await old.click("#so-yes");
+  await expect.poll(() => itemsHeld(old)).toBeNull();
+});
+
+test("D, files, the flag off: no Add files button, and nothing writes the items key", async ({ visitor }) => {
+  const page = await open(visitor, "#/map", { flags: OFF, storage: { resume: RESUME } });
+  await walk(page, async () => {
+    await expect(page.locator("#fd-xpick, #fd-xfile, #fd-xlist")).toHaveCount(0);
+  });
+  expect(await page.evaluate(k => localStorage.getItem(k), ITEMS)).toBeNull();
+  // items left in this browser are not sent with the flag off
+  const p2 = await open(visitor, "#/map", { flags: OFF, storage: { resume: RESUME, [ITEMS]: JSON.stringify([{ name: "essay.txt", text: ESSAY }]) } });
+  await walk(p2);
+  expect(Object.keys(p2.asked[0])).not.toContain("extras");
+  expect(p2.raw[0]).not.toContain("Quorvane");
+});
+
+// About's Privacy part (the owner's sentence, 2026-12-05): with the flag on, one paragraph after the resume's says what
+// the box sends; with it off, or with the front door off, the part is the same bytes as before
+test("D, About: the flag on adds the paragraph after the resume's; off, the Privacy part is as before", async ({ visitor }) => {
+  const LINE = "What you add under “Add more about you” goes to our project writer too. We do not store it.";
+  const privacy = async flags => {
+    const page = await open(visitor, "#/about", { flags });
+    await page.locator("#about-privacy").waitFor();
+    return { page, html: await page.locator("#about-privacy").evaluate(e => e.outerHTML), keys: await page.locator("#about-privacy p").evaluateAll(ps => ps.map(p => p.dataset.privacy)) };
+  };
+  const five = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
+  const on = await privacy(ON);
+  expect(on.keys).toEqual(["privacyEmail", "privacyTyped", "privacyResume", "privacyExtras", "privacySell", "privacyRemove"]);
+  await expect(on.page.locator('#about-privacy p[data-privacy="privacyResume"] + p')).toHaveText(LINE);
+  const off = await privacy(OFF);
+  expect(off.keys).toEqual(five);
+  await expect(off.page.locator("#main")).not.toContainText("Add more about you");
+  // the only difference the flag makes is that one paragraph
+  expect(on.html.replace(/<p class="small" data-privacy="privacyExtras">[^<]*<\/p>/, "")).toBe(off.html);
+  const noDoor = await privacy({ ...ON, FRONT_DOOR_ENABLED: false });
+  expect(noDoor.keys).toEqual(five);
+  for (const p of [on.page, off.page, noDoor.page]) expect(unexpected(p.consoleErrors)).toEqual([]);
+});
