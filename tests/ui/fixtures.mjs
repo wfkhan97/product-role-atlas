@@ -68,10 +68,15 @@ export const unexpected = errors => errors.filter(e => !EXPECTED_CONSOLE.some(re
 // page (setFlags, an init script, which wins) and runs the same either way.
 // config.js's text with the front door's three flags as FRONT_FLAGS says (stamped.spec.mjs writes its copy with it)
 export const frontConfig = text => FRONT_MODE === "file" ? text : FRONT_FLAGS.reduce((t, k) => t.replace(new RegExp(`^(\\s*)${k}:\\s*(true|false),`, "m"), `$1${k}: ${FRONT_MODE === "on"},`), text);
+// Milestone 3 of 2026-12-06 (the door of the Main mock, the intake as one thread, Ask's setup chat): served off to every
+// spec, whatever the file holds, so the specs of the three questions and the old door keep testing what the flags' off
+// state draws; tests/ui/uat_m3.spec.mjs sets them on in the page (setFlags)
+export const M3_FLAGS = ["FRONT_DOOR_CHAT_ENABLED", "CHAT_INTAKE_ENABLED", "ASK_THREAD_ENABLED"];
+const m3Off = text => M3_FLAGS.reduce((t, k) => t.replace(new RegExp(`^(\\s*)${k}:\\s*(true|false),`, "m"), "$1" + k + ": false,"), text);
 export async function accountsOff(context) {
   await context.route(/\/config\.js(\?[^#]*)?$/, async route => {
     const r = await route.fetch();
-    const body = frontConfig((await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,"));
+    const body = m3Off(frontConfig((await r.text()).replace(/^(\s*)ACCOUNTS_ENABLED:\s*true,/m, "$1ACCOUNTS_ENABLED: false,")));
     return route.fulfill({ response: r, body });
   });
 }
