@@ -10,6 +10,8 @@
      Capture.ask(step, screen, slots)     ask_shown · ask_go · ask_not_meant: Ask's screen and its slot names, no value
      Capture.askLog({ id, event, text, screen, slots, ms })   the Ask log (CONFIG.ASK_LOG_ENABLED): one row of what was typed
                                           into Ask, to the ask_log table; Capture.askId() makes the id once per sentence
+     Capture.rewriteLog({ text, role, cards })   the rewrite log (CONFIG.REWRITE_LOG_ENABLED): one row of what was typed
+                                          under "What should be different?" on the projects, to the rewrite_log table
      Capture.action()                     one meaningful action more in this browser (localStorage); returns the count.
                                           The feedback prompt (step 6) reads Capture.actions(); nothing is sent.
      Capture.visible()                    the visible, active milliseconds this browser has spent on the site, summed from
@@ -18,11 +20,12 @@
                                           event with the milliseconds since the last (at most a minute); a tab left
                                           open counts nothing. Capture.tick(now) is the pure step, for the tests.
    What leaves the browser is exactly these columns. The resume, the syllabus, a pasted posting, a skill list, a file
-   name or anything typed never does (but the sentence typed into Ask, with CONFIG.ASK_LOG_ENABLED on, in its own
-   table: askLog below); an event carries no text and no skill id (a game's slug rides in role_id for
-   `play`). The session id is a random string made once per browser session (sessionStorage); the visitor id one made
-   once per browser (localStorage, 2026-11-05), so a return visit reads as one; the signed-in person's id rides along
-   once the browser holds a session (web/auth.js). Every error is swallowed: capture never breaks a screen. */
+   name or anything typed never does (but the sentence typed into Ask, with CONFIG.ASK_LOG_ENABLED on, and the reason
+   for a rewrite, with CONFIG.REWRITE_LOG_ENABLED on, each in its own table: askLog and rewriteLog below); an event
+   carries no text and no skill id (a game's slug rides in role_id for `play`). The session id is a random string
+   made once per browser session (sessionStorage); the visitor id one made once per browser (localStorage,
+   2026-11-05), so a return visit reads as one; the signed-in person's id rides along once the browser holds a
+   session (web/auth.js). Every error is swallowed: capture never breaks a screen. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory;   // node: require("web/capture.js")({ fetch, config, storage, local, user, random })
   else root.Capture = factory({ fetch: (...a) => root.fetch(...a), config: () => root.CONFIG || {}, storage: () => root.sessionStorage, local: () => root.localStorage, user: () => (root.Auth && root.Auth.stored() || {}).uid, random: () => root.crypto && root.crypto.getRandomValues ? root.crypto : null });
@@ -79,6 +82,14 @@
   const ASK_LOG_TEXT = 200, ASK_LOG_MS = 3600000;
   const ASK_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
   const askLogOn = () => enabled() && !!cfg().ASK_LOG_ENABLED;
+  // The rewrite log (2026-12-05, CONFIG.REWRITE_LOG_ENABLED; pipeline/sql/2026-12-05_rewrite_log.sql): the reason typed
+  // under "What should be different?" on the projects, one row per rewrite sent with one, in its own table: the visitor
+  // id, the reason (trimmed, at most REWRITE_LOG_TEXT characters, the box's limit), the tree's first role id (the shape
+  // ROLE_RE, else null) and how many cards were on screen (0 to 3). No email, no session id, no account id, no project
+  // title. Off while the flag or capture is off.
+  const REWRITE_LOG_TEXT = 600;
+  const ROLE_RE = /^[a-z][a-z0-9_.]{1,63}$/;
+  const rewriteLogOn = () => enabled() && !!cfg().REWRITE_LOG_ENABLED;
   const CTA_STEPS = ["shown", "click", "done"];
   // the surface a row belongs to (the `surface` column of 2026-10-31_doors.sql); the key leaves the browser only when
   // it is set, so the rows of before that migration are unchanged
@@ -201,6 +212,18 @@
     const ms = Math.max(0, Math.min(ASK_LOG_MS, Math.round(Number(e.ms) || 0)));
     return post("ask_log", { ask_id: e.id, visitor: visitor(), text, screen, slots: askSlots(e.slots), event: e.event, ms });
   }
+  // ---------- the rewrite log ----------
+  // one row of the rewrite log: { text, role, cards }; resolves true when the row was accepted, false otherwise (the flag
+  // or capture off, an empty reason), never rejects
+  function rewriteLog(e) {
+    e = e || {};
+    if (!rewriteLogOn()) return Promise.resolve(false);
+    const text = String(e.text == null ? "" : e.text).trim().slice(0, REWRITE_LOG_TEXT);
+    if (!text) return Promise.resolve(false);
+    const role_id = ROLE_RE.test(String(e.role || "")) ? String(e.role) : null;
+    const cards = Math.max(0, Math.min(3, Math.round(Number(e.cards) || 0)));
+    return post("rewrite_log", { visitor: visitor(), text, role_id, cards });
+  }
   // one call to action's step: cta_shown when it draws, cta_click when it is pressed, cta_done when it went through
   function cta(id, step, ctx) {
     if (!CTA_RE.test(String(id || "")) || !CTA_STEPS.includes(step)) return Promise.resolve(false);
@@ -242,5 +265,5 @@
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") active(); beat.last = now(); });
     every(() => tick(now(), doc.visibilityState === "visible", lastActive), opts.interval || 5000);
   }
-  return { event, waitlist, session, visitor, screen, cta, ask, askId, askLog, askLogOn, askSlots, ASK_LOG_EVENTS, ASK_LOG_TEXT, ASK_LOG_MS, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, ASK_EVENTS, ASK_SCREENS, ASK_SLOTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
+  return { event, waitlist, session, visitor, screen, cta, ask, askId, askLog, askLogOn, askSlots, ASK_LOG_EVENTS, ASK_LOG_TEXT, ASK_LOG_MS, rewriteLog, rewriteLogOn, REWRITE_LOG_TEXT, action, actions, visible, tick, watch, EVENTS, OLD_EVENTS, JOURNEY_EVENTS, LEVEL_EVENTS, LEVEL_VALUES, ASK_EVENTS, ASK_SCREENS, ASK_SLOTS, SOURCES, SCREENS, SURFACES: [...SURFACE_VALUES], afterEvent, BEAT_MS, BEAT_CAP, IDLE_MS };
 });
