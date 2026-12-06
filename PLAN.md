@@ -6175,6 +6175,20 @@ Each flip also turned the unit test that held its flag off until the migration i
 The phase 2 load test (40 writes at once, 2026-12-05) kept each write's status, time, project count and model, not
 its answer: there are no titles to compare. A next one should save the answers.
 
+## The room's polish: the prompt waits, three lines (`fix/room-polish`, 2026-12-06)
+
+- **The feedback prompt never interrupts** (owner): it opened over question 2 and took the focus. `Feedback.due` now
+  also reads `hash` (`location.hash`), `waiting` (`#fd-wait` in the document, its failure included) and `typing`
+  (`Feedback.typingIn(document.activeElement)`: a textarea, a contenteditable, an input of a text-entry type; not a
+  checkbox, radio, button, file or read-only box) and holds the prompt on `#/map/find/…` (the questions and Tune), during
+  the wait and while typing. `maybePrompt` gathers them for all three checks (a screen drawn, the thirty-second timer,
+  the tree's own). A held check is not asked: nothing is marked, so the prompt opens at the first later check where
+  none holds; a held tree check stays pending while the map is on screen. The footer's Feedback link still opens anywhere.
+- **Three lines** (the owner's words): the typed lines on file read "Your typed lines are on file."
+  (`map.front.resume.onFileTyped`; a file keeps "{name} is on file."); after the copy button, "…then paste the answer
+  in the box above." (with screenshots: "…in the box above, or add a screenshot of it."); the More about you box's
+  placeholder "Or type or paste here." The copy eval flagged none of them.
+
 ## Later
 
 - **From the target (2026-12-05)**:

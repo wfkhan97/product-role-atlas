@@ -1226,6 +1226,8 @@
         shortOne: "Write 1 more character.",
         enough: "That is enough. Press Next to use these lines.",
         typedName: "Your typed lines",
+        // the line for the typed lines on file, in place of tree.onFile ("{name} is on file.", a file's line)
+        onFileTyped: "Your typed lines are on file.",
         // the steps while the typed lines are read (in place of the file reader's "Reading your file")
         reading: "Reading what you wrote",
         none: "Add your resume or write two lines to go on.",
@@ -1241,13 +1243,15 @@
         leadShots: "A resume leaves things out. Add an essay, a cover letter, a LinkedIn post, a screenshot, or notes on projects you built. I use them to choose what your projects are about.",
         // no line here on what is kept, sent or private (the owner, 2026-12-05: those live on About only)
         count: "{n} of {max}",
+        // the box's placeholder (owner, 2026-12-06)
+        placeholder: "Or type or paste here.",
         copy: "Copy a prompt for your AI assistant",
-        copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer here.",
+        copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer in the box above.",
         // the owner's draft (2026-12-05) in place of `copied` while the image flag is on
-        copiedShots: "Copied. Paste it into ChatGPT or Claude, then paste the answer here or add a screenshot of it.",
+        copiedShots: "Copied. Paste it into ChatGPT or Claude, then paste the answer in the box above, or add a screenshot of it.",
         promptAria: "A prompt for your AI assistant",
         prompt: "Write a summary of me for a tool that suggests portfolio projects for my job search. Use only what you already know about me from our past chats and your memory. Do not invent anything. In plain sentences, cover:\n- What I study and where.\n- My past jobs and what I did in each.\n- Projects I have built or am building, and the tools I used.\n- The tools and skills I am comfortable with.\n- The roles and industries I am aiming for.\n- What I want my career to be about, and why.\n- Things I care about outside work that a project could touch.\nLeave out anything private: health, money, family, relationships, addresses. Keep it under 450 words. If you know little about me, say so and ask me five questions instead.",
-        // the files under the box (2026-12-05): one button, a row per item, at most {max} items in all. An item is
+        // the files above the box (2026-12-05): one button, a row per item, at most {max} items in all. An item is
         // { name, text } whatever read it, so a later reader adds its own button and lines beside these.
         addFiles: "Add files",
         // the same button while the image flag is on: it takes PNG, JPEG and WebP too (web/shot.js, /api/shot)

@@ -42,6 +42,38 @@ test("due: once asked, again only after thirty days and only with new actions si
   assert.deepEqual(F0.due({ now: NOW, screen: "map", actions: 0, treeOpened: true, treeAsked: true }), { due: false, why: null });
 });
 
+// the owner (2026-12-06): the prompt never interrupts the questions or Tune, the wait or typing; such a check is held,
+// and the prompt opens at the first later check where none of the three holds
+test("due: held on the questions and Tune (#/map/find/<step>), while the wait is on screen and while the focus is in a text field; released when it clears", () => {
+  const cases = [
+    { why: "actions", base: { now: NOW, screen: "map", actions: 12 } },
+    { why: "time", base: { now: NOW, screen: "map", visibleMs: 6 * MIN } },
+    { why: "again", base: { now: NOW, screen: "map", actions: 21, asked: { at: NOW - 31 * DAY, actions: 20 } } },
+    { why: "tree", base: { now: NOW, screen: "map", treeOpened: true } },
+  ];
+  for (const { why, base } of cases) {
+    assert.deepEqual(F0.due(base), { due: true, why }, `${why}: due with nothing holding it`);
+    for (const hash of ["#/map/find/2", "#/map/find/resume", "#/map/find/tools", "#/map/find/roles?role=pm"])
+      assert.deepEqual(F0.due({ ...base, hash }), { due: false, why: null }, `${why}: held at ${hash}`);
+    assert.deepEqual(F0.due({ ...base, waiting: true }), { due: false, why: null }, `${why}: held while the wait is on screen`);
+    assert.deepEqual(F0.due({ ...base, typing: true }), { due: false, why: null }, `${why}: held while typing`);
+    for (const hash of ["#/map", "#/map/projects", "#/explore", ""])
+      assert.deepEqual(F0.due({ ...base, hash, waiting: false, typing: false }), { due: true, why }, `${why}: released at ${hash || "home"}`);
+  }
+});
+
+test("typingIn: a textarea, a contenteditable and a text-entry input are typing; a checkbox, radio, button, file, a read-only box or nothing is not", () => {
+  const input = type => ({ tagName: "INPUT", getAttribute: k => (k === "type" ? type : null) });
+  for (const t of [null, "text", "search", "email", "url", "tel", "password", "number", "TEXT"]) assert.equal(F0.typingIn(input(t)), true, `input ${t}`);
+  for (const t of ["checkbox", "radio", "button", "submit", "file", "range", "color", "date"]) assert.equal(F0.typingIn(input(t)), false, `input ${t}`);
+  assert.equal(F0.typingIn({ tagName: "TEXTAREA" }), true);
+  assert.equal(F0.typingIn({ tagName: "TEXTAREA", readOnly: true }), false, "the copy prompt's read-only box");
+  assert.equal(F0.typingIn({ tagName: "DIV", isContentEditable: true }), true);
+  assert.equal(F0.typingIn({ tagName: "BUTTON" }), false);
+  assert.equal(F0.typingIn({ tagName: "BODY" }), false);
+  assert.equal(F0.typingIn(null), false);
+});
+
 test("send posts exactly the sentence, the email only when typed and well-formed, the screen, prompted, the two ids and the person's id, with the publishable key", async () => {
   const { F, calls } = make();
   const ok = await F.send({ text: "  The fit screen hides the gaps. ", email: "a@b.co", screen: "fit", prompted: true, session: "a".repeat(24), visitor: "b".repeat(24), user_id: "11111111-aaaa-4aaa-8aaa-111111111111" });
@@ -100,8 +132,8 @@ test("app.js: the link in the bar and the footer open the box (cta `feedback`), 
   assert.match(app, /const feedbackOn = \(\) => !!\(\(window\.CONFIG \|\| \{\}\)\.FEEDBACK_ENABLED && window\.Feedback\)/);
   assert.match(app, /id = prompted \? "feedback_prompt" : "feedback"/);
   for (const step of ["shown", "click", "done"]) assert.match(app, new RegExp(`Capture\\.cta\\(id, "${step}", \\{ role_id: state\\.roleId \\}\\)`), step);
-  assert.match(app, /Feedback\.due\(\{ now, screen: name, actions: Capture\.actions\(\), visibleMs: Capture\.visible\(\), signedInAt: Feedback\.signedInAt\(\), asked: Feedback\.asked\(\), treeOpened: !!o\.treeOpened, treeAsked: Feedback\.treeAsked\(\) \}\)/);
-  assert.match(app, /if \(d\.why === "tree"\) Feedback\.markTreeAsked\(\); else Feedback\.markAsked\(now, Capture\.actions\(\)\)/, "shown counts as asked");
+  assert.match(app, /Feedback\.due\(\{ now, screen: name, hash: location\.hash, waiting: !!document\.querySelector\("#fd-wait"\), typing: Feedback\.typingIn\(document\.activeElement\), actions: Capture\.actions\(\), visibleMs: Capture\.visible\(\), signedInAt: Feedback\.signedInAt\(\), asked: Feedback\.asked\(\), treeOpened: treePending && name === "map", treeAsked: Feedback\.treeAsked\(\) \}\)/);
+  assert.match(app, /if \(!d\.due\) return false;\s*if \(d\.why === "tree"\) \{ Feedback\.markTreeAsked\(\); treePending = false; \} else Feedback\.markAsked\(now, Capture\.actions\(\)\)/, "shown counts as asked; a held check is not marked");
   assert.match(app, /maybePrompt\("map", \{ treeOpened: true \}\)/, "the tree's own prompt at the first self-serve map drawn");
   assert.match(app, /Capture\.cta\("signin", "done"\);\s*noteSignedIn\(\);/);
   assert.ok(!/data-feedback/.test(app), "no Feedback link in the top bar (2026-12-02): the footer's alone"); assert.match(app, /\$\("#foot-feedback"\)/);
