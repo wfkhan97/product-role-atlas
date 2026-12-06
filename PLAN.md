@@ -6252,6 +6252,11 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
   blue note after Ask's "Go there") fails about half its runs alone, on `main` at `14ba0a2` too (5 of 8): a real race,
   not looked into. `jobs_worker.spec` :170, `chrome.spec` :104 (phone) and `classes.spec` :153 each failed once in a
   whole-suite run and passed three times alone.
+  On the same day the gate of `fix/room-polish` (`00eb5bd`) ran with the machine's load average between 17 and 62
+  (no other Playwright run; the cause was not seen): `jobs_worker.spec` :268, `classes.spec` :89 and :188,
+  `network.spec` :36, `jobs_track.spec` :152 and `resume.spec` :141 failed in one whole-suite run or another, and
+  `resume.spec` :141 and `jobs_worker.spec` :268 also timed out alone. With the load near 4 each of those two passed
+  three times alone. A gate run is only read with the load average under 10.
 - **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
   another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
   :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;
