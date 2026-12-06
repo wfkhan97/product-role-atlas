@@ -6218,73 +6218,86 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
   in the box above." (with screenshots: "…in the box above, or add a screenshot of it."); the More about you box's
   placeholder "Or type or paste here." The copy eval flagged none of them.
 
+## The documents after Harsh's session; Later pruned (`chore/lean-after-harsh`, 2026-12-06)
+
+Documentation only. `README.md`: rows for `ITHACA_ROSTER_ENABLED` and `LEVEL_EVENT_ENABLED` (every flag of
+`web/config.js` now has one), six functions, the Ask and screenshot privacy lines no longer say "off".
+`docs/MODULES.md`: the migrations table gains the three of 2026-12-02; all are applied but
+`2026-12-02_level_event.sql` (`list_tables`, 2026-12-06: `resumes`, `user_state`, `job_marks`, `job_visits`,
+`rewrite_log` and `identity_link` exist, `events.level` does not). `tests/README.md`: the thirteen web and UI tests and
+two Python tests it did not name. `evals/README.md`: `editorial_ci.sh`. `.env.example`: every variable the functions
+read, the caps with their defaults. "Later" opens with the owner's ordered block; the flaky specs are one entry; the
+worker item (built), the accounts decisions (made 2026-12-02) and the folded duplicates are gone.
+
 ## Later
 
-- **From the target (2026-12-05)**:
-  - A company with no posting for the role at all: question 1's company box lists only companies with open postings
-    in the role, so the target cannot name one; a typed company the file lacks would need its own `target` case.
-  - Asking the person their level (entry, mid, senior) instead of assuming entry to senior for every student.
-  - Three companies as the target, not one.
-- **After Monday's session (2026-12-07), the owner's decisions of 2026-12-05** (findings report of 2026-12-04,
-  section 11, items 7 to 11):
-  - Type size and page width: one pass over every screen (M4).
-  - Context beyond the resume (M5, M7): the box, files and screenshots are built. The extra text aims the projects and
-    nothing else: the read of which skills the resume shows (`Apprentice.ground`) does not see it. A GitHub import is
-    the next step of the same input. In the writer's eval the projects take their subject from the extra text (11 of
-    18 on its aim) but rarely name the tool it names (3 of 18).
-  - Target companies: up to three on question 1 (L4). The writer takes three sample jobs in all, so three companies
-    get one posting each. Read Monday's count of how often a company is set (`front_company`) before building.
-  - Classes stay locked until the goal is set; measure use after Monday (L3).
-  - The person's own model plan: not now (L8).
-- **A secret printed into a session's transcript (2026-12-05; rotate after the 2026-12-07 session, owner)**: a
-  subagent's process listing printed another process's environment into its transcript. The variables printed, by
-  name: `CATALOG_SERVICE_ROLE_KEY`, `CLAUDE_CODE_MESSAGING_TOKEN` (a session token of the app), and three that are
-  not secrets (`FRONT_FLAGS`, `PORT`, two `CLAUDE_CODE_*` switches). The owner rotates each secret one. This
-  checkout's `.env` holds `SUPABASE_SERVICE_ROLE_KEY` and no `CATALOG_SERVICE_ROLE_KEY`, so the printed key may be
-  the backlog project's and not the site's: check which project it opens before rotating. A check for a running
-  Playwright never prints command lines (`pgrep -f playwright >/dev/null && echo running`).
+**First, in this order** (owner, 2026-12-06)
+
+1. **After the 2026-12-07 session** (owner):
+   - Rotate the printed key and the session token. A subagent's process listing on 2026-12-05 printed another
+     process's environment into its transcript; by name, `CATALOG_SERVICE_ROLE_KEY` and
+     `CLAUDE_CODE_MESSAGING_TOKEN` (a session token of the app). `FRONT_FLAGS`, `PORT` and two `CLAUDE_CODE_*`
+     switches were printed too and are not secrets. This checkout's `.env` holds `SUPABASE_SERVICE_ROLE_KEY` and no
+     `CATALOG_SERVICE_ROLE_KEY`, so check which project the printed key opens before rotating.
+   - Remove the five cap overrides from the Vercel project. On 2026-12-06 Production listed three by name
+     (`OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP`, `OPEN_QUESTS_DAILY_CAP`; the defaults are 4, 8 and 150) and no
+     `OPEN_QUESTS_USER_CAP`, `QUESTS_DAILY_CAP`, `ASK_*` or `SHOT_*` cap: find the other two before counting it done.
+   - A spend limit on the Anthropic key, the hard stop behind every daily count (a write costs about $0.12, eval of
+     2026-11-29).
+2. **Read Monday's data before ranking anything below**: the funnel (`pipeline.funnel`; people in
+   `owner_reports.activity_people`), the picks, the rewrite reasons (`rewrite_log`), the exit form
+   (tally.so/r/q5dGa8), the feedback rows, and how often a company is set (`front_company`). No rows are deleted from
+   `events`: before 2026-12-05 19:00 ET the table holds rows written by `tests/ui/stamped.spec.mjs` (browser ids whose
+   rows are only "explore, home, jobs" or only "jobs"), so a query over that period requires a door event per browser.
+3. **The private return link, built with the dropped-connection fix**: both need the server to keep a finished write
+   under a code. Today a browser that loses its connection during a write shows the failure screen even when the
+   server finished, "Try again" spends a second write, and a reload in the middle of a write spends one too. The
+   link: the server keeps the work under a long random code, and "Send this to myself" opens the person's own mail
+   app with it. Then Google and GitHub sign-in through Supabase. No passwords.
+4. **One pass over every screen for type size and page width** (findings report of 2026-12-04, M4), taking with it
+   the four fixes left from Urbee's session (the "See the role" link, level percentages on role cards, the skills
+   chart, the events box) and Browse jobs on a phone.
+5. **Waiting on Monday's counts**: three target companies on question 1 (L4; the writer takes three sample jobs in
+   all, so three companies get one posting each); asking the person their level (entry, mid, senior) instead of
+   assuming entry to senior for every student; Classes, locked until the goal is set (L3; measure use).
+6. **UI tests for the six front-door paths that have none**, before the next change to those paths: a picked
+   project's brief, the writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second
+   device, the no-model projects when the writer fails, and home drawn while the product graph loads. The old flow's
+   specs covered them and are retired with the flags on.
+
+- **From the target (2026-12-05)**: a company with no posting for the role at all. Question 1's company box lists
+  only companies with open postings in the role, so the target cannot name one; a typed company the file lacks would
+  need its own `target` case.
+- **Context beyond the resume** (findings M5, M7; the box, files and screenshots are built): the extra text aims the
+  projects and nothing else: the read of which skills the resume shows (`Apprentice.ground`) does not see it. In the
+  writer's eval the projects take their subject from the extra text (11 of 18 on its aim) but rarely name the tool it
+  names (3 of 18). A GitHub import is the next step of the same input. The extras are sent at each write and stored
+  nowhere; storing them under `maps/<uid>/context/`, with a storage policy and a delete, read into `profile.md`, only
+  if the owner wants them kept. The person's own model plan: not now (L8).
 - **The screenshot reader, from its second review (2026-12-06), left as they are**: the two caps are read and then
   written, so requests at the same instant can pass them together (as on `/api/ask`); Forget does not cancel a
   screenshot already posted (the server reads and counts it, the browser drops the text); `/api/shot` reads
   `EXTRAS_IMAGE_ENABLED` alone, not `OPEN_EXTRAS_ENABLED` with it; a request with no `Origin` header passes, as on Ask.
   No spec reads a real PDF or Word file, and the 20 s timeout was never measured under load.
-- **UI specs that flaked on 2026-12-06** (final gate at `1486ab5`, nothing else running): `front_jobs.spec` :160 (the
-  blue note after Ask's "Go there") fails about half its runs alone, on `main` at `14ba0a2` too (5 of 8): a real race,
-  not looked into. `jobs_worker.spec` :170, `chrome.spec` :104 (phone) and `classes.spec` :153 each failed once in a
-  whole-suite run and passed three times alone.
-  On the same day the gate of `fix/room-polish` (`00eb5bd`) ran with the machine's load average between 17 and 62
-  (no other Playwright run; the cause was not seen): `jobs_worker.spec` :268, `classes.spec` :89 and :188,
-  `network.spec` :36, `jobs_track.spec` :152 and `resume.spec` :141 failed in one whole-suite run or another, and
-  `resume.spec` :141 and `jobs_worker.spec` :268 also timed out alone. With the load near 4 each of those two passed
-  three times alone. A gate run is only read with the load average under 10.
-- **UI specs that flaked on the final gate of the build after Harsh's session (2026-12-05, machine under load from
-  another session)**: in the whole suite with the flags unset, `guide.spec` :182 and :187, `jobs_track.spec` :152 and
-  :344, `resume.spec` :141 (a 45 s timeout) and `classes.spec` :188 failed in one run or another, never the same set;
-  each passed alone at least three times on the same commit. `classes.spec` :153, :178 and :188 also fail from time to
-  time on `main` run alone (the picker's focus after a redraw): a real race in that spec or the picker, not looked into.
-  With the front flags on the whole suite was clean.
-- **Test rows in the events table (owner, 2026-12-05: none deleted)**: before 2026-12-05 19:00 ET the `events` table
-  holds rows written by `tests/ui/stamped.spec.mjs`, whose own browser contexts did not turn capture off (browser ids
-  whose rows are only "explore, home, jobs" or only "jobs"; the last from the fix's own check, 18:33 ET). A branch cut
-  before the fix writes them until it takes main. A query over that period should require a door event per browser.
+- **UI specs that flake** (seen 2026-12-05 and 2026-12-06). A gate run is only read with the load average under 10
+  (`uptime`), with no other Playwright run beside it; a spec that fails in the whole suite is rerun alone three times.
+  - Real races, not looked into: `front_jobs.spec` :160 (the blue note after Ask's "Go there") fails about half its
+    runs alone, on `main` too (5 of 8 at `14ba0a2`); `classes.spec` :153, :178 and :188 fail from time to time on
+    `main` run alone (the picker's focus after a redraw).
+  - Failed in a whole-suite run under load and passed three times alone: `guide.spec` :182 and :187, `jobs_track.spec`
+    :152 and :344, `resume.spec` :141 (a 45 s timeout), `jobs_worker.spec` :170 and :268, `chrome.spec` :104 (phone).
+  - Failed in a whole-suite run with the load between 17 and 62 and not rerun alone: `classes.spec` :89,
+    `network.spec` :36.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser
   that holds the goal but no resume and no About you answer, draws About you's questions before any role: the gate
   reads `chosenRole()`, not the goal's roles that `defaultRole` reads next. Let the gate pass when `defaultRole`
   finds a role.
 - **From the guided front door (2026-12-04), not built**:
-  - After Monday: a browser that loses its connection during a write shows the failure screen even when the server
-    finished, and "Try again" spends a second write. Keep the finished write where a retry can find it.
-  - After Monday (owner, 2026-12-05): a private return link. The server keeps the work under a long random code, and
-    "Send this to myself" opens the person's own mail app with the link. Then Google and GitHub sign-in through
-    Supabase. No passwords.
-  - With the flags on, no UI spec covers: a picked project's brief, "None of these" (the rewrite), the
-    writer's 429 lines, the phone carousel, a signed-in intake and a picked project on a second device, the no-model
-    projects when the writer fails, and home drawn while the product graph loads. The old flow's specs covered
-    them and are retired with the flags on.
   - The front door's home has no "change email" link after a Classes bounce; the email changes only through Change.
   - `#/skills` keeps "Recommended for you" as its crumb: the menu has no item for it.
   - About's line "A button on About you forgets it all" is true with accounts on only; reword it at the accounts flip.
   - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
+  - A next load test saves each write's answer (the one of 2026-12-05 kept status, time, count and model only).
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked
@@ -6325,27 +6338,15 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
   (`pipeline/build_graph.py`), then `build_graph` for every role set and the pipeline baselines; until then the cards
   show shares of the year's postings (MBA, tech) and the open count stays the role's total.
 
-- **The owner's four steps before `ACCOUNTS_ENABLED`** (2026-11-29; everything else for the sign-in is set, see the
-  sign-in item below):
+- **The owner's steps before `ACCOUNTS_ENABLED`**, in order (the migration is applied: `list_tables` shows `resumes`
+  and `user_state`; the rest of the sign-in's setup is in the owner's items below):
   1. One real sign-in at `https://gradbuddy.dev/#/signin` with an invited address (sign-ups are off): the email comes
-     from `no-reply@gradbuddy.dev`, shows the six-digit code and no link, and lands in the Cornell inbox, not junk.
-     No email has gone through the new sender yet.
-  2. The Resend plan's daily send cap, against a class session's sign-ins (Supabase allows 100 an hour; the plan
-     was not checked).
-  3. Decided 2026-12-02 ("Accounts for everyone"): every route needs the sign-in, so a résumé reads only with an
-     account, and the account keeps its text until Forget.
-  4. Decided 2026-12-02: the account keeps the whole open flow (`open.flow`, `open.tree` with the projects, the pick
-     and the marks, and the step ticks).
-  What is left, in order: steps 1 and 2 above (one real sign-in, now with a code and the link; the Resend plan is
-  100 a day and 3,000 a month, so a room of 40 fits but two sessions a day may not); apply
-  `pipeline/sql/2026-12-02_accounts.sql`; paste the template of `feat/accounts-for-everyone` into both Magic link and
-  Confirm signup; "Allow new users to sign up" back on; then the one-line flip PR `chore/accounts-on`.
-
-  3. Decide: does a résumé still read without an account? As built, the flip puts every résumé box behind the
-     sign-in, Find jobs and the open flow included.
-  4. Decide: what does a session keep of the open flow? Today the projects stay in the browser, so a sign-in saves
-     hearts, About you and the read, and no project.
-  Then, in one step: "Allow new users to sign up" back on in the catalog project and the one-line flip PR.
+     from `no-reply@gradbuddy.dev`, shows the six-digit code, and lands in the Cornell inbox, not junk. No email has
+     gone through the new sender yet.
+  2. The Resend plan's send cap against a class session's sign-ins: 100 a day and 3,000 a month, so a room of 40 fits
+     but two sessions a day may not (Supabase allows 100 an hour).
+  3. Paste the template of `feat/accounts-for-everyone` into both Magic link and Confirm signup.
+  4. "Allow new users to sign up" back on in the catalog project, then the one-line flip PR `chore/accounts-on`.
 - **The guide card in Safari 26, once deployed** (2026-12-02): open `https://gradbuddy.dev/#/network` in Safari at
   about 1190 px with the tips not yet seen (a private window), and check the card is as tall as its words and sits
   below the Role box. Neither Playwright engine shows the bug, so only a real Safari can confirm the fix. Also left:
@@ -6359,15 +6360,11 @@ Checks: `npm test` (`tests/web/fly.test.mjs`; `build_stamp.test.mjs` now expects
   `web/data/project_examples.json`), and examples for the fields the eval's cases do not cover; "Who asks for this"
   per skill and by level; later, a hand-checked list of public datasets per field and a gallery of finished projects.
 
-The backlog, pruned on 2026-11-28 (duplicates folded; what the dated sections above record as done is dropped).
+The backlog, pruned on 2026-12-06 (duplicates folded; what the dated sections above record as done is dropped).
 One line per item; the section that explains it is named where it helps.
 
 - **Components, left on purpose**: most screens write a button's markup by hand and take the shared look from the
   class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
-- **Find jobs still reads and expands 14.5 MB on the main thread** before its first card. A worker for the load and
-  the search means every caller of `Jobs.searchJobs` and `filterJobs` waits for an answer: a change to the whole
-  screen with its own specs, after the 2026-12-07 session.
-
 - **Flip `JOBS_WORKER_ENABLED`** (a one-line PR) once the owner has tried Find jobs with the worker on a phone, in
   Safari and in Firefox: the UI suite runs Chromium only. Section "Find jobs off the main thread".
 - **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
@@ -6404,15 +6401,12 @@ One line per item; the section that explains it is named where it helps.
   runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- **Before the session on Monday 2026-12-07** (moved from 2026-12-02, owner, 2026-11-29), in this order:
-  - In the Vercel project, check the three caps are set for the room (40 people, eight writes each; "A failed
-    write no longer spends a person's count"): `OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320,
-    `OPEN_QUESTS_DAILY_CAP` 400. Not read from here; the notes of 2026-11-27 had 150 and 300 with no email cap.
-  - One full run on production with a real résumé: the questions, the three projects, Start, Build and Share, the
-    guide and the brief downloaded. A sample résumé went through on 2026-11-29; the owner's own run has not.
+- **Before the session on Monday 2026-12-07** (the three room caps are in the Vercel project: listed for Production
+  on 2026-12-06, values not read from here):
+  - One full run on production with the owner's own résumé: the questions, the three projects, Start, Build and
+    Share, the guide and the brief downloaded.
   - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
     `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
-  - A spend cap on the Anthropic key: a write costs about $0.12 (eval of 2026-11-29), so 400 writes is about $48.
   - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
     open postings are not filtered by level. `PROJECT_ASKS_ENABLED` hides it.
   - Say in the room that a person has a set number of writes a day, that "None of these" uses one, and that a
@@ -6421,12 +6415,8 @@ One line per item; the section that explains it is named where it helps.
   - Click the three booking links on the page (the 30-minute calendar, the $40 Tally form, LinkedIn): set in
     `web/config.js`, not clicked through since 2026-11-27.
   - Delete the test row `prod-check@example.com` from the sign-ups (the production check of 2026-11-29).
-- After the 2026-12-07 session: `OPEN_QUESTS_EMAIL_CAP`, `OPEN_QUESTS_IP_CAP` and `OPEN_QUESTS_DAILY_CAP` in the
-  Vercel project go back to the defaults (4, 8 and 150) by removing the variables; they were raised for a room on
-  one Wi-Fi.
-- A spend cap on the Anthropic key, the hard stop behind the daily counts of `/api/quests` and `/api/open`; read the
-  `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule on
-  `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
+- Read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule
+  on `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
   whether either campus limits paid services to its students.
 - The sign-in for everyone (`ACCOUNTS_ENABLED`). Done 2026-11-29: the domain is a sender at Resend (its DKIM, SPF and
@@ -6439,7 +6429,7 @@ One line per item; the section that explains it is named where it helps.
   limit is 100 emails an hour, one a minute per address. Resend's free plan sends 100 a day and 3,000 a month. The
   decisions this item asked for were made on 2026-12-02 and built behind the flag ("Accounts for everyone"): every
   route behind the sign-in, the open flow kept in the account, the open path behind the session. What is left is
-  in the owner's steps at the top of this list. The Tally door's duplicate submissions end with the door itself.
+  in the owner's steps above. The Tally door's duplicate submissions end with the door itself.
 - The domain's loose ends: any printed QR code or shared link names the old address (it redirects since 2026-12-02;
   the Tally door forms return a visitor to `gradbuddy.dev` since 2026-11-29, both copies).
 - Email beyond the sign-in code, each the owner's call against the line the address was given under: a reply-from
@@ -6516,17 +6506,12 @@ One line per item; the section that explains it is named where it helps.
 - What is left of the apprentice map's judgment half, self-serve (the project cards are written by `/api/quests` and
   `/api/open`): the company research from a model, every quote checked by `check` before the map is written;
   missions that cover a whole class's gaps (R16); the layout eval (`evals/README.md`, "Evals to build").
-- More context from a person ("Add more about you"): today the extras are sent once and stored nowhere. Storing them
-  under `maps/<uid>/context/`, with a storage policy and a delete, read into `profile.md`, only if the owner wants
-  them kept.
 - Is a written project good: a judged sample of projects for fit to the person and the role, and of grounded against
   ungrounded ones (the standards index grounds the roles with a list; a role in `no_list` gets none)
   (`evals/README.md`, "Evals to build", 10).
 - A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow
   grounds tech roles with none ("Evals to build", 12).
 - A real back-and-forth on a project (a chat after the pick); today "None of these" and its box are the only turn.
-- A reload in the middle of a write on `#/map/projects` asks the function again and spends one of the email's four
-  writes: keep the write's start in `open.tree` and wait, or say so on the waiting line.
 - A side project on a map the owner wrote is lost at the owner's next republish (`map_publish` writes the file
   whole): carry `kind: "side_project"` cards over in `assemble.mjs` from the published map, or keep the flow to
   self-serve maps.

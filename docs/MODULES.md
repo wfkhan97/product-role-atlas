@@ -571,8 +571,11 @@ and evals run the code the site runs.
 | `2026-11-05_state.sql` | `profiles`, `hearts`, `reads`: own rows for every verb, nothing for anon. |
 | `2026-11-05_feedback.sql` | `feedback`: anon and authenticated insert, never select. |
 | `2026-12-05_ask_log.sql` | `ask_log`: one row per step of an Ask sentence (ask id, visitor, text, screen, slots, event, ms); anon insert, never select. |
-| `2026-12-05_rewrite_log.sql` | `rewrite_log`: one row per rewrite sent with a reason (visitor, text, role_id, cards); anon insert, never select. Not yet applied. |
-| `2026-12-05_identity_link.sql` | `identity_link`: one row per (visitor, email), unique; anon insert, never select. The schema `owner_reports` (not exposed, no usage for anon or authenticated) and its view `activity_people` (security invoker, no grant): every events, ask_log and rewrite_log row with `person` and `test`. Not yet applied. |
+| `2026-12-05_rewrite_log.sql` | `rewrite_log`: one row per rewrite sent with a reason (visitor, text, role_id, cards); anon insert, never select. |
+| `2026-12-05_identity_link.sql` | `identity_link`: one row per (visitor, email), unique; anon insert, never select. The schema `owner_reports` (not exposed, no usage for anon or authenticated) and its view `activity_people` (security invoker, no grant): every events, ask_log and rewrite_log row with `person` and `test`. |
+| `2026-12-02_accounts.sql` | `resumes` and `user_state`: a signed-in person's own rows for every verb, nothing for anon. |
+| `2026-12-02_jobs_tracking.sql` | `job_marks` and `job_visits`: a signed-in person's own rows for every verb, nothing for anon. |
+| `2026-12-02_level_event.sql` | The `level` column on `events`. Not applied. |
 
-All are applied but `2026-12-05_rewrite_log.sql` and `2026-12-05_identity_link.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
+All are applied but `2026-12-02_level_event.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

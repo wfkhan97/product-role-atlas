@@ -17,6 +17,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/adaptive.mjs`, `stage.mjs`, `posting.mjs` | The sentences and carriers over every role; what each stage leads with; the pasted posting | yes | |
 | `node evals/copy.mjs` | Every string the screens own against the writing rule (gated by `tests/web/copy.test.mjs`) | via the test | |
 | `node evals/run_classes.mjs` | The class picker's matching on the test résumés | yes | |
+| `evals/editorial_ci.sh <command>` | Wraps an editorial check (the taxonomy and class evals) in CI: on `main` the command's exit code stands; on a pull request a failure holds it only when the same command passes on the base branch | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
 | `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 68 fixed cases (51, one with two sample jobs per résumé, three with more about the person, and three target cases asked twice): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
 | `node evals/ask.mjs` | Ask GradBuddy's router (`/api/ask`, then `web/ask.js` resolve) over the 65 labeled sentences of `ask_sentences.json`: the screen, every slot, the 10 `none` sentences, latency, tokens; `--baseline` writes `ask_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse` |
