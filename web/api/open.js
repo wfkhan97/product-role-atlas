@@ -44,6 +44,11 @@
                  writer's <extra>; absent or not text, "" as before) }
                The browser sends `extras` only while CONFIG.OPEN_EXTRAS_ENABLED is on and the box holds text; this
                function takes it whatever the flag says (the browser's flag is the switch).
+                 target?: { company, n?, above? } (the front door's target, 2026-12-05, CONFIG.OPEN_TARGET_ENABLED:
+                 the company aimed at, as plain text held to Quests.LIMITS.jobCompany; n, 0 to 3, how many of its
+                 postings in reach the browser attached; above, only true, a job the person picked is above Senior.
+                 Anything else in it is dropped, and an empty company drops the whole target; then the writer's
+                 <target>, Quests.personBlock). Sent and taken as `extras` is: the browser's flag is the switch.
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
      response  { ok: true, projects: [...], model, dropped }   (a project's shape: web/api/quests.js)
                404 off · 403 cross_origin · 400 email_required | text_required | text_too_short | roles_required |
@@ -53,7 +58,7 @@
      GET       { ok: true, enabled, key, storage }
 
    The log line holds the model, the stop reasons, the token usage and the rule counts; never the request, the email,
-   the feedback, the extra text or a word of the answer. */
+   the feedback, the extra text, the target or a word of the answer. */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -95,7 +100,17 @@ function checkInput(body, kit, sessionEmail) {
   const j = Quests.checkJobs(b.jobs, t.roles); if (j.error) return { error: j.error, status: 400 };
   // more about the person (2026-12-05): cleaned exactly as /api/quests cleans its extras; none is ""
   const extras = Quests.clipExtras([typeof b.extras === "string" ? b.extras : ""], Quests.LIMITS.extras).text;
-  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras };
+  // the target (2026-12-05): kept only when it names a company; absent, the input is as before
+  const target = targetOf(b.target);
+  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras, ...(target ? { target } : {}) };
+}
+// the target as the writer reads it: the company cleaned as a job's company is (Quests.checkJobs), n a whole number
+// 0..3, above only true; any other key or value dropped; null without a company
+function targetOf(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+  const company = Quests.freeText(x.company, Quests.LIMITS.jobCompany);
+  if (!company) return null;
+  return { company, ...(Number.isInteger(x.n) && x.n >= 0 && x.n <= 3 ? { n: x.n } : {}), ...(x.above === true ? { above: true } : {}) };
 }
 // the caller's network address as the platform reports it (Vercel sets both headers); "unknown" shares one count
 function ipOf(req) {
@@ -185,7 +200,7 @@ async function handler(req, res, deps = {}) {
     const c = await count(who, day, cap, io);
     if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
     counted = { who, day };
-    const out = await QuestsApi.write({ map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
+    const out = await QuestsApi.write({ map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
     console.log(JSON.stringify({ fn: "open", model: out.model, stops: out.stops, calls: out.calls, usage: out.usage, kept: out.projects.length, dropped: out.dropped.map(d => d.rules), ms: Date.now() - t0 }));
     if (!out.projects.length) { await refund(counted.who, counted.day, io); return send(res, 422, { error: "no_valid" }); }
     return send(res, 200, { ok: true, projects: out.projects, model: out.model, dropped: out.dropped.map(d => d.rules) });
@@ -197,4 +212,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, caps, userCap, enabled, answersOf, checkInput, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });
+Object.assign(module.exports, { LIMITS, caps, userCap, enabled, answersOf, checkInput, targetOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });

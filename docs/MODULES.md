@@ -251,8 +251,9 @@ and evals run the code the site runs.
   `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `land`
   (the first question without an answer), `companyHits` (the company box), `roleFacts` (the wait's counts and top
   skills from a role file), `typedResume` (typed lines, not a file), `flow.company` kept by `clean` and `migrate`
-  (`companyOk`), and `asksLive`: "Who asks for this" with the target company's postings first, then one per employer
-  in an order that follows no name), `FrontGate` (with `FRONT_DOOR_ENABLED`: `OPEN` and `SHUT`, the screens a finished
+  (`companyOk`), `targetOk` and `targetLine` (the tree's `target` and home's one line), and `asksLive`: "Who asks for
+  this" with the target company's postings first (with `reach`, only those it passes), then one per employer in an
+  order that follows no name), `FrontGate` (with `FRONT_DOOR_ENABLED`: `OPEN` and `SHUT`, the screens a finished
   intake opens and what each `NEEDS`; `shut(hash, done)`, `back(hash, nextOf)` the gated address kept in
   `sessionStorage["front.next"]` through `Gate.nextOf`, `onward` the line over home's cards), `FrontMenu` (with
   `SIDE_MENU_ENABLED` too: `ITEMS`, `items(done, on)` with locks and the current one, `shown`, `place`, `read` and
@@ -282,7 +283,7 @@ and evals run the code the site runs.
   (`load`, `setCtx`, `setMarks`, `query`, `titles`, `find`, each a promise; a later query wins and the earlier one
   resolves to null; a fallback sends the last marks again). `jobs.js` also has the Projects flow's sample jobs
   (`sampleQuery` one picked role's question, `sampleResults` grouped by role with the company the words name,
-  `sampleCompany`, `addPick`, `companyPick`, `resolvePicks`, `jobText`, `combinePosting`); `app.js` `openForm` asks
+  `sampleCompany`, `addPick`, `companyPick`, `resolvePicks`, `jobText` (`bare`: title, employer, role and place only), `combinePosting`, and `inReach`: a posting at associate, mid or senior, a row with no level only when the person picked it); `app.js` `openForm` asks
   them through the same client, one question at a time. With
   `JOBS_WORKER_ENABLED` off, in a browser with no `Worker`, or when the worker errors, `client` runs the same host on
   the page. `app.js` (`jobsSearch`, `jobsData`, `jobsScreen`) holds one page of rows and never calls the search itself;
@@ -437,7 +438,8 @@ and evals run the code the site runs.
   named; `allowedPlaces`: the tapped places, plus `portfolio` with a host; `matchTools`: a name is a kit example of
   the kind or a tool the person typed); the class tree the projects aim at (`treeOf`; the field is the map's, never
   the request's); the request (`PROMPT` and `kitBlock` the stable prefix with the cache breakpoint after the kit,
-  `personBlock` the person's material, typed text as data, `request`, `SCHEMA`); `validate` (every rule by id in
+  `personBlock` the person's material, typed text as data, with `<target>` after `<posting>` only when a target names a
+  company, `request`, `SCHEMA`); `validate` (every rule by id in
   `RULES`: `level` and `artifact_only` among them, so no résumé, cover letter or LinkedIn profile rewrite; a failing
   project is dropped; a quote the résumé lacks is cut, as is a share whose place is not allowed or that states a
   duration; `level_mix` notes a mix other than two beginner and one intermediate, never refuses; `avoided` drops a
@@ -500,7 +502,7 @@ and evals run the code the site runs.
   `max_tokens`). Reads `EXTRAS_IMAGE_ENABLED` from `config.js`.
 - `api/open.js` — the open flow's project writer with no session (README, "Hosting"): `checkInput` (with
   `answersOf`: the answers cleaned by `Quests.cleanAnswers`, a bare `tech` taken from an older page; `feedback` and
-  `avoid` by `Quests.cleanAsk`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
+  `avoid` by `Quests.cleanAsk`; `targetOf`: the front door's `target`, a company or nothing, for the writer's `<target>`), `count` (the three daily caps as counts under `open/` in the `maps` bucket, hashed
   names), then `tree.js` `buildMap` (MBA, product and tech roles, one field per request) and `quests.js` `write`, which
   gets the sample jobs (`Quests.checkJobs`) and the posting, so `<jobs>` and `<posting>` reach the writer and a
   `posting_quote` is checked against that posting. It adds no prompt and no rule of its own.

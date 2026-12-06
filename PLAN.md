@@ -5832,6 +5832,64 @@ text box and its count, then the copy-prompt button and the prompt it reveals. T
 Nothing sent or kept changed: the same 4,000 characters, the same five items, the same joined text to the writer, and
 Next stays the one main button. The owner's decision after Cowork tested the preview.
 
+
+
+## The target: a role, a level, a company (`feat/open-target`, 2026-12-05)
+
+What the owner found: with a company on question 1, `find()` took that company's three newest postings in the role
+whatever their level (`Jobs.companyPick`), sent them to the writer as jobs the person picked, and grounded the tree on
+their text. Product Manager at Spotify gave one posting, "VP, Head of Product - Advertising", and three projects about
+audio ads written for a VP. The owner's rule: a student's target is a role, a level and a company; a posting is
+evidence about a company, never the target. We serve master's and MBA students, so no project is written for a
+director, a vice president or a head of function. Behind `OPEN_TARGET_ENABLED` (`web/config.js`, off; it needs the
+front door). Off, no screen and no request changes.
+
+- **In reach** (`Jobs.inReach`): a posting at `associate`, `mid` or `senior` on its own set's ladder (the ids
+  `rowsOf` reads from the file's `levels` table; a role file's postings carry the same ids). A row with no level is
+  out of reach among the company's own postings, and in reach for a job the person picked: one we cannot place is
+  never taken from them. Measured on the committed `web/data/jobs_open.json` (63,227 rows): no row lacks a level in
+  any set (product 0 of 6,622, MBA 0 of 42,762, tech 0 of 13,843), so the rule is for files to come. Companies with
+  no posting in reach: Product Manager 159 of 743 (21.4%, `product.pm`; the MBA set's `product_manager` 153 of 770,
+  19.9%), Strategy 66 of 207 (31.9%, `strategy_manager`).
+- **The company's postings.** Only the ones in reach join the picks (filtered before `Jobs.companyPick`), so they
+  alone reach the writer's `<jobs>` and the tree's posting read. The rows are the first page (50, newest first) the
+  worker answers for the company and role, as before.
+- **A job picked above Senior** stays picked and named on home and the wait. Its text for the tree and the writer's
+  `<posting>` is its title, company, role and place (`Jobs.jobText` `bare`): no level, no years, no skills line, so the
+  tree's gaps stay the role's.
+- **The request.** `writeOpen` adds `target` last (after `extras`), only with the flag on and a target on the tree:
+  `{ company, n }` with a company, n the company's postings in reach attached (0 to 3), plus `above: true` when a picked
+  job is out of reach; with no company and a picked job above Senior, `{ company: <that job's employer>, above: true }`
+  and no n, since we did not look for that company's postings and must not claim there are none. Two more cases drop
+  n for the same reason: the jobs file failed to load, or the company had postings in reach but three picks left no
+  room. A request with no target is the same bytes as before (a UI test compares the raw bodies and the keys).
+  The count is also left out when the company has more postings in the role than the one page read (the 50 newest)
+  and none of those is in reach: "none" is then not known, so neither home nor the writer says it.
+- **`/api/open`** (`targetOf`): the company cleaned as a job's company is (`Quests.freeText`, 120 characters), n a whole
+  number 0..3, `above` only `true`, anything else dropped, an empty company drops the whole target. Never in the log
+  line. `web/api/quests.js` is unchanged: `write` passes its input to `personBlock` whole.
+- **The writer** (`Quests.personBlock`, the one change in `web/quests.js`): a `<target>` block right after `<posting>`
+  (before `<resume>`), only when a target names a company: the role labels, "entry to senior. Never director, vice
+  president, head of a function or chief officer.", the company, and two instructions riding in the block as `<jobs>`'s
+  does (it outranks the level of any job listed; a more senior job keeps its company and subject, written for this
+  level). At n 0 two more lines: choose the subject from what is widely known about the company, never say it posted
+  or asks for anything, leave `posting_quote` empty (`validate` already keeps no quote without a posting). The system
+  prompt is unchanged: the 62 older eval cases read their saved answers.
+- **Home's one line** under the goal chips, with the flag on and cards on screen (`OpenFlow.targetLine`): "Spotify has
+  no open Product Manager job at your level today, so I aimed these at what Spotify builds." at n 0; "That job is a
+  senior one, so I aimed these at what a Product Manager could build toward that team." for a picked job above
+  Senior (that line wins when both hold). The tree keeps `target: { company, n?, above? }` and nothing more;
+  `OpenFlow.migrateTree` drops a malformed one (`targetOk`), and a tree with none behaves as before.
+- **"Who asks for this"** (`OpenFlow.asksLive`, new `reach` argument): the role file's postings carry their level id,
+  so with the flag on the company's own group takes only its postings in reach, and its others are left out rather
+  than moved among the rest; the rest (one per other employer) is unchanged.
+- **The eval** (`evals/quests.mjs`): three target cases on `grad_student_new` and Product Manager, each asked twice
+  (the second keyed apart by a `run` index outside the body): Adobe with postings in reach (n 3), Spotify with none
+  (n 0, no job, no posting), and Spotify's VP posting picked (bare, `above`). 18 of 18 projects kept; none names a
+  level above Senior as the person's own, and none mentions one at all; with n 0, no posting quote in the six raw
+  answers. The six calls cost $0.72 (ceiling $3, `--max-spend`). The Spotify answers aim at what Spotify builds
+  (onboarding, audiobook bundling, a mood playlist); the VP answers aim at an ads team at a student's level
+  (first-time advertisers, ad load, a script helper). The VP answers quote "Advertising" from the job's title.
 ## Who to meet keeps the company asked for (`feat/network-keeps-company`, 2026-12-05)
 
 The owner's decision of the same evening, replacing the fallback of the section above: Who to meet never swaps in
@@ -6012,6 +6070,11 @@ item kept), and the status line says what happened last. Beside those:
 
 ## Later
 
+- **From the target (2026-12-05)**:
+  - A company with no posting for the role at all: question 1's company box lists only companies with open postings
+    in the role, so the target cannot name one; a typed company the file lacks would need its own `target` case.
+  - Asking the person their level (entry, mid, senior) instead of assuming entry to senior for every student.
+  - Three companies as the target, not one.
 - **From More about you (2026-12-05)**: the extra text aims the projects and nothing else. The read of which skills
   the resume shows (`Apprentice.ground`) does not see it; files (a LinkedIn PDF, an essay) and a GitHub import are the
   next steps of the same input.

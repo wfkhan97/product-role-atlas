@@ -230,6 +230,14 @@ window.CONFIG = {
   // Privacy part says so. Off: no box, no button, no About line, and the request is the same bytes as before. /api/open takes `extras` whatever this
   // says: this line is the switch. No migration and no key of its own.
   OPEN_EXTRAS_ENABLED: false,
+  // The target: a role, a level and a company (2026-12-05; PLAN.md "The target: a role, a level, a company"): on, with
+  // FRONT_DOOR_ENABLED, a company named on question 1 adds only its postings at Associate, Mid or Senior (Jobs.inReach)
+  // to the jobs the tree and the writer read; a job the person picked above Senior stays picked and named, and the tree
+  // and the writer read only its title, company, role and place. POST /api/open then carries `target` ({ company, n }
+  // and/or above: true), which the writer reads as <target>, and home says in one line when there was nothing at the
+  // person's level or the job was a senior one. Off: the request is the same bytes as before. /api/open takes `target`
+  // whatever this says: this line is the switch. No migration and no key of its own.
+  OPEN_TARGET_ENABLED: false,
   // Screenshots under More about you (2026-12-05; web/shot.js, web/api/shot.js, POST /api/shot; PLAN.md "Screenshots
   // under More about you"): on, with OPEN_EXTRAS_ENABLED, the button reads "Add files or screenshots" and takes PNG,
   // JPEG and WebP too. The browser scales each image down (longest side 1,568 px, JPEG) and sends it to /api/shot, where
