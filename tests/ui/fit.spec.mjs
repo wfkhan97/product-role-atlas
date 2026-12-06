@@ -224,7 +224,8 @@ for (const [where, hash] of [["Networking", `#/network?role=${ROLE}`]]) {
     expect(own).not.toMatch(/coming soon/i);
     expect(own).not.toMatch(/GradBuddy is/);
     const copy = await page.evaluate(() => window.Copy.intake);
-    const lines = [...Object.values(copy.line), copy.privacy];
+    const lines = Object.values(copy.line);
+    expect(copy.privacy, "no privacy line in the box: About alone (2026-12-05)").toBeUndefined();
     const inForm = await box.locator("iframe").count();
     for (const l of lines) {
       const n = own.split(l).length - 1;

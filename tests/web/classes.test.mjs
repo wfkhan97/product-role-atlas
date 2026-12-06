@@ -204,7 +204,7 @@ test("the sort: the roster's order, by relevance band, or by gaps covered (the s
 // ---------- campuses as data (PLAN.md v16, step 4) ----------
 test("the campus file is a list; every campus has the keys the screens read, and Cornell Tech is first, unchanged", () => {
   // (v19 B3) signin_domains is gone: the roster is a public file; a campus with a roster names its catalog_file and tags_file
-  const KEYS = ["id", "label", "term", "term_label", "pre_enrollment", "roster_updates_until", "start_card", "closed_notice", "rail_closed_line", "privacy_line", "eligibility", "programs", "relevance", "catalog"];
+  const KEYS = ["id", "label", "term", "term_label", "pre_enrollment", "roster_updates_until", "start_card", "closed_notice", "rail_closed_line", "eligibility", "programs", "relevance", "catalog"];
   assert.ok(Array.isArray(FILE.campuses) && FILE.campuses.length >= 2);
   for (const c of FILE.campuses) { for (const k of KEYS) assert.ok(k in c, `${c.id} lacks ${k}`); assert.ok(!("signin_domains" in c), `${c.id} still carries sign-in domains`); assert.equal(typeof c.catalog, "boolean"); if (c.catalog) assert.match(c.catalog_file, /^data\/catalog\/[a-z_]+\.json$/); for (const p of c.programs) assert.ok("group" in p, `${c.id} program ${p.id} has no v15 group`); }
   assert.equal(FILE.campuses[0].id, "cornell_tech"); assert.equal(FILE.campuses[0].catalog, true);

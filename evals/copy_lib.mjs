@@ -13,13 +13,17 @@
 //                        file's entry of OWNER_WORDS
 export const MAX_WORDS = 20;
 // The owner's own words: strings the owner wrote and asked to keep verbatim although a sentence runs over MAX_WORDS
-// (the door's intro and inside line, 2026-11-01). Keyed by gated file, then path, with the exact text: the length rule
+// (the door's intro and inside line, 2026-11-01; About's privacy email and resume lines, 2026-12-05). Keyed by gated file, then path, with the exact text: the length rule
 // lets a string through only while it is this text, so any edit meets the rule again. Passive and stoplist still apply.
 // tests/web/copy.test.mjs checks that each entry is still the live string, so a stale exception fails too.
 export const OWNER_WORDS = {
   "web/copy.js": {
     "door.intro[0]": "GradBuddy helps students with the things they care about most: finding jobs, taking advantage of networking opportunities, making classwork relevant, and more.",
     "door.inside": "Inside: get portfolio projects written for the role you want, find jobs for grad students, see what skills each role asks for, search classes by career relevance, and find people to meet.",
+    // About's Privacy part, the owner's sentence (2026-12-05)
+    "about.privacyEmail": "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
+    // the invited maps' sentence, the owner's (2026-12-05)
+    "about.privacyResume": "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
   },
 };
 export const STOPLIST = ["utilize", "leverage", "facilitate", "in order to", "via"];

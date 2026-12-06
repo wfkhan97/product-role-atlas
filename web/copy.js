@@ -16,10 +16,9 @@
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
 
-  // the one privacy line for a box that reads a file (the audit of 2026-12-02, finding 21: Explore's résumé box and the
-  // fit screen's posting box said it two ways); the accounts table has its own (accounts.over)
-  const READ_HERE = "We read it in your browser. Only a résumé's text leaves it, once, for our AI reader. We do not store it.";
-  const READ_HERE_ACCOUNT = "We read it in your browser. Only a résumé's text leaves it. Your account keeps that text until you press Forget.";
+  // What we keep, what we do not keep and what stays in the browser is said on the About page alone (owner,
+  // 2026-12-05: about.privacy*); no other screen carries a privacy line. The one exception is the projects' line on home
+  // (map.open.projects.kept), which tells a person their projects are not on another device.
 
   // ---------- common: the shell, the forms every screen shares, the bands, the legend ----------
   const common = {
@@ -53,7 +52,6 @@
     tipLabel: "What this means",
     failHeading: "Something did not load",
     failLine: "{message}. Reload the page. If it happens again, the data files may be missing.",
-    noLeave: "Nothing leaves your browser.",
     nOpen: "{n} open",
     // the résumé form: a drop zone and what the reader found (no paste box since 2026-11-01, owner's feedback: a file only)
     resume: {
@@ -113,7 +111,6 @@
     // addresses that open Find classes; no line when no campus has one
     school: "A {schools} email also opens Classes.",
     button: "Continue", skip: "Skip for now",
-    privacy: "We keep your email to send you what we build. Your résumé text goes once to our AI reader; we do not store it.",
   };
 
   // ---------- home (#/home): the four verbs and Build skills, one line each ----------
@@ -166,7 +163,6 @@
     email: "Email",
     button: "Notify me",
     done: "Got it. We will be in touch.",
-    privacy: "We keep your email to tell you when it is ready. Nothing else.",
     // the one data-built line over the picker's box, when a role is chosen and the person's fit leaves gaps
     gapsLine: "These are your gaps for {label}. The classes below say which they cover.",
   };
@@ -185,7 +181,7 @@
     productExamples: "Product manager · Product marketing",
     next: "Next →",
     addResume: "Add your résumé",
-    resumeLead: "We read it in your browser to find the roles that fit what you have done. Its text also goes once to our AI reader; we do not store it.",
+    resumeLead: "We read it to find the roles that fit what you have done.",
     showRoles: "Show my roles →",
     // the résumé step opened from a screen that wants its place back (Find jobs, Networking): a chosen file is kept and
     // the step goes back there; this button goes back with what is on file
@@ -201,11 +197,10 @@
     resume: "Your résumé",
     // the saved state (the visitor journey, step 3, 2026-11-05): what a sign-in keeps, and the button that forgets it
     saved: "Saved to your account.",
-    savedLine: "Your answers, the roles you heart and your reads save to your account. Your résumé never does.",
     forget: "Forget what you saved",
     forgetLine: "Deletes your answers, your hearts and your saved reads from your account. This browser keeps its own copy.",
     forgetting: "Forgetting…",
-    forgotten: "Forgotten. Nothing of yours is on our side now.",
+    forgotten: "Forgotten.",
     forgetFailed: "That did not go through. Try again in a moment.",
     // the hearts (step 5, 2026-11-05): the roles the person saved, listed here with their hearts
     savedRoles: "Roles you saved",
@@ -410,7 +405,7 @@
       checkCourse: "Check a course against these skills →",
       howFit: "How do you fit?",
       inferredLine: "{n} of them inferred from your experience, from lines that do not name them.", inferredSee: "See the lines",
-      dropLead: "Drop your résumé and this panel reads it against these postings. Its text goes once to our AI reader, and we do not store it. Nothing else leaves your browser.",
+      dropLead: "Drop your résumé and this panel reads it against these postings.",
       orAnswer: "Or answer {n} questions", orAnswerAfter: "to start from your program and the fields you like.",
       forYou: "For you",
       yourFit: "Your fit · {name}",
@@ -449,7 +444,7 @@
     crumb: "Your fit",
     eyebrow: "Your fit · {role}",
     addResume: "Add your résumé",
-    addLead: "We read it in your browser against what {role} postings ask for. Its text goes once to our AI reader, and we do not store it. Nothing else leaves your browser.",
+    addLead: "We read it against what {role} postings ask for.",
     backRole: "← Back to the role",
     backTo: "← Back to {role}", backAfter: ", with your fit marked on every skill.",
     // "Get your tree" (step 5, 2026-11-05): the self-serve tree of step 4, offered under the read when the tree is on
@@ -521,7 +516,7 @@
       back: "See the job in Browse jobs →", everyPosting: "Your fit for every {role} posting →",
     },
     havePosting: "Have a posting? Paste it.",
-    postingLead: READ_HERE + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
+    postingLead: "The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
     readPosting: "Read the posting →",
     dropPosting: "Drop the posting (PDF, DOCX or TXT)",
     pastePosting: "Or paste the posting's text:", postingAria: "Posting text",
@@ -792,7 +787,6 @@
     rolesAria: "Roles",
     resume: {
       heading: "Your résumé",
-      privacy: READ_HERE,
       onFile: "read in your browser and once by our AI reader",
       onFileLocal: "read in your browser",   // when the AI reader did not answer
       inferred: "{n} of them inferred from your experience; your fit shows the lines that suggested them.",
@@ -982,7 +976,7 @@
     noCampus: "This page names no campus.",
     whichCampus: "Which campus are you at?",
     rosterLink: "{term} roster →", rosterNotLoaded: "Roster not loaded yet",
-    campusStays: "Your campus stays in this browser; change it any time from the classes screen.",
+    campusStays: "You can change your campus any time on this screen.",
     changeCampus: "change campus",
     // a campus with no roster offers the ones that are here; looking at one says whose classes they are
     seeAnyway: "See {campus}'s classes anyway",
@@ -1093,7 +1087,7 @@
     codeRefused: "We could not send a code to that address right now. Try again in a minute.",
     another: "Send another code",
     changeEmail: "Another email",
-    codeNote: "The code signs you in on this browser. Your résumé stays here; your read and your lists save to your account.",
+    codeNote: "The code signs you in on this browser.",
     done: "Signed in as {email}.",
     signedIn: "Signed in",
     signIn: "Sign in",
@@ -1132,7 +1126,6 @@
     empty: "Write something first.",
     thanks: "Thanks. We read every one.",
     failed: "That did not go through. Try again in a moment.",
-    privacy: "We keep what you type here, the screen it came from and your email only if you typed it.",
     connect: "Connect with Wally on LinkedIn",
     // the email box starts empty (owner, decision 4a, 2026-11-06): the address on file is one press away, never sent
     // unasked
@@ -1151,7 +1144,6 @@
     // the open role's Save: the name starts with the words on the button, so a speech user can say them (2026-11-06)
     saveRoleAria: "Save role: {role}",
     savedRoleAria: "Saved: {role}",
-    kept: "Kept in this browser.",
     signIn: "Sign in to keep it on your account.",
   };
 
@@ -1238,7 +1230,6 @@
       },
       tech: {
         email: "Your email",
-        keeps: "We keep your email. We do not keep your resume or your projects. Your projects stay in this browser.",
         later: "After your first three projects, you can say which tools you use and where you share your work.",
         write: "Write my projects",
       },
@@ -1321,9 +1312,7 @@
         lead: "Your goal is what I write your projects for. Change it here, or forget it.",
         forget: "Forget",
         forgetLine: "This removes your goal, your answers, your resume and your projects from this browser.",
-        // shown with Forget, before it is pressed: what stays (forgetOpen and forgetResume leave door.email, question 3's
-        // address); with the account on, its delete takes the rows and never the sign-in
-        emailKept: "We keep your email.",
+        // with the account on, its delete takes the rows and never the sign-in
         accountKept: "Your account and its email stay, so you can sign in again.",
         // Forget asks once (owner, 2026-12-04)
         forgetAsk: "Forget your goal, your resume and your projects?",
@@ -1367,8 +1356,6 @@
         fallback: "Search jobs for these words",
         examplesLabel: "Try one of these",
         examples: ["PM jobs in New York that sponsor visas", "Who should I talk to at Netflix", "Classes for product managers"],
-        // under the box, in the panel and on the door, only while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED)
-        saved: "I save what you type here to improve GradBuddy. Do not type private details.",
       },
     },
     open: {
@@ -1432,9 +1419,6 @@
       email: "Your email",
       emailHint: "you@school.edu",
       badEmail: "Enter your email to go on.",
-      keeps: "Your email reaches us. Your skills and projects stay in this browser.",
-      // with the build quests on (CONFIG.OPEN_QUESTS_ENABLED; web/api/open.js): the résumé goes once to the model
-      keepsQuests: "Your email reaches us. Our AI reads your résumé once to write your projects. We keep neither. Your projects stay in this browser.",
       find: "Find my projects",
       finding: "Finding your projects…",
       failed: "We could not find your projects just now. Try again in a minute.",
@@ -1444,7 +1428,6 @@
       questsLimited: "We reached today's limit on new projects. Come back tomorrow for yours.",
       questsFailed: "We could not write your projects just now.",
       retry: "Try again",
-      kept: "This comparison lives in this browser only.", keptQuests: "Your projects and this comparison live in this browser only.",
       postingHint: "Paste its text. Your projects lean toward the skills it names.",
       forget: "Forget it",
       previewHeading: "Two projects you could build",
@@ -1508,7 +1491,6 @@
         whyRole: "Why the role asks for it",
         whyYou: "Why it suits you",
         steps: "Steps",
-        stepsNote: "Your ticks stay in this browser.",
         prompt: "Your starter prompt",
         promptLead: "Paste it into the tool you build with.",
         copy: "Copy",
@@ -1620,7 +1602,6 @@
         more: "Add more about you",
         choose: "Add a file",
         moreLead: "A LinkedIn PDF, school essays or other PDFs and text files. They help aim your projects.",
-        privacy: "Sent once to write your quests. Not stored.",
         added: "{name}, {chars} characters",
         drop: "Remove",
         cut: "We send the first {cap} characters of what you added.",
@@ -1823,23 +1804,26 @@
   };
 
   // ---------- About (#/about) ----------
+  // The site as it is now (owner, 2026-12-05): the projects first, then Browse jobs and Who to meet (and Classes for an
+  // address that opens a roster). The Privacy part is the one place that says what we keep; it is always drawn whole,
+  // with no flag conditions, and it is written as if the email link and the "What should be different?" log are on.
   const about = {
     crumb: "About GradBuddy",
     heading: "About GradBuddy",
-    lead: "GradBuddy helps grad students find the right jobs, build the skills those jobs ask for, and meet the right people.",
-    // the verbs this visitor has (Door.verbs, the open ones): three without a campus roster, four with one
-    counts: { 2: "Two things to do here, all built from live job postings.", 3: "Three things to do here, all built from live job postings.", 4: "Four things to do here, all built from live job postings." },
+    lead: "GradBuddy helps grad students build a portfolio for the job they want, find open jobs and meet the right people.",
+    // the things to do here: three, four with a campus roster (Classes)
+    counts: { 3: "Three things to do here, all built from live job postings.", 4: "Four things to do here, all built from live job postings." },
+    projects: "Three portfolio projects",
+    projectsLine: "Tell us the role you want most and show us your résumé. Our AI writes three portfolio projects for that role. Each one builds skills the role's postings ask for and your résumé does not show yet.",
     jobs: "Browse jobs",
     jobsLine: "One search over every open US posting we hold, for business roles and product roles. With a résumé on file, each posting says how many of its skills you show.",
     // the same line while the engineering, design and legal roles are on the site (CONFIG.TECH_ENABLED)
     jobsLineTech: "One search over every open US posting we hold, for business, product, engineering, design and legal roles. With a résumé on file, each posting says how many of its skills you show.",
-    skills: "Recommended for you",
-    skillsLine: "Every role by field, with the skills most of its postings ask for. We read your résumé against them, in your browser and once with our AI reader. The fit says which skills are gaps.",
-    classes: "Classes",
-    classesLine: "The {term} roster at Cornell Tech, read against the roles you want. Each class says which of your gaps it covers.",
     network: "Who to meet",
     networkLine: "Who to meet for one role, from the postings: hiring managers, people in the role and recruiters. A prep card says where to find them and what to ask.",
     networkAlumni: "Your campus email also opens a search for alumni in the role.",
+    classes: "Classes",
+    classesLine: "The {term} roster at Cornell Tech, read against the roles you want. Each class says which of your gaps it covers.",
     count: "What we count",
     facts: { open: "open US postings", employers: "employers", roles: "roles", classes: "{term} classes" },
     countLine: "Every number comes from job postings on employers' own careers pages. We refresh them every week. The last refresh was {date}. The business roles show US postings: {fortune} Fortune 500 companies, {startups} venture-backed startups, and {mba} employers that MBA students target.",
@@ -1848,18 +1832,14 @@
     howReadLine: "Keyword rules read each posting against one list of skills. A share is the fraction of postings in the current view that ask for a skill. One employer counts for at most 5% of a role. A posting the employer takes down counts as closed. It leaves the list and stays in the shares for a year.",
     editorial: "We write some parts ourselves, not the postings. These are the smaller skills inside a skill, the levels from entry to lead, and how to build each skill. Every quoted sentence comes from a posting.",
     privacy: "Privacy",
-    privacyEvents: "We count which screens a visit reaches and how long each stays open while you use it. Each count carries a random id for the visit and one for this browser. So a return visit reads as one. It also carries your program and stage answers and the role or field on screen. With a sign-in it carries your account id. It never carries text, a skill or a file name.",
-    // added to privacyEvents while CONFIG.LEVEL_EVENT_ENABLED is on (the level_set event, 2026-12-02)
-    privacyLevel: "When you pick your level on Recommended for you, that count carries the level too.",
-    privacyEmail: "We keep an email you type into the door or a box, to send you what we build. We keep the role on screen with it, nothing else. Your résumé text goes once to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We do not store the text, and no syllabus or pasted posting leaves your browser.",
-    privacySaved: "With a sign-in we keep your answers, the roles you heart, and your read of each role. A read is which skills show, the one résumé line that showed each, and the gaps. Never the file. A button on About you forgets it all.",
-    privacyFeedback: "We keep what you type into the Feedback box, with the screen it came from. Your email too, only if you typed it.",
-    // drawn while the Ask log keeps the sentence (CONFIG.ASK_LOG_ENABLED, with Ask on; 2026-12-05)
-    privacyAsk: "We keep what you type into Ask GradBuddy, with the screen it opened and what you pressed next. It carries the random id of this browser, never your email.",
-    product: "Product roles",
-    productLoading: "Loading the product set…",
-    productLine: "{n} open postings worldwide, {us} in the US (the count Explore shows). {families} product role families at {companies} companies, refreshed {date}.",
-    topCompanies: "Companies with the most postings",
+    // the owner's sentences (2026-12-05), one paragraph each; privacyEmail runs over 20 words (evals/copy_lib.mjs
+    // OWNER_WORDS). privacyResume says "We save your projects" where the owner wrote "Your projects are saved": the
+    // writing rule's active voice
+    privacyEmail: "We keep your email and link it to what you do on this site: the screens you open, the main actions you take and the time. We use it to improve GradBuddy and to follow up with you.",
+    privacyTyped: "We keep what you type into Ask GradBuddy, into “What should be different?” and into Feedback.",
+    privacyResume: "Your résumé goes to our AI reader and our project writer, which are Claude models from Anthropic. We do not store it. If we invited you to a skill map, we keep that map on our servers, with the lines of your résumé it quotes. We save your projects in your browser, not on our servers.",
+    privacySell: "We do not sell your data.",
+    privacyRemove: "To have your data removed, write to us through Feedback.",
   };
 
   // ---------- the games' shell and the game screen ----------
@@ -1867,7 +1847,6 @@
     comingSoon: "Coming soon",
     earlyDesign: "{title}, an early design",
     exploreRoles: "Explore the roles",
-    storage: "Your results stay in this browser. Nothing leaves it.",
     keys: "Keys: 1 to 4 choose, Enter confirms, Esc quits.",
     infoLabel: "How this game works",
     round: "Round {i} of {n}", roundShort: "{i} of {n}",
@@ -1968,7 +1947,7 @@
       },
       course: {
         level: { title: "Pick the level to compare", body: "We compare the course with what postings at this level ask for." },
-        read: { title: "Add the course description", body: "Drop the syllabus or paste its text, then press Read the course. Nothing leaves your browser." },
+        read: { title: "Add the course description", body: "Drop the syllabus or paste its text, then press Read the course." },
         result: { title: "What the course covers", body: "Green skills are the ones the course names. Red ones are top asks it leaves out." },
       },
       play: {
@@ -2001,27 +1980,11 @@
       "signin.sendDown": "We can't send sign-in emails right now. Try again in an hour.",
       "signin.codeLead": "Enter your email to see jobs. We send you a six-digit code and a link. No password.",
       "signin.codeSent": "We sent a code and a link to {email}. Use either one, once.",
-      "signin.codeNote": "The code signs you in on this browser. Your résumé, answers and projects save to your account.",
-      "door.privacy": "We keep your email and your résumé text in your account until you press Forget.",
-      "you.resumeLead": "We read it in your browser to find the roles that fit. We keep its text in your account until you press Forget.",
-      "you.savedLine": "Your answers, your résumé, the roles you heart, your reads and your projects save to your account.",
       "you.forgetLine": "Deletes all of it from your account, your résumé text too. This browser forgets it too.",
       "you.startOverAsk": "Start over? This forgets your answers and your résumé, here and in your account.",
-      "role.rail.dropLead": "Drop your résumé and this panel reads it against these postings. We keep its text in your account until you press Forget.",
-      "fit.addLead": "We read it against what {role} postings ask for. We keep its text in your account until you press Forget.",
-      "skills.resume.privacy": READ_HERE_ACCOUNT,
-      "fit.postingLead": READ_HERE_ACCOUNT + " The skills it names come first in the lists below, with your résumé's status for each. The band stays the role's.",
-      "heart.kept": "Kept in your account.",
-      "map.open.keeps": "Your skills and projects save to your account.",
-      "map.open.keepsQuests": "Our AI reads your résumé to write your projects. Your projects save to your account.",
-      "map.open.kept": "This comparison saves to your account.",
-      "map.open.keptQuests": "Your projects and this comparison save to your account.",
       "map.open.projects.kept": "Your projects save to your account.",
       "map.open.projects.limited": "You have used today's new projects for your account. The projects above stay here. Come back tomorrow for new ones.",
-      "map.open.picked.stepsNote": "Your ticks save to your account.",
       "map.open.picked.gone": "That project is not in your account any more.",
-      "about.privacyEmail": "We keep the email you sign in with. Your résumé text goes to our AI reader, a Claude model from Anthropic. It finds the skills your résumé shows without naming them. We keep the text in your account until you press Forget. No syllabus or pasted posting leaves your browser.",
-      "about.privacySaved": "Your account keeps your answers, your résumé text, the roles you heart, your reads, your projects and their ticks. A button on About you forgets it all.",
     },
   };
   // the table with the accounts lines in place (mutates and returns it); a path that names no string throws, so a
