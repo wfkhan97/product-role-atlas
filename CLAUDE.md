@@ -9,7 +9,7 @@
   never hold it: when one fails the PR's title says "editorial checks to fix", CI on `main` fails on it (the refresh starts
   that run), and the fix (the carrier, the field entry, the expectation file) is the next thing done. Other pull requests
   are not held to a failure their base already has (owner, 2026-12-02: `evals/editorial_ci.sh`).
-- Commits end with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
+- Commits end with `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`.
 - Data refreshes (`./run_all.sh`) are code-free and can land as `data/` branches.
 - Touching the matcher (`web/match.js`, `web/app.js` match panel) or the taxonomy (`pipeline/taxonomy.json`)
   means running `node evals/run.mjs --baseline` and committing the updated `evals/baseline.md`; a taxonomy
@@ -84,25 +84,40 @@
   `data/experiments/_trash/<date>/` (without `--go` it only lists; a sweep deletes trash older than 14 days). Nothing interim survives in the tree, the scratchpad
   or `data/experiments/scratch/` after the thread. Pipeline caches under `data/experiments/` (model answers, corpora)
   are not scratch and are never swept.
-- The catalog rows in `web/data/catalog/cornell_tech.json` change only by rerunning `.venv/bin/python -m pipeline.catalog_export`
-  from the research folder, never by hand. A change to any taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`, `web/data/taxonomy_tech.json`)
-  also means `node pipeline/catalog_tags.mjs` and committing `web/data/catalog/cornell_tech_tags.json`.
+- The catalog rows in `web/data/catalog/cornell_tech.json` and `web/data/catalog/ithaca.json` change only by rerunning
+  `.venv/bin/python -m pipeline.catalog_export` (`--campus ithaca` for Ithaca's) from the research folder, never by hand. A change to any taxonomy file (`web/data/taxonomy.json`, `web/data/taxonomy_mba.json`, `web/data/taxonomy_tech.json`)
+  also means `node pipeline/catalog_tags.mjs` and committing `web/data/catalog/cornell_tech_tags.json` and
+  `web/data/catalog/ithaca_tags.json`.
 - Touching the project writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, `web/data/build_kit.json`) means
   `node evals/quests.mjs --baseline` (`--reuse` rescores a rule change from the saved answers without a call) and
   committing `evals/quests_baseline.md`.
 - Touching Ask GradBuddy's router (`web/api/ask.js`: the prompt, the model, the validation; `web/ask.js`) means
   `node evals/ask.mjs --baseline` (`--reuse` rescores a change to the validation or the resolution from the saved
-  answers without a call) and committing `evals/ask_baseline.md`. `ASK_ENABLED` stays off below the bar the baseline
-  states. Labels in `evals/ask_sentences.json` are the spec; change one only with the reason in the commit.
+  answers without a call) and committing `evals/ask_baseline.md`. `ASK_ENABLED` goes off when a baseline falls
+  below the bar it states. Labels in `evals/ask_sentences.json` are the spec; change one only with the reason in the commit.
 - Touching the screenshot reader (`web/api/shot.js`: the prompt, the model, the cleaning; `web/shot.js`: the scaling)
   means `node evals/shot.mjs --baseline` (`--reuse` rescores a change to the cleaning from the saved answers without a
   call; `--max-spend` caps a run) and committing `evals/shot_baseline.md`. `EXTRAS_IMAGE_ENABLED` stays off below the
   bar the baseline states. Labels in `evals/shot_cases.json` are the spec; change one only with the reason in the commit.
 - Touching `web/copy.js` means `node evals/copy.mjs --baseline` and committing `evals/copy_baseline.md`.
-- A change a screen shows means `npm run test:ui` (`tests/README.md`).
+- A change a screen shows means `npm run test:ui` (`tests/README.md`). No Playwright run beside another: the check
+  answers yes or no and never prints a command line (`pgrep -f playwright >/dev/null && echo running`; never
+  `pgrep -fl` or `ps`: a process listing prints other processes' environments). A gate run is read only with the load
+  average under 10 (`uptime`); a spec that fails in the whole suite is rerun alone three times and, if it passes, named
+  under "Later" in PLAN.md.
+- Privacy lines live on the About page alone: no other screen carries a line about what is kept or sent.
+- No rows are deleted from `events`; a query leaves test rows out (a door event per browser, or the `test` column of
+  `owner_reports.activity_people`).
+- A new block in the writer's request is the same bytes when absent: a flag on with nothing to send equals the flag
+  off, and a test holds that.
+- Touching the screenshot reader (`web/api/shot.js`, `web/shot.js`) means `node evals/shot.mjs --baseline` and
+  committing `evals/shot_baseline.md`. Labels in `evals/shot_cases.json` are the spec; change one only with the reason
+  in the commit.
 - Secrets go in `.env` (gitignored), the repository's Actions secrets, or the Vercel project's environment; never in
-  code, docs or chat, and a thread never reads or types a secret's value.
+  code, docs or chat, and a thread never reads or types a secret's value. An environment's variables are read by name only (`vercel env ls`
+  into a file, the names printed, the file deleted).
 - A feature ships behind its flag in `web/config.js` and flips in a one-line PR once what it needs exists; a flag never
-  runs ahead of its migration. Migrations (`pipeline/sql/`) are applied through the Supabase connector (its
+  runs ahead of its migration. The flip also turns the unit test that holds the flag off (`tests/web/capture.test.mjs`)
+  into one that holds it on. Migrations (`pipeline/sql/`) are applied through the Supabase connector (its
   `apply_migration` tool, allowed in `.claude/settings.local.json`) or by the owner in the SQL editor, never by a
   browser session; `list_tables` confirms before a flip.
