@@ -2154,6 +2154,53 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
 /* ---------- end of the chat family ---------- */
+/* ---------- milestone 2 of the run-through (2026-12-06): what the right sidebar holds, the sets, Build and Share. Every
+   rule is for markup drawn only with its flag (RIGHT_SIDEBAR_ENABLED, PROJECT_SETS_ENABLED, BUILD_GUIDE_ENABLED,
+   SHARE_PROMPTS_ENABLED; app.js), so with them off nothing here matches. A state is never said by colour alone: an
+   open card says so in words, the place picked has a check mark beside its name. ---------- */
+@media (min-width: 641px) { body.side-open .main { padding-right: calc(440px + var(--gutter)); } }
+.sidebar h3 { font-size: var(--text-base); margin: var(--space-1) 0 0; }
+.sidebar .side-list, .sidebar .side-steps { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); }
+.sidebar .side-steps .pj-check { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sidebar .pj-tools { margin: 0 0 var(--space-2); }
+.sidebar-foot .btn { min-height: 44px; }
+.pj-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pj-shelf-side .pj-ex-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.pj-ex.pj-ex-card { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 18px; }
+.pj-ex-title { font-size: var(--text-md); margin: 0; color: var(--heading-foreground); }
+.pj-ex-go { margin: auto 0 0; }
+.pj-ex-go .linkish { min-height: 44px; }
+.pj-ex-card.open, .pj-card.open { border-color: var(--primary); }
+.pj-ex-open, .pj-open-note { display: inline-flex; align-items: center; min-height: 44px; color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.pj-ex-open[hidden], .pj-open-note[hidden] { display: none; }
+.pj-adjust { display: grid; gap: var(--space-2); }
+.pj-adjust textarea { width: 100%; min-height: 72px; }
+.pj-adjust p { margin: 0; }
+.pj-adjust .btn .spinner { width: 16px; height: 16px; }
+.pj-when { margin: 0 0 var(--space-3); }
+.pj-earlier { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
+.pj-sets { margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.pj-sets summary { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; color: var(--primary); list-style: none; }
+.pj-sets summary::-webkit-details-marker { display: none; }
+.pj-sets summary::before { content: "▸"; }
+.pj-sets details[open] > summary::before { content: "▾"; }
+.pj-set-list { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.pj-set { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.pj-set.open { border-color: var(--primary); }
+.pj-set .linkish { min-height: 44px; }
+.pj-set-now { font-weight: var(--weight-medium); color: var(--heading-foreground); }
+.pj-take { margin-top: var(--space-5); }
+.pj-promptcard, .pj-sharecard, .pj-tips { margin: var(--space-4) 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.pj-promptcard h2, .pj-sharecard h2, .pj-tips h2, .pj-take h2 { margin-top: 0; }
+.pj-share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
+.pj-share-cards .pj-sharecard { display: flex; flex-direction: column; margin: 0; }
+.pj-sharecard .pj-copyrow { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: auto; }
+.pj-place { margin-bottom: var(--space-5); }
+.pj-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pj-chips .chip { min-height: 44px; padding: var(--space-1) var(--space-3-5); font-size: var(--text-base); cursor: pointer; }
+.pj-chips .chip[aria-pressed="true"]::before { content: "✓"; margin-right: var(--space-1-5); }
+.pj-tips ul { display: grid; gap: var(--space-1-5); padding-left: var(--space-5); }
+/* ---------- end of milestone 2 ---------- */
 /* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
    door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
    screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080

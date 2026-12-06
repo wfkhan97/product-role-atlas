@@ -11,6 +11,14 @@
      portfolio(card, { kit, answers, files })           the "Add it to your portfolio" part: { kind, host, lines, prompt }
      wordsFor(files)                                    WORDS, or with `files` the words for work made as files
                                                         (WORDS.files over WORDS); html and brief take `files` too
+     html(card, { …, assistant })                       with `assistant` ({ company, tools, background: { tech,
+                                                        tools, skills } }, BUILD_GUIDE_ENABLED) the file opens with a
+                                                        part for an AI assistant (ASSIST, assistantText) in place of
+                                                        the folded brief; without it, the file of before
+     SHARE_PLACES, placeFor(answers)                    the Share part's five places with their addresses and tips
+                                                        (SHARE_PROMPTS_ENABLED); the first the person named, else LinkedIn
+     portfolioPrompt(card, { role, skills, place })     the two Share prompts: fixed templates (PROMPTS) filled from the
+     postPrompt(card, { role, place })                  project and the place, never a model's words
      HOSTS                                              each portfolio host id of the kit and its kind: code, builder,
                                                         other (a host the table lacks is "other")
      WORDS                                              every fixed sentence the file says (the copy rule reads them)
@@ -177,6 +185,151 @@
       ],
     },
   };
+  // ---------- the Share part's places (2026-12-06, CONFIG.SHARE_PROMPTS_ENABLED) ----------
+  // The five places the picker offers, each with the address "Open <place>" goes to (none for a PDF) and its tips, word
+  // for word from the research of 2026-12-06 (the owner's share_tips.md: the lines under "Tips" alone, never the basis or
+  // the sources). The chip's label, the card's heading and the link's words are the screen's (Copy.map.open.share);
+  // `name` is how the prompts name the place. Re-read the sources before each term: the tips on reach change most.
+  const SHARE_PLACES = [
+    { id: "linkedin", name: "LinkedIn", url: "https://www.linkedin.com/feed/", tips: [
+      "Upload the work itself as a PDF in the post. People page through it in the feed.",
+      "Say your point in the first two lines: what you made, who it is for, and the one hard choice you made.",
+      "Keep the link out of the post text if you can. The PDF carries the work. If you need a link, put it in the first comment.",
+      "Add the PDF or the link to the Featured section of your profile. Go to Add profile section, then Recommended, then Add featured.",
+    ] },
+    { id: "github_pages", name: "GitHub Pages", url: "https://github.com", tips: [
+      "A GitHub Pages site is public. On a free account the repository must be public too. Take out anything private before you publish.",
+      "Your site lives at username.github.io, or username.github.io/repository for one project. Put that link at the top of the repository's README.",
+      "Pin the repository to your profile so it shows first. You can pin up to six.",
+      "Add a profile README that says who you are and links the project. It is a public repository with the same name as your username.",
+    ] },
+    { id: "canva", name: "a public Canva link", url: "https://www.canva.com", tips: [
+      "Use Share, then Public view link, then Create public view link. Anyone with the link can view the design.",
+      "Do not send the edit link. A link set to \"Anyone with the link can edit\" lets people change your design without a sign-in.",
+      "Take out hidden pages and presenter notes first. People who open a public link may be able to reach them.",
+      "Open the link in a private window before you send it. Do not delete the public view link later: a new one gets a new address, and the old one stops working.",
+    ] },
+    { id: "x", name: "X", url: "https://x.com", tips: [
+      "You can put the link in the post. X said in July 2026 that it does not lower the reach of posts with links.",
+      "Make the post stand alone. Say what you made and add a screenshot of the work.",
+      "For more than one point, write a short thread. The first post states the result.",
+    ] },
+    { id: "pdf", name: "a PDF I send to people", url: null, tips: [
+      "Keep it to one page, or a short deck.",
+      "The first page says what it is and which role it is for.",
+      "You can defend every number on it in an interview.",
+      "Feature it on your LinkedIn profile, send it with a short note, or bring it to a coffee chat.",
+    ] },
+  ];
+  // the kit's place ids (web/data/build_kit.json) that are one of the five
+  const PLACE_OF_KIT = { linkedin: "linkedin", github_pages: "github_pages", canva_link: "canva", x: "x" };
+  const placeOf = id => SHARE_PLACES.find(p => p.id === id) || SHARE_PLACES[0];
+  // the place picked first: the first of the person's own places (the open flow's share answer, answers.places) that is
+  // one of the five, else LinkedIn
+  const placeFor = answers => { const hit = list((answers || {}).places).map(p => PLACE_OF_KIT[p]).find(Boolean); return hit || "linkedin"; };
+
+  // The two prompts of the Share part: fixed templates filled from the project and the place, never a model's words.
+  // The person pastes them into their own assistant. Every value is flattened to one line.
+  const flat = s => str(s).replace(/\s+/g, " ");
+  const PROMPTS = {
+    portfolio: [
+      "I finished a portfolio project and I want to add it to my portfolio. Help me do that.",
+      "",
+      "The project: \"{title}\". {ship}",
+      "{reader}",
+      "{skills}",
+      "{role}",
+      "I will also share it on {place}.",
+      "",
+      "First ask me how my portfolio is set up: where it lives, whether it is public, and how it lists projects. If I have no portfolio yet, help me pick the simplest place to start one.",
+      "Then give me the steps to add this project, one at a time. Wait for me after each step.",
+      "The entry needs the title, one line on what it is and who it is for, a screenshot or its first page, and a link that opens without a sign-in.",
+      "Ask me for anything you need. Never make up a fact about me or the project.",
+    ],
+    post: [
+      "Help me write a post about a portfolio project I finished, for {place}. Draft it with me, in my own voice. Do not write it for me in one go.",
+      "",
+      "The project: \"{title}\". {ship}",
+      "{role}",
+      "",
+      "{first}",
+      "Then ask me what I made, who it is for, and the one hard choice I made, if my answer did not say.",
+      "Then help me draft the post for {place}: {how}",
+      "Use my own words from my answers. Keep it short and plain: no buzzwords, and no emoji unless I ask.",
+      "Show me the draft and ask what to change. Never make up a result, a number or a fact about me.",
+    ],
+    reader: "It is for: {reader}.",
+    skills: "Skills it shows: {skills}.",
+    role: "The role I am aiming at: {role}.",
+    first: "First ask me this question and wait for my answer: {question}",
+    firstNone: "First ask me what I made and the one hard choice I made, and wait for my answer.",
+    how: {
+      linkedin: "the first two lines say what I made, who it is for and the one hard choice. The work goes in the post as a PDF, and any link goes in the first comment.",
+      github_pages: "a short intro for the top of the repository's README with the site's link, and a two-line note I can post with that link.",
+      canva: "a short message to send with the public view link, never the edit link.",
+      x: "one post that stands alone with a screenshot of the work, or a short thread whose first post states the result.",
+      pdf: "a short note to send with the PDF to one person in the role I want, saying why I am sending it to them.",
+    },
+  };
+  // a template's lines filled; a line that filled to nothing goes, a line left blank on purpose stays
+  const fillLines = (lines, v) => lines.filter(l => !l || fill(l, v).trim()).map(l => fill(l, v)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  function portfolioPrompt(card, { role = null, skills = null, place = "linkedin" } = {}) {
+    const c = card || {}, P = placeOf(place), r = flat((role || {}).label) || flat((role || {}).id), sk = list(skills).map(flat).filter(Boolean);
+    return fillLines(PROMPTS.portfolio, { title: flat(c.title), ship: flat(c.ship), reader: c.brief && flat(c.brief.reader) ? fill(PROMPTS.reader, { reader: flat(c.brief.reader).replace(/\.$/, "") }) : "", skills: sk.length ? fill(PROMPTS.skills, { skills: sk.join(", ") }) : "", role: r ? fill(PROMPTS.role, { role: r }) : "", place: P.name });
+  }
+  function postPrompt(card, { role = null, place = "linkedin" } = {}) {
+    const c = card || {}, P = placeOf(place), r = flat((role || {}).label) || flat((role || {}).id), q = flat(c.reflect);
+    return fillLines(PROMPTS.post, { title: flat(c.title), ship: flat(c.ship), role: r ? fill(PROMPTS.role, { role: r }) : "", place: P.name, first: q ? fill(PROMPTS.first, { question: q }) : PROMPTS.firstNone, how: PROMPTS.how[P.id] });
+  }
+
+  // ---------- the guide's part for an AI assistant (2026-12-06, CONFIG.BUILD_GUIDE_ENABLED) ----------
+  // With `assistant` (html and brief), the guide opens with a part an assistant reads when the person uploads the file:
+  // how to coach (one step at a time, ask before answering, the "yours first" step is the person's to write), the
+  // person's target, a short background from what the site holds in the browser (the code answer, the tools they use,
+  // the skills the resume read already showed: names only, never the resume's text or the email), the skills this
+  // project builds, and to ask first whether to build in the chat (a plugin or connector for the tool turned on) or in
+  // the tool itself. Without it, the file is as before.
+  const ASSIST = {
+    heading: "For your AI assistant",
+    lead: "Uploaded this file to an AI assistant? This part is for it. You can read it too.",
+    marker: "Instructions for an AI assistant reading this file",
+    intro: "You are my coach for the portfolio project in this file. I uploaded this guide so you can guide me through it.",
+    rules: [
+      "Coach me one step at a time. Wait until I say I finished a step before the next one.",
+      "Ask me questions before you give answers. Let me try first, then help.",
+      "When a step has a check, ask me what I see for it. Never tick a step for me.",
+      "Ask me for any fact about me that you need. Never make one up.",
+    ],
+    own: "Step {n} is mine to write first: ask for my own words before you suggest any.",
+    plugin: "Before the first step, ask me whether I want to build in this chat or in {tools} itself. If a plugin or connector for {tools} is turned on here, we can build in the chat; if not, guide me in the tool.",
+    pluginNone: "Before the first step, ask me whether I want to build in this chat or in the tool I use. If a plugin or connector for that tool is turned on here, we can build in the chat; if not, guide me in the tool.",
+    target: "My target",
+    targetRole: "Role: {role}",
+    targetCompany: "Company: {company}",
+    about: "About me",
+    tech: "How technical I am: {tech}",
+    tools: "Tools I use: {tools}",
+    shows: "Skills my resume already shows: {skills}",
+    builds: "Skills this project builds: {skills}",
+    project: "The project, step by step, is below this part.",
+  };
+  function assistantText(card, a, { role = null, skills = null } = {}) {
+    const c = card || {}, x = a || {}, out = [];
+    const tools = list(x.tools).map(flat).filter(Boolean), r = flat((role || {}).label) || flat((role || {}).id);
+    out.push(`# ${ASSIST.marker}`, "", ASSIST.intro, "", ...ASSIST.rules.map(t => `- ${t}`));
+    if (Number.isInteger(c.own_step) && c.own_step >= 0 && c.own_step < list(c.steps).length) out.push(`- ${fill(ASSIST.own, { n: c.own_step + 1 })}`);
+    out.push(`- ${tools.length ? fill(ASSIST.plugin, { tools: tools.join(" or ") }) : ASSIST.pluginNone}`);
+    const tg = [r ? fill(ASSIST.targetRole, { role: r }) : "", flat(x.company) ? fill(ASSIST.targetCompany, { company: flat(x.company) }) : ""].filter(Boolean);
+    if (tg.length) out.push("", `## ${ASSIST.target}`, ...tg.map(t => `- ${t}`));
+    const b = x.background || {}, used = list(b.tools).map(flat).filter(Boolean), shows = list(b.skills).map(flat).filter(Boolean);
+    const about = [flat(b.tech) ? fill(ASSIST.tech, { tech: flat(b.tech) }) : "", used.length ? fill(ASSIST.tools, { tools: used.join(", ") }) : "", shows.length ? fill(ASSIST.shows, { skills: shows.join(", ") }) : ""].filter(Boolean);
+    if (about.length) out.push("", `## ${ASSIST.about}`, ...about.map(t => `- ${t}`));
+    const sk = list(skills).map(flat).filter(Boolean);
+    if (sk.length) out.push("", `- ${fill(ASSIST.builds, { skills: sk.join(", ") })}`);
+    out.push("", ASSIST.project);
+    return out.join("\n");
+  }
+
   // the words that differ for work made as files
   const wordsFor = files => files ? { ...WORDS, ...WORDS.files, briefRules: WORDS.briefRules.map(r => r.startsWith("After the last step") ? WORDS.files.finalRule : r) } : WORDS;
   // each portfolio host of web/data/build_kit.json and the template it gets
@@ -295,8 +448,16 @@ Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"),func
   const copyRow = (id, label) => `<div class="row"><button type="button" data-copy="${id}" hidden>${esc(label)}</button><span class="muted" id="${id}-ok" aria-live="polite" data-ok="${esc(WORDS.copied)}" data-no="${esc(WORDS.copyFailed)}"></span></div>`;
   const paras = xs => list(xs).map(x => `<p>${esc(x)}</p>`).join("");
 
-  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false, levels = null } = {}) {
+  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false, levels = null, assistant = null } = {}) {
     const c = card || {}, W = wordsFor(files);
+    // the part for an AI assistant (BUILD_GUIDE_ENABLED): first, open, in place of the folded brief further down
+    const assist = assistant ? `<section id="for-your-assistant" data-for="ai-assistant" aria-labelledby="g-assist-h">
+<h2 id="g-assist-h">${esc(ASSIST.heading)}</h2>
+<p class="muted">${esc(ASSIST.lead)}</p>
+<pre id="g-assist">${esc(assistantText(c, assistant, { role, skills }) + "\n\n" + brief(c, { kit, role, answers, skills, urls: false, files, levels }))}</pre>
+${copyRow("g-assist", W.copyBrief)}
+</section>
+` : "";
     const roleLabel = str((role || {}).label) || str((role || {}).id);
     const level = levelWord(levels, W, c);
     const tools = list(c.build_with).map(b => `<h3>${esc(b.name)}</h3>${list(b.tools).length ? `<ul>${list(b.tools).map(t => `<li>${link(t.name, t.url)}${t.own ? ` <span class="tag">(${esc(W.yours)})</span>` : t.free ? ` <span class="tag">(${esc(t.free)})</span>` : ""}</li>`).join("")}</ul>` : ""}`).join("") || `<p>${esc(W.noTools)}</p>`;
@@ -319,21 +480,21 @@ Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"),func
 <style>${CSS}</style>
 </head>
 <body>
-<main>
+${assistant ? `<!-- ${esc(ASSIST.marker)}: read the section "${esc(ASSIST.heading)}" (id for-your-assistant) first. -->\n` : ""}<main>
 <p class="kicker">${kick}</p>
 ${level ? `<p class="level">${esc(level)}</p>` : ""}
 <h1>${esc(c.title)}</h1>
-
+${assist}
 <h2>${esc(W.ship)}</h2>
 ${c.brief && str(c.brief.scenario) ? `<p>${esc(c.brief.scenario)}</p>` : ""}<p>${esc(c.ship)}</p>
 ${c.brief && str(c.brief.reader) ? `<p>${esc(fill(W.forReader, { reader: c.brief.reader }))}</p>` : ""}${list(c.done_when).length ? `<h3>${esc(W.doneWhen)}</h3><ul>${list(c.done_when).map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
 ${sk.length ? `<p class="muted">${esc(W.builds)} ${esc(sk.join(", "))}</p>` : ""}
 
-<h2>${esc(W.coach)}</h2>
+${assistant ? "" : `<h2>${esc(W.coach)}</h2>
 <p class="muted">${esc(W.coachLead)}</p>
 ${copyRow("g-brief", W.copyBrief)}
 <details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false, files, levels }))}</pre></details>
-
+`}
 <h2>${esc(W.why)}</h2>
 <h3>${esc(roleLabel ? fill(W.forRole, { role: roleLabel }) : W.whyRole)}</h3>
 <p>${esc((c.why_role || {}).text)}</p>
@@ -375,5 +536,5 @@ ${str(c.reflect) ? `<h3>${esc(W.reflect)}</h3><p><b>${esc(c.reflect)}</b></p><p 
 </html>
 `;
   }
-  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug };
+  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug, SHARE_PLACES, placeFor, portfolioPrompt, postPrompt, PROMPTS, ASSIST, assistantText };
 });

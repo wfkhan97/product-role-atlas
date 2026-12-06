@@ -283,6 +283,37 @@ window.CONFIG = {
   // with no reading measure on their lead), and question 1's company is the shared chip (UI.chip with its ×, apart
   // from the name) with no box left after a pick. Off: every screen as before. No migration, no key.
   UAT_LAYOUT_ENABLED: true,
+  // The right sidebar (2026-12-06, milestone 2 of the run-through; UI.sidebar, web/sidebar.js): on, with
+  // FRONT_DOOR_ENABLED, the door's examples open their steps in a panel on the right ("See the steps"; its foot starts
+  // the questions as "Get my three projects" does), and each project card on home says "Explore" and opens the
+  // project's Start part in that panel, whose "Start building" picks it (as "Pick this one" did) and opens its Build
+  // part; the card that is open says so in words. Home's lead invites to explore first. Off: the steps unfold under the
+  // card and "Pick this one" opens the Start part, as before. No migration, no key.
+  RIGHT_SIDEBAR_ENABLED: true,
+  // The sets of projects (2026-12-06): on, with FRONT_DOOR_ENABLED, every write of three projects (the first, "These
+  // don't suit me", a change of role, an adjust) is kept as a set in this browser only (localStorage open.sets, never
+  // the account, cleared by Forget them and at sign-out), newest first, the ten newest kept and the oldest dropped past
+  // that; home says when the cards on screen were written and lists the earlier sets under "Previously generated", each
+  // openable, its projects explored and picked as the latest's are. A project picked from an older set keeps its page and
+  // its ticks. Off: one set, the latest, as before; nothing is kept. No migration, no key.
+  PROJECT_SETS_ENABLED: true,
+  // The Build part as the owner's Build mock (2026-12-06): on, with FRONT_DOOR_ENABLED and PROJECT_PARTS_ENABLED, Build
+  // opens on "Take it with you" (one button: the guide; the two brief buttons go, the guide carries the brief), then the
+  // starter prompt with its tool and the plugin question, then the steps. The guide file opens with a part for the
+  // person's AI assistant (web/project_guide.js ASSIST): how to coach, the target, a short background from what this
+  // browser holds (the code answer, the tools, the skills the resume read showed: names, never the resume's text or the
+  // email), and to ask whether to build in the chat or in the tool. Off: Build and the file as before.
+  BUILD_GUIDE_ENABLED: true,
+  // The Share part as the owner's Share mock (2026-12-06): on, with FRONT_DOOR_ENABLED and PROJECT_PARTS_ENABLED, Share
+  // is a place picker (LinkedIn, GitHub Pages, a public Canva link, X, a PDF), a portfolio prompt and a post prompt (fixed
+  // templates in web/project_guide.js, no model) and the tips of the place picked; the draft post, the one question and
+  // the checklist go (the post prompt asks the question). Off: Share as before.
+  SHARE_PROMPTS_ENABLED: true,
+  // "Adjust this project" (2026-12-06): on, with RIGHT_SIDEBAR_ENABLED, the Explore panel has a box and "Rewrite this
+  // project", which sends POST /api/open mode "adjust" and swaps that one card (the set before is kept, with
+  // PROJECT_SETS_ENABLED). The function reads this same line and answers 404 while it is off. Off until the owner has
+  // read its eval; then the flip is its own one-line PR.
+  OPEN_ADJUST_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

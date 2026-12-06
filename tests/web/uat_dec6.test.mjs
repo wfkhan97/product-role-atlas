@@ -64,7 +64,8 @@ test("UAT_COPY_ENABLED in app.js: every switch reads uatCopyOn(), which needs th
   assert.match(app, /uatCopyOn\(\) \? P\.noneUat : P\.none/);
   // the picked project: Back (two parts pages and the one-page foot), the prompt's heading (two), the guide's levels
   assert.equal(app.split("uatCopyOn() ? K.backUat : K.back").length - 1, 3);
-  assert.equal(app.split("uatCopyOn() ? K.promptUat : K.prompt").length - 1, 2);
+  // (three since milestone 2: the Build part of BUILD_GUIDE_ENABLED draws the prompt's heading too)
+  assert.equal(app.split("uatCopyOn() ? K.promptUat : K.prompt").length - 1, 3);
   assert.match(app, /\.\.\.\(uatCopyOn\(\) \? \{ levels: P\.levelsUat \} : \{\}\)/, "off: the guide's options as before");
   assert.match(app, /uatCopyOn\(\) \? W\.leadUat : W\.lead/);
   assert.doesNotMatch(app, /P\.levelsPlain\[/, "the level words go through uatLevels()");

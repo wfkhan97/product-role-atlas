@@ -834,7 +834,7 @@
   // what else of a person's this browser holds and the account does not keep: cleared at sign-out and when another
   // person signs in here, so nobody sees the previous person's (the theme, the campus picked and the capture ids stay)
   // (Find jobs' unsent marks, jobs.marks.pending, are not here: they go with the dirty list, clearLocal)
-  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "open.extras.items", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next", "capture.linked"];
+  const PERSONAL_KEYS = ["infer.answers", "posting", "open.job", "open.extras", "open.extras.items", "open.sets", "course", "classes.role", "classes.roles", "classes.own", "quests.flow", "quests.options", "games", "waitlist", "door.email", "door.where", "maps.next", "signin.next", "capture.linked"];
   // the reads of "Add more about you" (wireXfiles): `gen` goes up whenever its items are cleared (forgetExtras, and
   // sign-out's clearLocal), so a read that returns under an older one is dropped; `busy` is the pick being read
   // ({ line }, the status line it shows), null when none is. Here, before clearLocal, so a sign-out at boot finds them.
@@ -2308,6 +2308,33 @@
   const uatLayoutOn = () => frontDoorOn() && !!(window.CONFIG || {}).UAT_LAYOUT_ENABLED;
   // the level words on screen: "Quick win" and "Stretch" with UAT_COPY_ENABLED, else the plain words of 2026-11-29
   const uatLevels = () => { const P = Copy.map.open.projects; return uatCopyOn() ? P.levelsUat : P.levelsPlain; };
+  // Milestone 2 of the run-through (2026-12-06), each with the front door; off, each draws what it drew:
+  // RIGHT_SIDEBAR_ENABLED the door's examples and home's Explore open in the right panel (UI.sidebar, web/sidebar.js);
+  // PROJECT_SETS_ENABLED every write is a set kept in this browser (open.sets); BUILD_GUIDE_ENABLED and
+  // SHARE_PROMPTS_ENABLED the picked project's Build and Share parts as the mocks; OPEN_ADJUST_ENABLED "Adjust this
+  // project" in the Explore panel (the function reads the same line).
+  const cfgOn = k => !!(window.CONFIG || {})[k];
+  const sidebarOn = () => frontDoorOn() && cfgOn("RIGHT_SIDEBAR_ENABLED") && !!window.Sidebar;
+  const setsOn = () => frontDoorOn() && cfgOn("PROJECT_SETS_ENABLED");
+  const buildGuideOn = () => frontDoorOn() && partsOn() && cfgOn("BUILD_GUIDE_ENABLED");
+  const sharePromptsOn = () => frontDoorOn() && partsOn() && cfgOn("SHARE_PROMPTS_ENABLED");
+  const adjustOn = () => sidebarOn() && cfgOn("OPEN_ADJUST_ENABLED");
+  // the sets (PROJECT_SETS_ENABLED): newest first, in this browser only (never ACCOUNT_ITEM, cleared with PERSONAL_KEYS
+  // and by forgetOpen); Quests.syncSets adds the held cards as a set when they are not the newest already
+  const OPEN_SETS_KEY = "open.sets";
+  const setsHeld = () => Quests.cleanSets(store.get(OPEN_SETS_KEY));
+  // `fresh` (a write or an adjust just arrived): a new set whatever its ids, so a card rewritten under the same title
+  // still leaves the set before it as it was
+  const keepSet = (held, fresh) => {
+    if (!setsOn() || !held || openHeld !== held) return setsHeld();
+    const before = setsHeld(), now = new Date().toISOString();
+    const s = fresh ? Quests.addSet(before, Quests.setOf(held, now)) : Quests.syncSets(before, held, now);
+    if (fresh) setShown = null;   // a new set: home shows it, not an earlier one left open
+    if (JSON.stringify(s) !== JSON.stringify(before)) store.set(OPEN_SETS_KEY, s);
+    return s;
+  };
+  // a card by id: the held cards, then (with the sets on) every set's
+  const cardById = (held, id) => setsOn() ? Quests.findCard(held, setsHeld(), id) : ((held.cards || []).find(x => x.id === id) || null);
   // More about you (2026-12-05, CONFIG.OPEN_EXTRAS_ENABLED, with the front door): an optional box under the resume on
   // question 2. The text is kept as typed in this browser only (open.extras: never in open.flow or open.tree, which the
   // account keeps; cleared by Forget, Start over and sign-out), and so are the files added under it (open.extras.items);
@@ -2383,6 +2410,25 @@
   // One write: the first one, or "None of these" (`ask`: { feedback, avoid }) with what should be different and the
   // titles already shown. The new cards replace the old ones and the pick; a failure keeps the old cards.
   const OPEN_WRITE_MS = 155000;
+  // the body of a write to /api/open, in the order of before (an adjust adds its mode and its cards after it)
+  function openBody(held, ask) {
+    const body = { email: held.email, text: state.resume.text, roles: held.roles || [held.map.role.id], posting: held.posting || "", answers: heldAnswers(held) };
+    // the sample jobs the tree was built for (2026-12-02): title, company and role, so a project can speak to them
+    const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
+    if (jobs.length) body.jobs = jobs;
+    if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
+    // more about the person (2026-12-05): read from this browser at the send, so every write of the tree (the first,
+    // "None of these", Try again, Tune) carries it; the typed text, then each file's, joined and cut to the writer's
+    // cap (extrasJoin); the key last and only with text, so a write without any is the same bytes as before. One
+    // count that a write carried some (writeOpen), never the text.
+    const extras = openExtrasOn() ? extrasJoin().text : "";
+    if (extras) body.extras = extras;
+    // the target (2026-12-05): after every other key and only with the flag on and a target on the tree, so a write
+    // without one is the same bytes as before
+    const target = openTargetOn() ? Routes.OpenFlow.targetOk(held.target) : null;
+    if (target) body.target = target;
+    return body;
+  }
   function writeOpen(held, ask) {
     return openWriting ||= (async () => {
       const cta = ask ? "open_none" : "open_quests";
@@ -2390,21 +2436,8 @@
       openStage = { sent: false, arrived: false };
       if (window.Capture) Capture.cta(cta, "click");
       try {
-        const body = { email: held.email, text: state.resume.text, roles: held.roles || [held.map.role.id], posting: held.posting || "", answers: heldAnswers(held) };
-        // the sample jobs the tree was built for (2026-12-02): title, company and role, so a project can speak to them
-        const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
-        if (jobs.length) body.jobs = jobs;
-        if (ask) { body.feedback = String(ask.feedback || "").slice(0, Quests.LIMITS.feedback); body.avoid = (ask.avoid || []).slice(-Quests.LIMITS.avoid); }
-        // more about the person (2026-12-05): read from this browser at the send, so every write of the tree (the first,
-        // "None of these", Try again, Tune) carries it; the typed text, then each file's, joined and cut to the writer's
-        // cap (extrasJoin); the key last and only with text, so a write without any is the same bytes as before. One
-        // count that a write carried some, never the text.
-        const extras = openExtrasOn() ? extrasJoin().text : "";
-        if (extras) { body.extras = extras; if (window.Capture) Capture.cta("open_extras", "click"); }
-        // the target (2026-12-05): after every other key and only with the flag on and a target on the tree, so a write
-        // without one is the same bytes as before
-        const target = openTargetOn() ? Routes.OpenFlow.targetOk(held.target) : null;
-        if (target) body.target = target;
+        const body = openBody(held, ask), extras = body.extras || "";
+        if (extras && window.Capture) Capture.cta("open_extras", "click");
         // the function stops at 140 s; a request still open after OPEN_WRITE_MS is given up here, and Try again is offered
         const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
@@ -2427,12 +2460,14 @@
         let m = { ...held.map, cards: [], worlds: [] };
         for (const p of j.projects || []) { const c = Quests.cardOf(p, m, { kit, date: todayIso(), model: j.model }); cards.push(c); m = Quests.addSide(m, c); }
         if (!cards.length) throw new Error("open: no project");
+        keepSet(held);   // the sets (PROJECT_SETS_ENABLED): the cards held before this write are a set first, if not one yet
         held.seen = [...new Set([...(held.seen || []), ...(held.cards || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
         // how many projects the writer's checks dropped from this write (the answer's `dropped`, one list of rules per
         // project): the front door says so over two cards (2026-12-04); the answer values themselves are untouched
         held.cards = cards; held.dropped = Array.isArray(j.dropped) ? j.dropped.length : 0; held.pick = null; held.ask = null;
         if (openExtrasOn()) held.extras = !!extras;   // whether these cards were written with more about the person (home's chip)
         openKeep(held);
+        keepSet(held, true);   // and this write is the newest set
         // the menu's goal draws from the tree kept: drawn again here, so "More about you added" shows when the write
         // arrives, not at the next screen (2026-12-05; the other chips do not change with a write)
         if (openExtrasOn()) sideGoal();
@@ -2446,6 +2481,46 @@
       }
     })().finally(() => { openWriting = null; });
   }
+  // "Adjust this project" (OPEN_ADJUST_ENABLED, 2026-12-06): one card rewritten from the person's sentence. The body of a
+  // write (openBody), then mode "adjust" and the cards as held with the index and the sentence (web/api/open.js). The
+  // answer's one project becomes a card as a write's do (Quests.cardOf, its id kept apart from the other two) and takes
+  // that card's place; the other two stay. With the sets on, the set before is kept and the new three are the newest.
+  // The same timeout, the same 401 and 429 handling as a write; a failure keeps the old card. { ok, card } or { why, scope }.
+  let openAdjusting = null;
+  function adjustOpen(held, index, ask) {
+    return openAdjusting ||= (async () => {
+      if (window.Capture) Capture.cta("open_adjust", "click");
+      const cards = (held.cards || []).slice();
+      try {
+        const body = { ...openBody(held, null), mode: "adjust", adjust: { cards, index, ask: String(ask || "").slice(0, Quests.LIMITS.adjustAsk) } };
+        const stop = new AbortController(), timer = setTimeout(() => stop.abort(), OPEN_WRITE_MS);
+        const sess = accountsOn() ? await Auth.session() : null;
+        const headers = sess ? { "content-type": "application/json", authorization: "Bearer " + sess.access_token } : { "content-type": "application/json" };
+        let r, kit;
+        try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
+        finally { clearTimeout(timer); }
+        if (r.status === 401 && accountsOn()) { await Auth.signOut(); setTimeout(() => toHash(Gate.signinHash(location.hash)), 0); }
+        if (!r.ok) throw Object.assign(new Error(`adjust ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
+        const j = await r.json();
+        if (!j || !j.ok || !j.project) throw new Error("adjust: no project");
+        // the cards changed under it (a write, another adjust, Forget): the answer is dropped
+        if (openHeld !== held || (held.cards || []).map(c => c.id).join("|") !== cards.map(c => c.id).join("|")) throw new Error("adjust: the cards changed");
+        let m = { ...held.map, cards: [], worlds: [] };
+        cards.forEach((c, k) => { if (k !== index) m = Quests.addSide(m, c); });
+        const card = Quests.cardOf(j.project, m, { kit, date: todayIso(), model: j.model });
+        keepSet(held);   // the three before the adjust are a set, if not one yet
+        held.cards = cards.map((c, k) => k === index ? card : c); openKeep(held);
+        keepSet(held, true);
+        if (window.Capture) Capture.cta("open_adjust", "done");
+        return { ok: true, card };
+      } catch (e) {
+        console.error(e);
+        if (frontDoorOn() && window.Capture) Capture.cta(e.limited ? "open_fail_limit" : e.name === "AbortError" ? "open_fail_timeout" : "open_fail_other", "shown");
+        return { ok: false, why: e.limited ? "limited" : "failed", scope: e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null };
+      }
+    })().finally(() => { openAdjusting = null; });
+  }
+  let setShown = null;   // the earlier set open on home (PROJECT_SETS_ENABLED), its id; null: the latest
   const loadApprentice = () => window.Apprentice ? Promise.resolve() : (apprenticeP ||= new Promise((res, rej) => {
     const el = document.createElement("script"); el.src = "apprentice.js"; el.onload = () => res();
     el.onerror = () => { apprenticeP = null; el.remove(); rej(new Error("apprentice.js did not load")); };
@@ -2467,6 +2542,7 @@
   // browser (open.tree, open.flow, open.extras and its files), the typed lines not yet kept, and a gated address waiting for question 3
   function forgetOpen() {
     openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); forgetExtras(); mapUi = null;
+    store.set(OPEN_SETS_KEY, null); setShown = null;   // the sets of projects go with the projects (PROJECT_SETS_ENABLED)
     fdTyped = ""; frontBackDrop();
   }
   // #/map in the open flow. The form (#/map/find/<step>) whenever the address names a step. With the skill tree off
@@ -2537,8 +2613,49 @@
           ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
           <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
           <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
-    return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(door ? door.heading : f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2>${door && !door.lead ? "" : `<p class="small muted">${esc(door ? door.lead : E.lead)}</p>`}${xs.map(card).join("")}</section>`;
+    // the door's examples in the right sidebar (RIGHT_SIDEBAR_ENABLED, 2026-12-06): each card a plain card with a "See the
+    // steps" button that opens the panel (exampleSide); the <details> above is the fallback
+    const side = !!door && sidebarOn();
+    if (side) exShown = xs;
+    const sideCard = (x, i) => `<article class="pj-ex pj-ex-card" data-ex="${i}">${tag(x)}<h3 class="pj-ex-title">${esc(x.title)}</h3><p class="pj-ex-ship">${esc(x.ship)}</p>
+          <p class="pj-ex-go"><button type="button" class="linkish link" data-ex-steps="${i}" aria-controls="ex-side" aria-expanded="false">${esc(E.open)}</button><span class="pj-ex-open small" hidden>${esc(E.openSide)}</span></p></article>`;
+    return `<section class="pj-shelf${side ? " pj-shelf-side" : ""}" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(door ? door.heading : f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2>${door && !door.lead ? "" : `<p class="small muted">${esc(door ? door.lead : E.lead)}</p>`}${side ? `<div class="pj-ex-grid">${xs.map(sideCard).join("")}</div>` : xs.map(card).join("")}</section>`;
   }
+  // The example open in the right sidebar (RIGHT_SIDEBAR_ENABLED): "Example · <kind>", the title, the scenario, who it
+  // is for, Done when and the steps with their checks; its foot starts the questions as the door's main button does
+  // (a press on #fd-start, so whatever that button does today, this does). The card says in words that it is open.
+  let exShown = null;
+  function exampleSide(i, opener) {
+    const x = (exShown || [])[i]; if (!x) return;
+    const O = Copy.map.open, E = O.examples, D = Copy.map.front.door, kind = E.artifacts[x.artifact] || "";
+    const body = `${x.brief ? `<p>${esc(x.brief.scenario)}</p><p class="small muted">${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
+      <h3>${esc(O.picked.doneWhen)}</h3><ul class="side-list">${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
+      <h3>${esc(O.picked.steps)}</h3><ol class="side-steps">${(x.steps || []).map((st, k) => `<li>${esc(st)}${(x.checks || [])[k] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[k])}</small>` : ""}</li>`).join("")}</ol>`;
+    const foot = UI.btn(E.getThree, { kind: "primary", id: "ex-side-go" });
+    let leaving = false;
+    const mark = on => { const card = main.querySelector(`.pj-ex-card[data-ex="${i}"]`); if (!card) return; card.classList.toggle("open", on); const b = card.querySelector("[data-ex-steps]"), t = card.querySelector(".pj-ex-open"); if (b) b.hidden = on; if (t) t.hidden = !on; return b; };
+    const el = sideMount("ex-side", UI.sidebar({ id: "ex-side", title: x.title, eyebrow: `${esc(D.tag)}${kind ? ` · ${esc(kind)}` : ""}`, body, foot, closeLabel: E.sideClose }));
+    $("#ex-side-go").onclick = () => {
+      leaving = true; Sidebar.close({ back: false });
+      if (window.Capture) Capture.cta("front_example_start", "click");
+      const go = $("#fd-start"); if (go) go.click(); else toHash("#/map");
+    };
+    mark(true);
+    sideShift(true);
+    Sidebar.open(el, opener, { onClose: () => { sideShift(false); const b = mark(false); if (!leaving && b) b.focus(); } });
+  }
+  // the right sidebar's element: one of each id at a time, on <body> (outside #main, so a redraw of the page keeps it)
+  function sideMount(id, html) {
+    const old = document.getElementById(id); if (old) { if (window.Sidebar && Sidebar.current() === old) Sidebar.close({ back: false }); old.remove(); }
+    document.body.insertAdjacentHTML("beforeend", html);
+    return document.getElementById(id);
+  }
+  // beside the page (wider than 640 px) the panel sits over the right edge: the page makes room while it is open
+  const sideShift = on => document.body.classList.toggle("side-open", !!on);
+  // a move to another address closes the panel without taking the focus back (the page it opened from is gone)
+  window.addEventListener("hashchange", () => { const c = window.Sidebar && Sidebar.current(); if (c && (c.id === "ex-side" || c.id === "pj-side")) Sidebar.close({ back: false }); });
+  // the door's "See the steps" (a click anywhere in #main: the shelf is drawn after the door's own wiring)
+  main.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ex-steps]"); if (b && sidebarOn()) { e.preventDefault(); if (window.Capture) Capture.cta("front_example_steps", "click"); exampleSide(+b.dataset.exSteps, b); } });
   async function openForm(held) {
     const prevStep = openStepAt;
     const S = Copy.map.flow, O = Copy.map.open, OF = Routes.OpenFlow;
@@ -3286,7 +3403,14 @@
     if (!here()) return;
     if (id) { pickedScreen(held, id, ix, kit, part); return; }
     const role = held.map.role.label || "";
-    const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0, short: false, forget: false };
+    const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0, short: false, forget: false, open: null };
+    // the Explore panel (RIGHT_SIDEBAR_ENABLED) needs the light card and the Start part it shows
+    const side = sidebarOn() && cardLightOn();
+    // the sets (PROJECT_SETS_ENABLED): the one on screen when it is not the latest (setShown, kept across draws of
+    // this page), and the line over the cards; each set's time is read in this browser's own clock
+    const sets = () => setsOn() ? setsHeld() : [];
+    const shownSet = () => { const all = sets(); return setShown && all.length > 1 ? all.slice(1).find(x => x.id === setShown) || null : null; };
+    const whenWords = at => { const w = Quests.setWhen(at), T = P.when; if (!w) return ""; return w.time ? fill(w.day ? T[w.day] : T.day, { time: w.time, date: w.date }) : fill(T.dateOnly, { date: w.day === "today" ? "today" : w.date }); };
     // the one line under "What should be different?" with the front door (Copy.map.front.home.reason, #pj-fb-lead):
     // no count of what is missing. `short` after a press that sent nothing: the line turns amber (.fd-need-err) and the
     // box is invalid until the reason is long enough. The line is a status (role="status"); `say` writes its words
@@ -3300,7 +3424,7 @@
     };
     const front = frontDoorOn();
     const writing = () => !!openWriting;
-    const cardsNow = () => openQuestsOn() ? held.cards || [] : [];
+    const cardsNow = () => !openQuestsOn() ? [] : shownSet() ? shownSet().cards : held.cards || [];
     const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     // Forget them with the front door asks once (2026-12-05), as Forget on About you does (fdForgetAsk): the first
     // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
@@ -3314,7 +3438,7 @@
         ${uatLevels()[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(uatLevels()[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship">${esc(c.ship)}</p>
         ${lightTools(c).length ? `<p class="pj-with small muted">${esc(fill(P.withTools, { tools: lightTools(c).join(", ") }))}</p>` : ""}
-        <p class="pj-go"><button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button></p></article>`;
+        <p class="pj-go">${side ? `<button type="button" class="btn primary" data-explore="${esc(c.id)}" aria-controls="pj-side" aria-expanded="false"${ui.open === c.id ? " hidden" : ""}>${esc(P.explore)}</button><span class="pj-open-note small"${ui.open === c.id ? "" : " hidden"}>${esc(P.exploreOpen)}</span>` : `<button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button>`}</p></article>`;
     const card = (c, i, n) => cardLightOn() ? lightCard(c, i, n) : `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
@@ -3327,6 +3451,9 @@
         ${n > 1 ? `<div class="pj-ctl"><button type="button" class="btn pj-arrow" id="pj-prev" aria-label="${esc(P.prev)}">←</button><span class="pj-dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="pj-dot" data-dot="${i}" aria-label="${esc(fill(P.dotAria, { n: i + 1 }))}"${i === ui.at ? ` aria-current="true"` : ""}></button>`).join("")}</span><button type="button" class="btn pj-arrow" id="pj-next" aria-label="${esc(P.next)}">→</button></div>` : ""}</div>`;
     const draw = async () => {
       if (!here()) return;
+      // a redraw while the Explore panel is open: the panel stays and its card says so again (ui.open, drawn in
+      // lightCard); a panel closed meanwhile leaves no card marked
+      if (ui.open && !(window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side")) { ui.open = null; sideShift(false); }
       crumbs(home ? [] : [[P.heading, null]]); showAside(null);
       const cards = cardsNow();
       // the front door: the wait while writing, and a failed first write as one sentence and Try again
@@ -3339,15 +3466,17 @@
         return;
       }
       let body;
+      if (setsOn() && (held.cards || []).length && !writing()) keepSet(held);   // cards held before the sets, or from another tab, become a set
+      const earlier = shownSet();
       if (writing()) body = `<div class="wait pj-wait" id="open-writing" role="status">${UI.spinner()}<div><b>${esc(held.ask ? P.rewriting : P.writing)}</b><p class="small muted">${esc(P.keepOpen)}</p></div></div>`;
       else if (cards.length) {
         // the front door: two cards from a write whose checks dropped one say so, over the cards (owner, 2026-12-04)
         const two = front && cards.length === 2 && held.dropped > 0 ? `<p class="fd-two" id="fd-two">${esc(Copy.map.front.home.two)}</p>` : "";
-        body = `<p class="lead">${esc(fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${whyHtml()}
-          ${front ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
-          <section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
+        body = `<p class="lead">${esc(side ? P.leadSide : fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${setsOn() ? setLine(earlier) : ""}${earlier ? "" : two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${earlier ? "" : whyHtml()}
+          ${front && !earlier ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
+          ${earlier ? "" : `<section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
             ${front ? `<p class="small fd-reason${ui.short ? " fd-need-err" : " muted"}" id="pj-fb-lead" role="status">${esc(Copy.map.front.home.reason)}</p>` : ""}
-            <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(uatCopyOn() ? P.noneUat : P.none)}</button></p>`}</section>`;
+            <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(uatCopyOn() ? P.noneUat : P.none)}</button></p>`}</section>`}${setsOn() ? setsList(earlier) : ""}`;
       } else {
         let standards = null;
         standards = await standardsFile();
@@ -3364,6 +3493,80 @@
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
+    // the line over the cards (PROJECT_SETS_ENABLED): the latest's time, or that an earlier set is open and the way back
+    function setLine(earlier) {
+      const all = sets(); if (!all.length) return "";
+      if (earlier) return `<p class="pj-when pj-earlier" id="pj-when" role="status"><b>${esc(fill(P.earlier, { when: whenWords(earlier.at) }))}</b> <button type="button" class="linkish link" id="pj-to-latest">${esc(P.toLatest)}</button></p>`;
+      return `<p class="pj-when small muted" id="pj-when">${esc(fill(P.latest, { when: whenWords(all[0].at) }))}</p>`;
+    }
+    // "Previously generated · N sets" under the rewrite: every set but the latest, newest first, each openable
+    function setsList(earlier) {
+      const prev = sets().slice(1); if (!prev.length) return "";
+      const row = x => { const n = (x.cards || []).length, open = earlier && earlier.id === x.id;
+        const what = [x.role, x.company, n === 1 ? P.setProjectsOne : fill(P.setProjects, { n })].filter(Boolean).join(" · ");
+        return `<li class="pj-set${open ? " open" : ""}" data-set="${esc(x.id)}"><span><b>${esc(whenWords(x.at))}</b> <span class="muted">· ${esc(what)}</span></span>${open ? `<span class="small pj-set-now">${esc(P.setOpen)}</span>` : `<button type="button" class="linkish link" data-open-set="${esc(x.id)}">${esc(P.openSet)}</button>`}</li>`; };
+      return `<section class="pj-sets" id="pj-sets"><details${earlier ? " open" : ""}><summary>${esc(prev.length === 1 ? P.previousOne : fill(P.previous, { n: prev.length }))}</summary><ul class="pj-set-list">${prev.map(row).join("")}</ul></details></section>`;
+    }
+    // The Explore panel (RIGHT_SIDEBAR_ENABLED, the owner's Projects-explore mock): the project's Start part in the right
+    // sidebar (the level, the title, what you make and for whom, what you practise, Done when, what you need: the Start
+    // part's own fields, no time estimate), then "Start building", which picks it as "Pick this one" did and opens its
+    // Build part, and, with OPEN_ADJUST_ENABLED and the latest set on screen, "Adjust this project". The card says in
+    // words that it is open; closing gives the focus back to its Explore.
+    const closeSide = () => { quiet = true; try { closeNow(); } finally { quiet = false; } };
+    const closeNow = () => { const c = window.Sidebar && Sidebar.current(); if (c && c.id === "pj-side") Sidebar.close({ back: false }); };
+    const sideCard = id => main.querySelector(`.pj-card[data-card="${CSS.escape(id)}"]`);
+    const markOpen = (id, on) => { const a = sideCard(id); if (!a) return null; a.classList.toggle("open", on); const b = a.querySelector("[data-explore]"), t = a.querySelector(".pj-open-note"); if (b) b.hidden = on; if (t) t.hidden = !on; return b; };
+    function explore(id, opener, said) {
+      const cards = cardsNow(), i = cards.findIndex(x => x.id === id), c = cards[i]; if (!c) return;
+      const K = O.picked, A = P.adjust, files = !!ix && !Routes.OpenFlow.codeField(kit, ((ix.roles || {})[held.map.role.id] || {}).group), W = ProjectGuide.wordsFor(files);
+      const link = (name, url) => /^https?:\/\//i.test(String(url || "")) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
+      const tools = (c.build_with || []).map(b => `<p><b>${esc(b.name)}</b></p><ul class="pj-tools">${(b.tools || []).map(t => `<li>${link(t.name, t.url)}${toolTag(t)}</li>`).join("")}</ul>`).join("");
+      const done = checksOn() && Array.isArray(c.done_when) && c.done_when.length ? `<h3>${esc(K.doneWhen)}</h3><ul class="side-list">${c.done_when.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : "";
+      const body = `<h3>${esc(P.make)}</h3><p>${esc(c.ship)}</p>${checksOn() && c.brief && c.brief.reader ? `<p class="small muted">${esc(fill(K.briefFor, { reader: c.brief.reader }))}</p>` : ""}
+        <h3>${esc(P.practise)}</h3><p class="pj-pills">${skillNames(held, c, ix).map(x => UI.pill(x, "neutral")).join(" ")}</p>
+        ${done}<h3>${esc(K.need)}</h3>${tools || `<p>${esc(W.noTools)}</p>`}`;
+      const adj = adjustOn() && !shownSet() && i >= 0 ? `<div class="pj-adjust" id="pj-adjust" role="group" aria-labelledby="pj-adj-l"><label class="tr-lab" id="pj-adj-l" for="pj-adj">${esc(A.label)}</label>
+          <textarea id="pj-adj" maxlength="${Quests.LIMITS.adjustAsk}" placeholder="${esc(A.hint)}" aria-describedby="pj-adj-lead pj-adj-out"></textarea>
+          <p>${UI.btn(A.button, { id: "pj-adj-go" })}</p><p class="small muted" id="pj-adj-lead">${esc(A.lead)}</p><p class="small" id="pj-adj-out" role="status">${esc(said || "")}</p></div>` : "";
+      const foot = UI.btn(K.start, { kind: "primary", id: "pj-side-start" }) + adj;
+      let leaving = false;
+      // another card's panel open: it closes quietly (its card's Explore does not take the focus back)
+      if (window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side") { quiet = true; Sidebar.close({ back: false }); quiet = false; }
+      const lw = uatLevels()[c.project_level] || levelWord(c);
+      const el = sideMount("pj-side", UI.sidebar({ id: "pj-side", title: c.title, eyebrow: lw ? UI.pill(lw, "neutral") : "", body, foot, closeLabel: P.sideClose }));
+      $("#pj-side-start").onclick = () => {
+        leaving = true;
+        if (window.Capture) Capture.cta("open_pick", "click");
+        held.pick = c.id; openKeep(held);
+        Sidebar.close({ back: false });
+        location.hash = partHref(c.id, "build");
+      };
+      const go = $("#pj-adj-go"); if (go) go.onclick = () => adjust(c, i, go);
+      ui.open = id; markOpen(id, true); sideShift(true);
+      if (window.Capture) Capture.cta("open_explore", "click");
+      Sidebar.open(el, opener, { onClose: () => { if (ui.open === id) { ui.open = null; sideShift(false); } const b = markOpen(id, false); if (!leaving && !quiet && b) b.focus(); } });
+    }
+    let quiet = false;
+    // "Adjust this project" (OPEN_ADJUST_ENABLED): the sentence is required; while it runs the button turns and says so;
+    // the answer swaps that one card (adjustOpen) and the panel opens on the new one; a failure leaves the old card and says why
+    async function adjust(c, i, go) {
+      const A = P.adjust, t = $("#pj-adj"), out = $("#pj-adj-out"), ask = (t ? t.value : "").trim();
+      if (!ask) { if (out) out.textContent = A.need; if (t) { t.setAttribute("aria-invalid", "true"); t.focus(); } return; }
+      if (t) t.removeAttribute("aria-invalid");
+      if (writing() || openAdjusting) return;
+      go.disabled = true; go.innerHTML = `${UI.spinner()} ${esc(A.busy)}`; go.setAttribute("aria-busy", "true"); if (out) out.textContent = A.busy;
+      const r = await adjustOpen(held, i, ask);
+      if (!here() || openHeld !== held) return;
+      if (r.ok) {
+        const wasOpen = !!(window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side");
+        closeSide(); ui.open = null; await draw();
+        const b = main.querySelector(`[data-explore="${CSS.escape(r.card.id)}"]`);
+        if (wasOpen && b) explore(r.card.id, b, A.done);
+        return;
+      }
+      go.disabled = false; go.textContent = A.button; go.removeAttribute("aria-busy");
+      if (out) out.textContent = r.why === "limited" ? (r.scope === "ip" ? P.limitedIp : r.scope === "day" ? P.limitedDay : P.limited) : P.failed;
+    }
     // the row's place: the card nearest the row's left edge sets the dots; the buttons scroll by one card
     function wireRow() {
       const row = $("#pj-row"); if (!row) return;
@@ -3381,6 +3584,9 @@
     }
     function wire() {
       wireRow();
+      main.querySelectorAll("[data-explore]").forEach(b => b.onclick = () => explore(b.dataset.explore, b));
+      main.querySelectorAll("[data-open-set]").forEach(b => b.onclick = () => { setShown = b.dataset.openSet; ui.at = 0; closeSide(); if (window.Capture) Capture.cta("open_set", "click"); draw().then(() => { const w = $("#pj-when"); if (w) { w.setAttribute("tabindex", "-1"); w.focus(); } }); });
+      const tl = $("#pj-to-latest"); if (tl) tl.onclick = () => { setShown = null; ui.at = 0; closeSide(); draw().then(() => { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }); };
       main.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
         if (window.Capture) Capture.cta("open_pick", "click");
         held.pick = b.dataset.pick; openKeep(held);
@@ -3406,7 +3612,7 @@
       // the funnel (2026-12-05, the front door's links only): Tune these projects, and home's See jobs and See people
       if (front && window.Capture) for (const [sel, id] of [["#fd-tune", "front_tune"], ["#fd-jobs", "front_see_jobs"], ["#fd-people", "front_see_people"]]) { const a = $(sel); if (a) a.addEventListener("click", () => Capture.cta(id, "click")); }
     }
-    const after = async p => { await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
+    const after = async p => { if (side) closeSide(); await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
     // `log` (the "Write three new ones" press alone): the rewrite log's row, with the cards on screen at the press
     const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)], log: ask.log ? { cards: cardsNow().length } : null }));
     const first = () => after(writeOpen(held));
@@ -3420,10 +3626,27 @@
     else if (openQuestsOn() && state.resume && !(held.cards || []).length && !held.why) first();
     else await draw();
   }
+  // the Share part's place (SHARE_PROMPTS_ENABLED): the one picked on this page for the card, else the person's own
+  // first place (the open flow's share answer) that is one of the five, else LinkedIn (ProjectGuide.placeFor)
+  const sharePicked = new Map();
+  const sharePlace = c => sharePicked.get(c.id) || ProjectGuide.placeFor(heldAnswers(openTree() || {}));
+  // what the guide's part for an AI assistant says of the person (BUILD_GUIDE_ENABLED): the target, the tools to ask
+  // about, and a background from what this browser already holds: the code answer in question 3's words, the tools they
+  // use (the kinds tapped and the ones typed), and the skills the resume read showed (the tree's names, never its lines,
+  // the resume's text or the email)
+  function guideAssistant(held, c, kit) {
+    const a = heldAnswers(held) || {}, techId = a.tech || (held.flow && held.flow.tech) || null;
+    const kinds = ((kit || {}).kinds || []), used = [...Object.keys(a.tools || {}).filter(k => (a.tools || {})[k] === "use").map(k => (kinds.find(x => x.id === k) || {}).label).filter(Boolean), ...Quests.ownTools(a)];
+    const shows = (((held.map || {}).read || {}).brings || []).map(b => b && b.name).filter(Boolean).slice(0, 8);
+    const cos = ((held.target || {}).companies || []).map(x => x && typeof x === "object" ? x.company : x).filter(Boolean);
+    return { company: cos.length ? cos.join(", ") : held.company || "", tools: (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean),
+      background: { tech: techId ? Copy.map.flow.tech.options[techId] || "" : "", tools: [...new Set(used)].slice(0, 8), skills: shows } };
+  }
   let partShown = null;   // "<id>/<part>" last drawn: a move between parts puts the focus on the heading
   function pickedScreen(held, id, ix, kit, part) {
     const O = Copy.map.open, P = O.projects, K = O.picked;
-    const c = (held.cards || []).find(x => x.id === id);
+    // with the sets on (PROJECT_SETS_ENABLED) a project picked from an earlier set is found there too
+    const c = cardById(held, id);
     // the list these pages go back to: home with the front door (Routes.OpenFlow.listHref), else the projects page
     const list = Routes.OpenFlow.listHref(frontDoorOn());
     if (!c || !openQuestsOn()) {
@@ -3480,6 +3703,16 @@
           ${asksOn() ? `<section id="pj-asks" hidden></section>` : ""}
           <div class="pj-two"><section><h2>${esc(K.whyRole)}</h2><p>${esc(c.why_role.text)}</p></section><section><h2>${esc(K.whyYou)}</h2><p>${esc(c.why_person.text)}</p></section></div>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "build"))}" id="pj-start">${esc(done() ? K.resume : K.start)}</a></p>`;
+      } else if (at === "build" && buildGuideOn()) {
+        // the owner's Build mock (BUILD_GUIDE_ENABLED): "Take it with you" first (the guide alone: it carries the brief),
+        // the starter prompt with its tool and the plugin question, then the steps
+        const tn = (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
+        body = `<section class="pj-dl pj-take" id="pj-take" aria-labelledby="pj-take-h"><h2 id="pj-take-h">${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p><p class="muted">${esc(K.takeAssist)}</p></section>
+          <section class="pj-promptcard" aria-labelledby="pj-prompt-h"><h2 id="pj-prompt-h">${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2>${tn.length ? `<p class="small muted" id="pj-tool">${esc(fill(K.promptTool, { tool: tn.join(", ") }))}</p>` : ""}<pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
+            <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt">${esc(K.copyPromptBtn)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p>
+            <p class="muted" id="pj-plugin">${esc(tn.length ? fill(K.plugin, { tool: tn.join(K.toolOr) }) : K.pluginNone)}</p></section>
+          <section aria-labelledby="pj-steps-h"><h2 id="pj-steps-h">${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span></p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
+          <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else if (at === "build") {
         body = `<section class="pj-brief"><h2>${esc(K.brief)}</h2>${CK && c.brief ? `<p id="pj-scenario">${esc(c.brief.scenario)}</p>` : ""}<p>${esc(c.ship)}</p>${CK && c.brief ? `<p id="pj-reader">${esc(fill(K.briefFor, { reader: c.brief.reader }))}</p>` : ""}<p class="small muted">${esc(P.buildWith)}: ${(c.build_with || []).flatMap(b => (b.tools || []).map(t => link(t.name, t.url))).join(", ") || esc(W.noTools)}</p></section>
           <section class="pj-dl"><h2>${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p>
@@ -3488,6 +3721,25 @@
           <section><h2>${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
+      } else if (sharePromptsOn()) {
+        // the owner's Share mock (SHARE_PROMPTS_ENABLED): the place picker, the two prompts (fixed templates,
+        // ProjectGuide.portfolioPrompt and postPrompt) and the place's tips; the post prompt asks the project's question.
+        // The draft post, the one question and the checklist are not drawn; the finish stays once every step is ticked.
+        const S = O.share, place = sharePlace(c);
+        const PL = ProjectGuide.SHARE_PLACES.find(x => x.id === place) || ProjectGuide.SHARE_PLACES[0];
+        const others = (held.cards || []).filter(x => x.id !== c.id);
+        const finish = done() === n && n ? `<section class="pj-finish" id="pj-finish"><h2>${esc(K.finished)}</h2><p>${esc(K.finishedLead)}</p><p class="pj-skills">${chips}</p>${others.length ? `<h3>${esc(K.another)}</h3><ul class="pj-others">${others.map(o => `<li><a href="${esc(partHref(o.id))}">${esc(o.title)}</a>${levelWord(o) ? ` <span class="pj-tag">(${esc(levelWord(o))})</span>` : ""}</li>`).join("")}</ul>` : ""}</section>` : "";
+        body = `<section class="pj-place" aria-labelledby="pj-place-h"><h2 id="pj-place-h">${esc(S.heading)}</h2><p class="muted">${esc(S.lead)}</p>
+            <div class="pj-chips" role="group" aria-label="${esc(S.placesAria)}">${ProjectGuide.SHARE_PLACES.map(x => UI.chip(S.places[x.id], { pressed: x.id === place, attrs: { "data-place": x.id } })).join(" ")}</div></section>
+          <div class="pj-share-cards">
+            <section class="pj-sharecard" id="pj-share-pf" aria-labelledby="pj-pf-h"><h2 id="pj-pf-h">${esc(S.portfolio)}</h2><p>${esc(S.portfolioLead)}</p>
+              <p class="pj-copyrow"><button type="button" class="btn primary" id="pj-copy-pf">${esc(S.copyPortfolio)}</button> <span class="small muted" aria-live="polite" id="pj-pf-out"></span></p></section>
+            <section class="pj-sharecard" id="pj-share-post" aria-labelledby="pj-post-h"><h2 id="pj-post-h">${esc(S.post)}</h2><p>${esc(S.postLead)} ${esc(c.reflect ? fill(S.postAsks, { question: c.reflect }) : S.postAsksNone)}</p>
+              <p class="pj-copyrow"><button type="button" class="btn primary" id="pj-copy-post">${esc(S.copyPost)}</button>${PL.url ? ` <a class="btn" id="pj-open-place" href="${esc(PL.url)}" target="_blank" rel="noopener">${esc(S.openPlace[place])}</a>` : ""} <span class="small muted" aria-live="polite" id="pj-post-out"></span></p></section>
+          </div>
+          <section class="pj-tips" id="pj-tips" aria-labelledby="pj-tips-h" aria-live="polite"><h2 id="pj-tips-h">${esc(S.tipsFor[place])}</h2><ul>${PL.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul><p class="small muted">${esc(S.before)}</p></section>
+          ${finish}
+          <p class="pj-next"><a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;
       } else {
         const pf = ProjectGuide.portfolio(c, { kit, answers: heldAnswers(held), files }), note = String(((heldAnswers(held) || {}).portfolio || {}).note || "").trim();
         const ps = xs => (xs || []).map(x => `<p>${esc(x)}</p>`).join("");
@@ -3522,6 +3774,23 @@
       const key = c.id + "/" + at;
       if (partShown && partShown !== key && partShown.startsWith(c.id + "/")) { const h = main.querySelector(".pj-one h1"); if (h) h.focus({ preventScroll: true }); }
       partShown = key;
+      if (at === "share" && sharePromptsOn()) {
+        // a place picked: the chips, the tips and the Open link change in place (the focus stays on the chip)
+        main.querySelectorAll("[data-place]").forEach(b => b.onclick = () => {
+          const id = b.dataset.place, S = O.share, PL = ProjectGuide.SHARE_PLACES.find(x => x.id === id); if (!PL) return;
+          sharePicked.set(c.id, id); if (window.Capture) Capture.cta("open_share_place", "click");
+          main.querySelectorAll("[data-place]").forEach(k => { const on = k.dataset.place === id; k.setAttribute("aria-pressed", String(on)); k.classList.toggle("on", on); });
+          $("#pj-tips-h").textContent = S.tipsFor[id];
+          $("#pj-tips ul").innerHTML = PL.tips.map(t => `<li>${esc(t)}</li>`).join("");
+          const a = $("#pj-open-place");
+          if (PL.url && a) { a.href = PL.url; a.textContent = S.openPlace[id]; }
+          else if (PL.url) $("#pj-copy-post").insertAdjacentHTML("afterend", ` <a class="btn" id="pj-open-place" href="${esc(PL.url)}" target="_blank" rel="noopener">${esc(S.openPlace[id])}</a>`);
+          else if (a) a.remove();
+        });
+        const promptOpts = () => ({ role: { id: held.map.role.id, label: role }, skills: skillNames(held, c, ix), place: sharePlace(c) });
+        $("#pj-copy-pf").onclick = () => { if (window.Capture) Capture.cta("open_share_portfolio", "click"); copyText(ProjectGuide.portfolioPrompt(c, promptOpts()), $("#pj-pf-out")); };
+        $("#pj-copy-post").onclick = () => { if (window.Capture) Capture.cta("open_share_post", "click"); copyText(ProjectGuide.postPrompt(c, promptOpts()), $("#pj-post-out")); };
+      }
       main.querySelectorAll(".pj-ready input[data-ready]").forEach(b => b.onchange = () => { const t = ticksOf(c.id + ":ready"); t[+b.dataset.ready] = b.checked; keepTicks(c.id + ":ready", t); b.closest("label").classList.toggle("done", b.checked); });
       if (window.Capture) Capture.cta("open_part_" + at, "shown");
     }
@@ -3531,7 +3800,7 @@
       const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
-    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files, ...(uatCopyOn() ? { levels: P.levelsUat } : {}) });
+    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files, ...(uatCopyOn() ? { levels: P.levelsUat } : {}), ...(buildGuideOn() ? { assistant: guideAssistant(held, c, kit) } : {}) });
     const save = (text, type, name) => {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement("a"); a.href = url; a.download = name; a.hidden = true;
@@ -3544,6 +3813,7 @@
       save(ProjectGuide.html(c, guideOpts()), "text/html;charset=utf-8", ProjectGuide.filename(c));
       if (window.Capture) Capture.cta("open_download", "done");
     };
+    if (!$("#pj-brief-dl")) return;   // BUILD_GUIDE_ENABLED: the guide carries the brief, and its two buttons are gone
     $("#pj-brief-dl").onclick = () => {
       if (window.Capture) Capture.cta("open_brief", "click");
       save(ProjectGuide.brief(c, guideOpts()), "text/markdown;charset=utf-8", ProjectGuide.filename(c, "md"));

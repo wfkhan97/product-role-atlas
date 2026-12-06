@@ -187,3 +187,104 @@ test("work made as files: the Share words say PDF, LinkedIn and coffee chat; the
   assert.ok(PG.brief(card(), opts(null)).includes("put it live, add it to my portfolio"), "a code role keeps its rule");
   for (const s of [F.liveLead, F.noShare, F.finalRule, ...F.none, ...F.checks]) assert.ok(!/\b\d+\s*(minute|hour|day|week)/i.test(s), s);
 });
+
+// ---------- BUILD_GUIDE_ENABLED (2026-12-06): the part for an AI assistant ----------
+const ASSISTANT = { company: "Harvey", tools: ["Canva", "PowerPoint"], background: { tech: "I make things with AI tools", tools: ["Notion AI"], skills: ["Market & competitive analysis", "Positioning & messaging"] } };
+
+test("the guide without `assistant` (the flag off): no part for an assistant, the folded brief as before", () => {
+  const h = PG.html(card({ own_step: 1 }), opts("github_pages"));
+  assert.ok(!h.includes("for-your-assistant"));
+  assert.ok(!h.includes(PG.ASSIST.marker));
+  assert.ok(h.includes(`<summary>${PG.WORDS.coachShow}</summary>`), "the brief stays folded under its own heading");
+  assert.equal(h, PG.html(card({ own_step: 1 }), { ...opts("github_pages"), assistant: null }), "null is off, byte for byte");
+});
+
+test("the guide with `assistant` (the flag on): one offline file that opens on a marked part an assistant reads first, in place of the folded brief", () => {
+  const c = card({ own_step: 1, checks: ["It opens.", "It has an outline.", "It is public."] });
+  const h = PG.html(c, { ...opts("github_pages"), assistant: ASSISTANT });
+  // marked for an assistant twice: a comment at the top of the body and the section's own id and attribute
+  assert.match(h, /<body>\n<!-- Instructions for an AI assistant reading this file: read the section "For your AI assistant" \(id for-your-assistant\) first\. -->/);
+  assert.match(h, /<section id="for-your-assistant" data-for="ai-assistant" aria-labelledby="g-assist-h">\n<h2 id="g-assist-h">For your AI assistant<\/h2>/);
+  assert.ok(h.indexOf('id="for-your-assistant"') > 0 && h.indexOf('id="for-your-assistant"') < h.indexOf(`<h2>${PG.esc(PG.WORDS.ship)}</h2>`), "before the project");
+  assert.ok(!h.includes(`<summary>${PG.WORDS.coachShow}</summary>`), "the folded brief is not drawn twice");
+  const t = textOf(h);
+  // the coaching: one step at a time, ask before answering, the person's own step, the chat or the tool
+  for (const r of PG.ASSIST.rules) assert.ok(t.includes(r), r);
+  assert.ok(t.includes("Step 2 is mine to write first: ask for my own words before you suggest any."));
+  assert.ok(t.includes("ask me whether I want to build in this chat or in Canva or PowerPoint itself. If a plugin or connector for Canva or PowerPoint is turned on here"));
+  // the target and the background, from what the browser holds; the skills it builds
+  assert.ok(t.includes("Role: Product Marketing Manager")); assert.ok(t.includes("Company: Harvey"));
+  assert.ok(t.includes("How technical I am: I make things with AI tools"));
+  assert.ok(t.includes("Tools I use: Notion AI"));
+  assert.ok(t.includes("Skills my resume already shows: Market & competitive analysis, Positioning & messaging"));
+  assert.ok(t.includes("Skills this project builds: Go-to-market"));
+  // the brief rides in the same part (copyable), with the steps and their checks
+  assert.ok(t.includes(PG.WORDS.briefIntro)); assert.ok(t.includes("Check: It has an outline."));
+  assert.match(h, /data-copy="g-assist"/);
+  // still one offline file: no request but its anchors, no time estimate
+  assert.ok(!/<link\b|<img\b|src="http|fetch\(|XMLHttpRequest/.test(h));
+  assert.ok(!/\b(hours?|minutes?|weekends?|days?)\b/i.test(PG.assistantText(c, ASSISTANT, { role: { label: "PMM" }, skills: ["X"] })));
+});
+
+test("the assistant part: a tool-less project asks in neutral words; no company, no background lines are left out, never blank", () => {
+  const a = PG.assistantText(card({ build_with: [] }), { company: "", tools: [], background: {} }, { role: { label: "Analyst" } });
+  assert.ok(a.includes(PG.ASSIST.pluginNone));
+  assert.ok(!a.includes("Company:")); assert.ok(!a.includes(`## ${PG.ASSIST.about}`));
+  assert.ok(!/\n- \n|undefined|null/.test(a));
+  // values are flattened and escaped in the file
+  const h = PG.html(card(), { ...opts(null), assistant: { company: "<b>Acme</b>\nCo", tools: [], background: { skills: ["a <i>"] } } });
+  assert.ok(h.includes("Company: &lt;b&gt;Acme&lt;/b&gt; Co")); assert.ok(!h.includes("<b>Acme"));
+});
+
+// ---------- SHARE_PROMPTS_ENABLED (2026-12-06): the places, their tips and the two prompts ----------
+test("the five places: the picker's order, an address to open for all but the PDF, the tips word for word", () => {
+  assert.deepEqual(PG.SHARE_PLACES.map(p => p.id), ["linkedin", "github_pages", "canva", "x", "pdf"]);
+  for (const p of PG.SHARE_PLACES) { assert.ok(p.tips.length >= 3, p.id); if (p.id === "pdf") assert.equal(p.url, null); else assert.match(p.url, /^https:\/\//); }
+  const tip = (id, i) => PG.SHARE_PLACES.find(p => p.id === id).tips[i];
+  assert.equal(tip("linkedin", 0), "Upload the work itself as a PDF in the post. People page through it in the feed.");
+  assert.equal(tip("linkedin", 3), "Add the PDF or the link to the Featured section of your profile. Go to Add profile section, then Recommended, then Add featured.");
+  assert.equal(tip("github_pages", 2), "Pin the repository to your profile so it shows first. You can pin up to six.");
+  assert.equal(tip("canva", 1), "Do not send the edit link. A link set to \"Anyone with the link can edit\" lets people change your design without a sign-in.");
+  assert.equal(tip("x", 0), "You can put the link in the post. X said in July 2026 that it does not lower the reach of posts with links.");
+  assert.equal(tip("pdf", 3), "Feature it on your LinkedIn profile, send it with a short note, or bring it to a coffee chat.");
+  // only the tips: no basis line, no source
+  const all = PG.SHARE_PLACES.flatMap(p => p.tips).join(" ");
+  assert.ok(!/\b(FACT|STATED|ESTIMATE|PRACTICE)\b|https?:/.test(all));
+});
+
+test("placeFor: the first of the person's own places that is one of the five, else LinkedIn", () => {
+  assert.equal(PG.placeFor(null), "linkedin");
+  assert.equal(PG.placeFor({ places: [] }), "linkedin");
+  assert.equal(PG.placeFor({ places: ["behance", "x", "linkedin"] }), "x");
+  assert.equal(PG.placeFor({ places: ["canva_link"] }), "canva");
+  assert.equal(PG.placeFor({ places: ["github_pages"] }), "github_pages");
+  assert.equal(PG.placeFor({ places: ["kaggle"] }), "linkedin");
+});
+
+test("the two prompts: fixed templates filled from the project and the place; the post prompt asks the project's question first", () => {
+  const c = card({ reflect: "Which claim did you lead with?", brief: { scenario: "A team plans a launch.", reader: "A partner manager." } });
+  const pf = PG.portfolioPrompt(c, { role: { label: "Product Marketing Manager" }, skills: ["Go-to-market"], place: "github_pages" });
+  assert.equal(pf, [
+    "I finished a portfolio project and I want to add it to my portfolio. Help me do that.", "",
+    "The project: \"A launch brief for a partner program\". A one-page brief that plans a partner launch.",
+    "It is for: A partner manager.", "Skills it shows: Go-to-market.", "The role I am aiming at: Product Marketing Manager.", "I will also share it on GitHub Pages.", "",
+    PG.PROMPTS.portfolio[8], PG.PROMPTS.portfolio[9], PG.PROMPTS.portfolio[10], PG.PROMPTS.portfolio[11]].join("\n"));
+  assert.match(pf, /First ask me how my portfolio is set up/);
+  assert.match(pf, /If I have no portfolio yet/);
+  const post = PG.postPrompt(c, { role: { label: "Product Marketing Manager" }, place: "linkedin" });
+  assert.ok(post.startsWith("Help me write a post about a portfolio project I finished, for LinkedIn."));
+  assert.ok(post.includes("First ask me this question and wait for my answer: Which claim did you lead with?"));
+  assert.ok(post.indexOf("Which claim") < post.indexOf("Then help me draft the post for LinkedIn: " + PG.PROMPTS.how.linkedin));
+  // each place has its own way to draft; no question on the project: the neutral first question
+  for (const p of PG.SHARE_PLACES) assert.ok(PG.postPrompt(c, { place: p.id }).includes(PG.PROMPTS.how[p.id]), p.id);
+  assert.ok(PG.postPrompt(card(), { place: "pdf" }).includes(PG.PROMPTS.firstNone));
+  assert.ok(PG.postPrompt(card(), { place: "pdf" }).includes("for a PDF I send to people"));
+  // a line with nothing to fill is left out, never blank; an unknown place is LinkedIn's; the same input gives the same text
+  const bare = PG.portfolioPrompt(card(), {});
+  assert.ok(!bare.includes("It is for:") && !bare.includes("Skills it shows:") && !bare.includes("The role I am aiming at:"));
+  assert.ok(!/\n\n\n/.test(bare) && !/\{\w+\}/.test(bare));
+  assert.equal(PG.postPrompt(c, { place: "nowhere" }), PG.postPrompt(c, { place: "linkedin" }));
+  assert.equal(PG.postPrompt(c, { place: "x" }), PG.postPrompt(c, { place: "x" }));
+  // no time estimate, no "mission"
+  for (const s of [pf, post]) assert.ok(!/\b(hours?|minutes?|weekends?|mission)\b/i.test(s));
+});

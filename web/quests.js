@@ -618,5 +618,46 @@ Answer with JSON only, in the schema given.`;
     return { n: asking.length, total: all.length, employers: new Set(asking.map(x => x.j.company).filter(Boolean)).size,
       sectors: [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, sectors).map(([name, n]) => ({ name, n })), live };
   }
-  return { checkJobs, whoAsks, targetCompanies, factsBlock, roleLabelOf, cleanCard, cleanAdjust, adjustBlock, ARTIFACTS, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
+
+  // ---------- the sets of projects kept in the browser (2026-12-06, CONFIG.PROJECT_SETS_ENABLED; app.js open.sets) ----------
+  // Every write of three projects (the first, "These don't suit me", a change of role, "Adjust this project") is a set:
+  // { id, at (ISO time, or a date alone for a set made from cards written before sets), role, role_id, company, cards,
+  // dropped }, newest first. A new set never removes an old one; the list keeps the SETS_MAX newest and drops the oldest.
+  // The cards are kept whole, as the page draws and picks them (Quests.cardOf), so a project picked from an older set
+  // keeps its page and its ticks (map.steps.<card id>) after a new write.
+  const SETS_MAX = 10;
+  const cardIds = cards => list(cards).map(c => (c && c.id) || "").join("|");
+  function setOf(held, at) {
+    const h = held || {}, m = h.map || {}, role = m.role || {};
+    const cos = list((h.target || {}).companies).map(c => (c && typeof c === "object" ? c.company : c)).filter(x => typeof x === "string" && x.trim());
+    const company = cos.length ? cos.join(", ") : str(h.company);
+    return { id: "set-" + String(at || "").replace(/[^0-9a-z]/gi, "") + "-" + slug(cardIds(h.cards)).slice(0, 12), at: String(at || ""), role: str(role.label) || str(role.id), role_id: str(role.id), company, cards: JSON.parse(JSON.stringify(list(h.cards))), dropped: Number.isInteger(h.dropped) ? h.dropped : 0 };
+  }
+  // the list as kept, cleaned: sets with cards, newest first, at most `max`
+  const cleanSets = (sets, max = SETS_MAX) => list(sets).filter(s => s && typeof s === "object" && typeof s.id === "string" && list(s.cards).length).slice(0, max);
+  const addSet = (sets, set, max = SETS_MAX) => [set, ...cleanSets(sets, Infinity).filter(s => s.id !== set.id)].slice(0, max);
+  // the sets with the held cards as the newest, when they are not already: the list a page draws (a write, or cards held
+  // before sets existed, become a set here). `at` is used only when a set is added.
+  function syncSets(sets, held, at) {
+    const s = cleanSets(sets, Infinity), cards = list((held || {}).cards);
+    if (!cards.length || (s.length && cardIds(s[0].cards) === cardIds(cards))) return s.slice(0, SETS_MAX);
+    return addSet(s, setOf(held, at));
+  }
+  // a card by id: the held cards first, then each set's, newest first
+  function findCard(held, sets, id) {
+    for (const c of list((held || {}).cards)) if (c && c.id === id) return c;
+    for (const s of cleanSets(sets, Infinity)) for (const c of list(s.cards)) if (c && c.id === id) return c;
+    return null;
+  }
+  // when a set was written, read in the browser's own time: { day: "today" | "yesterday" | null, date: "Dec 4",
+  // time: "4:31 PM" | null }; a date alone (YYYY-MM-DD) has no time; null when `at` is not a date
+  function setWhen(at, now) {
+    const s = String(at || ""), dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(s);
+    const d = dateOnly ? new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) : new Date(s);
+    if (!s || isNaN(d)) return null;
+    const n = now ? new Date(now) : new Date(), day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diff = Math.round((day0(n) - day0(d)) / 86400000);
+    return { day: diff === 0 ? "today" : diff === 1 ? "yesterday" : null, date: d.toLocaleDateString("en-US", { month: "short", day: "numeric" }), time: dateOnly ? null : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) };
+  }
+  return { SETS_MAX, setOf, cleanSets, addSet, syncSets, findCard, setWhen, checkJobs, whoAsks, targetCompanies, factsBlock, roleLabelOf, cleanCard, cleanAdjust, adjustBlock, ARTIFACTS, TECH, LEVELS, MIX, LIMITS, CAP, RULES, MODEL, SIDE, freeText, cleanAnswers, cleanAsk, ownTools, typed, fieldKinds, allowedKinds, strictTools, allowedPlaces, treeOf, clipExtras, PROMPT, kitBlock, personBlock, standardsFor, request, SCHEMA, norm, DURATION, MISSION, THIRD, NOT_ARTIFACT, notArtifact, matchTools, checkProject, validate, cardOf, isSide, addSide, sideCount, keepSide, dayCount, bump, words };
 });

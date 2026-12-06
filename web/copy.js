@@ -1507,6 +1507,10 @@
         headingField: "Projects like the ones you get in {field}",
         lead: "Our AI wrote these for sample résumés. It writes yours for your résumé and your roles.",
         open: "See the steps",
+        // the door's examples in the right sidebar (CONFIG.RIGHT_SIDEBAR_ENABLED, 2026-12-06; the owner's Door-steps mock)
+        openSide: "Steps are open on the right",
+        sideClose: "Close the steps",
+        getThree: "Get three like this for me",
         artifacts: { finding: "A one-page finding", live_page: "A live page or app", assistant: "A reusable assistant", automation: "An automation", workspace: "A workspace", sourced_list: "A sourced list", deck_prototype: "A deck or prototype" },
       },
       // #/map/projects (2026-11-27, SKILL_TREE_ENABLED off): the waiting state, the three cards, "None of these"
@@ -1532,6 +1536,34 @@
         showOn: "Show it on",
         yours: "you use this",
         pick: "Pick this one",
+        // the Explore sidebar (CONFIG.RIGHT_SIDEBAR_ENABLED, 2026-12-06; the owner's Projects and Projects-explore mocks)
+        explore: "Explore",
+        exploreOpen: "Open on the right",
+        sideClose: "Close this project",
+        leadSide: "Written for your résumé and your answers. Explore each one, then pick the one you want to build.",
+        make: "What you make",
+        practise: "What you practise",
+        // the sets kept in this browser (CONFIG.PROJECT_SETS_ENABLED, 2026-12-06): {when} is one of `when`
+        latest: "Latest · written {when}",
+        earlier: "An earlier set · written {when}",
+        toLatest: "Back to the latest set",
+        previous: "Previously generated · {n} sets",
+        previousOne: "Previously generated · 1 set",
+        setProjects: "{n} projects",
+        setProjectsOne: "1 project",
+        openSet: "Open this set",
+        setOpen: "Open now",
+        when: { today: "today at {time}", yesterday: "yesterday at {time}", day: "{date} at {time}", dateOnly: "{date}" },
+        // "Adjust this project" in the Explore sidebar (CONFIG.OPEN_ADJUST_ENABLED, 2026-12-06)
+        adjust: {
+          label: "Adjust this project",
+          hint: "I don't have Canva. Use PowerPoint instead.",
+          button: "Rewrite this project",
+          busy: "Rewriting this project…",
+          lead: "The other two projects stay as they are.",
+          need: "Say what to change first.",
+          done: "Rewritten. The other two projects stay as they are.",
+        },
         none: "None of these",
         noneUat: "These don't suit me",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         noneTitle: "What should be different?",
@@ -1579,6 +1611,14 @@
         assistLead: "Or let an AI assistant coach you through it. Give the brief to Claude, ChatGPT, Codex or the one you use. It takes you one step at a time.",
         copyBrief: "Copy the brief for your assistant",
         downloadBrief: "Download the brief (.md)",
+        // the Build part's two cards (CONFIG.BUILD_GUIDE_ENABLED, 2026-12-06; the owner's Build mock): the guide is the
+        // brief too, so the two brief buttons go; the prompt card names its tool and the plugin question
+        takeAssist: "You can also upload this guide to Claude, ChatGPT or the assistant you use. It then guides you through the project one step at a time, and asks you questions before it gives answers.",
+        promptTool: "Tool: {tool}",
+        copyPromptBtn: "Copy the prompt",
+        toolOr: " or ",
+        plugin: "Is a {tool} plugin turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
+        pluginNone: "Is a plugin for your tool turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
         // the three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): the nav (Start, Build, Share: the owner's words), the first part's heads, the links between
         // parts, the count of ticks, the finish once every step is ticked
         parts: { overview: "Start", build: "Build", share: "Share" },
@@ -1612,6 +1652,25 @@
         another: "Build another",
         gone: "That project is not in this browser any more.",
         toAll: "See your projects",
+      },
+      // the Share part (CONFIG.SHARE_PROMPTS_ENABLED, 2026-12-06; the owner's Share mock): the place picker, the two
+      // prompts (web/project_guide.js PROMPTS, fixed templates) and the tips of the place picked (ProjectGuide.SHARE_PLACES)
+      share: {
+        heading: "Put it where people can see it",
+        lead: "Where do you want to put it? The tips below change with your choice.",
+        placesAria: "Where you put it",
+        places: { linkedin: "LinkedIn", github_pages: "GitHub Pages", canva: "A public Canva link", x: "X", pdf: "A PDF I send" },
+        tipsFor: { linkedin: "Tips for LinkedIn", github_pages: "Tips for GitHub Pages", canva: "Tips for a public Canva link", x: "Tips for X", pdf: "Tips for a PDF you send" },
+        openPlace: { linkedin: "Open LinkedIn", github_pages: "Open GitHub", canva: "Open Canva", x: "Open X" },
+        portfolio: "Add it to your portfolio",
+        portfolioLead: "Copy this prompt for your AI assistant. It asks how you set up your portfolio, then gives you the steps to add this project. It also works if you have no portfolio yet.",
+        copyPortfolio: "Copy the portfolio prompt",
+        post: "Share it",
+        postLead: "Copy this prompt to draft the post with your AI assistant, in your own voice.",
+        postAsks: "It first asks you this question: {question}",
+        postAsksNone: "It first asks you what you made and the one hard choice you made.",
+        copyPost: "Copy the post prompt",
+        before: "Before you send it to anyone: the link opens without a sign-in, the first page says what it is and which role it is for, and you can defend every number in an interview.",
       },
       book: {
         heading: "Get a personalized project plan and a 90-minute session to get started",
