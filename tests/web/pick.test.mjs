@@ -79,3 +79,20 @@ test("group options: hidden with nothing typed, first when the typed words start
   assert.deepEqual(Pick.filter(cos, "hiring").map(o => o.value), [], "the hint never finds a group");
   assert.deepEqual(Pick.filter(cos, "stripe").map(o => o.value), ["Stripe"], "a company name works as before");
 });
+
+// a free text (2026-12-05, Who to meet's Company box: Use "Trader Joes"): what Pick keeps of a text no option matches
+test("freeText: trimmed, inner whitespace collapsed, capped; nothing to keep gives \"\"", () => {
+  assert.equal(Pick.freeText("  Trader   Joes \t"), "Trader Joes");
+  assert.equal(Pick.freeText("netflix"), "netflix", "the case as typed");
+  assert.equal(Pick.freeText("x".repeat(120)).length, 80, "80 by default");
+  assert.equal(Pick.freeText("abcdef", 3), "abc");
+  assert.equal(Pick.freeText("   "), "");
+  assert.equal(Pick.freeText(""), "");
+  assert.equal(Pick.freeText("?!."), "", "no letter or digit");
+  assert.equal(Pick.freeText(`A <b>"Co"</b>`), `A <b>"Co"</b>`, "kept as typed; the list escapes it where drawn");
+});
+test("a free text is offered only when the filter finds nothing: a case-only difference or a sector word is a match", () => {
+  assert.equal(Pick.filter(cos, "STRIPE").length, 1);
+  assert.equal(Pick.filter(cos, "fintech")[0].value, "sector:fintech");
+  assert.deepEqual(Pick.filter(cos, "Trader Joes"), []);
+});
