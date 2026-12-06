@@ -364,7 +364,10 @@ and evals run the code the site runs.
   `ask_log` (`ASK_LOG_EVENTS`: `shown`, `go`, `not_meant`, `none`, `error`; the sentence trimmed and cut at
   `ASK_LOG_TEXT`, 200; the screen one of `ASK_SCREENS` or `none`, else null; `askSlots` keeps `ASK_SLOTS` keys with a
   word or true; `ms` capped at an hour; the visitor id), only while `askLogOn()` (`CONFIG.ASK_LOG_ENABLED` and capture
-  on); `askId()` a v4 uuid per sentence.
+  on); `askId()` a v4 uuid per sentence. `Capture.rewriteLog({ text, role, cards })` posts one row to `rewrite_log`
+  (the reason trimmed and cut at `REWRITE_LOG_TEXT`, 600; `role_id` the role id when it has the state tables' shape,
+  else null; `cards` 0 to 3; the visitor id), only while `rewriteLogOn()` (`CONFIG.REWRITE_LOG_ENABLED` and capture
+  on); `app.js` calls it from `writeOpen`, once per "Write three new ones" press that sends a reason.
 - `feedback.js` — `Feedback.due(input)`, the prompt's rule (twelve actions or six minutes of visible time; never on
   the door or the sign-in, nor within a minute of signing in; again after thirty days with new actions; once at the
   first self-serve tree); `emailOk` (empty, or one well-formed address); `offer` (the address on file, offered as one
@@ -557,6 +560,7 @@ and evals run the code the site runs.
 | `2026-11-05_state.sql` | `profiles`, `hearts`, `reads`: own rows for every verb, nothing for anon. |
 | `2026-11-05_feedback.sql` | `feedback`: anon and authenticated insert, never select. |
 | `2026-12-05_ask_log.sql` | `ask_log`: one row per step of an Ask sentence (ask id, visitor, text, screen, slots, event, ms); anon insert, never select. |
+| `2026-12-05_rewrite_log.sql` | `rewrite_log`: one row per rewrite sent with a reason (visitor, text, role_id, cards); anon insert, never select. Not yet applied. |
 
-All are applied. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
+All are applied but `2026-12-05_rewrite_log.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

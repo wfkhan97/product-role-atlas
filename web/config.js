@@ -222,6 +222,14 @@ window.CONFIG = {
   // pipeline/sql/2026-12-05_ask_log.sql applied (list_tables shows ask_log) before it flips; the flip is its own
   // one-line PR.
   ASK_LOG_ENABLED: true,
+  // The rewrite log (2026-12-05; web/capture.js rewriteLog; PLAN.md "The rewrite log"): on, with CAPTURE_ENABLED, the
+  // reason typed under "What should be different?" on the projects is kept in the rewrite_log table, one row per
+  // "Write three new ones" press that sends one: the reason (at most 600 characters), the tree's first role id, how
+  // many cards were on screen and the visitor id. No email, no project title, and no line on any screen (owner,
+  // 2026-12-05). Off, or with CAPTURE_ENABLED off: no row, no request. /api/open stores nothing either way. Needs
+  // pipeline/sql/2026-12-05_rewrite_log.sql applied (list_tables shows rewrite_log) before it flips; the flip is its
+  // own one-line PR.
+  REWRITE_LOG_ENABLED: false,
   // More about you (2026-12-05; PLAN.md "More about you, under the resume"): on, with FRONT_DOOR_ENABLED and
   // OPEN_QUESTS_ENABLED, question 2 has an optional box under the resume (4,000 characters) and a button that copies a
   // prompt for the person's own AI assistant, and "Add files" (up to five, read in the browser). The text and the files'

@@ -5985,6 +5985,43 @@ place, the About page's Privacy part. Every other screen lost its line, and the 
 Checks: `npm test`; `node evals/copy.mjs --baseline`; the touched specs (`chrome`, `front_ask`, `front_door`,
 `front_home`, `open_tree`, `quests`, `accounts`, `fit`) with `FRONT_FLAGS=file` and unset.
 
+## The rewrite log (`feat/rewrite-log`, 2026-12-05)
+
+The owner (2026-12-05): keep what people type under "What should be different?" on the projects (the reason that goes
+with "Write three new ones"), to see why a set of three missed. Until now it went to `/api/open` with the write and
+nowhere else; `/api/open` still stores nothing. The browser writes the log, as it writes the Ask log, piece for piece.
+
+- **The table** (`pipeline/sql/2026-12-05_rewrite_log.sql`): `rewrite_log`, one row per rewrite sent with a reason:
+  a bigint primary key, the time, the capture visitor id (the same check as `ask_log`), the reason (trimmed, 1 to 600
+  characters, the box's limit `Quests.LIMITS.feedback`; the table checks it too), the tree's first role id (`role_id`,
+  null or the shape the state tables check, `^[a-z][a-z0-9_.]{1,63}$`: `events.role_id` has no check to copy) and
+  `cards` (a smallint 0 to 3, how many project cards were on screen at the press). No email, no session id, no account
+  id, no project title. Row-level security as on `ask_log`: anon may insert, nobody may read, change or delete from
+  the browser; the owner reads it with the service role. Safe to run twice.
+- **When a row goes**: once per "Write three new ones" press (`#pj-rewrite`) that sends, with a non-empty reason, as
+  the request to `/api/open` leaves (in `writeOpen`, after the body is built). The press marks its write (`ask.log`,
+  with the cards on screen); the mark is never kept on the tree (`held.ask` keeps the reason alone), so **Try again**
+  after a failed rewrite (`#open-retry`, `#fd-retry`) sends the reason again without a second row: the press was
+  logged once. "Tune these projects" sends no reason and logs nothing; the first write has no reason. A press while a
+  write is under way sends nothing and logs nothing. A press the front door refuses (the reason too short) sends
+  nothing and logs nothing.
+- **The text reaches this table alone**: never an event (the funnel's `open_none` counts carry no text), never
+  `ask_log`, never the console.
+- **No text on any screen** (owner, 2026-12-05): no line under the box, nothing about what is kept; About's Privacy
+  part is untouched in this branch.
+- **What the flag makes the site keep**: with `REWRITE_LOG_ENABLED` and `CAPTURE_ENABLED` on, one `rewrite_log` row
+  per such press: `visitor`, `text`, `role_id`, `cards` (and the table's `id`, `created_at`). Nothing new in the
+  browser: no storage key is added (the visitor id is `capture.visitor`, there already). Off, or capture off: no
+  request and nothing changes.
+- **The flag**: `REWRITE_LOG_ENABLED`, false. PostgREST refuses a row for a table it lacks, so it waits for the
+  migration. The owner's steps: apply `pipeline/sql/2026-12-05_rewrite_log.sql` (the SQL editor, or the Supabase
+  connector on the owner's word), `list_tables` shows `rewrite_log` with row-level security on, then a one-line PR
+  turns the flag on.
+- Tests: `tests/web/capture.test.mjs` (the row's keys, the cut, the clamp, off is a no-op, the migration's columns and
+  grants, the wiring in `app.js`), `tests/ui/open_rewrite_log.spec.mjs` (flag forced on and the REST endpoint stubbed:
+  one row with exactly `visitor`, `text`, `role_id`, `cards` for one press, none for Try again; flag off: no request
+  to `rewrite_log`).
+
 ## Who to meet takes a company typed (`feat/network-typed-company`, 2026-12-05)
 
 The owner's request of the same evening: typing "Trader Joes" in the Company box said "No company or sector by that
@@ -6119,6 +6156,9 @@ item kept), and the status line says what happened last. Beside those:
   - Delete the specs retired by `FRONT_ON`, and `FRONT_FLAGS`, once the three flags have been on for a release.
   - The Ask log's switch (2026-12-05, "The Ask log"): the table exists; a one-line PR turns `ASK_LOG_ENABLED` on,
     after `ASK_ENABLED`, on the owner's word.
+  - The rewrite log's switch (2026-12-05, "The rewrite log"): the owner applies
+    `pipeline/sql/2026-12-05_rewrite_log.sql`, `list_tables` shows `rewrite_log`, then a one-line PR turns
+    `REWRITE_LOG_ENABLED` on.
 - **From the experience audit of 2026-12-02, not built** (the report's findings, in the order to take them):
   - The project flow's sample jobs (built 2026-12-02, "Sample jobs in the project builder": the picks and a carried
     job go to the writer) could also offer the postings a person marked Applied or Visited, and could set a picked

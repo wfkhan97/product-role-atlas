@@ -2383,6 +2383,10 @@
         // with accounts on (2026-12-02) the function wants the session's token and counts the writes per person
         const sess = accountsOn() ? await Auth.session() : null;
         const headers = sess ? { "content-type": "application/json", authorization: "Bearer " + sess.access_token } : { "content-type": "application/json" };
+        // the rewrite log (2026-12-05, CONFIG.REWRITE_LOG_ENABLED; web/capture.js rewriteLog): the reason of a "Write
+        // three new ones" press, once, as its request goes (`ask.log`, set by that press alone and never kept on the
+        // tree, so Try again after a failed rewrite does not log the same press again; Tune sends no reason)
+        if (ask && ask.log && body.feedback && window.Capture && Capture.rewriteLogOn && Capture.rewriteLogOn()) Capture.rewriteLog({ text: body.feedback, role: body.roles[0], cards: ask.log.cards });
         let r, kit;
         openStageSet("sent");
         try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
@@ -3356,7 +3360,7 @@
       // sent, the one line under the box turns amber and is said, and the focus goes back into the box
       const rw = $("#pj-rewrite"); if (rw) rw.onclick = () => {
         if (front && Routes.OpenFlow.reasonShort(ui.feedback)) { ui.short = true; reasonShow(true); const t = $("#pj-fb"); if (t) t.focus(); return; }
-        ui.short = false; rewrite({ feedback: ui.feedback });
+        ui.short = false; rewrite({ feedback: ui.feedback, log: true });
       };
       const retry = $("#open-retry"); if (retry) retry.onclick = () => held.ask || (held.cards || []).length ? rewrite({ feedback: (held.ask && held.ask.feedback) || (front && Routes.OpenFlow.reasonShort(ui.feedback) ? "" : ui.feedback) }) : first();   // a reason typed since, too short for a new set, is not sent with the retry
       const forgetNow = () => { forgetOpen(); toHash("#/map/find/roles"); route(); };
@@ -3371,7 +3375,8 @@
       if (front && window.Capture) for (const [sel, id] of [["#fd-tune", "front_tune"], ["#fd-jobs", "front_see_jobs"], ["#fd-people", "front_see_people"]]) { const a = $(sel); if (a) a.addEventListener("click", () => Capture.cta(id, "click")); }
     }
     const after = async p => { await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
-    const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)] }));
+    // `log` (the "Write three new ones" press alone): the rewrite log's row, with the cards on screen at the press
+    const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)], log: ask.log ? { cards: cardsNow().length } : null }));
     const first = () => after(writeOpen(held));
     // the first write: nothing written yet and no failure kept (a reload during a write asks again); a write already
     // under way is waited for
