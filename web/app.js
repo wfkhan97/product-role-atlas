@@ -2298,7 +2298,7 @@
   // keeps on the tree only what home's line and the request need (held.target: { company, n?, above? }); writeOpen sends
   // it as `target`. Off: no target on the tree, none in the request, and find() reads the jobs as before.
   const openTargetOn = () => frontDoorOn() && !!(window.CONFIG || {}).OPEN_TARGET_ENABLED;
-  // the files added under the box (2026-12-05): items { name, text } whatever read them, at most EXTRAS_ITEMS in all,
+  // the files added above the box (2026-12-05): items { name, text } whatever read them, at most EXTRAS_ITEMS in all,
   // each text bound to the writer's cap, in this browser only (open.extras.items, beside open.extras and cleared with it)
   const OPEN_EXTRAS_ITEMS_KEY = "open.extras.items", EXTRAS_ITEMS = 5;
   const extrasItems = () => { const v = store.get(OPEN_EXTRAS_ITEMS_KEY); return Array.isArray(v) ? v.filter(x => x && typeof x.name === "string" && typeof x.text === "string" && x.text.trim()).slice(0, EXTRAS_ITEMS) : []; };
@@ -2919,16 +2919,18 @@
     // More about you (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05): under the resume zone with a file on file or not, apart
     // from the typed lines (it never stands in for the resume, so Next reads only those), and kept as typed
     // (open.extras). The copy button is a second action: Next stays the one main button on the screen.
+    // Order (owner, 2026-12-06): the label and lead, Add files with its rows and status line, the box (three rows) and
+    // its count, then the copy button and the prompt it reveals.
     const extrasCount = n => fill(FD.extras.count, { n: fmt(n), max: fmt(EXTRAS_MAX) });
     function extrasHtml() {
       const X = FD.extras, v = extrasTyped().slice(0, EXTRAS_MAX), shots = extrasImageOn();
       return `<div class="fd-extras"><label class="tr-lab" for="fd-extras">${esc(X.label)}</label><p class="small muted fd-extras-lead" id="fd-extras-lead">${esc(shots ? X.leadShots : X.lead)}</p>
-        <textarea id="fd-extras" class="sp-text" rows="5" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n">${esc(v)}</textarea>
+        <div class="fd-xfiles"${xread.busy ? ` aria-busy="true"` : ""}><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${xread.busy || extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(shots ? X.addFilesShots : X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md${shots ? "," + Shot.ACCEPT : ""}" multiple hidden tabindex="-1"></p>
+        <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status">${xread.busy ? esc(xread.busy.line) : ""}</p></div>
+        <textarea id="fd-extras" class="sp-text" rows="3" maxlength="${EXTRAS_MAX}" aria-describedby="fd-extras-lead fd-extras-n">${esc(v)}</textarea>
         <p class="small muted fd-need" id="fd-extras-n" aria-live="polite">${esc(extrasCount(v.length))}</p>
         <p class="fd-extras-copy"><button type="button" class="btn" id="fd-extras-copy">${esc(X.copy)}</button> <span class="small muted" id="fd-extras-out" role="status"></span></p>
-        <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea>
-        <div class="fd-xfiles"${xread.busy ? ` aria-busy="true"` : ""}><p class="fd-xpick"><button type="button" class="btn" id="fd-xpick" aria-describedby="fd-xstatus"${xread.busy || extrasItems().length >= EXTRAS_ITEMS ? " disabled" : ""}>${esc(shots ? X.addFilesShots : X.addFiles)}</button><input type="file" id="fd-xfile" accept=".pdf,.docx,.txt,.md${shots ? "," + Shot.ACCEPT : ""}" multiple hidden tabindex="-1"></p>
-        <div id="fd-xrows">${xrowsHtml()}</div><p class="small muted" id="fd-xstatus" role="status">${xread.busy ? esc(xread.busy.line) : ""}</p></div></div>`;
+        <textarea id="fd-extras-prompt" class="sp-text fd-extras-prompt" rows="9" readonly aria-label="${esc(X.promptAria)}" hidden>${esc(X.prompt)}</textarea></div>`;
     }
     // the files' rows (an item { name, text } each, open.extras.items), the line at the cap, and the line when what a
     // write sends is cut to the writer's cap (the typed text and every item, joined: extrasJoin)
