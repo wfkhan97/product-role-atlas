@@ -264,6 +264,25 @@ window.CONFIG = {
   // 404 while it is off. Needs ANTHROPIC_API_KEY and CATALOG_SERVICE_ROLE_KEY in the Vercel project (SHOT_IP_CAP and
   // SHOT_DAILY_CAP optional); no migration. Flip at the bar of evals/shot.mjs (evals/shot_baseline.md).
   EXTRAS_IMAGE_ENABLED: true,
+  // The owner's words from his run-through (2026-12-06; PLAN.md "UAT 2026-12-06"): on, with FRONT_DOOR_ENABLED, the
+  // door draws no line saying the examples were written for sample resumes, each example card says "Example" with its
+  // kind, and Ask's sentence box is not on the door; home drops "Go on to …" and the Jobs that fit you and Who to meet
+  // blocks under the cards; "None of these" reads "These don't suit me"; the levels show as "Quick win" (beginner) and
+  // "Stretch" (intermediate) on the cards, the picked project and its guide and brief; the picked project goes back by
+  // "See generated projects" and names its prompt "Your starter prompt for the tool you will build with"; the wait says
+  // a couple of minutes. Words only: no stored value, request field, eval label or event changes. Off: every screen as
+  // before. No migration, no key.
+  UAT_COPY_ENABLED: true,
+  // The feedback prompt that asks on its own (web/feedback.js Feedback.due, app.js maybePrompt): off, it never opens
+  // by itself; the footer's Feedback link and its box stay FEEDBACK_ENABLED's as before. A missing key reads as on (the
+  // prompt as before 2026-12-06). Off since 2026-12-06 (owner: "turn the flag off").
+  FEEDBACK_PROMPT_ENABLED: false,
+  // The open flow centered (2026-12-06; style.css "the UAT layout pass", body.uat-layout set by app.js frontLook): on,
+  // with FRONT_DOOR_ENABLED, the door, home's gate card, the wait, the projects and the picked project sit centered
+  // in the space beside the side menu (the door 1080 px wide, the picked project 820 px, the projects the whole column
+  // with no reading measure on their lead), and question 1's company is the shared chip (UI.chip with its ×, apart
+  // from the name) with no box left after a pick. Off: every screen as before. No migration, no key.
+  UAT_LAYOUT_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

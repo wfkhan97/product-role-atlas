@@ -1282,6 +1282,8 @@
       wait: {
         title: "I am writing your three projects.",
         lead: "This takes about one minute. Keep this tab open.",
+        // in place of `lead` while CONFIG.UAT_COPY_ENABLED is on (the owner's run-through, 2026-12-06; the Chat-writing mock)
+        leadUat: "This takes a couple of minutes. Please keep this tab open.",
         read: "Read your resume against the open {role} postings",
         readTyped: "Read what you wrote against the open {role} postings",
         send: "Send your answers to the writer",
@@ -1521,6 +1523,8 @@
         levels: { beginner: "Beginner", intermediate: "Intermediate" },
         // the lighter card (CONFIG.PROJECT_CARD_LIGHT_ENABLED, 2026-11-29): the level in words, the tools on one line
         levelsPlain: { beginner: "No experience needed", intermediate: "A step further" },
+        // in place of levelsPlain while CONFIG.UAT_COPY_ENABLED is on (owner, 2026-12-06): words on screen only
+        levelsUat: { beginner: "Quick win", intermediate: "Stretch" },
         withTools: "Build it with {tools}",
         youShip: "What you ship",
         builds: "Skills it builds",
@@ -1529,6 +1533,7 @@
         yours: "you use this",
         pick: "Pick this one",
         none: "None of these",
+        noneUat: "These don't suit me",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         noneTitle: "What should be different?",
         noneHint: "Less writing and more data. Use a tool I already have…",
         rewrite: "Write three new ones",
@@ -1553,10 +1558,12 @@
       // #/map/projects/<id>: the project picked
       picked: {
         back: "See the other two",
+        backUat: "See generated projects",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         whyRole: "Why the role asks for it",
         whyYou: "Why it suits you",
         steps: "Steps",
         prompt: "Your starter prompt",
+        promptUat: "Your starter prompt for the tool you will build with",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         promptLead: "Paste it into the tool you build with.",
         copy: "Copy",
         copied: "Copied.",

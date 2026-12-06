@@ -119,9 +119,11 @@ test("the words: \"resume\" without accents, the tech answers as today, the wait
   assert.match(F.resume.lead, /Without it I can only write generic projects\.$/);
   assert.equal(F.roles.explore, "Not sure yet? Explore roles first");
   assert.equal(F.tune.link, "Tune these projects");
-  // the spec's own two sentences with a duration (3.3, the wait; 3.1 and 3.4, the door and the gate card): no other
+  // the spec's own two sentences with a duration (3.3, the wait; 3.1 and 3.4, the door and the gate card), and the
+  // wait's sentence in the owner's words while UAT_COPY_ENABLED is on (2026-12-06, the Chat-writing mock): no other
   assert.equal(F.door.time, "Three questions. About two minutes.");
-  assert.equal((all.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 2, "no other duration");
+  assert.equal(F.wait.leadUat, "This takes a couple of minutes. Please keep this tab open.");
+  assert.equal((all.match(/\bminutes?\b|\bseconds?\b/gi) || []).length, 3, "no other duration");
   assert.deepEqual(Object.keys(Copy.map.flow.tech.options), ["no_code", "ai_tools", "read_code", "write_code"]);
 });
 
@@ -146,7 +148,8 @@ test("the copy pass: no privacy line at question 3 (About alone, 2026-12-05), th
   assert.equal(on.map.open.picked.practise, "What you'll practice");
   assert.match(Copy.map.open.picked.practise, /practise/, "off: as it was");
   const app = require("fs").readFileSync(path.join(web, "app.js"), "utf8");
-  assert.match(app, /frontDoorOn\(\) && P\.levelsPlain\[c\.project_level\]/, "the project's page says the card's level words");
+  assert.match(app, /frontDoorOn\(\) && uatLevels\(\)\[c\.project_level\]/, "the project's page says the card's level words");
+  assert.match(app, /const uatLevels = \(\) => \{ const P = Copy\.map\.open\.projects; return uatCopyOn\(\) \? P\.levelsUat : P\.levelsPlain; \};/, "the card's words: the owner's with UAT_COPY_ENABLED, else as before");
   assert.doesNotMatch(app, /fd-keeps|fd-you-kept"[^>]*>\$\{esc\(Y\.emailKept/, "no privacy line under the email or Forget");
 });
 

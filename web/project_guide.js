@@ -1,9 +1,10 @@
 /* ProjectGuide: the project guide a person downloads from the picked project's page (#/map/projects/<id>, 2026-11-27).
    Pure: no DOM, no network, no model. A classic script that also loads in node, require("web/project_guide.js"), the
    way preview.js does; the browser saves the string as a file (a Blob and a download link, app.js pickedScreen).
-     html(card, { kit, role, answers, date, skills })   one self-contained HTML document, as a string
+     html(card, { kit, role, answers, date, skills, levels })   one self-contained HTML document, as a string; `levels`
+                                                        the level words the screen shows, else WORDS.levels
      filename(card, ext)                                a safe file name ending in .html (or .md for the brief)
-     brief(card, { kit, role, answers, skills, urls })  the same project as a Markdown brief for an AI assistant
+     brief(card, { kit, role, answers, skills, urls, levels })  the same project as a Markdown brief for an AI assistant
                                                         (Claude, ChatGPT, Codex…): how to coach the person one step
                                                         at a time, then the project; the guide carries it too,
                                                         without the tools' addresses (its own list links them)
@@ -185,6 +186,10 @@
     other: "other",
   };
 
+  // the level's words: the screen's own (`levels`, { beginner, intermediate }: the picked project's words, 2026-12-06)
+  // when it passes them, else WORDS.levels
+  const levelWord = (levels, W, c) => str((levels || {})[c.project_level]) || W.levels[c.project_level] || "";
+
   const hostOf = (kit, id) => list((kit || {}).portfolio_hosts).find(h => h.id === id) || null;
   function portfolio(card, { kit = null, answers = null, files = false } = {}) {
     const pf = ((answers || {}).portfolio) || {}, id = str(pf.host) || null;
@@ -210,9 +215,9 @@
   // lines inside a fence) and a line of backticks in a value cannot close the fence.
   const one = s => str(s);
   const fence = s => "````text\n" + String(s == null ? "" : s).replace(/\u0000/g, "").replace(/`{4,}/g, "```").trim() + "\n````";
-  function brief(card, { kit = null, role = null, answers = null, skills = null, urls = true, files = false } = {}) {
+  function brief(card, { kit = null, role = null, answers = null, skills = null, urls = true, files = false, levels = null } = {}) {
     const c = card || {}, W = wordsFor(files), out = [];
-    const roleLabel = str((role || {}).label) || str((role || {}).id), level = W.levels[c.project_level] || "";
+    const roleLabel = str((role || {}).label) || str((role || {}).id), level = levelWord(levels, W, c);
     const sk = list(skills).filter(Boolean).map(one);
     out.push(`# ${fill(W.briefTitle, { title: one(c.title) || W.kicker })}`, "", W.briefIntro);
     if (roleLabel) out.push(fill(W.briefRole, { role: one(roleLabel) }));
@@ -290,10 +295,10 @@ Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"),func
   const copyRow = (id, label) => `<div class="row"><button type="button" data-copy="${id}" hidden>${esc(label)}</button><span class="muted" id="${id}-ok" aria-live="polite" data-ok="${esc(WORDS.copied)}" data-no="${esc(WORDS.copyFailed)}"></span></div>`;
   const paras = xs => list(xs).map(x => `<p>${esc(x)}</p>`).join("");
 
-  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false } = {}) {
+  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false, levels = null } = {}) {
     const c = card || {}, W = wordsFor(files);
     const roleLabel = str((role || {}).label) || str((role || {}).id);
-    const level = W.levels[c.project_level] || "";
+    const level = levelWord(levels, W, c);
     const tools = list(c.build_with).map(b => `<h3>${esc(b.name)}</h3>${list(b.tools).length ? `<ul>${list(b.tools).map(t => `<li>${link(t.name, t.url)}${t.own ? ` <span class="tag">(${esc(W.yours)})</span>` : t.free ? ` <span class="tag">(${esc(t.free)})</span>` : ""}</li>`).join("")}</ul>` : ""}`).join("") || `<p>${esc(W.noTools)}</p>`;
     const live = list(c.live_on).map(l => `<p><b>${link(l.name, l.url)}</b>${str(l.note) ? `: ${esc(l.note)}` : ""}</p>`).join("");
     const pf = portfolio(c, { kit, answers, files }), note = str(((answers || {}).portfolio || {}).note);
@@ -327,7 +332,7 @@ ${sk.length ? `<p class="muted">${esc(W.builds)} ${esc(sk.join(", "))}</p>` : ""
 <h2>${esc(W.coach)}</h2>
 <p class="muted">${esc(W.coachLead)}</p>
 ${copyRow("g-brief", W.copyBrief)}
-<details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false, files }))}</pre></details>
+<details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false, files, levels }))}</pre></details>
 
 <h2>${esc(W.why)}</h2>
 <h3>${esc(roleLabel ? fill(W.forRole, { role: roleLabel }) : W.whyRole)}</h3>

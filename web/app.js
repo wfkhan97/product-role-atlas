@@ -1145,6 +1145,7 @@
   function frontLook(name) {
     const on = frontDoorOn(), b = document.body.classList;
     b.toggle("fd-on", on); b.toggle("fd-look", on && FRONT_LOOK.has(name));
+    b.toggle("uat-layout", uatLayoutOn() && FRONT_LOOK.has(name));   // the UAT layout pass (2026-12-06), on these screens only
     const brand = $("header.top .brand");
     if (on && brand && !brand.querySelector(".fd-brand-bot")) { const bot = document.createElement("span"); bot.className = "fd-brand-bot"; bot.innerHTML = robot(28, { head: true }); brand.prepend(bot); }
   }
@@ -1408,6 +1409,7 @@
   let treePending = false;
   function maybePrompt(name, opts) {
     if (!feedbackOn() || fbOpen || !window.Capture) return false;
+    if (Feedback.promptOn && !Feedback.promptOn()) return false;   // CONFIG.FEEDBACK_PROMPT_ENABLED off: never on its own, never marked
     if (window.Guide && Guide.isOpen()) return false;   // the prompt never lands on a tip
     const o = opts || {}, now = Date.now();
     if (o.treeOpened) treePending = true;
@@ -1729,6 +1731,7 @@
     try { h = sessionStorage.getItem(FRONT_NEXT); } catch { }
     const o = h && window.Gate ? Routes.FrontGate.onward(h, Gate.nextOf) : null;
     if (!o || (o.key === "classes" && !campusGate().open)) return "";   // Classes only for an address that opens it (Door.reach)
+    if (uatCopyOn()) return "";   // the owner, 2026-12-06: premature over the cards; the side menu holds the section
     const F = Copy.map.front, screen = F.bar[o.key] || F.gate.screens[o.key];
     return `<p class="fd-back" id="fd-back"><a href="${esc(o.href)}" id="fd-back-go">${esc(fill(F.home.onward, { screen }))}</a></p>`;
   }
@@ -1753,7 +1756,8 @@
     askDoor();
     const examples = await (examplesP ||= Atlas.fetchJson("data/project_examples.json")).catch(e => { console.error(e); examplesP = null; return null; });
     const slot = $("#fd-shelf"); if (!slot || Routes.parseRoute(location.hash).name !== "door") return;
-    slot.outerHTML = shelfHtml(examples, null, null, null, { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
+    // UAT_COPY_ENABLED (owner, 2026-12-06): no lead under the heading, and each card's label "Example · <its kind>"
+    slot.outerHTML = shelfHtml(examples, null, null, null, uatCopyOn() ? { heading: D.examples, lead: "", tag: D.tag, plain: true } : { heading: D.examples, lead: D.examplesLead, tag: D.tag, sample: D.sample });
   }
   // ---------- 1b. Ask GradBuddy (step 5, 2026-12-04, CONFIG.ASK_ENABLED with the front door; the spec's section 4) ----------
   // Route only. A floating button, bottom right, on every screen but the door (the robot's head, blue: Ask's color),
@@ -1842,7 +1846,7 @@
   // the door's box (#fd-ask-door, under the two buttons): the label, the box and Go; the answer draws under it. Leaving
   // by it passes the door as the door's own buttons do
   function askDoor() {
-    const slot = $("#fd-ask-door"); if (!slot || !askOn()) return;
+    const slot = $("#fd-ask-door"); if (!slot || !askOn() || uatCopyOn()) return;   // UAT_COPY_ENABLED: not on the door (owner, 2026-12-06)
     const K = Copy.map.front.ask;
     slot.hidden = false; slot.classList.add("ask-door");
     askMount(slot, "ask-door", { label: K.doorLabel, send: K.doorSend, examples: false, go: () => skipDoor() });
@@ -2294,6 +2298,16 @@
   // resume read against the postings); frontDone() says so for the screens that wait on it.
   const frontDoorOn = () => !!(window.CONFIG || {}).FRONT_DOOR_ENABLED && openQuestsOn() && !skillTreeOn();
   const frontDone = () => !!openTree();
+  // The owner's run-through (2026-12-06), with the front door. UAT_COPY_ENABLED: the words he asked for (the door's
+  // examples say "Example" and their kind, no Ask box on the door, no "Go on to …" and no Jobs that fit you and Who to
+  // meet under home's cards, "These don't suit me", the levels as uatLevels says, "See generated projects", the
+  // prompt's heading, the wait's couple of minutes); words only, nothing stored, sent or counted changes.
+  // UAT_LAYOUT_ENABLED: body.uat-layout (frontLook) centers the flow's screens (style.css "the UAT layout pass") and
+  // question 1's company is the shared chip with nothing left over after a pick. Off: every screen as before.
+  const uatCopyOn = () => frontDoorOn() && !!(window.CONFIG || {}).UAT_COPY_ENABLED;
+  const uatLayoutOn = () => frontDoorOn() && !!(window.CONFIG || {}).UAT_LAYOUT_ENABLED;
+  // the level words on screen: "Quick win" and "Stretch" with UAT_COPY_ENABLED, else the plain words of 2026-11-29
+  const uatLevels = () => { const P = Copy.map.open.projects; return uatCopyOn() ? P.levelsUat : P.levelsPlain; };
   // More about you (2026-12-05, CONFIG.OPEN_EXTRAS_ENABLED, with the front door): an optional box under the resume on
   // question 2. The text is kept as typed in this browser only (open.extras: never in open.flow or open.tree, which the
   // account keeps; cleared by Forget, Start over and sign-out), and so are the files added under it (open.extras.items);
@@ -2515,12 +2529,15 @@
     const f = own.length ? (F || []).find(x => x.id === fieldId) : null;
     // the door's shelf (the front door, 2026-12-04; `door`: its heading, lead and each card's label): every card says
     // it is an example written for a sample resume, so no one reads it as their own result
-    const tag = door ? `<span class="pj-ex-label small"><b class="fd-tag">${esc(door.tag)}</b> · ${esc(door.sample)}</span>` : "";
-    const card = x => `<details class="pj-ex"><summary>${tag}<span class="pj-ex-kind">${esc(E.artifacts[x.artifact] || "")}</span><b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
+    // `door.plain` (CONFIG.UAT_COPY_ENABLED, 2026-12-06): the label is "Example · <its kind>" on one line, the kind's
+    // own line gone, as the owner's Main mock has it
+    const artOf = x => E.artifacts[x.artifact] || "";
+    const tag = x => !door ? "" : door.plain ? `<span class="pj-ex-label small"><b class="fd-tag">${esc(door.tag)}</b>${artOf(x) ? ` · <span class="pj-ex-kind">${esc(artOf(x))}</span>` : ""}</span>` : `<span class="pj-ex-label small"><b class="fd-tag">${esc(door.tag)}</b> · ${esc(door.sample)}</span>`;
+    const card = x => `<details class="pj-ex"><summary>${tag(x)}${door && door.plain ? "" : `<span class="pj-ex-kind">${esc(artOf(x))}</span>`}<b>${esc(x.title)}</b><span class="pj-ex-ship">${esc(x.ship)}</span><span class="pj-ex-more linkish">${esc(E.open)}</span></summary>
           ${x.brief ? `<p>${esc(x.brief.scenario)} ${esc(fill(O.picked.briefFor, { reader: x.brief.reader }))}</p>` : ""}
           <h3>${esc(O.picked.doneWhen)}</h3><ul>${(x.done_when || []).map(d => `<li>${esc(d)}</li>`).join("")}</ul>
           <h3>${esc(O.picked.steps)}</h3><ol>${(x.steps || []).map((st, i) => `<li>${esc(st)}${(x.checks || [])[i] ? `<small class="pj-check"><b>${esc(O.picked.check)}</b> ${esc(x.checks[i])}</small>` : ""}</li>`).join("")}</ol></details>`;
-    return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(door ? door.heading : f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2><p class="small muted">${esc(door ? door.lead : E.lead)}</p>${xs.map(card).join("")}</section>`;
+    return `<section class="pj-shelf" id="pj-shelf" aria-labelledby="pj-shelf-h"><h2 id="pj-shelf-h">${esc(door ? door.heading : f ? fill(E.headingField, { field: f.label }) : E.heading)}</h2>${door && !door.lead ? "" : `<p class="small muted">${esc(door ? door.lead : E.lead)}</p>`}${xs.map(card).join("")}</section>`;
   }
   async function openForm(held) {
     const prevStep = openStepAt;
@@ -2866,7 +2883,7 @@
         <p class="sp-or" id="fd-chips-h">${esc(R.common)}</p><div class="sp-quick" role="group" aria-labelledby="fd-chips-h">${chips.map(id => `<button type="button" class="chip" data-fdrole="${esc(id)}">${esc(roleOf(id).label)}</button>`).join("")}</div>`;
       else body = `<div class="sp-picked fd-picked">${flow.roles.map(id => `<span class="chip on sp-role">${esc(roleOf(id).label)}</span>`).join("")} <button type="button" class="linkish link" id="fd-change">${esc(R.change)}</button></div>
         <section class="fd-co" aria-labelledby="fd-co-h"><h3 class="sp-sub" id="fd-co-h">${esc(C.label)}</h3><p class="sp-hint small" id="fd-co-lead">${esc(C.lead)}</p>
-        ${flow.company ? `<div class="sp-picked"><span class="chip on" id="fd-co-on">${esc(flow.company)}<button type="button" id="fd-co-drop" aria-label="${esc(fill(C.remove, { company: flow.company }))}">×</button></span></div>`
+        ${flow.company ? `<div class="sp-picked">${uatLayoutOn() ? UI.chip(flow.company, { on: true, id: "fd-co-on", remove: fill(C.remove, { company: flow.company }), attrs: { id: "fd-co-drop" } }) : `<span class="chip on" id="fd-co-on">${esc(flow.company)}<button type="button" id="fd-co-drop" aria-label="${esc(fill(C.remove, { company: flow.company }))}">×</button></span>`}</div>`
           : `<div class="sp-ta"><input type="text" id="fd-co" role="combobox" aria-expanded="false" aria-controls="fd-co-list" aria-autocomplete="list" aria-describedby="fd-co-lead" autocomplete="off" value="${esc(s.coq)}" placeholder="${esc(C.hint)}" aria-label="${esc(C.aria)}"><div id="fd-co-hits"></div></div>`}</section>`;
       return frame({ steps, step: "roles", of, err: errHtml(), inner: `${head("roles")}${ask(R.title, R.lead)}${body}<p class="fd-explore"><a href="#/explore">${esc(R.explore)}</a></p>${jobsHtml()}` });
     }
@@ -2909,7 +2926,9 @@
       if (hits.length) i.setAttribute("aria-activedescendant", "fd-co-" + s.cohi); else i.removeAttribute("aria-activedescendant");
       box.querySelectorAll("[data-co]").forEach(li => { li.onmousedown = e => e.preventDefault(); li.onclick = () => pickCo(li.dataset.co); });
     }
-    function pickCo(name) { if (!OF.companyOk(name)) return; flow.company = name.trim(); s.coq = ""; s.cohi = 0; save(); draw(); const d = $("#fd-co-drop"); if (d) d.focus(); }
+    // `kb`: picked with Enter. With UAT_LAYOUT_ENABLED a pick by pointer leaves the focus where the page puts it, so no
+    // focus ring stays around the × until a click elsewhere (owner, 2026-12-06); Enter still lands on the ×
+    function pickCo(name, kb) { if (!OF.companyOk(name)) return; flow.company = name.trim(); s.coq = ""; s.cohi = 0; save(); draw(); const d = $("#fd-co-drop"); if (d && (kb || !uatLayoutOn())) d.focus(); }
     function wireCompany() {
       const i = $("#fd-co"); if (!i) return;
       const load = () => { if (s.coCounts || s.coLoading) return; s.coLoading = true; companyCounts().then(() => { s.cofail = false; }).catch(e => { console.error(e); s.cofail = true; }).finally(() => { s.coLoading = false; drawCompanies(); }); };
@@ -2917,7 +2936,7 @@
       i.oninput = () => { s.coq = i.value; s.cohi = 0; load(); drawCompanies(); };
       i.onkeydown = e => {
         const h = s.cohits || [];
-        if (e.key === "Enter") { e.preventDefault(); if (h[s.cohi]) pickCo(h[s.cohi].name); }
+        if (e.key === "Enter") { e.preventDefault(); if (h[s.cohi]) pickCo(h[s.cohi].name, true); }
         else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && h.length) { e.preventDefault(); s.cohi = (s.cohi + (e.key === "ArrowDown" ? 1 : -1) + h.length) % h.length; drawCompanies(); }
         else if (e.key === "Escape" && s.coq) { e.preventDefault(); s.coq = ""; i.value = ""; drawCompanies(); }
       };
@@ -3204,7 +3223,7 @@
   // project guide to download (web/project_guide.js). Everything stays in open.tree.
   const atProjects = () => { const R = Routes.parseRoute(location.hash); return R.name === "map" && R.parts[1] === "projects"; };
   // the front door: the card's words on the project's page too (one word per level, owner 2026-12-04)
-  const levelWord = c => { const P = Copy.map.open.projects; return (frontDoorOn() && P.levelsPlain[c.project_level]) || P.levels[c.project_level] || ""; };
+  const levelWord = c => { const P = Copy.map.open.projects; return (frontDoorOn() && uatLevels()[c.project_level]) || P.levels[c.project_level] || ""; };
   // a skill's name: the tree's, the atlas's, the product graph's; an id none of them knows is read as words, never shown raw
   const idWords = id => { const w = String(id || "").replace(/^[a-z]+\./, "").replace(/_/g, " ").trim(); return w ? w[0].toUpperCase() + w.slice(1) : ""; };
   const skillNames = (held, c, ix) => { const t = held.map.tree || {}, names = Object.fromEntries([...(t.nodes || []), ...(t.behaviours || []), ...(t.more || [])].map(n => [n.id, n.name])); return (c.atlas_skills || []).map(id => names[id] || ((ix && ix.skillById[id]) || {}).name || (productNames || {})[id] || idWords(id)); };
@@ -3237,7 +3256,7 @@
     const line = (text, st) => `<li class="fd-line ${st}"><span class="pm" aria-hidden="true">${st === "done" ? "✓" : st === "next" ? "·" : ""}</span><span class="fd-what">${esc(text)}</span><b class="fd-st">${esc(W[st])}</b></li>`;
     const g = o.grounded ? "done" : "now", sn = o.sent ? "done" : o.grounded ? "now" : "next", a = o.arrived ? "done" : o.sent ? "now" : "next";
     // `job` (2026-12-05): the words home's chip says for the jobs the person carried in or picked, on a line of its own
-    return `<div class="fd-wait" id="fd-wait"><h1>${esc(W.title)}</h1><p class="lead">${esc(W.lead)}</p>${o.job ? `<p class="fd-wait-job" id="fd-wait-job">${esc(o.job)}</p>` : ""}
+    return `<div class="fd-wait" id="fd-wait"><h1>${esc(W.title)}</h1><p class="lead">${esc(uatCopyOn() ? W.leadUat : W.lead)}</p>${o.job ? `<p class="fd-wait-job" id="fd-wait-job">${esc(o.job)}</p>` : ""}
       <div role="status" aria-live="polite"><ul class="fd-lines" id="fd-lines">${line(fill(Routes.OpenFlow.typedResume(state.resume) ? W.readTyped : W.read, { role: o.role }), g)}${line(W.send, sn)}${line(W.write, a)}</ul></div>
       <section class="fd-facts" id="fd-facts"></section></div>`;
   }
@@ -3292,7 +3311,7 @@
     };
     const lightTools = c => (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
     const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
-        ${P.levelsPlain[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(P.levelsPlain[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
+        ${uatLevels()[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(uatLevels()[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship">${esc(c.ship)}</p>
         ${lightTools(c).length ? `<p class="pj-with small muted">${esc(fill(P.withTools, { tools: lightTools(c).join(", ") }))}</p>` : ""}
         <p class="pj-go"><button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button></p></article>`;
@@ -3328,7 +3347,7 @@
           ${front ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
           <section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
             ${front ? `<p class="small fd-reason${ui.short ? " fd-need-err" : " muted"}" id="pj-fb-lead" role="status">${esc(Copy.map.front.home.reason)}</p>` : ""}
-            <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(P.none)}</button></p>`}</section>`;
+            <p><button type="button" class="btn primary" id="pj-rewrite">${esc(P.rewrite)}</button></p>` : `<p><button type="button" class="btn" id="pj-none-open" aria-expanded="false">${esc(uatCopyOn() ? P.noneUat : P.none)}</button></p>`}</section>`;
       } else {
         let standards = null;
         standards = await standardsFile();
@@ -3341,7 +3360,7 @@
       // the front door (2026-12-05, Harsh's session): the heading counts the cards on screen ("Three projects for you to
       // build"); with none (the no-model projects) it stays P.heading, which the crumb, the menu and the tab title keep
       const h1 = front && cards.length && !writing() ? Copy.map.front.home.cardsHeading[cards.length] || P.heading : P.heading;
-      page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${cards.length && !writing() ? frontTarget(held) : ""}${front ? frontBack() : ""}` : ""}${body}${home ? frontOnward(held) : ""}${foot()}</div>`);
+      page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${cards.length && !writing() ? frontTarget(held) : ""}${front ? frontBack() : ""}` : ""}${body}${home && !uatCopyOn() ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
     };
@@ -3424,7 +3443,7 @@
     const sh = c.share;
     if (partsOn()) partsPage();
     else page(`<div class="pj pj-one">
-      <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(K.back)}</a></p>
+      <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(uatCopyOn() ? K.backUat : K.back)}</a></p>
       ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
       <p class="lead"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
       <p class="pj-skills"><b>${esc(P.builds)}</b> ${skillNames(held, c, ix).map(n => `<span class="chip">${esc(n)}</span>`).join(" ")}</p>
@@ -3432,12 +3451,12 @@
         <p>${esc(K.assistLead)}</p><p class="pj-dl-row"><button type="button" class="btn" id="pj-brief-copy">${esc(K.copyBrief)}</button> <button type="button" class="btn" id="pj-brief-dl">${esc(K.downloadBrief)}</button> <span class="small muted" aria-live="polite" id="pj-brief-out"></span></p></section>
       <div class="pj-two"><section><h2>${esc(K.whyRole)}</h2><p>${esc(c.why_role.text)}</p></section><section><h2>${esc(K.whyYou)}</h2><p>${esc(c.why_person.text)}</p></section></div>
       <section><h2>${esc(K.steps)}</h2><ol class="pj-steps">${c.steps.map((st, i) => `<li><label${ticks[i] ? ` class="done"` : ""}><input type="checkbox" data-step="${i}"${ticks[i] ? " checked" : ""}> <span>${esc(st)}</span></label></li>`).join("")}</ol></section>
-      <section><h2>${esc(K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
+      <section><h2>${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
         <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
       <div class="pj-two"><section><h2>${esc(P.buildWith)}</h2>${tools}</section><section><h2>${esc(P.showOn)}</h2>${live}</section></div>
       ${sh ? `<section><h2>${esc(K.share)}</h2><p><b>${link(sh.label, sh.url)}</b>: ${esc(sh.how)}</p>${sh.post ? `<h3>${esc(K.post)}</h3><pre class="pj-pre" id="pj-post">${esc(sh.post)}</pre>
         <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-post" aria-label="${esc(K.copyPost)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-post-out"></span></p>` : ""}</section>` : ""}
-      <p class="pj-foot"><a href="${list}">${esc(K.back)}</a></p>
+      <p class="pj-foot"><a href="${list}">${esc(uatCopyOn() ? K.backUat : K.back)}</a></p>
       ${helpLine(held)}
     </div>`);
     // The three parts, from the fields the function already writes. Overview: what you make, what you practise, what
@@ -3466,7 +3485,7 @@
           <section class="pj-dl"><h2>${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p>
             <p>${esc(K.assistLead)}</p><p class="pj-dl-row"><button type="button" class="btn" id="pj-brief-copy">${esc(K.copyBrief)}</button> <button type="button" class="btn" id="pj-brief-dl">${esc(K.downloadBrief)}</button> <span class="small muted" aria-live="polite" id="pj-brief-out"></span></p></section>
           <section><h2>${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span></p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
-          <section><h2>${esc(K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
+          <section><h2>${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2><p class="small muted">${esc(K.promptLead)}</p><pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt" aria-label="${esc(K.copyPrompt)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else {
@@ -3486,7 +3505,7 @@
           <p class="pj-next"><a href="${esc(partHref(c.id, "build"))}">${esc(K.toBuild)}</a></p>`;
       }
       page(`<div class="pj pj-one pj-parted" data-part="${at}" data-card="${esc(c.id)}">
-        <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(K.back)}</a></p>
+        <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(uatCopyOn() ? K.backUat : K.back)}</a></p>
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
         ${nav}${body}
         ${helpLine(held)}
@@ -3512,7 +3531,7 @@
       const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
-    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files });
+    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files, ...(uatCopyOn() ? { levels: P.levelsUat } : {}) });
     const save = (text, type, name) => {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement("a"); a.href = url; a.download = name; a.hidden = true;

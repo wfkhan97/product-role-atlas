@@ -180,7 +180,7 @@ test("the wait: its lines turn Done on the write's events, the role's facts show
   await page.click(`[data-tech="no_code"]`);
   await page.click("#sp-go");
   await expect(page.locator("#fd-wait h1")).toHaveText(FD.wait.title);
-  await expect(page.locator("#fd-wait")).toContainText(FD.wait.lead);
+  await expect(page.locator("#fd-wait")).toContainText(FD.wait.leadUat);   // UAT_COPY_ENABLED, on in the file (2026-12-06)
   await expect.poll(() => page.asked.length).toBe(1);
   const lines = page.locator(".fd-line");
   await expect(lines).toHaveCount(3);
