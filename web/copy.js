@@ -1606,7 +1606,7 @@
           hi: "Hi, I'm GradBuddy.",
           line: "I can help you target specific jobs. Describe in a sentence the kind of job you are looking for, or a career you would like to explore.",
           tryThese: "Try one of these",
-          examples: ["PM jobs in New York that sponsor visas", "Remote data analyst jobs for new graduates", "Strategy roles at Fortune 500 companies"],
+          examples: ["PM jobs in New York that sponsor visas", "Remote data analyst jobs for new graduates", "Strategy roles in New York"],
           label: "The job you are looking for",
           find: "Find jobs",
           all: "Or see all open jobs",
@@ -2171,6 +2171,10 @@
     privacyExtrasStore: "We do not store it.",
     privacyExtrasShot: "A screenshot goes to our AI reader first, to read its text.",
     privacyExtrasStoreBoth: "We do not store either.",
+    // the thread's two server reads (owner's yes, 2026-12-07; app.js aboutLinkOn, aboutCompanyOn): privacyLink joins the
+    // paragraph on "Add more about you", privacyCompany is its own paragraph before privacySell
+    privacyLink: "Our server reads the one page behind a link you add. We keep neither the link nor the page.",
+    privacyCompany: "When a company you name has no postings at your level here, our AI looks it up on the web. We keep what it finds about that company for 30 days, not who asked.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };

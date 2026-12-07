@@ -6352,6 +6352,10 @@ against before by screenshot (30 of 36 byte-identical after milestone 1; the six
 left for the final pass). The whole UI suite under load 10 and the checks at the preview address were milestone 5's.
 The workshop guide (`/workshop`) was brought to these screens and its PDF printed again.
 
+About's Privacy part (owner's yes, 2026-12-07): with the chat intake on, `about.privacyLink` joins the paragraph on
+"Add more about you" while `LINK_READER_ENABLED` is on, and `about.privacyCompany` is its own paragraph while
+`COMPANY_LOOKUP_ENABLED` is on; with either off the part is as before.
+
 Milestone 5 (2026-12-06): two reviews by subagents that wrote none of the code (findings fixed in `36d995b` and
 `51fc56f`: Forget during a write, Forget the resume, Change after a failed write, a link left "Reading", company names
 that differ in punctuation, the back-forward cache). The whole UI suite: 1,101 passed, 2 failed (`chrome.spec` :104
@@ -6432,8 +6436,8 @@ Differences from the mocks, kept:
       hand the first answer back to the same person within a few minutes.
     - The writer gives tools to a person who named none and is not open to a new one, and may state a fact about a
       named company it holds no facts for; both are lines in the writer's prompt, then `node evals/quests.mjs`.
-    - The door's example "Strategy roles at Fortune 500 companies" lands on no postings (the router searches the words
-      "Fortune 500"): change the example or teach the router, then `node evals/ask.mjs`.
+    - The router searches the words "Fortune 500" and finds no postings; the door's example was changed to "Strategy
+      roles in New York" (owner, 2026-12-07). Teaching the router the employer kind needs `node evals/ask.mjs`.
     - The wait after "These don't suit me" is the screen of before, not the thread's writing message.
     - A kept role shows twice in the thread's answers; the "I will research this one" chip wraps at 390; "Adjust"
       to PowerPoint gave "Copilot in PowerPoint (free trial)"; the guide file keeps "A draft post".
@@ -6463,7 +6467,8 @@ Differences from the mocks, kept:
     runs alone, on `main` too (5 of 8 at `14ba0a2`); `classes.spec` :153, :178 and :188 fail from time to time on
     `main` run alone (the picker's focus after a redraw).
   - Failed in a whole-suite run under load and passed three times alone: `guide.spec` :182 and :187, `jobs_track.spec`
-    :152 and :344, `resume.spec` :141 (a 45 s timeout), `jobs_worker.spec` :170 and :268, `chrome.spec` :104 (phone).
+    :152 and :344, `resume.spec` :141 (a 45 s timeout), `jobs_worker.spec` :170 and :268, `chrome.spec` :104 (phone),
+    `front_ask.spec` :85 (desktop; 2026-12-07, load 19).
   - Failed in a whole-suite run with the load between 17 and 62 and not rerun alone: `classes.spec` :89,
     `network.spec` :36.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser

@@ -905,6 +905,22 @@ test("a pasted resume reads Resume on file on the goal; a failed link is not in 
 });
 
 // ---------- the owner's screenshots (SHOTS=1): each screen at 1440 and 390, light and dark ----------
+// About's Privacy part (owner, 2026-12-07): the thread's two server reads are said on About, each with its switch
+test("About says a link is read by our server and a company is looked up on the web; with a switch off, its words go", async ({ visitor }) => {
+  const AB = Copy.withFront({ about: JSON.parse(JSON.stringify(Copy.about)) }).about;
+  const on = await open(visitor, "#/about");
+  await on.locator("#about-privacy").waitFor();
+  await expect(on.locator('#about-privacy p[data-privacy="privacyExtras"]')).toContainText(AB.privacyLink);
+  await expect(on.locator('#about-privacy p[data-privacy="privacyCompany"]')).toHaveText(AB.privacyCompany);
+  expect(await on.locator("#about-privacy p").evaluateAll(ps => ps.map(p => p.dataset.privacy))).toEqual(["privacyEmail", "privacyTyped", "privacyResume", "privacyExtras", "privacyCompany", "privacySell", "privacyRemove"]);
+  const off = await visitor.open({ storage: { "door.where": "" }, intake: false, shipped: true });
+  await setFlags(off.context(), { LINK_READER_ENABLED: false, COMPANY_LOOKUP_ENABLED: false });
+  await off.goto("/#/about");
+  await off.locator("#about-privacy").waitFor();
+  await expect(off.locator('#about-privacy p[data-privacy="privacyCompany"]')).toHaveCount(0);
+  await expect(off.locator("#about-privacy")).not.toContainText(AB.privacyLink);
+});
+
 test("screenshots for the owner", async ({ visitor }, info) => {
   test.skip(!SHOTS || info.project.name !== "desktop", "SHOTS=1, desktop project");
   test.setTimeout(300000);

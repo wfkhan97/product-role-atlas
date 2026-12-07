@@ -7446,9 +7446,14 @@
   // about you" (privacyExtras, built by aboutExtrasLine) joins after the resume's only while that box is shown
   // (openExtrasOn, 2026-12-05), so with the flag off the part is as before
   const ABOUT_PRIVACY = ["privacyEmail", "privacyTyped", "privacyResume", "privacySell", "privacyRemove"];
-  const aboutPrivacy = () => openExtrasOn() ? ABOUT_PRIVACY.flatMap(k => k === "privacyResume" ? [k, "privacyExtras"] : [k]) : ABOUT_PRIVACY;
+  // the thread's two server reads (owner, 2026-12-07), each only while its switch and the chat intake are on, so with
+  // either off the part is as before: a link's sentences join the paragraph on "Add more about you" (privacyLink), and
+  // the company lookup has its own paragraph after it (privacyCompany)
+  const aboutLinkOn = () => chatIntakeOn() && cfgOn("LINK_READER_ENABLED"), aboutCompanyOn = () => chatIntakeOn() && cfgOn("COMPANY_LOOKUP_ENABLED");
+  const aboutPrivacy = () => (openExtrasOn() ? ABOUT_PRIVACY.flatMap(k => k === "privacyResume" ? [k, "privacyExtras"] : [k]) : ABOUT_PRIVACY)
+    .flatMap(k => k === "privacySell" && aboutCompanyOn() ? ["privacyCompany", k] : [k]);
   // with screenshots on (extrasImageOn), the owner's three sentences: what is sent, the screenshot's reader, "either"
-  const aboutExtrasLine = AB => (extrasImageOn() ? [AB.privacyExtrasSent, AB.privacyExtrasShot, AB.privacyExtrasStoreBoth] : [AB.privacyExtrasSent, AB.privacyExtrasStore]).join(" ");
+  const aboutExtrasLine = AB => (extrasImageOn() ? [AB.privacyExtrasSent, AB.privacyExtrasShot, AB.privacyExtrasStoreBoth] : [AB.privacyExtrasSent, AB.privacyExtrasStore]).concat(aboutLinkOn() ? [AB.privacyLink] : []).join(" ");
 
   // the footer is the About link alone (owner's feedback 2026-11-01; named as the page since 2026-11-06): the count
   // and the refresh date it carried live on #/about, from the same number as home and Find jobs
