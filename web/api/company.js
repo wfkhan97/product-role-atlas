@@ -44,6 +44,9 @@ const TOOL = Object.freeze({ type: "web_search_20250305", name: "web_search", ma
 function enabled(file = path.join(WEB, "config.js")) {
   try { return /^\s*COMPANY_LOOKUP_ENABLED:\s*true\b/m.test(fs.readFileSync(file, "utf8")); } catch { return false; }
 }
+function singleFlightEnabled(file = path.join(WEB, "config.js")) {
+  try { return /^\s*COMPANY_SINGLE_FLIGHT_ENABLED:\s*true\b/m.test(fs.readFileSync(file, "utf8")); } catch { return false; }
+}
 function siteConfig(file = path.join(WEB, "config.js")) {
   const t = fs.readFileSync(file, "utf8"), val = k => (t.match(new RegExp(`${k}:\\s*"([^"]+)"`)) || [])[1] || "";
   return { url: val("SUPABASE_URL").replace(/\/$/, ""), key: val("SUPABASE_PUBLISHABLE_KEY") };
@@ -146,27 +149,136 @@ async function writeCache(company, entry, { fetchImpl = fetch, cfg, key, signal 
 }
 const today = () => new Date().toISOString().slice(0, 10);
 
+// ---------- one call per company (2026-12-07, behind COMPANY_SINGLE_FLIGHT_ENABLED; off, each lookup calls) ----------
+// Two writes at the same instant for a company not yet cached both missed the cache and both called the model. Two
+// layers, neither of which can fail a write or make a lookup outlast its budget (LIMITS.timeoutMs from its start):
+//   - in one instance (Fluid compute runs concurrent requests on one warm instance): a map of the lookups in flight;
+//     a second lookup of the company awaits the first's result instead of calling. The shared lookup ends when its
+//     first caller's budget ends, or sooner when every caller has gone.
+//   - across instances: a marker open/company/<hash>.lock { at }, created without upsert (the storage API refuses to
+//     create an object that exists, so of two creates one wins), taken after a cache miss and before the call. The
+//     winner reads the cache once more, calls, writes the cache, then deletes the marker. A loser polls the cache every
+//     LIMITS.pollMs within its own budget: an entry is its answer; the marker gone with no entry (the winner failed) or
+//     stale (older than the budget: a winner that died) is its own call; the budget out is no facts. Any storage error
+//     on the marker is the path of before (its own call).
+// Not atomic: replacing a stale marker (two replacers both call); the cache entry itself (written with upsert, last
+// writer wins, every writer's facts checked the same way).
+const LOCK = { pollMs: 1000 };
+const lockName = company => cacheName(company).replace(/\.json$/, ".lock");
+const sleep = (ms, signal) => new Promise(res => { if (signal && signal.aborted) return res(); const t = setTimeout(done, ms); function done() { clearTimeout(t); if (signal) signal.removeEventListener("abort", done); res(); } if (signal) signal.addEventListener("abort", done, { once: true }); });
+// a storage request bounded by LIMITS.cacheMs and by the lookup's own signal
+async function bounded(fn, signal) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), LIMITS.cacheMs), stop = () => c.abort();
+  if (signal) { if (signal.aborted) c.abort(); else signal.addEventListener("abort", stop, { once: true }); }
+  try { return await fn(c.signal); } finally { clearTimeout(t); if (signal) signal.removeEventListener("abort", stop); }
+}
+const lockUrl = (company, cfg) => `${cfg.url}/storage/v1/object/${BUCKET}/${lockName(company)}`;
+// the marker's { at } or null (none, unreadable, or not a marker)
+async function readLock(company, { fetchImpl = fetch, cfg, key, signal } = {}) {
+  try {
+    const r = await fetchImpl(lockUrl(company, cfg), { headers: serviceHeaders(key), signal });
+    if (!r.ok) return { gone: r.status === 404 || r.status === 400, at: null };
+    const j = await r.json();
+    return { gone: false, at: j && Number.isFinite(j.at) ? j.at : null };
+  } catch { return { gone: false, at: null }; }
+}
+// "held" (this lookup calls), "busy" (another holds a fresh marker) or "error" (the path of before)
+async function takeLock(company, { fetchImpl = fetch, cfg, key, signal, now = Date.now, staleMs } = {}) {
+  const put = upsert => fetchImpl(lockUrl(company, cfg), { method: "POST", signal, headers: { ...serviceHeaders(key), "content-type": "application/json", ...(upsert ? { "x-upsert": "true" } : {}) }, body: JSON.stringify({ at: now() }) });
+  try {
+    const r = await put(false);
+    if (r.ok) return "held";
+    if (r.status >= 500) return "error";
+    const m = await readLock(company, { fetchImpl, cfg, key, signal });
+    if (m.at == null) return "error";
+    if (Math.abs(now() - m.at) <= staleMs) return "busy";
+    return (await put(true)).ok ? "held" : "error";       // stale: a winner that died; replaced (not atomic)
+  } catch { return "error"; }
+}
+async function dropLock(company, { fetchImpl = fetch, cfg, key, signal } = {}) {
+  try { await fetchImpl(lockUrl(company, cfg), { method: "DELETE", signal, headers: serviceHeaders(key) }); } catch { /* it goes stale */ }
+}
+
 // One company: { company, facts, source: "cache" | "model" | "failed" | "none", searches, usage }. Never throws.
-async function lookup(company, { apiKey, fetchImpl = fetch, cfg, key, signal, timeoutMs = LIMITS.timeoutMs, day = today(), model = MODEL } = {}) {
-  const co = cleanName(company);
-  if (!co || !norm(co)) return { company: co, facts: [], source: "none", searches: 0, usage: null };
+async function lookupOnce(co, { apiKey, fetchImpl = fetch, cfg, key, signal, timeoutMs = LIMITS.timeoutMs, day = today(), model = MODEL, marker = false, now = Date.now, pollMs = LOCK.pollMs } = {}) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs), onAbort = () => ctl.abort();
   if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", onAbort, { once: true }); }
+  const io = { fetchImpl, cfg, key };
+  const cached = hit => ({ company: co, facts: validateFacts(hit.facts.join("\n")), source: "cache", searches: 0, usage: null });
+  const readFresh = async () => { const hit = await bounded(s => readCache(co, { ...io, signal: s }), ctl.signal); return fresh(hit, day) ? hit : null; };
+  let held = false;
   try {
     if (key && cfg) {
       const c0 = new AbortController(), t0 = setTimeout(() => c0.abort(), LIMITS.cacheMs), stop0 = () => c0.abort();
       ctl.signal.addEventListener("abort", stop0, { once: true });
       let hit; try { hit = await readCache(co, { fetchImpl, cfg, key, signal: c0.signal }); } finally { clearTimeout(t0); ctl.signal.removeEventListener("abort", stop0); }
-      if (fresh(hit, day)) return { company: co, facts: validateFacts(hit.facts.join("\n")), source: "cache", searches: 0, usage: null };
+      if (fresh(hit, day)) return cached(hit);
     }
     if (!apiKey) return { company: co, facts: [], source: "failed", searches: 0, usage: null };
+    if (marker && key && cfg) {
+      const got = await bounded(s => takeLock(co, { ...io, signal: s, now, staleMs: timeoutMs + LIMITS.cacheMs }), ctl.signal);
+      if (got === "held") {
+        held = true;
+        const hit = await readFresh(); if (hit) return cached(hit);          // a winner that finished just before
+      } else if (got === "busy") {
+        for (;;) {
+          await sleep(pollMs, ctl.signal);
+          if (ctl.signal.aborted) return { company: co, facts: [], source: "failed", searches: 0, usage: null };
+          const hit = await readFresh(); if (hit) return cached(hit);
+          const m = await bounded(s => readLock(co, { ...io, signal: s }), ctl.signal);
+          if (m.gone || (m.at != null && Math.abs(now() - m.at) > timeoutMs + LIMITS.cacheMs)) {
+            const last = await readFresh(); if (last) return cached(last);   // written between the two reads
+            break;                                                           // the winner failed or died: our own call
+          }
+        }
+      }
+    }
     const out = await call(co, { apiKey, fetchImpl, signal: ctl.signal, model });
     if (!out.facts) return { company: co, facts: [], source: "failed", searches: out.searches, usage: out.usage };
     if (key && cfg && !ctl.signal.aborted) await writeCache(co, { company: co, date: day, facts: out.facts, model: out.model }, { fetchImpl, cfg, key, signal: ctl.signal });
     return { company: co, facts: out.facts, source: "model", searches: out.searches, usage: out.usage };
   } catch {
     return { company: co, facts: [], source: "failed", searches: 0, usage: null };
-  } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAbort); }
+  } finally {
+    // the marker goes even when the budget ran out (else it would hold others off for a budget): bounded on its own,
+    // and no caller waits for it (the marker path runs only under lookup's race, which answers at each caller's budget)
+    if (held) await bounded(s => dropLock(co, { ...io, signal: s }), null);
+    clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAbort);
+  }
+}
+const inflight = new Map();
+async function lookup(company, opts = {}) {
+  const co = cleanName(company);
+  if (!co || !norm(co)) return { company: co, facts: [], source: "none", searches: 0, usage: null };
+  const on = opts.singleFlight != null ? !!opts.singleFlight : singleFlightEnabled();
+  if (!on) return lookupOnce(co, opts);
+  const k = `${cacheName(co)}\n${opts.day || today()}`;
+  let e = inflight.get(k), first = false;
+  if (!e) {
+    first = true;
+    const shared = new AbortController();
+    e = { shared, waiters: 0 };
+    e.promise = lookupOnce(co, { ...opts, signal: shared.signal, marker: true }).finally(() => { if (inflight.get(k) === e) inflight.delete(k); });
+    inflight.set(k, e);
+  }
+  e.waiters++;
+  // this caller's own budget: its timer from its own start, and its own signal
+  const own = new AbortController(), timer = setTimeout(() => own.abort(), opts.timeoutMs || LIMITS.timeoutMs), onAbort = () => own.abort();
+  if (opts.signal) { if (opts.signal.aborted) own.abort(); else opts.signal.addEventListener("abort", onAbort, { once: true }); }
+  let left;
+  const gone = new Promise(res => { left = () => res(null); if (own.signal.aborted) left(); else own.signal.addEventListener("abort", left, { once: true }); });
+  try {
+    const r = await Promise.race([e.promise, gone]);
+    if (!r) return { company: co, facts: [], source: "failed", searches: 0, usage: null };
+    if (first) return r;
+    // a second caller paid for nothing: what the first found is a cache hit to it
+    return { company: co, facts: r.facts, source: r.source === "failed" || r.source === "none" ? r.source : "cache", searches: 0, usage: null };
+  } finally {
+    clearTimeout(timer); own.signal.removeEventListener("abort", left);
+    if (opts.signal) opts.signal.removeEventListener("abort", onAbort);
+    // the last caller gone: the shared lookup stops (a no-op once it ended) and a new caller starts afresh
+    if (--e.waiters === 0) { e.shared.abort(); if (inflight.get(k) === e) inflight.delete(k); }
+  }
 }
 // Several at once, LIMITS.timeoutMs for all (each has its own timer from the same start). { facts: [{ company, facts }]
 // (only those with some), stats: { asked, cached, called, failed, searches, ms } } for the log line; never throws.
@@ -194,4 +306,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { MODEL, LIMITS, TOOL, PROMPT, userText, enabled, cleanName, norm, validateFacts, answerText, anthropicBody, call, cacheName, fresh, readCache, writeCache, lookup, factsFor, handler });
+Object.assign(module.exports, { MODEL, LIMITS, LOCK, TOOL, PROMPT, userText, enabled, singleFlightEnabled, lockName, takeLock, readLock, inflight, cleanName, norm, validateFacts, answerText, anthropicBody, call, cacheName, fresh, readCache, writeCache, lookup, factsFor, handler });
