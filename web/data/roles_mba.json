@@ -161,7 +161,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 408
+   "n": 414
   },
   {
    "id": "solutions_engineer",
@@ -175,7 +175,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1754
+   "n": 1853
   },
   {
    "id": "account_executive",
@@ -189,7 +189,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 10679
+   "n": 11144
   },
   {
    "id": "ib_associate",
@@ -204,7 +204,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1002
+   "n": 1049
   },
   {
    "id": "ma_integration",
@@ -217,7 +217,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 70
+   "n": 71
   },
   {
    "id": "corp_dev",
@@ -232,7 +232,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 349
+   "n": 358
   },
   {
    "id": "strategic_finance",
@@ -247,7 +247,7 @@
     "fpa"
    ],
    "covered_by": [],
-   "n": 246
+   "n": 256
   },
   {
    "id": "fpa",
@@ -263,7 +263,7 @@
     "strategic_finance",
     "financial_manager"
    ],
-   "n": 804
+   "n": 830
   },
   {
    "id": "treasury",
@@ -278,7 +278,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 210
+   "n": 214
   },
   {
    "id": "commercial_banking_rm",
@@ -290,7 +290,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 1131
+   "n": 1146
   },
   {
    "id": "corporate_banking",
@@ -305,7 +305,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 168
+   "n": 171
   },
   {
    "id": "re_acquisitions",
@@ -320,7 +320,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 35
+   "n": 36
   },
   {
    "id": "re_development",
@@ -347,7 +347,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 95
+   "n": 97
   },
   {
    "id": "pe_associate",
@@ -362,7 +362,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 272
+   "n": 276
   },
   {
    "id": "vc_associate",
@@ -377,7 +377,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 25
+   "n": 26
   },
   {
    "id": "investment_manager",
@@ -392,7 +392,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 447
+   "n": 450
   },
   {
    "id": "chief_of_staff",
@@ -404,7 +404,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 194
+   "n": 202
   },
   {
    "id": "data_scientist",
@@ -418,7 +418,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1533
+   "n": 1603
   },
   {
    "id": "sustainability",
@@ -433,7 +433,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 176
+   "n": 180
   },
   {
    "id": "tech_strategy",
@@ -448,7 +448,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 192
+   "n": 201
   },
   {
    "id": "product_strategy",
@@ -479,7 +479,7 @@
    ],
    "covered_by": [],
    "product_gate": "pm",
-   "n": 5841
+   "n": 5899
   },
   {
    "id": "recruiter",
@@ -493,7 +493,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1398
+   "n": 1485
   },
   {
    "id": "fraud_risk",
@@ -508,7 +508,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 699
+   "n": 739
   },
   {
    "id": "implementation",
@@ -523,7 +523,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 476
+   "n": 514
   },
   {
    "id": "bizops",
@@ -536,7 +536,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 1167
+   "n": 1214
   },
   {
    "id": "corp_strategy_analyst",
@@ -551,7 +551,7 @@
    "covered_by": [
     "strategy_manager"
    ],
-   "n": 146
+   "n": 154
   },
   {
    "id": "strategy_manager",
@@ -568,7 +568,7 @@
     "corp_strategy_analyst"
    ],
    "covered_by": [],
-   "n": 884
+   "n": 904
   },
   {
    "id": "ai_transformation",
@@ -585,7 +585,7 @@
    "covered_by": [
     "transformation"
    ],
-   "n": 225
+   "n": 236
   },
   {
    "id": "digital_transformation",
@@ -600,7 +600,7 @@
    "covered_by": [
     "transformation"
    ],
-   "n": 83
+   "n": 85
   },
   {
    "id": "opex",
@@ -615,7 +615,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 247
+   "n": 258
   },
   {
    "id": "transformation",
@@ -633,7 +633,7 @@
     "ai_transformation"
    ],
    "covered_by": [],
-   "n": 362
+   "n": 376
   },
   {
    "id": "management_consultant",
@@ -647,7 +647,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 2413
+   "n": 2473
   },
   {
    "id": "financial_manager",
@@ -664,7 +664,7 @@
     "fpa"
    ],
    "covered_by": [],
-   "n": 2499
+   "n": 2597
   },
   {
    "id": "general_manager",
@@ -678,7 +678,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 384
+   "n": 398
   },
   {
    "id": "program_manager",
@@ -692,7 +692,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 4312
+   "n": 4522
   },
   {
    "id": "pmm",
@@ -705,7 +705,7 @@
    "covers": [],
    "covered_by": [],
    "product_gate": "pmm",
-   "n": 958
+   "n": 961
   },
   {
    "id": "brand_manager",
@@ -717,7 +717,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 402
+   "n": 420
   },
   {
    "id": "growth_manager",
@@ -732,7 +732,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 423
+   "n": 443
   },
   {
    "id": "customer_success",
@@ -747,7 +747,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 992
+   "n": 1039
   },
   {
    "id": "partnerships",
@@ -760,7 +760,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 648
+   "n": 675
   },
   {
    "id": "bizdev",
@@ -775,7 +775,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1626
+   "n": 1672
   },
   {
    "id": "business_analytics",
@@ -792,7 +792,7 @@
     "business_intelligence"
    ],
    "covered_by": [],
-   "n": 430
+   "n": 441
   },
   {
    "id": "business_intelligence",
@@ -809,7 +809,7 @@
    "covered_by": [
     "business_analytics"
    ],
-   "n": 165
+   "n": 169
   },
   {
    "id": "data_analyst",
@@ -823,7 +823,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1000
+   "n": 1049
   },
   {
    "id": "strategic_sourcing",
@@ -840,7 +840,7 @@
    "covered_by": [
     "procurement"
    ],
-   "n": 641
+   "n": 676
   },
   {
    "id": "category_manager",
@@ -852,7 +852,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 412
+   "n": 427
   },
   {
    "id": "procurement",
@@ -867,7 +867,7 @@
     "strategic_sourcing"
    ],
    "covered_by": [],
-   "n": 847
+   "n": 872
   },
   {
    "id": "supply_chain",
@@ -882,7 +882,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 1064
+   "n": 1103
   },
   {
    "id": "project_manager",
@@ -896,7 +896,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 2219
+   "n": 2334
   },
   {
    "id": "comp_benefits",
@@ -911,7 +911,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 554
+   "n": 574
   },
   {
    "id": "org_dev",
@@ -926,7 +926,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 261
+   "n": 273
   },
   {
    "id": "hr_manager",
@@ -941,7 +941,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 2062
+   "n": 2129
   },
   {
    "id": "enterprise_risk",
@@ -956,7 +956,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 828
+   "n": 861
   },
   {
    "id": "compliance",
@@ -969,7 +969,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 812
+   "n": 837
   },
   {
    "id": "governance",
@@ -984,7 +984,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 326
+   "n": 333
   },
   {
    "id": "sales_manager",
@@ -998,7 +998,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 2658
+   "n": 2737
   },
   {
    "id": "demand_gen",
@@ -1013,7 +1013,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 378
+   "n": 402
   },
   {
    "id": "market_research",
@@ -1028,7 +1028,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 262
+   "n": 275
   },
   {
    "id": "marketing_manager",
@@ -1041,7 +1041,7 @@
    "exclude": [],
    "covers": [],
    "covered_by": [],
-   "n": 1523
+   "n": 1584
   },
   {
    "id": "communications",
@@ -1056,7 +1056,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 799
+   "n": 857
   },
   {
    "id": "public_policy",
@@ -1071,7 +1071,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 330
+   "n": 348
   },
   {
    "id": "operations_manager",
@@ -1086,7 +1086,7 @@
    ],
    "covers": [],
    "covered_by": [],
-   "n": 5056
+   "n": 5270
   }
  ],
  "covers_status": "confirmed",
@@ -1788,7 +1788,7 @@
    ]
   }
  },
- "generated": "2026-11-30",
+ "generated": "2026-12-07",
  "employers": {
   "Accenture": {
    "category": "Consulting and advisory"
@@ -2154,6 +2154,9 @@
    "category": "Commercial and corporate banking",
    "industry": "Commercial Banks"
   },
+  "SMBC": {
+   "category": "Investment banking"
+  },
   "Synovus": {
    "category": "Commercial and corporate banking"
   },
@@ -2239,9 +2242,6 @@
   "Sixth Street": {
    "category": "Private equity"
   },
-  "SMBC": {
-   "category": "Investment banking"
-  },
   "Ventas": {
    "category": "Real estate"
   },
@@ -2276,6 +2276,9 @@
   },
   "HSBC": {
    "category": "Investment banking"
+  },
+  "Man Group": {
+   "category": "Asset management"
   },
   "Point72": {
    "category": "Asset management"
@@ -2322,6 +2325,9 @@
   },
   "Houlihan Lokey": {
    "category": "Investment banking"
+  },
+  "Janus Henderson": {
+   "category": "Asset management"
   },
   "Kellanova": {
    "category": "Consumer goods"
@@ -2399,12 +2405,6 @@
    "category": "Asset management"
   },
   "Jane Street": {
-   "category": "Asset management"
-  },
-  "Janus Henderson": {
-   "category": "Asset management"
-  },
-  "Man Group": {
    "category": "Asset management"
   },
   "Neuberger Berman": {
