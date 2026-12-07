@@ -6352,6 +6352,17 @@ against before by screenshot (30 of 36 byte-identical after milestone 1; the six
 left for the final pass). The whole UI suite under load 10 and the checks at the preview address were milestone 5's.
 The workshop guide (`/workshop`) was brought to these screens and its PDF printed again.
 
+Milestone 5 (2026-12-06): two reviews by subagents that wrote none of the code (findings fixed in `36d995b` and
+`51fc56f`: Forget during a write, Forget the resume, Change after a failed write, a link left "Reading", company names
+that differ in punctuation, the back-forward cache). The whole UI suite: 1,101 passed, 2 failed (`chrome.spec` :104
+phone, `resume.spec` :141, each 3 of 3 alone, both in the flake list), read at load 10.64, so not a clean gate read.
+A walk of the preview as three students (product at 1440 dark, MBA at 390 light, tech by keyboard) with real writes
+found sixteen defects, none a blocker; nine fixed in `dcc4ea7` (the research note counts postings in reach, as the
+request's n does; every company on the goal; the PDF place opens Share; "Resume on file" for a paste; focus after the
+door, a link, See my projects and Start building; failed links out of the answer bubble; the plugin line; the locked
+menu's label; the PDF prompt's sentence). Forty writes at once on the preview: 40 of 40 answered, median 60 s, slowest
+84 s, all different, no cap reached (answers kept in the session's scratchpad). Spend for the whole run about $9.60.
+
 Differences from the mocks, kept:
 - The Explore panel: no time estimate; "For: …" on its own line under "What you make"; the level pill grey.
 - The projects page: "Build it with" lists every tool the project names; "Change my answers · Forget them" stays at
@@ -6416,6 +6427,18 @@ Differences from the mocks, kept:
   - The link reader: a timeout per hop (today 8 s for the whole read), and caps counted atomically (read, then
     written, as on `/api/ask` and `/api/shot`).
   - An account-pulled tree drops a pick from an earlier project set (sets stay in the browser; accounts are off).
+  - Left from the walk of the preview (2026-12-06):
+    - A reload in the middle of a write sends a second write and both count against the day's cap; the server could
+      hand the first answer back to the same person within a few minutes.
+    - The writer gives tools to a person who named none and is not open to a new one, and may state a fact about a
+      named company it holds no facts for; both are lines in the writer's prompt, then `node evals/quests.mjs`.
+    - The door's example "Strategy roles at Fortune 500 companies" lands on no postings (the router searches the words
+      "Fortune 500"): change the example or teach the router, then `node evals/ask.mjs`.
+    - The wait after "These don't suit me" is the screen of before, not the thread's writing message.
+    - A kept role shows twice in the thread's answers; the "I will research this one" chip wraps at 390; "Adjust"
+      to PowerPoint gave "Copilot in PowerPoint (free trial)"; the guide file keeps "A draft post".
+    - With `COMPANY_LOOKUP_ENABLED` off the writing step still says "Looked at X's open postings" for a company sent
+      with none; with `OPEN_TARGET_ENABLED` off the goal shows the first company only.
   - The owner's open questions from the build reports, each a choice then a change: whether the writer names a
     company in a project written from looked-up facts (today "a book-subscription company"); whether the Share card
     rewords the project's question into its sentence (needs a model or a writer field); whether the projects page
