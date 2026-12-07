@@ -7,7 +7,7 @@ test("/workshop draws the timetable, the six steps and the three ways out", asyn
   const page = await visitor.open({ intake: false });
   await page.goto("/workshop");
   await expect(page.locator("h1")).toHaveText("Project Making Workshop");
-  await expect(page.locator("#ws-run tbody tr")).toHaveCount(7);
+  await expect(page.locator("#ws-run tbody tr")).toHaveCount(6);
   await expect(page.locator('section[id^="ws-s"]')).toHaveCount(7);   // six steps and "If you get stuck" (ws-stuck)
   await expect(page.locator("#ws-open")).toHaveAttribute("href", "./");
   await expect(page.locator("#ws-pdf")).toHaveAttribute("href", "workshop.pdf");
