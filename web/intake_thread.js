@@ -193,7 +193,7 @@
   function settle(t, step) {
     t.error = null;
     if (t.changing === step) {
-      t.changing = null; t.before = null;
+      t.changing = null; t.before = null; delete t.failed;   // a new answer after a failed write: the write is queued again
       for (const k of INVALIDATES[step] || []) { delete t.status[k]; t.answers[k] = emptyAnswers()[k]; }
     }
     if (t.phase === "intake" && complete(t)) { t.phase = "writing"; t.writing = { stage: "queued", fail: null, facts: null }; }
@@ -236,7 +236,7 @@
         const n = str(x).replace(/\s+/g, " ").trim();
         if (!n) continue;
         if (n.length > LIMITS.company) return fail(s, step, "companies.long", { max: LIMITS.company });
-        if (clean.some(c => c.toLowerCase() === n.toLowerCase())) continue;
+        if (clean.some(c => norm(c) === norm(n))) continue;   // "Google" and "Google." are one company (targetOk's rule)
         clean.push(n);
       }
       if (clean.length > maxCos(s)) return fail(s, step, "companies.full", { max: maxCos(s) });
@@ -333,7 +333,7 @@
     if (step === "companies") {
       const n = str(x).replace(/\s+/g, " ").trim();
       const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars);
-      if (t.answers.companies.some(c => c.toLowerCase() === n.toLowerCase())) return fail(s, step, "companies.dupe", { company: n });
+      if (t.answers.companies.some(c => norm(c) === norm(n))) return fail(s, step, "companies.dupe", { company: n });
       if (t.answers.companies.length >= maxCos(s)) return fail(s, step, "companies.full", { max: maxCos(s) });
       t.answers.companies.push(n); delete t.drafts.companies; t.error = null;
       return t;
@@ -427,7 +427,11 @@
     return t;
   }
 
+  // a write that failed (2026-12-06): every answer can be changed, as in the intake; the change takes the thread back to
+  // the intake, and a Cancel puts the failed write back as it was (a new answer writes again)
+  const failedWrite = s => s.phase === "writing" && !!s.writing && !!s.writing.fail;
   function change(s, step) {
+    if (failedWrite(s) && stepsOf(s).includes(step) && done(s, step)) { const t = clone(s); t.failed = t.writing; t.phase = "intake"; t.writing = null; return change(t, step); }
     if (s.phase !== "intake" || !stepsOf(s).includes(step) || !done(s, step) || s.changing === step) return s;
     const t = s.changing ? cancel(s) : clone(s);
     t.before = { step, answer: JSON.parse(JSON.stringify(t.answers[step])), status: t.status[step], ...(step === "role" ? { explore: JSON.parse(JSON.stringify(t.explore)) } : {}) };
@@ -443,6 +447,7 @@
     if (b && b.step === t.changing) { t.answers[b.step] = b.answer; t.status[b.step] = b.status; if (b.explore) t.explore = b.explore; }
     delete t.drafts[t.changing];
     t.changing = null; t.before = null; t.error = null;
+    if (t.failed) { if (t.phase === "intake" && complete(t)) { t.phase = "writing"; t.writing = t.failed; } delete t.failed; }
     return t;
   }
 
@@ -559,11 +564,11 @@
     }
   }
   function view(s) {
-    const cur = currentStep(s), intake = s.phase === "intake", items = [];
+    const cur = currentStep(s), intake = s.phase === "intake", editable = intake || failedWrite(s), items = [];
     let n = 0;
     const id = (step, kind) => `${step}:${kind}:${n++}`;
     const bot = (step, lines, controls, active) => items.push({ id: id(step, "bot"), kind: "bot", step, lines, controls: controls || [], active: !!active });
-    const me = (step, text, changeable) => items.push({ id: id(step, "me"), kind: "me", step, text, changeable: !!changeable && intake, act: changeable && intake ? { fn: "change", step } : null });
+    const me = (step, text, changeable) => items.push({ id: id(step, "me"), kind: "me", step, text, changeable: !!changeable && editable, act: changeable && editable ? { fn: "change", step } : null });
     const answered = st => done(s, st) && s.changing !== st;
     const shown = st => done(s, st) || st === cur;
     const chipsOf = (step, opts, fn) => ({ type: "chips", options: opts.map(([value, label, on]) => ({ value, label, on: !!on, act: { fn: fn || "answer", step, value } })) });
@@ -733,7 +738,7 @@
       // role
       if (isObj(a.role) && roleKnown(t, a.role.id)) { t.answers.role = { id: a.role.id }; if (typeof a.role.label === "string" && a.role.label.trim()) t.answers.role.label = a.role.label.trim().slice(0, LIMITS.label); ok.role = true; }
       // companies
-      if (Array.isArray(a.companies) && a.companies.length <= LIMITS.companies && a.companies.every(c => typeof c === "string" && c.trim() && c.trim().length <= LIMITS.company)) { t.answers.companies = [...new Set(a.companies.map(c => c.replace(/\s+/g, " ").trim()))]; ok.companies = true; }
+      if (Array.isArray(a.companies) && a.companies.length <= LIMITS.companies && a.companies.every(c => typeof c === "string" && c.trim() && c.trim().length <= LIMITS.company)) { t.answers.companies = a.companies.map(c => c.replace(/\s+/g, " ").trim()).filter((c, i, xs) => xs.findIndex(x => norm(x) === norm(c)) === i); ok.companies = true; }
       // resume
       if (isObj(a.resume) && RESUME_KINDS.includes(a.resume.kind) && typeof a.resume.text === "string" && !validate("resume", a.resume.text, a.resume.kind)) { t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: a.resume.text.trim().slice(0, LIMITS.text) }; ok.resume = true; }
       // extras
@@ -741,7 +746,7 @@
         const items = [];
         for (const i of Array.isArray(a.extras.items) ? a.extras.items.slice(0, LIMITS.items) : []) {
           if (!isObj(i) || !Number.isInteger(i.id) || i.id < 1 || items.some(x => x.id === i.id) || !ITEM_KINDS.includes(i.kind)) continue;
-          if (i.kind === "link") { if (typeof i.url === "string" && URL_RE.test(i.url) && i.url.length <= LIMITS.url && ["reading", "read", "failed"].includes(i.status)) items.push({ id: i.id, kind: "link", url: i.url, status: i.status === "read" && !str(i.text).trim() ? "failed" : i.status, text: i.status === "read" ? str(i.text).slice(0, LIMITS.itemText) : "", ...(i.status === "read" && typeof i.name === "string" && i.name.trim() ? { name: i.name.trim().slice(0, LIMITS.name) } : {}) }); }
+          if (i.kind === "link") { if (typeof i.url === "string" && URL_RE.test(i.url) && i.url.length <= LIMITS.url && ["reading", "read", "failed"].includes(i.status)) items.push({ id: i.id, kind: "link", url: i.url, status: i.status === "reading" || (i.status === "read" && !str(i.text).trim()) ? "failed" : i.status, text: i.status === "read" ? str(i.text).slice(0, LIMITS.itemText) : "", ...(i.status === "read" && typeof i.name === "string" && i.name.trim() ? { name: i.name.trim().slice(0, LIMITS.name) } : {}) }); }
           else if (typeof i.text === "string" && i.text.trim()) items.push({ id: i.id, kind: i.kind, name: str(i.name).slice(0, LIMITS.name), text: i.text.slice(0, LIMITS.itemText) });
         }
         t.answers.extras = { notes: str(a.extras.notes).slice(0, LIMITS.notes), items }; ok.extras = true;

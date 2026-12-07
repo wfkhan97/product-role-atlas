@@ -4,7 +4,9 @@
 // Stretch on the cards, the picked project and the guide; "See generated projects"; the prompt's heading; the wait's
 // couple of minutes) and UAT_LAYOUT_ENABLED (the door, the wait and the picked project centered at the mocks' widths;
 // question 1's company chip with its × apart and no ring left after a pick by pointer). FEEDBACK_PROMPT_ENABLED is
-// feedback_wait.spec.mjs's. /api/open is stubbed, so no model is called.
+// feedback_wait.spec.mjs's. /api/open is stubbed, so no model is called. The "on" cases run with web/config.js exactly as
+// it ships for the workshop of 2026-12-07 (the fixture's `shipped`, no flag set in the page); the "off" cases, and question
+// 1 (a screen the shipped chat intake replaces), set their flags in the page as before.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -23,10 +25,11 @@ const held = () => { const t = JSON.parse(HELD_TREE); t.email = EMAIL; return JS
 const noCards = () => { const t = JSON.parse(HELD_TREE); t.email = EMAIL; t.cards = null; return JSON.stringify(t); };
 const FIRST = JSON.parse(HELD_TREE).cards[0].id;
 
-async function open(visitor, hash, { storage = {}, flags = ON, hold = null } = {}) {
-  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage }, intake: false });
+// flags null: the config as shipped
+async function open(visitor, hash, { storage = {}, flags = null, hold = null } = {}) {
+  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage }, intake: false, shipped: !flags });
   const ctx = page.context();
-  await setFlags(ctx, flags);
+  if (flags) await setFlags(ctx, flags);
   await ctx.route("**/api/**", async r => {
     if (new URL(r.request().url()).pathname === "/api/open" && hold) await hold;
     return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
@@ -43,8 +46,8 @@ const column = page => page.evaluate(() => { const m = document.querySelector("#
 
 for (const on of [true, false]) {
   test(`the door, UAT copy ${on ? "on" : "off"}: ${on ? "no lead, \"Example · <kind>\", no Ask box" : "the lead, the sample line on each card and Ask's box, as before"}`, async ({ visitor }) => {
-    const page = await visitor.open({ intake: false });
-    await setFlags(page.context(), on ? ON : OFF);
+    const page = await visitor.open({ intake: false, shipped: on });
+    if (!on) await setFlags(page.context(), OFF);
     await page.route("**/api/**", r => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }));
     await page.goto("/#/");
     const ex = page.locator("#pj-shelf .pj-ex");
@@ -126,7 +129,7 @@ test("the picked project, UAT copy off: See the other two and Your starter promp
 for (const on of [true, false]) {
   test(`the wait, UAT copy ${on ? "on: a couple of minutes, centered at 780 px" : "off: one minute, as before"}`, async ({ visitor }) => {
     let release; const hold = new Promise(r => { release = r; });
-    const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": noCards() }, flags: on ? ON : OFF, hold });
+    const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": noCards() }, flags: on ? null : OFF, hold });
     await expect(page.locator("#fd-wait")).toBeVisible();
     await expect(page.locator("#fd-wait .lead")).toHaveText(on ? FD.wait.leadUat : FD.wait.lead);
     if (on && test.info().project.name === "desktop") {
@@ -141,7 +144,7 @@ for (const on of [true, false]) {
 
 test("question 1's company, UAT layout on: the chip's × apart from the name with no box, no ring after a pick by pointer; Enter lands on the ×", async ({ visitor }) => {
   const flow = JSON.stringify({ roles: ["pmm"], jobs: [] });
-  const page = await open(visitor, "#/map/find/roles", { storage: { "open.flow": flow } });
+  const page = await open(visitor, "#/map/find/roles", { storage: { "open.flow": flow }, flags: ON });
   const pick = async how => {
     await page.fill("#fd-co", "goo");
     await page.locator("#fd-co-list li").first().waitFor({ timeout: 30_000 });

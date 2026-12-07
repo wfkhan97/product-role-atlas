@@ -77,7 +77,8 @@
     const opts = (c.options || []).filter(o => !(item.step === "role" && o.value && typeof o.value === "object" && o.value.label && !ctx.flags.roleLabel));
     if (!opts.length) return "";
     const cos = item.step === "companies";
-    return `<div class="ic-chips" role="group">${opts.map(o => {
+    const name = item.lines && item.lines[0] && item.lines[0].text ? ` aria-label="${esc(item.lines[0].text)}"` : "";
+    return `<div class="ic-chips" role="group"${name}>${opts.map(o => {
       if (o.remove) {
         const note = cos && ctx.flags.lookup && research([o.label], ctx.counts).length ? `<span class="ic-note small">${esc(L.companies.research)}</span>` : "";
         return `<span class="chip on chip-pick">${esc(o.label)}${note}<button type="button" class="chip-x" aria-label="${esc(o.remove)}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}>×</button></span>`;
@@ -91,7 +92,7 @@
       case "label": return `<p class="small muted ic-label">${esc(c.text)}</p>`;
       case "chips": return chipsHtml(c, item, ctx);
       case "link": return `<p class="ic-linkrow">${UI.linkBtn(c.label, { cls: "ic-link", attrs: { "data-a": reg(ctx, c.act), disabled: !ctx.live } })}</p>`;
-      case "cards": return `<div class="ic-cards" role="group">${c.options.map(o => `<button type="button" class="ic-card${o.on ? " on" : ""}" aria-pressed="${o.on ? "true" : "false"}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}><span class="ic-card-t"><span class="ic-mark" aria-hidden="true">✓</span>${esc(o.title)}</span>${o.body ? `<span class="small muted">${esc(o.body)}</span>` : ""}${o.meta ? `<span class="small muted">${esc(o.meta)}</span>` : ""}</button>`).join("")}</div>`;
+      case "cards": return `<div class="ic-cards" role="group"${item.lines && item.lines[0] && item.lines[0].text ? ` aria-label="${esc(item.lines[0].text)}"` : ""}>${c.options.map(o => `<button type="button" class="ic-card${o.on ? " on" : ""}" aria-pressed="${o.on ? "true" : "false"}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}><span class="ic-card-t"><span class="ic-mark" aria-hidden="true">✓</span>${esc(o.title)}</span>${o.body ? `<span class="small muted">${esc(o.body)}</span>` : ""}${o.meta ? `<span class="small muted">${esc(o.meta)}</span>` : ""}</button>`).join("")}</div>`;
       case "file": return `<div class="ic-drop" data-drop="resume"><button type="button" class="btn" data-a="${reg(ctx, c.act)}"${dis(ctx.live)}>${esc(c.label)}</button><span class="muted">${esc(c.hint)}</span></div>${ctx.live && ctx.ui.rstatus ? `<p class="small muted ic-status" role="status">${esc(ctx.ui.rstatus)}</p>` : ""}`;
       case "fold": return `<details class="msg-mod fold ic-fold" data-keep-open><summary class="msg-mod-sum">${esc(c.summary)}</summary><div class="msg-mod-body"><p class="muted">${esc(c.lead)}</p><textarea class="ic-paste" rows="4" aria-label="${esc(c.aria)}" placeholder="${esc(c.placeholder)}" data-draft="${esc(c.draft)}"${dis(ctx.live)}>${esc(ctx.drafts[c.draft] || "")}</textarea></div></details>`;
       case "text": return c.text ? `<p class="${UI.cx("ic-text", c.tone === "small" && "small muted", c.tone === "muted" && "muted", c.tone === "error" && "ic-fail")}"${c.tone === "error" ? ' role="alert"' : ""}>${c.strong ? `<strong>${esc(c.strong)}</strong> ` : ""}${esc(c.text)}</p>` : "";
@@ -147,7 +148,12 @@
     const ui = { rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false };
     // a reload or a closed tab aborts the write in flight: that is no failure to keep (the next page writes again)
     let leaving = false;
-    if (typeof addEventListener === "function") addEventListener("pagehide", () => { leaving = true; });
+    if (typeof addEventListener === "function") {
+      addEventListener("pagehide", () => { leaving = true; });
+      addEventListener("pageshow", () => { leaving = false; });   // back from the back-forward cache: the page lives again
+    }
+    // forget() bumps it: a write or a read begun before a Forget ends without touching the thread that replaced it
+    let life = 0;
     const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1 });
     const save = () => D.store({ ...T.serialize(s), at, co, jobs });
     const load = () => {
@@ -157,6 +163,13 @@
       jobs = raw && Array.isArray(raw.jobs) ? raw.jobs.filter(x => typeof x === "string").slice(0, 3) : [];
     };
     const set = next => { s = next; save(); draw(); kick(); };
+    // the thread in memory read again with today's deps; a link whose read is still on its way in this page stays
+    // "reading" (restore turns a stored "reading" into "failed": after a reload no read comes back)
+    const again = cur => {
+      let t = T.restore(T.serialize(cur), tdeps());
+      for (const i of cur.answers.extras.items) if (i.kind === "link" && i.status === "reading") t = T.update(t, "extras", i.id, { status: "reading" });
+      return t;
+    };
     const roleId = () => s.answers.role ? s.answers.role.id : null;
 
     // what follows a change of state: the write once the intake is complete, the closest roles for typed words, the
@@ -181,18 +194,21 @@
     // ---------- the write ----------
     const failKey = held => D.why(held);
     async function run() {
-      if (running) return;
+      if (running || !s) return;
       running = true;
+      const mine = life, gone = () => mine !== life || !s;   // a Forget during the write: stop, write nothing back
       if (!at || (s.writing && s.writing.stage === "queued")) at = Date.now();
       s = T.writing(s, { stage: "read", fail: null }); save(); draw();
       const role = roleId();
-      Promise.resolve(D.facts(role)).then(f => { if (f && s.phase === "writing") { s = T.writing(s, { facts: f }); save(); draw(); } }).catch(() => { });
+      Promise.resolve(D.facts(role)).then(f => { if (f && !gone() && s.phase === "writing") { s = T.writing(s, { facts: f }); save(); draw(); } }).catch(() => { });
       let held = null;
       try {
-        held = await D.build(s, { at, jobs, stage: st => { s = T.writing(s, { stage: st }); save(); draw(); } });
-      } catch (e) { console.error(e); running = false; if (leaving) return; s = T.writing(s, { fail: "failed" }); save(); draw(); return; }
+        held = await D.build(s, { at, jobs, stage: st => { if (gone()) return; s = T.writing(s, { stage: st }); save(); draw(); } });
+      } catch (e) { console.error(e); if (gone()) return; running = false; if (leaving) return; s = T.writing(s, { fail: "failed" }); save(); draw(); return; }
+      if (gone() || !held) { if (!gone()) running = false; return; }
       s = T.writing(s, { stage: "write" }); save(); draw();
       const r = await D.write(held);
+      if (gone()) return;
       running = false;
       if (leaving) return;
       if (r === "ok" && (held.cards || []).length) {
@@ -341,6 +357,19 @@
     }
     function dispatch(a, el) {
       if (!a) return;
+      if (!a.ext && a.fn === "remove" && el) {
+        // a chip or an item removed: the focus goes to the next remove button of its list, else the box, else the
+        // question's first control (never the page's body)
+        const cls = el.classList.contains("chip-x") ? ".chip-x" : el.classList.contains("ic-x") ? ".ic-x" : null;
+        const list = cls ? [...root.querySelectorAll(cls)] : [], i = list.indexOf(el);
+        set(T.act(s, a));
+        if (el.isConnected && document.activeElement === el) return;
+        const now = cls ? [...root.querySelectorAll(cls)].filter(b => !b.disabled) : [];
+        const q = root.querySelector("#ic-q"), form = root.querySelector("#ic-form");
+        const to = now[Math.min(Math.max(i, 0), now.length - 1)] || (q && form && !form.hidden ? q : null) || root.querySelector(".ic-now button:not([disabled]), .ic-now input:not([disabled])");
+        if (to) to.focus();
+        return;
+      }
       if (!a.ext) { set(T.act(s, a)); return; }
       const files = id => root.querySelector(id);
       switch (a.ext) {
@@ -403,7 +432,9 @@
       if (t.error) { ui.xstatus = C().extras.badLink; draw(); return; }
       ui.linkOpen = false; ui.xstatus = ""; set(t);
       const id = s.seq;
+      const mine = life;
       const r = await Promise.resolve(D.readLink(s.answers.extras.items.find(i => i.id === id).url)).catch(() => null);
+      if (mine !== life || !s) return;   // forgotten meanwhile
       s = T.update(s, "extras", id, r && r.ok && r.text ? { status: "read", text: r.text, title: r.title || "" } : { status: "failed" });
       save(); draw();
       const b = root && root.querySelector(".ic-item.failed button"); if (b && !(r && r.ok)) b.focus();
@@ -445,11 +476,12 @@
 
     function mount(el, o) {
       const opts = o || {};
-      if (!s) load(); else s = T.restore(T.serialize(s), tdeps());   // the role list may have arrived since
+      if (!s) load(); else s = again(s);   // the role list may have arrived since
       // a deep link to one of today's steps (#/map/find/<step>): that step asked again when it was answered
       const step = STEP_OF[opts.at] || null;
       if (step) {
         if (s.phase === "ready") { const t = reopen(s, step, tdeps()); if (t) s = t; }
+        else if (s.phase === "writing" && s.writing && s.writing.fail && s.status[step]) s = T.change(s, step);   // a failed write: that answer can change
         else if (s.phase === "intake" && s.status[step] && s.changing !== step) s = T.change(s, step);
       }
       // a link that names a role (a job's "A project for this job"): the role answered when it was not; with projects
@@ -483,9 +515,9 @@
     }
     return {
       mount,
-      state: () => { if (!s) load(); else s = T.restore(T.serialize(s), tdeps()); return s; },
+      state: () => { if (!s) load(); else s = again(s); return s; },
       ready: () => { if (!s) load(); return s.phase === "ready"; },
-      forget: () => { s = null; at = null; co = null; jobs = []; running = false; recAsked = null; },
+      forget: () => { life++; s = null; at = null; co = null; jobs = []; running = false; recAsked = null; },
     };
   }
 

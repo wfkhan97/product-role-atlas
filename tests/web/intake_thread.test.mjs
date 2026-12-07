@@ -312,10 +312,13 @@ test("serialize then restore equals the state at every step, with a draft in the
   s = T.writing(s, { fail: "timeout" }); states.push(s);
   s = T.writing(s, { stage: "read", fail: null }); states.push(s);
   s = T.ready(s, { cards: [{ title: "One", level: "beginner" }], seconds: 42 }); states.push(s);
+  // a link still being read (states 13 and 14) comes back failed: after a reload no read is on its way (2026-12-06)
+  const after = (x, i) => i === 13 || i === 14 ? T.update(x, "extras", 1, { status: "failed" }) : x;
+  assert.equal(states[14].answers.extras.items[0].status, "reading");
   states.forEach((x, i) => {
-    assert.deepEqual(roundTrip(x, d), x, `state ${i}`);
-    assert.deepEqual(T.restore(JSON.stringify(T.serialize(x)), d), x, `state ${i} through a string`);
-    assert.deepEqual(T.view(roundTrip(x, d)), T.view(x), `view ${i}`);
+    assert.deepEqual(roundTrip(x, d), after(x, i), `state ${i}`);
+    assert.deepEqual(T.restore(JSON.stringify(T.serialize(x)), d), after(x, i), `state ${i} through a string`);
+    assert.deepEqual(T.view(roundTrip(x, d)), T.view(after(x, i)), `view ${i}`);
   });
   assert.equal(T.view(states[1]).composer.value, "chief of", "the unsent text is back in the box");
   assert.equal(T.view(roundTrip(states[19], d)).composer.value, "Str");
@@ -453,6 +456,54 @@ test("the write fails and is tried again; the composer is gone while writing", (
   assert.equal(s.writing.fail, null);
   assert.equal(T.answer(s, "code", "no_code").error.key, "thread.notNow");
   assert.equal(T.ready(T.create(deps()), { cards: [] }).phase, "intake", "ready only after a write");
+});
+
+test("after a failed write every answer can be changed: Change reopens that step, a new answer queues the write again, Cancel puts the failed write back (review 2026-12-06)", () => {
+  let s = T.writing(walk(T.create(deps())), { stage: "write" });
+  s = T.writing(s, { fail: "failed" });
+  const mine = T.view(s).items.filter(i => i.kind === "me" && i.changeable);
+  assert.ok(mine.length >= 5, "the answers are changeable");
+  assert.deepEqual(mine.find(i => i.step === "code").act, { fn: "change", step: "code" });
+  assert.equal(T.view(s).composer, null, "no box while the write stands failed");
+  let t = T.act(s, { fn: "change", step: "code" });
+  assert.equal(t.phase, "intake"); assert.equal(t.changing, "code");
+  t = T.answer(t, "code", "write_code");
+  assert.equal(t.phase, "writing"); assert.equal(t.writing.stage, "queued"); assert.equal(t.writing.fail, null);
+  assert.equal(t.answers.code, "write_code");
+  assert.equal(T.view(t).go, true, "the write runs again");
+  assert.equal("failed" in T.serialize(t), false);
+  const c = T.cancel(T.change(s, "email"));
+  assert.equal(c.phase, "writing"); assert.equal(c.writing.fail, "failed", "Cancel: the failed write as it was");
+  assert.equal(T.view(c).go, false);
+});
+
+test("a link still reading at a reload comes back failed (no read is on its way); read and failed links stay as they are", () => {
+  let s = T.answer(T.answer(T.answer(T.create(deps()), "role", "pmm"), "companies"), "resume", { kind: "file", name: "r.pdf", text: FILE_TEXT });
+  s = T.add(s, "extras", { kind: "link", url: "example.com/a" });
+  s = T.add(s, "extras", { kind: "link", url: "example.com/b", status: "read", text: "A page about pricing." });
+  s = T.add(s, "extras", { kind: "link", url: "example.com/c", status: "failed" });
+  assert.deepEqual(s.answers.extras.items.map(i => i.status), ["reading", "read", "failed"]);
+  const r = T.restore(JSON.stringify(T.serialize(s)), deps());
+  assert.deepEqual(r.answers.extras.items.map(i => i.status), ["failed", "read", "failed"]);
+  const v = JSON.stringify(T.view(r));
+  assert.match(v, /could not read this page/i, "the failed line and its two buttons, not Reading forever");
+});
+
+test("companies that differ only in case or punctuation are one: add says it is a dupe, answer and restore keep one (the target is never dropped)", () => {
+  let s = T.answer(T.create(deps({ maxCompanies: 3 })), "role", "pmm");
+  s = T.add(s, "companies", "Google");
+  const d = T.add(s, "companies", "Google.");
+  assert.equal(d.error.key, "companies.dupe");
+  assert.equal(T.add(s, "companies", "  google  ").error.key, "companies.dupe");
+  s = T.add(s, "companies", "Harvey");
+  assert.deepEqual(T.answer(s, "companies", ["Google", "Google.", "Harvey", "harvey!"]).answers.companies, ["Google", "Harvey"]);
+  const raw = { ...T.serialize(T.answer(s, "companies")) };
+  raw.answers = { ...raw.answers, companies: ["Google", "Google.", "Harvey"] };
+  assert.deepEqual(T.restore(raw, deps({ maxCompanies: 3 })).answers.companies, ["Google", "Harvey"]);
+  // the target built from them passes OpenFlow.targetOk
+  const t = { company: "Google", n: 0, companies: [{ company: "Google", n: 0 }, { company: "Harvey" }] };
+  assert.deepEqual(OpenFlow.targetOk(t), t);
+  assert.equal(OpenFlow.targetOk({ ...t, companies: [{ company: "Google" }, { company: "Google." }] }), null, "why the engine dedupes");
 });
 
 test("the copy table: every string has a source, nothing in the thread falls back to a key", () => {

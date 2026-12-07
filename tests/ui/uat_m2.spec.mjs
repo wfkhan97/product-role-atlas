@@ -4,7 +4,9 @@
 // is a set kept in this browser; two writes leave one earlier set, which a reload keeps and which opens and picks),
 // BUILD_GUIDE_ENABLED (one download, no brief buttons; the file carries the part for an AI assistant),
 // SHARE_PROMPTS_ENABLED (each place changes the tips; the two prompts copy) and OPEN_ADJUST_ENABLED (one card
-// rewritten, the other two kept). /api/open is stubbed, so no model is called.
+// rewritten, the other two kept). /api/open is stubbed, so no model is called. The "on" cases run with web/config.js
+// exactly as it ships for the workshop of 2026-12-07 (the fixture's `shipped`, no flag set in the page: the chat intake,
+// the five writer switches and the adjust on); the "off" cases set their flags in the page as before.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -39,11 +41,12 @@ const SET2 = [project(4, "A churn interview guide", "research", "beginner"), pro
 const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claude-opus-5-5", dropped: [] } });
 
 // `answer(body, n)` replies to the nth POST /api/open; navigator.clipboard.writeText keeps what it was given (window.__copied)
-async function open(visitor, hash, { storage = {}, flags = ON, answer = () => ({ status: 503, body: {} }) } = {}) {
-  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage }, intake: false });
+// flags null: the config as shipped
+async function open(visitor, hash, { storage = {}, flags = null, answer = () => ({ status: 503, body: {} }) } = {}) {
+  const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", ...storage }, intake: false, shipped: !flags });
   const ctx = page.context();
   page.asked = [];
-  await setFlags(ctx, flags);
+  if (flags) await setFlags(ctx, flags);
   await ctx.addInitScript(() => { window.__copied = []; try { Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__copied.push(t); return Promise.resolve(); } } }); } catch { } });
   await ctx.route("**/api/**", async r => {
     if (new URL(r.request().url()).pathname !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
@@ -111,7 +114,7 @@ test("home with the sidebar: the mock's header, Explore on each card, the Start 
   await expect(side).toContainText("For: An account executive");
   await expect(side).not.toContainText(/weekend|hour|minute/i);
   await expect(page.locator(`.pj-card[data-card="${FIRST}"] .pj-open-note`)).toHaveText(P.exploreOpen);
-  await expect(page.locator("#pj-adjust"), "OPEN_ADJUST_ENABLED off: no block").toHaveCount(0);
+  await expect(page.locator("#pj-adjust"), "OPEN_ADJUST_ENABLED on as shipped: the block").toBeVisible();
   await page.keyboard.press("Escape");
   await expect(side).toBeHidden();
   expect(await focusedIs(page, `[data-explore="${FIRST}"]`)).toBe(true);
@@ -276,9 +279,9 @@ test("Share with the prompts off: the draft post, the question and the checklist
   await expect(page.locator("[data-place]")).toHaveCount(0);
 });
 
-test("Adjust this project (its flag on in the page): a sentence is needed; the request is a write's body with mode adjust; that card alone changes and the set before is kept", async ({ visitor }) => {
+test("Adjust this project (on as shipped): a sentence is needed; the request is a write's body with mode adjust; that card alone changes and the set before is kept", async ({ visitor }) => {
   const NEW = project(9, "A battle card built in PowerPoint", "design_decks", "beginner");
-  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": held() }, flags: { ...ON, OPEN_ADJUST_ENABLED: true }, answer: () => ({ status: 200, body: { ok: true, project: { ...NEW, id: "p2" }, index: 1, model: "claude-opus-5-5", dropped: [] } }) });
+  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": held() }, answer: () => ({ status: 200, body: { ok: true, project: { ...NEW, id: "p2" }, index: 1, model: "claude-opus-5-5", dropped: [] } }) });
   const before = JSON.parse(held()).cards;
   await page.locator(`[data-explore="${before[1].id}"]`).click();
   await expect(page.locator("#pj-adj")).toHaveAttribute("placeholder", P.adjust.hint);
@@ -301,7 +304,7 @@ test("Adjust this project (its flag on in the page): a sentence is needed; the r
 });
 
 test("Adjust this project: a failure keeps the old card and says why", async ({ visitor }) => {
-  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": held() }, flags: { ...ON, OPEN_ADJUST_ENABLED: true }, answer: () => ({ status: 429, body: { error: "limited", scope: "day" } }) });
+  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": held() }, answer: () => ({ status: 429, body: { error: "limited", scope: "day" } }) });
   const before = JSON.parse(held()).cards;
   await page.locator(`[data-explore="${before[0].id}"]`).click();
   await page.fill("#pj-adj", "Shorter, please.");

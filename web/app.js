@@ -993,6 +993,7 @@
     }
     if (!all) return;
     for (const k of PERSONAL_KEYS) rawDrop(k);
+    openGen++;   // a thread's build under way stores nothing after this
     if (chatCtl) chatCtl.forget();   // open.thread went with them: the thread in memory too
     dropExtrasReads();   // open.extras.items went with them: a read still running adds nothing back
     if (!keepUnsent) { rawDrop(ACCOUNT_UID_KEY); rawDrop(DIRTY_KEY); rawDrop(TRACK_PENDING_KEY); }
@@ -2611,7 +2612,10 @@
   };
   // Forget on the projects (and on About you with the front door): the tree, its cards and the answers kept in this
   // browser (open.tree, open.flow, open.extras and its files), the typed lines not yet kept, and a gated address waiting for question 3
+  // bumped by every Forget (forgetOpen, clearLocal with `all`): a thread's build begun before it stores nothing after it
+  let openGen = 0;
   function forgetOpen() {
+    openGen++;
     openHeld = null; store.set(OPEN_KEY, null); store.set(OPEN_FLOW_KEY, null); forgetExtras(); mapUi = null;
     store.set(OPEN_SETS_KEY, null); setShown = null;   // the sets of projects go with the projects (PROJECT_SETS_ENABLED)
     store.set(CHAT_KEY, null); if (chatCtl) chatCtl.forget();
@@ -2739,11 +2743,13 @@
   // company's newest postings in reach (one at a time, three in all at most; one company: as question 1 added them), the
   // target with each company's n (0 when it has none in reach and no page left unread), the person's words for the role
   async function chatBuild(t, { at, jobs: carried, stage }) {
-    const OF = Routes.OpenFlow, A = t.answers;
+    const OF = Routes.OpenFlow, A = t.answers, gen = openGen;
     const h0 = openTree();
     if (h0 && h0.threadAt === at && !(h0.cards || []).length) return h0;   // Try again: the tree this write grounded
     const sess = accountsOn() ? Auth.stored() : null, signed = !!(sess && sess.email);
-    const cos = A.companies.slice(0, cfgOn("OPEN_COMPANIES_ENABLED") ? 3 : 1);
+    // one name per company as targetOk reads them ("Google" and "Google." are one), so the target is never dropped
+    const key = c => String(c || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();   // OpenFlow.targetOk's normWords
+    const cos = A.companies.filter((c, i, xs) => xs.findIndex(x => key(x) === key(c)) === i).slice(0, cfgOn("OPEN_COMPANIES_ENABLED") ? 3 : 1);
     const flow = OF.clean({ ...IntakeThread.flow(t), jobs: carried || [], ...(cos.length ? { company: cos[0] } : {}) });
     if (signed) flow.email = sess.email;
     store.set(OPEN_FLOW_KEY, { ...flow, v: OF.VERSION });
@@ -2798,6 +2804,7 @@
       const co = cos[0] || (above.find(p => p.row.company) || { row: {} }).row.company || "";
       if (co) held.target = { ...one(co), ...(above.length ? { above: true } : {}), ...(cos.length > 1 ? { companies: cos.map(one) } : {}) };
     }
+    if (gen !== openGen) return null;   // forgotten while it was grounded: nothing comes back
     openHeld = held; store.set(OPEN_KEY, held);
     if (window.Capture) { Capture.waitlist(email, "build", { role_id: flow.roles[0] }); Capture.cta("open_tree", "done"); }
     if (cos.length) stage("company");
@@ -5557,7 +5564,17 @@
   }
   // the resume form's "Forget it" (and About you's Forget with the front door): the resume on file, what was read from
   // it and the model's read, in this browser
-  function forgetResume() { state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []); }
+  function forgetResume() {
+    state.resume = null; state.rough = null; state.match = null; state.fit = null; store.set("resume", null); if (window.Infer) Infer.forget(); Atlas.useInferred(null, []);
+    // the intake thread's copy goes too (open.thread): its resume answer, its status and any unsent paste
+    const th = chatKept();
+    if (th && ((th.answers && th.answers.resume) || (th.status && th.status.resume) || (th.drafts && th.drafts.resume))) {
+      const answers = { ...(th.answers || {}) }, status = { ...(th.status || {}) }, drafts = { ...(th.drafts || {}) };
+      delete answers.resume; delete status.resume; delete drafts.resume;
+      store.set(CHAT_KEY, { ...th, answers, status, drafts });
+      if (chatCtl) chatCtl.forget();   // read again from what is kept
+    }
+  }
   // two typed lines in place of a file (the front door's question 2, 2026-12-04): kept as the resume on file the way a
   // file's text is, once they reach the writer's floor (Routes.OpenFlow.MIN_TEXT characters; a file's floor is 40 words).
   // Marked `typed`, so the steps while it is read say "Reading what you wrote" (procTyped) and the goal says "Two lines

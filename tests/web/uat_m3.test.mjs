@@ -123,7 +123,7 @@ test("OPEN_COMPANIES_ENABLED: one company off (the engine's cap), three on; targ
   assert.deepEqual(OpenFlow.targetOk({ company: "Harvey" }), { company: "Harvey" }, "one company: as before");
   for (const bad of [{ company: "Harvey", companies: [{ company: "Harvey" }] }, { company: "Harvey", companies: [{ company: "Adobe" }, { company: "Harvey" }] }, { company: "Harvey", companies: [{ company: "Harvey" }, { company: "harvey" }] }, { company: "Harvey", companies: [{ company: "Harvey" }, { company: "A", n: 9 }] }, { company: "Harvey", companies: [{ company: "Harvey" }, { company: "A" }, { company: "B" }, { company: "C" }] }]) assert.equal(OpenFlow.targetOk(bad), null, JSON.stringify(bad));
   assert.match(app, /if \(target && target\.companies && !cfgOn\("OPEN_COMPANIES_ENABLED"\)\) delete target\.companies;/);
-  assert.match(app, /const cos = A\.companies\.slice\(0, cfgOn\("OPEN_COMPANIES_ENABLED"\) \? 3 : 1\);/);
+  assert.match(app, /const cos = A\.companies\.filter\(\(c, i, xs\) => xs\.findIndex\(x => key\(x\) === key\(c\)\) === i\)\.slice\(0, cfgOn\("OPEN_COMPANIES_ENABLED"\) \? 3 : 1\);/);
 });
 
 test("COMPANY_LOOKUP_ENABLED: the research note beside a company with no open posting only with the switch; the companies step's lead says research only then", () => {
