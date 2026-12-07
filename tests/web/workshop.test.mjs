@@ -26,6 +26,19 @@ test("every screen and button the guide names is one the app still shows", () =>
   assert.deepEqual(gone, [], "rename these in web/workshop.html, then print the PDF again");
 });
 
+// The flags of the owner's run-through (2026-12-06, PLAN.md "UAT 2026-12-06") took these off the screens the room uses;
+// copy.js keeps them as the flags' off state, so the test above cannot tell. The guide names none of them.
+test("the guide names no button or heading the run-through's flags took off the screen", () => {
+  const named = new Set([...body.matchAll(/<(b|span) class="ui">([^<]+)<\/\1>/g)].map(m => unescape(m[2])));
+  const gone = ["Pick this one", "See the other two", "None of these", "Copy the brief for your assistant", "Download the brief (.md)",
+    "What role do you want most?", "I am writing your three projects.", "Tune these projects", "A draft post", "Add more about you (optional)",
+    "Your starter prompt"];
+  assert.deepEqual(gone.filter(t => named.has(t)), []);
+  // the chat, the cards, Build and Share as they ship
+  for (const t of ["Get my three projects", "See my projects", "Explore", "Start building", "Adjust this project", "These don't suit me",
+    "Download your project guide", "Put it where people can see it", "Copy the portfolio prompt", "Copy the post prompt"]) assert.ok(named.has(t), t);
+});
+
 test("the timetable starts at 4:00, runs without a gap and adds to 90 minutes", () => {
   const run = body.slice(body.indexOf('id="ws-run"'), body.indexOf('id="ws-know"'));
   const rows = [...run.matchAll(/<td class="ws-clock">(\d):(\d\d)<\/td><td>[^<]+<\/td><td>(\d+)<\/td>/g)].map(m => ({ at: +m[1] * 60 + +m[2], min: +m[3] }));
@@ -59,5 +72,6 @@ test("the script loads without a page and holds the two lines the copy button sa
   const Workshop = require(path.join(web, "workshop.js"));
   assert.equal(typeof Workshop.start, "function");
   assert.match(Workshop.SAID.ok, /^Copied\./);
+  assert.match(Workshop.SAID.ok, /guide file/, "the prompt goes with the uploaded guide (the brief buttons are gone)");
   assert.match(Workshop.SAID.failed, /^Couldn't copy\./);
 });

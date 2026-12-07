@@ -1282,6 +1282,8 @@
       wait: {
         title: "I am writing your three projects.",
         lead: "This takes about one minute. Keep this tab open.",
+        // in place of `lead` while CONFIG.UAT_COPY_ENABLED is on (the owner's run-through, 2026-12-06; the Chat-writing mock)
+        leadUat: "This takes a couple of minutes. Please keep this tab open.",
         read: "Read your resume against the open {role} postings",
         readTyped: "Read what you wrote against the open {role} postings",
         send: "Send your answers to the writer",
@@ -1396,6 +1398,8 @@
         fold: "Fold the menu",
         close: "Close the menu",
         locked: "Opens after the three questions",
+        // the lock's words with the intake as one chat (CONFIG.CHAT_INTAKE_ENABLED): there are no three questions
+        lockedChat: "Opens once your projects are ready",
         noGoal: "You have not picked a goal yet.",
       },
       // Ask GradBuddy (CONFIG.ASK_ENABLED, spec section 4): the button, the panel, the door's box. Route only: it opens a
@@ -1421,6 +1425,195 @@
         fallback: "Search jobs for these words",
         examplesLabel: "Try one of these",
         examples: ["PM jobs in New York that sponsor visas", "Who should I talk to at Netflix", "Classes for product managers"],
+      },
+      // The intake as one chat thread with GradBuddy (2026-12-06, CONFIG.CHAT_INTAKE_ENABLED; web/intake_thread.js reads
+      // this group as its COPY, web/intake_chat.js draws it): the owner's mocks Chat-role, Chat-notsure, Chat-resume,
+      // Chat-tools, Chat-writing and Chat-ready, word for word; IntakeThread.SOURCES says where each string came from,
+      // "invented" for the few no mock has.
+      intake: {
+        title: "Get my three projects",
+        thread: { earlier: "Earlier answers stay in the thread. Scroll up to see or change them.", none: "None for now.", change: "Change" },
+        greeting: "Hi, I'm GradBuddy. I can help you find project ideas for your portfolio, based on your past experience and the jobs you are applying for.",
+        role: {
+          q: "What is the one role you are targeting most after graduation?",
+          lead: "My database has tens of thousands of open jobs. I use them when I write your project ideas. Each project aims at the skills those postings ask for, and builds on the skills you already have from your work experience.",
+          common: "Common roles",
+          notSure: "Not sure yet? Explore roles first",
+          notSureMe: "Not sure yet",
+          placeholder: "Type a role, a field or a job title",
+          send: "Send",
+        },
+        notsure: {
+          lead: "That's fine. There are two ways to start.",
+          resume: "Recommend roles from my resume",
+          resumeBody: "Upload your resume. I name the roles your past experience fits best.",
+          explore: "Let me explore",
+          exploreBody: "Tell me some roles you are thinking about. I show what I have close to them.",
+          recs: "These are the roles your past experience fits best. Pick one, or type another.",
+          reading: "Reading your resume for roles…",
+        none: "I could not name a role from your resume. Pick a common role above, or type one.",
+        },
+        closest: {
+          lead: "I don't have a role called \"{words}\". These are the closest roles I found. Pick one, or keep your own words and I write for that role from what I know.",
+          none: "I don't have a role called \"{words}\", and nothing close to it. Try other words, or look by field.",
+          keep: "Keep \"{words}\"",
+          byField: "Or look by field",
+          fieldRoles: "{names}, +{n} more roles",
+          open: "{n} open",
+          all: "See all {n} fields",
+        },
+        companies: {
+          q: "Which companies are you targeting?",
+          lead: "This is optional. Add up to three. If a company is in my database, I use its open postings. If it is not, I do my own research on the company to shape your projects.",
+          // the lead without the company lookup (COMPANY_LOOKUP_ENABLED off: no research is done), and with one company
+        // (OPEN_COMPANIES_ENABLED off): the mock's own sentences, the ones that would not be true left out
+        leadNoLookup: "This is optional. Add up to three. If a company is in my database, I use its open postings.",
+        leadOne: "This is optional. If a company is in my database, I use its open postings. If it is not, I do my own research on the company to shape your projects.",
+        leadOneNoLookup: "This is optional. If a company is in my database, I use its open postings.",
+        // beside a company with no open posting in the role (COMPANY_LOOKUP_ENABLED on)
+        research: "I will research this one",
+        moreOne: "You can add one more.",
+          more: "You can add {n} more.",
+          full: "You added {max}, the most I take. Remove one to add another.",
+          dupe: "{company} is already on your list.",
+          long: "Use at most {max} characters.",
+          remove: "Remove {company}",
+          placeholder: "Type a company name, then press Enter",
+          next: "Next",
+        },
+        resume: {
+          q: "Show me your resume.",
+          lead: "I use it to see which skills you already show, so no project repeats them.",
+          choose: "Choose a file",
+          drop: "or drop a PDF or Word file here",
+          fold: "Don't have your resume on this device?",
+          foldLead: "Paste the text of your resume, or add a screenshot of it.",
+          placeholder: "Paste your resume text",
+          aria: "Resume text",
+          pasted: "My pasted resume",
+          none: "Add your resume to go on.",
+          min: "Write at least {n} characters.",
+          short: "Write {n} more characters.",
+          shortOne: "Write 1 more character.",
+          fewWords: "{name}: we read only {words} words. If this is a scan, try a text or DOCX export.",
+        reading: "Reading {name}…",
+        cantRead: "I could not read {name}.",
+          next: "Next",
+        },
+        extras: {
+          q: "Add more about you.",
+          lead: "This is optional. A resume leaves things out. The more I know, the more personal your projects are.",
+          promptLead: "To get context quickly, paste this prompt into Claude or ChatGPT. It writes a short summary that I use to make your projects more compelling and personal.",
+          copy: "Copy a prompt for your AI assistant",
+          also: "You can also add an essay, a cover letter, a LinkedIn post, a GitHub repo or a job link. A screenshot is fine.",
+          addFiles: "Add files or screenshots",
+          addLink: "Add a link",
+          chars: "{chars} characters",
+          reading: "Reading {name}…",
+          linkFailed: "I'm sorry, I could not read this page. Please add a screenshot of it instead.",
+          addShot: "Add a screenshot",
+        // the box "Add a link" opens (LINK_READER_ENABLED)
+        linkLabel: "A link to a public page",
+        linkAdd: "Add",
+        // after "Copy a prompt": the box is under the thread here
+        copied: "Copied. Paste it into ChatGPT or Claude, then paste the answer in the box below.",
+        shotLimit: "I have read as many screenshots as I can today. Paste the text instead.",
+          remove: "Remove",
+          removeAria: "Remove {name}",
+          full: "You added {max}, the most I take. Remove one to add another.",
+          empty: "I found no text in {name}.",
+          badLink: "That does not look like a link.",
+          notes: "my notes",
+          placeholder: "Paste your summary or type notes here",
+          next: "Next",
+        },
+        code: {
+          q: "Do you use code in your work?",
+          options: { no_code: "No, I don't code", ai_tools: "I make things with AI tools", read_code: "I can read and change a little code", write_code: "I write code, such as Python or SQL" },
+          none: "Pick the one closest to you to go on.",
+        },
+        tools: {
+          q: "Which tools do you already use or feel comfortable with?",
+          lead: "Tap the ones you have tried. Your projects use them first.",
+          tryNew: "Open to trying a new tool?",
+          yes: "Yes",
+          no: "No",
+          meYes: "{names}. Open to a new tool.",
+          meNo: "{names}. Not open to a new tool.",
+          meYesOnly: "Open to a new tool.",
+          meNoOnly: "Not open to a new tool.",
+          placeholder: "Type another tool, then press Enter",
+          remove: "Remove {name}",
+          full: "That is as many tools as I take. Remove one to add another.",
+          next: "Next",
+        },
+        share: {
+          q: "Where do you want to show your work when it is ready?",   // the mock says "when it is done": the copy rule refuses the passive
+          options: { linkedin: "LinkedIn", github: "GitHub", own_site: "My own site", pdf: "A PDF I can send", not_sure: "Not sure yet" },
+        },
+        email: { q: "Last one. What is your email?", placeholder: "Your school email", write: "Write my projects", bad: "Enter your email to go on." },
+        writing: {
+          title: "I'm coming up with projects for you.",
+          lead: "This takes a couple of minutes. Please keep this tab open.",
+          doing: "What I'm doing",
+          read: "Read your resume against {n} open {role} postings",
+          readBare: "Read your resume against the open {role} postings",
+          company: "Looked at {companies}'s open postings at your level",
+          write: "Writing three projects that build the skills you still need",
+          check: "Check each project against my rules",
+        // the company row for a company with no open posting here (COMPANY_LOOKUP_ENABLED on)
+        research: "Looked up {companies} on the web",
+          done: "Done", now: "Now", next: "Next",
+          failed: "I could not write your projects just now.",
+          timeout: "The writer took too long to answer, so I stopped waiting.",
+          limited: "This email has reached today's limit on new projects, so come back tomorrow.",
+          limitedIp: "This network has reached today's limit on new projects, so try another connection.",
+          limitedDay: "We reached today's limit on new projects for everyone, so come back tomorrow.",
+          retry: "Try again",
+        },
+        wait: {
+          title: "While you wait",
+          open: "{role} roles are open on GradBuddy now",
+          employers: "employers are hiring for the role",
+          most: "Asked for most:",
+          network: "Interested in networking? I can help you find alumni and people in this role at {company}.",
+          networkBare: "Interested in networking? I can help you find alumni and people in this role.",
+          browse: "Browse the roles in a new tab",
+          meet: "See who to meet in a new tab",
+          foot: "This card goes away when your projects are ready.",
+        },
+        ready: {
+          wrote: "Wrote three projects in {time}",
+          title: "Your projects are ready.",
+          head: "Three projects · {role}",
+          headCompany: "Three projects · {role} · {company}",
+          quick: "Quick win",
+          stretch: "Stretch",
+          see: "See my projects",
+          foot: "You can ask me to change them at any time. From here, I'm the button at the bottom right of every page, and this chat comes with me.",
+          minute: "1 minute", minutes: "{n} minutes", second: "1 second", seconds: "{n} seconds",
+        },
+
+      },
+      // The door as the owner's Main and Door-browse mocks (2026-12-06, CONFIG.FRONT_DOOR_CHAT_ENABLED), and the Ask
+      // panel's saved thread (CONFIG.ASK_THREAD_ENABLED, the Projects-ask mock). `chosen` names the mark beside a
+      // chosen button for a screen reader; the mark itself is a glyph.
+      chat: {
+        lead: "I can help you start a portfolio project that targets the job you want. Tell me the role and show me your resume. I come up with three projects that build the skills you need to be a competitive applicant.",
+        time: "A short chat with GradBuddy. About three minutes.",
+        browse: {
+          aria: "Ask GradBuddy",
+          hi: "Hi, I'm GradBuddy.",
+          line: "I can help you target specific jobs. Describe in a sentence the kind of job you are looking for, or a career you would like to explore.",
+          tryThese: "Try one of these",
+          examples: ["PM jobs in New York that sponsor visas", "Remote data analyst jobs for new graduates", "Strategy roles in New York"],
+          label: "The job you are looking for",
+          find: "Find jobs",
+          all: "Or see all open jobs",
+        },
+        setup: "Your setup chat · {n} messages",
+        setupOne: "Your setup chat · 1 message",
+        ready: "Your projects are ready. Tell me what to change, or where you want to go.",
       },
     },
     open: {
@@ -1505,6 +1698,10 @@
         headingField: "Projects like the ones you get in {field}",
         lead: "Our AI wrote these for sample résumés. It writes yours for your résumé and your roles.",
         open: "See the steps",
+        // the door's examples in the right sidebar (CONFIG.RIGHT_SIDEBAR_ENABLED, 2026-12-06; the owner's Door-steps mock)
+        openSide: "Steps are open on the right",
+        sideClose: "Close the steps",
+        getThree: "Get three like this for me",
         artifacts: { finding: "A one-page finding", live_page: "A live page or app", assistant: "A reusable assistant", automation: "An automation", workspace: "A workspace", sourced_list: "A sourced list", deck_prototype: "A deck or prototype" },
       },
       // #/map/projects (2026-11-27, SKILL_TREE_ENABLED off): the waiting state, the three cards, "None of these"
@@ -1521,6 +1718,8 @@
         levels: { beginner: "Beginner", intermediate: "Intermediate" },
         // the lighter card (CONFIG.PROJECT_CARD_LIGHT_ENABLED, 2026-11-29): the level in words, the tools on one line
         levelsPlain: { beginner: "No experience needed", intermediate: "A step further" },
+        // in place of levelsPlain while CONFIG.UAT_COPY_ENABLED is on (owner, 2026-12-06): words on screen only
+        levelsUat: { beginner: "Quick win", intermediate: "Stretch" },
         withTools: "Build it with {tools}",
         youShip: "What you ship",
         builds: "Skills it builds",
@@ -1528,7 +1727,36 @@
         showOn: "Show it on",
         yours: "you use this",
         pick: "Pick this one",
+        // the Explore sidebar (CONFIG.RIGHT_SIDEBAR_ENABLED, 2026-12-06; the owner's Projects and Projects-explore mocks)
+        explore: "Explore",
+        exploreOpen: "Open on the right",
+        sideClose: "Close this project",
+        leadSide: "Written for your résumé and your answers. Explore each one, then pick the one you want to build.",
+        make: "What you make",
+        practise: "What you practise",
+        // the sets kept in this browser (CONFIG.PROJECT_SETS_ENABLED, 2026-12-06): {when} is one of `when`
+        latest: "Latest · written {when}",
+        earlier: "An earlier set · written {when}",
+        toLatest: "Back to the latest set",
+        previous: "Previously generated · {n} sets",
+        previousOne: "Previously generated · 1 set",
+        setProjects: "{n} projects",
+        setProjectsOne: "1 project",
+        openSet: "Open this set",
+        setOpen: "Open now",
+        when: { today: "today at {time}", yesterday: "yesterday at {time}", day: "{date} at {time}", dateOnly: "{date}" },
+        // "Adjust this project" in the Explore sidebar (CONFIG.OPEN_ADJUST_ENABLED, 2026-12-06)
+        adjust: {
+          label: "Adjust this project",
+          hint: "I don't have Canva. Use PowerPoint instead.",
+          button: "Rewrite this project",
+          busy: "Rewriting this project…",
+          lead: "The other two projects stay as they are.",
+          need: "Say what to change first.",
+          done: "Rewritten. The other two projects stay as they are.",
+        },
         none: "None of these",
+        noneUat: "These don't suit me",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         noneTitle: "What should be different?",
         noneHint: "Less writing and more data. Use a tool I already have…",
         rewrite: "Write three new ones",
@@ -1553,10 +1781,12 @@
       // #/map/projects/<id>: the project picked
       picked: {
         back: "See the other two",
+        backUat: "See generated projects",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         whyRole: "Why the role asks for it",
         whyYou: "Why it suits you",
         steps: "Steps",
         prompt: "Your starter prompt",
+        promptUat: "Your starter prompt for the tool you will build with",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         promptLead: "Paste it into the tool you build with.",
         copy: "Copy",
         copied: "Copied.",
@@ -1572,6 +1802,15 @@
         assistLead: "Or let an AI assistant coach you through it. Give the brief to Claude, ChatGPT, Codex or the one you use. It takes you one step at a time.",
         copyBrief: "Copy the brief for your assistant",
         downloadBrief: "Download the brief (.md)",
+        // the Build part's two cards (CONFIG.BUILD_GUIDE_ENABLED, 2026-12-06; the owner's Build mock): the guide is the
+        // brief too, so the two brief buttons go; the prompt card names its tool and the plugin question
+        takeAssist: "You can also upload this guide to Claude, ChatGPT or the assistant you use. It then guides you through the project one step at a time, and asks you questions before it gives answers.",
+        promptTool: "Tool: {tool}",
+        copyPromptBtn: "Copy the prompt",
+        toolOr: " or ",
+        // {tool}: one tool, "A or B", or "A, B or C" (toolOr before the last)
+        plugin: "Is the {tool} plugin turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
+        pluginNone: "Is a plugin for your tool turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
         // the three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): the nav (Start, Build, Share: the owner's words), the first part's heads, the links between
         // parts, the count of ticks, the finish once every step is ticked
         parts: { overview: "Start", build: "Build", share: "Share" },
@@ -1605,6 +1844,25 @@
         another: "Build another",
         gone: "That project is not in this browser any more.",
         toAll: "See your projects",
+      },
+      // the Share part (CONFIG.SHARE_PROMPTS_ENABLED, 2026-12-06; the owner's Share mock): the place picker, the two
+      // prompts (web/project_guide.js PROMPTS, fixed templates) and the tips of the place picked (ProjectGuide.SHARE_PLACES)
+      share: {
+        heading: "Put it where people can see it",
+        lead: "Where do you want to put it? The tips below change with your choice.",
+        placesAria: "Where you put it",
+        places: { linkedin: "LinkedIn", github_pages: "GitHub Pages", canva: "A public Canva link", x: "X", pdf: "A PDF I send" },
+        tipsFor: { linkedin: "Tips for LinkedIn", github_pages: "Tips for GitHub Pages", canva: "Tips for a public Canva link", x: "Tips for X", pdf: "Tips for a PDF you send" },
+        openPlace: { linkedin: "Open LinkedIn", github_pages: "Open GitHub", canva: "Open Canva", x: "Open X" },
+        portfolio: "Add it to your portfolio",
+        portfolioLead: "Copy this prompt for your AI assistant. It asks how you set up your portfolio, then gives you the steps to add this project. It also works if you have no portfolio yet.",
+        copyPortfolio: "Copy the portfolio prompt",
+        post: "Share it",
+        postLead: "Copy this prompt to draft the post with your AI assistant, in your own voice.",
+        postAsks: "It first asks you this question: {question}",
+        postAsksNone: "It first asks you what you made and the one hard choice you made.",
+        copyPost: "Copy the post prompt",
+        before: "Before you send it to anyone: the link opens without a sign-in, the first page says what it is and which role it is for, and you can defend every number in an interview.",
       },
       book: {
         heading: "Get a personalized project plan and a 90-minute session to get started",
@@ -1913,6 +2171,10 @@
     privacyExtrasStore: "We do not store it.",
     privacyExtrasShot: "A screenshot goes to our AI reader first, to read its text.",
     privacyExtrasStoreBoth: "We do not store either.",
+    // the thread's two server reads (owner's yes, 2026-12-07; app.js aboutLinkOn, aboutCompanyOn): privacyLink joins the
+    // paragraph on "Add more about you", privacyCompany is its own paragraph before privacySell
+    privacyLink: "Our server reads the one page behind a link you add. We keep neither the link nor the page.",
+    privacyCompany: "When a company you name has no postings at your level here, our AI looks it up on the web. We keep what it finds about that company for 30 days, not who asked.",
     privacySell: "We do not sell your data.",
     privacyRemove: "To have your data removed, write to us through Feedback.",
   };

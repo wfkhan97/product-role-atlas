@@ -127,6 +127,24 @@ async function write(input, { apiKey, fetchImpl, signal, call = callModel } = {}
   return { ...v, model, usage, stops, calls };
 }
 
+// One project rewritten ("Adjust this project", 2026-12-06, /api/open mode "adjust"): input.adjust is a cleaned
+// Quests.cleanAdjust; the writer's request carries its <adjust> block. The answer is validated as a write's is, with the
+// other cards' titles as `avoid`; the first project that passes at the card's level is the one, one retry when none
+// does. { project | null, dropped, model, usage, stops, calls }
+async function rewriteOne(input, { apiKey, fetchImpl, signal, call = callModel } = {}) {
+  const a = input.adjust;
+  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: typeof input.posting === "string" && input.posting.trim() ? input.posting : null, avoid: a.others };
+  let usage = null, stops = [], model = MODEL, calls = 0, dropped = [], project = null;
+  for (let i = 0; i < 2 && !project; i++) {
+    const out = await call(input, { apiKey, fetchImpl, signal });
+    calls++; usage = addUsage(usage, out.usage); stops.push(out.stop); model = out.model || model;
+    const v = Quests.validate(out.answer, ctx);
+    project = v.projects.find(p => p.level === a.card.level) || null;
+    dropped = v.dropped.concat(v.projects.filter(p => p !== project).map(p => ({ title: p.title, rules: [project ? "over_one" : "adjust_level"] })));
+  }
+  return { project, dropped, model, usage, stops, calls };
+}
+
 async function handler(req, res, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch, cfg = deps.cfg || siteConfig(), key = deps.key != null ? deps.key : serviceKey();
   const apiKey = deps.apiKey != null ? deps.apiKey : process.env.ANTHROPIC_API_KEY || "";
@@ -178,4 +196,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { MODEL, LIMITS, CAP, enabled, theKit, standards, checkInput, readObj, writeObj, body, callModel, write, handler });
+Object.assign(module.exports, { MODEL, LIMITS, CAP, enabled, theKit, standards, checkInput, readObj, writeObj, body, callModel, write, rewriteOne, handler });

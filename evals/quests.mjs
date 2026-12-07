@@ -47,6 +47,7 @@ const root = path.join(here, "..");
 const require = createRequire(import.meta.url);
 const Q = require(path.join(root, "web/quests.js"));
 const API = require(path.join(root, "web/api/quests.js"));
+const OpenApi = require(path.join(root, "web/api/open.js"));
 const Apprentice = require(path.join(root, "web/apprentice.js"));
 const Matcher = require(path.join(root, "web/match.js"));
 const EvidenceText = require(path.join(root, "web/evidence_text.js"));
@@ -96,6 +97,22 @@ const EXTRAS = {
 // that company's postings of the role, in reach only (Jobs.inReach), the newest three (Jobs.companyPick), and n how
 // many; `picked`: a posting id the person carried in, read bare when above Senior. Two asks each (`run` 0 and 1).
 const TARGETS = { sample: "grad_student_new", role: "product.pm", cases: [{ kind: "in-reach", company: "Adobe" }, { kind: "none", company: "Spotify" }, { kind: "vp", picked: "p8450" }] };
+// The run-through cases (2026-12-06, each behind its own switch in web/config.js; the eval sends the input as /api/open
+// passes it with the switch on): the same résumé, role and builder's answers as TARGETS. Each is asked once.
+//   companies   three target companies (OPEN_COMPANIES_ENABLED): Adobe with its postings in reach, Spotify with none
+//               (n 0) and Book of the Month, which the jobs file does not hold (n 0). The report counts the kept
+//               projects set at each and the ones set at none.
+//   facts       the company lookup (COMPANY_LOOKUP_ENABLED): Book of the Month at n 0 (no job in the jobs file) with the
+//               facts web/api/company.js found for it on 2026-12-06 (held here, so the case is the same bytes each
+//               run), in the writer's <company_facts>. The report counts the kept projects set there.
+//   role label  a role the atlas lacks (OPEN_ROLE_LABEL_ENABLED): the tree grounded on Product Manager, the closest, and
+//               role_label "Community Product Manager" in the writer's <role_name>. The report counts the kept projects
+//               that name the role so.
+//   adjust      "Adjust this project" (OPEN_ADJUST_ENABLED): three cards written out here, the intermediate one rewritten
+//               from the sentence "Set it in music streaming instead, and make the finished thing a short deck I can
+//               present." (web/api/quests.js rewriteOne: the first project at the card's level, the others avoided).
+//               The report says whether one came back at that level and whether it follows the words.
+const UAT = { sample: TARGETS.sample, role: TARGETS.role };
 // A level above Senior named as the person's own (the target's rule): a senior title after "as", "become" and the like,
 // after "you are" and the like, or before "level", "role", "job", "position", "title" or "track". A mention of someone
 // else at that level ("present it to the VP of Ads", "what a director would ask") is not the person's own, so it is
@@ -157,6 +174,23 @@ async function targetCase(c, role) {
   return { jobs: [{ title: r.title, company: r.company, role }], posting: Jobs.combinePosting([`Job 1: ${Jobs.jobText(r, jctx, above ? { bare: true } : undefined)}`], 20000), target: { company: r.company, ...(above ? { above: true } : {}) } };
 }
 
+// the run-through cases, built as the browser builds them (web/app.js find()) and cleaned as /api/open cleans them
+async function uatCases(role, text) {
+  const map = await mapFor(text, role, "");
+  const adjust = Q.cleanAdjust({ cards: adjustCards(map), index: 2, ask: "Set it in music streaming instead, and make the finished thing a short deck I can present." });
+  const adobe = await targetCase({ company: "Adobe" }, role);
+  const companies = OpenApi.targetOf({ ...adobe.target, companies: [{ company: "Spotify", n: 0 }, { company: "Book of the Month", n: 0 }] }, { companies: true });
+  return [
+    { kind: "companies", jobs: adobe.jobs, posting: adobe.posting, input: { target: companies }, names: companies.companies.map(c => c.company) },
+    { kind: "facts", jobs: [], posting: "", input: { target: { company: "Book of the Month", n: 0 }, facts: [{ company: "Book of the Month", facts: BOTM_FACTS }] }, names: ["Book of the Month"] },
+    { kind: "role label", jobs: [], posting: "", input: { role_label: "Community Product Manager" }, follows: /community product manager/i },
+    { kind: "adjust", jobs: [], posting: "", input: { feedback: "", avoid: [], adjust }, follows: /music|stream/i },
+  ];
+}
+const uat = { read: [] };
+// what web/api/company.js lookup found for Book of the Month on 2026-12-06 (Claude Haiku 5.5, two searches), as checked
+const BOTM_FACTS = ["Book of the Month is a U.S. subscription e-commerce service that sends members a monthly selection of five to seven new hardcover books.", "It offers a selection of five new hardcover books each month to its members."];
+
 const lines = [], out = s => { lines.push(s); console.log(s); };
 const fails = Object.fromEntries(Q.RULES.map(r => [r, 0]));
 let jobProjects = 0, quoted = 0, named = 0, extraCases = 0, extraProjects = 0, extraNamed = 0, extraAimed = 0;
@@ -175,14 +209,16 @@ for (const f of samples) {
   if (!url) todo.push({ role: roles[0], pname: "jobs", prof: PROFILES.builder, sample: sampleJobs(roles[0]) });   // the route's own body has no jobs
   if (!url && EXTRAS[name]) todo.push({ role: roles[0], pname: "extras", prof: PROFILES.builder, extra: EXTRAS[name] });   // run direct, as /api/open passes it
   if (!url && name === TARGETS.sample) for (const c of TARGETS.cases) for (const run of [0, 1]) todo.push({ role: TARGETS.role, pname: `target ${c.kind}${run ? " (ask 2)" : ""}`, prof: PROFILES.builder, tcase: await targetCase(c, TARGETS.role), run });
-  for (const { role, pname, prof, sample, extra, tcase, run } of todo) {
+  if (!url && name === UAT.sample) for (const u of await uatCases(UAT.role, text)) todo.push({ role: UAT.role, pname: `uat ${u.kind}`, prof: PROFILES.builder, ucase: u });
+  for (const { role, pname, prof, sample, extra, tcase, run, ucase } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
     if (only && !id.includes(only)) continue;
-    const posting = sample ? sample.posting : tcase ? tcase.posting : "";
+    const posting = sample ? sample.posting : tcase ? tcase.posting : ucase ? ucase.posting : "";
     const map = await mapFor(text, role, posting);
     const input = { map, resume: text, extras: extra ? extra.text : "", answers, feedback: ask.feedback, avoid: ask.avoid, kit: KIT, standards: STANDARDS, ...(sample ? { jobs: sample.jobs, posting } : {}),
-      ...(tcase ? { ...(tcase.jobs.length ? { jobs: tcase.jobs } : {}), posting, target: tcase.target } : {}) };
+      ...(tcase ? { ...(tcase.jobs.length ? { jobs: tcase.jobs } : {}), posting, target: tcase.target } : {}),
+      ...(ucase ? { ...(ucase.jobs.length ? { jobs: ucase.jobs } : {}), posting, ...ucase.input } : {}) };
     const body = API.body(input);
     // the second ask of a target case is keyed apart by its run index, outside the body: the request is the same
     const k = sha(JSON.stringify([url ? "route" : "direct", body, ...(run ? [{ run }] : [])])).slice(0, 24), file = path.join(CACHE, k + ".json");
@@ -195,7 +231,7 @@ for (const f of samples) {
         else {
           const calls = [];
           const call = async (inp, o) => { const r = await API.callModel(inp, o); calls.push({ answer: r.answer, stop: r.stop, usage: r.usage, model: r.model }); spent += dollars(r.usage); return r; };
-          await API.write(input, { apiKey: key, call });
+          if (ucase && ucase.input.adjust) await API.rewriteOne(input, { apiKey: key, call }); else await API.write(input, { apiKey: key, call });
           rec = { via: "direct", case: id, at: new Date().toISOString(), calls };   // the answers, never the résumé
         }
         fs.mkdirSync(CACHE, { recursive: true }); fs.writeFileSync(file, JSON.stringify(rec, null, 1)); asked++;
@@ -206,9 +242,12 @@ for (const f of samples) {
     let kept = 0, line;
     if (rec.via === "direct") {
       // validated again on every run: the first call, and the retry when the first kept nothing
-      const ctx = { kit: KIT, answers, map, tree: Q.treeOf(map), resume: text, posting: posting || null, avoid: ask.avoid };
+      const adj = ucase && ucase.input.adjust;
+      const ctx = { kit: KIT, answers, map, tree: Q.treeOf(map), resume: text, posting: posting || null, avoid: adj ? adj.others : ask.avoid };
       for (const [i, c] of rec.calls.entries()) {
-        const v = Q.validate(c.answer, ctx);
+        let v = Q.validate(c.answer, ctx);
+        // an adjust keeps the first project at the card's level, as web/api/quests.js rewriteOne does
+        if (adj) v = { ...v, projects: v.projects.filter(p => p.level === adj.card.level).slice(0, 1) };
         projectsAsked += v.asked; for (const [r, n] of Object.entries(v.failures)) fails[r] = (fails[r] || 0) + n;
         for (const kk of Object.keys(usage)) usage[kk] += (c.usage || {})[kk] || 0;
         total$ += dollars(c.usage);
@@ -230,6 +269,7 @@ for (const f of samples) {
             tgt.read.push({ id, projects: v.projects.map(p => ({ title: p.title, ship: p.ship, why_role: p.why_role.text, quote: p.why_role.posting_quote })), dropped: v.dropped.map(d => d.rules.join("+")) });
           }
         }
+        if (ucase && kept) uat.read.push(uatRead(ucase, id, v));
         if (extra) { extraCases++; extraProjects += kept; if (kept) { extraNamed += v.projects.filter(p => JSON.stringify(p).toLowerCase().includes(extra.named.toLowerCase())).length; extraAimed += v.projects.filter(p => extra.aim.test(JSON.stringify(p))).length; } }
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
@@ -246,6 +286,25 @@ for (const f of samples) {
     projectsKept += kept; if (!kept) zero++;
     out(`- ${id}: ${line}`);
   }
+}
+
+// the adjust case's three cards: what a first write gave this person, written out here so the case does not depend on
+// another case's saved answer; skills from the person's own tree
+function adjustCards(map) {
+  const ids = Q.treeOf(map).gaps.map(g => g.id);
+  const c = (level, title, ship, artifact, kind, place, steps, k) => ({ level, title, ship, artifact, atlas_skills: ids.slice(k, k + 2), steps, build_with: { kind, examples: [] }, live_on: { place } });
+  return [
+    c("beginner", "Ranked onboarding experiments for a design app", "A deck ranking six onboarding experiments, three worked out, with cuts named.", "deck_prototype", "app_builders", "linkedin", ["Pick one design app and its new-user flow.", "List six experiments and rank them.", "Work out the top three.", "Post the deck on LinkedIn."], 0),
+    c("beginner", "A review triage sheet for one app", "A sheet that sorts public app reviews by journey stage.", "workspace", "app_builders", "linkedin", ["Collect fifty public reviews of one app.", "Tag each by journey stage.", "Share the sheet."], 1),
+    c("intermediate", "A churn dashboard for a fintech app", "A live dashboard of a fintech app's public churn signals, with one recommendation.", "live_page", "coding_agents", "github_pages", ["Pick a fintech app and its public data.", "Build the dashboard.", "Write one recommendation.", "Put it live on GitHub Pages."], 2),
+  ];
+}
+
+// what a run-through case is read for: the companies a kept project is set at (its text names them), and each
+// project's title, ship, scenario and why_role to read
+function uatRead(u, id, v) {
+  const at = p => { const t = JSON.stringify(p).toLowerCase(); return (u.names || []).filter(n => t.includes(n.toLowerCase())); };
+  return { id, kind: u.kind, names: u.names || [], follows: u.follows ? v.projects.filter(p => u.follows.test(JSON.stringify(p))).length : null, level: u.input.adjust ? u.input.adjust.card.level : null, projects: v.projects.map(p => ({ title: p.title, ship: p.ship, scenario: (p.brief || {}).scenario || "", why_role: p.why_role.text, at: at(p), own: SENIOR_OWN.some(re => Object.values(seniorFields(p)).some(t => re.test(t || ""))) })), dropped: v.dropped.map(d => d.rules.join("+")) };
 }
 
 const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "–";
@@ -266,6 +325,16 @@ if (tgt.read.length) {
   for (const r of tgt.read) {
     out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
     for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - why_role: ${p.why_role}${p.quote ? ` (quote: "${p.quote}")` : ""}`);
+  }
+}
+if (uat.read.length) {
+  out(`\n## The run-through cases (2026-12-06), to read`);
+  for (const r of uat.read) {
+    const per = r.names.map(n => `${n} ${r.projects.filter(p => p.at.includes(n)).length}`).join(", ");
+    out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
+    if (r.follows !== null) out(`- kept: ${r.projects.length} project${r.level ? ` at the card's level (${r.level})` : ""}; following the person's words: ${r.follows} of ${r.projects.length}`);
+    if (r.names.length) out(`- kept projects set at each company: ${per}; at none: ${r.projects.filter(p => !p.at.length).length}; naming a level above Senior as the person's own: ${r.projects.filter(p => p.own).length}`);
+    for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - scenario: ${p.scenario}\n  - why_role: ${p.why_role}`);
   }
 }
 out(`\n## Drops and cost`);

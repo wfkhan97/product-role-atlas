@@ -1,4 +1,4 @@
-// The feedback prompt waits (owner, 2026-12-06; fix/room-polish): with the prompt due (twelve actions in this browser,
+// The feedback prompt waits (owner, 2026-12-06; fix/room-polish), with FEEDBACK_PROMPT_ENABLED set on in the page: with the prompt due (twelve actions in this browser,
 // never asked), question 2 of the open flow and the wait (its failure included) show no dialog and leave the prompt
 // unasked; home, after them, shows it. The front door and the feedback flags are set on in the page (setFlags), the
 // guide off so no tip takes the check; /api/open is stubbed, so no model is called.
@@ -11,14 +11,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const EMAIL = "ui-harness@gmail.com";
-const FLAGS = { FEEDBACK_ENABLED: true, GUIDE_ENABLED: false, FRONT_DOOR_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, SIDE_MENU_ENABLED: false, ASK_ENABLED: false };
+const FLAGS = { FEEDBACK_ENABLED: true, FEEDBACK_PROMPT_ENABLED: true, GUIDE_ENABLED: false, FRONT_DOOR_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, SIDE_MENU_ENABLED: false, ASK_ENABLED: false };
 const DUE = { "journey.actions": "20" };   // past the twelve actions, never asked: the prompt is due
 const noCards = () => { const t = JSON.parse(HELD_TREE); t.email = EMAIL; t.cards = null; return JSON.stringify(t); };
 
-async function open(visitor, hash, { storage = {}, answer = () => ({ status: 503, body: {} }) } = {}) {
+async function open(visitor, hash, { storage = {}, answer = () => ({ status: 503, body: {} }), flags = {} } = {}) {
   const page = await visitor.open({ storage: { "door.email": EMAIL, "door.where": "", "door.seen": "1", resume: RESUME, ...DUE, ...storage }, intake: false });
   const ctx = page.context();
-  await setFlags(ctx, FLAGS);
+  await setFlags(ctx, { ...FLAGS, ...flags });
   await ctx.route("**/api/**", async r => {
     if (new URL(r.request().url()).pathname !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" });
     const a = answer();
@@ -70,4 +70,19 @@ test("the wait and its failure show no dialog, at #/home itself; once the cards 
   // home with cards: the prompt opens
   const done = await open(visitor, "#/home", { storage: { "open.tree": (() => { const t = JSON.parse(HELD_TREE); t.email = EMAIL; return JSON.stringify(t); })() } });
   await expect(done.locator("#fb-box")).toBeVisible();
+});
+
+// FEEDBACK_PROMPT_ENABLED off (the owner, 2026-12-06: "turn the flag off"): the prompt, due, never opens on its own and
+// is never marked asked; the footer's Feedback still opens the box
+test("FEEDBACK_PROMPT_ENABLED off: due on home with the cards, no box opens and nothing is marked; the footer's link still opens it", async ({ visitor }) => {
+  const page = await open(visitor, "#/home", { storage: { "open.tree": (() => { const t = JSON.parse(HELD_TREE); t.email = EMAIL; return JSON.stringify(t); })() }, flags: { FEEDBACK_PROMPT_ENABLED: false } });
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await settle(page);
+  await page.evaluate(() => { location.hash = "#/jobs"; });
+  await settle(page);
+  await expect(page.locator("#fb-box"), "no prompt").toHaveCount(0);
+  expect(await asked(page)).toBeNull();
+  await page.locator("#foot-feedback").click();
+  await expect(page.locator("#fb-box")).toBeVisible();
+  expect(unexpected(page.consoleErrors)).toEqual([]);
 });

@@ -3,7 +3,9 @@
 // robot, one bubble, two ways in and three labeled examples; home before the intake (the gate card, what is open now,
 // what opens after the three questions and what each needs); a gated address shows the gate naming it, and after
 // question 3 home has the cards and one line back to it; home after the intake (the goal as chips, the three cards,
-// Jobs that fit you and Who to meet); question 3's email read by the campus rule; About you; the door's examples.
+// Jobs that fit you and Who to meet); question 3's email read by the campus rule; About you; the door's examples. The
+// line back and the two ways onward are tested with UAT_COPY_ENABLED off (the owner's words of 2026-12-06 take them
+// away; tests/ui/uat_dec6.spec.mjs holds the flag on).
 // /api/open is stubbed with projects as the function returns them, so no model is called; /api/infer answers 503.
 import fs from "node:fs";
 import path from "node:path";
@@ -18,7 +20,9 @@ const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const EMAIL = "ui-harness@gmail.com";
-const ON = { FRONT_DOOR_ENABLED: true, SIDE_MENU_ENABLED: false, ASK_ENABLED: false, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: true, SESSION_URL: null, BOOKING_TALLY: null };
+const ON = { FRONT_DOOR_ENABLED: true, SIDE_MENU_ENABLED: false, ASK_ENABLED: false, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: true, SESSION_URL: null, BOOKING_TALLY: null,
+  // milestone 2 (2026-12-06) pinned off: this spec is about the screens before it (the steps under the card, Pick this one); uat_m2.spec.mjs has them on
+  RIGHT_SIDEBAR_ENABLED: false, PROJECT_SETS_ENABLED: false };
 const tools = kind => KIT.kinds.find(k => k.id === kind).examples.slice(0, 2).map(e => ({ name: e.name, url: e.url, free: e.free, own: false }));
 const project = (i, title, kind, level) => ({
   id: `p${i}`, level, title, ship: "A public page that compares how three apps pitch their product.",
@@ -113,7 +117,9 @@ test("the door: the robot and one bubble, two ways in, the line under them, thre
   await expect(page.locator("#pj-shelf-h")).toHaveText(D.examples);
   for (let i = 0; i < 3; i++) {
     await expect(ex.nth(i).locator(".pj-ex-label .fd-tag")).toHaveText(D.tag);
-    await expect(ex.nth(i).locator(".pj-ex-label")).toContainText(D.sample);
+    // UAT_COPY_ENABLED (on in the file, 2026-12-06): "Example · <its kind>", no sample line (off: uat_dec6.spec.mjs)
+    await expect(ex.nth(i).locator(".pj-ex-label")).toHaveText(new RegExp(`^${D.tag} · (${Object.values(Copy.map.open.examples.artifacts).join("|")})$`));
+    await expect(ex.nth(i)).not.toContainText(D.sample);
   }
   expect(await colorOf(ex.first().locator(".pj-ex-more"))).toBe(await tokenColor(page, "--secondary"));
   expect(await colorOf(page.locator("footer.foot a.footlink"))).toBe(await tokenColor(page, "--secondary"));
@@ -182,7 +188,7 @@ test("home before the intake: the green card, what is open now and what opens af
 // Cowork's review (2026-12-04): question 3 lands on home as every finish does, the wait and then the cards, with one
 // line over the cards back to the section asked for; the line shows for that return only
 test("a gated address before the intake shows the gate naming it; after the three questions home has the cards and a line back to it", async ({ visitor }) => {
-  const page = await open(visitor, "#/classes", { storage: { resume: RESUME, "door.email": EMAIL } });
+  const page = await open(visitor, "#/classes", { config: { UAT_COPY_ENABLED: false }, storage: { resume: RESUME, "door.email": EMAIL } });
   await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.classes }));
   await page.evaluate(() => { location.hash = "#/network?role=pmm"; });
   await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.network }));
@@ -213,7 +219,7 @@ test("a gated address before the intake shows the gate naming it; after the thre
 });
 
 test("the line back goes once home is left another way; a normal finish has no line", async ({ visitor }) => {
-  const page = await open(visitor, "#/role/pmm/fit", { storage: { resume: RESUME } });
+  const page = await open(visitor, "#/role/pmm/fit", { config: { UAT_COPY_ENABLED: false }, storage: { resume: RESUME } });
   await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.fit }));
   await page.click(".fd-card #fd-start");
   await intake(page);
@@ -230,7 +236,7 @@ test("the line back goes once home is left another way; a normal finish has no l
 });
 
 test("home after the intake: the goal as chips, the three cards, Jobs that fit you and Who to meet; #/ goes home", async ({ visitor }) => {
-  const page = await open(visitor, "#/", { storage: { resume: RESUME } });
+  const page = await open(visitor, "#/", { config: { UAT_COPY_ENABLED: false }, storage: { resume: RESUME } });
   await page.click("#fd-start");
   const company = await intake(page, { company: true });
   await expect.poll(() => hashOf(page), { timeout: 30_000 }).toBe("#/home");
@@ -328,7 +334,7 @@ test("a card picked on home, in parts: Start building opens Build, where the pro
 // not. The visit starts at #/classes, so home's line leads back to Classes when the address opens it, and only then.
 for (const [what, email, campus] of [["a campus address opens Classes and the alumni and faculty tabs", CAMPUS_EMAIL, true], ["another address opens neither", GENERAL_EMAIL, false]]) {
   test(`question 3's email: ${what}`, async ({ visitor }) => {
-    const page = await open(visitor, "#/classes", { storage: { resume: RESUME } });
+    const page = await open(visitor, "#/classes", { config: { UAT_COPY_ENABLED: false }, storage: { resume: RESUME } });
     await expect(page.locator("#fd-gate-h")).toHaveText(Copy.fill(G.named, { screen: G.screens.classes }));
     await page.click(".fd-card #fd-start");
     await intake(page, { email });

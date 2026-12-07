@@ -21,6 +21,8 @@ const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.spli
 const EMAIL = "ui-harness@gmail.com";
 const BASE = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: true, SESSION_URL: null, BOOKING_TALLY: null, SIDE_MENU_ENABLED: false, ASK_ENABLED: false };
 const ON = { ...BASE, FRONT_DOOR_ENABLED: true }, OFF = { ...BASE, FRONT_DOOR_ENABLED: false };
+// home's See jobs and See people with the owner's words of 2026-12-06 off (UAT_COPY_ENABLED takes them away; tests/ui/uat_dec6.spec.mjs holds it on)
+const ON_OLD_WORDS = { ...ON, UAT_COPY_ENABLED: false };
 const tools = kind => KIT.kinds.find(k => k.id === kind).examples.slice(0, 2).map(e => ({ name: e.name, url: e.url, free: e.free, own: false }));
 const project = (i, title, kind, level) => ({
   id: `p${i}`, level, title, ship: "A public page that compares how three apps pitch their product.",
@@ -243,7 +245,7 @@ test("C, flags off: no chip, and a new set's request carries jobs as title, comp
 
 // ---------- E. counts on the path ----------
 test("E: typed lines count as typed, never their words; a limit and a failure count by kind; Tune, See jobs and See people count a press", async ({ visitor }) => {
-  const page = await open(visitor, "#/map", { answer: (b, n) => n === 1 ? { status: 429, body: { error: "rate_limited", scope: "ip" } } : n === 2 ? { status: 500, body: {} } : ok(SET1) });
+  const page = await open(visitor, "#/map", { flags: ON_OLD_WORDS, answer: (b, n) => n === 1 ? { status: 429, body: { error: "rate_limited", scope: "ip" } } : n === 2 ? { status: 500, body: {} } : ok(SET1) });
   await at(page, "roles");
   await page.click(`[data-fdrole="pmm"]`);
   await page.click("#sp-go"); await at(page, "resume");
@@ -294,7 +296,7 @@ test("E, flags off: none of the new counts on a failed new set and the links of 
 const firstId = page => page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")).cards[0].id);
 
 test("L: every way back from a picked project goes home, and #/map/projects lands on home without a new history entry", async ({ visitor }) => {
-  const page = await open(visitor, "#/home", { storage: { resume: RESUME, "open.tree": tree() } });
+  const page = await open(visitor, "#/home", { flags: ON_OLD_WORDS, storage: { resume: RESUME, "open.tree": tree() } });
   await expect(cards(page)).toHaveCount(3);
   const id = await firstId(page);
   // a direct visit: home, the address replaced (the assignment's own entry, none more), the goal and the ways onward

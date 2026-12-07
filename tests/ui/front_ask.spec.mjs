@@ -13,7 +13,9 @@ const Copy = require("../../web/copy.js"), FD = Copy.map.front, K = FD.ask, G = 
 // About as the page shows it with the front door on (the flags here are ON): "resume" without accents (Copy.withFront)
 const AB = Copy.withFront({ about: JSON.parse(JSON.stringify(Copy.about)) }).about;
 const GUIDE_SEEN = JSON.stringify(Object.fromEntries(["home", "you", "jobs", "skills", "role", "fit", "network", "explore", "field", "classes", "map"].map(k => [k, 99])));
-const ON = { FRONT_DOOR_ENABLED: true, SIDE_MENU_ENABLED: true, ASK_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false };
+// UAT_COPY_ENABLED off: the door's box is these tests' subject, and the owner's words of 2026-12-06 take it off the door
+// (tests/ui/uat_dec6.spec.mjs holds that state)
+const ON = { FRONT_DOOR_ENABLED: true, SIDE_MENU_ENABLED: true, ASK_ENABLED: true, OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, UAT_COPY_ENABLED: false };
 const BAD = "<img src=x onerror=window.__asked=1>";
 // what the stub answers for a sentence: { status, body }
 const ANSWERS = {

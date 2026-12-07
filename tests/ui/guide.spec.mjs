@@ -18,15 +18,17 @@ const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_n
 const RESUME = JSON.stringify({ text: TEXT, name: "grad_student_new.txt", words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const ROLE = "product.pm";
 
-// the flag on, in the page only: config.js assigns window.CONFIG, and the setter adds the flag to what it assigns
+// the flag on, in the page only: config.js assigns window.CONFIG, and the setter adds the flag to what it assigns. The
+// feedback prompt that asks on its own is on in both (FEEDBACK_PROMPT_ENABLED, off in the file since 2026-12-06): the
+// guide's rule that the prompt waits for a run is checked against a prompt that can ask.
 const FLAG_ON = () => {
   let v;
-  Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) x.GUIDE_ENABLED = true; } });
+  Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) { x.GUIDE_ENABLED = true; x.FEEDBACK_PROMPT_ENABLED = true; } } });
 };
 // the flag off, whatever web/config.js ships (it ships on since 2026-11-07)
 const FLAG_OFF = () => {
   let v;
-  Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) x.GUIDE_ENABLED = false; } });
+  Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) { x.GUIDE_ENABLED = false; x.FEEDBACK_PROMPT_ENABLED = true; } } });
 };
 // a page in one state: email (null: fresh, the door), a résumé or not, the guide's seen-state, more storage
 async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#/home", seen = null, storage = {}, flag = true } = {}) {
