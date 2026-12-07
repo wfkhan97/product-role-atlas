@@ -3703,7 +3703,7 @@
       return `${helpLine(held)}
         <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
     };
-    const lightTools = c => (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
+    const lightTools = c => ProjectGuide.showTools((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)), P.toolPair);
     const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
         ${uatLevels()[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(uatLevels()[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship">${esc(c.ship)}</p>
@@ -3979,7 +3979,7 @@
       } else if (at === "build" && buildGuideOn()) {
         // the owner's Build mock (BUILD_GUIDE_ENABLED): "Take it with you" first (the guide alone: it carries the brief),
         // the starter prompt with its tool and the plugin question, then the steps
-        const tn = [...new Set((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean))];
+        const tn = ProjectGuide.showTools((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)), P.toolPair);
         body = `<section class="pj-dl pj-take" id="pj-take" aria-labelledby="pj-take-h"><h2 id="pj-take-h">${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p><p class="muted">${esc(K.takeAssist)}</p></section>
           <section class="pj-promptcard" aria-labelledby="pj-prompt-h"><h2 id="pj-prompt-h">${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2>${tn.length ? `<p class="small muted" id="pj-tool">${esc(fill(K.promptTool, { tool: tn.join(", ") }))}</p>` : ""}<pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt">${esc(K.copyPromptBtn)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p>
