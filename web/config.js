@@ -356,12 +356,15 @@ window.CONFIG = {
   //                                swapped for a kit example; off, as before
   //   REWRITE_THREAD_WAIT_ENABLED  with CHAT_INTAKE_ENABLED, the wait after "These don't suit me" is the thread's
   //                                writing message with its steps; off, the wait screen of before
-  //   UAT_POLISH_ENABLED           a kept role once in the thread's answers; the research chip on one line at 390;
+  //   UAT_POLISH_ENABLED           a kept role once in the thread's answers; the research chip's name and × on one line
+  //                                and its note under them at 390;
   //                                no "A draft post" in the guide file while SHARE_PROMPTS_ENABLED is on; no "Looked
   //                                at X's open postings" for a company sent with none while the lookup is off; every
   //                                company on the goal with OPEN_TARGET_ENABLED off. Off, each as before
-  //   ROLE_SKILLS_PANEL_ENABLED    Explore roles draws the skills panel for every role (Software engineering,
-  //                                Product, Security had an empty space); off, as before
+  //   ROLE_SKILLS_PANEL_ENABLED    a field of the tech set (Software engineering, Data & AI engineering, Security,
+  //                                Design & research, Legal) draws its skills panel on Explore roles' field page,
+  //                                from the tech index (a skill opens its own card; no skill-map link); off, a tech
+  //                                field lists its roles beside an empty half
   //   COMPANY_TYPEAHEAD_ENABLED    the chat's companies step suggests the role's companies from the jobs file as
   //                                the person types (keyboard-operable; a typed name is still taken); off, a plain box
   //   COMPANY_SINGLE_FLIGHT_ENABLED  concurrent first lookups of one company share one model call (web/api/company.js);

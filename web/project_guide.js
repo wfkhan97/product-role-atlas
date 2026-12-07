@@ -326,7 +326,8 @@
     const tools = list(x.tools).map(flat).filter(Boolean), r = flat((role || {}).label) || flat((role || {}).id);
     out.push(`# ${ASSIST.marker}`, "", ASSIST.intro, "", ...ASSIST.rules.map(t => `- ${t}`));
     if (Number.isInteger(c.own_step) && c.own_step >= 0 && c.own_step < list(c.steps).length) out.push(`- ${fill(ASSIST.own, { n: c.own_step + 1 })}`);
-    out.push(`- ${tools.length ? fill(ASSIST.plugin, { tools: tools.join(" or ") }) : ASSIST.pluginNone}`);
+    // the plain kind ("Tools you already have": a browser, a document, a spreadsheet, pen and paper) has no plugin
+    if (!list(c.build_with).some(b => b && b.kind === "plain_tools")) out.push(`- ${tools.length ? fill(ASSIST.plugin, { tools: tools.join(" or ") }) : ASSIST.pluginNone}`);
     const tg = [r ? fill(ASSIST.targetRole, { role: r }) : "", flat(x.company) ? fill(ASSIST.targetCompany, { company: flat(x.company) }) : ""].filter(Boolean);
     if (tg.length) out.push("", `## ${ASSIST.target}`, ...tg.map(t => `- ${t}`));
     const b = x.background || {}, used = list(b.tools).map(flat).filter(Boolean), shows = list(b.skills).map(flat).filter(Boolean);
@@ -376,7 +377,9 @@
   // lines inside a fence) and a line of backticks in a value cannot close the fence.
   const one = s => str(s);
   const fence = s => "````text\n" + String(s == null ? "" : s).replace(/\u0000/g, "").replace(/`{4,}/g, "```").trim() + "\n````";
-  function brief(card, { kit = null, role = null, answers = null, skills = null, urls = true, files = false, levels = null } = {}) {
+  // `noPost` (CONFIG.UAT_POLISH_ENABLED while SHARE_PROMPTS_ENABLED is on, 2026-12-07): the page's Share part has no draft
+  // post, so neither has the file; off, the draft post as before
+  function brief(card, { kit = null, role = null, answers = null, skills = null, urls = true, files = false, levels = null, noPost = false } = {}) {
     const c = card || {}, W = wordsFor(files), out = [];
     const roleLabel = str((role || {}).label) || str((role || {}).id), level = levelWord(levels, W, c);
     const sk = list(skills).filter(Boolean).map(one);
@@ -408,7 +411,7 @@
     out.push("", `## ${W.briefShare}`);
     if (sh && (one(sh.how) || one(sh.post))) {
       if (one(sh.how)) out.push(`- ${one(sh.label || sh.place)}: ${one(sh.how)}`);
-      if (str(sh.post)) out.push("", W.briefPost, "", fence(sh.post));
+      if (str(sh.post) && !noPost) out.push("", W.briefPost, "", fence(sh.post));
     } else out.push(`- ${W.noShare}`);
     if (one(c.reflect)) out.push("", `- ${fill(W.briefReflect, { text: one(c.reflect) })}`);
     out.push("", `## ${W.briefReady}`, ...W.checks.map(t => `- [ ] ${t}`), "");
@@ -456,13 +459,13 @@ Array.prototype.forEach.call(document.querySelectorAll("button[data-copy]"),func
   const copyRow = (id, label) => `<div class="row"><button type="button" data-copy="${id}" hidden>${esc(label)}</button><span class="muted" id="${id}-ok" aria-live="polite" data-ok="${esc(WORDS.copied)}" data-no="${esc(WORDS.copyFailed)}"></span></div>`;
   const paras = xs => list(xs).map(x => `<p>${esc(x)}</p>`).join("");
 
-  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false, levels = null, assistant = null } = {}) {
+  function html(card, { kit = null, role = null, answers = null, date = null, skills = null, files = false, levels = null, assistant = null, noPost = false } = {}) {
     const c = card || {}, W = wordsFor(files);
     // the part for an AI assistant (BUILD_GUIDE_ENABLED): first, open, in place of the folded brief further down
     const assist = assistant ? `<section id="for-your-assistant" data-for="ai-assistant" aria-labelledby="g-assist-h">
 <h2 id="g-assist-h">${esc(ASSIST.heading)}</h2>
 <p class="muted">${esc(ASSIST.lead)}</p>
-<pre id="g-assist">${esc(assistantText(c, assistant, { role, skills }) + "\n\n" + brief(c, { kit, role, answers, skills, urls: false, files, levels }))}</pre>
+<pre id="g-assist">${esc(assistantText(c, assistant, { role, skills }) + "\n\n" + brief(c, { kit, role, answers, skills, urls: false, files, levels, noPost }))}</pre>
 ${copyRow("g-assist", W.copyBrief)}
 </section>
 ` : "";
@@ -473,8 +476,9 @@ ${copyRow("g-assist", W.copyBrief)}
     const pf = portfolio(c, { kit, answers, files }), note = str(((answers || {}).portfolio || {}).note);
     const pfHtml = `${paras(pf.lines)}${pf.prompt ? `<pre id="g-site">${esc(pf.prompt)}</pre>${copyRow("g-site", W.copyPortfolio)}${paras(pf.after)}` : ""}${pf.host && note ? `<p class="muted">${esc(fill(W.yourSite, { note }))}</p>` : ""}`;
     const sh = c.share;
-    const shareHtml = sh && (str(sh.how) || str(sh.post))
-      ? `${str(sh.how) ? `<p><b>${link(sh.label || sh.place, sh.url)}</b>: ${esc(sh.how)}</p>` : ""}${str(sh.post) ? `<h3>${esc(W.post)}</h3><p class="muted">${esc(W.postLead)}</p><pre id="g-post">${esc(sh.post)}</pre>${copyRow("g-post", W.copyPost)}` : ""}`
+    const post = str(sh && sh.post) && !noPost;
+    const shareHtml = sh && (str(sh.how) || post)
+      ? `${str(sh.how) ? `<p><b>${link(sh.label || sh.place, sh.url)}</b>: ${esc(sh.how)}</p>` : ""}${post ? `<h3>${esc(W.post)}</h3><p class="muted">${esc(W.postLead)}</p><pre id="g-post">${esc(sh.post)}</pre>${copyRow("g-post", W.copyPost)}` : ""}`
       : `<p>${esc(W.noShare)}</p>`;
     const kick = [W.kicker, roleLabel ? fill(W.forRole, { role: roleLabel }) : "", date ? fill(W.written, { date: String(date) }) : ""].filter(Boolean).map(esc).join(" · ");
     const sk = list(skills).filter(Boolean);
@@ -501,7 +505,7 @@ ${sk.length ? `<p class="muted">${esc(W.builds)} ${esc(sk.join(", "))}</p>` : ""
 ${assistant ? "" : `<h2>${esc(W.coach)}</h2>
 <p class="muted">${esc(W.coachLead)}</p>
 ${copyRow("g-brief", W.copyBrief)}
-<details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false, files, levels }))}</pre></details>
+<details><summary>${esc(W.coachShow)}</summary><pre id="g-brief">${esc(brief(c, { kit, role, answers, skills, urls: false, files, levels, noPost }))}</pre></details>
 `}
 <h2>${esc(W.why)}</h2>
 <h3>${esc(roleLabel ? fill(W.forRole, { role: roleLabel }) : W.whyRole)}</h3>

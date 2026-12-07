@@ -482,6 +482,8 @@
       if (t.pasted != null && !isStr(t.pasted)) { reset.push("pasted"); t.pasted = null; }
       // the target company the tree was built for (the front door, 2026-12-04)
       if (t.company != null && !OpenFlow.companyOk(t.company)) { reset.push("company"); delete t.company; }
+      // every company of the thread, two or three (UAT_POLISH_ENABLED with OPEN_TARGET_ENABLED off, 2026-12-07), else gone
+      if (t.companies != null && !(Array.isArray(t.companies) && t.companies.length >= 2 && t.companies.length <= 3 && t.companies.every(c => OpenFlow.companyOk(c)))) { reset.push("companies"); delete t.companies; }
       // whether the last write carried more about the person (2026-12-05): a boolean, never the text
       if (t.extras != null && typeof t.extras !== "boolean") { reset.push("extras"); delete t.extras; }
       // the target the tree was built for (2026-12-05): { company, n?, above? } and nothing else, else gone
@@ -1433,7 +1435,7 @@
     if (window.Guide && Guide.isOpen()) return false;   // the prompt never lands on a tip
     const o = opts || {}, now = Date.now();
     if (o.treeOpened) treePending = true;
-    const d = Feedback.due({ now, screen: name, hash: location.hash, waiting: !!document.querySelector("#fd-wait"), typing: Feedback.typingIn(document.activeElement), actions: Capture.actions(), visibleMs: Capture.visible(), signedInAt: Feedback.signedInAt(), asked: Feedback.asked(), treeOpened: treePending && name === "map", treeAsked: Feedback.treeAsked() });
+    const d = Feedback.due({ now, screen: name, hash: location.hash, waiting: !!document.querySelector("#fd-wait, #pj-rw"), typing: Feedback.typingIn(document.activeElement), actions: Capture.actions(), visibleMs: Capture.visible(), signedInAt: Feedback.signedInAt(), asked: Feedback.asked(), treeOpened: treePending && name === "map", treeAsked: Feedback.treeAsked() });
     if (!d.due) return false;
     if (d.why === "tree") { Feedback.markTreeAsked(); treePending = false; } else Feedback.markAsked(now, Capture.actions());
     openFeedback({ prompted: true, why: d.why });
@@ -1946,7 +1948,8 @@
     const job = Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs));
     // every company of the goal (up to three, as the thread's ready message names them), else the one of before; a resume
     // pasted into the thread is a resume on file, as a file is (the two typed lines are the questions of before)
-    const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : [held.company || ""];
+    // with OPEN_TARGET_ENABLED off no target names them: UAT_POLISH_ENABLED reads the tree's own list (held.companies)
+    const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : polishOn() && Array.isArray(held.companies) && held.companies.length ? held.companies.slice() : [held.company || ""];
     const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos, job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
@@ -2702,6 +2705,17 @@
     const all = await q(""), as = await q("associate"), mid = await q("mid");
     return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
   }
+  // the thread's switches (intake_chat.js reads them; `polish`: UAT_POLISH_ENABLED, `typeahead`: COMPANY_TYPEAHEAD_ENABLED)
+  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED") });
+  // The rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07, with the thread): the wait after "These don't
+  // suit me" is the thread's writing message with its steps (IntakeChat.writingHtml over IntakeThread.rewriting), as the
+  // first write shows it; a failure says the first write's line (chatWhy) with its Try again. Off, or no thread kept
+  // ready, the wait screen of before (waitPage).
+  // UAT_POLISH_ENABLED (2026-12-07): five small fixes, each as before when off (the thread's kept role, the research
+  // chip at 390, the guide file's draft post, the company row with the lookup off, every company on the goal)
+  const polishOn = () => cfgOn("UAT_POLISH_ENABLED");
+  const rewriteWaitOn = () => chatIntakeOn() && cfgOn("REWRITE_THREAD_WAIT_ENABLED");
+  const rewriteThread = () => { if (!rewriteWaitOn() || !chatRoles || (chatKept() || {}).phase !== "ready") return null; const t = chat().state(); return t && t.phase === "ready" ? t : null; };
   const chatWhy = held => held.why === "limited" ? (held.whyScope === "ip" ? "limitedIp" : held.whyScope === "day" ? "limitedDay" : "limited") : held.whyScope === "timeout" ? "timeout" : "failed";
   async function chatShot(f) {
     const X = Copy.map.front.extras, r = await Shot.read(f);
@@ -2735,7 +2749,7 @@
     held: () => openTree(),
     hrefs: t => { const id = (t.answers.role || {}).id || ""; return { browseRoles: "#/jobs?" + Jobs.stateQuery({ role: id }, "newest"), whoToMeet: Routes.FrontMenu.people(id, t.answers.companies[0] || ""), seeProjects: Routes.OpenFlow.listHref(true) }; },
     hold: on => chatSetHold(on && Routes.parseRoute(location.hash).name === "map"),
-    flags: () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn() }),
+    flags: () => chatFlags(),
     stored: () => chatKept(), store: v => store.set(CHAT_KEY, v), seed: () => chatSeed(),
   });
   async function chatScreen() {
@@ -2816,6 +2830,8 @@
     const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, picked: own.has(p.id) }));
     const held = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: OF.answers(flow, kit, field), cards: null, mine: {}, asked: null, why: null, pick: null, seen: [], threadAt: at };
     if (cos.length) held.company = cos[0];
+    // every company, for the goal's chips when no target names them (UAT_POLISH_ENABLED; off, the first alone as before)
+    if (polishOn() && cos.length > 1) held.companies = cos.slice();
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && A.role.label) held.role_label = A.role.label;
     if (aim) {
       const nOf = c => { const p = per[c]; if (!p) return undefined; const n = picks.filter(x => x.row.company === c && Jobs.inReach(x.row, { picked: own.has(x.id) }) && !bare.has(x.id)).length; return n > 0 || (!p.inPool && !p.more) ? Math.min(3, n) : undefined; };
@@ -3669,11 +3685,11 @@
   async function projectsScreen(held, id, part, home) {
     const O = Copy.map.open, P = O.projects;
     const here = home ? () => Routes.parseRoute(location.hash).name === "home" : atProjects;
-    const [ix, kit] = await Promise.all([Atlas.index().catch(e => { console.error(e); return null; }), buildKit().catch(e => { console.error(e); return null; })]);
+    const [ix, kit] = await Promise.all([Atlas.index().catch(e => { console.error(e); return null; }), buildKit().catch(e => { console.error(e); return null; }), rewriteWaitOn() ? chatRolesLoad().catch(e => console.error(e)) : null]);
     if (!here()) return;
     if (id) { pickedScreen(held, id, ix, kit, part); return; }
     const role = held.map.role.label || "";
-    const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0, short: false, forget: false, open: null };
+    const ui = { none: false, feedback: (held.ask && held.ask.feedback) || "", at: 0, short: false, forget: false, open: null, rwFail: null };
     // the Explore panel (RIGHT_SIDEBAR_ENABLED) needs the light card and the Start part it shows
     const side = sidebarOn() && cardLightOn();
     // the sets (PROJECT_SETS_ENABLED): the one on screen when it is not the latest (setShown, kept across draws of
@@ -3726,6 +3742,10 @@
       if (ui.open && !(window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side")) { ui.open = null; sideShift(false); }
       crumbs(home ? [] : [[P.heading, null]]); showAside(null);
       const cards = cardsNow();
+      // the rewrite's wait as the thread's writing message (REWRITE_THREAD_WAIT_ENABLED): a rewrite under way, or the
+      // one that just failed (ui.rwFail: its key, until Try again or See my projects)
+      const rt = front && held.ask && (writing() || ui.rwFail) ? rewriteThread() : null;
+      if (rt) { rewriteWaitDraw(rt); return; }
       // the front door: the wait while writing, and a failed first write as one sentence and Try again
       if (front && (writing() || (!cards.length && held.why))) {
         const roleId = (held.roles || [])[0] || held.map.role.id;
@@ -3885,7 +3905,30 @@
       // the funnel (2026-12-05, the front door's links only): Tune these projects, and home's See jobs and See people
       if (front && window.Capture) for (const [sel, id] of [["#fd-tune", "front_tune"], ["#fd-jobs", "front_see_jobs"], ["#fd-people", "front_see_people"]]) { const a = $(sel); if (a) a.addEventListener("click", () => Capture.cta(id, "click")); }
     }
-    const after = async p => { if (side) closeSide(); await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
+    // the rewrite's wait in the thread's words: its steps follow the write's own events (openStage) and the role's facts
+    // fill its card once read; its failure is the first write's line, with Try again and the way back to the cards held
+    const rewriteWaitDraw = t => {
+      const roleId = (t.answers.role || {}).id, f = factsByRole.get(roleId);
+      if (!factsByRole.has(roleId)) { const p = Atlas.role(roleId).then(R => Routes.OpenFlow.roleFacts(R)).catch(e => { console.error(e); return null; }); factsByRole.set(roleId, p); p.then(v => { factsByRole.set(roleId, v); if (here() && openHeld === held && writing()) draw(); }); }
+      const facts = f && typeof f.then !== "function" ? f : null;
+      const stage = !writing() ? "write" : openStage.arrived ? "check" : openStage.sent ? "write" : "read";
+      const w = IntakeThread.rewriting(t, { stage, fail: writing() ? null : ui.rwFail, ...(facts ? { facts } : {}) });
+      const tg = held.target || null, res = tg ? IntakeChat.sentNone(t.answers.companies, tg) : [];
+      const id = (t.answers.role || {}).id || "", hrefs = { browseRoles: "#/jobs?" + Jobs.stateQuery({ role: id }, "newest"), whoToMeet: Routes.FrontMenu.people(id, t.answers.companies[0] || "") };
+      const out = IntakeChat.writingHtml(w, { flags: chatFlags(), hrefs, res });
+      const back = !writing() && (held.cards || []).length ? `<p class="pj-rw-back">${UI.btn(Copy.map.front.intake.ready.see, { attrs: { id: "pj-rw-back" } })}</p>` : "";
+      const log = $("#pj-rw-log");
+      if (log) { if (log.dataset.html !== out.html + back) { log.innerHTML = out.html + back; log.dataset.html = out.html + back; } }
+      else {
+        page(`<div class="ic pj-rw" id="pj-rw"><h1 class="sr-only">${esc(P.heading)}</h1><div class="thread ic-thread"><div class="thread-log" id="pj-rw-log" role="log" aria-live="polite">${out.html}${back}</div></div></div>`);
+        main.firstElementChild.classList.add("pj-page", "ic-shell");
+      }
+      $("#pj-rw-log").onclick = e => {
+        const b = e.target.closest("[data-a]"); if (b && !b.disabled && (out.acts[+b.dataset.a] || {}).ext === "retry") { e.preventDefault(); ui.rwFail = null; rewrite({ feedback: (held.ask && held.ask.feedback) || "" }); return; }
+        if (e.target.closest("#pj-rw-back")) { ui.rwFail = null; draw().then(() => { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }); }
+      };
+    };
+    const after = async p => { if (side) closeSide(); await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; ui.rwFail = r !== "ok" && held.ask && rewriteThread() ? chatWhy(held) : null; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
     // `log` (the "Write three new ones" press alone): the rewrite log's row, with the cards on screen at the press
     const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)], log: ask.log ? { cards: cardsNow().length } : null }));
     const first = () => after(writeOpen(held));
@@ -3980,10 +4023,12 @@
         // the owner's Build mock (BUILD_GUIDE_ENABLED): "Take it with you" first (the guide alone: it carries the brief),
         // the starter prompt with its tool and the plugin question, then the steps
         const tn = [...new Set((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean))];
+        // the plain kind (Quests.PLAIN: a browser, a document, a spreadsheet, pen and paper) has no plugin to ask about
+        const plain = (c.build_with || []).some(b => b.kind === Quests.PLAIN.id);
         body = `<section class="pj-dl pj-take" id="pj-take" aria-labelledby="pj-take-h"><h2 id="pj-take-h">${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p><p class="muted">${esc(K.takeAssist)}</p></section>
           <section class="pj-promptcard" aria-labelledby="pj-prompt-h"><h2 id="pj-prompt-h">${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2>${tn.length ? `<p class="small muted" id="pj-tool">${esc(fill(K.promptTool, { tool: tn.join(", ") }))}</p>` : ""}<pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt">${esc(K.copyPromptBtn)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p>
-            <p class="muted" id="pj-plugin">${esc(tn.length ? fill(K.plugin, { tool: ProjectGuide.orList(tn, K.toolOr) }) : K.pluginNone)}</p></section>
+            ${plain ? "" : `<p class="muted" id="pj-plugin">${esc(tn.length ? fill(K.plugin, { tool: ProjectGuide.orList(tn, K.toolOr) }) : K.pluginNone)}</p>`}</section>
           <section aria-labelledby="pj-steps-h"><h2 id="pj-steps-h">${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span></p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else if (at === "build") {
@@ -4074,7 +4119,7 @@
       const n = c.steps.filter((_, i) => t[i]).length, d = $("#pj-done"), k = $("#pj-count"); if (d) d.textContent = fill(K.done, { n, m: c.steps.length }); if (k) k.textContent = `${n}/${c.steps.length}`; });
     main.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => { const el = $("#" + b.dataset.copy); if (el) copyText(el.textContent, $(`#${b.dataset.copy}-out`)); });
     // the guide (one HTML file) and the brief for an AI assistant (Markdown): built here, saved by the browser
-    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files, ...(uatCopyOn() ? { levels: P.levelsUat } : {}), ...(buildGuideOn() ? { assistant: guideAssistant(held, c, kit) } : {}) });
+    const guideOpts = () => ({ kit, role: { id: held.map.role.id, label: role }, answers: heldAnswers(held), date: todayIso(), skills: skillNames(held, c, ix), files, ...(uatCopyOn() ? { levels: P.levelsUat } : {}), ...(buildGuideOn() ? { assistant: guideAssistant(held, c, kit) } : {}), ...(polishOn() && sharePromptsOn() ? { noPost: true } : {}) });
     const save = (text, type, name) => {
       const url = URL.createObjectURL(new Blob([text], { type }));
       const a = document.createElement("a"); a.href = url; a.download = name; a.hidden = true;
@@ -4438,7 +4483,7 @@
       if (s.busy) inner += `<div class="wait sp-wait" role="status"><b>${esc(s.msg)}</b><p class="small muted">${esc(P.writingNote)}</p></div>`;
       else if (projects.length) {
         inner += `<p class="sp-hint">${esc(P.lead)}</p><div class="sp-choices">${projects.map(p => {
-          const kind = kit.kinds.find(k => k.id === p.build_with.kind) || { label: p.build_with.kind }, place = kit.places.find(x => x.id === p.live_on.place) || { label: p.live_on.place };
+          const kind = Quests.kindOf(kit, p.build_with.kind) || { label: p.build_with.kind }, place = kit.places.find(x => x.id === p.live_on.place) || { label: p.live_on.place };
           const tools = (p.build_with.tools || p.build_with.examples.map(name => ({ name }))).map(t => `${esc(t.name)}${t.own ? ` (${esc(MC.open.projects.yours)})` : t.free ? ` (${esc(t.free)})` : ""}`).join(", ");
           return `<article class="sp-choice" data-project="${esc(p.id)}"><h2>${esc(p.title)}</h2><p class="q-ship"><b>${esc(MC.youShip)}</b>${esc(p.ship)}</p>
             <div class="q-chips">${p.atlas_skills.map(optionChip).join("")}</div>
@@ -6522,13 +6567,15 @@
     // half and half (owner's decision 2026-10-24): the roles on the left, the field's skills on lanes on the right;
     // hovering a role lights its skills; a dot opens the skill card
     const closed = g.set !== "product" ? FD.recent : FD.open;
-    // the chart and the skill map are the product and MBA sets' until their evals cover the tech set: a tech field lists its roles
-    const charted = g.set !== "tech";
+    // the skill map is the product and MBA sets' until its evals cover the tech set, so a tech field has no map link;
+    // its chart (the skills panel beside the roles) is drawn from the tech index with ROLE_SKILLS_PANEL_ENABLED
+    // (2026-12-07: the owner saw an empty half on Software engineering and Security); off, a tech field lists its roles
+    const mapped = g.set !== "tech", charted = mapped || cfgOn("ROLE_SKILLS_PANEL_ENABLED");
     const ch = levelsOn() ? await levelChoice() : null;
     const card = r => heartRow(r.id, r.label, `<a class="r" href="#/role/${esc(r.id)}" data-role="${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${esc(fill(CM.nOpen, { n: fmt(r.nOpen) }))}</span>${levelLine(r, ch)}<span class="m">${r.blurb ? esc(r.blurb) + " " : ""}${esc(productLine(g, r, line))}${mark(r)}</span></a>`);
     page(`<div class="field-split"><div>
       <h1>${esc(g.label)}</h1>
-      <p class="lead">${esc(roles.length === 1 ? FD.role : fill(FD.roles, { n: fmt(roles.length) }))} · <span data-measure="${when}">${esc(fill(FD.openPostings, { n: fmt(roles.reduce((a, r) => a + r.nOpen, 0)) }))}</span>. ${esc(FD.biggestFirst)}${anyMark ? " " + esc(FD.green) : ""}${charted ? ` <a href="#/explore?field=${esc(g.id)}" data-map>${esc(fill(FD.map, { field: g.label }))}</a>` : ""}</p>
+      <p class="lead">${esc(roles.length === 1 ? FD.role : fill(FD.roles, { n: fmt(roles.length) }))} · <span data-measure="${when}">${esc(fill(FD.openPostings, { n: fmt(roles.reduce((a, r) => a + r.nOpen, 0)) }))}</span>. ${esc(FD.biggestFirst)}${anyMark ? " " + esc(FD.green) : ""}${mapped ? ` <a href="#/explore?field=${esc(g.id)}" data-map>${esc(fill(FD.map, { field: g.label }))}</a>` : ""}</p>
       ${ch ? levelBox(roles, ch) : ""}<div class="list" id="fd-roles">${ch ? "" : roles.map(card).join("")}</div>
       ${charted ? `<p class="mt-3 small muted">${esc(FD.hover)}</p>` : ""}
       </div><div${charted ? "" : " hidden"}>
@@ -6556,7 +6603,7 @@
     if (ch) { drawRoles(); wireLevelBox(main, ch, drawRoles); }
     wireHearts(main);
     if (!charted) return;
-    SkillMap.chart($("#chart"), { field: g.id, label: g.label, roles, shown: rg ? rg.shown : null, aside, showAside });
+    SkillMap.chart($("#chart"), { field: g.id, label: g.label, roles, shown: rg ? (g.set === "tech" ? rg.shownT : rg.shown) : null, aside, showAside, set: g.set });
     lit = true; lightRows();
     main.firstElementChild.addEventListener("click", e => {
       if (tapLit && SkillMap.tapped() && !e.target.closest("[data-role]") && !e.target.closest("#chart")) { tapLit = null; SkillMap.chartLight(null); }

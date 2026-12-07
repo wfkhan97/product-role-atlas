@@ -260,7 +260,7 @@
     example: "e.g. {names}", moreRole: ", +{n} more role", moreRoles: ", +{n} more roles",
     loading: "loading…",
     // the skill map's card (web/skillmap.js): the mean share over the roles the map shows, the count Explore says
-    card: { share: "{share} of a role's postings ask for it, on average over the {n} business and product roles.", askedMost: "Asked for most by", fieldsMost: "Fields that ask for it most", together: "Often asked for together" },
+    card: { share: "{share} of a role's postings ask for it, on average over the {n} business and product roles.", shareTech: "{share} of a role's postings ask for it, on average over the {n} tech roles.", askedMost: "Asked for most by", fieldsMost: "Fields that ask for it most", together: "Often asked for together" },
     // the skill map's route planner (web/skillmap.js planner): from a field to a role
     plan: {
       aria: "Route planner", label: "Plan a route", from: "from", to: "to", fromAria: "From field", toAria: "To role",

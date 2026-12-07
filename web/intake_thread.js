@@ -46,6 +46,8 @@
      writing(state, progress)       { stage: "read" | "company" | "write" | "check", fail: key | null, facts: { open,
                                     employers, top: [names] } }; a retry is writing(state, { stage: "read", fail: null })
      ready(state, { cards: [{ title, level }], seconds })
+     rewriting(state, progress)     a ready thread as it reads writing again (the rewrite's wait), never stored; null else
+     writingItems(state)            the writing message's items alone
      serialize(state) / restore(json, deps)   a plain JSON object, versioned (v, kind); restore never throws: an old or
                                     garbled blob is a fresh thread, a bad field is that step unanswered, unknown fields
                                     are ignored
@@ -56,6 +58,7 @@
      validate(step, text)           the composer's check: null or { key, vars }
      COPY, SOURCES, LIMITS, STEPS, KEY   the strings (word for word from the mocks; they live in web/copy.js under
                                     map.front.intake, loaded first), where each came from, the caps
+   deps.polish (CONFIG.UAT_POLISH_ENABLED): a kept role's words drawn once, as the answer with its Change.
    deps.maxCompanies (1 to LIMITS.companies, default the limit): how many companies the step takes (one while
    CONFIG.OPEN_COMPANIES_ENABLED is off). A link's read may carry a title (update's patch.title): the item's name. */
 (function (root, factory) {
@@ -477,6 +480,16 @@
     t.ready = cleanReady(r);
     return t;
   }
+  // the rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07): a ready thread as it reads while it writes
+  // again ("These don't suit me"), for its writing message alone; the answers as they stand, the projects page's
+  // progress (writing()'s shape). Never stored: the thread kept stays ready. null for a thread that is not ready.
+  function rewriting(s, p) {
+    if (!s || s.phase !== "ready" || !complete(s)) return null;
+    const t = clone(s); t.phase = "writing"; t.ready = null; t.writing = { stage: "queued", fail: null, facts: null };
+    return writing(t, isObj(p) ? p : {});
+  }
+  // the writing message's items alone (the message and its "While you wait" card), as view() draws them
+  const writingItems = s => s && s.phase === "writing" ? view(s).items.filter(it => it.step === "writing") : [];
   const cleanFacts = f => isObj(f) ? { open: Number.isInteger(f.open) && f.open > 0 ? f.open : null, employers: Number.isInteger(f.employers) && f.employers > 0 ? f.employers : null, top: Array.isArray(f.top) ? f.top.filter(x => typeof x === "string" && x.trim()).slice(0, 2).map(x => x.trim().slice(0, 120)) : [] } : null;
   const cleanReady = r => ({ cards: (Array.isArray(r.cards) ? r.cards : []).filter(c => isObj(c) && typeof c.title === "string" && c.title.trim()).slice(0, 3).map(c => ({ title: c.title.trim().slice(0, 200), level: c.level === "intermediate" ? "intermediate" : "beginner" })), seconds: Number.isInteger(r.seconds) && r.seconds >= 0 ? r.seconds : null });
 
@@ -595,8 +608,12 @@
         }
       }
     }
+    // a kept role (the person's own words, the "Keep" chip): with deps.polish (UAT_POLISH_ENABLED, 2026-12-07) the words
+    // show once, as the answer with its Change (the closest roles' message quotes what was typed); off, the typed words
+    // and then the answer again, as before
+    const keptOnce = !!depsOf(s).polish && !!E.q && answered("role") && !!(A.role && A.role.label);
     if (E.q) {
-      me("role", E.q, false);
+      if (!keptOnce) me("role", E.q, false);
       const ids = closestIds(s), words = ownWords(E.q), fs = fieldsOf(s);
       const near = [...new Set(ids.map(x => (roleOf(s, x) || {}).field).filter(Boolean))];
       const top = (near.length ? near.map(f => fs.find(x => x.id === f)).filter(Boolean) : fs.slice().sort((a, b) => (b.open || 0) - (a.open || 0))).slice(0, LIMITS.fields);
@@ -795,6 +812,6 @@
     return t;
   }
 
-  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, serialize, restore, flow, payload, validate,
+  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate,
     current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, fill, ownWords, emailOk };
 });
