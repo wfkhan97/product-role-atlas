@@ -26,7 +26,7 @@
   .ws table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
   .ws th, .ws td { text-align: left; vertical-align: top; padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-2, 8px) 0; border-bottom: 1px solid var(--border); }
   .ws th { color: var(--muted-foreground); font-weight: var(--weight-medium); font-size: var(--text-sm); }
-  .ws td.ws-clock { font-family: var(--font-mono); white-space: nowrap; color: var(--heading-foreground); }
+  .ws td.ws-min { font-family: var(--font-mono); white-space: nowrap; color: var(--heading-foreground); }
   .ws .ws-done { border-left: 2px solid var(--primary); padding-left: var(--space-3, 12px); }
   .ws .ws-prompt { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-relaxed); background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3, 12px); margin: var(--space-3, 12px) 0 0; max-width: 72ch; color: var(--foreground); }
   .ws .ws-form { font-family: var(--font-mono); font-size: var(--text-lg); }
@@ -61,22 +61,21 @@
 
       <section id="ws-run" aria-labelledby="ws-run-h">
         <h2 id="ws-run-h">The 90 minutes</h2>
-        <p>Six steps, in order. Each step ends in one thing you can point at.</p>
+        <p>Six parts. The times are lengths, not clock times.</p>
         <div class="ws-scroll">
         <table>
-          <thead><tr><th scope="col">Clock</th><th scope="col">Step</th><th scope="col">Minutes</th><th scope="col">You end with</th></tr></thead>
+          <thead><tr><th scope="col">Minutes</th><th scope="col">Part</th><th scope="col">What happens</th></tr></thead>
           <tbody>
-            <tr><td class="ws-clock">4:00</td><td>Welcome</td><td>10</td><td>GradBuddy open on your laptop</td></tr>
-            <tr><td class="ws-clock">4:10</td><td>1. Get your three projects</td><td>10</td><td>Three projects written for your role and your resume</td></tr>
-            <tr><td class="ws-clock">4:20</td><td>2. Pick one</td><td>10</td><td>One project, picked</td></tr>
-            <tr><td class="ws-clock">4:30</td><td>3. Take it with you and scope it</td><td>10</td><td>The guide on your laptop and a first piece named</td></tr>
-            <tr><td class="ws-clock">4:40</td><td>4. Build the first piece</td><td>30</td><td>One finished piece you can show</td></tr>
-            <tr><td class="ws-clock">5:10</td><td>5. Put it where people can see it</td><td>10</td><td>One public link</td></tr>
-            <tr><td class="ws-clock">5:20</td><td>6. Exit form, then your plane</td><td>10</td><td>A paper-plane keychain</td></tr>
+            <tr><td class="ws-min">15</td><td>Get set up and settled</td><td>Your laptop open, the four things below ready</td></tr>
+            <tr><td class="ws-min">5</td><td>Why we are doing this</td><td>Wally, from the front</td></tr>
+            <tr><td class="ws-min">10</td><td>Walkthrough</td><td>Wally shows the steps on screen</td></tr>
+            <tr><td class="ws-min">40</td><td>Start your project</td><td>Steps 1 to 4, at your own pace</td></tr>
+            <tr><td class="ws-min">10</td><td>Share what you made</td><td>Step 5</td></tr>
+            <tr><td class="ws-min">10</td><td>Debrief, survey, and how to reprogram your keychain</td><td>Step 6</td></tr>
           </tbody>
         </table>
         </div>
-        <p>Steps 4 and 5 are one 40-minute work block. At 5:10 Wally calls “make it public now”. If your link takes two minutes, keep building.</p>
+        <p>Steps 1 to 4 share the 40 minutes. Reach Step 4 as early as you can, so most of that time goes to building.</p>
       </section>
 
       <section id="ws-know" aria-labelledby="ws-know-h">
@@ -104,7 +103,7 @@
       </section>
 
       <section id="ws-s1" aria-labelledby="ws-s1-h">
-        <h2 id="ws-s1-h">Step 1. Get your three projects <span class="ws-time">4:10 · 10 min</span></h2>
+        <h2 id="ws-s1-h">Step 1. Get your three projects</h2>
         <p>GradBuddy asks its questions in one short chat. Then it writes three projects for the gap between the role you want and your resume. Open <a href="./" target="_blank" rel="noopener">gradbuddy.dev</a> on your laptop and press <b class="ui">Get my three projects</b>.</p>
         <div class="ws-scroll">
         <table>
@@ -129,7 +128,7 @@
       </section>
 
       <section id="ws-s2" aria-labelledby="ws-s2-h">
-        <h2 id="ws-s2-h">Step 2. Pick one <span class="ws-time">4:20 · 10 min</span></h2>
+        <h2 id="ws-s2-h">Step 2. Pick one</h2>
         <p>Pick the project you will finish, not the one that sounds most impressive. Read the three cards. Each card says its level, <span class="ui">Quick win</span> or <span class="ui">Stretch</span>, what you ship and the tools to build it with. Press <b class="ui">Explore</b> on a card to open the project on the right. The × or Esc closes it.</p>
         <p>Run three tests on each project you explore:</p>
         <ol>
@@ -148,7 +147,7 @@
       </section>
 
       <section id="ws-s3" aria-labelledby="ws-s3-h">
-        <h2 id="ws-s3-h">Step 3. Take it with you and scope it <span class="ws-time">4:30 · 10 min</span></h2>
+        <h2 id="ws-s3-h">Step 3. Take it with you and scope it</h2>
         <p>First save the project to your laptop. Then cut it to a size you can finish. The Build part opens with a box named “<span class="ui">Take it with you</span>”.</p>
         <ol>
           <li>Press <b class="ui">Download your project guide</b>. It is one file with your steps, your starter prompt and how to show the result. It opens in any browser, offline too. Its first part, “<span class="ui">For your AI assistant</span>”, tells an assistant how to coach you through this project, one step at a time.</li>
@@ -160,19 +159,19 @@
           <span class="small muted" id="ws-copied" role="status" aria-live="polite"></span>
         </div>
         <pre class="ws-prompt" id="ws-prompt" tabindex="0">Before we start step 1, help me scope this project.
-I have about 30 minutes today and about [number] hours over winter break.
+I have about 25 minutes today and about [number] hours over winter break.
 
 1. Describe the smallest version of this project that still shows the skills it names.
-2. Name the one piece I can finish in 30 minutes today. It must be something I can show to another person.
+2. Name the one piece I can finish in 25 minutes today. It must be something I can show to another person.
 3. List what I should cut or leave for later.
 
 Ask me up to three questions first if you need them. Do not start building yet.</pre>
-        <p>Answer its questions. Push back if the first piece is still too big: “Smaller. I have 30 minutes.”</p>
+        <p>Answer its questions. Push back if the first piece is still too big: “Smaller. I have 25 minutes.”</p>
         <p class="ws-done"><b>You are done when</b> you can say the first piece in one sentence, such as “one working screen with sample data” or “page one of the memo with one real number”.</p>
       </section>
 
       <section id="ws-s4" aria-labelledby="ws-s4-h">
-        <h2 id="ws-s4-h">Step 4. Build the first piece <span class="ws-time">4:40 · 30 min</span></h2>
+        <h2 id="ws-s4-h">Step 4. Build the first piece</h2>
         <p>Build one piece that is finished, not five pieces that are started. Pick your track.</p>
         <p><b>Track A: an AI chat (default).</b> Stay in the chat from Step 3. Say: “Scope agreed. Coach me through the first piece now.” Do the work in the tool the project names: a doc, a sheet, a deck or a design tool.</p>
         <p><b>Track B: a coding agent.</b> Put the guide file you downloaded in a new folder. Open the folder in Claude Code or Codex and say: “Read the project guide. Coach me one step at a time. Start with the first piece we scoped.”</p>
@@ -199,7 +198,7 @@ Ask me up to three questions first if you need them. Do not start building yet.<
       </section>
 
       <section id="ws-s5" aria-labelledby="ws-s5-h">
-        <h2 id="ws-s5-h">Step 5. Put it where people can see it <span class="ws-time">5:10 · 10 min</span></h2>
+        <h2 id="ws-s5-h">Step 5. Put it where people can see it</h2>
         <p>Give the first piece one public link that opens without a sign-in. You do not need a portfolio site today. A full portfolio is for break.</p>
         <p>On the Build part, press <b class="ui">Next: share it</b>. Under “<span class="ui">Put it where people can see it</span>”, pick where it goes: <span class="ui">LinkedIn</span>, <span class="ui">GitHub Pages</span>, <span class="ui">A public Canva link</span>, <span class="ui">X</span> or <span class="ui">A PDF I send</span>. The tips under it change with your pick. Most first pieces fit one of these:</p>
         <div class="ws-scroll">
@@ -225,10 +224,10 @@ Ask me up to three questions first if you need them. Do not start building yet.<
       </section>
 
       <section id="ws-s6" aria-labelledby="ws-s6-h">
-        <h2 id="ws-s6-h">Step 6. Exit form, then your plane <span class="ws-time">5:20 · 10 min</span></h2>
+        <h2 id="ws-s6-h">Step 6. Debrief, exit form, then your plane</h2>
         <p>Fill in the exit form before you close your laptop. It has seven questions and takes about two minutes. Question 1 asks for your project’s title, so paste it from your laptop.</p>
         <p class="ws-form"><a id="ws-form" href="https://tally.so/r/q5dGa8" target="_blank" rel="noopener">tally.so/r/q5dGa8</a></p>
-        <p>Blunt answers help most. Then show Wally the form’s last screen and pick up your plane.</p>
+        <p>Blunt answers help most. Then show Wally the form’s last screen and pick up your plane. He shows the room how to reprogram the keychain.</p>
       </section>
 
       <section id="ws-break" aria-labelledby="ws-break-h">

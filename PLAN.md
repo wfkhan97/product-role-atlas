@@ -6409,6 +6409,21 @@ each copy button's prompt, nothing from the live event, outside links, the PDF w
 `build_stamp.test.mjs` now expects three rewrites); `npx playwright test -c tests/ui/playwright.config.mjs portfolio fly`
 (phone and desktop; nothing wider than a phone; axe: no violations, after underlining the page's in-text links).
 
+## The workshop guide's timetable by length (`fix/workshop-timing`, 2026-12-07)
+
+Minutes before the session the owner changed the run of show on the room deck: six parts by length and no clock
+times. The guide follows the deck, so the two do not disagree in the room.
+
+- **The parts**: set up and settled 15, why we are doing this 5, walkthrough 10, start your project 40, share what you
+  made 10, debrief, survey and reprogramming the keychain 10. Steps 1 to 4 share the 40 minutes; Step 5 is the share;
+  Step 6 is the close.
+- **No clock on the page**: the table's first column is minutes, and no step's heading carries a time. The scoping
+  prompt says 25 minutes, what is left of the 40 after the three questions, the pick and the scoping.
+- This replaces "The run of show" in the section of 2026-12-06 above; the rest of that section stands.
+
+Checks: `npm test` (the timetable test now holds six parts adding to 90 and no clock time on the page);
+`npx playwright test -c tests/ui/playwright.config.mjs workshop`; `workshop.pdf` printed again.
+
 ## Later
 
 - Link `/portfolio` from `/workshop`'s "Over break" step, which names the guide without a link (2026-12-07: the

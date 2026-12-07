@@ -1,5 +1,5 @@
 // web/workshop.html (the workshop's attendee guide, 2026-12-07): the page's promises. Kept out of search and served at
-// /workshop; every word it quotes from the app is still a word the app shows; its timetable adds to the 90 minutes; the
+// /workshop; every word it quotes from the app is still a word the app shows; its timetable is six parts by length that add to the 90 minutes; the
 // exit form is its one outside link; and workshop.pdf was printed from the page as it stands.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -39,16 +39,15 @@ test("the guide names no button or heading the run-through's flags took off the 
     "Download your project guide", "Put it where people can see it", "Copy the portfolio prompt", "Copy the post prompt"]) assert.ok(named.has(t), t);
 });
 
-test("the timetable starts at 4:00, runs without a gap and adds to 90 minutes", () => {
+test("the timetable has six parts by length that add to 90 minutes, and the page shows no clock", () => {
   const run = body.slice(body.indexOf('id="ws-run"'), body.indexOf('id="ws-know"'));
-  const rows = [...run.matchAll(/<td class="ws-clock">(\d):(\d\d)<\/td><td>[^<]+<\/td><td>(\d+)<\/td>/g)].map(m => ({ at: +m[1] * 60 + +m[2], min: +m[3] }));
-  assert.equal(rows.length, 7, "the welcome and six steps");
-  assert.equal(rows[0].at, 4 * 60);
-  rows.forEach((r, i) => { if (i) assert.equal(r.at, rows[i - 1].at + rows[i - 1].min, `row ${i + 1} starts where row ${i} ends`); });
-  assert.equal(rows.reduce((n, r) => n + r.min, 0), 90);
-  // each step's own heading carries the same clock and minutes as its row
-  const heads = [...body.matchAll(/<h2 id="ws-s\d-h">[^<]+<span class="ws-time">(\d):(\d\d) · (\d+) min<\/span>/g)].map(m => ({ at: +m[1] * 60 + +m[2], min: +m[3] }));
-  assert.deepEqual(heads, rows.slice(1));
+  const rows = [...run.matchAll(/<tr><td class="ws-min">(\d+)<\/td><td>[^<]+<\/td><td>[^<]+<\/td><\/tr>/g)].map(m => +m[1]);
+  assert.equal(rows.length, 6);
+  assert.equal(rows.reduce((n, m) => n + m, 0), 90);
+  // the owner's run of show (2026-12-07): lengths only. No step carries a clock time or its own minutes.
+  assert.ok(!/class="ws-clock"/.test(body));
+  assert.deepEqual([...body.matchAll(/<h2 id="ws-s\d-h">[^<]*<span class="ws-time">/g)], []);
+  assert.ok(!/\b[45]:[0-5]0\b(?! (to|PM))/.test(body.replace(/4:00 to 5:30 PM/, "")), "a clock time is left on the page");
 });
 
 test("the exit form is the one outside link, and the page asks for feedback nowhere else", () => {
