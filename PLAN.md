@@ -6377,7 +6377,37 @@ Differences from the mocks, kept:
   github.com; "Back to the steps" and, once every step is ticked, "You finished this one" stay.
 - The chat: "Where do you want to show your work when it is ready?" (the mock's "when it is done" is passive).
 
+## The AI Society's portfolio guide at /portfolio; /fly offers it (`feat/portfolio-guide`, 2026-12-07)
+
+The owner asked for the Cornell Tech AI Society's "Build Your Portfolio with AI" handout (their Oct 29, 2026
+workshop) on the site, credited to them, as the full way to build the page a plane points at.
+
+- **A web page plus the original handout** (the owner's choice over hosting the PDF alone): `web/portfolio.html`,
+  with `vercel.json`'s third rewrite, `/portfolio` → `/portfolio.html`. People arrive from a tapped plane, on a
+  phone, and the guide is mostly prompts to paste: each of its nine prompts has a copy button (`web/portfolio.js`,
+  one generic `data-copy` script). `web/portfolio-guide.pdf` is the handout as given, offered as the original.
+- **Adapted for one person working alone** (the owner's choice over publishing word for word): the arrival setup is
+  "Before you start"; the two review skills, shared only in the room's group chat, are out (their paste-in rules stay
+  and work alone); Step 8's shared sign-up document is out of the page and redacted from the PDF, since anyone with
+  its link can edit it. Step 8 now says where to put the link, the plane included. The Connect wireframes are a
+  picture cut from the handout's page 12 (`web/img/portfolio-connect.png`).
+- **Open to search, linked only from `/fly`** (the owner's choice): no `noindex`, a canonical address and a
+  description. Not in the app's menus, and not yet from `/workshop`'s "Over break" step, which names the guide.
+- **Two paths on `/fly`**: the quick prompt, rewritten to the guide's method (interview, words with every claim
+  sourced, three looks, build phone-first, go live, waiting for an OK at each stage), and a link to the full guide.
+- **Credit**: the eyebrow, a line under the lead, the foot of the page, and `/fly`'s link to it.
+- **Page text lives in the page**, not `copy.js`, as on `/fly` and `/workshop`. The page carries no line about what
+  is kept or sent.
+
+Checks: `npm test` (`tests/web/portfolio.test.mjs`: the rewrite and the link from /fly, open to search, the credit,
+each copy button's prompt, nothing from the live event, outside links, the PDF without the shared document;
+`build_stamp.test.mjs` now expects three rewrites); `npx playwright test -c tests/ui/playwright.config.mjs portfolio fly`
+(phone and desktop; nothing wider than a phone; axe: no violations, after underlining the page's in-text links).
+
 ## Later
+
+- Link `/portfolio` from `/workshop`'s "Over break" step, which names the guide without a link (2026-12-07: the
+  owner chose to link it from `/fly` alone for now).
 
 **First, in this order** (owner, 2026-12-06)
 

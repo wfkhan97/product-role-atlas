@@ -28,6 +28,7 @@
   .fly textarea { min-height: 96px; resize: vertical; }
   .fly .fly-prompt { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-relaxed); background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3, 12px) var(--space-3-5, 14px); max-height: 320px; overflow-y: auto; margin: var(--space-3, 12px) 0 0; }
   .fly details { margin-top: var(--space-4, 16px); }
+  .fly h3.fly-path { margin: var(--space-6, 24px) 0 0; font-size: var(--text-md); color: var(--heading-foreground); }
   .fly details summary { cursor: pointer; color: var(--heading-foreground); font-weight: var(--weight-medium); }
 </style>
 </head>
@@ -88,28 +89,37 @@
       </section>
 
       <section id="fly-prompt-sec" aria-labelledby="fly-prompt-h">
-        <h2 id="fly-prompt-h">No page yet? Let an AI walk you through it</h2>
-        <p>Copy this into ChatGPT, Claude, Gemini or whichever assistant you use. It interviews you first, then helps you choose, build and publish a page, and ends with a link you can write to the plane.</p>
+        <h2 id="fly-prompt-h">No page yet? Build one with AI</h2>
+        <p>Two ways, both with ChatGPT, Claude, Gemini or whichever assistant you use.</p>
+
+        <h3 class="fly-path">Quick: one prompt, about 15 minutes</h3>
+        <p>It interviews you, tells you if your LinkedIn already does the job, and otherwise goes words first, then looks, then build, waiting for your OK at each stage. It ends with a link you can write to the plane.</p>
         <div class="row">
           <button type="button" class="btn primary" id="fly-copy">Copy the prompt</button>
           <span class="small muted" id="fly-copied" role="status" aria-live="polite"></span>
         </div>
         <details>
           <summary>Read the prompt</summary>
-          <pre class="fly-prompt" id="fly-prompt">I just got an NFC keychain: when someone taps it with their phone, it opens a link. I want that link to go to a page that represents me professionally. Help me decide what that page should be, then help me get it live.
+          <pre class="fly-prompt" id="fly-prompt">I just got an NFC keychain: when someone taps it with their phone, it opens a link. Help me decide where it should point and, if I need one, build me a simple personal site. Go in stages and wait for my OK after each one.
 
-Work with me like this:
+1. Interview. Ask me one question at a time and wait for my answer. Find out: who I most want to reach when they tap (recruiters, founders, classmates, clients); the role or thing I want next; two or three projects I'm proud of, with my role and the outcome; and what I already have online (LinkedIn, GitHub, a résumé, a portfolio). If an answer is vague, push me to be specific. If my LinkedIn or a site I already have is the best place to point, say so and stop here.
 
-1. Interview me first. Ask one question at a time and wait for my answer. Find out: who I most want to reach when they tap (recruiters, founders, classmates, clients); the one thing I want them to do next; my background and the roles or work I'm going after; two or three pieces of proof (projects, results, writing); and what I already have online (LinkedIn, GitHub, a résumé, a portfolio). If an answer is vague, push me to be specific.
+2. Words. Show me only the words: a tagline, a short first-person bio, and the three projects, a few lines each. Then list every number and claim and which of my answers it came from. Don't invent anything about me.
 
-2. Recommend a destination, with your reasoning in a few sentences. If something I already have is the best choice (my LinkedIn, say), tell me so and help me make it better instead of building something new.
+3. Looks. Show me three visually different directions for the homepage, each with a short name and one line on who it suits. Don't build the site yet.
 
-3. If a new page is the right call, write it as one self-contained HTML file. Make it mobile-first, since people will open it on a phone right after a tap. Keep it fast and free of frameworks. Put my name and a one-line description of what I do at the top, then one clear button for the next step, then the proof. Use only what I've told you: don't invent accomplishments, numbers or employers. Where you need something from me, leave a clearly marked placeholder.
+4. Build. Build the direction I pick as one self-contained index.html. Make it work on a phone first: no sideways scrolling, body text at least 16px, buttons easy to tap, my email and LinkedIn visible without scrolling. Keep motion fast and subtle: nothing bounces or fades in on scroll.
 
-4. Get it online. Walk me through publishing it for free (GitHub Pages, for example), one step at a time, until I have a public https:// link that opens on my phone. Check that the link is short, under 120 characters.
+5. Go live. Walk me through publishing it for free on GitHub Pages, one step at a time, until I have a public https:// link that opens on my phone. Check that the link is short, under 120 characters.
 
-5. Finish by giving me the final link on its own line so I can write it to the chip.</pre>
+Finish by giving me the final link on its own line so I can write it to the chip.</pre>
         </details>
+
+        <h3 class="fly-path">Full guide: eight steps, about 90 minutes</h3>
+        <p><b>Build Your Portfolio with AI</b>, developed by the Cornell Tech AI Society: find your taste, write the words, try several looks, refine, add a way to reach you, and go live on GitHub Pages. Every prompt has a copy button.</p>
+        <div class="row">
+          <a class="btn" href="portfolio">Open the full guide</a>
+        </div>
       </section>
 
       <p class="small muted" style="margin-top: 40px">Made by Wally Khan, who 3D-printed the plane and built this page.</p>
