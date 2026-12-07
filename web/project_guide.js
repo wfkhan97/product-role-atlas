@@ -15,8 +15,10 @@
                                                         tools, skills } }, BUILD_GUIDE_ENABLED) the file opens with a
                                                         part for an AI assistant (ASSIST, assistantText) in place of
                                                         the folded brief; without it, the file of before
-     SHARE_PLACES, placeFor(answers)                    the Share part's five places with their addresses and tips
-                                                        (SHARE_PROMPTS_ENABLED); the first the person named, else LinkedIn
+     SHARE_PLACES, placeFor(answers, share)             the Share part's five places with their addresses and tips
+                                                        (SHARE_PROMPTS_ENABLED); the first the person named, else the
+                                                        PDF when the thread's share answer is "pdf", else LinkedIn
+     orList(names, or)                                  "A", "A or B", "A, B or C"
      portfolioPrompt(card, { role, skills, place })     the two Share prompts: fixed templates (PROMPTS) filled from the
      postPrompt(card, { role, place })                  project and the place, never a model's words
      HOSTS                                              each portfolio host id of the kit and its kind: code, builder,
@@ -223,10 +225,13 @@
   ];
   // the kit's place ids (web/data/build_kit.json) that are one of the five
   const PLACE_OF_KIT = { linkedin: "linkedin", github_pages: "github_pages", canva_link: "canva", x: "x" };
+  // names as one choice: "A", "A or B", "A, B or C" (`or`: the words before the last, " or " by default)
+  const orList = (xs, or = " or ") => { const a = list(xs).filter(Boolean); return a.length > 2 ? a.slice(0, -1).join(", ") + or + a[a.length - 1] : a.join(or); };
   const placeOf = id => SHARE_PLACES.find(p => p.id === id) || SHARE_PLACES[0];
   // the place picked first: the first of the person's own places (the open flow's share answer, answers.places) that is
-  // one of the five, else LinkedIn
-  const placeFor = answers => { const hit = list((answers || {}).places).map(p => PLACE_OF_KIT[p]).find(Boolean); return hit || "linkedin"; };
+  // one of the five, else the thread's share answer when it is "pdf" (the kit has no PDF place, so the request carries
+  // none: `share`, the chat's answer, 2026-12-06), else LinkedIn
+  const placeFor = (answers, share) => { const hit = list((answers || {}).places).map(p => PLACE_OF_KIT[p]).find(Boolean); return hit || (share === "pdf" ? "pdf" : "linkedin"); };
 
   // The two prompts of the Share part: fixed templates filled from the project and the place, never a model's words.
   // The person pastes them into their own assistant. Every value is flattened to one line.
@@ -239,7 +244,7 @@
       "{reader}",
       "{skills}",
       "{role}",
-      "I will also share it on {place}.",
+      "{also}",
       "",
       "First ask me how my portfolio is set up: where it lives, whether it is public, and how it lists projects. If I have no portfolio yet, help me pick the simplest place to start one.",
       "Then give me the steps to add this project, one at a time. Wait for me after each step.",
@@ -258,6 +263,9 @@
       "Use my own words from my answers. Keep it short and plain: no buzzwords, and no emoji unless I ask.",
       "Show me the draft and ask what to change. Never make up a result, a number or a fact about me.",
     ],
+    // the portfolio prompt's line on the place: a PDF is sent, not shared on
+    also: "I will also share it on {place}.",
+    alsoPdf: "I will also send it as a PDF.",
     reader: "It is for: {reader}.",
     skills: "Skills it shows: {skills}.",
     role: "The role I am aiming at: {role}.",
@@ -275,7 +283,7 @@
   const fillLines = (lines, v) => lines.filter(l => !l || fill(l, v).trim()).map(l => fill(l, v)).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   function portfolioPrompt(card, { role = null, skills = null, place = "linkedin" } = {}) {
     const c = card || {}, P = placeOf(place), r = flat((role || {}).label) || flat((role || {}).id), sk = list(skills).map(flat).filter(Boolean);
-    return fillLines(PROMPTS.portfolio, { title: flat(c.title), ship: flat(c.ship), reader: c.brief && flat(c.brief.reader) ? fill(PROMPTS.reader, { reader: flat(c.brief.reader).replace(/\.$/, "") }) : "", skills: sk.length ? fill(PROMPTS.skills, { skills: sk.join(", ") }) : "", role: r ? fill(PROMPTS.role, { role: r }) : "", place: P.name });
+    return fillLines(PROMPTS.portfolio, { title: flat(c.title), ship: flat(c.ship), reader: c.brief && flat(c.brief.reader) ? fill(PROMPTS.reader, { reader: flat(c.brief.reader).replace(/\.$/, "") }) : "", skills: sk.length ? fill(PROMPTS.skills, { skills: sk.join(", ") }) : "", role: r ? fill(PROMPTS.role, { role: r }) : "", also: P.id === "pdf" ? PROMPTS.alsoPdf : fill(PROMPTS.also, { place: P.name }) });
   }
   function postPrompt(card, { role = null, place = "linkedin" } = {}) {
     const c = card || {}, P = placeOf(place), r = flat((role || {}).label) || flat((role || {}).id), q = flat(c.reflect);
@@ -536,5 +544,5 @@ ${str(c.reflect) ? `<h3>${esc(W.reflect)}</h3><p><b>${esc(c.reflect)}</b></p><p 
 </html>
 `;
   }
-  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug, SHARE_PLACES, placeFor, portfolioPrompt, postPrompt, PROMPTS, ASSIST, assistantText };
+  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug, SHARE_PLACES, placeFor, orList, portfolioPrompt, postPrompt, PROMPTS, ASSIST, assistantText };
 });

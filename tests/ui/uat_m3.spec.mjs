@@ -824,6 +824,86 @@ test("two names for one company (\"Zebracorn Studio\" and \"zebracorn studio.\")
   expect(page.asked[0].target.companies.map(c => c.company)).toEqual(["Zebracorn Studio", "Harvey"]);
 });
 
+// ---------- the tester's defects on the preview (2026-12-06), as shipped ----------
+test("a company in the file with postings only above the level says I will research this one, is sent with n 0 and is named as looked up; the goal shows every company; A PDF I can send opens Share on the PDF; the focus lands on each new screen's heading", async ({ visitor }) => {
+  const page = await open(visitor, "#/");
+  await page.locator("#fd-start").focus();
+  await page.keyboard.press("Enter");
+  await expect(asked(page, L.role.q)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => !!(document.activeElement && document.activeElement.closest("#ic")))).toBe(true);   // the question, never the body
+  await chip(page, "Product Marketing Manager").click();
+  for (const c of ["Intuit", "1Password"]) { await box(page).fill(c); await box(page).press("Enter"); }
+  const picks = page.locator("#ic-log .chip-pick");
+  await expect(picks.filter({ hasText: "1Password" })).toContainText(L.companies.research);   // in the file, only staff postings in the role
+  await expect(picks.filter({ hasText: "Intuit" })).not.toContainText(L.companies.research);
+  await sendBtn(page).click();
+  await page.locator("#ic-file-resume").setInputFiles(resumeFile);
+  await sendBtn(page).click(); await chip(page, L.code.options.no_code).click(); await sendBtn(page).click();
+  await chip(page, L.share.options.pdf).click();
+  await box(page).fill(EMAIL); await box(page).press("Enter");
+  const steps = page.locator(".ic-steps");
+  await expect(steps).toContainText(Copy.fill(L.writing.research, { companies: "1Password" }));
+  await expect(steps).toContainText(Copy.fill(L.writing.company, { companies: "Intuit" }));
+  await expect(steps).not.toContainText("Intuit and 1Password");
+  await expect(page.locator(".ic-ready")).toBeVisible();
+  expect(page.asked[0].target.companies[1]).toEqual({ company: "1Password", n: 0 });
+  expect(page.asked[0].target.companies[0].n).toBeGreaterThan(0);
+  expect(page.asked[0].answers.places).not.toContain("pdf");   // the server's kit has no PDF place: the request as before
+  await page.locator(".ic-ready a.btn").click();
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await expect(page.locator(".pj h1")).toBeFocused();
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: "Intuit" })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: "1Password" })).toHaveCount(1);
+  await expect(page.locator("#fd-goal")).toContainText(FD.home.resumeOn);
+  const first = page.locator("[data-explore]").first(), id = await first.getAttribute("data-explore");
+  await first.click();
+  await page.click("#pj-side-start");
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe(`#/map/projects/${id}/build`);
+  await expect(page.locator(".pj-one h1")).toBeFocused();
+  await expect(page.locator("#pj-plugin")).toHaveText(/^Is the [^,]+ or [^,]+ plugin turned on/);   // two tools in the stub's card
+  await page.click('a[data-part="share"]');
+  await expect(page.locator('[data-place="pdf"]')).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => { window.__copied = []; });
+  await page.click("#pj-copy-pf");
+  await expect.poll(() => page.evaluate(() => window.__copied.length)).toBe(1);
+  const [pf] = await page.evaluate(() => window.__copied);
+  expect(pf).toContain("I will also send it as a PDF.");
+  expect(others(page)).toEqual([]);
+});
+
+test("a pasted resume reads Resume on file on the goal; a failed link is not in the answer or the request, and the focus goes back to Add a link; the menu's lock says when it opens", async ({ visitor }) => {
+  let n = 0;
+  const page = await open(visitor, "#/map", { link: { status: 200, body: { ok: false, reason: "too_little_text" } } });
+  await page.route("**/api/link", r => { n++; return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(n === 1 ? { ok: false, reason: "too_little_text" } : { ok: true, title: "My launch post", text: "I launched a pricing page for a startup and wrote about it. ".repeat(4), cut: false }) }); });
+  await toResume(page);
+  await page.locator("#ic-log summary", { hasText: L.resume.fold }).click();
+  await page.locator(".ic-paste").fill(TEXT.slice(0, 400));
+  await sendBtn(page).click();
+  await expect(asked(page, L.extras.q)).toBeVisible();
+  for (const url of ["https://example.com/", "https://example.org/post"]) {
+    await page.locator("#ic-log button", { hasText: L.extras.addLink }).click();
+    await page.locator("#ic-link-q").fill(url);
+    await page.locator("#ic-link-q").press("Enter");
+    if (url.endsWith("post")) await expect(page.locator("#ic-log button", { hasText: L.extras.addLink })).toBeFocused();
+  }
+  await expect(page.locator(".ic-item.failed")).toHaveCount(1);
+  await expect(page.locator(".ic-item:not(.failed)")).toContainText("My launch post");
+  await sendBtn(page).click();
+  await expect(me(page).filter({ hasText: "My launch post" })).toHaveCount(1);
+  await expect(me(page).filter({ hasText: "example.com" })).toHaveCount(0);
+  await chip(page, L.code.options.no_code).click(); await sendBtn(page).click(); await chip(page, "LinkedIn").click();
+  await box(page).fill(EMAIL); await box(page).press("Enter");
+  await expect(page.locator(".ic-ready")).toBeVisible();
+  expect(page.asked[0].extras).toContain("pricing page");
+  expect(page.asked[0].extras).not.toContain("example.com");
+  await page.locator(".ic-ready a.btn").click();
+  await expect(page.locator("#fd-goal")).toContainText(FD.home.resumeOn);
+  await expect(page.locator("#fd-goal")).not.toContainText(FD.home.typedOn);
+  // the menu's lock, before any projects
+  const p2 = await open(visitor, "#/jobs");
+  await expect(p2.locator(".fd-side-link[data-locked] .sr-only").first()).toHaveText(FD.side.lockedChat);
+});
+
 // ---------- the owner's screenshots (SHOTS=1): each screen at 1440 and 390, light and dark ----------
 test("screenshots for the owner", async ({ visitor }, info) => {
   test.skip(!SHOTS || info.project.name !== "desktop", "SHOTS=1, desktop project");

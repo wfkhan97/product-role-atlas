@@ -50,7 +50,7 @@ test("RIGHT_SIDEBAR_ENABLED: on, the door's cards and home's Explore open UI.sid
   assert.match(ps, /\$\{side \? `<button type="button" class="btn primary" data-explore=[\s\S]*?: `<button type="button" class="btn primary" data-pick="\$\{esc\(c\.id\)\}">\$\{esc\(P\.pick\)\}<\/button>`\}/, "off: Pick this one");
   assert.match(ps, /esc\(side \? P\.leadSide : fill\(front \? Copy\.map\.front\.home\.lead : P\.lead, \{ role \}\)\)/, "off: the lead of before");
   // Start building picks as Pick did and opens Build
-  assert.match(ps, /held\.pick = c\.id; openKeep\(held\);\s+Sidebar\.close\(\{ back: false \}\);\s+location\.hash = partHref\(c\.id, "build"\);/);
+  assert.match(ps, /held\.pick = c\.id; openKeep\(held\);\s+Sidebar\.close\(\{ back: false \}\);\s+\{ const a = document\.activeElement; if \(a && a\.id === "pj-side-start"\) a\.blur\(\); \}.*\s+location\.hash = partHref\(c\.id, "build"\);/);
   assert.match(ps, /P\.exploreOpen/);
   // the page makes room beside the panel on a wide screen, only while it is open
   assert.match(css, /@media \(min-width: 641px\) \{ body\.side-open \.main \{ padding-right: calc\(440px \+ var\(--gutter\)\); \} \}/);
@@ -181,7 +181,7 @@ test("BUILD_GUIDE_ENABLED: Build opens on Take it with you, then the prompt with
   assert.ok(on.length > 100);
   assert.ok(on.indexOf('id="pj-take"') < on.indexOf('id="pj-prompt"') && on.indexOf('id="pj-prompt"') < on.indexOf('class="pj-steps"'), "the mock's order");
   assert.doesNotMatch(on, /pj-brief-copy|pj-brief-dl|K\.copyBrief|K\.downloadBrief/);
-  assert.match(on, /K\.takeAssist/); assert.match(on, /fill\(K\.plugin, \{ tool: tn\.join\(K\.toolOr\) \}\) : K\.pluginNone/);
+  assert.match(on, /K\.takeAssist/); assert.match(on, /fill\(K\.plugin, \{ tool: ProjectGuide\.orList\(tn, K\.toolOr\) \}\) : K\.pluginNone/);
   const off = pk.slice(pk.indexOf('} else if (at === "build") {'));
   assert.match(off, /id="pj-brief-copy"/, "off: the brief's two buttons");
   assert.match(pk, /if \(!\$\("#pj-brief-dl"\)\) return;/, "no brief button, no wiring");
@@ -191,7 +191,7 @@ test("BUILD_GUIDE_ENABLED: Build opens on Take it with you, then the prompt with
   assert.doesNotMatch(ga, /resume|\.text\b|\.line\b|email/);
   const K = Copy.map.open.picked;
   assert.equal(K.takeAssist, "You can also upload this guide to Claude, ChatGPT or the assistant you use. It then guides you through the project one step at a time, and asks you questions before it gives answers.");
-  assert.equal(Copy.fill(K.plugin, { tool: "PowerPoint" }), "Is a PowerPoint plugin turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.");
+  assert.equal(Copy.fill(K.plugin, { tool: "PowerPoint" }), "Is the PowerPoint plugin turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.");
 });
 
 test("SHARE_PROMPTS_ENABLED: the places as chips with aria-pressed, the two prompts copied from ProjectGuide, the place's tips; no draft post, question or checklist; off, as before", () => {
@@ -202,7 +202,7 @@ test("SHARE_PROMPTS_ENABLED: the places as chips with aria-pressed, the two prom
   assert.match(on, /fill\(S\.postAsks, \{ question: c\.reflect \}\)/, "the card's line asks the project's own question");
   assert.match(pk, /ProjectGuide\.portfolioPrompt\(c, promptOpts\(\)\)/); assert.match(pk, /ProjectGuide\.postPrompt\(c, promptOpts\(\)\)/);
   assert.match(on, /helpLine|pj-next/); assert.match(pk, /\$\{helpLine\(held\)\}/, "Having trouble stays");
-  assert.match(app, /const sharePlace = c => sharePicked\.get\(c\.id\) \|\| ProjectGuide\.placeFor\(heldAnswers\(openTree\(\) \|\| \{\}\)\);/);
+  assert.match(app, /const sharePlace = c => sharePicked\.get\(c\.id\) \|\| ProjectGuide\.placeFor\(heldAnswers\(openTree\(\) \|\| \{\}\), chatIntakeOn\(\) \? \(\(chatKept\(\) \|\| \{\}\)\.answers \|\| \{\}\)\.share : null\);/);
   // the chosen place is not said by colour alone
   assert.match(css, /\.pj-chips \.chip\[aria-pressed="true"\]::before \{ content: "✓";/);
   const S = Copy.map.open.share;

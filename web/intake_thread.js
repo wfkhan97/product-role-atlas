@@ -538,7 +538,8 @@
     if (step === "role") return A.role ? A.role.label || roleName(s, A.role.id) : "";
     if (step === "companies") return A.companies.join(", ");
     if (step === "resume") return A.resume ? A.resume.kind === "paste" ? T("resume.pasted") : A.resume.name || T("resume.pasted") : "";
-    if (step === "extras") { const xs = A.extras.items.map(i => i.kind === "link" ? i.name || linkShown(i.url) : i.name); if (A.extras.notes) xs.push(T("extras.notes")); return xs.join(", "); }
+    // a link is listed once it was read: one that failed (or is still being read) is not an answer and is never sent
+    if (step === "extras") { const xs = A.extras.items.filter(i => i.kind !== "link" || i.status === "read").map(i => i.kind === "link" ? i.name || linkShown(i.url) : i.name); if (A.extras.notes) xs.push(T("extras.notes")); return xs.length || !A.extras.items.length ? xs.join(", ") : T("thread.none"); }
     if (step === "code") return A.code ? COPY.code.options[A.code] : "";
     if (step === "tools") {
       const names = toolNames(s), tn = A.tools.try_new;

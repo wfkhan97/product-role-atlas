@@ -1398,6 +1398,8 @@
         fold: "Fold the menu",
         close: "Close the menu",
         locked: "Opens after the three questions",
+        // the lock's words with the intake as one chat (CONFIG.CHAT_INTAKE_ENABLED): there are no three questions
+        lockedChat: "Opens once your projects are ready",
         noGoal: "You have not picked a goal yet.",
       },
       // Ask GradBuddy (CONFIG.ASK_ENABLED, spec section 4): the button, the panel, the door's box. Route only: it opens a
@@ -1806,7 +1808,8 @@
         promptTool: "Tool: {tool}",
         copyPromptBtn: "Copy the prompt",
         toolOr: " or ",
-        plugin: "Is a {tool} plugin turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
+        // {tool}: one tool, "A or B", or "A, B or C" (toolOr before the last)
+        plugin: "Is the {tool} plugin turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
         pluginNone: "Is a plugin for your tool turned on in your assistant? The guide tells your assistant to ask whether you want to build in the chat or in the tool itself.",
         // the three parts (CONFIG.PROJECT_PARTS_ENABLED, 2026-11-28): the nav (Start, Build, Share: the owner's words), the first part's heads, the links between
         // parts, the count of ticks, the finish once every step is ticked

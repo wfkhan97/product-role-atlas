@@ -183,13 +183,14 @@
         const text = recAsked = s.answers.resume.text;
         Promise.resolve().then(() => D.recommend(text)).then(ids => { if (s.answers.resume && s.answers.resume.text === text) set(T.suggest(s, Array.isArray(ids) ? ids : [])); }).catch(e => { console.error(e); set(T.suggest(s, [])); });
       }
-      if (v.current === "companies" && roleId() && (!co || co.__role !== roleId()) && !kick.co) {
+      if (v.current === "companies" && roleId() && (!co || co.__role !== roleId() || co.__reach !== 1) && !kick.co) {
         const id = kick.co = roleId();
-        D.companyCounts(id).then(c => { kick.co = null; if (roleId() === id) { co = { ...(c || {}), __role: id }; save(); draw(); } }).catch(e => { kick.co = null; console.error(e); });
+        D.companyCounts(id).then(c => { kick.co = null; if (roleId() === id) { co = { ...(c || {}), __role: id, __reach: 1 }; save(); draw(); } }).catch(e => { kick.co = null; console.error(e); });
       }
       D.hold(s.phase !== "ready");
     }
-    const counts = () => co && co.__role === roleId() ? Object.fromEntries(Object.entries(co).filter(([k]) => k !== "__role")) : null;
+    // { company: postings at a level in reach } (counts of before 2026-12-06, every level, lack __reach and are read again)
+    const counts = () => co && co.__role === roleId() && co.__reach === 1 ? Object.fromEntries(Object.entries(co).filter(([k]) => k !== "__role" && k !== "__reach")) : null;
 
     // ---------- the write ----------
     const failKey = held => D.why(held);
@@ -262,7 +263,9 @@
         if (it.step === v.current) return true;
         return it.step === "role" && (v.current === "role" || (v.current === "resume" && s.explore.way === "resume" && !s.status.role && !s.changing) || s.changing === "role");
       };
-      const res = research(s.answers.companies, cnt), known = s.answers.companies.filter(c => !res.includes(c));
+      // once the tree is grounded, the companies it sends with n 0 (the ones the server looks up), else the counts' guess
+      const h = s.phase !== "intake" && D.held ? D.held() : null, tg = h && at && h.threadAt === at && h.target ? h.target : null;
+      const res = tg ? s.answers.companies.filter(c => (tg.companies || [tg]).some(x => norm(x.company) === norm(c) && x.n === 0)) : research(s.answers.companies, cnt), known = s.answers.companies.filter(c => !res.includes(c));
       const writing = { failed: !!(s.writing && s.writing.fail), companyText: D.flags().lookup && res.length ? [known.length ? fill(L.writing.company, { companies: andList(known) }) : "", fill(L.writing.research, { companies: andList(res) })].filter(Boolean).join(". ") : null };
       const hrefs = D.hrefs(s);
       acts = [];
@@ -431,6 +434,8 @@
       const t = T.add(s, "extras", { kind: "link", url });
       if (t.error) { ui.xstatus = C().extras.badLink; draw(); return; }
       ui.linkOpen = false; ui.xstatus = ""; set(t);
+      // the link form gone with its focus: back to "Add a link", for another
+      { const b = [...root.querySelectorAll("[data-a]")].find(el => !el.disabled && (acts[+el.dataset.a] || {}).ext === "addLink"); if (b) b.focus(); }
       const id = s.seq;
       const mine = life;
       const r = await Promise.resolve(D.readLink(s.answers.extras.items.find(i => i.id === id).url)).catch(() => null);
@@ -511,6 +516,8 @@
       // the question asked now in view: a deep link's step, else the last message
       const now = root.querySelector(".ic-now") || root.querySelector("#ic-log > :last-child");
       if (now && (step || Object.keys(s.status).length)) now.scrollIntoView({ block: "center" });
+      // arrived with the focus nowhere (the door's "Get my three projects" by Enter, a link): the question asked now
+      if (!document.activeElement || document.activeElement === document.body) focusNext(T.view(s));
       return root;
     }
     return {

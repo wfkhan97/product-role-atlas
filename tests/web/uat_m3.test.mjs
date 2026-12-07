@@ -167,3 +167,67 @@ test("IntakeChat draws: a chosen chip by aria-pressed and a mark; an earlier que
   const me = T.view(s).items.find(i => i.kind === "me");
   assert.match(IC.itemHtml(me, ctx()), /aria-label="Change: Product Marketing Manager"/);
 });
+
+// ---------- the tester's defects on the preview (2026-12-06) ----------
+test("a company in the jobs file with postings only above the level reads as one to research (the counts are in reach: 0 for it), as the n 0 it is sent with", () => {
+  const counts = { Intuit: 4, "1Password": 0 };   // web/app.js reachCounts: every company of the role, its postings in reach
+  assert.deepEqual(IC.research(["Intuit", "1password", "Zebracorn"], counts), ["1password", "Zebracorn"]);
+  assert.equal(IC.spelled("1password", counts), "1Password", "a company with none in reach keeps the file's spelling");
+  let s = T.answer(T.create(deps()), "role", "pmm");
+  s = T.add(s, "companies", "1Password");
+  const bot = T.view(s).items.find(i => i.step === "companies" && i.kind === "bot");
+  assert.equal(IC.itemHtml(bot, ctx({ flags: { lookup: true }, counts })).includes(L.companies.research), true);
+});
+
+test("a link that failed is not listed in the person's answer and its page is not sent; a read one is both", () => {
+  let s = T.answer(T.create(deps()), "role", "pmm");
+  s = T.skip(s, "companies"); s = T.answer(s, "resume", { kind: "paste", text: RESUME });
+  s = T.add(s, "extras", { kind: "link", url: "https://example.com/nothing" }); const bad = s.seq;
+  s = T.add(s, "extras", { kind: "link", url: "https://www.linkedin.com/jobs/view/4127" }); const refused = s.seq;
+  s = T.add(s, "extras", { kind: "link", url: "https://example.org/post" }); const good = s.seq;
+  s = T.update(s, "extras", bad, { status: "failed" });
+  s = T.update(s, "extras", refused, { status: "failed" });
+  s = T.update(s, "extras", good, { status: "read", text: "I launched a pricing page and wrote about it.", title: "My launch post" });
+  s = T.answer(s, "extras");
+  assert.equal(T.view(s).items.find(i => i.kind === "me" && i.step === "extras").text, "My launch post");
+  s = T.answer(s, "code", "no_code"); s = T.skip(s, "tools"); s = T.answer(s, "share", "pdf"); s = T.answer(s, "email", "a@b.co");
+  const body = T.payload(s);
+  assert.equal(body.extras, "I launched a pricing page and wrote about it.");
+  // only failed links: the answer says none
+  let f = T.answer(T.create(deps()), "role", "pmm");
+  f = T.skip(f, "companies"); f = T.answer(f, "resume", { kind: "paste", text: RESUME });
+  f = T.add(f, "extras", { kind: "link", url: "https://example.com/nothing" }); f = T.update(f, "extras", f.seq, { status: "failed" });
+  f = T.answer(f, "extras");
+  const mine = T.view(f).items.find(i => i.kind === "me" && i.step === "extras");
+  assert.ok(!mine || mine.text === L.thread.none, "no failed link in the bubble");
+});
+
+test("the share answer A PDF I can send: the request keeps no place the kit lacks, and the Share page opens on the PDF; the PDF's portfolio line says send", () => {
+  const PG = require(path.join(web, "project_guide.js"));
+  let s = T.answer(T.create(deps()), "role", "pmm");
+  s = T.skip(s, "companies"); s = T.answer(s, "resume", { kind: "paste", text: RESUME }); s = T.skip(s, "extras");
+  s = T.answer(s, "code", "no_code"); s = T.skip(s, "tools"); s = T.answer(s, "share", "pdf");
+  assert.deepEqual(T.flow(s).places, [], "pdf is no place of web/data/build_kit.json: none is sent");
+  assert.equal(PG.placeFor({ places: [] }, "pdf"), "pdf");
+  assert.equal(PG.placeFor({ places: ["linkedin"] }, "pdf"), "linkedin", "a place the person named comes first");
+  assert.equal(PG.placeFor({ places: [] }, null), "linkedin");
+  assert.equal(PG.placeFor({ places: ["github_pages"] }), "github_pages");
+  const card = { title: "A pricing teardown", ship: "A one-page PDF." };
+  assert.match(PG.portfolioPrompt(card, { place: "pdf" }), /\nI will also send it as a PDF\.\n/);
+  assert.doesNotMatch(PG.portfolioPrompt(card, { place: "pdf" }), /share it on/);
+  for (const p of PG.SHARE_PLACES.filter(x => x.id !== "pdf")) assert.match(PG.portfolioPrompt(card, { place: p.id }), new RegExp(`\\nI will also share it on ${p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.\\n`), p.id);
+});
+
+test("Build's plugin line reads as English for one, two and three tools", () => {
+  const PG = require(path.join(web, "project_guide.js")), K = Copy.map.open.picked;
+  const line = xs => Copy.fill(K.plugin, { tool: PG.orList(xs, K.toolOr) });
+  assert.match(line(["Excel"]), /^Is the Excel plugin turned on in your assistant\?/);
+  assert.match(line(["Excel", "Google Sheets"]), /^Is the Excel or Google Sheets plugin turned on in your assistant\?/);
+  assert.match(line(["Excel", "Google Sheets", "Tableau"]), /^Is the Excel, Google Sheets or Tableau plugin turned on in your assistant\?/);
+});
+
+test("the side menu's lock says when it opens in the chat's words with CHAT_INTAKE_ENABLED, the old words off", () => {
+  const S = Copy.map.front.side;
+  assert.equal(S.lockedChat, "Opens once your projects are ready");
+  assert.equal(S.locked, "Opens after the three questions");
+});

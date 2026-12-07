@@ -1268,7 +1268,7 @@
       const S = Copy.map.front.side, B = Copy.map.front.bar, H = Copy.map.front.home, D = Copy.map.front.door;
       const held = openTree();
       const items = Routes.FrontMenu.items(frontDone(), FRONT_SECTION[name] || null).map(i => i.key === "network" ? { ...i, href: peopleHref(held) } : i);
-      const link = i => `<a class="fd-side-link${i.current ? " on" : ""}" href="${esc(i.href)}" data-side="${i.key}" title="${esc(B[i.key])}"${i.current ? ' aria-current="page"' : ""}${i.locked ? " data-locked" : ""}>${sideIcon(i.key)}<span class="fd-side-t">${esc(B[i.key])}</span>${i.locked ? `${lockIcon}<span class="sr-only">${esc(S.locked)}</span>` : ""}</a>`;
+      const link = i => `<a class="fd-side-link${i.current ? " on" : ""}" href="${esc(i.href)}" data-side="${i.key}" title="${esc(B[i.key])}"${i.current ? ' aria-current="page"' : ""}${i.locked ? " data-locked" : ""}>${sideIcon(i.key)}<span class="fd-side-t">${esc(B[i.key])}</span>${i.locked ? `${lockIcon}<span class="sr-only">${esc(chatIntakeOn() ? S.lockedChat : S.locked)}</span>` : ""}</a>`;
       // "Show me around" under More (owner, 2026-12-04: with the front door no tip opens by itself): the screen's tips,
       // on a screen that has them (guideShown); on one without, the item is not drawn
       const tips = guideShown(name) ? `<button type="button" class="fd-side-link fd-side-tips" id="fd-side-guide" title="${esc(Copy.guide.relaunchAria)}">${sideIcon("tips")}<span class="fd-side-t">${esc(Copy.guide.relaunch)}</span></button>` : "";
@@ -1944,7 +1944,10 @@
   function frontGoal(held, id = "fd-goal") {
     const H = Copy.map.front.home, tech = (held.answers && held.answers.tech) || (held.flow && held.flow.tech) || null;
     const job = Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs));
-    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", held.company || "", job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    // every company of the goal (up to three, as the thread's ready message names them), else the one of before; a resume
+    // pasted into the thread is a resume on file, as a file is (the two typed lines are the questions of before)
+    const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : [held.company || ""];
+    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos, job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
   }
   // home's one line under the goal when the target changed the projects' aim (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05):
@@ -2689,6 +2692,16 @@
       status: { role: "done", companies: cos.length ? "done" : "skipped", ...(r ? { resume: "done" } : {}), extras: extrasHeld() ? "done" : "skipped", ...(tech ? { code: "done" } : {}), tools: picked.length || own.length ? "done" : "skipped", share: share ? "done" : "skipped", ...(held.email ? { email: "done" } : {}) },
       ready: { cards: (held.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null }, seq: items.length };
   }
+  // every company with an open posting in the role, each with its postings at a level in reach (Jobs.REACH: the Level
+  // filter's "associate" and "mid", which holds senior), 0 when all are above: the count chatBuild's n reads, so "I will
+  // research this one" goes with exactly the companies sent with n 0 (the server looks those up)
+  async function reachCounts(id) {
+    openJobsData = await jobsData();
+    // one at a time: a newer query makes the one before it stale (Jobs.client), and a stale answer is no count
+    const q = level => { const x = Jobs.sampleQuery("", id); x.filter.level = level; return openJobsData.search.query(x).then(a => { if (!a) throw new Error("stale"); return a.companies || {}; }); };
+    const all = await q(""), as = await q("associate"), mid = await q("mid");
+    return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
+  }
   const chatWhy = held => held.why === "limited" ? (held.whyScope === "ip" ? "limitedIp" : held.whyScope === "day" ? "limitedDay" : "limited") : held.whyScope === "timeout" ? "timeout" : "failed";
   async function chatShot(f) {
     const X = Copy.map.front.extras, r = await Shot.read(f);
@@ -2716,7 +2729,7 @@
     shotAccept: () => (window.Shot && Shot.ACCEPT) || "image/png,image/jpeg,image/webp",
     takeResume: r => takeResume(r), takeTyped: t => takeTyped(t), readLink: chatLink,
     copyPrompt: async () => { const X = Copy.map.front.extras; if (window.Capture) Capture.cta("extras_prompt", "click"); const out = document.createElement("span"); const ok = await copyText(X.prompt, out, { copied: Copy.map.front.intake.extras.copied, stay: true }); return { ok, line: out.textContent }; },
-    companyCounts: async id => { openJobsData = await jobsData(); const a = await openJobsData.search.query(Jobs.sampleQuery("", id)); return (a && a.companies) || {}; },
+    companyCounts: id => reachCounts(id),
     build: (t, o) => chatBuild(t, o), write: held => writeOpen(held), why: chatWhy,
     facts: id => id ? Atlas.role(id).then(R => Routes.OpenFlow.roleFacts(R)).catch(() => null) : null,
     held: () => openTree(),
@@ -2781,6 +2794,12 @@
           for (const r of rows) if (!openJobRows.has(r.id)) openJobRows.set(r.id, r);
           const pool = aim ? rows.filter(r => Jobs.inReach(r)) : rows;
           per[c] = { inPool: pool.length, more }; pools.push(pool);
+        }
+        // a company whose first page holds none in reach and more pages: none in reach at all is n 0 (looked up), as
+        // its "I will research this one" said (reachCounts)
+        if (aim && cos.some(c => !per[c].inPool && per[c].more)) {
+          const rc = {}; for (const role of flow.roles) for (const [k, n] of Object.entries(await reachCounts(role))) rc[k] = (rc[k] || 0) + n;
+          for (const c of cos) if (!per[c].inPool && per[c].more && !rc[c]) per[c].more = false;
         }
         let ids = picks.map(p => p.id);
         if (pools.length === 1) ids = [...ids, ...Jobs.companyPick(pools[0], ids, Jobs.SAMPLE.cap)];
@@ -3743,6 +3762,8 @@
       page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${cards.length && !writing() ? frontTarget(held) : ""}${front ? frontBack() : ""}` : ""}${body}${home && !uatCopyOn() ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
+      // the focus left on the page's body (See my projects, a redraw): the heading, as the other screens do
+      if (!document.activeElement || document.activeElement === document.body) { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
     };
     // the line over the cards (PROJECT_SETS_ENABLED): the latest's time, or that an earlier set is open and the way back
     function setLine(earlier) {
@@ -3790,6 +3811,7 @@
         if (window.Capture) Capture.cta("open_pick", "click");
         held.pick = c.id; openKeep(held);
         Sidebar.close({ back: false });
+        { const a = document.activeElement; if (a && a.id === "pj-side-start") a.blur(); }   // Build's heading takes the focus, not the panel that slides away
         location.hash = partHref(c.id, "build");
       };
       const go = $("#pj-adj-go"); if (go) go.onclick = () => adjust(c, i, go);
@@ -3880,7 +3902,7 @@
   // the Share part's place (SHARE_PROMPTS_ENABLED): the one picked on this page for the card, else the person's own
   // first place (the open flow's share answer) that is one of the five, else LinkedIn (ProjectGuide.placeFor)
   const sharePicked = new Map();
-  const sharePlace = c => sharePicked.get(c.id) || ProjectGuide.placeFor(heldAnswers(openTree() || {}));
+  const sharePlace = c => sharePicked.get(c.id) || ProjectGuide.placeFor(heldAnswers(openTree() || {}), chatIntakeOn() ? ((chatKept() || {}).answers || {}).share : null);
   // what the guide's part for an AI assistant says of the person (BUILD_GUIDE_ENABLED): the target, the tools to ask
   // about, and a background from what this browser already holds: the code answer in question 3's words, the tools they
   // use (the kinds tapped and the ones typed), and the skills the resume read showed (the tree's names, never its lines,
@@ -3957,11 +3979,11 @@
       } else if (at === "build" && buildGuideOn()) {
         // the owner's Build mock (BUILD_GUIDE_ENABLED): "Take it with you" first (the guide alone: it carries the brief),
         // the starter prompt with its tool and the plugin question, then the steps
-        const tn = (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean);
+        const tn = [...new Set((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean))];
         body = `<section class="pj-dl pj-take" id="pj-take" aria-labelledby="pj-take-h"><h2 id="pj-take-h">${esc(K.guideHeading)}</h2><p>${esc(K.downloadLead)}</p><p><button type="button" class="btn primary" id="pj-download">${esc(K.download)}</button></p><p class="muted">${esc(K.takeAssist)}</p></section>
           <section class="pj-promptcard" aria-labelledby="pj-prompt-h"><h2 id="pj-prompt-h">${esc(uatCopyOn() ? K.promptUat : K.prompt)}</h2>${tn.length ? `<p class="small muted" id="pj-tool">${esc(fill(K.promptTool, { tool: tn.join(", ") }))}</p>` : ""}<pre class="pj-pre" id="pj-prompt">${esc(c.prompt)}</pre>
             <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-prompt">${esc(K.copyPromptBtn)}</button> <span class="small muted" aria-live="polite" id="pj-prompt-out"></span></p>
-            <p class="muted" id="pj-plugin">${esc(tn.length ? fill(K.plugin, { tool: tn.join(K.toolOr) }) : K.pluginNone)}</p></section>
+            <p class="muted" id="pj-plugin">${esc(tn.length ? fill(K.plugin, { tool: ProjectGuide.orList(tn, K.toolOr) }) : K.pluginNone)}</p></section>
           <section aria-labelledby="pj-steps-h"><h2 id="pj-steps-h">${esc(K.steps)}</h2><p class="small muted"><span id="pj-done" aria-live="polite">${esc(fill(K.done, { n: done(), m: n }))}</span></p><ol class="pj-steps">${c.steps.map((st, i) => stepRow(st, i, ticks)).join("")}</ol></section>
           <p class="pj-next"><a class="btn primary" href="${esc(partHref(c.id, "share"))}" id="pj-to-share">${esc(K.toShare)}</a> <a href="${esc(partHref(c.id, "overview"))}">${esc(K.toOverview)}</a></p>`;
       } else if (at === "build") {
@@ -4023,7 +4045,8 @@
         el.hidden = false;
       }).catch(e => console.error(e));
       const key = c.id + "/" + at;
-      if (partShown && partShown !== key && partShown.startsWith(c.id + "/")) { const h = main.querySelector(".pj-one h1"); if (h) h.focus({ preventScroll: true }); }
+      // a move between parts, or an arrival with the focus on the body (Explore's "Start building"): the heading
+      if ((partShown && partShown !== key && partShown.startsWith(c.id + "/")) || !document.activeElement || document.activeElement === document.body) { const h = main.querySelector(".pj-one h1"); if (h) h.focus({ preventScroll: true }); }
       partShown = key;
       if (at === "share" && sharePromptsOn()) {
         // a place picked: the chips, the tips and the Open link change in place (the focus stays on the chip)
