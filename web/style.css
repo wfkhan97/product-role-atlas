@@ -217,6 +217,11 @@ button.close.back:hover { background: transparent; }
 .chip:disabled { opacity: 0.5; cursor: not-allowed; }
 .chip .n { color: var(--subtle-foreground); margin-left: 5px; font-family: var(--font-mono); font-weight: var(--weight-regular); }
 .chip.on .n { color: var(--primary); }
+/* a picked chip with its × (UI.chip with `remove`, 2026-12-06): the × a quiet round control set apart from the name,
+   no box of its own; its ring only from the keyboard (the base :focus-visible) */
+.chip-pick { gap: var(--space-2); padding-right: var(--space-1); }
+.chip-pick .chip-x { display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -4px 0; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; font-size: var(--text-lg); line-height: 1; cursor: pointer; }
+.chip-pick .chip-x:hover { background: var(--muted); color: var(--foreground); }
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
 .choice { padding: 20px; color: inherit; display: block; }
 .choice.rec { border-color: var(--primary); }
@@ -2085,3 +2090,223 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .jask-note { display: grid; gap: var(--space-2); margin: var(--space-2) 0 var(--space-3); padding: var(--space-3) var(--space-4); border: 1px solid var(--secondary); border-radius: var(--radius-md); background: var(--secondary-tint); }
 .jask-acts { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); }
 .jask-note .linkish.link { color: var(--secondary); }
+
+/* ---------- the chat family (web/ui.js: UI.bubble, UI.module, UI.steps, UI.thread, UI.sidebar; web/sidebar.js), 2026-12-06 ----------
+   The intake thread and the right panel of the owner's mocks, on the tokens. Who speaks is told by place (GradBuddy
+   left with the robot, the person right), by a hidden "GradBuddy:" / "You:", and only then by colour. A step's state
+   is a glyph and a word; its colour is a third cue. Every control here is 44 px or more. */
+.msg { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
+.msg > .fd-bot { margin-top: 2px; }
+.msg-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
+.msg-body > :where(p, ul, ol) { margin: 0; }
+.msg.bot .msg-body { flex: 1 1 auto; padding: var(--space-3-5) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-lg); background: var(--card); color: var(--card-foreground); }
+.msg-title { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.msg.me { flex-direction: column; align-items: flex-end; gap: var(--space-1); align-self: flex-end; max-width: min(520px, 85%); }
+.msg.me .msg-body { padding: var(--space-2-5) var(--space-3-5); border: 1px solid var(--primary); border-radius: var(--radius-lg) var(--radius-sm) var(--radius-lg) var(--radius-lg); background: var(--primary-tint); color: var(--heading-foreground); }
+.msg-change { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-1); font-size: var(--text-sm); }
+.msg-mod { display: grid; gap: var(--space-2-5); min-width: 0; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); }
+.msg-mod-title { margin: 0; color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.msg-mod-body { display: grid; gap: var(--space-2); min-width: 0; }
+.msg-mod-body > p { margin: 0; }
+.msg-mod.fold { padding: 0; border: 0; background: none; }
+.msg-mod-sum { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--secondary); cursor: pointer; list-style: none; }
+.msg-mod-sum::-webkit-details-marker { display: none; }
+.msg-mod-sum::before { content: "▸"; flex: none; width: 14px; }
+.msg-mod.fold[open] > .msg-mod-sum::before { content: "▾"; }
+.msg-mod-sum:hover { color: var(--heading-foreground); }
+.steplines { display: grid; gap: var(--space-2-5); margin: 0; padding: 0; list-style: none; }
+.stepline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.stepline-g { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.stepline-s { font-size: var(--text-sm); color: var(--muted-foreground); }
+.stepline.done .stepline-g { color: var(--primary); }
+.stepline.running .stepline-g { color: var(--secondary); animation: spin var(--duration-slow) linear infinite; }
+.stepline.running .stepline-t { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.stepline.waiting { color: var(--muted-foreground); }
+.stepline.waiting .stepline-g { stroke-width: 1.4; }
+@media (prefers-reduced-motion: reduce) { .stepline.running .stepline-g { animation: none; } }
+.thread { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; }
+.thread-log { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; overflow-y: auto; overscroll-behavior: contain; }
+.composer { position: sticky; bottom: 0; display: grid; gap: var(--space-1-5); margin: 0; padding: var(--space-4) 0 calc(var(--space-2) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--background); }
+.composer-lab { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--heading-foreground); }
+.composer-row { display: flex; align-items: flex-end; gap: var(--space-2); }
+.composer-row > input, .composer-row > textarea { flex: 1 1 auto; min-width: 0; min-height: 44px; }
+.composer-row > textarea { resize: none; field-sizing: content; max-height: 40vh; }
+.composer-send { flex: none; min-height: 44px; }
+.composer-hint { margin: 0; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sidebar { position: fixed; top: var(--topbar-height); right: 0; bottom: 0; z-index: var(--z-drawer); display: flex; flex-direction: column; gap: var(--space-3-5); width: min(440px, 100vw); padding: var(--space-6) var(--space-6) 0; overflow-y: auto; overscroll-behavior: contain; background: var(--card); color: var(--card-foreground); border-left: 1px solid var(--border); box-shadow: var(--shadow-panel); transform: translateX(100%); transition: transform var(--duration-base) var(--ease-out); }
+.sidebar.open { transform: none; }
+.sidebar[hidden] { display: none; }
+.sidebar-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
+.sidebar-eyebrow { min-width: 0; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sidebar-title { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-lg); }
+.sidebar-title:focus { outline: none; }
+.sidebar-title:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.sidebar-x { flex: none; width: 44px; height: 44px; }
+.sidebar-body { display: grid; gap: var(--space-3-5); align-content: start; min-width: 0; }
+.sidebar-body > :where(p, ul, ol, h3) { margin: 0; }
+.sidebar-foot { position: sticky; bottom: 0; display: grid; gap: var(--space-3); margin-top: auto; padding: var(--space-4) 0 calc(var(--space-6) + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--card); }
+.sidebar-scrim { position: fixed; inset: 0; z-index: calc(var(--z-drawer) - 1); background: var(--scrim); }
+.sidebar-scrim[hidden] { display: none; }
+@media (max-width: 640px) {
+  .sidebar { top: 0; z-index: var(--z-dialog); width: 100vw; padding: var(--space-4) var(--gutter) 0; border-left: 0; }
+  .sidebar-scrim { z-index: calc(var(--z-dialog) - 1); }
+  html.sidebar-lock, html.sidebar-lock body { overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+/* ---------- end of the chat family ---------- */
+/* ---------- milestone 2 of the run-through (2026-12-06): what the right sidebar holds, the sets, Build and Share. Every
+   rule is for markup drawn only with its flag (RIGHT_SIDEBAR_ENABLED, PROJECT_SETS_ENABLED, BUILD_GUIDE_ENABLED,
+   SHARE_PROMPTS_ENABLED; app.js), so with them off nothing here matches. A state is never said by colour alone: an
+   open card says so in words, the place picked has a check mark beside its name. ---------- */
+@media (min-width: 641px) { body.side-open .main { padding-right: calc(440px + var(--gutter)); } }
+.sidebar h3 { font-size: var(--text-base); margin: var(--space-1) 0 0; }
+.sidebar .side-list, .sidebar .side-steps { display: grid; gap: var(--space-2); margin: 0; padding-left: var(--space-5); }
+.sidebar .side-steps .pj-check { display: block; margin-top: 2px; font-size: var(--text-sm); color: var(--muted-foreground); }
+.sidebar .pj-tools { margin: 0 0 var(--space-2); }
+.sidebar-foot .btn { min-height: 44px; }
+.pj-pills { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pj-shelf-side .pj-ex-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); margin-top: var(--space-3); }
+.pj-ex.pj-ex-card { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 18px; }
+.pj-ex-title { font-size: var(--text-md); margin: 0; color: var(--heading-foreground); }
+.pj-ex-go { margin: auto 0 0; }
+.pj-ex-go .linkish { min-height: 44px; }
+.pj-ex-card.open, .pj-card.open { border-color: var(--primary); }
+.pj-ex-open, .pj-open-note { display: inline-flex; align-items: center; min-height: 44px; color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.pj-ex-open[hidden], .pj-open-note[hidden] { display: none; }
+.pj-adjust { display: grid; gap: var(--space-2); }
+.pj-adjust textarea { width: 100%; min-height: 72px; }
+.pj-adjust p { margin: 0; }
+.pj-adjust .btn .spinner { width: 16px; height: 16px; }
+.pj-when { margin: 0 0 var(--space-3); }
+.pj-earlier { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--muted); }
+.pj-sets { margin-top: var(--space-5); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.pj-sets summary { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; cursor: pointer; color: var(--primary); list-style: none; }
+.pj-sets summary::-webkit-details-marker { display: none; }
+.pj-sets summary::before { content: "▸"; }
+.pj-sets details[open] > summary::before { content: "▾"; }
+.pj-set-list { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.pj-set { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.pj-set.open { border-color: var(--primary); }
+.pj-set .linkish { min-height: 44px; }
+.pj-set-now { font-weight: var(--weight-medium); color: var(--heading-foreground); }
+.pj-take { margin-top: var(--space-5); }
+.pj-promptcard, .pj-sharecard, .pj-tips { margin: var(--space-4) 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.pj-promptcard h2, .pj-sharecard h2, .pj-tips h2, .pj-take h2 { margin-top: 0; }
+.pj-share-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-4); }
+.pj-share-cards .pj-sharecard { display: flex; flex-direction: column; margin: 0; }
+.pj-sharecard .pj-copyrow { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: auto; }
+.pj-place { margin-bottom: var(--space-5); }
+.pj-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pj-chips .chip { min-height: 44px; padding: var(--space-1) var(--space-3-5); font-size: var(--text-base); cursor: pointer; }
+.pj-chips .chip[aria-pressed="true"]::before { content: "✓"; margin-right: var(--space-1-5); }
+.pj-tips ul { display: grid; gap: var(--space-1-5); padding-left: var(--space-5); }
+/* ---------- end of milestone 2 ---------- */
+/* ---------- milestone 3 of the run-through (2026-12-06): the door of the Main mock (CONFIG.FRONT_DOOR_CHAT_ENABLED, app.js
+   chatDoor), the intake as one thread (CONFIG.CHAT_INTAKE_ENABLED, web/intake_chat.js) and Ask's setup chat
+   (CONFIG.ASK_THREAD_ENABLED, app.js askThread). Every class here is new (fdc-, ic-, ask-setup, fd-chat-hold), so with
+   the flags off nothing matches. A chosen control says so by aria-pressed, a check mark and weight, never by colour
+   alone; every control is 44 px or more; nothing is wider than a 390 px phone. ---------- */
+.main > .page:has(> .fdc-door) { max-width: 1080px; margin-inline: auto; }
+.door.fdc-door { max-width: none; display: flex; flex-direction: column; align-items: center; gap: var(--space-16); padding-top: var(--space-12); }
+.fdc-hero { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); text-align: center; }
+.fdc-hero h1 { margin: 0; max-width: 760px; font-size: clamp(28px, 4vw, 38px); line-height: 1.2; }
+.fdc-lead { margin: 0; max-width: 660px; font-size: var(--text-md); }
+.fdc-acts { justify-content: center; }
+.fdc-time { margin: 0; }
+.fdc-mark, .ic-mark { display: none; }
+.fdc-browse-btn[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-tint); color: var(--heading-foreground); font-weight: var(--weight-semibold); }
+.fdc-browse-btn[aria-pressed="true"] .fdc-mark { display: inline; margin-right: var(--space-1-5); }
+.fdc-door.fdc-browsing { gap: var(--space-8); }
+.fdc-browsing .fdc-bot, .fdc-browsing .fdc-lead, .fdc-browsing .fdc-time, .fdc-browsing .pj-shelf { display: none; }
+.fdc-browsing .fdc-hero h1 { font-size: clamp(24px, 3.2vw, 32px); }
+.fdc-browse { display: grid; gap: var(--space-4); box-sizing: border-box; width: 100%; max-width: 640px; padding: var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--card-foreground); }
+.fdc-browse[hidden] { display: none; }
+.fdc-hi { display: flex; align-items: flex-start; gap: var(--space-3); }
+.fdc-hi > .fd-bot { flex: none; }
+.fdc-hi-t { display: grid; gap: var(--space-2); min-width: 0; }
+.fdc-hi-t p { margin: 0; }
+.fdc-hi-h { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.fdc-ask { display: grid; gap: var(--space-4); }
+.fdc-ask .ask-lab { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.fdc-ask .ask-row { flex-wrap: wrap; }
+.fdc-ask .ask-row input { flex: 1 1 240px; min-height: 44px; }
+.fdc-ask .ask-send { min-height: 44px; background: var(--primary); color: var(--primary-foreground); border-color: transparent; font-weight: var(--weight-medium); }
+.fdc-ask .ask-ex-b { min-height: 44px; }
+.fdc-all { display: inline-flex; align-items: center; min-height: 44px; }
+.fdc-door > .pj-shelf { width: 100%; margin-top: 0; }
+.fdc-door > .pj-shelf > h2 { text-align: center; }
+.main > .page.ic-shell { max-width: 780px; margin-inline: auto; padding-top: var(--space-8); }
+.ic { display: flex; flex-direction: column; gap: var(--space-4); min-height: calc(100vh - var(--topbar-height) - 96px); }
+.ic-thread { flex: 1 1 auto; }
+.ic .thread-log { overflow: visible; }
+.ic-item-wrap { display: flex; flex-direction: column; min-width: 0; scroll-margin-top: calc(var(--topbar-height) + var(--space-4)); scroll-margin-bottom: 140px; }
+.ic-composer { z-index: 2; margin-top: auto; }
+.ic-composer[hidden], .ic-composer [hidden] { display: none; }
+.ic-composer .composer-row { flex-wrap: wrap; }
+.ic-composer .composer-row > :is(input, textarea) { flex: 1 1 240px; }
+.ic-err { color: var(--warning); }
+.ic-chips, .ic-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.ic-chip { min-height: 44px; }
+/* an earlier question's controls: quiet (outlined, no fill), the chosen one kept clear with its mark */
+.ic-chip:disabled, .ic-card:disabled { cursor: default; }
+.ic-chip:disabled:not([aria-pressed="true"]), .ic-card:disabled:not([aria-pressed="true"]) { opacity: 1; background: transparent; color: var(--muted-foreground); }
+.ic-chip[aria-pressed="true"]:disabled { opacity: 1; }
+.ic-paste:disabled { opacity: 0.7; background: var(--background); }
+.ic-chip[aria-pressed="true"], .ic-card[aria-pressed="true"] { font-weight: var(--weight-semibold); }
+.ic-chip[aria-pressed="true"] .ic-mark, .ic-card[aria-pressed="true"] .ic-mark { display: inline; margin-right: var(--space-1); }
+.ic-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: var(--space-3); }
+.ic-card { display: flex; flex-direction: column; gap: var(--space-1-5); min-height: 44px; padding: var(--space-3-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--background); color: var(--card-foreground); font: inherit; text-align: left; cursor: pointer; }
+.ic-card:where(:not(:disabled)):hover { border-color: var(--primary); }
+.ic-card.on { border-color: var(--primary); background: var(--primary-tint); }
+.ic-card-t { color: var(--heading-foreground); font-weight: var(--weight-medium); }
+.ic-drop { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-5); border: 1px dashed var(--border); border-radius: var(--radius-md); }
+.ic-drop.over { border-color: var(--primary); border-style: solid; border-width: 2px; background: var(--primary-tint); }   /* not by colour alone: the dashes go solid and thicker */
+.ic-paste { box-sizing: border-box; width: 100%; min-height: 88px; }
+.ic-status, .ic-text, .ic-mod p, .ic-linkrow { margin: 0; }
+.ic-link { display: inline-flex; align-items: center; min-height: 44px; }
+.ic-note { margin-left: var(--space-1-5); }
+.ic-note-line { margin: 0; text-align: center; }
+.ic-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ic-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-wrap: anywhere; }
+.ic-item.failed { flex-direction: column; align-items: flex-start; padding: var(--space-3); }
+.ic-ok { color: var(--primary); }
+.ic-x { flex: none; width: 44px; height: 44px; }
+.ic-fail { color: var(--heading-foreground); }
+.ic-linkform { display: grid; gap: var(--space-1-5); }
+.ic-linkform .composer-row > input { flex: 1 1 240px; min-height: 44px; }
+.ic-mod { display: grid; gap: var(--space-2); margin-left: 44px; }
+.ic-wait { display: grid; gap: var(--space-4); margin-left: 44px; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); color: var(--card-foreground); }
+.ic-wait h2 { margin: 0; font-size: var(--text-lg); }
+.ic-wait p { margin: 0; }
+.ic-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--space-4); }
+.ic-num { font-size: var(--text-2xl); font-weight: var(--weight-semibold); color: var(--heading-foreground); }
+.ic-ready { display: grid; gap: var(--space-3); }
+.ic-ready > p { margin: 0; }
+.ic-titles { display: grid; gap: var(--space-2-5); margin: 0; padding: 0; list-style: none; }
+.ic-titles li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ic-title { color: var(--heading-foreground); }
+@media (max-width: 640px) {
+  .main > .page.ic-shell { padding-top: var(--space-4); }
+  .ic-mod, .ic-wait { margin-left: 0; }
+  .door.fdc-door { gap: var(--space-10); padding-top: var(--space-6); }
+}
+/* the chrome while the thread is not ready (app.js chatSetHold): Ask's button hidden */
+body.fd-chat-hold .ask-btn { display: none; }
+.ask-thread { display: grid; gap: var(--space-3); }
+.ask-thread[hidden] { display: none; }
+.ask-setup-log { display: grid; gap: var(--space-3); }
+/* ---------- end of milestone 3 ---------- */
+/* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
+   door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
+   screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080
+   px, the wait 780 px, the picked project 820 px, the projects the whole column with no reading measure on their lead
+   (the line under the heading wrapped). The questions were centered already (.sp-page). Nothing here applies without
+   the class, so the flag off is the screen as before. ---------- */
+body.uat-layout .main > .page:has(> .fd-door), body.uat-layout .main > .page:has(> .fd-home) { max-width: 1080px; margin-inline: auto; }
+body.uat-layout .door.fd-door { max-width: none; }
+body.uat-layout .main > .page.pj-page { max-width: none; }
+body.uat-layout .pj > .lead { max-width: none; }
+body.uat-layout .fd-wait { max-width: 780px; margin-inline: auto; }
+body.uat-layout .pj-one { max-width: 820px; }
+/* the phone's dots under the cards: the current one is larger as well as green, so the place is not said by color alone */
+body.uat-layout .pj-dot[aria-current="true"]::after { inset: 8px; }

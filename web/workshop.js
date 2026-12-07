@@ -8,7 +8,7 @@
   else { root.Workshop = Workshop; if (root.document) Workshop.start(root); }
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  const SAID = { ok: "Copied. Paste it under the brief in your AI assistant.", failed: "Couldn't copy. Select the prompt below and copy it by hand." };
+  const SAID = { ok: "Copied. Paste it in your AI assistant, in the same message as the guide file.", failed: "Couldn't copy. Select the prompt below and copy it by hand." };
 
   function start(win) {
     const doc = win.document, $ = id => doc.getElementById(id);

@@ -150,7 +150,9 @@ test("answers: what /api/open and /api/quests take, cleaned the same way the ser
 });
 
 test("the answers leave with the résumé: the form keeps OpenFlow.answers on the tree and writeOpen sends them, with feedback and avoid on None of these", () => {
-  const w = src.slice(src.indexOf("function writeOpen(held, ask)"), src.indexOf("const loadApprentice"));
+  // the body is openBody's since 2026-12-06 (an adjust sends the same body), right above writeOpen
+  const w = src.slice(src.indexOf("function openBody(held, ask)"), src.indexOf("const loadApprentice"));
+  assert.match(w, /const body = openBody\(held, ask\)/, "writeOpen sends openBody's body");
   assert.match(w, /answers: heldAnswers\(held\)/);
   assert.match(w, /body\.feedback = .*body\.avoid = /);
   assert.match(src, /answers: quests \? OF\.answers\(flow, kit, field0\(\)\) : null/);
@@ -253,7 +255,7 @@ test("migrateTree: the tree of 2026-11-27 is kept whole; bad cards, a pick of no
 });
 test("the open form reads open.flow and open.tree through migrate, says a reset in one line, and saves the version", () => {
   assert.match(src, /OF\.migrate\(saved != null \? saved/);
-  assert.match(src, /Routes\.OpenFlow\.migrateTree\(store\.get\(OPEN_KEY\)\)/);
+  assert.match(src, /Routes\.OpenFlow\.migrateTree\(store\.get\(OPEN_KEY\), setsOn\(\) \? store\.get\(OPEN_SETS_KEY\) : null\)/, "with the sets on, a pick from an earlier set is found there (2026-12-06)");
   assert.match(src, /id="sp-reset" role="status">\$\{esc\(O\.reset\)\}/);
   assert.equal(typeof Copy.map.open.reset, "string");
 });

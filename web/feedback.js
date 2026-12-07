@@ -17,6 +17,8 @@
      Feedback.asked() / markAsked(now, actions)       the first prompt's mark in this browser (localStorage)
      Feedback.treeAsked() / markTreeAsked()           the tree prompt's mark
      Feedback.signedIn(now) / signedInAt()            when this browser last signed in (the minute of grace)
+     Feedback.promptOn()              whether the prompt may ask on its own: false only with CONFIG.FEEDBACK_PROMPT_ENABLED
+                                      false (2026-12-06); the box behind the footer's link does not read it
    The rule: once per browser after twelve meaningful actions (Capture.actions) or six minutes of visible time
    (Capture.visible), whichever first; never on the door or the sign-in, nor within a minute of signing in; never while
    the questions or Tune are on screen (#/map/find…), while the wait is (#fd-wait, its failure included) or while the
@@ -33,6 +35,9 @@
   deps = deps || {};
   const cfg = () => { try { return (deps.config && deps.config()) || {}; } catch { return {}; } };
   const enabled = () => { const c = cfg(); return !!(c.FEEDBACK_ENABLED && c.SUPABASE_URL && c.SUPABASE_PUBLISHABLE_KEY); };
+  // the prompt that asks on its own (CONFIG.FEEDBACK_PROMPT_ENABLED, 2026-12-06): only false turns it off, so a config
+  // without the key asks as before; the box behind the footer's link is enabled()'s alone
+  const promptOn = () => cfg().FEEDBACK_PROMPT_ENABLED !== false;
   const LIMITS = { text: 500, email: 320, actions: 12, visibleMs: 6 * 60 * 1000, againDays: 30, graceMs: 60 * 1000 };
   const NEVER_ON = ["door", "signin"];
   const HELD_HASH = /^#\/map\/find(?:[/?]|$)/;   // the questions and Tune (#/map/find/<step>)
@@ -101,5 +106,5 @@
     return Promise.resolve().then(() => deps.fetch(url, { method: "POST", headers: { "Content-Type": "application/json", apikey: c.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + c.SUPABASE_PUBLISHABLE_KEY, Prefer: "return=minimal" }, body: JSON.stringify(out) }))
       .then(r => !!(r && r.ok)).catch(() => false);
   }
-  return { LIMITS, NEVER_ON, due, typingIn, emailOk, offer, send, asked, markAsked, treeAsked, markTreeAsked, signedIn, signedInAt, enabled };
+  return { LIMITS, NEVER_ON, due, typingIn, emailOk, offer, send, asked, markAsked, treeAsked, markTreeAsked, signedIn, signedInAt, enabled, promptOn };
 });

@@ -264,6 +264,86 @@ window.CONFIG = {
   // 404 while it is off. Needs ANTHROPIC_API_KEY and CATALOG_SERVICE_ROLE_KEY in the Vercel project (SHOT_IP_CAP and
   // SHOT_DAILY_CAP optional); no migration. Flip at the bar of evals/shot.mjs (evals/shot_baseline.md).
   EXTRAS_IMAGE_ENABLED: true,
+  // The owner's words from his run-through (2026-12-06; PLAN.md "UAT 2026-12-06"): on, with FRONT_DOOR_ENABLED, the
+  // door draws no line saying the examples were written for sample resumes, each example card says "Example" with its
+  // kind, and Ask's sentence box is not on the door; home drops "Go on to …" and the Jobs that fit you and Who to meet
+  // blocks under the cards; "None of these" reads "These don't suit me"; the levels show as "Quick win" (beginner) and
+  // "Stretch" (intermediate) on the cards, the picked project and its guide and brief; the picked project goes back by
+  // "See generated projects" and names its prompt "Your starter prompt for the tool you will build with"; the wait says
+  // a couple of minutes. Words only: no stored value, request field, eval label or event changes. Off: every screen as
+  // before. No migration, no key.
+  UAT_COPY_ENABLED: true,
+  // The feedback prompt that asks on its own (web/feedback.js Feedback.due, app.js maybePrompt): off, it never opens
+  // by itself; the footer's Feedback link and its box stay FEEDBACK_ENABLED's as before. A missing key reads as on (the
+  // prompt as before 2026-12-06). Off since 2026-12-06 (owner: "turn the flag off").
+  FEEDBACK_PROMPT_ENABLED: false,
+  // The open flow centered (2026-12-06; style.css "the UAT layout pass", body.uat-layout set by app.js frontLook): on,
+  // with FRONT_DOOR_ENABLED, the door, home's gate card, the wait, the projects and the picked project sit centered
+  // in the space beside the side menu (the door 1080 px wide, the picked project 820 px, the projects the whole column
+  // with no reading measure on their lead), and question 1's company is the shared chip (UI.chip with its ×, apart
+  // from the name) with no box left after a pick. Off: every screen as before. No migration, no key.
+  UAT_LAYOUT_ENABLED: true,
+  // The right sidebar (2026-12-06, milestone 2 of the run-through; UI.sidebar, web/sidebar.js): on, with
+  // FRONT_DOOR_ENABLED, the door's examples open their steps in a panel on the right ("See the steps"; its foot starts
+  // the questions as "Get my three projects" does), and each project card on home says "Explore" and opens the
+  // project's Start part in that panel, whose "Start building" picks it (as "Pick this one" did) and opens its Build
+  // part; the card that is open says so in words. Home's lead invites to explore first. Off: the steps unfold under the
+  // card and "Pick this one" opens the Start part, as before. No migration, no key.
+  RIGHT_SIDEBAR_ENABLED: true,
+  // The sets of projects (2026-12-06): on, with FRONT_DOOR_ENABLED, every write of three projects (the first, "These
+  // don't suit me", a change of role, an adjust) is kept as a set in this browser only (localStorage open.sets, never
+  // the account, cleared by Forget them and at sign-out), newest first, the ten newest kept and the oldest dropped past
+  // that; home says when the cards on screen were written and lists the earlier sets under "Previously generated", each
+  // openable, its projects explored and picked as the latest's are. A project picked from an older set keeps its page and
+  // its ticks. Off: one set, the latest, as before; nothing is kept. No migration, no key.
+  PROJECT_SETS_ENABLED: true,
+  // The Build part as the owner's Build mock (2026-12-06): on, with FRONT_DOOR_ENABLED and PROJECT_PARTS_ENABLED, Build
+  // opens on "Take it with you" (one button: the guide; the two brief buttons go, the guide carries the brief), then the
+  // starter prompt with its tool and the plugin question, then the steps. The guide file opens with a part for the
+  // person's AI assistant (web/project_guide.js ASSIST): how to coach, the target, a short background from what this
+  // browser holds (the code answer, the tools, the skills the resume read showed: names, never the resume's text or the
+  // email), and to ask whether to build in the chat or in the tool. Off: Build and the file as before.
+  BUILD_GUIDE_ENABLED: true,
+  // The Share part as the owner's Share mock (2026-12-06): on, with FRONT_DOOR_ENABLED and PROJECT_PARTS_ENABLED, Share
+  // is a place picker (LinkedIn, GitHub Pages, a public Canva link, X, a PDF), a portfolio prompt and a post prompt (fixed
+  // templates in web/project_guide.js, no model) and the tips of the place picked; the draft post, the one question and
+  // the checklist go (the post prompt asks the question). Off: Share as before.
+  SHARE_PROMPTS_ENABLED: true,
+  // "Adjust this project" (2026-12-06): on, with RIGHT_SIDEBAR_ENABLED, the Explore panel has a box and "Rewrite this
+  // project", which sends POST /api/open mode "adjust" and swaps that one card (the set before is kept, with
+  // PROJECT_SETS_ENABLED). The function reads this same line and answers 404 while it is off. On for the workshop of
+  // 2026-12-07 (UAT M4).
+  OPEN_ADJUST_ENABLED: true,
+  // The door as the owner's Main mock (2026-12-06, milestone 3; app.js frontDoor): on, with FRONT_DOOR_ENABLED, the door
+  // is centered: the robot, the headline, the new intro, "Get my three projects" and "Just browse jobs", the line "A
+  // short chat with GradBuddy. About three minutes." and the examples. "Just browse jobs" opens GradBuddy's greeting on
+  // the door (the Door-browse mock): three example sentences and one box, read by Ask's router as the door's old box was
+  // (with ASK_ENABLED off, the box opens Browse jobs on its words). Off: the door as before. No migration, no key.
+  FRONT_DOOR_CHAT_ENABLED: true,
+  // The intake as one chat thread with GradBuddy (2026-12-06, milestone 3; web/intake_thread.js, web/intake_chat.js):
+  // on, with FRONT_DOOR_ENABLED, "Get my three projects" and every #/map/find/<step> open one scripted thread (role,
+  // companies, resume, more about you, code, tools, where to share, email), then the writing message, "While you wait"
+  // and "Your projects are ready". The side menu stays folded and Ask's button hidden until the projects are ready.
+  // The thread is kept in this browser only (localStorage open.thread, never the account), so a reload loses nothing.
+  // The request to /api/open has the fields of before. Off: the three questions as before. No migration.
+  CHAT_INTAKE_ENABLED: true,
+  // Ask's panel with the setup chat (2026-12-06, milestone 3; app.js askBuild): on, with ASK_ENABLED and the projects
+  // ready, the panel shows the intake thread folded ("Your setup chat · N messages", read only) and GradBuddy's line
+  // over its box. Ask still routes only. Off: the panel as before.
+  ASK_THREAD_ENABLED: true,
+  // The writer's switches of 2026-12-06 (web/api/open.js FLAG_NAMES reads these lines; the browser reads the same). Each
+  // off is the request of 2026-12-05, byte for byte; all four on for the workshop of 2026-12-07 (UAT M4).
+  //   OPEN_COMPANIES_ENABLED   the intake takes up to three companies and sends target.companies with two or more;
+  //                            off, one company, as before
+  //   LINK_READER_ENABLED      "Add a link" under more about you (POST /api/link); off, no such button
+  //   OPEN_ROLE_LABEL_ENABLED  a typed role the atlas lacks can be kept in the person's words (role_label); off, no
+  //                            "Keep" chip and no role_label
+  //   COMPANY_LOOKUP_ENABLED   a company with no posting in reach is researched (web/api/company.js) and the intake
+  //                            says "I will research this one"; off, no such line
+  OPEN_COMPANIES_ENABLED: true,
+  LINK_READER_ENABLED: true,
+  OPEN_ROLE_LABEL_ENABLED: true,
+  COMPANY_LOOKUP_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

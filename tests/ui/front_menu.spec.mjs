@@ -222,7 +222,8 @@ test("desktop, after the intake: no locks, Your projects marked on home, the goa
   await expect(page.locator("#fd-goal"), "home's own goal is still drawn once").toHaveCount(1);
   // Who to meet in the menu opens on the company, as home's See people does: one address
   const people = "#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company });
-  await expect(page.locator("#fd-people")).toHaveAttribute("href", people);
+  // home's See people is gone with UAT_COPY_ENABLED (on in the file, 2026-12-06): the menu's link is the way there
+  await expect(page.locator("#fd-people")).toHaveCount(0);
   await expect(page.locator('#fd-side a[data-side="network"]')).toHaveAttribute("href", people);
   expect(await noSideScroll(page)).toBe(true);
   await shot(page, "desktop-open-after-intake");
