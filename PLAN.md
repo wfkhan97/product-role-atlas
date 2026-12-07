@@ -6377,6 +6377,55 @@ Differences from the mocks, kept:
   github.com; "Back to the steps" and, once every step is ticked, "You finished this one" stay.
 - The chat: "Where do you want to show your work when it is ready?" (the mock's "when it is done" is passive).
 
+## UAT leftovers (`feat/uat-leftovers`, 2026-12-07)
+
+What the run-through of 2026-12-06 left, built on a branch the owner merges after the workshop of 2026-12-07. Nine
+flags in `web/config.js`, all on in the branch, each off the screen or the request of `main` at `7f7543a`; none needs a
+migration or a key.
+
+Taken during the build:
+- **"No tools, not open" means plain tools** (`OPEN_PLAIN_TOOLS_ENABLED`): a person who tapped no kind, typed no tool
+  and is not open to a new one builds with a web browser, a document, a spreadsheet, pen and paper. The kind
+  (`Quests.PLAIN`, "Tools you already have") lives in `web/quests.js`, not the kit file (the kit draws the tool chips
+  and needs a link and a date per example). The starter prompt is then the opening note of the document. A project
+  that names a product (the kit's examples and a fixed list, as written) is dropped; a product off the list passes.
+  Left: such a person who adjusts with a product's name will most likely get a failed rewrite.
+- **Nothing about a company beyond the request's facts** (`OPEN_COMPANY_FACTS_ENABLED`): the rule rides in `<target>`
+  and replaces "what is widely known", which invited the Spotify sentence. `PROMPT` (the cached prefix) is unchanged.
+- **A tool named in an adjust is the person's own** (`OPEN_ADJUST_TOOL_ENABLED`): "PowerPoint" stays "PowerPoint".
+- **The rewrite's wait is the thread's message** (`REWRITE_THREAD_WAIT_ENABLED`), with "See my projects" beside "Try
+  again" on a failure (not asked for; it is the way back to the cards held).
+- **The empty half on Explore roles was a decision, now reversed** (`ROLE_SKILLS_PANEL_ENABLED`): the five tech fields
+  had their chart held back because the skill map has no tech eval ("tech role set"). The panel now reads the tech
+  index's own shares (`graph_tech.json`); the skill-map link stays the product and MBA sets'. Product's page drew its
+  chart in every case tried: not reproduced. The owner confirms this one before merge.
+- **The companies' type-ahead** (`COMPANY_TYPEAHEAD_ENABLED`) reads the companies the step already matched a typed
+  name against; eight at most; a typed name is taken as before.
+- **Single-flight** (`COMPANY_SINGLE_FLIGHT_ENABLED`): in an instance, a map of lookups in flight; across instances, a
+  create-only marker `open/company/<hash>.lock`. Not atomic: replacing a stale marker (both replacers call). A winner
+  that dies with its marker leaves the others without facts for that write.
+- **The link reader** (`LINK_HARDENING_ENABLED`): 4 s a hop beside 8 s a read; the caps by claimed slot
+  (`link/slot/<scope>/<day>/<k>`, a create-only upload), so no more than the cap pass. Not atomic: the count objects,
+  now a hint; a slot of one scope kept when the other refuses (the count errs high). Six storage requests a read, not
+  four; the slot objects are never swept. Fully atomic needs a Postgres function, a migration.
+- **The cosmetic ones** (`UAT_POLISH_ENABLED`): a kept role once; the research chip's note under its name at 390; no
+  draft post in the guide file; no "Looked at X's open postings" for a company sent with none; every company on the
+  goal with `OPEN_TARGET_ENABLED` off.
+
+Checked (2026-12-07): `npm test` 1,106 tests, none failing; `node evals/quests.mjs`, the three new cases asked once
+live (about $0.28: three plain projects kept, no Spotify claim found, PowerPoint kept as the person's own) and the
+baseline over the whole set, 75 of 75; `node evals/copy.mjs --baseline`, zero offenders; the whole UI suite, 1,142
+passed and 4 failed, read at load 8.6 at the start and 18.3 at the end, so not a clean gate read: `chrome.spec` :104
+(phone), `front_ask.spec` :85 (phone), `classes.spec` :188, `guide.spec` :189, each 3 of 3 alone. The preview serves
+the branch's files and flags and its three health lines answer; no screen was opened and no write, lookup or link
+read was made on it, because a preview counts in production's bucket and writes to `events`, and the workshop was
+that day. The Spotify check sees a sentence that names the company with a claim word, or a product on its list; a
+claim that does not name the company passes it.
+
+Planned, not built, the owner chooses: the free-form agent (recommended: Ask's router proposes a change, the browser
+shows "Here is what changes" and applies it on a tap) and live progress in the writing message (recommended: real
+events from the server in fixed words, not the model's thinking).
+
 ## Later
 
 **First, in this order** (owner, 2026-12-06)
@@ -6419,30 +6468,15 @@ Differences from the mocks, kept:
   - After 2026-12-07 the page still names that date and time. Keep it as the record, or make it the guide for the
     next session: the owner decides after reading the exit forms.
 - **From the run-through (UAT 2026-12-06), not built**:
-  - The free-form agent: a goal change from a chat message, tool calls, a regenerate from the chat (the Projects-ask
-    mock's "Here is what changes" confirmation). Today the intake is scripted and Ask routes only.
-  - Live model thinking in the writing message: its steps follow the build and the write's own events, not the
-    model's reasoning.
-  - The skills panel missing on Explore roles for Software engineering, Product and Security: the owner saw empty
-    space where the skill tree should be.
-  - A type-ahead of known companies in the chat's companies step (today a typed name, matched to the jobs file after).
-  - Single-flight for concurrent first lookups of one company: two writes at the same instant both call the model
-    before either caches.
-  - The link reader: a timeout per hop (today 8 s for the whole read), and caps counted atomically (read, then
-    written, as on `/api/ask` and `/api/shot`).
+  - The free-form agent and live progress in the writing message: planned, the owner chooses ("UAT leftovers").
+  - After "UAT leftovers" merges: a sweep of the link reader's slot objects (`link/slot/`), or the Postgres function
+    that replaces them; a plain-tools person's adjust that names a product.
   - An account-pulled tree drops a pick from an earlier project set (sets stay in the browser; accounts are off).
   - Left from the walk of the preview (2026-12-06):
     - A reload in the middle of a write sends a second write and both count against the day's cap; the server could
       hand the first answer back to the same person within a few minutes.
-    - The writer gives tools to a person who named none and is not open to a new one, and may state a fact about a
-      named company it holds no facts for; both are lines in the writer's prompt, then `node evals/quests.mjs`.
     - The router searches the words "Fortune 500" and finds no postings; the door's example was changed to "Strategy
       roles in New York" (owner, 2026-12-07). Teaching the router the employer kind needs `node evals/ask.mjs`.
-    - The wait after "These don't suit me" is the screen of before, not the thread's writing message.
-    - A kept role shows twice in the thread's answers; the "I will research this one" chip wraps at 390; "Adjust"
-      to PowerPoint gave "Copilot in PowerPoint (free trial)"; the guide file keeps "A draft post".
-    - With `COMPANY_LOOKUP_ENABLED` off the writing step still says "Looked at X's open postings" for a company sent
-      with none; with `OPEN_TARGET_ENABLED` off the goal shows the first company only.
   - The owner's open questions from the build reports, each a choice then a change: whether the writer names a
     company in a project written from looked-up facts (today "a book-subscription company"); whether the Share card
     rewords the project's question into its sentence (needs a model or a writer field); whether the projects page
@@ -6468,7 +6502,8 @@ Differences from the mocks, kept:
     `main` run alone (the picker's focus after a redraw).
   - Failed in a whole-suite run under load and passed three times alone: `guide.spec` :182 and :187, `jobs_track.spec`
     :152 and :344, `resume.spec` :141 (a 45 s timeout), `jobs_worker.spec` :170 and :268, `chrome.spec` :104 (phone),
-    `front_ask.spec` :85 (desktop; 2026-12-07, load 19).
+    `front_ask.spec` :85 (desktop; 2026-12-07, load 19; phone, 2026-12-07, load 18),
+    `guide.spec` :189 and `classes.spec` :188 (2026-12-07, load 18).
   - Failed in a whole-suite run with the load between 17 and 62 and not rerun alone: `classes.spec` :89,
     `network.spec` :36.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser
