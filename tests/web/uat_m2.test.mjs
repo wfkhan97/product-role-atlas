@@ -235,3 +235,16 @@ test("the new words follow the copy rule (one owner's sentence excepted, its len
   assert.deepEqual(checkAll(entries, { "map.open.share.before": O.share.before }), []);
   assert.ok(!entries.some(e => /\b(hours?|minutes?|weekends?)\b/i.test(e.text)), "no time estimate");
 });
+
+// the two chat assistants read as one name on a project's screens (owner, 2026-12-07)
+test("showTools: Claude or ChatGPT alone shows the pair, once; other names and the guide file are as written", () => {
+  const PG = require(path.join(web, "project_guide.js")), pair = Copy.map.open.projects.toolPair;
+  assert.equal(pair, "Claude/ChatGPT");
+  assert.deepEqual(PG.showTools(["Claude"], pair), [pair]);
+  assert.deepEqual(PG.showTools(["chatgpt "], pair), [pair]);
+  assert.deepEqual(PG.showTools(["Claude", "Canva", "ChatGPT"], pair), [pair, "Canva"]);
+  assert.deepEqual(PG.showTools(["Claude Code", "Copilot in PowerPoint", "", "Canva", "Canva"], pair), ["Claude Code", "Copilot in PowerPoint", "Canva"]);
+  assert.deepEqual(PG.showTools(["Claude"]), ["Claude"]);
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.equal((app.match(/ProjectGuide\.showTools\(/g) || []).length, 2);   // the card's "Build it with" and the Build part's tool and plugin lines
+});

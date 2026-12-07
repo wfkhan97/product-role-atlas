@@ -1721,6 +1721,8 @@
         // in place of levelsPlain while CONFIG.UAT_COPY_ENABLED is on (owner, 2026-12-06): words on screen only
         levelsUat: { beginner: "Quick win", intermediate: "Stretch" },
         withTools: "Build it with {tools}",
+        // a project that names Claude or ChatGPT alone shows both (owner, 2026-12-07; ProjectGuide.showTools)
+        toolPair: "Claude/ChatGPT",
         youShip: "What you ship",
         builds: "Skills it builds",
         buildWith: "Build with",

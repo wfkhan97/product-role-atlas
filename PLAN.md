@@ -6352,6 +6352,11 @@ against before by screenshot (30 of 36 byte-identical after milestone 1; the six
 left for the final pass). The whole UI suite under load 10 and the checks at the preview address were milestone 5's.
 The workshop guide (`/workshop`) was brought to these screens and its PDF printed again.
 
+The two chat assistants as one name (owner, 2026-12-07): a project that names "Claude" or "ChatGPT" shows
+"Claude/ChatGPT" (`map.open.projects.toolPair`, `ProjectGuide.showTools`) on the card's "Build it with" line and on
+the Build part's tool and plugin lines, so a person with the other assistant sees theirs. The guide file, the Start
+part's linked tool list and the writer's request keep the name as written.
+
 About's Privacy part (owner's yes, 2026-12-07): with the chat intake on, `about.privacyLink` joins the paragraph on
 "Add more about you" while `LINK_READER_ENABLED` is on, and `about.privacyCompany` is its own paragraph while
 `COMPANY_LOOKUP_ENABLED` is on; with either off the part is as before.

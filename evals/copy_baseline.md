@@ -6,12 +6,12 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 
 | file | strings | long | passive | stoplist |
 |---|---:|---:|---:|---:|
-| web/copy.js (gated) | 2292 | 0 | 0 | 0 |
+| web/copy.js (gated) | 2293 | 0 | 0 | 0 |
 | web/data/sp27_campus.json (gated) | 215 | 0 | 0 | 0 |
 | web/data/games.json (gated) | 54 | 0 | 0 | 0 |
 | web/data/graph_mba.json | 13820 | 72 | 52 | 17 |
 | web/data/role_blurbs.json | 79 | 2 | 5 | 0 |
-| web/data/graph_mba/_evidence.json | 4523 | 1978 | 140 | 141 |
+| web/data/graph_mba/_evidence.json | 4524 | 1994 | 138 | 141 |
 | web/data/subskills_mba.json | 1590 | 0 | 0 | 3 |
 | web/data/subskills.json | 325 | 0 | 0 | 1 |
 
@@ -19,7 +19,7 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 
 ### web/copy.js (gated)
 
-2292 strings · 0 long · 0 passive · 0 stoplist
+2293 strings · 0 long · 0 passive · 0 stoplist
 
 ### web/data/sp27_campus.json (gated)
 
@@ -120,9 +120,9 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 
 ### web/data/graph_mba/_evidence.json
 
-4523 strings · 1978 long · 140 passive · 141 stoplist
+4524 strings · 1994 long · 138 passive · 141 stoplist
 
-**sentences over 20 words** (1978, first 20)
+**sentences over 20 words** (1994, first 20)
 
 - `roadmap.staff[0]`: 38 words: Act as a key contributor to the roadmap for all categories of Qualcomm Snapdragon chipsets: - Participate in synchronizing the Technology IP roadmaps…
 - `roadmap.staff[2]`: 21 words: Product strategy and roadmap: Define the vision, strategy and roadmap for developer experiences across Business Applications in Work IQ and Dataverse
@@ -133,19 +133,19 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `roadmap.early[1]`: 24 words: Inform the roadmap: Share fraud patterns, product gaps and pricing signals from AI platforms with Product and leadership to shape our AI fraud roadmap
 - `roadmap.early[3]`: 22 words: Developing technology roadmaps in conjunction with product lines within the company, and executing IRAD, CRAD, and programs in support of those roadm…
 - `roadmap.lead[0]`: 21 words: Drive dual-roadmap alignment: translate Microsoft's capability and platform changes into internal roadmap asks, and translate ServiceNow's platform r…
-- `roadmap.lead[2]`: 22 words: Vision and roadmap: set the multi-year roadmap and investment plan for People products, grounded in business outcomes, employee experience and data q…
+- `roadmap.lead[3]`: 22 words: Vision and roadmap: set the multi-year roadmap and investment plan for People products, grounded in business outcomes, employee experience and data q…
 - `product_strategy.early[1]`: 23 words: Lead commercial transformation in support of broader product strategy - Collaborate with leadership to shape commercial strategy including GTM narrat…
 - `product_strategy.early[3]`: 32 words: As a Product Strategy Associate on the Asset Management Product Strategy and Development team you will collaborate with the Americas Product Strategy…
 - `product_strategy.senior[0]`: 21 words: 6+ years of management consulting experience in corporate strategy, business unit strategy, strategic planning, growth strategy, commercial strategy,…
 - `product_strategy.senior[2]`: 39 words: The Senior Manager of Product Strategy , will lead product strategy initiatives and act as the main point of contact for the Product Strategy team fo…
 - `product_strategy.senior[3]`: 21 words: Communicate and gain support for product vision and strategy and drive organizational alignment to drive execution of product strategies and roadmaps
 - `product_strategy.staff[0]`: 21 words: Experience developing business strategy, portfolio strategy, pricing strategy, product strategy, or growth strategies within technology, devices, har…
-- `product_strategy.staff[1]`: 22 words: We're looking for a Principal Product Manager – Technical to set the long-term vision and technical product strategy for these SPS seller experiences
-- `product_strategy.staff[2]`: 21 words: Drive the data strategy and execution; maintain keen awareness of industry landscape and directly inform FIS go-to-market efforts and product strategy
-- `product_strategy.staff[3]`: 23 words: Product Strategy and Operations (PS&O) sits at the intersection of strategy and execution, contributing to some of the highest profile work at YouTube
+- `product_strategy.staff[1]`: 25 words: Strategic Thinking: Strong strategic planning and market analysis skills, with the ability to synthesize customer insights, competitive dynamics, and…
+- `product_strategy.staff[2]`: 22 words: We're looking for a Principal Product Manager – Technical to set the long-term vision and technical product strategy for these SPS seller experiences
+- `product_strategy.staff[3]`: 21 words: Drive the data strategy and execution; maintain keen awareness of industry landscape and directly inform FIS go-to-market efforts and product strategy
 - `product_strategy.lead[1]`: 28 words: The Strategic Planning Senior Director is a senior leadership role responsible for driving enterprise strategic planning and ensuring alignment of st…
 
-**passive constructions** (140, first 20)
+**passive constructions** (138, first 20)
 
 - `prioritization.early[1]`: are prioritized — "Oversee division-wide portfolio governance, including the global prioritization process and Resource Prioritization Management (RPM), to en…"
 - `prioritization.early[1]`: are deployed — "Oversee division-wide portfolio governance, including the global prioritization process and Resource Prioritization Management (RPM), to en…"
@@ -166,7 +166,7 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `energy_industrial.early[3]`: is strongly preferred — "A&D and manufacturing exposure: Experience in aerospace, defense, or industrial manufacturing (Primes, OEMs, Tier 1/2 suppliers, or large i…"
 - `influence.staff[1]`: are skilled — "You are skilled at influencing without authority, building trust with Product, Policy, Legal, Investigations, and regional partners to driv…"
 - `communication.early[0]`: is preferred — "Effective communication skills including clear and concise written and oral communication • Excellent written and verbal communication/pres…"
-- `exec_communication.staff[2]`: are realized — "QBR Cadence & Account Growth: Lead structured Quarterly Business Reviews (QBRs) and executive steering committees to ensure joint milestone…"
+- `exec_communication.staff[3]`: are realized — "QBR Cadence & Account Growth: Lead structured Quarterly Business Reviews (QBRs) and executive steering committees to ensure joint milestone…"
 
 **stoplist words (utilize, leverage, facilitate, in order to, via)** (141, first 20)
 
@@ -181,6 +181,7 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `surveys_feedback.staff[3]`: leverage — "Leverage AI to draft PRDs, map user flows, validate product launch readiness, synthesize research and customer feedback, produce competitiv…"
 - `metrics_kpis.early[2]`: utilize — "Dashboards and metrics: Build and maintain dashboards and interactive tools covering portfolio KPIs (cost per seat, cost per sq ft, utiliza…"
 - `metrics_kpis.lead[2]`: leverage — "KPIs and dashboards: Develop and refine KPIs, scorecards, dashboards, and analytical frameworks that highlight trends, track operating leve…"
+- `data_driven.staff[1]`: leverage — "You will be responsible for driving innovation and leveraging data and insights to develop fair, and data informed compensation solutions, …"
 - `ab_testing.lead[2]`: leverage — "Experimentation : Establish and scale a culture of experimentation by leveraging A/B testing, customer research, and analytics to validate …"
 - `sql.lead[2]`: in order to — "Experience with SQL, ETL/data pipelines, excel, and BI Tools (Looker or equivalent in order to properly query data sets for data cleanlines…"
 - `data_modeling.lead[3]`: utilize — "Enterprise data architecture utilizing Snowflake, Databricks, data lakes, data warehouses, master data management, metadata management, AI …"
@@ -189,7 +190,6 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `financial_analysis.early[0]`: leverage — "Creates and utilizes analytical financial models, including financial projections, discounted cash flow analysis, leveraged buyout analysis…"
 - `financial_analysis.early[1]`: leverage — "Experience building and analyzing financial models, such as Discounted Cash Flows (DCF), Leveraged Buyout (LBO) models, 13-Week Cash Flow f…"
 - `genai_llm.early[2]`: leverage — "You'll design and implement GenAI/LLM solutions leveraging models such as Claude, GPT, Gemini, Llama, and Mistral — selecting the right app…"
-- `fintech.senior[2]`: leverage — "Commercial banking, leveraged lending, private banking, wealth management lending, and residential mortgage products."
 
 ### web/data/subskills_mba.json
 
