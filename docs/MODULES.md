@@ -411,6 +411,11 @@ and evals run the code the site runs.
   break and a table of snags. `workshop.js` wires the one copy button. `workshop.pdf` is the same page printed by
   `tests/ui/workshop_pdf.mjs`, which stamps it with a hash of the page. Loads no other script; not stamped by
   `build_stamp.mjs`.
+- `portfolio.html` + `portfolio.js` — the Cornell Tech AI Society's "Build Your Portfolio with AI" at `/portfolio`
+  (`vercel.json`'s third rewrite), adapted for working alone, open to search and linked from `/fly`. Each
+  `button[data-copy="<id>"]` copies `#<id>` and says so in `[data-said="<id>"]`. `portfolio-guide.pdf` is the original
+  handout (the shared sign-up document's link removed); `img/portfolio-connect.png` its Connect wireframes. Loads
+  `portfolio.js` alone; not stamped by `build_stamp.mjs`.
 - `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`), reached directly or through `index.html`, which forwards a `?token_hash=` landing (GoTrue fell back to the site's address) to it without verifying: one "Sign me in" button that
   calls `Auth.verifyLink` only when pressed (nothing on load, so a mail scanner spends nothing), then the address kept
   by `rememberNext`, else home (with accounts off: the invited map's `maps.next`, else `#/map`); a spent link says so

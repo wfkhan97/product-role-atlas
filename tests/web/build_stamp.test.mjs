@@ -146,8 +146,10 @@ test("vercel.json sends the old host, and only it, to gradbuddy.dev with the pat
   assert.equal(r.destination, "https://gradbuddy.dev/:path*", "the path is kept (the host carries the query string over on its own)");
   assert.equal(r.permanent, true, "308");
   assert.equal(r.statusCode, undefined);
-  // the two rewrites: the paper-plane chips' short address, /fly, serves fly.html (2026-12-06; tests/web/fly.test.mjs),
-  // and the workshop guide's, /workshop, serves workshop.html (2026-12-07; tests/web/workshop.test.mjs)
-  assert.deepEqual(v.rewrites, [{ source: "/fly", destination: "/fly.html" }, { source: "/workshop", destination: "/workshop.html" }]);
+  // the three rewrites: the paper-plane chips' short address, /fly, serves fly.html (2026-12-06; tests/web/fly.test.mjs),
+  // the workshop guide's, /workshop, serves workshop.html (2026-12-07; tests/web/workshop.test.mjs), and the AI
+  // Society's portfolio guide, /portfolio, serves portfolio.html (2026-12-07; tests/web/portfolio.test.mjs)
+  assert.deepEqual(v.rewrites, [{ source: "/fly", destination: "/fly.html" }, { source: "/workshop", destination: "/workshop.html" },
+    { source: "/portfolio", destination: "/portfolio.html" }]);
   assert.equal(v.routes, undefined, "routes cannot sit beside redirects");
 });

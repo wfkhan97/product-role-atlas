@@ -3,7 +3,8 @@
   "outputDirectory": ".",
   "rewrites": [
     { "source": "/fly", "destination": "/fly.html" },
-    { "source": "/workshop", "destination": "/workshop.html" }
+    { "source": "/workshop", "destination": "/workshop.html" },
+    { "source": "/portfolio", "destination": "/portfolio.html" }
   ],
   "redirects": [
     {
