@@ -4,9 +4,11 @@
 //   OPEN_PLAIN_TOOLS_ENABLED    a person who tapped no kind, typed no tool and is not open to a new one gets the plain
 //                               kind alone (Quests.PLAIN) and a <plain_tools> block; a project naming another tool or
 //                               a product is dropped (tools_allowed); the card draws without a kit row
-//   OPEN_COMPANY_FACTS_ENABLED  a company in <target> carries the rule "nothing beyond the request's facts", and the
-//                               n 0 line no longer says "what is widely known"
-//   OPEN_ADJUST_TOOL_ENABLED    a tool named in an adjust's sentence is kept as the person wrote it
+//   OPEN_COMPANY_FACTS_ENABLED  a company in <target> carries the rule (2026-12-08): what is widely and durably known
+//                               about it may be used; no recent event, news, launch, figure, number, date or plan
+//                               unless <company_facts>, <jobs> or <posting> gives it
+//   OPEN_ADJUST_TOOL_ENABLED    a tool named in an adjust's sentence is kept as the person wrote it; for the plain
+//                               person (with OPEN_PLAIN_TOOLS_ENABLED) it is the one product their project may name
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "fs";
@@ -164,11 +166,12 @@ test("/api/open: OPEN_PLAIN_TOOLS_ENABLED and OPEN_COMPANY_FACTS_ENABLED change 
   // a company: on, the rule; off, before
   const tgt = { ...other, target: { company: "Spotify", n: 0 } };
   const cOff = await run(tgt, API.OFF), cOn = await run(tgt, ALL);
-  assert.match(cOff, /widely known/); assert.ok(!/widely known/.test(cOn)); assert.match(cOn, /State nothing about the company beyond what this request gives/);
+  assert.ok(!/widely and durably known/.test(cOff)); assert.match(cOn, /About the company, use what is widely and durably known/);
 });
 
 // ---------- 2. the company facts ----------
-test("personBlock: OPEN_COMPANY_FACTS_ENABLED adds the rule to a <target> with a company and drops \"widely known\"; no company, the bytes of before", () => {
+const RULE_ONE = "About the company, use what is widely and durably known (what it makes, who it serves, how it is generally known to work) and what this request gives in <company_facts>, <jobs> or <posting>, nothing else. State no recent event, news, launch, figure, number, date or plan of the company that this request does not give. Where a project needs such a fact, its first step has the person look it up in a public source, as the rule on facts about the world says.";
+test("personBlock: OPEN_COMPANY_FACTS_ENABLED adds the rule to a <target> with a company (general knowledge yes, recent events and numbers no); no company, the bytes of before", () => {
   const answers = { ...NOT_OPEN, try_new: true };
   // no company: the same bytes
   assert.equal(Q.personBlock({ ...base, answers, company_facts_only: true }), Q.personBlock({ ...base, answers }));
@@ -177,21 +180,21 @@ test("personBlock: OPEN_COMPANY_FACTS_ENABLED adds the rule to a <target> with a
   const off = Q.personBlock({ ...base, answers, target: { company: "Spotify", n: 0 } }), on = Q.personBlock({ ...base, answers, target: { company: "Spotify", n: 0 }, company_facts_only: true });
   const bOff = block(off, "target"), bOn = block(on, "target");
   assert.equal(on.replace(bOn, ""), off.replace(bOff, ""), "only <target> moves");
+  assert.ok(bOn.includes(`\ncompany: Spotify\n# ${RULE_ONE}\n`));
+  // the n 0 sentence is the same on and off (what is widely known stays allowed): the rule's line is the whole difference
   assert.match(bOff, /what is widely known about the company's products and business/);
-  assert.ok(!/widely known/.test(bOn));
-  assert.match(bOn, /\ncompany: Spotify\n# State nothing about the company beyond what this request gives in <company_facts>, <jobs> or <posting>: no product, feature, launch, figure, team, customer, plan or news of the company\. A project may be set in the company's line of business in general terms\. Where a project needs such a fact, its first step has the person look it up in a public source, as the rule on facts about the world says\.\n/);
-  assert.match(bOn, /Choose each project's subject from the company's line of business in general terms\. Never say the company posted/);
-  // with the rule's line taken out and the n 0 wording put back, the block of before
-  assert.equal(bOn.replace(/\n# State nothing about the company[^\n]*/, "").replace("the company's line of business in general terms", "what is widely known about the company's products and business"), bOff);
+  assert.match(bOn, /Choose each project's subject from what is widely known about the company's products and business\. Never say the company posted/);
+  assert.equal(bOn.replace(`\n# ${RULE_ONE}`, ""), bOff);
+  assert.ok(!/line of business in general terms/.test(on));
   // one company with postings: the rule, no n 0 line
   const nOn = block(Q.personBlock({ ...base, answers, target: { company: "Adobe", n: 2 }, company_facts_only: true }), "target");
-  assert.match(nOn, /State nothing about the company/); assert.ok(!/No open job/.test(nOn));
+  assert.ok(nOn.includes(RULE_ONE)); assert.ok(!/No open job/.test(nOn));
   // several companies: the "Never invent" sentence is the rule, the n 0 line speaks of the line of business
   const t3 = { company: "Spotify", n: 0, companies: [{ company: "Spotify", n: 0 }, { company: "Adobe", n: 2 }] };
   const mOff = block(Q.personBlock({ ...base, answers, target: t3 }), "target"), mOn = block(Q.personBlock({ ...base, answers, target: t3, company_facts_only: true }), "target");
-  assert.match(mOff, /Never invent a fact about a company/); assert.ok(!/Never invent/.test(mOn)); assert.ok(!/widely known/.test(mOn));
-  assert.match(mOn, /need not each use a different one\. State nothing about a company named here beyond what this request gives in <company_facts>, <jobs> or <posting>: .* A project may be set in a company's line of business in general terms\./);
-  assert.match(mOn, /# No open job at this level was found at: Spotify\. For a project set at one of these, choose its subject from the company's line of business in general terms, never say/);
+  assert.match(mOff, /Never invent a fact about a company/); assert.ok(!/Never invent/.test(mOn));
+  assert.ok(mOn.includes(`need not each use a different one. ${RULE_ONE.replace("About the company,", "About a company named here,")}\n`));
+  assert.equal(mOn.replace(RULE_ONE.replace("About the company,", "About a company named here,"), "Never invent a fact about a company: no figure, product, team, customer or plan you do not know."), mOff, "the rule in place of the sentence is the whole difference");
   // the stable prefix never moves
   assert.deepEqual(Q.request({ ...base, answers, target: { company: "Spotify", n: 0 }, company_facts_only: true }).system, Q.request({ ...base, answers }).system);
 });
@@ -229,4 +232,62 @@ test("rewriteOne: with the switch, a tool named in the sentence is kept as writt
   assert.ok(!other.project.build_with.examples.includes("Keynote"));
   // a write (no adjust) never reads the switch
   assert.deepEqual(Q.matchTools(["PowerPoint"], REAL_KIT.kinds.find(k => k.id === "design_decks"), Q.cleanAnswers(answers, REAL_KIT), false, ""), []);
+});
+
+// ---------- 4. the plain person who adjusts with a tool's name (2026-12-08) ----------
+const PADJ = Q.cleanAdjust({ cards: [card("beginner", "First", "plain_tools"), card("beginner", "Second", "plain_tools"), card("intermediate", "Third", "plain_tools")], index: 0, ask: "Make it a PowerPoint deck" });
+test("adjust, plain person: both switches on add one line to <adjust>; any switch off, another person or no adjust, the bytes of before", () => {
+  const plainLine = "\n# The person is held to <plain_tools>, and a tool their words name is its one exception, in this project alone: put it in \"build_with\" under kind \"plain_tools\" as they wrote it, with any of the plain names beside it, and name it where the project uses it. Name no other product, app, service or brand.";
+  const toolOnly = Q.personBlock({ ...base, answers: NOT_OPEN, adjust: PADJ, adjust_tool: true });
+  const both = Q.personBlock({ ...base, answers: NOT_OPEN, adjust: PADJ, adjust_tool: true, plain_tools: true });
+  const plainOnly = Q.personBlock({ ...base, answers: NOT_OPEN, adjust: PADJ, plain_tools: true });
+  assert.ok(!toolOnly.includes("its one exception")); assert.ok(!plainOnly.includes("its one exception"));
+  assert.ok(both.includes(plainLine + "\nlevel: beginner\n"), "right after the adjust tool's line");
+  // the line is the whole difference from the plain person's adjust with the tool line alone
+  const toolLine = "\n# Where the person's words name a tool, it counts as a tool from <own_tools>";
+  assert.equal(both.replace(plainLine, ""), plainOnly.replace("broken rule.\n", `broken rule.${toolLine}: name it in "build_with" as they wrote it, with the kind from "kinds allowed" that fits it best, and never put a kit example in its place.\n`));
+  // the plain block and its answers lines are untouched; the kinds stay the plain kind's
+  assert.equal(block(both, "plain_tools"), block(plainOnly, "plain_tools"));
+  assert.match(both, /\nkinds allowed: plain_tools\n/);
+  // another person, the plain switch on: as before
+  const open = { ...NOT_OPEN, try_new: true };
+  assert.equal(Q.personBlock({ ...base, answers: open, adjust: PADJ, adjust_tool: true, plain_tools: true }), Q.personBlock({ ...base, answers: open, adjust: PADJ, adjust_tool: true }));
+  // a plain write (no adjust): as before
+  assert.equal(Q.personBlock({ ...base, answers: NOT_OPEN, plain_tools: true, adjust_tool: true }), Q.personBlock({ ...base, answers: NOT_OPEN, plain_tools: true }));
+  assert.equal(Q.adjustBlock(PADJ, { plain: true }), Q.adjustBlock(PADJ), "plain alone adds nothing");
+  // the stable prefix never moves
+  assert.deepEqual(Q.request({ ...base, answers: NOT_OPEN, adjust: PADJ, adjust_tool: true, plain_tools: true }).system, Q.request({ ...base, answers: NOT_OPEN }).system);
+});
+
+test("checkProject, plain person adjusting: the tool their sentence names passes (as written, their own); any other product still fails", () => {
+  const said = "Make it a PowerPoint deck";
+  const ctx = ctxOf({ plain_tools: true, adjust_said: said });
+  const pp = P({ build_with: { kind: "plain_tools", examples: ["PowerPoint", "A web browser"] }, steps: ["Pick one app you use.", "List its last five changes.", "Rank three features on PowerPoint slides.", "Share the deck on LinkedIn."] });
+  const ok = Q.checkProject(pp, ctx);
+  assert.deepEqual(ok.fails, []);
+  assert.deepEqual(ok.project.build_with.tools, [{ name: "PowerPoint", url: null, free: null, own: true }, { name: "A web browser", url: null, free: null, own: false }]);
+  // the same project without the sentence (a write, or the adjust tool switch off) fails as before
+  assert.deepEqual(Q.checkProject(pp, ctxOf({ plain_tools: true })).fails, ["tools_allowed"]);
+  // a product the sentence does not name: in build_with, or in the text
+  assert.deepEqual(Q.checkProject(P({ build_with: { kind: "plain_tools", examples: ["PowerPoint", "Canva"] } }), ctx).fails, ["tools_allowed"]);
+  assert.deepEqual(Q.checkProject(P({ build_with: { kind: "plain_tools", examples: ["PowerPoint"] }, prompt: "Paste this into ChatGPT, then build the PowerPoint." }), ctx).fails, ["tools_allowed"]);
+  // a longer name holding the sentence's word is another product ("Copilot in PowerPoint" is not "PowerPoint")
+  assert.deepEqual(Q.checkProject(P({ build_with: { kind: "plain_tools", examples: ["PowerPoint"] }, ship: "A Copilot in PowerPoint deck." }), ctx).fails, ["tools_allowed"]);
+  // a kit kind is still no kind for them
+  assert.deepEqual(Q.checkProject(P({ build_with: { kind: "decks", examples: ["Copilot in PowerPoint"] } }), ctx).fails, ["kind_allowed"]);
+  // a product off the brand list named in the sentence is kept as written too
+  const ob = Q.checkProject(P({ build_with: { kind: "plain_tools", examples: ["Obsidian"] } }), ctxOf({ plain_tools: true, adjust_said: "use obsidian" }));
+  assert.deepEqual(ob.fails, []); assert.deepEqual(ob.project.build_with.tools, [{ name: "Obsidian", url: null, free: null, own: true }]);
+  // the plain switch off: the plain kind is no kind, the sentence or not
+  assert.deepEqual(Q.checkProject(pp, ctxOf({ adjust_said: said })).fails, ["kind_in_kit"]);
+});
+
+test("rewriteOne, plain person: both switches on keep a project built with the tool they named; the adjust tool switch off drops it", async () => {
+  const proj = P({ build_with: { kind: "plain_tools", examples: ["PowerPoint"] }, steps: ["Pick one app you use.", "List its last five changes.", "Rank three features in PowerPoint.", "Share the deck on LinkedIn."] });
+  const call = async () => ({ answer: { projects: [proj] }, model: "m", usage: {}, stop: "end_turn" });
+  const input = { ...base, kit: REAL_KIT, answers: NOT_OPEN, adjust: PADJ, plain_tools: true };
+  const on = await QA.rewriteOne({ ...input, adjust_tool: true }, { call });
+  assert.ok(on.project); assert.deepEqual(on.project.build_with.tools, [{ name: "PowerPoint", url: null, free: null, own: true }]);
+  const off = await QA.rewriteOne(input, { call });
+  assert.equal(off.project, null); assert.equal(off.calls, 2, "the retry too"); assert.deepEqual(off.dropped.map(d => d.rules), [["tools_allowed"]]);
 });
