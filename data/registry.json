@@ -7514,7 +7514,29 @@
   "description_chars": 9354,
   "source": "auto",
   "sector": "Financials",
-  "state": "Connecticut"
+  "state": "Connecticut",
+  "directory": {
+   "sources": [
+    "sec_company_tickers_exchange"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "tickers": [
+    "SYF"
+   ],
+   "cik": 1601712,
+   "legal_name": "Synchrony Financial",
+   "former_names": [
+    "Synchrony Financial"
+   ],
+   "rank": 358,
+   "rank_by": "float",
+   "sic": 6199,
+   "names": [
+    "Synchrony Financial"
+   ]
+  }
  },
  {
   "company": "Amphenol",
@@ -18161,7 +18183,29 @@
   "source": "agents",
   "industry": "Chemicals",
   "sector": "Industrials & Manufacturing",
-  "state": "Delaware"
+  "state": "Delaware",
+  "directory": {
+   "sources": [
+    "sec_company_tickers_exchange"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "tickers": [
+    "DD"
+   ],
+   "cik": 1666700,
+   "legal_name": "DuPont de Nemours, Inc.",
+   "former_names": [
+    "DowDuPont Inc."
+   ],
+   "rank": 581,
+   "rank_by": "float",
+   "sic": 2821,
+   "names": [
+    "DuPont de Nemours"
+   ]
+  }
  },
  {
   "company": "Sanmina",
@@ -25956,7 +26000,19 @@
    "Redpoint Ventures",
    "Union Square Ventures",
    "a16z"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "fund_index",
+    "fund_sequoia"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "names": [
+    "Glow"
+   ]
+  }
  },
  {
   "company": "Healthleap",
@@ -26832,7 +26888,18 @@
    "Lightspeed Venture Partners",
    "General Catalyst",
    "a16z"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "fund_sequoia"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "names": [
+    "Eon"
+   ]
+  }
  },
  {
   "company": "Tacto",
@@ -30438,7 +30505,29 @@
   "investor": "IVP",
   "investors": [
    "IVP"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "sec_company_tickers_exchange"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "tickers": [
+    "SOFI"
+   ],
+   "cik": 1818874,
+   "legal_name": "SoFi Technologies, Inc.",
+   "former_names": [
+    "Social Capital Hedosophia Holdings Corp. V"
+   ],
+   "rank": 418,
+   "rank_by": "float",
+   "sic": 6199,
+   "names": [
+    "SoFi Technologies"
+   ]
+  }
  },
  {
   "company": "Sumo Logic",
@@ -36222,7 +36311,18 @@
    "Sequoia Capital",
    "Initialized Capital",
    "a16z"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "fund_sequoia"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "names": [
+    "Apollo"
+   ]
+  }
  },
  {
   "company": "Charta Health",
@@ -37363,7 +37463,18 @@
    "Citi Ventures",
    "CapitalG",
    "GV (Google Ventures)"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "fund_a16z"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "names": [
+    "Pindrop"
+   ]
+  }
  },
  {
   "company": "Owner",
@@ -39415,7 +39526,7 @@
   "verified": true,
   "pm_postings": 5,
   "sample_title": "Technical Product Manager",
-  "website": "https://genesis.global/",
+  "website": "https://www.genesis.ai/",
   "funds": [
    "insight",
    "khosla",
@@ -39439,7 +39550,18 @@
    "Accel",
    "GV (Google Ventures)",
    "Felicis"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "fund_khosla"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "names": [
+    "Genesis"
+   ]
+  }
  },
  {
   "company": "CoLab Software",
@@ -42632,7 +42754,26 @@
   "investor": "General Catalyst",
   "investors": [
    "General Catalyst"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "sec_company_tickers_exchange"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "tickers": [
+    "TTWO"
+   ],
+   "cik": 946581,
+   "legal_name": "TAKE TWO INTERACTIVE SOFTWARE INC",
+   "rank": 227,
+   "rank_by": "float",
+   "sic": 7372,
+   "names": [
+    "Take-Two Interactive"
+   ]
+  }
  },
  {
   "company": "Teamworks",
@@ -45152,7 +45293,18 @@
    "First Round Capital",
    "General Catalyst",
    "a16z"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "fund_sequoia"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "names": [
+    "Maven"
+   ]
+  }
  },
  {
   "company": "Metropolis Technologies",
@@ -46377,7 +46529,7 @@
   "verified": true,
   "pm_postings": 1,
   "sample_title": "Staff Product Manager, Corporate Spend",
-  "website": "https://trycoast.com",
+  "website": "https://coastpay.com",
   "funds": [
    "yc",
    "accel"
@@ -47641,7 +47793,26 @@
   "investors": [
    "Tiger Global",
    "Coatue"
-  ]
+  ],
+  "directory": {
+   "sources": [
+    "sec_company_tickers_exchange"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "tickers": [
+    "CHYM"
+   ],
+   "cik": 1795586,
+   "legal_name": "Chime Financial, Inc.",
+   "rank": 726,
+   "rank_by": "float",
+   "sic": 6199,
+   "names": [
+    "Chime Financial"
+   ]
+  }
  },
  {
   "company": "Lucid Software",
@@ -51929,7 +52100,7 @@
   }
  },
  {
-  "company": "Digital Realty Trust",
+  "company": "Digital Realty",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -52237,34 +52408,6 @@
    "sic": 4953,
    "names": [
     "Waste Connections"
-   ]
-  }
- },
- {
-  "company": "Take-Two Interactive",
-  "group": "public",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Technology",
-  "industry": "Services-Prepackaged Software",
-  "directory": {
-   "sources": [
-    "sec_company_tickers_exchange"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "tickers": [
-    "TTWO"
-   ],
-   "cik": 946581,
-   "legal_name": "TAKE TWO INTERACTIVE SOFTWARE INC",
-   "rank": 227,
-   "rank_by": "float",
-   "sic": 7372,
-   "names": [
-    "Take-Two Interactive"
    ]
   }
  },
@@ -54025,37 +54168,6 @@
   }
  },
  {
-  "company": "Synchrony Financial",
-  "group": "public",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Financials",
-  "industry": "Finance Services",
-  "directory": {
-   "sources": [
-    "sec_company_tickers_exchange"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "tickers": [
-    "SYF"
-   ],
-   "cik": 1601712,
-   "legal_name": "Synchrony Financial",
-   "former_names": [
-    "Synchrony Financial"
-   ],
-   "rank": 358,
-   "rank_by": "float",
-   "sic": 6199,
-   "names": [
-    "Synchrony Financial"
-   ]
-  }
- },
- {
   "company": "Monolithic Power Systems",
   "group": "public",
   "ats": "unsupported",
@@ -54899,37 +55011,6 @@
    "sic": 6792,
    "names": [
     "Texas Pacific Land"
-   ]
-  }
- },
- {
-  "company": "SoFi Technologies",
-  "group": "public",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Financials",
-  "industry": "Finance Services",
-  "directory": {
-   "sources": [
-    "sec_company_tickers_exchange"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "tickers": [
-    "SOFI"
-   ],
-   "cik": 1818874,
-   "legal_name": "SoFi Technologies, Inc.",
-   "former_names": [
-    "Social Capital Hedosophia Holdings Corp. V"
-   ],
-   "rank": 418,
-   "rank_by": "float",
-   "sic": 6199,
-   "names": [
-    "SoFi Technologies"
    ]
   }
  },
@@ -57730,7 +57811,7 @@
   }
  },
  {
-  "company": "Blue Owl Capital",
+  "company": "Blue Owl",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -57756,9 +57837,6 @@
    "rank_by": "float",
    "sic": 6282,
    "names": [
-    "Blue Owl Capital"
-   ],
-   "apart_from": [
     "Blue Owl Capital"
    ]
   }
@@ -58004,37 +58082,6 @@
    "sic": 3317,
    "names": [
     "ATI"
-   ]
-  }
- },
- {
-  "company": "DuPont de Nemours",
-  "group": "public",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Industrials & Manufacturing",
-  "industry": "Plastic Materials, Synth Resins & Nonvulcan Elastomers",
-  "directory": {
-   "sources": [
-    "sec_company_tickers_exchange"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "tickers": [
-    "DD"
-   ],
-   "cik": 1666700,
-   "legal_name": "DuPont de Nemours, Inc.",
-   "former_names": [
-    "DowDuPont Inc."
-   ],
-   "rank": 581,
-   "rank_by": "float",
-   "sic": 2821,
-   "names": [
-    "DuPont de Nemours"
    ]
   }
  },
@@ -58672,7 +58719,7 @@
   }
  },
  {
-  "company": "Colliers International Group",
+  "company": "Colliers",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -58975,7 +59022,7 @@
   }
  },
  {
-  "company": "Stifel Financial",
+  "company": "Stifel",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -61294,34 +61341,6 @@
   }
  },
  {
-  "company": "Chime Financial",
-  "group": "public",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Financials",
-  "industry": "Finance Services",
-  "directory": {
-   "sources": [
-    "sec_company_tickers_exchange"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "tickers": [
-    "CHYM"
-   ],
-   "cik": 1795586,
-   "legal_name": "Chime Financial, Inc.",
-   "rank": 726,
-   "rank_by": "float",
-   "sic": 6199,
-   "names": [
-    "Chime Financial"
-   ]
-  }
- },
- {
   "company": "FuboTV",
   "group": "public",
   "ats": "unsupported",
@@ -61452,7 +61471,7 @@
   }
  },
  {
-  "company": "Wintrust Financial",
+  "company": "Wintrust",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -61509,7 +61528,7 @@
   }
  },
  {
-  "company": "Federal Realty Investment Trust",
+  "company": "Federal Realty",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -62432,39 +62451,6 @@
    "sic": 3585,
    "names": [
     "Modexus Solutions"
-   ]
-  }
- },
- {
-  "company": "Blue Owl Capital",
-  "group": "public",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Other",
-  "industry": null,
-  "directory": {
-   "sources": [
-    "sec_company_tickers_exchange"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "tickers": [
-    "OBDC"
-   ],
-   "cik": 1655888,
-   "legal_name": "Blue Owl Capital Corp",
-   "former_names": [
-    "Owl Rock Capital Corp"
-   ],
-   "rank": 774,
-   "rank_by": "float",
-   "names": [
-    "Blue Owl Capital"
-   ],
-   "apart_from": [
-    "Blue Owl Capital"
    ]
   }
  },
@@ -70507,7 +70493,7 @@
   }
  },
  {
-  "company": "SL Green Realty",
+  "company": "SL Green",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -77900,7 +77886,7 @@
   }
  },
  {
-  "company": "Huron Consulting Group",
+  "company": "Huron",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -79080,7 +79066,7 @@
   }
  },
  {
-  "company": "Artisan Partners Asset Management",
+  "company": "Artisan Partners",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -85620,7 +85606,7 @@
   }
  },
  {
-  "company": "Edgewell Personal Care",
+  "company": "Edgewell",
   "group": "public",
   "ats": "unsupported",
   "config": {},
@@ -97696,8 +97682,7 @@
   "industry": null,
   "directory": {
    "sources": [
-    "fund_a16z",
-    "fund_sequoia"
+    "fund_a16z"
    ],
    "first_seen": "2026-12-07",
    "last_seen": "2026-12-07",
@@ -100739,40 +100724,14 @@
   "industry": null,
   "directory": {
    "sources": [
-    "fund_a16z"
+    "fund_a16z",
+    "fund_khosla"
    ],
    "first_seen": "2026-12-07",
    "last_seen": "2026-12-07",
    "active": true,
    "website": "https://cognition.com/",
    "names": [
-    "Cognition"
-   ],
-   "apart_from": [
-    "Cognition"
-   ]
-  }
- },
- {
-  "company": "Cognition",
-  "group": "startup",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Startup (unclassified)",
-  "industry": null,
-  "directory": {
-   "sources": [
-    "fund_khosla"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "website": "https://www.cognition.ai/",
-   "names": [
-    "Cognition"
-   ],
-   "apart_from": [
     "Cognition"
    ]
   }
@@ -103273,16 +103232,14 @@
   "industry": null,
   "directory": {
    "sources": [
-    "fund_a16z",
-    "fund_sequoia"
+    "fund_a16z"
    ],
    "first_seen": "2026-12-07",
    "last_seen": "2026-12-07",
    "active": true,
    "website": "https://endeavornetworks.com/",
    "names": [
-    "EON",
-    "Eon"
+    "EON"
    ],
    "apart_from": [
     "Eon"
@@ -104924,30 +104881,6 @@
   }
  },
  {
-  "company": "Genesis",
-  "group": "startup",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Startup (unclassified)",
-  "industry": null,
-  "directory": {
-   "sources": [
-    "fund_khosla"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "website": "https://www.genesis.ai/",
-   "names": [
-    "Genesis"
-   ],
-   "apart_from": [
-    "Genesis"
-   ]
-  }
- },
- {
   "company": "Gensyn",
   "group": "startup",
   "ats": "unsupported",
@@ -105164,9 +105097,7 @@
   "industry": null,
   "directory": {
    "sources": [
-    "fund_a16z",
-    "fund_index",
-    "fund_sequoia"
+    "fund_a16z"
    ],
    "first_seen": "2026-12-07",
    "last_seen": "2026-12-07",
@@ -108470,8 +108401,7 @@
   "industry": null,
   "directory": {
    "sources": [
-    "fund_a16z",
-    "fund_sequoia"
+    "fund_a16z"
    ],
    "first_seen": "2026-12-07",
    "last_seen": "2026-12-07",
@@ -111876,30 +111806,6 @@
    "website": "https://pimlico.io",
    "names": [
     "Pimlico"
-   ]
-  }
- },
- {
-  "company": "Pindrop",
-  "group": "startup",
-  "ats": "unsupported",
-  "config": {},
-  "verified": false,
-  "sector": "Startup (unclassified)",
-  "industry": null,
-  "directory": {
-   "sources": [
-    "fund_a16z"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "website": "https://www.pindrop.com/",
-   "names": [
-    "Pindrop"
-   ],
-   "apart_from": [
-    "Pindrop Security"
    ]
   }
  },

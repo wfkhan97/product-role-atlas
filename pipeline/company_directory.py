@@ -23,8 +23,10 @@ below KEEP_RANK or when it left the filer list.
 Ranking the SEC's companies (owner, 2026-12-07): by public float (dei:EntityPublicFloat, the 10-K cover) from the
 frames API's instant frames of the latest full year; a filer with no float figure (a 20-F or 40-F filer among them,
 flagged `foreign`) takes the slot its revenue rank gives it (us-gaap Revenues, then
-RevenueFromContractWithCustomerExcludingAssessedTax, then ifrs-full Revenue, all in USD). Blank checks, trusts and
-funds (EXCLUDED_SIC) and non-operating filers are dropped when their record is read.
+RevenueFromContractWithCustomerExcludingAssessedTax, then ifrs-full Revenue, all in USD). The frames serve no
+ifrs-full figures, so a listed company with neither figure whose own record shows a 20-F or 40-F gets its revenue
+from its companyfacts (the latest full fiscal year, converted with pipeline/fx_approx.json; owner, 2026-12-08).
+Blank checks, trusts and funds (EXCLUDED_SIC) and filers with no annual report are dropped when their record is read.
 
 `pipeline.merge_registry` adds the directory's companies to data/registry.json (`attach`); `publish` writes the
 browser's file from the registry and the MBA employer lists. Names are matched by `key` (plan section 4): lower
@@ -81,6 +83,7 @@ REVENUE_TAGS = (("us-gaap", "Revenues"), ("us-gaap", "RevenueFromContractWithCus
 FOREIGN_REVENUE_TAGS = (("ifrs-full", "Revenue"), ("ifrs-full", "RevenueFromContractsWithCustomers"), ("us-gaap", "Revenues"))
 FX = os.path.join(ROOT, "pipeline", "fx_approx.json")
 NAMES = os.path.join(ROOT, "pipeline", "company_names.json")
+WEBSITES = os.path.join(ROOT, "pipeline", "company_websites.json")
 SET_ASIDE = os.path.join(ROOT, "pipeline", "sec_set_aside.json")
 # 6770 blank checks (SPAC shells); 6221 commodity trusts; 6722 open-end funds; 6726 unit trusts and closed-end funds
 EXCLUDED_SIC = {6770, 6221, 6722, 6726}
@@ -606,8 +609,73 @@ def parse_submission(payload):
         "former_names": [f["name"] for f in payload.get("formerNames") or [] if f.get("name")],
         "foreign": bool(forms & FOREIGN_FORMS) and not ({"10-K", "10-K/A"} & forms),
         "annual": bool(forms & (FOREIGN_FORMS | {"10-K", "10-K/A"})),
+        "foreign_annual": bool(forms & FOREIGN_FORMS),
         "website": payload.get("website") or None,
     }
+
+
+FACTS_REVENUE_TAGS = (("ifrs-full", "Revenue"), ("ifrs-full", "RevenueFromContractsWithCustomers"),
+                      ("us-gaap", "Revenues"), ("us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax"))
+ANNUAL_FORMS = FOREIGN_FORMS | {"10-K", "10-K/A"}
+
+
+def parse_companyfacts_revenue(payload, fx, date, missing=None):
+    """A foreign filer's own companyfacts -> (revenue in USD, currency, fiscal year end) of its latest full fiscal
+    year, or None. Annual figures only (an annual report's fiscal-year fact covering 300 to 400 days, ending on or
+    before `date` and in the 24 months before it); the latest end wins, then the tag order of FACTS_REVENUE_TAGS (IFRS
+    Revenue first). A unit other than USD is converted with `fx` (pipeline/fx_approx.json, approximate, ranking only);
+    a currency with no rate is added to `missing` (a set) and its figure is not used."""
+    facts = (payload or {}).get("facts") or {}
+    floor = (datetime.date.fromisoformat(date) - datetime.timedelta(days=730)).isoformat()
+    best = None
+    for order, (taxonomy, tag) in enumerate(FACTS_REVENUE_TAGS):
+        units = ((facts.get(taxonomy) or {}).get(tag) or {}).get("units") or {}
+        for unit, rows in units.items():
+            rate = 1.0 if unit == "USD" else fx.get(unit)
+            for r in rows:
+                start, end, val = r.get("start"), r.get("end"), r.get("val")
+                if not (start and end and val and val > 0) or r.get("form") not in ANNUAL_FORMS or r.get("fp") not in (None, "FY"):
+                    continue
+                days = (datetime.date.fromisoformat(end) - datetime.date.fromisoformat(start)).days
+                if not 300 <= days <= 400 or not floor <= end <= date:
+                    continue
+                if rate is None:
+                    if missing is not None:
+                        missing.add(unit)
+                    continue
+                cand = (end, -order, r.get("filed") or "", val * rate, unit)
+                if best is None or cand[:3] > best[:3]:
+                    best = cand
+    return (best[3], best[4], best[0]) if best else None
+
+
+def foreign_revenues(ciks, get_submission, get_facts, fx, date):
+    """Revenue for the listed companies the frames gave no figure: the cheap test first (their submissions record:
+    a 20-F or 40-F among the recent forms, and not excluded), then the companyfacts of those alone. A companyfacts
+    404 is no figure, not a failure. Returns ({cik: USD}, {cik: currency}, counts) for the log."""
+    out, cur, missing = {}, {}, set()
+    counts = collections.Counter()
+    for cik in sorted(ciks):
+        sub = get_submission(cik)
+        counts["submissions read"] += 1
+        if not sub or not sub.get("foreign_annual") or excluded(sub):
+            continue
+        counts["foreign annual filers"] += 1
+        facts = get_facts(cik)
+        counts["companyfacts read"] += 1
+        if facts is None:
+            counts["no companyfacts (404)"] += 1
+            continue
+        r = parse_companyfacts_revenue(facts, fx, date, missing)
+        if r:
+            out[cik], cur[cik] = r[0], r[1]
+        else:
+            counts["no annual revenue"] += 1
+    if missing:
+        logger.warning("companyfacts revenue in currencies with no rate in pipeline/fx_approx.json (not used): %s",
+                       ", ".join(sorted(missing)))
+    counts["missing currencies"] = len(missing)
+    return out, cur, counts
 
 
 MAX_FLOAT = 5e12   # above the largest company's market value: a filing's scale error
@@ -756,6 +824,17 @@ def _read_sec(date, fetcher, folder, allow_facts):
     aside = {int(k) for k in load_hand(SET_ASIDE, {}) if not k.startswith("_")}
     floats = {c: v for c, v in floats.items() if c not in aside}
     revenues = {c: v for c, v in revenues.items() if c not in aside}
+    # the frames serve no ifrs-full figures: a foreign filer with neither figure gets its revenue from its own record
+    need = [c for c in universe if c not in floats and c not in revenues and c not in aside]
+
+    def get_submission(cik):
+        p = fetcher.get_json(SUBMISSIONS_URL.format(cik=cik))
+        return parse_submission(p) if p else None
+    found, cur, counts = foreign_revenues(need, get_submission, lambda cik: fetcher.get_json(FACTS_URL.format(cik=cik)), fx, date)
+    revenues.update(found)
+    converted.update({c: u for c, u in cur.items() if u != "USD"})
+    logger.info("foreign filers with no figure in the frames: %d listed companies checked; %s; %d ranked by their own "
+                "revenue (%s)", len(need), dict(counts), len(found), ", ".join(sorted(collections.Counter(cur.values()))))
     bad = {c: v for c, v in floats.items() if not plausible_float(v, revenues.get(c), key(universe[c]["name"]) in fortune)}
     floats = {c: v for c, v in floats.items() if c not in bad}
     ranked = rank_companies(floats, revenues)
@@ -764,10 +843,7 @@ def _read_sec(date, fetcher, folder, allow_facts):
                 len(ranked) - len(floats), len([c for c in converted if c not in floats]), len(bad),
                 ", ".join(universe[c]["name"] for c in sorted(bad, key=lambda c: -bad[c])[:8]), len(universe) - len(ranked))
 
-    def submission(cik):
-        p = fetcher.get_json(SUBMISSIONS_URL.format(cik=cik))
-        return parse_submission(p) if p else None
-    kept, dropped = select(ranked, submission)
+    kept, dropped = select(ranked, get_submission)
     logger.info("kept %d operating companies; dropped %s", len(kept), dict(dropped))
     doc = load_raw(SEC_RAW, folder)
     present = sec_present(kept, doc)
@@ -897,8 +973,10 @@ def import_hand(fund_id, path, date, sources=None, folder=None):
     return status
 
 
-def read(which, date, sources=None, folder=None, fetcher=None, allow_facts=False):
-    """`read sec`, `read <fund_id>`: refuse unless the source's record is filled and says fetch "script"."""
+def read(which, date, sources=None, folder=None, fetcher=None, allow_facts=False, redo=False):
+    """`read sec`, `read <fund_id>`: refuse unless the source's record is filled and says fetch "script". `redo`
+    (sec only): recompute the read of `date` from its cached answers plus whatever is missing, when every read the raw
+    file holds is of that date (so starting it afresh loses nothing); otherwise refused."""
     sources = load_sources() if sources is None else sources
     if which == "sec":
         for sid in SEC_SOURCES:
@@ -908,6 +986,16 @@ def read(which, date, sources=None, folder=None, fetcher=None, allow_facts=False
         ua = os.environ.get("SEC_USER_AGENT")
         if not ua:
             raise SystemExit("read sec: refused: SEC_USER_AGENT is not set (a name and a contact address, as the SEC asks)")
+        if redo:
+            doc = load_raw(SEC_RAW, folder)
+            others = sorted({r["date"] for r in doc["reads"]} - {date})
+            if others:
+                raise SystemExit(f"read sec --redo: refused: the raw file holds reads of {', '.join(others)}; --redo only "
+                                 f"recomputes a file whose every read is of {date}")
+            p = os.path.join(folder or DIRECTORY, f"{SEC_RAW}.json")
+            if os.path.exists(p):
+                os.remove(p)
+            logger.info("read sec --redo: the read of %s is recomputed from its cache (%s)", date, os.path.join(CACHE, date))
         return read_sec(date, fetcher or Fetcher(ua, SEC_PAUSE, os.path.join(CACHE, date), backoff=True), folder, allow_facts)
     if which not in PARSERS:
         raise SystemExit(f"read {which}: no such source (sec, all, or one of {', '.join(FUNDS)})")
@@ -950,13 +1038,21 @@ def load_hand(path, default):
         return json.load(f)
 
 
-def load_directory(folder=None):
-    """Every company record of data/raw/directory/*.json: [(source_id, company)]."""
+def load_directory(folder=None, websites=None):
+    """Every company record of data/raw/directory/*.json: [(source_id, company)]. A record its source gives no website
+    takes the one pipeline/company_websites.json names for it ("<source id>:<name>"), so a fund's website-less "Eon"
+    joins the Eon it funds and not another fund's company of that name; the raw file is not changed, and a website
+    the source does give always stands."""
+    websites = load_hand(WEBSITES, {}) if websites is None else websites
     out = []
     for p in sorted(glob.glob(os.path.join(folder or DIRECTORY, "*.json"))):
         with open(p) as f:
             doc = json.load(f)
-        out += [(doc["source"], c) for c in doc["companies"]]
+        for c in doc["companies"]:
+            w = websites.get(f"{doc['source']}:{c['name']}")
+            if w and not c.get("website"):
+                c = {**c, "website": w}
+            out.append((doc["source"], c))
     return out
 
 
@@ -1323,7 +1419,8 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
         reg[t[1]]["directory"] = {"brands": sorted(set(bs))}
     new.sort(key=lambda e: (e["group"] != "public", e["directory"].get("rank") or 10 ** 9, e["company"].casefold()))
     old_words = {tname[t]: web_strip(tname[t]).split() for t in tname}   # whole words: "Capital Group" is two
-    report["sec_near_names"] = [f"{a} / {b}" for a, b in near_names({n: web_strip(n).split() for n in unmatched_sec}, old_words)]
+    report["sec_near_names"] = [f"{a} / {b}" for a, b in near_names({n: web_strip(n).split() for n in unmatched_sec}, old_words)
+                                if frozenset((key(a), key(b))) not in different]   # a `different` line settles a pair
     reg.extend(new)
     report["added"] = len(new)
     return report
@@ -1365,8 +1462,12 @@ def build(reg, mba, jobs, sources, aliases, merges, sectors):
         rows.append({"name": e["company"], "others": others, "tickers": list(d.get("tickers") or []),
                      "sector": e.get("sector"), "sources": src, "fortune": e.get("rank") if g.startswith("fortune") else None,
                      "sec_rank": d.get("rank") if live else None, "funds": bool(e.get("funds")), "jobs": None,
-                     "held": bool(live) or not d.get("sources")})
-    by_name = {r["name"]: r for r in rows}
+                     "held": bool(live) or not d.get("sources"), "scraped": e.get("ats") not in (None, "unsupported")})
+    # two rows of one name (two companies named Glow): the postings belong to the one whose job board we read
+    by_name = {}
+    for r in rows:
+        if r["name"] not in by_name or (r["scraped"] and not by_name[r["name"]]["scraped"]):
+            by_name[r["name"]] = r
     by_key = collections.defaultdict(list)
     for r in rows:
         by_key[key(r["name"])].append(r)
@@ -1609,6 +1710,7 @@ def main():
     r.add_argument("which")
     r.add_argument("--date", default=datetime.date.today().isoformat())
     r.add_argument("--facts", action="store_true", help="sec: read each company's companyfacts when frames serves no public float")
+    r.add_argument("--redo", action="store_true", help="sec: recompute the read of --date from its cache when it is the only read")
     i = sub.add_parser("import", help="a list read by hand for a source whose record says fetch hand")
     i.add_argument("fund_id")
     i.add_argument("file")
@@ -1638,7 +1740,7 @@ def main():
         if failed:
             sys.exit(f"read all: not ok for {', '.join(failed)}")
     else:
-        read(a.which, a.date, allow_facts=a.facts)
+        read(a.which, a.date, allow_facts=a.facts, redo=a.redo)
 
 
 if __name__ == "__main__":

@@ -152,8 +152,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/company_directory.py`, `data/raw/directory/<source>.json` — the company directory: companies with or
   without postings, for the company boxes. Scripted and pruned sources: the SEC (`read sec`: exchange-listed filers
   ranked by public float from the XBRL frames, by revenue where a filer states none or files a float at the wrong
-  scale; the first 2,000 kept, a company leaves below rank 2,300; IFRS filers are not ranked, the frames serve no
-  ifrs-full figures) and the a16z, Index Ventures and Khosla Ventures portfolio pages (`read <fund>`, names and websites
+  scale; a foreign 20-F or 40-F filer the frames give no figure is ranked by the revenue of its own companyfacts,
+  converted; the first 2,000 kept, a company leaves below rank 2,300) and the a16z, Index Ventures and Khosla Ventures portfolio pages (`read <fund>`, names and websites
   only, exits left out). Sequoia's list was read once by hand (`import sequoia <file>`) and is never pruned
   (`pruned: false`). Accel, Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins and Benchmark are not
   sources. A reader runs only when its record under `directory_sources` in `data/raw/build_sources.json` carries the
@@ -165,7 +165,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   join by key, website, a former or inverted SEC name or a hand line, never across two websites or two CIKs.
   `publish` writes `web/data/companies.json` from the registry, the MBA employers and the open jobs file (unchanged
   when only the date would change); the three weekly refreshes rerun it for the postings flags. Hand files:
-  `company_aliases.json` (names people type), `company_merges.json` (one company or two), `company_names.json`
+  `company_aliases.json` (names people type), `company_merges.json` (one company or two), `company_websites.json` (the website of a fund record whose
+  source gives none, so it joins the right company of that name), `company_names.json`
   (display names), `sic_sectors.json` (SIC code to sector), `fx_approx.json` (rough rates, for ranking foreign filers
   only), `sec_set_aside.json` (filers whose size figure is a filing error). `.github/workflows/refresh-directory.yml`
   runs it monthly.

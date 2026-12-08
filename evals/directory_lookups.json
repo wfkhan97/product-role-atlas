@@ -46,7 +46,12 @@
   "genesis ai": {
    "not": "Genesis"
   },
-  "mosaic": "Mosaic"
+  "mosaic": "Mosaic",
+  "synchrony financial": "Synchrony",
+  "sofi technologies": "SoFi",
+  "pindrop": "Pindrop Security",
+  "maven clinic": "Maven Clinic",
+  "apollo.io": "Apollo.io"
  },
  "after_sec": {
   "nvda": "Nvidia",
@@ -56,6 +61,10 @@
   },
   "shopify": {
    "contains": "Shopify"
+  },
+  "syf": "Synchrony",
+  "bam": {
+   "is": "Brookfield Asset Management"
   }
  },
  "needs_ifrs": {

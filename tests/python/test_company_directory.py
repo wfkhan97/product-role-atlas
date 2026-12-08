@@ -492,6 +492,92 @@ def test_two_cik_never_join_through_a_former_name():
     assert reg[0]["directory"]["cik"] == 831001 and reg[1]["directory"]["cik"] == 86312 and not report["collisions"]
 
 
+FX = {"JPY": 0.0067, "EUR": 1.1, "GBP": 1.3}
+
+
+def facts_fixture(name):
+    with open(os.path.join(os.path.dirname(__file__), "fixtures", "company_directory", name)) as f:
+        return json.load(f)
+
+
+def test_companyfacts_revenue_is_the_latest_full_fiscal_year_converted():
+    usd, cur, end = cd.parse_companyfacts_revenue(facts_fixture("companyfacts_ifrs_jpy.json"), FX, "2026-12-08")
+    assert (cur, end) == ("JPY", "2026-03-31"), "the fiscal year ended March 2026, not the half-year after it"
+    assert usd == 50_000_000_000_000 * 0.0067, "IFRS Revenue before RevenueFromContractsWithCustomers"
+    assert cd.parse_companyfacts_revenue(facts_fixture("companyfacts_ifrs_jpy.json"), FX, "2026-03-15")[2] == "2025-03-31", \
+        "a year that ends after the read date is not yet a full year"
+
+
+def test_companyfacts_revenue_in_a_currency_with_no_rate_is_logged_and_not_used():
+    missing = set()
+    usd, cur, end = cd.parse_companyfacts_revenue(facts_fixture("companyfacts_usgaap_eur.json"), FX, "2026-12-08", missing)
+    assert (usd, cur, end) == (17_000_000_000 * 1.1, "EUR", "2025-12-31") and missing == {"XAU"}
+    assert cd.parse_companyfacts_revenue(facts_fixture("companyfacts_usgaap_eur.json"), {}, "2026-12-08", missing) is None
+
+
+def test_companyfacts_with_no_recent_annual_revenue_or_none_at_all_give_no_figure():
+    assert cd.parse_companyfacts_revenue(facts_fixture("companyfacts_stale.json"), FX, "2026-12-08") is None, "last filed for 2021"
+    assert cd.parse_companyfacts_revenue(None, FX, "2026-12-08") is None and cd.parse_companyfacts_revenue({"facts": {}}, FX, "2026-12-08") is None
+
+
+def sub_payload(cik, forms, entity="other", sic="3711", name="FIXTURE"):
+    return dict(SUBMISSION, cik=str(cik), name=name, entityType=entity, sic=sic, tickers=[], formerNames=[], filings={"recent": {"form": forms}})
+
+
+def test_only_foreign_annual_filers_get_their_companyfacts_read_and_a_404_is_no_figure():
+    subs = {1: sub_payload(1, ["20-F", "6-K"]), 2: sub_payload(2, ["10-K"], entity="operating"), 3: sub_payload(3, ["40-F"]),
+            4: sub_payload(4, ["20-F"], sic="6770"), 5: None, 6: sub_payload(6, ["20-F"])}
+    facts = {1: facts_fixture("companyfacts_ifrs_jpy.json"), 6: facts_fixture("companyfacts_stale.json")}
+    asked = []
+
+    def get_facts(cik):
+        asked.append(cik)
+        return facts.get(cik)   # 3: a 404
+    get_sub = lambda cik: cd.parse_submission(subs[cik]) if subs[cik] else None
+    out, cur, counts = cd.foreign_revenues([1, 2, 3, 4, 5, 6], get_sub, get_facts, FX, "2026-12-08")
+    assert asked == [1, 3, 6], "no companyfacts for a 10-K filer, a blank check or a filer with no record"
+    assert set(out) == {1} and cur == {1: "JPY"}
+    assert counts["no companyfacts (404)"] == 1 and counts["no annual revenue"] == 1 and counts["submissions read"] == 6
+
+
+def test_a_foreign_filer_ranks_among_us_companies_by_its_converted_revenue(monkeypatch, tmp_path):
+    monkeypatch.setenv("SEC_USER_AGENT", "test agent test@example.com")
+    tickers = {"fields": ["cik", "name", "ticker", "exchange"], "data": [
+        [10, "BIG US CORP", "BIG", "NYSE"], [20, "SMALL US CORP", "SML", "Nasdaq"], [900001, "FIXTURE MOTOR CORP", "FXM", "NYSE"]]}
+    answers = {cd.TICKERS_URL: json.dumps(tickers),
+               cd.frame_url("dei", "EntityPublicFloat", "CY2025Q2I"): json.dumps(frame([(10, "2025-06-30", 9e11), (20, "2025-06-30", 1e9)])),
+               cd.frame_url("us-gaap", "Revenues", "CY2025"): json.dumps(frame([(10, "2025-12-31", 5e11), (20, "2025-12-31", 1e8)], "Revenues")),
+               cd.FACTS_URL.format(cik=900001): json.dumps(facts_fixture("companyfacts_ifrs_jpy.json"))}
+    answers[cd.SUBMISSIONS_URL.format(cik=900001)] = json.dumps(sub_payload(900001, ["20-F", "6-K"], name="FIXTURE MOTOR CORP"))
+    for cik in (10, 20):
+        answers[cd.SUBMISSIONS_URL.format(cik=cik)] = json.dumps(sub_payload(cik, ["10-K"], entity="operating", name=f"CO {cik}"))
+    fetcher = FakeFetcher(answers)
+    assert cd.read("sec", "2026-12-08", sources=sources_with(**{s: FILLED for s in cd.SEC_SOURCES}), folder=str(tmp_path), fetcher=fetcher) == "ok"
+    got = {c["cik"]: (c["rank"], c["rank_by"], c["foreign"]) for c in cd.load_raw(cd.SEC_RAW, str(tmp_path))["companies"]}
+    assert got == {10: (1, "float", False), 900001: (2, "revenue", True), 20: (3, "float", False)}, \
+        "$335B of yen revenue ranks second, between the two US floats (revenue ranks: big, fixture, small)"
+
+
+def test_redo_recomputes_a_read_only_when_every_read_is_of_that_date(monkeypatch, tmp_path):
+    monkeypatch.setenv("SEC_USER_AGENT", "test agent test@example.com")
+    srcs = sources_with(**{s: FILLED for s in cd.SEC_SOURCES})
+    doc = fresh(cd.SEC_RAW)
+    cd.apply_read(doc, "2026-12-07", [{"name": "OLD", "cik": 1, "rank": 1}], cd.sec_ident)
+    cd.save_raw(doc, str(tmp_path))
+    fetcher = FakeFetcher({cd.TICKERS_URL: json.dumps(TICKERS),
+                           cd.frame_url("dei", "EntityPublicFloat", "CY2025Q2I"): json.dumps(frame([(1652044, "2025-06-30", 2e12)]))})
+    fetcher.answers[cd.SUBMISSIONS_URL.format(cik=1652044)] = json.dumps(sub_payload(1652044, ["10-K"], entity="operating", name="Alphabet Inc."))
+    with pytest.raises(ValueError):
+        cd.read("sec", "2026-12-07", sources=srcs, folder=str(tmp_path), fetcher=fetcher)
+    assert cd.read("sec", "2026-12-07", sources=srcs, folder=str(tmp_path), fetcher=fetcher, redo=True) == "ok"
+    redone = cd.load_raw(cd.SEC_RAW, str(tmp_path))
+    assert [c["cik"] for c in redone["companies"]] == [1652044] and redone["reads"] == [{"date": "2026-12-07", "status": "ok", "n": 1}]
+    cd.apply_read(redone, "2027-01-07", [{"name": "Alphabet Inc.", "cik": 1652044, "rank": 1}], cd.sec_ident)
+    cd.save_raw(redone, str(tmp_path))
+    with pytest.raises(SystemExit, match="--redo only"):
+        cd.read("sec", "2027-01-07", sources=srcs, folder=str(tmp_path), fetcher=fetcher, redo=True)
+
+
 def test_a_filer_with_revenue_only_in_another_currency_is_converted_for_the_rank():
     frames = {("us-gaap", "Revenues", "USD"): {1: ("2025-12-31", 500)},
               ("ifrs-full", "Revenue", "JPY"): {2: ("2026-03-31", 100_000), 1: ("2025-12-31", 9)},
@@ -851,3 +937,43 @@ def test_publish_leaves_the_file_alone_when_only_the_date_would_change(tmp_path,
     cd.publish(today="2026-12-08", out_path=str(out))
     cd.publish(today="2027-01-07", out_path=str(out))
     assert json.loads(out.read_text())["generated"] == "2026-12-08", "no news, no change: a refresh commits nothing"
+
+
+def test_a_different_line_takes_a_pair_off_the_sec_review_list():
+    reg = [entry("Robinhood", funds=["a16z"]), entry("Block", funds=["a16z"])]
+    records = [("sec_company_tickers_exchange", rec("Robinhood Markets, Inc.", cik=1783879, rank=200)),
+               ("sec_company_tickers_exchange", rec("H&R Block, Inc.", cik=12659, rank=300))]
+    report = cd.attach(copy.deepcopy(reg), records, {}, {"different": [["H&R Block", "Block"]]})
+    assert report["sec_near_names"] == ["Robinhood Markets / Robinhood"]
+
+
+def test_a_website_from_the_hand_file_fills_a_record_that_has_none_and_never_replaces_one(tmp_path):
+    doc = {"source": "fund_s", "reads": [], "companies": [{"name": "Eon"}, {"name": "Apollo", "website": "https://own.example"}]}
+    (tmp_path / "fund_s.json").write_text(json.dumps(doc))
+    got = dict((c["name"], c.get("website")) for _, c in cd.load_directory(
+        str(tmp_path), {"fund_s:Eon": "https://eon.io", "fund_s:Apollo": "https://other.example", "why": {}}))
+    assert got == {"Eon": "https://eon.io", "Apollo": "https://own.example"}
+    assert json.loads((tmp_path / "fund_s.json").read_text()) == doc, "the raw file is not changed"
+
+
+def test_the_website_file_names_records_that_exist_and_have_no_website_of_their_own():
+    hand = {k: v for k, v in cd.load_hand(cd.WEBSITES, {}).items() if ":" in k}
+    held = {f"{s}:{c['name']}": c for s, c in cd.load_directory(websites={})}
+    assert hand and all(k in held and not held[k].get("website") and k in cd.load_hand(cd.WEBSITES, {})["why"] for k in hand)
+
+
+def test_a_website_less_fund_record_joins_the_same_named_company_the_hand_file_points_to():
+    reg = [entry("Eon", ats="greenhouse", website="https://eon.io", funds=["sequoia"])]
+    records = [("fund_a", rec("EON", website="https://endeavornetworks.com/")), ("fund_s", rec("Eon", website="https://eon.io"))]
+    cd.attach(reg, records, {}, {})
+    assert reg[0]["directory"]["sources"] == ["fund_s"]
+    assert [e["company"] for e in reg[1:]] == ["EON"] and reg[1]["directory"]["sources"] == ["fund_a"]
+
+
+def test_of_two_rows_of_one_name_the_postings_go_to_the_one_whose_board_we_read():
+    reg = [{"company": "Glow", "group": "startup", "ats": "ashby", "config": {}, "sector": "Technology", "funds": ["sequoia"]},
+           {"company": "Glow", "group": "startup", "ats": "unsupported", "config": {}, "sector": "Startup (unclassified)",
+            "directory": {"sources": ["fund_a16z"], "active": True, "website": "https://glowing.com/"}}]
+    for order in (reg, reg[::-1]):
+        rows, table, _ = cd.build(copy.deepcopy(order), {}, ["Glow"], SOURCES, {}, {}, SECTORS)
+        assert sorted((r[6], [table[i]["id"] for i in r[5]]) for r in rows) == [(0, ["fund_a16z"]), (1, ["fund_portfolio_legacy"])]

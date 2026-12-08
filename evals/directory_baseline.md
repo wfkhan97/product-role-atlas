@@ -6,15 +6,15 @@ A change that lowers a count has removed companies or names; say why in the comm
 
 ## Size
 
-4436 companies, 202413 bytes (198 KB); 1544 with postings, 2892 without; 1884 other names, 2240 tickers.
+4417 companies, 202359 bytes (198 KB); 1544 with postings, 2873 without; 1911 other names, 2239 tickers.
 
 ## By kind
 
 | Kind | Companies | With postings |
 |---|---|---|
-| public | 1997 | 443 |
-| venture-backed | 2151 | 919 |
-| other | 288 | 182 |
+| public | 1996 | 458 |
+| venture-backed | 2145 | 915 |
+| other | 276 | 171 |
 
 ## By source
 
@@ -27,24 +27,24 @@ A change that lowers a count has removed companies or names; say why in the comm
 | fund_index | 2026-12-07 | 333 |
 | fund_khosla | 2026-12-07 | 115 |
 | fund_sequoia | 2026-12-07 | 424 |
-| sec_company_tickers_exchange | 2026-12-07 | 1997 |
+| sec_company_tickers_exchange | 2026-12-07 | 1996 |
 
 ## By sector
 
 | Sector | Companies |
 |---|---|
-| Technology | 683 |
-| Financials | 747 |
+| Technology | 682 |
+| Financials | 736 |
 | Insurance | 97 |
 | Health Care | 421 |
 | Retail | 161 |
 | Energy & Utilities | 191 |
-| Industrials & Manufacturing | 389 |
+| Industrials & Manufacturing | 388 |
 | Automotive & Transportation | 123 |
-| Consumer Goods & Food | 120 |
+| Consumer Goods & Food | 119 |
 | Media, Telecom & Hospitality | 177 |
-| Wholesale & Business Services | 184 |
-| (none) | 1143 |
+| Wholesale & Business Services | 183 |
+| (none) | 1139 |
 
 ## Sources read once, never pruned
 
@@ -57,14 +57,13 @@ Read by a person once; no miss is ever counted, so a company that left the list 
 ## Review
 
 - Inactive companies in the raw files: 0 (fund_a16z 0, fund_index 0, fund_khosla 0, fund_sequoia 0, sec_company_tickers_exchange 0); left out of the file: 0.
-- Other names dropped because two companies claim them: 8:
+- Other names dropped because two companies claim them: 7:
   - Apollo: Apollo, Apollo.io
   - CONSOL ENERGY INC: CNX Resources, Core Natural Resources
   - IAC/INTERACTIVECORP: Match Group, People
   - Maven: Maven, Maven Clinic
   - Method Security: Method, Method Security
   - Open: Open, OpenAI
-  - Pindrop: Pindrop, Pindrop Security
   - Solana: Anchorage, Solana
 - Tickers dropped because two companies hold them: 0.
 - Alias-file keys that match no company: 0.
@@ -72,17 +71,13 @@ Read by a person once; no miss is ever counted, so a company that left the list 
 - MBA employers whose key matches two entries: 0.
 - Employers with postings two rows could take: 0.
 - Directory companies that match two entries (settle in `pipeline/company_merges.json`): 0.
-- Kept apart because the websites differ (a `same` line joins them): 8:
+- Kept apart because the websites differ (a `same` line joins them): 4:
   - Apollo (apollographql.com) / Apollo.io (apollo.io), by also_listed_as
-  - EON / Eon (endeavornetworks.com) / Eon (eon.io), by key
+  - EON (endeavornetworks.com) / Eon (eon.io), by key
   - Glow (glowing.com) / Glow (glow.io), by key
   - Maven (maven.com) / Maven Clinic (mavenclinic.com), by also_listed_as
-  - Method Security (method.security) / Method (methodfi.com), by also_listed_as
-  - Pindrop (pindrop.com) / Pindrop Security (pindropsecurity.com), by also_listed_as
-  - Solana (solana.com) / Anchorage (anchorage.com), by also_listed_as
-  - Genesis (genesis.ai) / Genesis (genesis.global), by key
 - One-word fund names kept off a Fortune or MBA entry (an alias or a `same` line joins them): 0.
-- Source records kept apart from each other (websites differ, or a `different` line): 14:
+- Source records kept apart from each other (websites differ, or a `different` line): 18:
   - CITIGROUP INC / TRAVELERS COMPANIES, INC.: two CIKs
   - Trane Technologies plc / Ingersoll Rand Inc.: two CIKs
   - Howmet Aerospace Inc. / Alcoa Corp: two CIKs
@@ -93,19 +88,21 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Park Hotels & Resorts Inc. / Hilton Worldwide Holdings Inc.: two CIKs
   - EDGEWELL PERSONAL CARE Co / ENERGIZER HOLDINGS, INC.: two CIKs
   - Sphere Entertainment Co. / Madison Square Garden Entertainment Corp.: two CIKs
-  - Cognition / Cognition: websites differ (cognition.com / cognition.ai)
+  - Apollo / Apollo: websites differ (apollographql.com / apollo.io)
+  - EON / Eon: websites differ (endeavornetworks.com / eon.io)
+  - Glow / Glow: websites differ (glowing.com / glow.io)
+  - Glow / Glow: websites differ (glowing.com / glow.io)
+  - Maven / Maven: websites differ (maven.com / mavenclinic.com)
   - Mosaic / MOSAIC CO: a different line naming a website
   - BLUE OWL CAPITAL INC. / Blue Owl Capital Corp: two CIKs
   - FIRST BANCORP /PR/ / FIRST BANCORP /NC/: two CIKs
-- Rows that share a name, kept apart on purpose: 7:
+- Rows that share a name, kept apart on purpose: 4:
   - Mosaic / Mosaic
-  - Blue Owl Capital / Blue Owl Capital
   - First Bancorp / First Bancorp
   - Eon / EON
-  - Genesis / Genesis
   - Glow / Glow
-  - Cognition / Cognition
-- Registry entries whose own website differs from an attached record's (should be none): 0.
+- Registry entries whose own website differs from an attached record's (should be none): 1:
+  - Pindrop Security (pindropsecurity.com): pindrop.com
 - Companies reached only through `pipeline/company_aliases.json` (a brand, not a source; check each): 20:
   - Cisco -> Cisco Systems
   - GitHub -> Microsoft
@@ -133,80 +130,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Berkley W R -> W.R. Berkley
   - Price T Rowe Group -> T. Rowe Price
   - Hunt J B Transport Services -> J.B. Hunt Transport Services
-- New SEC rows whose name begins, or sits inside, an existing entry's (settle before publishing): 73:
-  - Dave & Buster's Entertainment / Dave
-  - Blackstone Secured Lending Fund / Blackstone
-  - Cogent Communications Holdings / Cogent
-  - Compass / Compass Lexecon
-  - Brookfield Oaktree Holdings / Brookfield
-  - Brookfield Oaktree Holdings / Oaktree
-  - Otter Tail / Otter
-  - Brookfield Wealth Solutions / Brookfield
-  - Colliers International Group / Colliers
-  - Golub Capital BDC / Golub Capital
-  - Encore Capital Group / Capital Group
-  - Assured Guaranty / Assured
-  - Village Super Market / Super
-  - Carlyle Secured Lending / Carlyle
-  - Chime Financial / Chime
-  - Blue Owl Technology Finance / Blue Owl
-  - Edgewell Personal Care / Edgewell
-  - Live Oak Bancshares / Oak
-  - Clear Secure / Clear
-  - Arch Capital Group / Capital Group
-  - Lattice Semiconductor / Lattice
-  - Take-Two Interactive / Take Two
-  - Synchrony Financial / Synchrony
-  - Blue Owl Capital / Blue Owl
-  - Artisan Partners Asset Management / Artisan Partners
-  - Harmony Biosciences Holdings / Harmony
-  - Riot Platforms / Riot
-  - Nova / Nova Credit
-  - Brookfield Asset Management / Brookfield
-  - SoFi Technologies / SoFi
-  - Papa Johns International / Papa
-  - Blackstone Mortgage Trust / Blackstone
-  - H&R Block / Block
-  - Coca-Cola Consolidated / Coca-Cola
-  - Oaktree Specialty Lending / Oaktree
-  - Apple Hospitality REIT / Apple
-  - Bright Horizons Family Solutions / Bright
-  - Vertex / Vertex Pharmaceuticals
-  - Range Resources / Range
-  - FedEx Freight Holding / FedEx
-  - Planet Labs PBC / Planet
-  - DuPont de Nemours / DuPont
-  - Madison Air Solutions / AIR
-  - Phoenix Education Partners / Phoenix
-  - Kinsale Capital Group / Capital Group
-  - Southern Copper / Southern
-  - Morgan Stanley Direct Lending Fund / Morgan Stanley
-  - Rocket Companies / Rocket Lawyer
-  - Cheesecake Factory / Factory
-  - Huron Consulting Group / Huron
-  - Mercury General / Mercury
-  - FS KKR Capital / KKR
-  - Bancorp / Fifth Third Bancorp
-  - Bancorp / U.S. Bancorp
-  - Stifel Financial / Stifel
-  - KNOT Offshore Partners / Knot
-  - Dentsply Sirona / Sirona
-  - Mercury Systems / Mercury
-  - Badger Meter / Meter
-  - Federal Realty Investment Trust / Federal Realty
-  - Strategy / Keystone Strategy
-  - Strategy / OC&C Strategy Consultants
-  - Phoenix Energy One / Phoenix
-  - Planet Fitness / Planet
-  - Wintrust Financial / Wintrust
-  - Genesis Energy / Genesis
-  - RBC Bearings / RBC
-  - Digital Realty Trust / Digital Realty
-  - Bright Horizon Energy / Bright
-  - SL Green Realty / SL Green
-  - Universal / Universal Health Services
-  - Sixth Street Specialty Lending / Sixth Street
-  - Cheniere Energy Partners / Cheniere Energy
+- New SEC rows whose name begins, or sits inside, an existing entry's (settle before publishing): 0.
 - Published names in capitals, six letters or more (fix in `pipeline/company_names.json` if wrong): 15:
   - AMETEK
   - BDO USA
@@ -231,7 +155,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - novo nordisk
   - asml
   - sap
-- Other names dropped as redundant (the browser finds the company from its name): 7486:
+- Other names dropped as redundant (the browser finds the company from its name): 7438:
   - Walmart Inc. (Walmart)
   - Walmart (Walmart)
   - Walmart Inc. (Walmart)
@@ -1680,9 +1604,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - SYNOPSYS INC (Synopsys)
   - SYNOPSYS (Synopsys)
   - Synopsys (Synopsys)
-  - DIGITAL REALTY TRUST, INC. (Digital Realty Trust)
-  - DIGITAL REALTY TRUST (Digital Realty Trust)
-  - Digital Realty Trust (Digital Realty Trust)
   - Fortinet, Inc. (Fortinet)
   - Fortinet (Fortinet)
   - FORTINET INC (Fortinet)
@@ -1711,7 +1632,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Waste Connections, Inc. (Waste Connections)
   - Waste Connections (Waste Connections)
   - Waste Connections (Waste Connections)
-  - Take-Two Interactive (Take-Two Interactive)
   - Edwards Lifesciences Corp (Edwards Lifesciences)
   - Edwards Lifesciences (Edwards Lifesciences)
   - Edwards Lifesciences (Edwards Lifesciences)
@@ -1898,10 +1818,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - GoDaddy Inc. (GoDaddy)
   - GoDaddy (GoDaddy)
   - GoDaddy (GoDaddy)
-  - Synchrony Financial (Synchrony Financial)
-  - Synchrony Financial (Synchrony Financial)
-  - Synchrony Financial (Synchrony Financial)
-  - Synchrony Financial (Synchrony Financial)
   - MONOLITHIC POWER SYSTEMS, INC. (Monolithic Power Systems)
   - MONOLITHIC POWER SYSTEMS (Monolithic Power Systems)
   - MONOLITHIC POWER SYSTEMS INC (Monolithic Power Systems)
@@ -1986,9 +1902,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Texas Pacific Land Corp (Texas Pacific Land)
   - Texas Pacific Land (Texas Pacific Land)
   - Texas Pacific Land (Texas Pacific Land)
-  - SoFi Technologies, Inc. (SoFi Technologies)
-  - SoFi Technologies (SoFi Technologies)
-  - SoFi Technologies (SoFi Technologies)
   - Qnity Electronics, Inc. (Qnity Electronics)
   - Qnity Electronics (Qnity Electronics)
   - Qnity Electronics (Qnity Electronics)
@@ -2269,9 +2182,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Texas Roadhouse, Inc. (Texas Roadhouse)
   - Texas Roadhouse (Texas Roadhouse)
   - Texas Roadhouse (Texas Roadhouse)
-  - BLUE OWL CAPITAL INC. (Blue Owl Capital)
-  - BLUE OWL CAPITAL (Blue Owl Capital)
-  - Blue Owl Capital (Blue Owl Capital)
   - ALEXANDRIA REAL ESTATE EQUITIES, INC. (Alexandria Real Estate Equities)
   - ALEXANDRIA REAL ESTATE EQUITIES (Alexandria Real Estate Equities)
   - ALEXANDRIA REAL ESTATE EQUITIES, INC. (Alexandria Real Estate Equities)
@@ -2300,9 +2210,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - ATI INC (ATI)
   - ATI (ATI)
   - ATI (ATI)
-  - DuPont de Nemours, Inc. (DuPont de Nemours)
-  - DuPont de Nemours (DuPont de Nemours)
-  - DuPont de Nemours (DuPont de Nemours)
   - CAMDEN PROPERTY TRUST (Camden Property Trust)
   - CAMDEN PROPERTY TRUST (Camden Property Trust)
   - Camden Property Trust (Camden Property Trust)
@@ -2367,9 +2274,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - LINCOLN ELECTRIC HOLDINGS (Lincoln Electric Holdings)
   - LINCOLN ELECTRIC HOLDINGS INC (Lincoln Electric Holdings)
   - Lincoln Electric Holdings (Lincoln Electric Holdings)
-  - Colliers International Group Inc. (Colliers International Group)
-  - Colliers International Group (Colliers International Group)
-  - Colliers International Group (Colliers International Group)
   - UNITED THERAPEUTICS Corp (United Therapeutics)
   - UNITED THERAPEUTICS (United Therapeutics)
   - United Therapeutics (United Therapeutics)
@@ -2398,9 +2302,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - DT Midstream, Inc. (DT Midstream)
   - DT Midstream (DT Midstream)
   - DT Midstream (DT Midstream)
-  - STIFEL FINANCIAL CORP (Stifel Financial)
-  - STIFEL FINANCIAL (Stifel Financial)
-  - Stifel Financial (Stifel Financial)
   - Nextpower Inc. (Nextpower)
   - Nextpower (Nextpower)
   - Nextpower (Nextpower)
@@ -2639,9 +2540,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Western Midstream Partners, LP (Western Midstream Partners)
   - Western Midstream Partners (Western Midstream Partners)
   - Western Midstream Partners (Western Midstream Partners)
-  - Chime Financial, Inc. (Chime Financial)
-  - Chime Financial (Chime Financial)
-  - Chime Financial (Chime Financial)
   - FuboTV Inc. (FuboTV)
   - FuboTV (FuboTV)
   - FuboTV (FuboTV)
@@ -2655,15 +2553,9 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - APPFOLIO INC (Appfolio)
   - APPFOLIO (Appfolio)
   - Appfolio (Appfolio)
-  - WINTRUST FINANCIAL CORP (Wintrust Financial)
-  - WINTRUST FINANCIAL (Wintrust Financial)
-  - Wintrust Financial (Wintrust Financial)
   - PROCORE TECHNOLOGIES, INC. (Procore Technologies)
   - PROCORE TECHNOLOGIES (Procore Technologies)
   - Procore Technologies (Procore Technologies)
-  - FEDERAL REALTY INVESTMENT TRUST (Federal Realty Investment Trust)
-  - FEDERAL REALTY INVESTMENT TRUST (Federal Realty Investment Trust)
-  - Federal Realty Investment Trust (Federal Realty Investment Trust)
   - Bilibili Inc. (Bilibili)
   - Bilibili (Bilibili)
   - Bilibili (Bilibili)
@@ -2756,9 +2648,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - MODEXUS SOLUTIONS, INC. (Modexus Solutions)
   - MODEXUS SOLUTIONS (Modexus Solutions)
   - Modexus Solutions (Modexus Solutions)
-  - Blue Owl Capital Corp (Blue Owl Capital)
-  - Blue Owl Capital (Blue Owl Capital)
-  - Blue Owl Capital (Blue Owl Capital)
   - CHARLES RIVER LABORATORIES INTERNATIONAL, INC. (Charles River Laboratories International)
   - CHARLES RIVER LABORATORIES INTERNATIONAL (Charles River Laboratories International)
   - CHARLES RIVER LABORATORIES INTERNATIONAL INC (Charles River Laboratories International)
@@ -3594,9 +3483,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - EURONET WORLDWIDE (Euronet Worldwide)
   - EURONET WORLDWIDE INC (Euronet Worldwide)
   - Euronet Worldwide (Euronet Worldwide)
-  - SL GREEN REALTY CORP (SL Green Realty)
-  - SL GREEN REALTY (SL Green Realty)
-  - SL Green Realty (SL Green Realty)
   - PJT Partners Inc. (PJT Partners)
   - PJT Partners (PJT Partners)
   - PJT Partners Inc. (PJT Partners)
@@ -4367,9 +4253,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - AGILYSYS INC (Agilysys)
   - AGILYSYS (Agilysys)
   - Agilysys (Agilysys)
-  - Huron Consulting Group Inc. (Huron Consulting Group)
-  - Huron Consulting Group (Huron Consulting Group)
-  - Huron Consulting Group (Huron Consulting Group)
   - Twist Bioscience Corp (Twist Bioscience)
   - Twist Bioscience (Twist Bioscience)
   - Twist Bioscience (Twist Bioscience)
@@ -4488,9 +4371,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - BANNER CORP (Banner)
   - BANNER (Banner)
   - Banner (Banner)
-  - Artisan Partners Asset Management Inc. (Artisan Partners Asset Management)
-  - Artisan Partners Asset Management (Artisan Partners Asset Management)
-  - Artisan Partners Asset Management (Artisan Partners Asset Management)
   - MARRIOTT VACATIONS WORLDWIDE Corp (Marriott Vacations Worldwide)
   - MARRIOTT VACATIONS WORLDWIDE (Marriott Vacations Worldwide)
   - Marriott Vacations Worldwide (Marriott Vacations Worldwide)
@@ -5159,9 +5039,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - FORMFACTOR INC (Formfactor)
   - FORMFACTOR (Formfactor)
   - Formfactor (Formfactor)
-  - EDGEWELL PERSONAL CARE Co (Edgewell Personal Care)
-  - EDGEWELL PERSONAL CARE (Edgewell Personal Care)
-  - Edgewell Personal Care (Edgewell Personal Care)
   - LINDSAY CORP (Lindsay)
   - LINDSAY (Lindsay)
   - Lindsay (Lindsay)
@@ -6384,6 +6261,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - ElevenLabs (ElevenLabs)
   - EliseAI (EliseAI)
   - Envoy (Envoy)
+  - Eon (Eon)
   - Etched (Etched)
   - Eve (Eve)
   - Everlaw (Everlaw)
@@ -6465,7 +6343,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Mirage (Mirage)
   - Mixpanel (Mixpanel)
   - Morpho (Morpho)
-  - Mosaic (Mosaic)
   - n8n (n8n)
   - Nash (Nash)
   - Neighbor (Neighbor)
@@ -6786,7 +6663,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - CodeSignal (CodeSignal)
   - Codi (Codi)
   - Cognition (Cognition)
-  - Cognition (Cognition)
   - Cohesity (Cohesity)
   - Comma.ai (Comma.ai)
   - Command Zero (Command Zero)
@@ -6910,7 +6786,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Entropy (Entropy)
   - Enzymit (Enzymit)
   - EON (EON)
-  - Eon (EON)
   - EPAL (EPAL)
   - Equal IQ (Equal IQ)
   - Equals (Equals)
@@ -7003,6 +6878,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Glorify (Glorify)
   - Glossbird (Glossbird)
   - Glossier (Glossier)
+  - Glow (Glow)
   - Glydways (Glydways)
   - GOAT (GOAT)
   - Good Eggs (Good Eggs)
@@ -7208,6 +7084,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Moov (Moov)
   - Moovit (Moovit)
   - Mos (Mos)
+  - Mosaic (Mosaic)
   - Mother Computer (Mother Computer)
   - Motherduck (Motherduck)
   - Motive (Motive)
@@ -7338,7 +7215,6 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Pietra (Pietra)
   - PilotGPT (PilotGPT)
   - Pimlico (Pimlico)
-  - Pindrop (Pindrop)
   - Pitch (Pitch)
   - Pixelworks (Pixelworks)
   - Piñata Farms (Piñata Farms)
@@ -7729,7 +7605,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
 
 == lookups
   not yet found (IFRS filers, no size source yet): toyota, tsm, novo nordisk, asml, sap
-  42 pass, 0 fail
+  49 pass, 0 fail
 
 == sources
   27 pass, 0 fail
@@ -7740,5 +7616,5 @@ Read by a person once; no miss is ever counted, so a company that left the list 
 == size
   1 pass, 0 fail
 
-TOTAL: 81 pass, 0 fail
+TOTAL: 88 pass, 0 fail
 ```

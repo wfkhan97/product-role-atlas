@@ -6486,10 +6486,31 @@ after `jobs_open`, so the postings flags follow the jobs file.
 **For the screens.** Every company box keeps free typing: "book of the month" and "trader joes" find nothing, and
 the check holds both as lookups that expect no match.
 
-**Not in this change.** The IFRS filers; 73 SEC names that sit beside an existing entry of a similar name (Synchrony
-Financial and Synchrony), listed in the baseline for `pipeline/company_merges.json`; the screens. `evals/run_depth.py
---baseline` was not rewritten for the change to `build_sources.json` (owner, 2026-12-08): it refuses while 74
-evidence and sub-skill checks fail, the same 74 with `main`'s file, and its build-steps part is unchanged.
+**Owner's answers of 2026-12-08, applied.**
+- *The monthly job opens a draft for its first three reads*; `REFRESH_DIRECTORY_AUTO_MERGE` stays unset until the
+  owner decides after them.
+- *Foreign filers.* The frames serve no `ifrs-full` figure, so `read sec` reads the submissions record of every listed
+  company with neither figure (about 1,500) and, for those with a 20-F or 40-F that are not excluded, their own
+  `companyfacts` (`parse_companyfacts_revenue`: the latest full fiscal year, IFRS `Revenue` first, converted with
+  `pipeline/fx_approx.json`; a currency with no rate is logged and not used; a 404 is no figure). They rank by that
+  revenue. `read sec --redo` recomputes a read from its cache when it is the raw file's only read.
+- *The 73 SEC names beside an existing entry*: 15 joined by a `same` line, 58 kept apart by a `different` line, each
+  with its reason in `pipeline/company_merges.json`. Brookfield Asset Management (BAM) is not joined to "Brookfield":
+  that entry is the MBA list's employer with brookfield.com, Brookfield Corporation's site (BN, the parent). A
+  `different` line now takes a pair off the review list.
+- *Same-name pairs.* Pindrop Security is Pindrop; a16z's and Khosla's Cognition are one; Method and Method Security,
+  Solana and Anchorage are two. `pipeline/company_websites.json` gives a website to a fund record whose source has
+  none (Sequoia's Eon, Apollo, Glow and Maven, Index's Glow), so each joins the company that fund backs (eon.io,
+  Apollo.io, Glow Security, Maven Clinic) and not a16z's company of the same name; the raw files are unchanged. In
+  `data/raw/registry_startups.json` Genesis's website is genesis.ai and Coast's coastpay.com (the companies whose
+  boards those entries read). Of two rows of one name, the postings flag goes to the one whose board we read.
+- *A failed publish never stops a weekly refresh*: the three call `pipeline/directory_publish_safe.sh`, which puts
+  the committed `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's
+  summary (`tests/python/test_directory_publish_safe.py`).
+
+**Not in this change.** The screens. `evals/run_depth.py --baseline` was not rewritten for the change to
+`build_sources.json` (owner, 2026-12-08): it refuses while 74 evidence and sub-skill checks fail, the same 74 with
+`main`'s file, and its build-steps part is unchanged.
 
 ## Résumé cut and refusals (`fix/resume-cut`, 2026-12-08)
 
@@ -6540,11 +6561,10 @@ them, phone and desktop).
 ## Later
 
 - **Company directory** (2026-12-08): the owner sets the Actions secret `SEC_USER_AGENT` and the variable
-  `REFRESH_DIRECTORY_SCHEDULE` to "on", and decides `REFRESH_DIRECTORY_AUTO_MERGE`; the 73 SEC names beside an
-  existing entry and the same-name pairs with two websites, to settle in `pipeline/company_merges.json`; four of
-  Sequoia's companies (Eon, Apollo, Glow, Maven) sit on a16z's company of the same name for want of a website; the
-  foreign filers under IFRS (each one's `companyfacts`, about 300 requests) so Toyota and TSMC are found; the
-  screens, then the flag. The workflow has not run on GitHub yet.
+  `REFRESH_DIRECTORY_SCHEDULE` to "on" after the merge, and decides `REFRESH_DIRECTORY_AUTO_MERGE` after three
+  monthly reads; the workflow has not run on GitHub yet. The registry's Genesis entry still carries Genesis Global's
+  description, funds and the other name "Genesis Therapeutics" (its board is Genesis AI's), and Coast's description is
+  the other Coast's: a fix for the startup probe. Sequoia's list is never re-read. The screens, then the flag.
 - `/api/open`'s body cap (200,000 bytes) can still refuse a résumé of 40,000 characters with full more about you and a
   posting in a script of three bytes a character (413 `body_too_large`, now the "long" line). Measure the bytes in
   the browser before sending, or raise the cap (2026-12-08, `fix/resume-cut`).

@@ -1,0 +1,5 @@
+{"cik": 900003, "entityName": "FIXTURE OLD LTD (invented: annual revenue last filed for 2021)",
+ "facts": {"ifrs-full": {"Revenue": {"units": {"GBP": [
+  {"start": "2021-01-01", "end": "2021-12-31", "val": 5000000000, "fy": 2021, "fp": "FY", "form": "20-F", "filed": "2022-04-01"}
+ ]}}}}
+}
