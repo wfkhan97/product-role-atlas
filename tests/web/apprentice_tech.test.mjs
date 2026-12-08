@@ -1,4 +1,4 @@
-// The map grounding for the tech set ("Evals to build", item 12): the open flow builds maps for tech roles
+// The map grounding for the tech set: the open flow builds maps for tech roles
 // (tech.<family>) with web/apprentice.js, and nothing held a tech map's trunk, gaps and nodes to what
 // apprentice.test.mjs and check.mjs hold the MBA example to. The tech example (tests/fixtures/apprentice/de-tech/) is
 // a fictional person (the hand-written sample evals/resumes_tech/analyst_to_data_engineer.txt) against a real posting
