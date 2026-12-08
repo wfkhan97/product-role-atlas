@@ -167,14 +167,6 @@ def lookups(doc, spec, has_sec):
     for typed, why in spec.get("none", {}).items():   # the directory does not hold every company: nothing comes back
         got = cd.web_search(index, typed)
         check("lookups", not got, f"{typed!r} must find nothing ({why}) but finds {got}")
-    lookups.not_yet = []
-    for typed, want in spec.get("needs_ifrs", {}).items():   # reported, not failed: no source ranks these yet
-        got = cd.web_search(index, typed)
-        found = (want.get("is") in got) if "is" in want else any(want["contains"].lower() in g.lower() for g in got)
-        if not found:
-            lookups.not_yet.append(typed)
-    if lookups.not_yet:
-        out(f"  not yet found (IFRS filers, no size source yet): {', '.join(lookups.not_yet)}")
     out(f"  {totals[('lookups', 'pass')]} pass, {totals[('lookups', 'fail')]} fail")
 
 
@@ -273,7 +265,6 @@ def report(doc, n, publish_report, attach_report):
     listed("New SEC rows whose name begins, or sits inside, an existing entry's (settle before publishing)", ar.get("sec_near_names", []))
     listed("Published names in capitals, six letters or more (fix in `pipeline/company_names.json` if wrong)", getattr(names, "caps", []))
     listed("Published names ending in punctuation", getattr(names, "punct", []))
-    listed("Lookups not yet found: IFRS filers the SEC frames do not rank", getattr(lookups, "not_yet", []))
     listed("Other names dropped as redundant (the browser finds the company from its name)", publish_report.get("redundant", []))
     return md
 

@@ -108,6 +108,18 @@
   [
    "Cognition",
    "Cognition"
+  ],
+  [
+   "Spotify Technology",
+   "Spotify"
+  ],
+  [
+   "Deutsche Bank Aktiengesellschaft",
+   "Deutsche Bank"
+  ],
+  [
+   "Banco Santander",
+   "Santander"
   ]
  ],
  "different": [
@@ -366,6 +378,70 @@
   [
    "Solana",
    "Anchorage"
+  ],
+  [
+   "Banco Santander (Brasil)",
+   "Santander"
+  ],
+  [
+   "Banco Santander Chile",
+   "Santander"
+  ],
+  [
+   "Barclays Bank",
+   "Barclays"
+  ],
+  [
+   "Brookfield Business",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Infrastructure Partners",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Property Partners",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Renewable Partners",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Renewable",
+   "Brookfield"
+  ],
+  [
+   "Coca Cola Femsa SAB de CV",
+   "Coca-Cola"
+  ],
+  [
+   "Coca-Cola FEMSA",
+   "Coca-Cola"
+  ],
+  [
+   "Coca-Cola Europacific Partners",
+   "Coca-Cola"
+  ],
+  [
+   "Titan America",
+   "Titan"
+  ],
+  [
+   "Frontline",
+   "Frontline Wildfire Defense"
+  ],
+  [
+   "Super HI International Holding",
+   "Super"
+  ],
+  [
+   "Harmony Gold Mining",
+   "Harmony"
+  ],
+  [
+   "Super Group (SGHC)",
+   "Super"
   ]
  ],
  "why": {
@@ -454,6 +530,25 @@
   "Pindrop Security / Pindrop": "pindropsecurity.com 301-redirects to pindrop.com; one company (read 2026-12-08)",
   "Method / Method Security": "Method (methodfi.com, financial connectivity) and Method Security (method.security, cyber operations) are two a16z companies (read 2026-12-08)",
   "Solana / Anchorage": "Solana is a blockchain network and Anchorage is Anchorage Digital, a crypto bank; two a16z companies (anchorage.com read 2026-12-08; solana.com refused with 429)",
-  "Cognition / Cognition (a16z, Khosla)": "cognition.ai 301-redirects to cognition.com, Devin's maker; one company (read 2026-12-08)"
+  "Cognition / Cognition (a16z, Khosla)": "cognition.ai 301-redirects to cognition.com, Devin's maker; one company (read 2026-12-08)",
+  "Spotify Technology / Spotify": "the SEC's name of Spotify (owner named it, 2026-12-08)",
+  "Deutsche Bank Aktiengesellschaft / Deutsche Bank": "the SEC's legal name of Deutsche Bank (2026-12-08)",
+  "Banco Santander / Santander": "Banco Santander, S.A. is the group the MBA list calls Santander (santander.com) (2026-12-08)",
+  "Banco Santander (Brasil) / Santander": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Banco Santander Chile / Santander": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Barclays Bank / Barclays": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Business / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Infrastructure Partners / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Property Partners / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Renewable Partners / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Renewable / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Coca Cola Femsa SAB de CV / Coca-Cola": "a separately listed bottler of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Coca-Cola FEMSA / Coca-Cola": "a separately listed bottler of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Coca-Cola Europacific Partners / Coca-Cola": "a separately listed bottler of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Titan America / Titan": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Frontline / Frontline Wildfire Defense": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Super HI International Holding / Super": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Harmony Gold Mining / Harmony": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Super Group (SGHC) / Super": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)"
  }
 }

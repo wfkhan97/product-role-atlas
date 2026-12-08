@@ -6565,6 +6565,22 @@ the check holds both as lookups that expect no match.
   the committed `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's
   summary (`tests/python/test_directory_publish_safe.py`).
 
+- *The read of 2026-12-08, with the foreign filers.* The owner's first run failed on one network error at company
+  1,239 of 1,486; the fetcher now asks a dropped connection or a 5xx again three times, and the day of a failed last
+  read may be read again. The second run (the contact loaded by name from the main checkout's `.env`, 263 requests;
+  the day's cache seeded with the 2,536 submissions of 2026-12-07) read ok: 637 foreign annual filers, 507 ranked by
+  their own revenue, 122 with no annual revenue tag, 8 with no companyfacts, three currencies with no rate (AED, KZT,
+  VND). Fallback tags (sales of goods; a bank's interest income) are read only when no revenue tag gives a figure.
+  273 companies entered the top 2,000 and none left the file: an active company stays down to rank 2,300, so the list
+  holds 2,273. Toyota, TSMC, Novo Nordisk, SAP, ASML, Spotify and Brookfield Corporation are in, and their lookups are
+  required (`after_sec`). UBS Group has no figure and stays the MBA list's entry. Bullish ranks 15: its filed revenue
+  is its trading volume. 18 new names beside an existing entry were settled by the same rule (3 joined: Spotify,
+  Deutsche Bank, Santander; 15 kept apart), and 35 trading names set in `pipeline/company_names.json`.
+- *Same-named rows carry a hint* (owner, 2026-12-08): index 8 of a published row, the website's domain or else the
+  main ticker, only on rows whose bare name another row shares (Eon and EON, two Glows, Mosaic, First Bancorp);
+  `Companies.search` returns it as `hint`, never searches it, and the screens show it beside the name. The check
+  fails on a same-named row without one.
+
 **Not in this change.** The screens. `evals/run_depth.py --baseline` was not rewritten for the change to
 `build_sources.json` (owner, 2026-12-08): it refuses while 74 evidence and sub-skill checks fail, the same 74 with
 `main`'s file, and its build-steps part is unchanged.

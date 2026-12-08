@@ -1,5 +1,5 @@
 {
- "_doc": "What a person types in a company box and the company it must find among the first eight (evals/run_directory.py, part lookups; the browser's search mirrored in pipeline/company_directory.web_search). A value is the expected name, or {\"is\": name}, {\"not\": name} (a wrong merge that must not come back), {\"contains\": text}. `after_sec` needs the SEC list and is skipped until data/raw/directory/sec_company_tickers_exchange.json exists. Labels: checked against data/registry.json and the alias file on 2026-12-07. `needs_ifrs`: companies that report under IFRS in another currency (TSMC, Toyota, Novo Nordisk, ASML, SAP); the SEC's frames serve no ifrs-full figures, so they are not ranked until a source for their size is chosen; reported as not yet found, not failed. `none`: what a person may type that the directory does not hold; the search must return nothing, and every company box keeps free typing for it.",
+ "_doc": "What a person types in a company box and the company it must find among the first eight (evals/run_directory.py, part lookups; the browser's search mirrored in pipeline/company_directory.web_search). A value is the expected name, or {\"is\": name}, {\"not\": name} (a wrong merge that must not come back), {\"contains\": text}. `after_sec` (the foreign filers included since the read of 2026-12-08: Toyota, TSMC, Novo Nordisk, SAP, ASML) needs the SEC list and is skipped until data/raw/directory/sec_company_tickers_exchange.json exists. Labels: checked against data/registry.json and the alias file on 2026-12-07. `none`: what a person may type that the directory does not hold; the search must return nothing, and every company box keeps free typing for it.",
  "lookups": {
   "google": "Alphabet",
   "youtube": "Alphabet",
@@ -65,14 +65,12 @@
   "syf": "Synchrony",
   "bam": {
    "is": "Brookfield Asset Management"
-  }
- },
- "needs_ifrs": {
+  },
   "toyota": {
-   "contains": "Toyota"
+   "is": "Toyota"
   },
   "tsm": {
-   "contains": "Taiwan Semiconductor"
+   "is": "TSMC"
   },
   "novo nordisk": {
    "contains": "Novo Nordisk"
@@ -82,6 +80,27 @@
   },
   "sap": {
    "is": "SAP"
+  },
+  "tsmc": {
+   "is": "TSMC"
+  },
+  "taiwan semiconductor": {
+   "is": "TSMC"
+  },
+  "spotify": {
+   "is": "Spotify"
+  },
+  "spot": {
+   "is": "Spotify"
+  },
+  "hsbc": {
+   "is": "HSBC"
+  },
+  "novartis": {
+   "is": "Novartis"
+  },
+  "deutsche bank": {
+   "is": "Deutsche Bank"
   }
  },
  "none": {
