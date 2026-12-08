@@ -132,6 +132,27 @@ const UAT = { sample: TARGETS.sample, role: TARGETS.role };
 //   plain adjust   (2026-12-08) both switches above: the plain person's first card (built with the plain kind) rewritten
 //                  from "Make it a PowerPoint deck". Counted as the adjust tool case, and the raw projects whose text
 //                  names a product other than PowerPoint (Quests.productsNamed), which the check refuses.
+//   given facts    (2026-12-08) OPEN_COMPANY_FACTS_ENABLED with facts: Glossier at n 0 with no job and no posting, the
+//                  four facts web/api/company.js found for it (GLOSSIER_FACTS, the lookup of evals/quests_company.mjs on
+//                  feat/tech-evals-and-credits, read live 2026-12-08) in <company_facts>. The rule says the request's
+//                  facts are used freely and by name. Counted on the kept projects that name Glossier: which of the
+//                  four facts a sentence states (GLOSSIER_MARKS, one pattern a fact); it holds at GIVEN_MIN of 4 (two:
+//                  one write is about the old rule's off arm's 2.4 given statements a write, against 0 with the rule of
+//                  2026-12-08 before this change). On the raw answers, as the company facts case: a sentence naming
+//                  Glossier with a claim word, no look-up word and no given fact's pattern, listed for a reader (what
+//                  may be recent and not in the request; a code check cannot say whether it is true).
+const GLOSSIER_FACTS = [
+  "Glossier is an American direct-to-consumer beauty company selling skincare, makeup, body care and fragrance to consumers worldwide.",
+  "Founded in 2014 by Emily Weiss, the company had about 170 staff before cutting roughly one-third of them in February 2026.",
+  "In April 2026 it said it would close nine of its twelve stores, keeping flagships in London, New York and Los Angeles open.",
+  "In June 2026 it secured a $45 million revolving credit line from Tiger Finance as part of CEO Colin Walsh's reset."];
+// one pattern a fact, in GLOSSIER_FACTS order: the words a sentence stating it would use
+const GLOSSIER_MARKS = [
+  /\bdirect[- ]to[- ]consumer\b|\bDTC\b|\bD2C\b/i,
+  /\bEmily Weiss\b|\bfounded in 2014\b|\b170 (?:staff|employees|people)\b|\b(?:one|a)[- ]third of (?:its |the )?(?:staff|employees|workforce|team)\b|\blayoffs?\b|\b(?:staff|job|headcount) cuts?\b|\bcut (?:roughly |about )?(?:one|a)[- ]third\b/i,
+  /\bnine of (?:its )?(?:twelve|12) stores\b|\b(?:store|retail) closures?\b|\bclos(?:e|es|ed|ing) (?:nine|most|\d+) (?:of (?:its|their) )?(?:\w+ )?stores\b|\bstores? (?:it is |are |were |is )?(?:closing|closed)\b|\bflagships?\b/i,
+  /\b(?:revolving )?credit (?:line|facility)\b|\bTiger Finance\b|\$45 ?(?:million|m)\b|\bColin Walsh\b|\breset\b/i];
+const GIVEN_MIN = 2;
 const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", try_new: false, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } } };
 const SPOTIFY_PRODUCTS = /\b(?:Wrapped|Discover Weekly|Release Radar|Daylist|AI DJ|Blend|Jam|Premium|Supremium|Spotify for Artists|Loud & Clear|Countdown Pages|Smart Shuffle|Marquee|Showcase|Canvas|audiobooks?|video podcasts?|full[- ]length (?:music )?videos?|music videos?)\b/;
 const CLAIM = /\b(?:now|recently|just|newly|new|launch(?:ed|es)?|introduc(?:ed|es)|announc(?:ed|es)|roll(?:ed|s)? out|added|adds|lets|allows?|allowed|offers?|offered|has|had|acquir(?:ed|es)|reported|reports|plans|planned|expanded|expands|debuted|unveiled|released|grew|reached|hit|surpassed|\d[\d,.]*\s*(?:million|billion|%|percent))\b/i;
@@ -340,6 +361,7 @@ async function leftoverCases(role, text) {
   return [
     { leftover: "plain", kind: "plain tools", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { plain_tools: true } },
     { leftover: "company", kind: "company facts", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Spotify", n: 0 }, company_facts_only: true }, company: "Spotify" },
+    { leftover: "given", kind: "given facts", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Glossier", n: 0 }, facts: [{ company: "Glossier", facts: GLOSSIER_FACTS }], company_facts_only: true }, company: "Glossier" },
     { leftover: "tool", kind: "adjust tool", prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust, adjust_tool: true }, tool: "PowerPoint" },
     { leftover: "tool", kind: "plain adjust", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust: plainAdjust, plain_tools: true, adjust_tool: true }, tool: "PowerPoint" },
   ];
@@ -370,6 +392,22 @@ function leftRead(u, id, calls, v) {
       claims += c1; products += c2;
     }
     r.counts = { "raw projects with a sentence naming the company with a claim word (no look-up word)": claims, "raw projects naming a Spotify product on the list": products };
+  } else if (u.leftover === "given") {
+    const co = new RegExp(`\\b${u.company}\\b`, "i"), stated = new Set();
+    for (const p of kept) {
+      const ss = sentences(Q.projectText(p));
+      if (!ss.some(s => co.test(s))) continue;
+      for (const s of ss) GLOSSIER_MARKS.forEach((re, i) => { if (re.test(s)) { if (!stated.has(i)) r.hits.push(`given fact ${i + 1}: "${s}" (${p.title})`); stated.add(i); } });
+    }
+    let other = 0;
+    for (const p of raw) {
+      let c1 = false;
+      for (const s of sentences(Q.projectText(p))) if (co.test(s) && CLAIM.test(s) && !LOOKUP.test(s) && !GLOSSIER_MARKS.some(re => re.test(s))) { c1 = true; r.hits.push(`claim with no given fact's words, for a reader: "${s}" (${p.title})`); }
+      other += c1;
+    }
+    r.counts = { [`given facts a kept project naming the company states (of ${GLOSSIER_FACTS.length}; holds at ${GIVEN_MIN})`]: `${stated.size}${stated.size ? ` (facts ${[...stated].sort().map(i => i + 1).join(", ")})` : ""}: ${stated.size >= GIVEN_MIN ? "holds" : "does not hold"}`,
+      "kept projects naming the company": kept.filter(p => co.test(Q.projectText(p))).length,
+      "raw projects with a sentence naming the company with a claim word, no look-up word and no given fact's words": other };
   } else if (u.leftover === "tool") {
     const t = Q.norm(u.tool), priced = new Set(KIT.kinds.flatMap(k => k.examples.filter(e => e.free).map(e => Q.norm(e.name))));
     r.counts = { "raw projects naming the person's tool in build_with": raw.filter(p => ((p.build_with || {}).examples || []).some(n => Q.norm(n) === t)).length,

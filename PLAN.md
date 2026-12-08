@@ -6633,6 +6633,21 @@ to the model is unchanged and the baseline is not rewritten; `npx playwright tes
 open_projects` (174 passed, 2 skipped; load 6.9 at the start, 8.5 at the end; `tests/ui/resume_cut.spec.mjs` new, 8 of
 them, phone and desktop).
 
+## The company rule uses the request's facts (`fix/company-facts-use`, 2026-12-08)
+
+- **Decision** (the owner): `OPEN_COMPANY_FACTS_ENABLED` stays on, its rule reworded. What `<company_facts>`, `<jobs>`
+  or `<posting>` gives is used freely and by name, and projects build on it where it fits; general, durable knowledge
+  stays allowed; the limit applies only to what the request does not give (no recent event, news, launch, figure,
+  number, date or plan; where a project needs one, its first step looks it up). Flag off: the bytes of before.
+- **Why**: `evals/quests_company_baseline.md` on `feat/tech-evals-and-credits` (five writes a company and arm) shows
+  the earlier wording cut statements of given facts for Glossier and Strava from 21 to 4 (Glossier 12 to 0), with
+  no measurable drop in false statements (1 of 40 writes off, 0 of 40 on; p = 1.00).
+- **Held by** a leftover case in `evals/quests.mjs` ("given facts": Glossier at n 0 with its four lookup facts): it
+  holds when the kept projects naming Glossier state at least two of the four. One write each: the earlier wording
+  stated 1 (direct-to-consumer, as a scenario), the new one 2 (direct-to-consumer, the store closures, a project of
+  its own); no statement read as recent and not in the request in either. The Spotify case (no facts) was asked
+  again: no product on the list, no recent claim.
+
 ## Later
 
 - **Company directory** (2026-12-08): the Actions secret `SEC_USER_AGENT` and the variables
