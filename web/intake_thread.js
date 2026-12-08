@@ -66,7 +66,10 @@
    its step, the resume's box takes a longer paste (LIMITS.paste), and a write's fail may be refused_<kind> (a request the
    function refused): its line says what to change, with no Try again.
    deps.resumeWord (CONFIG.RESUME_CUT_WORD_ENABLED, 2026-12-08): a resume over LIMITS.text is cut at the end of its last
-   whole word within the cap (wordCut, the rule of app.js Routes.OpenFlow.wordCut); off, at the cap itself. */
+   whole word within the cap (wordCut, the rule of app.js Routes.OpenFlow.wordCut); off, at the cap itself.
+   deps.companySplit (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): add(state, "companies", text) takes several names in one
+   entry (splitCompanies), or a list of names, up to the step's cap, and keeps one line for under the chips (state.note:
+   { step, key, vars, whole?, parts? }); unsplit(state) puts a name split on "and" alone back as typed. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
   else root.IntakeThread = factory(root.Copy);
@@ -134,6 +137,7 @@
     "companies.q": "Chat-role", "companies.lead": "Chat-role", "companies.moreOne": "Chat-role", "companies.more": "invented (Chat-role's line with a number)", "companies.full": "copy.js map.front.extras.full",
     "companies.leadNoLookup": "Chat-role (its last sentence left out)", "companies.leadOne": "Chat-role (without 'Add up to three')", "companies.leadOneNoLookup": "Chat-role (both left out)", "companies.research": "Chat-role",
     "companies.dupe": "invented", "companies.long": "invented", "companies.remove": "Chat-role (aria 'Remove Harvey') = copy.js map.front.company.remove", "companies.placeholder": "Chat-role", "companies.next": "Chat-role",
+    "companies.splitTwo": "Room-answers (room-2026-12-07-mocks)", "companies.splitThree": "invented (Room-answers' line with three)", "companies.over": "invented", "companies.overOne": "invented", "companies.keepOne": "invented",
     "resume.q": "Chat-resume", "resume.lead": "Chat-resume", "resume.choose": "Chat-resume", "resume.drop": "Chat-resume", "resume.fold": "Chat-resume", "resume.foldLead": "Chat-resume", "resume.placeholder": "Chat-resume", "resume.aria": "Chat-resume",
     "resume.pasted": "invented", "resume.none": "invented (copy.js map.front.resume.none names two typed lines)", "resume.min": "copy.js map.front.resume.min", "resume.short": "copy.js map.front.resume.short", "resume.shortOne": "copy.js map.front.resume.shortOne",
     "resume.fewWords": "copy.js common.resume.fewWords", "resume.next": "Chat-resume", "resume.reading": "copy.js map.front.extras.reading", "resume.cantRead": "copy.js map.front.extras.cantRead",
@@ -184,6 +188,15 @@
     if (/\s/.test(t[max])) return k.trimEnd();
     const at = k.search(/\s\S*$/);
     return at > 0 ? k.slice(0, at).trimEnd() : k;
+  }
+  // several companies typed in one entry (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): the names between commas, semicolons
+  // and the word "and" ("Microsoft, Spotify and Book of the Month" is three; "A, B, and C" too), each trimmed, empty ones
+  // and repeats (case and punctuation aside) out. Words with none of those ("book of the month", "trader joes") are one.
+  function splitCompanies(text) {
+    const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    if (!t) return [];
+    const parts = t.split(/\s*[,;]+\s*(?:and\s+)?|\s+and\s+/i).map(x => x.trim()).filter(Boolean);
+    return parts.filter((x, i) => parts.findIndex(y => norm(y) === norm(x)) === i);
   }
   // the resume text kept: the cap, at a whole word with deps.resumeWord
   const keptText = (s, text) => depsOf(s).resumeWord ? wordCut(text, LIMITS.text) : text.slice(0, LIMITS.text);
@@ -274,7 +287,7 @@
         clean.push(n);
       }
       if (clean.length > maxCos(s)) return fail(s, step, "companies.full", { max: maxCos(s) });
-      t.answers.companies = clean;
+      t.answers.companies = clean; delete t.note;
       return mark(t, "companies", clean.length ? "done" : "skipped");
     }
     if (step === "resume") {
@@ -366,6 +379,27 @@
   function add(s, step, x) {
     if (s.phase !== "intake" || step !== currentStep(s)) return fail(s, step, "thread.notNow");
     const t = clone(s);
+    // several companies in one entry (deps.companySplit): each name added in turn, up to the step's cap, and one line
+    // under the chips (t.note) saying what was done; a list (the caller's own split, each name spelled) is taken as it is
+    if (step === "companies" && depsOf(s).companySplit) {
+      delete t.note;
+      const names = Array.isArray(x) ? x.map(n => str(n).replace(/\s+/g, " ").trim()).filter(Boolean) : splitCompanies(x);
+      if (names.length > 1) {
+        for (const n of names) { const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars); }
+        const fresh = names.filter((n, i) => !t.answers.companies.some(c => norm(c) === norm(n)) && names.findIndex(m => norm(m) === norm(n)) === i);
+        if (!fresh.length) return fail(s, step, "companies.dupe", { company: andList(names) });
+        const room = maxCos(s) - t.answers.companies.length;
+        if (room <= 0) return fail(s, step, "companies.full", { max: maxCos(s) });
+        const take = fresh.slice(0, room), left = fresh.slice(room);
+        t.answers.companies.push(...take); delete t.drafts.companies; t.error = null;
+        const whole = typeof x === "string" && !/[,;]/.test(x) ? x.replace(/\s+/g, " ").trim() : "";
+        t.note = left.length ? { step, key: maxCos(s) === 1 ? "companies.overOne" : "companies.over", vars: { names: andList(left) } }
+          : take.length === names.length && names.length <= 3 ? { step, key: names.length === 2 ? "companies.splitTwo" : "companies.splitThree", ...(whole ? { whole, parts: take } : {}) } : null;
+        if (!t.note) delete t.note;
+        return t;
+      }
+      x = names[0] || "";
+    }
     if (step === "companies") {
       const n = str(x).replace(/\s+/g, " ").trim();
       const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars);
@@ -411,9 +445,22 @@
     return fail(s, step, "thread.notNow");
   }
 
+  // "Keep "<text>" as one name" (deps.companySplit): a name split on " and " alone goes back to the words as typed
+  function unsplit(s) {
+    const n = s.note;
+    if (s.phase !== "intake" || currentStep(s) !== "companies" || !n || !n.whole || !Array.isArray(n.parts)) return fail(s, "companies", "thread.notNow");
+    const t = clone(s);
+    t.answers.companies = t.answers.companies.filter(c => !n.parts.some(p => norm(p) === norm(c)));
+    delete t.note;
+    if (!t.answers.companies.some(c => norm(c) === norm(n.whole)) && t.answers.companies.length < maxCos(s)) t.answers.companies.push(n.whole.slice(0, LIMITS.company));
+    t.error = null;
+    return t;
+  }
+
   function remove(s, step, key) {
     if (s.phase !== "intake" || step !== currentStep(s)) return fail(s, step, "thread.notNow");
     const t = clone(s);
+    if (step === "companies") delete t.note;
     if (step === "companies") t.answers.companies = t.answers.companies.filter(c => c.toLowerCase() !== str(key).toLowerCase());
     else if (step === "extras") t.answers.extras.items = t.answers.extras.items.filter(i => i.id !== key);
     else if (step === "tools") { t.answers.tools.picked = t.answers.tools.picked.filter(id => id !== key); t.answers.tools.own = t.answers.tools.own.filter(o => o !== key); }
@@ -530,9 +577,10 @@
   // one act descriptor from view() to the function it names; an `ext` act is the caller's own and comes back unchanged
   function act(s, a) {
     if (!isObj(a) || a.ext) return s;
-    const F = { answer, skip, add, remove, set, change, cancel, send, draft };
+    const F = { answer, skip, add, remove, set, change, cancel, send, draft, unsplit };
     const f = F[a.fn]; if (!f) return s;
     if (a.fn === "cancel") return cancel(s);
+    if (a.fn === "unsplit") return unsplit(s);
     if (a.fn === "send" || a.fn === "draft") return f(s, a.value);
     return f(s, a.step, a.value);
   }
@@ -681,7 +729,9 @@
         const xs = A.companies, max = maxCos(s), left = max - xs.length;
         bot(st, [L("companies.q"), L("companies.lead", null, "muted")], [
           { type: "chips", options: xs.map(c => ({ value: c, label: c, on: true, remove: T("companies.remove", { company: c }), act: { fn: "remove", step: st, value: c } })) },
-          { type: "text", tone: "small", text: max === 1 ? "" : left === 0 ? T("companies.full", { max }) : left === 1 ? T("companies.moreOne") : xs.length ? T("companies.more", { n: left }) : "" }], active);
+          { type: "text", tone: "small", text: max === 1 ? "" : left === 0 ? T("companies.full", { max }) : left === 1 ? T("companies.moreOne") : xs.length ? T("companies.more", { n: left }) : "" },
+          // several typed in one entry (deps.companySplit): what was done, and a name split on "and" alone can be kept whole
+          ...(active && s.note && s.note.step === st ? [{ type: "text", tone: "small", key: s.note.key, text: T(s.note.key, s.note.vars) }, ...(s.note.whole ? [{ type: "link", label: T("companies.keepOne", { text: s.note.whole }), act: { fn: "unsplit", step: st } }] : [])] : [])], active);
       } else if (st === "resume") {
         if (inRoleResume) continue;
         resumeItems(false); continue;
@@ -857,6 +907,6 @@
     return t;
   }
 
-  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate, wordCut,
+  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate, wordCut, splitCompanies, unsplit,
     current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, FAILS, REFUSED, fill, ownWords, emailOk };
 });

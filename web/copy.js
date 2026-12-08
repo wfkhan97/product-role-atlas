@@ -1493,6 +1493,13 @@
           remove: "Remove {company}",
           placeholder: "Type a company name, then press Enter",
           next: "Next",
+          // several typed in one entry (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08; the owner's Room-answers mock): split on
+          // commas, semicolons and " and ", one line under the chips; more than the step takes, one line naming the rest
+          splitTwo: "You typed two companies in one line. I added them as two.",
+          splitThree: "You typed three companies in one line. I added them as three.",
+          over: "I take up to three companies, so I left out {names}.",
+          overOne: "I take one company, so I left out {names}.",
+          keepOne: "Keep \"{text}\" as one name",
         },
         resume: {
           q: "Show me your resume.",

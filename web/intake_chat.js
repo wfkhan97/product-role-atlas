@@ -67,6 +67,18 @@
   const sentNone = (cos, tg) => (cos || []).filter(c => ((tg && (tg.companies || [tg])) || []).some(x => x && norm(x.company) === norm(c) && x.n === 0));
   // the jobs file's own spelling of a typed company, when one matches it word for word
   const spelled = (name, counts) => { const k = counts && Object.keys(counts).find(x => norm(x) === norm(name)); return k || name; };
+  // what one typed entry of the companies step adds (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): the jobs file's company it
+  // names whole ("&" read as "and"), else each name IntakeThread.splitCompanies finds in it, each spelled as the file does;
+  // off, the entry as one name, as before
+  const amp = s => norm(String(s || "").replace(/&/g, " and "));
+  function typedCompanies(text, counts, on) {
+    const v = String(text == null ? "" : text).trim();
+    if (!on) return [spelled(v, counts)];
+    const whole = counts && Object.keys(counts).find(x => amp(x) === amp(v));
+    if (whole) return [whole];
+    const xs = T.splitCompanies(v).map(n => spelled(n, counts));
+    return xs.length ? xs : [v];
+  }
   // the company row of the writing steps (null: the row's own words, every company named). With the lookup on, the
   // companies with postings ("Looked at …") then the ones looked up ("Looked up … on the web"). `polish`
   // (CONFIG.UAT_POLISH_ENABLED, 2026-12-07): with the lookup off, a company sent with none (`res`) is not said to have
@@ -196,7 +208,7 @@
     let life = 0;
     // resumeCut (CONFIG.RESUME_CUT_ENABLED): the thread says when the resume or more about you is cut, and a refused write
     // says what to change (IntakeThread's view)
-    const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut, resumeWord: !!D.flags().resumeWord });
+    const tdeps = () => ({ companySplit: !!D.flags().split, roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut, resumeWord: !!D.flags().resumeWord });
     const save = () => D.store({ ...T.serialize(s), at, co, jobs });
     const load = () => {
       const raw = D.stored();
@@ -419,7 +431,7 @@
         set(ok ? T.send(s, v) : T.send(s, ""));
         return;
       }
-      if (cur === "companies") { set(T.send(s, spelled(v.trim(), counts()))); return; }
+      if (cur === "companies") { const xs = typedCompanies(v, counts(), !!D.flags().split); set(xs.length > 1 ? T.add(s, "companies", xs) : T.send(s, xs[0])); return; }
       set(T.send(s, v));
     }
     function button() {
@@ -429,7 +441,14 @@
       ui.syncBox = true;
       if (a.fn === "answer") {
         // a name typed and not yet added goes in first (Next with "Harvey" in the box adds Harvey, then goes on)
-        if (text.trim()) { const t = T.send(s, c.step === "companies" ? spelled(text.trim(), counts()) : text); if (t.error) { set(t); return; } s = t; }
+        if (text.trim()) {
+          const xs = c.step === "companies" ? typedCompanies(text, counts(), !!D.flags().split) : null;
+          const t = xs && xs.length > 1 ? T.add(s, "companies", xs) : T.send(s, xs ? xs[0] : text);
+          if (t.error) { set(t); return; }
+          // a split entry stays on the step, so its line can be read (Next again goes on)
+          if (t.note) { set(t); return; }
+          s = t;
+        }
         set(T.answer(s, c.step));
         return;
       }
@@ -619,5 +638,5 @@
     };
   }
 
-  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
+  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
 });

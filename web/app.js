@@ -2776,7 +2776,7 @@
     return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
   }
   // the thread's switches (intake_chat.js reads them; `polish`: UAT_POLISH_ENABLED, `typeahead`: COMPANY_TYPEAHEAD_ENABLED)
-  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn(), resumeWord: cfgOn("RESUME_CUT_WORD_ENABLED") });
+  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn(), resumeWord: cfgOn("RESUME_CUT_WORD_ENABLED"), split: cfgOn("COMPANY_SPLIT_ENABLED") });
   // The rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07, with the thread): the wait after "These don't
   // suit me" is the thread's writing message with its steps (IntakeChat.writingHtml over IntakeThread.rewriting), as the
   // first write shows it; a failure says the first write's line (chatWhy) with its Try again. Off, or no thread kept

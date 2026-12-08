@@ -392,6 +392,11 @@ window.CONFIG = {
   //   RESUME_CUT_WORD_ENABLED      with RESUME_CUT_ENABLED, a resume over the cap is cut at the end of its last whole
   //                                word (Routes.OpenFlow.wordCut; the thread the same); off, at the 40,000th character
   RESUME_CUT_WORD_ENABLED: true,
+  //   COMPANY_SPLIT_ENABLED        several companies typed in one entry of the chat's companies step ("Microsoft, Spotify
+  //                                and Book of the Month") become one chip each, split on commas, semicolons and "and",
+  //                                up to the step's three, with one line under the chips; a name split on "and" alone can
+  //                                be kept whole; a name the role's postings hold whole is never split. Off, one chip
+  COMPANY_SPLIT_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

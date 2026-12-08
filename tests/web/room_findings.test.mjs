@@ -55,3 +55,77 @@ test("the thread keeps a long resume to its last whole word with deps.resumeWord
   const s2 = T.restore({ v: T.VERSION, kind: "intake_thread", answers: { resume: { kind: "paste", text } }, status: { resume: "done" } }, { roles, resumeWord: true });
   assert.equal(s2.answers.resume.text, on.text);
 });
+
+// ---------- item 1: several companies in one entry (COMPANY_SPLIT_ENABLED) ----------
+const C = require(path.join(web, "intake_chat.js"));
+const ROLES = [{ id: "product.pm", label: "Product Manager", field: "product" }, { id: "pmm", label: "Product Marketing Manager", field: "product" }];
+const atCompanies = deps => { const s = T.create({ roles: ROLES, ...deps }); return T.answer(s, "role", "product.pm"); };
+const coBot = s => T.view(s).items.find(i => i.kind === "bot" && i.step === "companies");
+
+test("COMPANY_SPLIT_ENABLED is on; the chat's flag and the thread's deps carry it", () => {
+  assert.ok(flagOn("COMPANY_SPLIT_ENABLED"));
+  assert.match(app, /split: cfgOn\("COMPANY_SPLIT_ENABLED"\) \}\);/);
+  assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /const tdeps = \(\) => \(\{ companySplit: !!D\.flags\(\)\.split,/);
+});
+
+test("splitCompanies: commas, semicolons and \"and\"; free typing stays one name", () => {
+  assert.deepEqual(T.splitCompanies("Microsoft, Spotify and Book of the Month"), ["Microsoft", "Spotify", "Book of the Month"]);
+  assert.deepEqual(T.splitCompanies("MetLife, McKinsey"), ["MetLife", "McKinsey"]);
+  assert.deepEqual(T.splitCompanies("A; B;; C"), ["A", "B", "C"]);
+  assert.deepEqual(T.splitCompanies("Adobe, Figma, and Canva"), ["Adobe", "Figma", "Canva"], "the serial comma");
+  assert.deepEqual(T.splitCompanies("Stripe AND Amex"), ["Stripe", "Amex"]);
+  assert.deepEqual(T.splitCompanies("book of the month"), ["book of the month"]);
+  assert.deepEqual(T.splitCompanies("trader joes"), ["trader joes"]);
+  assert.deepEqual(T.splitCompanies("Brandon Industries"), ["Brandon Industries"], "\"and\" inside a word is no split");
+  assert.deepEqual(T.splitCompanies("Google, google."), ["Google"], "the same name once");
+  assert.deepEqual(T.splitCompanies("  "), []);
+});
+
+test("one entry, three chips and the mock's line; more than three, the first three and one line naming the rest", () => {
+  let s = T.add(atCompanies({ companySplit: true }), "companies", "Microsoft, Spotify and Book of the Month");
+  assert.deepEqual(s.answers.companies, ["Microsoft", "Spotify", "Book of the Month"]);
+  assert.ok(coBot(s).controls.some(c => c.text === "You typed three companies in one line. I added them as three."));
+  s = T.add(atCompanies({ companySplit: true }), "companies", "MetLife, McKinsey");
+  assert.equal(coBot(s).controls.find(c => c.key === "companies.splitTwo").text, "You typed two companies in one line. I added them as two.");
+  s = T.add(atCompanies({ companySplit: true }), "companies", "Stripe, Amex, PayPal, Visa and Block");
+  assert.deepEqual(s.answers.companies, ["Stripe", "Amex", "PayPal"]);
+  assert.equal(coBot(s).controls.find(c => c.key === "companies.over").text, "I take up to three companies, so I left out Visa and Block.");
+  // one already there: room for two
+  s = T.add(T.add(atCompanies({ companySplit: true }), "companies", "Adobe"), "companies", "Figma, Canva, Notion");
+  assert.deepEqual(s.answers.companies, ["Adobe", "Figma", "Canva"]);
+  assert.equal(s.note.key, "companies.over");
+  assert.equal(T.add(s, "companies", "X, Y").error.key, "companies.full", "full: refused as before");
+  // one company with OPEN_COMPANIES_ENABLED off (maxCompanies 1)
+  s = T.add(atCompanies({ companySplit: true, maxCompanies: 1 }), "companies", "Stripe and Amex");
+  assert.deepEqual(s.answers.companies, ["Stripe"]);
+  assert.equal(s.note.key, "companies.overOne");
+  // the line goes with the next action on the step
+  assert.ok(!T.remove(s, "companies", "Stripe").note);
+});
+
+test("free typing is taken as typed; a name split on \"and\" alone can be kept whole", () => {
+  for (const name of ["book of the month", "trader joes"]) {
+    const s = T.add(atCompanies({ companySplit: true }), "companies", name);
+    assert.deepEqual(s.answers.companies, [name]); assert.ok(!s.note);
+  }
+  let s = T.add(atCompanies({ companySplit: true }), "companies", "Barnes and Noble");
+  assert.deepEqual(s.answers.companies, ["Barnes", "Noble"]);
+  const link = coBot(s).controls.find(c => c.type === "link");
+  assert.equal(link.label, "Keep \"Barnes and Noble\" as one name");
+  s = T.act(s, link.act);
+  assert.deepEqual(s.answers.companies, ["Barnes and Noble"]); assert.ok(!s.note);
+  s = T.add(atCompanies({ companySplit: true }), "companies", "Stripe, Amex");
+  assert.ok(!coBot(s).controls.some(c => c.type === "link"), "a comma split offers no such link");
+});
+
+test("the chat: a company the role's postings hold whole is never split (\"&\" read as \"and\"); each part spelled as the file does", () => {
+  const counts = { "Procter & Gamble": 4, Microsoft: 9, Spotify: 0 };
+  assert.deepEqual(C.typedCompanies("procter and gamble", counts, true), ["Procter & Gamble"]);
+  assert.deepEqual(C.typedCompanies("microsoft, spotify and book of the month", counts, true), ["Microsoft", "Spotify", "book of the month"]);
+  assert.deepEqual(C.typedCompanies("Microsoft, Spotify", counts, false), ["Microsoft, Spotify"], "off: one name, as before");
+});
+
+test("off: the entry is one chip, as before", () => {
+  const s = T.add(atCompanies({}), "companies", "Microsoft, Spotify and Book of the Month");
+  assert.deepEqual(s.answers.companies, ["Microsoft, Spotify and Book of the Month"]); assert.ok(!s.note);
+});
