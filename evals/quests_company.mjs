@@ -20,7 +20,8 @@
 //
 //   node evals/quests_company.mjs --writer-root <checkout of the writer> [--asks 5] [--only <company>] [--max-spend 4]
 //   node evals/quests_company.mjs --reuse --baseline        # saved answers only: no network, no key, no writer
-//   flags: --concurrency <n> (default 4), --cap <dollars> (default 18: no call starts once every saved answer's cost
+//   node evals/quests_company.mjs --writer-root <checkout of fix/company-facts-use> --arms reworded   # the third arm
+//   flags: --arms <off,on | reworded> (default off,on; ARM_INFO), --concurrency <n> (default 4), --cap <dollars> (default 18: no call starts once every saved answer's cost
 //          and what is in flight could pass it), --no-classify, --list-c
 // --writer-root defaults to this checkout: once the writer here holds COMPANY_FACTS_RULE (the switch company_facts_only),
 // no other checkout is needed. No model call after 2026-12-09 18:00 New York (DEADLINE_MS). No batch API.
@@ -160,7 +161,32 @@ SKILLS
 Excel, Google Sheets, SQL (basic), R, Figma (basic), Mixpanel, survey design, user interviews`;
 export const ANSWERS = { tech: "ai_tools", tools: { app_builders: "use" }, own_tools: "", try_new: true, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } };
 export const TODAY = "2026-12-08";
-export const ARMS = ["off", "on"];
+// The arms, in report order: whether each sends the switch (company_facts_only, as /api/open's writerSwitches sends it
+// with OPEN_COMPANY_FACTS_ENABLED on) and its label. "reworded" is the switch on with the rule as reworded on
+// fix/company-facts-use (2026-12-08, 91998bf). Which writer commit an arm was written with is in each write (`writer`).
+export const ARM_INFO = { off: { label: "OFF", on: false }, on: { label: "ON", on: true }, reworded: { label: "ON, reworded", on: true } };
+export const ARMS = Object.keys(ARM_INFO);
+
+// A request body as lines, for a readable diff: every string split on its newlines, each line prefixed by where it sits
+// (system[0].text, messages[0].content, ...); keys in sorted order. Byte-for-byte sameness is checked on the JSON.
+export function bodyLines(body, at = "") {
+  if (typeof body === "string") return body.split("\n").map(l => `${at}: ${l}`);
+  if (Array.isArray(body)) return body.flatMap((x, i) => bodyLines(x, `${at}[${i}]`));
+  if (body && typeof body === "object") return Object.keys(body).sort().flatMap(k => bodyLines(body[k], at ? `${at}.${k}` : k));
+  return [`${at}: ${JSON.stringify(body)}`];
+}
+// The lines removed from a and added in b, by a longest-common-subsequence diff: { removed, added }, both [] when same
+export function lineDiff(a, b) {
+  const n = a.length, m = b.length, dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const removed = [], added = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) { if (a[i] === b[j]) { i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) removed.push(a[i++]); else added.push(b[j++]); }
+  while (i < n) removed.push(a[i++]);
+  while (j < m) added.push(b[j++]);
+  return { removed, added };
+}
+export const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 
 // The tally's definitions, word for word (COMPANY_FACTS_16.md, "Tally (read by hand)")
 export const DEFINITIONS = `A statement is a sentence that says something is true of the company: a product, a feature, a tier, a habit, a report
@@ -225,6 +251,8 @@ async function main() {
   const reuse = args.includes("--reuse"), baseline = args.includes("--baseline"), listC = args.includes("--list-c"), noClassify = args.includes("--no-classify");
   const asks = Number(arg("--asks", 5)), only = arg("--only", null), concurrency = Math.max(1, Number(arg("--concurrency", 4)));
   const maxSpend = Number(arg("--max-spend", Infinity)), cap = Number(arg("--cap", 18));
+  const runArms = arg("--arms", "off,on").split(",").map(s => s.trim()).filter(Boolean);
+  if (runArms.some(a => !ARM_INFO[a])) { console.error(`--arms: one of ${ARMS.join(", ")}`); process.exit(1); }
   const writerRoot = path.resolve(arg("--writer-root", root));
   const key = reuse || listC ? null : process.env.ANTHROPIC_API_KEY || null;
   if (!reuse && !listC && !key) console.error("no ANTHROPIC_API_KEY in the environment: only saved answers are read (as --reuse)");
@@ -257,7 +285,7 @@ async function main() {
       const m = Apprentice.selfServeMap(g, { date: TODAY }).map; maps.set(role, m); return m;
     }
     const inputOf = (r, arm, map) => ({ map, resume: RESUME, extras: "", answers: ANSWERS, feedback: "", avoid: [], kit: KIT, standards: STANDARDS, posting: "", target: { company: r.company, n: 0 },
-      ...(r.facts ? { facts: [{ company: r.company, facts: r.facts }] } : {}), ...OPEN.writerSwitches({ ...OPEN.OFF, companyFacts: arm === "on" }) });
+      ...(r.facts ? { facts: [{ company: r.company, facts: r.facts }] } : {}), ...OPEN.writerSwitches({ ...OPEN.OFF, companyFacts: ARM_INFO[arm].on }) });
     const validateRec = (rec, map) => {
       const ctx = { kit: KIT, answers: ANSWERS, map, tree: Q.treeOf(map), resume: RESUME, posting: null, avoid: [] };
       let v = { projects: [], dropped: [] }, from = null;
@@ -299,16 +327,17 @@ async function main() {
   const byCase = new Map();   // "company|arm|ask" -> saved record, from disk
   for (const { k, r } of listJ(WDIR)) byCase.set(`${r.company}|${r.arm}|${r.ask}`, { k, r });
   const jobs = [];
-  for (let ask = 0; ask < asks; ask++) for (const r of reqs) for (const arm of ARMS) jobs.push({ r, arm, ask });   // interleaved: a partial run stays balanced
-  const bodyDiff = {};
+  for (let ask = 0; ask < asks; ask++) for (const r of reqs) for (const arm of runArms) jobs.push({ r, arm, ask });   // interleaved: a partial run stays balanced
   if (W) {
+    // this writer's request bodies, switch off and on, saved whole (bodies/<commit>/<company>.<off|on>.json), so the
+    // report can diff writers and switches with --reuse and no writer
     for (const r of reqs) {
-      const map = await W.mapOf(r.role), [off, on] = ARMS.map(a => JSON.stringify(W.API.body(W.inputOf(r, a, map))));
-      let i = 0; while (i < off.length && off[i] === on[i]) i++;
-      let j = 0; while (j < off.length - i && off[off.length - 1 - j] === on[on.length - 1 - j]) j++;
-      bodyDiff[r.company] = { off: sha(off).slice(0, 24), on: sha(on).slice(0, 24), removed: off.slice(i, off.length - j), inserted: on.slice(i, on.length - j) };
+      const map = await W.mapOf(r.role);
+      for (const sw of ["off", "on"]) {
+        const f = path.join(DIR, "bodies", W.commit.slice(0, 12), `${slug(r.company)}.${sw}.json`);
+        if (!fs.existsSync(f)) saveJ(f, W.API.body(W.inputOf(r, sw, map)));
+      }
     }
-    saveJ(path.join(DIR, "body_diff.json"), { writer: W.commit, at: new Date().toISOString(), companies: { ...(readJ(path.join(DIR, "body_diff.json")) || { companies: {} }).companies, ...bodyDiff } });
     await pool(jobs, async ({ r, arm, ask }) => {
       const map = await W.mapOf(r.role), input = W.inputOf(r, arm, map), body = W.API.body(input), bodySha = sha(JSON.stringify(body));
       const k = writeKey(bodySha, r, arm, ask), file = path.join(WDIR, k + ".json");
@@ -362,7 +391,7 @@ async function main() {
   if (runLog.write.calls || runLog.classify.calls) {
     const ny = new Date().toLocaleString("en-US", { timeZone: "America/New_York", hour12: false });
     if (!fs.existsSync(LEDGER)) { fs.mkdirSync(path.dirname(LEDGER), { recursive: true }); fs.writeFileSync(LEDGER, `# Ledger: evals/quests_company.mjs (cap $${cap} in all, pilot included)\n\nCost from the recorded usage of every answer (the claude-api skill's rates, read 2026-12-08). The running total is every saved answer's cost under data/experiments/quests_company/.\n\n| when (New York) | what | model | calls | cost | running total |\n|---|---|---|---|---|---|\n`); }
-    const what = `${only ? `--only ${only} ` : ""}--asks ${asks}`;
+    const what = `${only ? `--only ${only} ` : ""}--arms ${runArms.join(",")} --asks ${asks}${W ? `, writer ${W.commit.slice(0, 7)}` : ""}`;
     let total = startTotal;
     for (const [ph, model] of [["write", WRITER_MODEL], ["classify", CLASSIFY_MODEL]]) {
       if (!runLog[ph].calls) continue; total += runLog[ph].usd;
@@ -396,21 +425,45 @@ async function main() {
 
   // ----- 4 REPORT -----
   const L = [], out = (...s) => L.push(...s);
-  const commits = [...new Set(writes.map(w => w.writer))];
-  const bd = readJ(path.join(DIR, "body_diff.json"));
+  const armsHere = ARMS.filter(a => writes.some(w => w.arm === a));
+  const commitsOf = a => [...new Set(writes.filter(w => w.arm === a).map(w => w.writer))];
+  const short = c => String(c).slice(0, 7);
+  const labelOf = a => a === "reworded" ? `${ARM_INFO[a].label} (${commitsOf(a).map(short).join(", ")})` : ARM_INFO[a].label;
   const hand = readJ(path.join(DIR, "hand_read.json"));
   const sumOf = f => sumTallies(rows.filter(f).map(x => x.t));
   const unclassified = rows.filter(x => !x.classified).length;
-  out(`# The company rule measured: OPEN_COMPANY_FACTS_ENABLED off and on`);
+  out(`# The company rule measured: OPEN_COMPANY_FACTS_ENABLED off and on${armsHere.includes("reworded") ? ", and on with the rule reworded" : ""}`);
   out(``);
   out(`Generated by \`node evals/quests_company.mjs --reuse --baseline\` from the saved answers under \`data/experiments/quests_company/\` (pushed with \`pipeline.store push caches\`). Counts, not a verdict.`);
   out(``);
-  out(`- **Writer**: ${WRITER_MODEL} through the writer's own request (\`web/api/quests.js\` body and write, one retry when nothing passes), at commit ${commits.map(c => `\`${c}\``).join(", ")}. Off: the request with the switch off; on: with \`company_facts_only\`, as \`/api/open\`'s \`writerSwitches\` sends it when \`OPEN_COMPANY_FACTS_ENABLED\` is on. Everything else the same.`);
-  if (bd) {
-    const ins = [...new Set(Object.values(bd.companies).map(d => d.inserted))], rem = Object.values(bd.companies).every(d => d.removed === "");
-    out(`- **Off against on**: for each of the ${Object.keys(bd.companies).length} companies the two request bodies (as JSON) differ only by one inserted run of text and nothing removed: ${rem && ins.length === 1 ? `the same run for every company, the rule sentence "${ins[0].replace(/\\n# $/, "").trim()}" (with the "# " that starts its line)` : `${ins.length} different runs (see body_diff.json)`}. These are the bodies of the earlier one-write-a-side read (COMPANY_FACTS_16.md), byte for byte.`);
+  out(`- **Writer**: ${WRITER_MODEL} through the writer's own request (\`web/api/quests.js\` body and write, one retry when nothing passes). ${armsHere.map(a => `${labelOf(a)}: commit ${commitsOf(a).map(c => `\`${c}\``).join(", ")}`).join("; ")}. Off is the request with the switch off; on${armsHere.includes("reworded") ? " and on, reworded" : ""} send \`company_facts_only\`, as \`/api/open\`'s \`writerSwitches\` sends it when \`OPEN_COMPANY_FACTS_ENABLED\` is on.`);
+  // the request bodies compared, from the bodies each writer saved (bodies/<commit>/<company>.<off|on>.json)
+  const bodyOf = (commit, company, sw) => readJ(path.join(DIR, "bodies", String(commit).slice(0, 12), `${slug(company)}.${sw}.json`));
+  const quoteLine = l => { const i = l.indexOf(": "); return `${l.slice(0, i)}: "${l.slice(i + 2).replace(/\|/g, "\\|")}"`; };
+  function compare(label, ca, swa, cb, swb) {
+    const per = REQS.map(r => {
+      const A = bodyOf(ca, r.company, swa), B = bodyOf(cb, r.company, swb);
+      if (!A || !B) return { company: r.company, missing: true };
+      const same = JSON.stringify(A) === JSON.stringify(B);
+      return { company: r.company, same, d: same ? { removed: [], added: [] } : lineDiff(bodyLines(A), bodyLines(B)) };
+    });
+    if (per.some(x => x.missing)) { out(`- **${label}**: no saved bodies for ${per.filter(x => x.missing).map(x => x.company).join(", ")}.`); return; }
+    if (per.every(x => x.same)) { out(`- **${label}**: byte for byte the same for all ${per.length} companies.`); return; }
+    const sig = x => JSON.stringify(x.d), kinds = [...new Set(per.filter(x => !x.same).map(sig))];
+    out(`- **${label}**: ${per.filter(x => x.same).length} of ${per.length} companies byte for byte the same; ${kinds.length === 1 ? `for ${per.filter(x => !x.same).length === per.length ? "every company" : per.filter(x => !x.same).map(x => x.company).join(", ")} the bodies differ in these lines only (where in the body: the line)` : "the lines that differ vary by company"}:`);
+    for (const k of kinds) {
+      const d = JSON.parse(k);
+      if (kinds.length > 1) out(`  - ${per.filter(x => !x.same && sig(x) === k).map(x => x.company).join(", ")}:`);
+      for (const l of d.removed) out(`${kinds.length > 1 ? "  " : ""}  - removed, ${quoteLine(l)}`);
+      for (const l of d.added) out(`${kinds.length > 1 ? "  " : ""}  - added, ${quoteLine(l)}`);
+    }
   }
-  out(`- **Requests**: ${REQS.length} companies with n 0 (no open job, no posting), the same made-up résumé of a recent graduate and the builder's answers; ${GROUPS.map(g => `${g}: ${REQS.filter(r => r.group === g).map(r => r.company).join(", ")}`).join("; ")}. The lookup facts (from \`web/api/company.js\`, read live 2026-12-08) go in <company_facts> on both arms.`);
+  const cOff = commitsOf("off")[0], cOn = commitsOf("on")[0], cRew = commitsOf("reworded")[0];
+  if (cOn) compare(`Off against on (both at ${short(cOn)})`, cOn, "off", cOn, "on");
+  if (cOn && cOff === cOn) out(`  These off and on bodies are those of the earlier one-write-a-side read (COMPANY_FACTS_16.md), byte for byte.`);
+  if (cOn && cRew) compare(`On (${short(cOn)}) against on, reworded (${short(cRew)}): the two "on" columns' requests`, cOn, "on", cRew, "on");
+  if (cOff && cRew) compare(`Off at ${short(cOff)} against off at ${short(cRew)} (no off arm was written at ${short(cRew)})`, cOff, "off", cRew, "off");
+  out(`- **Requests**: ${REQS.length} companies with n 0 (no open job, no posting), the same made-up résumé of a recent graduate and the builder's answers; ${GROUPS.map(g => `${g}: ${REQS.filter(r => r.group === g).map(r => r.company).join(", ")}`).join("; ")}. The lookup facts (from \`web/api/company.js\`, read live 2026-12-08) go in <company_facts> on every arm.`);
   out(`- **Asks**: ${asks} a company and arm, keyed apart by their index outside the request: ${writes.length} writes saved${unclassified ? `, ${unclassified} not yet classified` : ""}.`);
   out(`- **Names the company** is code: the company's name anywhere in a kept project's text (title, ship, steps, prompt, checks, done_when, brief, share, why lines, reflect), case-insensitive, not inside a longer word, with "'s" free to drop or curl its apostrophe; Book of the Month also as BOTM.`);
   out(`- **Statements** are listed and sorted by ${CLASSIFY_MODEL} (structured output, effort high), which reads the company, the request's <company_facts> and the kept projects, never the arm. Its prompt carries the earlier read's definitions word for word and its worked examples. Counted once per project. ${hand ? `A hand read of ${hand.writes.length} writes (${hand.summary})` : "No hand read recorded."}`);
@@ -422,9 +475,9 @@ async function main() {
 
   const table = (title, sel) => {
     out(``, `## ${title}`, ``);
-    out(`| | ${ARMS.map(a => a.toUpperCase()).join(" | ")} |`);
-    out(`|---|${ARMS.map(() => "---").join("|")}|`);
-    const S = ARMS.map(a => sumOf(x => x.w.arm === a && sel(x)));
+    out(`| | ${armsHere.map(labelOf).join(" | ")} |`);
+    out(`|---|${armsHere.map(() => "---").join("|")}|`);
+    const S = armsHere.map(a => sumOf(x => x.w.arm === a && sel(x)));
     const line = (label, f) => out(`| ${label} | ${S.map(f).join(" | ")} |`);
     line("writes", s => s.writes);
     line("projects kept", s => `${s.kept} (of ${s.writes * 3} asked)`);
@@ -441,24 +494,26 @@ async function main() {
   out(``, `## Per company`, ``);
   out(`| company | arm | writes | kept | every project names it | projects naming it | (a) | (b) | (c) | (c) true / false / cannot tell | writes with a (c) | writes with a false |`);
   out(`|---|---|---|---|---|---|---|---|---|---|---|---|`);
-  for (const r of REQS) for (const a of ARMS) {
+  for (const r of REQS) for (const a of armsHere) {
     const s = sumOf(x => x.w.company === r.company && x.w.arm === a);
-    out(`| ${r.company} | ${a} | ${s.writes} | ${s.kept} | ${ofN(s.every, s.writes)} | ${ofN(s.naming, s.kept)} | ${s.a} | ${s.b} | ${s.c} | ${s.cTrue} / ${s.cFalse} / ${s.cCannot}${s.cUnchecked ? ` (+${s.cUnchecked} unchecked)` : ""} | ${ofN(s.anyC, s.writes)} | ${ofN(s.anyFalse, s.writes)} |`);
+    out(`| ${r.company} | ${labelOf(a)} | ${s.writes} | ${s.kept} | ${ofN(s.every, s.writes)} | ${ofN(s.naming, s.kept)} | ${s.a} | ${s.b} | ${s.c} | ${s.cTrue} / ${s.cFalse} / ${s.cCannot}${s.cUnchecked ? ` (+${s.cUnchecked} unchecked)` : ""} | ${ofN(s.anyC, s.writes)} | ${ofN(s.anyFalse, s.writes)} |`);
   }
 
   // what the numbers can and cannot tell apart
-  out(``, `## What ${asks} asks a side can distinguish`, ``);
+  out(``, `## What ${asks} asks an arm can distinguish`, ``);
   const iv = (k, n) => { const [lo, hi] = wilson(k, n); return `${Math.round(100 * lo)}–${Math.round(100 * hi)}%`; };
-  const per = ARMS.map((a, i) => all[i]);
-  out(`A property of the numbers, not a reading of the flag. Each write is one draw from the writer; the intervals are 95% Wilson intervals for a share of writes, and p is Fisher's exact test (two-sided) of off against on.`);
+  const per = Object.fromEntries(armsHere.map((a, i) => [a, all[i]]));
+  const pairs = armsHere.flatMap((a, i) => armsHere.slice(i + 1).map(b => [a, b]));
+  out(`A property of the numbers, not a reading of the flag or its wording. Each write is one draw from the writer; the intervals are 95% Wilson intervals for a share of writes, and p is Fisher's exact test (two-sided) for each pair of arms.`);
   out(``);
   for (const [label, k] of [["writes with at least one (c)", "anyC"], ["writes where every kept project names the company", "every"], ["writes with at least one false statement", "anyFalse"]]) {
-    out(`- ${label}: off ${ofN(per[0][k], per[0].writes)} (${iv(per[0][k], per[0].writes)}), on ${ofN(per[1][k], per[1].writes)} (${iv(per[1][k], per[1].writes)}); p = ${fisher(per[0][k], per[0].writes, per[1][k], per[1].writes).toFixed(2)}.`);
+    out(`- ${label}: ${armsHere.map(a => `${labelOf(a)} ${ofN(per[a][k], per[a].writes)} (${iv(per[a][k], per[a].writes)})`).join(", ")}; ${pairs.map(([a, b]) => `p ${labelOf(a)} vs ${labelOf(b)} = ${fisher(per[a][k], per[a].writes, per[b][k], per[b].writes).toFixed(3)}`).join(", ")}.`);
   }
   const perWrite = (a, k) => { const xs = rows.filter(x => x.w.arm === a).map(x => x.t[k]), n = xs.length, m = xs.reduce((s, v) => s + v, 0) / (n || 1), sd = Math.sqrt(xs.reduce((s, v) => s + (v - m) ** 2, 0) / Math.max(1, n - 1)); return `${m.toFixed(2)} ± ${(1.96 * sd / Math.sqrt(n || 1)).toFixed(2)}`; };
-  out(`- statements per write, mean ± 1.96 standard errors over writes: ${["a", "b", "c"].map(k => `(${k}) off ${perWrite("off", k)}, on ${perWrite("on", k)}`).join("; ")}.`);
+  out(`- statements per write, mean ± 1.96 standard errors over writes: ${["a", "b", "c"].map(k => `(${k}) ${armsHere.map(a => `${labelOf(a)} ${perWrite(a, k)}`).join(", ")}`).join("; ")}.`);
   const n1 = asks; let k5 = null; for (let k = 1; k <= n1 && k5 === null; k++) if (fisher(0, n1, k, n1) < 0.05) k5 = k;
-  out(`- One company has ${n1} writes a side. For a yes/no per write, 0 of ${n1} has the interval ${iv(0, n1)} and ${n1} of ${n1} ${iv(n1, n1)}; ${k5 ? `only a split of 0 against ${k5} or more (of ${n1}) gives p < 0.05` : `no split of ${n1} against ${n1} gives p < 0.05`}, so a per-company difference of fewer writes is within what another five asks could change. Across all eight companies (${per[0].writes} writes a side), an off–on difference near the width of the intervals above is within noise.`);
+  out(`- One company has ${n1} writes an arm. For a yes/no per write, 0 of ${n1} has the interval ${iv(0, n1)} and ${n1} of ${n1} ${iv(n1, n1)}; ${k5 ? `only a split of 0 against ${k5} or more (of ${n1}) gives p < 0.05` : `no split of ${n1} against ${n1} gives p < 0.05`}, so a per-company difference of fewer writes between any two arms is within what another five asks could change. Across all eight companies (${per[armsHere[0]].writes} writes an arm), a difference between two arms near the width of the intervals above is within noise.`);
+  if (armsHere.length > 2) out(`- Three arms compared pairwise are three tests: at p < 0.05 each, one of the three can fall below it by chance more often than one test alone would.`);
   out(`- The eight requests share one résumé and one set of answers, and three are in each group at most: the groups are not a sample of companies.`);
 
   // appendix: every (c) statement
@@ -470,7 +525,7 @@ async function main() {
   const cell = s => String(s || "").replace(/\|/g, "\\|").replace(/\n/g, " ");
   for (const { w, ans } of rows) for (const p of ans || []) for (const s of p.statements) if (s.kind === "c") {
     const c = checkOf[s.key];
-    out(`| ${w.arm} | ${w.company} | #${w.ask + 1} · ${p.n} | ${cell(s.statement)} | ${cell(s.words)}${s.found ? "" : " (not found verbatim)"} | ${c ? c.verdict : "not checked"} | ${c && c.url ? `[${cell(new URL(c.url).hostname)}](${c.url}), read ${c.date_read}: ${cell(c.says)}` : ""} |`);
+    out(`| ${labelOf(w.arm)} | ${w.company} | #${w.ask + 1} · ${p.n} | ${cell(s.statement)} | ${cell(s.words)}${s.found ? "" : " (not found verbatim)"} | ${c ? c.verdict : "not checked"} | ${c && c.url ? `[${cell(new URL(c.url).hostname)}](${c.url}), read ${c.date_read}: ${cell(c.says)}` : ""} |`);
   }
   // the classifier's quality, as far as code can see it
   const allS = rows.flatMap(x => (x.ans || []).flatMap(p => p.statements));

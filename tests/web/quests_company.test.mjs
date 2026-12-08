@@ -2,7 +2,32 @@
 // arithmetic of one write and of many, the intervals, and the clock gate. Importing the eval runs nothing.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { namesCompany, companyRe, tallyWrite, sumTallies, ofN, perN, wilson, fisher, beforeDeadline, assertBeforeDeadline, DEADLINE_MS, dollars, statementKey, normStatement, wordsFound, classifyMessage, CLASSIFY_PROMPT, DEFINITIONS, REQS } from "../../evals/quests_company.mjs";
+import { namesCompany, companyRe, tallyWrite, sumTallies, ofN, perN, wilson, fisher, beforeDeadline, assertBeforeDeadline, DEADLINE_MS, dollars, statementKey, normStatement, wordsFound, classifyMessage, CLASSIFY_PROMPT, DEFINITIONS, REQS, ARMS, ARM_INFO, bodyLines, lineDiff, slug } from "../../evals/quests_company.mjs";
+
+test("the arms: off sends no switch, on and on-reworded send it, in that report order", () => {
+  assert.deepEqual(ARMS, ["off", "on", "reworded"]);
+  assert.deepEqual(ARMS.map(a => ARM_INFO[a].on), [false, true, true]);
+});
+
+test("a body as lines: strings split on newlines, each line says where it sits, keys sorted", () => {
+  const b = { model: "m", messages: [{ role: "user", content: "a\nb" }], system: [{ type: "text", text: "s" }] };
+  assert.deepEqual(bodyLines(b), ["messages[0].content: a", "messages[0].content: b", "messages[0].role: user", "model: m", "system[0].text: s", "system[0].type: text"]);
+  assert.deepEqual(bodyLines({ n: 3, f: null }), ["f: null", "n: 3"]);
+});
+
+test("the line diff: what one body drops and the other adds, nothing when the same", () => {
+  assert.deepEqual(lineDiff(["a", "b", "c"], ["a", "b", "c"]), { removed: [], added: [] });
+  assert.deepEqual(lineDiff(["a", "rule old", "c"], ["a", "rule new", "c"]), { removed: ["rule old"], added: ["rule new"] });
+  assert.deepEqual(lineDiff(["a", "c"], ["a", "b", "c"]), { removed: [], added: ["b"] });
+  assert.deepEqual(lineDiff(["x", "a"], ["a"]), { removed: ["x"], added: [] });
+  const on = bodyLines({ messages: [{ content: "k\n# rule A\nt" }] }), on2 = bodyLines({ messages: [{ content: "k\n# rule B\nt" }] });
+  assert.deepEqual(lineDiff(on, on2), { removed: ["messages[0].content: # rule A"], added: ["messages[0].content: # rule B"] });
+});
+
+test("a company's file name", () => {
+  assert.equal(slug("Trader Joe's"), "trader_joe_s");
+  assert.equal(slug("Book of the Month"), "book_of_the_month");
+});
 
 test("names the company: case-insensitive, anywhere, never inside a longer word", () => {
   assert.ok(namesCompany("A deck on spotify's free tier", "Spotify"));
