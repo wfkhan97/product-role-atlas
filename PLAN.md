@@ -6352,6 +6352,11 @@ against before by screenshot (30 of 36 byte-identical after milestone 1; the six
 left for the final pass). The whole UI suite under load 10 and the checks at the preview address were milestone 5's.
 The workshop guide (`/workshop`) was brought to these screens and its PDF printed again.
 
+The two chat assistants as one name (owner, 2026-12-07): a project that names "Claude" or "ChatGPT" shows
+"Claude/ChatGPT" (`map.open.projects.toolPair`, `ProjectGuide.showTools`) on the card's "Build it with" line and on
+the Build part's tool and plugin lines, so a person with the other assistant sees theirs. The guide file, the Start
+part's linked tool list and the writer's request keep the name as written.
+
 About's Privacy part (owner's yes, 2026-12-07): with the chat intake on, `about.privacyLink` joins the paragraph on
 "Add more about you" while `LINK_READER_ENABLED` is on, and `about.privacyCompany` is its own paragraph while
 `COMPANY_LOOKUP_ENABLED` is on; with either off the part is as before.
@@ -6425,8 +6430,90 @@ claim that does not name the company passes it.
 Planned, not built, the owner chooses: the free-form agent (recommended: Ask's router proposes a change, the browser
 shows "Here is what changes" and applies it on a tap) and live progress in the writing message (recommended: real
 events from the server in fixed words, not the model's thinking).
+## The AI Society's portfolio guide at /portfolio; /fly offers it (`feat/portfolio-guide`, 2026-12-07)
+
+The owner asked for the Cornell Tech AI Society's "Build Your Portfolio with AI" handout (their Oct 29, 2026
+workshop) on the site, credited to them, as the full way to build the page a plane points at.
+
+- **A web page plus the original handout** (the owner's choice over hosting the PDF alone): `web/portfolio.html`,
+  with `vercel.json`'s third rewrite, `/portfolio` → `/portfolio.html`. People arrive from a tapped plane, on a
+  phone, and the guide is mostly prompts to paste: each of its nine prompts has a copy button (`web/portfolio.js`,
+  one generic `data-copy` script). `web/portfolio-guide.pdf` is the handout as given, offered as the original.
+- **Adapted for one person working alone** (the owner's choice over publishing word for word): the arrival setup is
+  "Before you start"; the two review skills, shared only in the room's group chat, are out (their paste-in rules stay
+  and work alone); Step 8's shared sign-up document is out of the page and redacted from the PDF, since anyone with
+  its link can edit it. Step 8 now says where to put the link, the plane included. The Connect wireframes are a
+  picture cut from the handout's page 12 (`web/img/portfolio-connect.png`).
+- **Open to search, linked only from `/fly`** (the owner's choice): no `noindex`, a canonical address and a
+  description. Not in the app's menus, and not yet from `/workshop`'s "Over break" step, which names the guide.
+- **Two paths on `/fly`**: the quick prompt, rewritten to the guide's method (interview, words with every claim
+  sourced, three looks, build phone-first, go live, waiting for an OK at each stage), and a link to the full guide.
+- **Credit**: the eyebrow, a line under the lead, the foot of the page, and `/fly`'s link to it.
+- **Page text lives in the page**, not `copy.js`, as on `/fly` and `/workshop`. The page carries no line about what
+  is kept or sent.
+
+Checks: `npm test` (`tests/web/portfolio.test.mjs`: the rewrite and the link from /fly, open to search, the credit,
+each copy button's prompt, nothing from the live event, outside links, the PDF without the shared document;
+`build_stamp.test.mjs` now expects three rewrites); `npx playwright test -c tests/ui/playwright.config.mjs portfolio fly`
+(phone and desktop; nothing wider than a phone; axe: no violations, after underlining the page's in-text links).
+
+## Résumé cut and refusals (`fix/resume-cut`, 2026-12-08)
+
+**The room's finding** (the workshop of 2026-12-07): one person, in two browsers, pressed "Write my projects" 31
+times and got "I could not write your projects just now." with Try again every time, within a second, and the
+function's log had no line for any of them. So every request was refused before any write (a write takes a minute
+and logs a line). The best-supported cause, not proven: an uploaded résumé whose text is over 40,000 characters.
+`takeResumeNow` keeps a file's text uncut, `openBody` sent it whole, `web/api/tree.js` `checkInput` answers 413
+`text_too_long` above `LIMITS.text`, `/api/open` passed that on with no log line, and the browser treated every
+non-OK answer but a 429 as a failure and offered Try again, which sent the same refused request. A network blocker
+on that machine is not ruled out.
+
+Decisions, behind one flag, `RESUME_CUT_ENABLED` (on; off is the request and the screens of before):
+
+- **Cut where the request is built.** `Routes.OpenFlow.MAX_TEXT` (40,000) is the one number, held equal to the cap of
+  `tree.js`, `quests.js`, `infer.js` and the thread by `tests/web/resume_cut.test.mjs`. `cutResume` cuts the text as
+  the functions read it (NULs out, ends trimmed) and returns the text as given when it is within the cap, so those
+  requests are the same bytes. The same one-liner (`sentText`) on every request that carries the résumé:
+  `/api/open` (a write and an adjust), `/api/tree` (the signed-in tree form and the side-project flow), `/api/quests`
+  and `/api/infer` (`web/infer.js` untouched: the call site in `app.js` passes the cut text, and every line the read
+  quotes is in the first part). The résumé kept in the browser stays whole: the matcher still reads all of it.
+- **Say so, once, where the résumé shows.** One line, words read of words in all ("Your resume is long, so I read the
+  first {read} of its {total} words."): in the chat under the résumé's answer (file and paste; a screenshot's text is
+  4,000 characters at most), on the forms under "<name> is on file". No step, nothing blocks. Words, because a
+  student knows their résumé in words, not characters. The chat's résumé box takes a paste of 200,000 characters with
+  the flag (`LIMITS.paste`), so a long paste is cut with the line instead of by the browser's `maxLength` in silence.
+  More about you, cut for the write (an item over 20,000 characters, or everything joined over 20,000), says so in
+  the chat with the forms' existing line.
+- **A refusal is not a failure.** A 4xx but 401 (the sign-in), 422 (the writer's checks: Try again can work) and 429
+  (a limit), or a 503 `not_configured`, is `held.why = "refused"` with its code (`OpenFlow.refusal`). Five lines by
+  kind (`Copy.map.front.refused`: short, long, email, role, other) replace the failure line and Try again on the chat,
+  the wait, the projects, the older flow's note and Adjust; the chat's Change under each answer stays. `other` says
+  to reload: a refusal of that kind is forgotten at the next page load (`openTree`, and the thread does not restore
+  `refused_other`), so a reload writes again. A failed write (5xx, network, timeout) keeps today's words and Try again.
+- **Counted by code.** `open_refused_<code>` (`OpenFlow.refusedCta`; a code the table lacks is `other`, never a word
+  from the answer) beside `open_fail_*`, which keeps its meaning. `events.cta` is checked by shape
+  (`^[a-z][a-z0-9_]{1,31}$`, `2026-11-05_journey.sql`), and the longest id fits: no migration.
+- **One log line per refusal**, not behind the flag: `/api/open` `refuse` logs `{"fn":"open","refused":<code>,"status":<n>}`
+  for every answer before the write (405, 404, 403, 413, 503, 401, 400, 429), nothing of the request.
+
+Checks: `npm test` (1,071 pass, 1 skipped; `tests/web/resume_cut.test.mjs` new); `node evals/copy.mjs --baseline`
+(zero offenders, `evals/copy_baseline.md` 2,299 strings); `node evals/quests.mjs --baseline --reuse` read 62 of 72
+cases in this checkout, 10 with no saved answer here, the same 62 as on `main` with identical output, so the request
+to the model is unchanged and the baseline is not rewritten; `npx playwright test -c tests/ui/playwright.config.mjs --workers=2 resume_cut uat_m3 harsh_session uat_m2 front_door
+open_projects` (174 passed, 2 skipped; load 6.9 at the start, 8.5 at the end; `tests/ui/resume_cut.spec.mjs` new, 8 of
+them, phone and desktop).
 
 ## Later
+
+- `/api/open`'s body cap (200,000 bytes) can still refuse a résumé of 40,000 characters with full more about you and a
+  posting in a script of three bytes a character (413 `body_too_large`, now the "long" line). Measure the bytes in
+  the browser before sending, or raise the cap (2026-12-08, `fix/resume-cut`).
+- A screenshot résumé or item is cut at 4,000 characters inside `web/api/shot.js` `clean` with no line; a line needs
+  the cut flagged in the answer, a change to the cleaning and so the shot eval (2026-12-08).
+- The three questions' "Add files" (with `CHAT_INTAKE_ENABLED` off) cut a file over 20,000 characters in
+  `keepExtrasItems` with no line of its own (the joined cut has one) (2026-12-08).
+- Link `/portfolio` from `/workshop`'s "Over break" step, which names the guide without a link (2026-12-07: the
+  owner chose to link it from `/fly` alone for now).
 
 **First, in this order** (owner, 2026-12-06)
 

@@ -194,7 +194,9 @@
     }
     // forget() bumps it: a write or a read begun before a Forget ends without touching the thread that replaced it
     let life = 0;
-    const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish });
+    // resumeCut (CONFIG.RESUME_CUT_ENABLED): the thread says when the resume or more about you is cut, and a refused write
+    // says what to change (IntakeThread's view)
+    const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut });
     const save = () => D.store({ ...T.serialize(s), at, co, jobs });
     const load = () => {
       const raw = D.stored();

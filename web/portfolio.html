@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- "Build Your Portfolio with AI" (2026-12-07; web/portfolio.js). The Cornell Tech AI Society's guide from its
+     Oct 29, 2026 workshop, adapted for one person working alone: the event's arrival setup, the skills shared in the
+     room's group chat and the shared sign-up document are out; every prompt has a copy button. Linked from /fly
+     (vercel.json rewrites /portfolio here) and open to search. web/portfolio-guide.pdf is the original handout, with
+     the shared document's link removed. -->
+<title>Build Your Portfolio with AI · Cornell Tech AI Society · GradBuddy</title>
+<meta name="description" content="Eight steps, about 90 minutes, from finding your taste to a live personal site built with an AI assistant. A guide by the Cornell Tech AI Society.">
+<link rel="canonical" href="https://gradbuddy.dev/portfolio">
+<script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) { }</script>
+<link rel="stylesheet" href="tokens/styles.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .pf { font-size: var(--text-md); line-height: var(--leading-relaxed); }
+  .pf section { margin-top: var(--space-10, 40px); }
+  .pf h2 { margin-top: 0; }
+  .pf h3 { margin: var(--space-6, 24px) 0 0; font-size: var(--text-md); color: var(--heading-foreground); }
+  .pf h2 .pf-time { font-family: var(--font-mono); font-size: var(--text-sm); font-weight: var(--weight-regular); color: var(--muted-foreground); margin-left: var(--space-2, 8px); white-space: nowrap; }
+  .pf p { margin: var(--space-3, 12px) 0 0; max-width: 72ch; }
+  .pf ol, .pf ul { margin: var(--space-3, 12px) 0 0; padding-left: 1.25em; display: grid; gap: var(--space-2, 8px); max-width: 72ch; }
+  .pf .pf-scroll { overflow-x: auto; margin-top: var(--space-3, 12px); }
+  .pf table { width: 100%; border-collapse: collapse; font-size: var(--text-base); }
+  .pf th, .pf td { text-align: left; vertical-align: top; padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-2, 8px) 0; border-bottom: 1px solid var(--border); }
+  .pf th { color: var(--muted-foreground); font-weight: var(--weight-medium); font-size: var(--text-sm); }
+  .pf td.pf-style { color: var(--muted-foreground); font-size: var(--text-sm); white-space: nowrap; }
+  .pf .pf-prompt { white-space: pre-wrap; font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--leading-relaxed); background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-3, 12px); margin: var(--space-3, 12px) 0 0; max-width: 72ch; color: var(--foreground); }
+  .pf .row { margin-top: var(--space-3, 12px); display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); align-items: center; }
+  .pf .pf-credit { border-left: 2px solid var(--primary); padding-left: var(--space-3, 12px); }
+  .pf .pf-done { border-left: 2px solid var(--primary); padding-left: var(--space-3, 12px); }
+  .pf nav.pf-toc ol { list-style: none; padding-left: 0; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: var(--space-1, 4px) var(--space-4, 16px); }
+  .pf code { overflow-wrap: anywhere; }
+  .pf a:not(.btn) { text-decoration: underline; text-underline-offset: 2px; }
+  .pf figure { margin: var(--space-4, 16px) 0 0; }
+  .pf figure img { width: 100%; max-width: 680px; height: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: #fff; }
+  .pf figcaption { font-size: var(--text-sm); color: var(--muted-foreground); margin-top: var(--space-2, 8px); }
+  @media print {
+    @page { size: 8.5in 11in; margin: 16mm 15mm; }
+    header.top, .pf .pf-noprint { display: none !important; }
+    html, body { background: #fff !important; }
+    .pf h2, .pf h3 { break-after: avoid; }
+    .pf tr, .pf li, .pf .pf-prompt, .pf figure { break-inside: avoid; }
+    .pf a { color: inherit; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./#/home"><span class="mark" aria-hidden="true"></span><span class="wordmark">GradBuddy</span></a>
+</header>
+<div class="shell">
+  <main id="main" class="main">
+    <div class="page narrow roomy pf">
+      <p class="eyebrow">A guide by the Cornell Tech AI Society</p>
+      <h1>Build Your Portfolio with AI</h1>
+      <p class="lead">Eight steps, in order. Taste first, build last. You finish with a live site and a method you can repeat. About 90 minutes, with any AI chat you already use.</p>
+      <p class="pf-credit small">Developed by the <b>Cornell Tech AI Society</b> for its Oct 29, 2026 workshop, and adapted here for working on your own.</p>
+      <div class="row pf-noprint">
+        <a class="btn" href="portfolio-guide.pdf" download>Download the original handout (PDF)</a>
+      </div>
+
+      <nav class="pf-toc pf-noprint" aria-label="Steps">
+        <ol>
+          <li><a href="#pf-before">Before you start</a></li>
+          <li><a href="#pf-s1">1. Taste</a></li>
+          <li><a href="#pf-s2">2. Your inputs</a></li>
+          <li><a href="#pf-s3">3. Words first</a></li>
+          <li><a href="#pf-s4">4. Explore 3–5 looks</a></li>
+          <li><a href="#pf-s5">5. Refine</a></li>
+          <li><a href="#pf-s6">6. Connect</a></li>
+          <li><a href="#pf-s7">7. Go live</a></li>
+          <li><a href="#pf-s8">8. Share your link</a></li>
+          <li><a href="#pf-after">After: add a project anytime</a></li>
+        </ol>
+      </nav>
+
+      <section id="pf-before" aria-labelledby="pf-before-h">
+        <h2 id="pf-before-h">Before you start <span class="pf-time">10 min</span></h2>
+        <ul>
+          <li><b>Make a free <a href="https://github.com/" target="_blank" rel="noopener">github.com</a> account</b> and verify your email. Choose the username with care: it becomes your web address (<code>username.github.io</code>). Your name works best: <code>janedoe</code>, <code>jane-doe</code>, <code>janedoe-dev</code>.</li>
+          <li><b>Save two PDFs:</b> your résumé, and your LinkedIn profile (your profile → More → Save to PDF).</li>
+          <li><b>Have ready:</b> a laptop and any AI chat you already use (Claude, ChatGPT or Gemini).</li>
+          <li><b>Pick your track.</b> <b>Track A</b> (the default): an AI chat plus GitHub in the browser. Works for everyone. <b>Track B</b>: you already use a coding agent (Claude Code, Codex or Antigravity) and want to build and deploy without leaving it.</li>
+        </ul>
+      </section>
+
+      <section id="pf-s1" aria-labelledby="pf-s1-h">
+        <h2 id="pf-s1-h">Step 1. Taste <span class="pf-time">10 min</span></h2>
+        <p>Go through portfolios fast, a few seconds each. Don't read, just look. The best places to start: <a href="https://www.bestfolios.com/" target="_blank" rel="noopener">Bestfolios</a> and <a href="https://www.wallofportfolios.in/" target="_blank" rel="noopener">Wall of Portfolios</a>.</p>
+        <p>Nine one-page, text-first sites, each with one strange thing: <a href="https://emilycampbell.co/" target="_blank" rel="noopener">Emily Campbell</a> · <a href="https://benji.org/" target="_blank" rel="noopener">Benji Taylor</a> · <a href="https://mattpalmer.io/" target="_blank" rel="noopener">Matt Palmer</a> · <a href="https://www.marco.fyi/" target="_blank" rel="noopener">Marco Cornacchia</a> · <a href="https://www.floguo.com/" target="_blank" rel="noopener">Flora Guo</a> · <a href="https://www.chloepark.com/" target="_blank" rel="noopener">Chloe Park</a> · <a href="https://jennywen.ca/" target="_blank" rel="noopener">Jenny Wen</a> · <a href="https://joshpuckett.me/" target="_blank" rel="noopener">Josh Puckett</a> · <a href="https://www.evilrabbit.com/" target="_blank" rel="noopener">Evil Rabbit</a>. If you want to steal one structure, take Jenny Wen's dated feed: month, one line, one image. It works in any field and is the easiest site to keep updating.</p>
+        <h3>More sites, by style</h3>
+        <p>The styles use nine words, each with one meaning. <b>dark / light</b>: the background. <b>loud</b>: big type or strong imagery hits you first; <b>quiet</b>: small type, lots of space, nothing shouts. <b>playful</b>: illustration, color or a joke; <b>serious</b>: reads like a document. <b>dense</b>: a lot on screen at once; <b>sparse</b>: very little. <b>image-led / text-led</b>: what carries the page. <b>technical</b>: looks like a developer tool. Most of these are designers and engineers. If you're in product, business or research, borrow the structure, not the flash.</p>
+        <div class="pf-scroll">
+        <table>
+          <thead><tr><th scope="col">Site</th><th scope="col">Style</th><th scope="col">What it is</th><th scope="col">Borrow it for</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://lynnandtonic.com/" target="_blank" rel="noopener">Lynn Fisher</a></td><td class="pf-style">dark · quiet · playful</td><td>Name, title, a short nav and a version number; the whole design changes every year</td><td>Treating the portfolio as a living project</td></tr>
+            <tr><td><a href="https://jhey.dev/" target="_blank" rel="noopener">Jhey Tompkins</a></td><td class="pf-style">dark · sparse · technical</td><td>Short bio, his latest prototypes, live widgets for his location, weather and what's playing</td><td>Small live details that show personality</td></tr>
+            <tr><td><a href="https://robbowen.digital/" target="_blank" rel="noopener">Robb Owen</a></td><td class="pf-style">light · playful · image-led</td><td>One long page: a big "Hi, my name is Robb," a cartoon of him, then sections that each end in a button</td><td>Giving every project its own call to action</td></tr>
+            <tr><td><a href="https://emilycampbell.co/" target="_blank" rel="noopener">Emily Campbell</a></td><td class="pf-style">light · quiet · image-led</td><td>One short hello on the home page; Work, Speaking and Writing on separate pages, with photos</td><td>Separate pages per role</td></tr>
+            <tr><td><a href="https://www.mattfarley.ca/" target="_blank" rel="noopener">Matt Farley</a></td><td class="pf-style">light · playful · dense</td><td>One long page with a section per role, each with tools and numbers, then projects, logos, testimonials</td><td>A section for each role, with its own stats</td></tr>
+            <tr><td><a href="https://www.adhamdannaway.com/" target="_blank" rel="noopener">Adham Dannaway</a></td><td class="pf-style">light · loud · playful</td><td>A split hero: "designer" on one side, "coder" on the other, one face cut down the middle</td><td>Showing two sides of you at a glance</td></tr>
+            <tr><td><a href="https://pablostanley.com/" target="_blank" rel="noopener">Pablo Stanley</a></td><td class="pf-style">dark · dense · text-led</td><td>All text: a long list of projects with year ranges, then places worked, about, elsewhere</td><td>A non-linear career told as a dated list</td></tr>
+            <tr><td><a href="https://olaolu.dev/" target="_blank" rel="noopener">Olaolu Olawuyi</a></td><td class="pf-style">light · quiet · text-led</td><td>One big headline, a bio, and "Say Hello" with email and Telegram at both top and bottom</td><td>A contact call to action people can't miss</td></tr>
+            <tr><td><a href="https://paco.me/" target="_blank" rel="noopener">Paco Coursey</a></td><td class="pf-style">dark · quiet · text-led</td><td>One page, text only: Building, Projects, Writing, Now, Connect</td><td>A "Now" section that keeps the page current</td></tr>
+            <tr><td><a href="https://emilkowal.ski/" target="_blank" rel="noopener">Emil Kowalski</a></td><td class="pf-style">light · quiet · text-led</td><td>One page, text only: Today, Projects, Writing; each project is one line</td><td>Short project blurbs, one line each</td></tr>
+            <tr><td><a href="https://sarah.dev/" target="_blank" rel="noopener">Sarah Drasner</a></td><td class="pf-style">dark · loud · image-led</td><td>Huge "I MAKE THINGS" over a textured background; then a photo, one bio paragraph, a contact form</td><td>A headline that says plainly what you do, and a form to say hello</td></tr>
+            <tr><td><a href="https://leerob.com/" target="_blank" rel="noopener">Lee Robinson</a></td><td class="pf-style">dark · quiet · text-led</td><td>Titled with his handle; a bio with a short/long toggle, a list of notes, dated posts</td><td>Letting writing carry the portfolio</td></tr>
+            <tr><td><a href="https://maggieappleton.com/" target="_blank" rel="noopener">Maggie Appleton</a></td><td class="pf-style">dark · dense · playful</td><td>A "digital garden": essays, notes, patterns and a library, each with a date, a summary and an illustration</td><td>A notes section that grows over time</td></tr>
+            <tr><td><a href="https://www.joshwcomeau.com/" target="_blank" rel="noopener">Josh W. Comeau</a></td><td class="pf-style">dark · loud · playful</td><td>A rainbow across the top, then a blog front page: summaries, categories, popular posts, a mascot</td><td>Teaching as the work</td></tr>
+            <tr><td><a href="https://www.visualcinnamon.com/" target="_blank" rel="noopener">Nadieh Bremer</a></td><td class="pf-style">light · loud · image-led</td><td>A big bold headline with one bright accent; project tiles by client, logos, testimonials, books, awards</td><td>A proof section: quotes, awards, press</td></tr>
+            <tr><td><a href="https://www.vanschneider.com/" target="_blank" rel="noopener">Tobias van Schneider</a></td><td class="pf-style">dark · loud · image-led</td><td>Black with a red wordmark; a long image-heavy scroll framed as a visit to his "house"</td><td>One metaphor that frames the whole site</td></tr>
+            <tr><td><a href="https://www.wallofportfolios.in/portfolios/tanvi-pisal/" target="_blank" rel="noopener">Tanvi Pisal</a></td><td class="pf-style">light · quiet · image-led</td><td>Case studies: one page per project</td><td>Showing process: problem, decisions, outcome</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p>Then answer two questions:</p>
+        <ol>
+          <li>Is there a portfolio you liked? Save the link.</li>
+          <li>Were there parts you liked? A hero, a project layout, a bio, a hover effect. Note two or three, with the link, and screenshot them (Mac: Cmd+Shift+4; Windows: Win+Shift+S). Put the screenshots in one folder; you'll use them in Steps 3 and 5.</li>
+        </ol>
+        <p class="pf-done">That's it. That's your taste.</p>
+      </section>
+
+      <section id="pf-s2" aria-labelledby="pf-s2-h">
+        <h2 id="pf-s2-h">Step 2. Your inputs <span class="pf-time">10 min</span></h2>
+        <p><b>Two files:</b> the résumé PDF and LinkedIn PDF from before you started. You'll attach both in Step 3.</p>
+        <p><b>Who is this site for?</b> Decide this first: it changes what goes at the top. Pick one main reader. You can name a second, but the top of the page serves the first. Job hunting? Pick Recruiter or Founder: Founder for startups and small teams, Recruiter for larger companies.</p>
+        <div class="pf-scroll">
+        <table>
+          <thead><tr><th scope="col">Reader</th><th scope="col">What they do on your site</th><th scope="col">So put this at the top</th></tr></thead>
+          <tbody>
+            <tr><td>Recruiter</td><td>Spends about 30 seconds checking you match a role. Scans for title, keywords, where you've worked.</td><td>The role you want in plain words, 3 projects with outcomes, a résumé download button.</td></tr>
+            <tr><td>Founder / hiring manager</td><td>Wants proof you can do the job. Clicks into things.</td><td>Live demos, things you built or shipped, how you think (a short write-up or a "Now" section).</td></tr>
+            <tr><td>Clients / collaborators</td><td>Deciding whether to work with you.</td><td>What you offer, past work, how to start a conversation.</td></tr>
+            <tr><td>Public face</td><td>Googled you after meeting you.</td><td>Who you are in one line, what you're into, writing or talks, links to everything.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p><b>Your preferences.</b> Copy this block, keep one option per line and delete the rest. It goes straight into your prompt in Step 3.</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn primary" data-copy="pf-prefs">Copy the preferences block</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-prefs"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-prefs" tabindex="0">MY PREFERENCES
+Mode: dark / light
+Color: simple colors / lots of color
+Feel: simple / interactive
+Content: mostly text / mostly images
+Pages: one long page / several pages
+Order: work first / me first
+Projects shown as: gallery / case studies / plain list / dated feed
+Tone: serious / playful
+Fonts: one font / two fonts
+Motion: none / a little on hover / lots
+
+SECTIONS (keep 4–6, delete the rest, add your own)
+- Work experience
+- Projects
+- Case studies
+- Writing
+- Talks &amp; teaching
+- Now (what I'm doing this month)
+- Hobbies / outside work
+- Bookshelf / what I'm reading
+- Photos
+- Press &amp; awards
+- Connect (always last)
+
+Main reader: recruiter / founder or hiring manager / clients / public
+Second reader (optional): [who]
+The role or thing I want next: [e.g. "AI product manager at an early-stage startup"]
+In the first 30 seconds they must see: [what]
+My favorite portfolio: [link]
+Parts I liked: [what, where]
+
+CONNECT
+Reach me on: email / LinkedIn / X / GitHub / Instagram / other
+Leave something here: message box / guestbook / vote — called "[my wording]"</pre>
+        <p><b>Talk about yourself for 2–3 minutes.</b> This is the part that makes the site sound like you. Open your AI app on your phone, tap the mic and talk, or record a voice memo and use its transcript. Don't prepare and don't read your résumé. Say what you actually do, what you're proud of, what you want next, what you're like outside work, and what people come to you for. Feeling self-conscious? Ask a friend to interview you: "What are you proud of? What do people come to you for?" When you're done, copy the transcript.</p>
+      </section>
+
+      <section id="pf-s3" aria-labelledby="pf-s3-h">
+        <h2 id="pf-s3-h">Step 3. Words first <span class="pf-time">10 min</span></h2>
+        <p>One conversation. Attach your résumé PDF, LinkedIn PDF and screenshots, then paste this prompt, your preferences block and your transcript, and send it to Claude, ChatGPT or Gemini.</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn primary" data-copy="pf-p-words">Copy the Step 3 prompt</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-words"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-words" tabindex="0">Attached: my résumé, my LinkedIn profile, and screenshots of sites I like.
+Below: a transcript of me talking about myself, and my preferences.
+
+Build me a personal portfolio website that feels like me and works for my main reader. Use the transcript for voice and for what I care about, the files for facts, and my preferences and screenshots for the look. For my favorite portfolio, take the feeling and the parts I liked, not the content. Make it nice and interactive, not a template. You decide the sections and how to show the work; don't invent anything about me.
+
+It must have: a headline that names the role I want, 3 featured projects (each with my role, the outcome, and a link if there is one), a "Download résumé" button linking to resume.pdf, and my email and LinkedIn visible without scrolling on a phone.
+
+We'll go in three steps. Wait for my OK after each one.
+1. Words: show me only the words: a tagline, a short first-person bio, and the work you'd feature, a few lines each. Then list every number and claim and which file or transcript line it came from.
+2. Looks: then I'll ask you for design options.
+3. Build: then build it.
+
+[Paste your MY PREFERENCES block.]
+
+Transcript:
+[paste]</pre>
+        <p>Read the words it proposes and fix them in chat: "tagline is too corporate," "drop the second project," "add my itch.io link." Check the claims list and delete any number you can't back up. Cut anything you wouldn't say out loud. When it sounds like you, say OK.</p>
+      </section>
+
+      <section id="pf-s4" aria-labelledby="pf-s4-h">
+        <h2 id="pf-s4-h">Step 4. Explore 3–5 looks <span class="pf-time">10 min</span></h2>
+        <p>Before any real code, see your site several ways. Picking from options is faster than describing what you want from scratch. In the same chat, send:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn primary" data-copy="pf-p-looks">Copy the looks prompt</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-looks"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-looks" tabindex="0">Using the approved words, show me 4 visually different directions for the homepage as mockups: different layouts, type and color, all following my preferences. Give each a short name and one line on who it suits. Don't build the full site yet.</pre>
+        <p>Claude shows each one as a live preview or artifact; ChatGPT and Gemini can show them in Canvas. If your chat only gives you code, ask for "one image per direction" instead.</p>
+        <p><b>Want better options?</b> Use a design tool built for this: Claude's design tool, Figma Make, v0 or Google Stitch. Paste the approved words and your preferences, ask for 3–5 homepage options, and screenshot the ones you like.</p>
+        <p><b>Pick one.</b> Or mix two: "Direction 2's layout with Direction 4's colors." Then send:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn primary" data-copy="pf-p-build">Copy the build prompt</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-build"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-build" tabindex="0">Build direction [name] as one index.html (no external files except Google Fonts), with all the content in one list at the very top and a comment explaining how to add a new item, and a Connect section at the bottom with my links and a placeholder for the "leave something here" box.</pre>
+        <h3>Save the file</h3>
+        <ol>
+          <li>Make a folder called <code>portfolio</code>.</li>
+          <li>Use the AI's Download button (Claude artifact, ChatGPT Canvas, Gemini Canvas) and save the file as <code>index.html</code> in that folder. Or paste the code into VS Code (free) and save it as <code>index.html</code>. Don't use Mac TextEdit or Word: they save formatting along with the text and break the file.</li>
+          <li>Put your résumé PDF in the same folder, renamed <code>resume.pdf</code>.</li>
+          <li>Double-click <code>index.html</code>. That's your site. If the page looks cut off at the bottom, the AI's reply was truncated: say "continue from where you stopped" or "give me the file as a download."</li>
+        </ol>
+        <p><b>Track B:</b> open the <code>portfolio</code> folder in Claude Code, Codex or Antigravity, paste the same prompts, and let the agent write <code>index.html</code> directly. For this step, ask it to create <code>option-1.html</code> through <code>option-4.html</code> and open them in your browser.</p>
+      </section>
+
+      <section id="pf-s5" aria-labelledby="pf-s5-h">
+        <h2 id="pf-s5-h">Step 5. Refine <span class="pf-time">10 min</span></h2>
+        <p>Put your Step 1 screenshots next to your site. Say what's off, one lens per message. Never "make it nicer." For example:</p>
+        <ul>
+          <li><b>Hierarchy:</b> "The bio is bigger than the work. Make project titles the largest thing on the page and the bio two small lines."</li>
+          <li><b>Structure:</b> "I asked for one project per full screen, not a grid."</li>
+          <li><b>Voice:</b> "The tagline sounds corporate. First person, 8 words max, slightly opinionated."</li>
+        </ul>
+        <p>After each change, save the new file over <code>index.html</code> and refresh. Two or three rounds. Live and imperfect beats perfect and local.</p>
+        <h3>If you chose motion or "interactive"</h3>
+        <p>AI-made animation is where sites look cheap: too slow, bouncy, everything fading in. Paste this once:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn" data-copy="pf-p-motion">Copy the motion rule</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-motion"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-motion" tabindex="0">Review every animation on the page. Keep it fast and subtle: nothing bounces, nothing fades in on scroll, nothing moves unless it helps me understand the page. Delete the rest. Return the full file.</pre>
+        <h3>Make it work on a phone (everyone)</h3>
+        <p>Most people who open your link will open it on a phone, from LinkedIn or a group chat. AI-built pages usually look fine on a laptop and break at phone width. Paste this once:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn" data-copy="pf-p-phone">Copy the phone rule</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-phone"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-phone" tabindex="0">Make this page work on a phone first. At 375px wide: no horizontal scrolling, body text at least 16px, every link and button at least 44px tall and easy to tap with a thumb, images scale to the screen, the grid becomes one column, the nav collapses or becomes a short row, and my email and LinkedIn are visible without scrolling. Keep the desktop layout as it is. Return the full file.</pre>
+        <p>Then check it: drag your browser window narrow, or open the live link on your phone after Step 7.</p>
+        <h3>Hirable check, before you ship</h3>
+        <ul>
+          <li>The headline names the role you want, in words your main reader would search for.</li>
+          <li>3 projects, each with your role, the outcome and a link.</li>
+          <li>The "Download résumé" button works.</li>
+          <li>Email and LinkedIn are visible without scrolling at phone width.</li>
+          <li>Every number on the page is one you could defend in an interview.</li>
+          <li>Empty slots are labeled ("Add photo · hackathon demo"). Phone number off.</li>
+        </ul>
+      </section>
+
+      <section id="pf-s6" aria-labelledby="pf-s6-h">
+        <h2 id="pf-s6-h">Step 6. Connect <span class="pf-time">5 min</span></h2>
+        <p>Every portfolio needs a way in. There are exactly two kinds, and you need both.</p>
+        <p><b>A. Ways to reach you (always).</b> Links that take people off your site to where you already are. Pick the ones you actually check: email (as a "Copy email" button, not a raw address), LinkedIn, X, and GitHub, Instagram, Substack or anything else you keep alive.</p>
+        <p><b>B. A way to leave something here (pick one).</b> Lets people interact without leaving. Most people should pick the message box.</p>
+        <div class="pf-scroll">
+        <table>
+          <thead><tr><th scope="col">Option</th><th scope="col">What it is</th><th scope="col">How</th></tr></thead>
+          <tbody>
+            <tr><td>Message box</td><td>"Drop me a message." A static site can't receive messages itself, so a small form service catches them.</td><td><b>Looks native (5 min):</b> <a href="https://formspree.io/" target="_blank" rel="noopener">formspree.io</a> → New form → copy the endpoint URL → tell your AI: <i>Add a "Drop me a message" section with name, email and message fields styled like my site, posting to [URL]; show "Got it, thanks" after sending.</i> Messages arrive in your inbox.<br><b>Zero setup (2 min):</b> <a href="https://forms.google.com/" target="_blank" rel="noopener">forms.google.com</a> → one question → Send → &lt; &gt; → copy the iframe → <i>Add a section titled "Drop me a message" containing this: [paste].</i> Responses land in the form's Responses tab. Looks like Google, not like your site.</td></tr>
+            <tr><td>Guestbook</td><td>Public comments with emoji reactions. Visitors need a GitHub account to post, so pick this only if your readers are developers.</td><td>After Step 7: repo Settings → enable Discussions → install <a href="https://github.com/apps/giscus" target="_blank" rel="noopener">giscus</a> → <a href="https://giscus.app/" target="_blank" rel="noopener">giscus.app</a> → copy the script.</td></tr>
+            <tr><td>Vote</td><td>"Which of these would you hire me for?"</td><td>A Google Form with one multiple-choice question listing your projects, embedded under the work.</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <figure>
+          <img src="img/portfolio-connect.png" width="1356" height="734" loading="lazy" alt="Six wireframes of Connect elements. Top row, ways to reach you: a Copy email button; LinkedIn, X and GitHub as a row of icon links next to the email; a message box with a Send button, powered by Formspree. Bottom row: a guestbook with names, short comments and emoji reactions via giscus; a vote asking which project you would hire me for, via Google Forms; and a page outline showing Connect as the last section, always.">
+          <figcaption>Connect elements, six wireframes. Top row: ways to reach you. Bottom row: the one box people use on the page, and where the whole section sits.</figcaption>
+        </figure>
+        <p><b>See them live:</b> <a href="https://emilycampbell.co/" target="_blank" rel="noopener">Emily Campbell</a> has a "Copy email" button; <a href="https://olaolu.dev/" target="_blank" rel="noopener">Olaolu Olawuyi</a> repeats a "Say hello" button in the footer; the bottom of <a href="https://giscus.app/" target="_blank" rel="noopener">giscus.app</a> is a working guestbook with reactions; <a href="https://jennywen.ca/" target="_blank" rel="noopener">Jenny Wen</a>'s "This or that" widget is a two-option vote. For more patterns, search "contact" or "footer" on <a href="https://mobbin.com/" target="_blank" rel="noopener">Mobbin</a> or <a href="https://refero.design/" target="_blank" rel="noopener">Refero</a>.</p>
+        <p>The section's name is where your character shows: "Drop me a message," "Ask me anything," "Vote on the look." To add it, send your AI:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn" data-copy="pf-p-connect">Copy the Connect prompt</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-connect"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-connect" tabindex="0">Add a Connect section at the bottom titled "[my wording]" with these links [list] and this embed: [paste]. Return the full file.</pre>
+        <p>Save it over <code>index.html</code>.</p>
+      </section>
+
+      <section id="pf-s7" aria-labelledby="pf-s7-h">
+        <h2 id="pf-s7-h">Step 7. Go live <span class="pf-time">10 min</span></h2>
+        <h3>Track A: GitHub Pages in the browser</h3>
+        <p>Free, and the same place you'll edit from for good.</p>
+        <ol>
+          <li><a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> → name it exactly <code>yourusername.github.io</code> → Public → Create.</li>
+          <li>Upload files → drag in <code>index.html</code> and <code>resume.pdf</code> → Commit changes.</li>
+          <li>Settings → Pages → Source: Deploy from a branch → <code>main</code> → Save.</li>
+          <li>Your site is <code>https://yourusername.github.io</code>. The first publish can take up to 10 minutes.</li>
+        </ol>
+        <p>Stuck on GitHub? Drag your <code>portfolio</code> folder onto <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> for a live link in under a minute, and move to GitHub later.</p>
+        <h3>Track B: let your agent deploy it</h3>
+        <p>One-time setup: install the GitHub CLI (<code>brew install gh</code> on Mac, <code>winget install GitHub.cli</code> on Windows), run <code>gh auth login</code>, and sign in through the browser. No passwords or tokens to paste. Then tell your agent:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn" data-copy="pf-p-deploy">Copy the deploy prompt</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-deploy"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-deploy" tabindex="0">Create a public GitHub repo named [yourusername].github.io, commit index.html and resume.pdf, push, turn on GitHub Pages from the main branch, and tell me the live URL when it's up.</pre>
+        <h3>What just happened: tools, and MCP</h3>
+        <p>An AI agent doesn't "know" GitHub. It gets tools: each one is a name (<code>create_repository</code>), a plain-English description of what it does, and the inputs it needs. The model reads the descriptions, picks a tool and fills in the inputs. In Track B the tool is the terminal, and the agent types <code>gh</code> commands.</p>
+        <p>MCP (Model Context Protocol) is the USB port for this: a standard way to plug any app's tools into any AI. Connect GitHub's MCP server and the AI can create repos and push files with no terminal at all. The same plug works for Gmail, Notion, Figma and hundreds more.</p>
+      </section>
+
+      <section id="pf-s8" aria-labelledby="pf-s8-h">
+        <h2 id="pf-s8-h">Step 8. Share your link <span class="pf-time">5 min</span></h2>
+        <ul>
+          <li>Open it on your phone in a private window, to see what a stranger sees.</li>
+          <li>Add it to LinkedIn (Contact info, and the Featured section) and to your email signature.</li>
+          <li>Send it to one person who does the job you want, with one question about it.</li>
+          <li>Have a GradBuddy paper plane? <a href="fly">Write your link to it</a>.</li>
+        </ul>
+      </section>
+
+      <section id="pf-after" aria-labelledby="pf-after-h">
+        <h2 id="pf-after-h">After: add a project anytime</h2>
+        <p>In the repo, open <code>index.html</code> → pencil icon → find <code>const items = [</code> → copy one <code>{ ... },</code> block, paste it below, change the words → Commit. Live in a minute.</p>
+        <ul>
+          <li><b>Images:</b> Add file → Upload files → drop the image in the repo → use its filename as the image URL. Drive links don't work.</li>
+          <li><b>Games or demos:</b> the embed URL from itch.io, Figma, YouTube or CodePen goes in <code>embedUrl</code>.</li>
+        </ul>
+        <p>Or paste the whole file into your AI with:</p>
+        <div class="row pf-noprint">
+          <button type="button" class="btn" data-copy="pf-p-add">Copy the add-a-project prompt</button>
+          <span class="small muted" role="status" aria-live="polite" data-said="pf-p-add"></span>
+        </div>
+        <pre class="pf-prompt" id="pf-p-add" tabindex="0">Add one new item: title "[x]", type [y], description "[z]", link [url]. Change nothing else. Return the full file.</pre>
+        <h3>Level up: edit on your computer, publish with one push</h3>
+        <p>Editing on the GitHub website works for good, but once you've done it twice you'll want the site as a folder on your laptop that publishes itself. Three ways, in order of effort:</p>
+        <ol>
+          <li><b><a href="https://desktop.github.com/" target="_blank" rel="noopener">GitHub Desktop</a> (no terminal).</b> Sign in and clone your <code>yourusername.github.io</code> repo. Edit <code>index.html</code> in any editor, or let your AI rewrite it and save over it. Back in GitHub Desktop: a one-line summary → Commit to main → Push origin. Live in a minute.</li>
+          <li><b>The terminal.</b> One-time setup: install <a href="https://git-scm.com/downloads" target="_blank" rel="noopener">Git</a> and sign in with the GitHub CLI (<code>gh auth login</code>). Clone once with <code>git clone https://github.com/yourusername/yourusername.github.io</code>. After each edit: <code>git add .</code>, <code>git commit -m "add project"</code>, <code>git push</code>.</li>
+          <li><b>A coding agent.</b> Claude Code, Codex and Antigravity edit files and run git for you. In Claude Code, for example, open your site's folder and say: "Add a new item to the items list (title X, description Y, link Z), then commit and push." See the <a href="https://code.claude.com/docs/en/overview" target="_blank" rel="noopener">Claude Code docs</a> to install it.</li>
+        </ol>
+        <h3>Keep looking</h3>
+        <p>Your site is version one. Redo Step 1 when you're bored of it: <a href="https://www.bestfolios.com/" target="_blank" rel="noopener">Bestfolios</a> for taste, <a href="https://www.wallofportfolios.in/" target="_blank" rel="noopener">Wall of Portfolios</a> for people with the job you want, <a href="https://www.siteinspire.com/" target="_blank" rel="noopener">Siteinspire</a> to filter by field and style. Want your own domain (<code>janedoe.com</code>)? Buy one for about $12 a year and point it at GitHub Pages: repo Settings → Pages → Custom domain.</p>
+      </section>
+
+      <p class="small muted" style="margin-top: 40px">Guide by the Cornell Tech AI Society. Hosted on GradBuddy by Wally Khan.</p>
+    </div>
+  </main>
+</div>
+<script src="portfolio.js"></script>
+</body>
+</html>

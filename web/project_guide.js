@@ -19,6 +19,7 @@
                                                         (SHARE_PROMPTS_ENABLED); the first the person named, else the
                                                         PDF when the thread's share answer is "pdf", else LinkedIn
      orList(names, or)                                  "A", "A or B", "A, B or C"
+     showTools(names, pair)                             the names as a screen shows them: "Claude" or "ChatGPT" is `pair`
      portfolioPrompt(card, { role, skills, place })     the two Share prompts: fixed templates (PROMPTS) filled from the
      postPrompt(card, { role, place })                  project and the place, never a model's words
      HOSTS                                              each portfolio host id of the kit and its kind: code, builder,
@@ -226,6 +227,11 @@
   // the kit's place ids (web/data/build_kit.json) that are one of the five
   const PLACE_OF_KIT = { linkedin: "linkedin", github_pages: "github_pages", canva_link: "canva", x: "x" };
   // names as one choice: "A", "A or B", "A, B or C" (`or`: the words before the last, " or " by default)
+  // the two chat assistants are shown as one name (owner, 2026-12-07): a project that names "Claude" or "ChatGPT" alone
+  // reads `pair` ("Claude/ChatGPT") on the screen, so a person with the other one sees theirs; other names are kept,
+  // and the pair shows once. The guide file and the writer's request keep the names as written.
+  const CHAT_PAIR = ["claude", "chatgpt"];
+  const showTools = (xs, pair) => [...new Set(list(xs).filter(Boolean).map(n => pair && CHAT_PAIR.includes(String(n).trim().toLowerCase()) ? pair : n))];
   const orList = (xs, or = " or ") => { const a = list(xs).filter(Boolean); return a.length > 2 ? a.slice(0, -1).join(", ") + or + a[a.length - 1] : a.join(or); };
   const placeOf = id => SHARE_PLACES.find(p => p.id === id) || SHARE_PLACES[0];
   // the place picked first: the first of the person's own places (the open flow's share answer, answers.places) that is
@@ -548,5 +554,5 @@ ${str(c.reflect) ? `<h3>${esc(W.reflect)}</h3><p><b>${esc(c.reflect)}</b></p><p 
 </html>
 `;
   }
-  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug, SHARE_PLACES, placeFor, orList, portfolioPrompt, postPrompt, PROMPTS, ASSIST, assistantText };
+  return { html, brief, filename, portfolio, wordsFor, HOSTS, WORDS, esc, safeUrl, slug, SHARE_PLACES, placeFor, orList, showTools, portfolioPrompt, postPrompt, PROMPTS, ASSIST, assistantText };
 });

@@ -249,7 +249,10 @@ and evals run the code the site runs.
   the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
   answers as `/api/open` takes them; with the front door, `FRONT` (roles, résumé, tech, the email on the third),
-  `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `land`
+  `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `MAX_TEXT`
+  (40,000, the functions' cap) and `cutResume` (the text a request sends, and the words read and in all), `REFUSED`,
+  `refusal(status, error)`, `refusedKind` and `refusedCta` (a write the function refused, its line's kind and its
+  funnel id; `RESUME_CUT_ENABLED`), `land`
   (the first question without an answer), `companyHits` (the company box), `roleFacts` (the wait's counts and top
   skills from a role file), `typedResume` (typed lines, not a file), `flow.company` kept by `clean` and `migrate`
   (`companyOk`), `targetOk` and `targetLine` (the tree's `target` and home's one line), and `asksLive`: "Who asks for
@@ -412,6 +415,11 @@ and evals run the code the site runs.
   break and a table of snags. `workshop.js` wires the one copy button. `workshop.pdf` is the same page printed by
   `tests/ui/workshop_pdf.mjs`, which stamps it with a hash of the page. Loads no other script; not stamped by
   `build_stamp.mjs`.
+- `portfolio.html` + `portfolio.js` — the Cornell Tech AI Society's "Build Your Portfolio with AI" at `/portfolio`
+  (`vercel.json`'s third rewrite), adapted for working alone, open to search and linked from `/fly`. Each
+  `button[data-copy="<id>"]` copies `#<id>` and says so in `[data-said="<id>"]`. `portfolio-guide.pdf` is the original
+  handout (the shared sign-up document's link removed); `img/portfolio-connect.png` its Connect wireframes. Loads
+  `portfolio.js` alone; not stamped by `build_stamp.mjs`.
 - `signin.html` + `signin.js` — the email link's landing (`signin.html?token_hash=…`), reached directly or through `index.html`, which forwards a `?token_hash=` landing (GoTrue fell back to the site's address) to it without verifying: one "Sign me in" button that
   calls `Auth.verifyLink` only when pressed (nothing on load, so a mail scanner spends nothing), then the address kept
   by `rememberNext`, else home (with accounts off: the invited map's `maps.next`, else `#/map`); a spent link says so
@@ -526,6 +534,10 @@ and evals run the code the site runs.
   runs, never stored) and `writingItems`; `intake_chat.js` `writingHtml`, `companyMatches` (the companies' type-ahead:
   word prefix, then substring, eight at most) and `sentNone`; `skillmap.js` `chartOf`/`chartRows`/`techCard` (a tech
   field's chart from `graph_tech.json`); `quests.js` `PLAIN`, `plainCase`, `kindOf`, `productsNamed`.
+  `Copy.map.front.intake`, `SOURCES` says which mock each string came from. With `deps.resumeCut`
+  (`RESUME_CUT_ENABLED`): a résumé over `LIMITS.text` keeps its `total` and `words` and gets one line under its answer,
+  more about you cut for the write one line in its step, the résumé's box takes `LIMITS.paste`, and a write's fail may
+  be `refused_<kind>` (`REFUSED`), whose line replaces Try again; `refused_other` is not restored, so a reload writes again.
 - `intake_chat.js` — `IntakeChat`, the intake thread's screen: `create(deps)` gets from `app.js` the roles, the
   role search, the readers, the resume takers, the link reader, the company counts, the build, the write and the
   chrome, and calls no network itself; `mount` draws the log (`role="log"`, each message patched in place so the
@@ -578,7 +590,8 @@ and evals run the code the site runs.
   `posting_quote` is checked against that posting. It adds no prompt and no rule of its own. `FLAG_NAMES`: the
   writer's switches it reads from `config.js` (2026-12-06): the target's companies, `role_label`, the company lookup
   (`company.js` `factsFor` after the write is counted, for the companies with `n` 0) and mode `adjust` (`quests.js`
-  `rewriteOne`, counted as a write; 404 off).
+  `rewriteOne`, counted as a write; 404 off). `refuse`: every answer before the write that is not a 2xx, a 422 or a
+  failure upstream logs one line, `{"fn":"open","refused":<code>,"status":<n>}`, and nothing of the request.
 - `api/infer.js`, `api/tree.js`, `api/quests.js` — the other three functions (README, "Hosting"). `quests.js` authenticates
   as `tree.js` does and reuses its Storage calls; raw `fetch` to the Messages API, as `infer.js`. `tree.js` identifies the caller through
   GoTrue (`/auth/v1/user` with the session's token), reads the existing map with the service key, refuses to

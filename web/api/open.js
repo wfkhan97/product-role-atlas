@@ -75,7 +75,8 @@
      GET       { ok: true, enabled, key, storage }
 
    The log line holds the model, the stop reasons, the token usage and the rule counts; never the request, the email,
-   the feedback, the extra text, the target or a word of the answer. */
+   the feedback, the extra text, the target or a word of the answer. A request refused before any write (every 4xx above
+   but 422, and 503) logs one line of its code and status alone (refuse: {"fn":"open","refused":"text_too_long","status":413}). */
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -214,6 +215,14 @@ async function refund(who, day, io) {
   finally { clearTimeout(t); }
 }
 
+// A request refused before any write (2026-12-08): one log line of the code and the status alone, never the request,
+// the email, the scope or any text, so a run of refusals shows in the function's log (the workshop of 2026-12-07 saw 31
+// failure screens and no line). `extra` goes to the answer only (the 429's scope).
+function refuse(res, status, error, extra) {
+  console.log(JSON.stringify({ fn: "open", refused: String(error), status }));
+  return send(res, status, { error, ...(extra || {}) });
+}
+
 async function handler(req, res, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch, cfg = deps.cfg || Tree.siteConfig();
   const key = deps.key != null ? deps.key : process.env.CATALOG_SERVICE_ROLE_KEY || "";
@@ -226,11 +235,11 @@ async function handler(req, res, deps = {}) {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
     try { return send(res, 200, { ok: true, enabled: on, key: !!apiKey, storage: await Tree.probeStorage({ fetchImpl, cfg, key, signal: ctl.signal }) }); } finally { clearTimeout(t); }
   }
-  if (req.method !== "POST") { res.setHeader("allow", "GET, POST"); return send(res, 405, { error: "method_not_allowed" }); }
-  if (!on) return send(res, 404, { error: "off" });
-  if (!sameOrigin(req)) return send(res, 403, { error: "cross_origin" });
-  if (+((req.headers || {})["content-length"] || 0) > LIMITS.body) return send(res, 413, { error: "body_too_large" });
-  if (!key || !apiKey) return send(res, 503, { error: "not_configured" });
+  if (req.method !== "POST") { res.setHeader("allow", "GET, POST"); return refuse(res, 405, "method_not_allowed"); }
+  if (!on) return refuse(res, 404, "off");
+  if (!sameOrigin(req)) return refuse(res, 403, "cross_origin");
+  if (+((req.headers || {})["content-length"] || 0) > LIMITS.body) return refuse(res, 413, "body_too_large");
+  if (!key || !apiKey) return refuse(res, 503, "not_configured");
   // with accounts on, the caller is a session GoTrue knows, or nothing runs and nothing counts
   let user = null;
   if (accounts) {
@@ -238,15 +247,15 @@ async function handler(req, res, deps = {}) {
     try { user = await Tree.sessionUser(req, { fetchImpl, cfg, signal: ctl0.signal }); }
     catch (e) { console.error("open session check failed:", e.name === "AbortError" ? "timeout" : e.status || e.message); return send(res, 502, { error: "upstream" }); }
     finally { clearTimeout(t0); }
-    if (!user) return send(res, 401, { error: "no_session" });
+    if (!user) return refuse(res, 401, "no_session");
   }
-  let raw; try { raw = await readBody(req); } catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? "body_too_large" : "bad_json" }); }
+  let raw; try { raw = await readBody(req); } catch (e) { return refuse(res, e.status || 400, e.status === 413 ? "body_too_large" : "bad_json"); }
   // "Adjust this project" (2026-12-06): mode "adjust", served only with OPEN_ADJUST_ENABLED; any other mode is a write
   const adjusting = !!raw && typeof raw === "object" && raw.mode === "adjust";
-  if (adjusting && !fl.adjust) return send(res, 404, { error: "off" });
-  const input = checkInput(raw, kit, user ? user.email || "" : null, fl); if (input.error) return send(res, input.status, { error: input.error });
+  if (adjusting && !fl.adjust) return refuse(res, 404, "off");
+  const input = checkInput(raw, kit, user ? user.email || "" : null, fl); if (input.error) return refuse(res, input.status, input.error);
   const adjust = adjusting ? Quests.cleanAdjust(raw.adjust) : null;
-  if (adjust && adjust.error) return send(res, 400, { error: adjust.error });
+  if (adjust && adjust.error) return refuse(res, 400, adjust.error);
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), LIMITS.timeoutMs);
   const io = { fetchImpl, cfg, key, signal: ctl.signal };
   const t0 = Date.now();
@@ -255,10 +264,10 @@ async function handler(req, res, deps = {}) {
     // the map first: a request the atlas refuses (an unknown role, two fields) costs nothing and counts for nothing
     let built;
     try { built = await Tree.buildMap(input, { A: deps.A }); }
-    catch (e) { if (e.code) return send(res, 400, { error: e.code }); throw e; }
+    catch (e) { if (e.code) return refuse(res, 400, e.code); throw e; }
     const who = user ? { uid: user.uid } : { email: input.email, ip: ipOf(req) }, day = today();
     const c = await count(who, day, cap, io);
-    if (c.limited) return send(res, 429, { error: "rate_limited", scope: c.limited });
+    if (c.limited) return refuse(res, 429, "rate_limited", { scope: c.limited });
     counted = { who, day };
     // the company lookup (2026-12-06, COMPANY_LOOKUP_ENABLED): the target's companies with n 0 (the browser read their
     // postings and none was in reach), after the count and before the writer, 20 s at most, cached for everyone;
@@ -292,4 +301,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, FLAG_NAMES, OFF, writerSwitches, flags, caps, userCap, enabled, answersOf, checkInput, targetOf, companiesOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });
+Object.assign(module.exports, { LIMITS, FLAG_NAMES, refuse, OFF, writerSwitches, flags, caps, userCap, enabled, answersOf, checkInput, targetOf, companiesOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });

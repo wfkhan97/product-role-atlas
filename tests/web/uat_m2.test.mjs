@@ -218,7 +218,7 @@ test("OPEN_ADJUST_ENABLED: on on this branch; with it, the block in the Explore 
   const ao = fn("function adjustOpen(held, index, ask)", "let setShown");
   assert.match(ao, /const body = \{ \.\.\.openBody\(held, null\), mode: "adjust", adjust: \{ cards, index, ask: String\(ask \|\| ""\)\.slice\(0, Quests\.LIMITS\.adjustAsk\) \} \};/);
   assert.match(ao, /setTimeout\(\(\) => stop\.abort\(\), OPEN_WRITE_MS\)/, "the write's timeout");
-  assert.match(ao, /r\.status === 401 && accountsOn\(\)/); assert.match(ao, /limited: r\.status === 429/);
+  assert.match(ao, /r\.status === 401 && accountsOn\(\)/); assert.match(ao, /if \(!r\.ok\) throw await openError\(r, "adjust"\)/); assert.match(fn("async function openError(", "function writeOpen("), /limited: r\.status === 429/, "the write's 429, shared (openError, 2026-12-08)");
   assert.match(ao, /Quests\.cardOf\(j\.project, m, \{ kit, date: todayIso\(\), model: j\.model, taken: setsOn\(\) \? Quests\.takenIds\(held, setsHeld\(\)\) : null \}\)/, "its id apart from every card held or in a set");
   assert.match(ao, /held\.cards = cards\.map\(\(c, k\) => k === index \? card : c\)/, "only that card");
   assert.ok(ao.indexOf("keepSet(held);") < ao.indexOf("held.cards = cards.map") && ao.indexOf("keepSet(held, true);") > ao.indexOf("held.cards = cards.map"), "the set before is kept");
@@ -234,4 +234,17 @@ test("the new words follow the copy rule (one owner's sentence excepted, its len
   const entries = [...strings(O.share, "map.open.share"), ...strings(O.projects.adjust, "map.open.projects.adjust"), ...["explore", "exploreOpen", "sideClose", "leadSide", "make", "practise", "latest", "earlier", "toLatest", "previous", "previousOne", "openSet", "setOpen"].map(k => ({ path: "map.open.projects." + k, text: O.projects[k] })), ...["openSide", "sideClose", "getThree"].map(k => ({ path: "map.open.examples." + k, text: O.examples[k] })), ...["takeAssist", "promptTool", "copyPromptBtn", "plugin", "pluginNone"].map(k => ({ path: "map.open.picked." + k, text: O.picked[k] }))];
   assert.deepEqual(checkAll(entries, { "map.open.share.before": O.share.before }), []);
   assert.ok(!entries.some(e => /\b(hours?|minutes?|weekends?)\b/i.test(e.text)), "no time estimate");
+});
+
+// the two chat assistants read as one name on a project's screens (owner, 2026-12-07)
+test("showTools: Claude or ChatGPT alone shows the pair, once; other names and the guide file are as written", () => {
+  const PG = require(path.join(web, "project_guide.js")), pair = Copy.map.open.projects.toolPair;
+  assert.equal(pair, "Claude/ChatGPT");
+  assert.deepEqual(PG.showTools(["Claude"], pair), [pair]);
+  assert.deepEqual(PG.showTools(["chatgpt "], pair), [pair]);
+  assert.deepEqual(PG.showTools(["Claude", "Canva", "ChatGPT"], pair), [pair, "Canva"]);
+  assert.deepEqual(PG.showTools(["Claude Code", "Copilot in PowerPoint", "", "Canva", "Canva"], pair), ["Claude Code", "Copilot in PowerPoint", "Canva"]);
+  assert.deepEqual(PG.showTools(["Claude"]), ["Claude"]);
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.equal((app.match(/ProjectGuide\.showTools\(/g) || []).length, 2);   // the card's "Build it with" and the Build part's tool and plugin lines
 });
