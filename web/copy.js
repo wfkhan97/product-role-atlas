@@ -318,7 +318,7 @@
       closest: "Closest to your résumé",
       shows: "You already show {names}.",
       see: "See where I stand",
-      seeAria: "See where you stand for {role}",
+      seeAria: "See where I stand for {role}",
       noResume: "Add your résumé and I show the three roles closest to it.",
       addResume: "Add your résumé",
       browse: "Browse all {n} fields",
