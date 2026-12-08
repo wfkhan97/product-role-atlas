@@ -14,7 +14,8 @@ const Copy = require("../../web/copy.js");
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 // ---------- A. the skills panel on a field's page (ROLE_SKILLS_PANEL_ENABLED) ----------
-async function field(visitor, id, flags = null) {
+// the flag ships off (owner, 2026-12-08: the code is kept): the panel tests set it on in the page
+async function field(visitor, id, flags = { ROLE_SKILLS_PANEL_ENABLED: true }) {
   const page = await visitor.open({ storage: { "door.email": "ui-harness@gmail.com", "door.where": "", "door.seen": "1" }, intake: false, shipped: true });
   if (flags) await setFlags(page.context(), flags);
   await page.route("**/api/**", r => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }));

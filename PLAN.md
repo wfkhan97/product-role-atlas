@@ -6385,7 +6385,7 @@ Differences from the mocks, kept:
 ## UAT leftovers (`feat/uat-leftovers`, 2026-12-07)
 
 What the run-through of 2026-12-06 left, built on a branch the owner merges after the workshop of 2026-12-07. Nine
-flags in `web/config.js`, all on in the branch, each off the screen or the request of `main` at `7f7543a`; none needs a
+flags in `web/config.js`, all on in the branch but `ROLE_SKILLS_PANEL_ENABLED` (off, owner 2026-12-08), each off the screen or the request of `main` at `7f7543a`; none needs a
 migration or a key.
 
 Taken during the build:
@@ -6403,7 +6403,7 @@ Taken during the build:
 - **The empty half on Explore roles was a decision, now reversed** (`ROLE_SKILLS_PANEL_ENABLED`): the five tech fields
   had their chart held back because the skill map has no tech eval ("tech role set"). The panel now reads the tech
   index's own shares (`graph_tech.json`); the skill-map link stays the product and MBA sets'. Product's page drew its
-  chart in every case tried: not reproduced. The owner confirms this one before merge.
+  chart in every case tried: not reproduced. Owner, 2026-12-08: the flag ships off and the code is kept.
 - **The companies' type-ahead** (`COMPANY_TYPEAHEAD_ENABLED`) reads the companies the step already matched a typed
   name against; eight at most; a typed name is taken as before.
 - **Single-flight** (`COMPANY_SINGLE_FLIGHT_ENABLED`): in an instance, a map of lookups in flight; across instances, a

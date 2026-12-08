@@ -364,7 +364,7 @@ window.CONFIG = {
   //   ROLE_SKILLS_PANEL_ENABLED    a field of the tech set (Software engineering, Data & AI engineering, Security,
   //                                Design & research, Legal) draws its skills panel on Explore roles' field page,
   //                                from the tech index (a skill opens its own card; no skill-map link); off, a tech
-  //                                field lists its roles beside an empty half
+  //                                field lists its roles beside an empty half. OFF (owner, 2026-12-08): the code is kept
   //   COMPANY_TYPEAHEAD_ENABLED    the chat's companies step suggests the role's companies from the jobs file as
   //                                the person types (keyboard-operable; a typed name is still taken); off, a plain box
   //   COMPANY_SINGLE_FLIGHT_ENABLED  concurrent first lookups of one company share one model call (web/api/company.js);
@@ -376,7 +376,7 @@ window.CONFIG = {
   OPEN_ADJUST_TOOL_ENABLED: true,
   REWRITE_THREAD_WAIT_ENABLED: true,
   UAT_POLISH_ENABLED: true,
-  ROLE_SKILLS_PANEL_ENABLED: true,
+  ROLE_SKILLS_PANEL_ENABLED: false,
   COMPANY_TYPEAHEAD_ENABLED: true,
   COMPANY_SINGLE_FLIGHT_ENABLED: true,
   LINK_HARDENING_ENABLED: true,

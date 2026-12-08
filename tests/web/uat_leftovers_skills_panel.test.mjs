@@ -72,3 +72,10 @@ test("a tech skill's card names it, its share over the tech roles and the tech r
   assert.ok(html.includes('href="#/role/tech.security_engineer"'));
   assert.equal(SM.techCard("no_such_skill"), "");
 });
+
+// the flag ships off (owner, 2026-12-08): the code above is kept and the field page reads the flag
+test("ROLE_SKILLS_PANEL_ENABLED is off in config.js, and the field page still reads it", () => {
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8"), app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(cfg, /\n  ROLE_SKILLS_PANEL_ENABLED: false,/);
+  assert.match(app, /cfgOn\("ROLE_SKILLS_PANEL_ENABLED"\)/);
+});
