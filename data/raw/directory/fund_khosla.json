@@ -1,0 +1,932 @@
+{
+ "source": "fund_khosla",
+ "reads": [
+  {
+   "date": "2026-12-07",
+   "status": "ok",
+   "n": 115
+  }
+ ],
+ "companies": [
+  {
+   "name": "DoorDash",
+   "website": "https://www.doordash.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Eight",
+   "website": "https://eightsleep.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Instacart",
+   "website": "https://www.instacart.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Emergent",
+   "website": "https://app.emergent.sh/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Honey Homes",
+   "website": "https://www.honeyhomes.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Impossible Foods",
+   "website": "https://www.impossiblefoods.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Inkitt",
+   "website": "https://www.inkitt.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Lovable",
+   "website": "https://lovable.dev",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Outsmart College",
+   "website": "https://outsmartcollege.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sabi",
+   "website": "https://sabi.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Speak",
+   "website": "https://www.speak.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tolan",
+   "website": "https://www.tolans.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cognition",
+   "website": "https://www.cognition.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sakana",
+   "website": "https://sakana.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "OpenAI",
+   "website": "https://openai.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "GitLab",
+   "website": "https://about.gitlab.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Neon",
+   "website": "https://neon.tech/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Distyl",
+   "website": "https://distyl.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Basis",
+   "website": "https://www.getbasis.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Clickhouse",
+   "website": "https://clickhouse.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cylance",
+   "website": "https://www.blackberry.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Factory",
+   "website": "https://factory.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Kiddom",
+   "website": "http://www.kiddom.co/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Norm Ai",
+   "website": "https://www.norm.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nutanix",
+   "website": "http://www.nutanix.com",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Okta",
+   "website": "https://www.okta.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Oratomic",
+   "website": "https://www.oratomic.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Parallel Web Systems",
+   "website": "https://www.parallel.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Poly AI",
+   "website": "https://www.polyai.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rubrik",
+   "website": "https://www.rubrik.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sarvam AI",
+   "website": "https://www.sarvam.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Spellbook",
+   "website": "https://www.spellbook.legal/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Twenty",
+   "website": "https://twenty.io/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vercel",
+   "website": "https://vercel.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Block",
+   "website": "https://block.xyz/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Stripe",
+   "website": "https://stripe.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Aven",
+   "website": "https://aven.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Affirm",
+   "website": "https://www.affirm.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Credit Genie",
+   "website": "https://creditgenie.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Imprint",
+   "website": "https://imprint.co/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Lead Bank",
+   "website": "https://www.lead.bank/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ramp",
+   "website": "https://ramp.com/welcome",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Slash",
+   "website": "https://www.slash.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Split Pay",
+   "website": "https://splitpay.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Upstart",
+   "website": "https://www.upstart.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rocket Lab",
+   "website": "https://www.rocketlabusa.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "General Intuition",
+   "website": "https://www.generalintuition.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Waabi",
+   "website": "https://waabi.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hermeus",
+   "website": "https://www.hermeus.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "FieldAI",
+   "website": "https://fieldai.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "AIM",
+   "website": "https://aim.vision/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Genesis",
+   "website": "https://www.genesis.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mach Industries",
+   "website": "https://www.machindustries.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Monumental",
+   "website": "https://www.monumental.co/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Physical intelligence",
+   "website": "https://www.physicalintelligence.company/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "PrismML",
+   "website": "https://prismml.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Reflex Robotics",
+   "website": "https://reflexrobotics.com",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rhoda",
+   "website": "https://www.rhoda.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sagence AI",
+   "website": "https://www.sagence-ai.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Varda",
+   "website": "https://varda.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vayu Robotics",
+   "website": "https://www.vayurobotics.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vinci",
+   "website": "https://www.getvinci.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "WindBorne",
+   "website": "https://windbornesystems.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Commonwealth Fusion Systems (CFS)",
+   "website": "https://cfs.energy/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Fortera",
+   "website": "https://forterausa.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Glydways",
+   "website": "https://www.glydways.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hertha Metals",
+   "website": "https://herthametals.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Terra AI",
+   "website": "https://terraai.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Blue River Technology",
+   "website": "https://bluerivertechnology.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Enzymit",
+   "website": "https://www.enzymit.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "LanzaTech",
+   "website": "https://lanzatech.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mainspring Energy",
+   "website": "https://www.mainspringenergy.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mariana Minerals",
+   "website": "https://marianaminerals.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mazama",
+   "website": "https://mazamaenergy.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "QuantumScape",
+   "website": "https://www.quantumscape.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Realta Fusion",
+   "website": "https://realtafusion.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Redoxblox",
+   "website": "https://redoxblox.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sword Health",
+   "website": "https://swordhealth.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Limbic",
+   "website": "https://limbic.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Abridge",
+   "website": "https://www.abridge.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "AliveCor",
+   "website": "https://www.alivecor.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Bold",
+   "website": "https://www.agebold.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Bunkerhill Health",
+   "website": "https://www.bunkerhillhealth.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Curai",
+   "website": "http://curai.com",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ellipsis",
+   "website": "http://www.ellipsishealth.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Headspace Health",
+   "website": "https://www.headspacehealth.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Oscar",
+   "website": "https://www.hioscar.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rad AI",
+   "website": "https://www.radai.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Radical Health",
+   "website": "https://radicalhealth.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rightway Healthcare",
+   "website": "http://rightwayhealthcare.com",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Zocdoc",
+   "website": "https://www.zocdoc.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vivodyne",
+   "website": "https://www.vivodyne.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ultima Genomics",
+   "website": "https://www.ultimagenomics.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Opentrons",
+   "website": "https://opentrons.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Inflammatix",
+   "website": "http://inflammatix.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Guardant Health",
+   "website": "https://guardanthealth.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Flow Neuroscience",
+   "website": "http://www.flowneuroscience.com",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Karius",
+   "website": "http://www.kariusdx.com",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Overture Life",
+   "website": "https://www.overture.life/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Science",
+   "website": "https://science.xyz/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Synchron",
+   "website": "https://synchron.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vitara Biomedical",
+   "website": "https://www.vitara.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Kamau Therapeutics",
+   "website": "https://kamautx.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Stylus Medicine",
+   "website": "https://www.stylusmedicine.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Loyal",
+   "website": "https://loyalfordogs.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cellino",
+   "website": "https://www.cellinobio.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cellular Intelligence",
+   "website": "https://www.somite.ai/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "eGenesis",
+   "website": "http://www.egenesisbio.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "EveryONE Medicines",
+   "website": "https://www.everyonemedicines.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Excelsior Sciences",
+   "website": "https://excelsiorsci.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Liberate Bio",
+   "website": "https://www.liberatebio.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Moonwalk Biosciences",
+   "website": "https://moonwalk.bio/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Pearl Bio",
+   "website": "https://pearlbio.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rubedo",
+   "website": "https://www.rubedolife.com/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ukko",
+   "website": "https://www.ukko.us/",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  }
+ ]
+}

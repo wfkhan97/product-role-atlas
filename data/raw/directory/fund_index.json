@@ -1,0 +1,2343 @@
+{
+ "source": "fund_index",
+ "reads": [
+  {
+   "date": "2026-12-07",
+   "status": "ok",
+   "n": 333
+  }
+ ],
+ "companies": [
+  {
+   "name": "1stdibs",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "7AI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Abacus.ai",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Adaptive ML",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Adfin",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Adyen",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Adzuna",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Alan",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Albert",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Allara",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Alta",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ando",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Anine Bing",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ankar.ai",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ankorstore",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Anrok",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Anthropic",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Apex",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ApplyBoard Inc.",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Apron",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Arca",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Argent",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Arondite",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ArthurAI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ascend",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Astelia",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Atlantic Money",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Atlar",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "AttackIQ",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Augment",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Aurora",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Auxmoney",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Backbone",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BallerTV",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Beam",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Beamery",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Beauty Pie",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Because",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Behavox",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Beside",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Bigger Games",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Big Health",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Bird",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Birdie",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BIT ODD",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BitPay",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BlaBlaCar",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Bloom & Wild",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Boulevard",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BrightGo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BrightHire",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "BRINC",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Build",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Built",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Capitolis",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "cargo.one",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cartesia",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Castle",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Catch",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Causaly",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Chai Discovery",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Check",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "CipherCloud",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Citymapper",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Class Companion",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ClickHouse",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Clumio",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Coalition",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cockroach Labs",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cocoon",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Codat",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Codecademy",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "CodeSignal, Inc.",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cohere",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Collibra",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Common Room",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ComplyAdvantage",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Conduct",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Confluent",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cord",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Covariant.ai",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cowboy",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cowboy Space",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cradle",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Creative Juice",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Credit Benchmark",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Crosby",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Crossing Minds",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Culture Amp",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Curtsy",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Cutover",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Datadog",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "DataSnipper",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Daydream",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Decagon",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "DeepL",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Deepnote",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "DeepScribe",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Deliveroo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "/dev/agents",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Discord",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Dorsia",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Dot Product",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Double",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "DraftWise",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Dream Games",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Duffel",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Duna",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "duvo.ai",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Eisen",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Elementl",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Empathy",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Enigma",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "EthonAI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "evervault",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Expel",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Factual",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Feathery",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ferry Health",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Figma",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Fireblocks",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Fireworks",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Flagship",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Flapping Airplanes",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "flatfair",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Flipboard",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "fomo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Fonoa",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Footprint",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Frame Security",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Funding Circle",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Garner Health",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Gather",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Gatsby",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "GetHarley",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Glossier",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Glow",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "GOAT",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Gong",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Good Eggs",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Goody",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Grailed",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Granola",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Greg",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Gremlin",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Harmonic",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hebbia",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hone",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hoop",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Humanloop",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Humu",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hutch Games",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Hyperline",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ideogram AI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Immersive Gamebox",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "incident.io",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ineffable",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Inherent",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Instabase",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Instinct",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Intelligence",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Intercom",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Iterable",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Josh Wood Colour",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Jumbo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Jump",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "JustPark",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Justworks",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Kayrros",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Kindred",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Kong",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "KRY | LIVI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Lever",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Lightning AI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Linear",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Linktree",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Linx Security",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Lithic",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "LiveKit",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Loctax",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Lookout",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Loop",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Marker",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Matera",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mercantile",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Metromile",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mirage",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mirelo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Mistral",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Moment",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Monad",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Monograph",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Montonio",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "MOO",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Motive",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Motorway",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Multiverse",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "MyHeritage",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nacelle",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Natoma",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "navabi",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "NewCore",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Newfront",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "nexos.ai",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nexthink",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nomos",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "NOTHS",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Notion",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nourish",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nova Credit",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Novus",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Nuvo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Okendo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "OpenX",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ora",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Oratomic",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Otrium",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Otterize",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Outbrain",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "OZON.ru",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Parallel",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Parallel Web Systems",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Patreon",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Pave",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Peanut",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Pepper",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Persona",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Personio",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Phaidra",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Physical Intelligence",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Pilot",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Piñata Farms",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Pitch",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Plaid",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Plain",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "PointFive",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Pomelo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Printify",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Prodigy Finance",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Productboard",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Qapa",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Quantive",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Quill",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Quilter",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Raisin",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ReadySet",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rebtel",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rec Room",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Remote",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Resistant AI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Revel",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "RevenueCat",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Revolut",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Robinhood",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Roblox",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Rohlik",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Roli",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ryft",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "SafetyCulture",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sanlo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Savvy",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Scale",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Science Exchange",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Scoop",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Scope",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Second Home",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Secret Escapes",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Seedcamp",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "SeedLegals",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "ServiceTitan",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Seso",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Shapeways",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Shopmonkey",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Signal Sciences",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Silverfin",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Simile",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Siro",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sofía",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Solvo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sourceful",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Spendesk",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Spiko",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Squarespace",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Stack Overflow",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Starburst",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Strapi",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Stytch",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sublime Security",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Subset",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Superconductive",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Super Evil Megacorp",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Superlinked",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Supersolid",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Swile",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Sylvera",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tactic",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tactile Games",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tacto",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Taktile",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Taxfix",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tebi",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tekion",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tema",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Temporal",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "tessl.io",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Thatch",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "The Business of Fashion",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Thread AI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tiney",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Tofu",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Transcend",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Trustpilot",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Twelve Labs",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Typeform",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Ubiquity6",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Upollo",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Valdera",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Venice",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vetted",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vinyl Equity",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vizcom",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vooma",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Vouch",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Wealthfront",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Weaviate",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "WeTravel",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Wise",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Wiz",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Wonderful",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Wordsmith AI",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Workbounce",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Worldover",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  },
+  {
+   "name": "Xata",
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "missed": 0,
+   "active": true
+  }
+ ]
+}

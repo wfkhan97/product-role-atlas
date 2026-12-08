@@ -6466,6 +6466,127 @@ each copy button's prompt, nothing from the live event, outside links, the PDF w
 `build_stamp.test.mjs` now expects three rewrites); `npx playwright test -c tests/ui/playwright.config.mjs portfolio fly`
 (phone and desktop; nothing wider than a phone; axe: no violations, after underlining the page's in-text links).
 
+## The company directory (2026-12-07, `feat/company-directory`, behind `COMPANY_DIRECTORY_ENABLED`, off)
+
+**Why.** In the workshop of 2026-12-07 a student looking for people at one company kept reading that it has no open
+jobs: every company box suggests only the 1,544 employers we hold postings for. The boxes will suggest from one
+directory of real companies, with or without postings. This branch builds the directory and the module; another
+thread wires the screens, and the flag stays off until it does.
+
+**One list.** The registry is extended, not copied: `merge_registry` attaches a `directory` block to the entries the
+sources name and appends the new companies with `ats: "unsupported"`, the value an unverified Fortune entry already
+carries, so no scraper, discovery pass or refresh reads them. The 1,585 entries of before are unchanged but for the
+added key, and the set each role set scrapes is the same (a test holds both against `git HEAD`).
+
+**Sources, and what their terms decided** (each record is under `directory_sources` in `data/raw/build_sources.json`,
+its own block so the build steps' allowed publisher classes are not loosened; robots and terms read 2026-12-07):
+
+| Source | Read | Why |
+|---|---|---|
+| SEC EDGAR (filer list, XBRL frames, submissions) | script, monthly; a declared contact, 2 requests a second | Public data; the SEC asks for at most 10 a second and a User-Agent with a contact. The contact is the owner's: he ran the first read, and the monthly job takes it from the Actions secret `SEC_USER_AGENT`. |
+| a16z, Index, Khosla | script, monthly, one page each | Robots allow the page and the terms are silent on automated reading. a16z and Index restrict reproducing content, so only the company name and website are kept (owner). |
+| Sequoia | once, by hand in the browser, 2026-12-07; `pruned: false` | The full list loads by script. It is never read again by the job and never counts a miss, so it goes stale: a company Sequoia drops stays until a person reads the page again. The baseline prints its age. |
+| Accel | dropped (owner, 2026-12-08) | The page serves 152 of 789 companies; the rest sit behind a path its robots file disallows, and a partial list cannot be pruned by rule. |
+| Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins | dropped (owner, 2026-12-08) | "A source I must pull by hand every month cannot be pruned by rule, and three of those firms' terms forbid it": Lightspeed bars automatic access, General Catalyst copying by any means, Kleiner scraping by manual or automated means; Founders Fund's terms could not be found. |
+| Benchmark | not usable | Its site lists no companies. Its saved portfolio file reads like a funding database's export and is not a source here. |
+
+The companies of the dropped firms that the registry already held stay as they were. The ten `data/raw/portfolio_<fund>.json` files of before have no recorded provenance: they still feed
+`probe_startups` and are not a directory source. No paid funding database, no market-price vendor.
+
+**Decisions** (owner, 2026-12-07, on the plan's seven questions): public companies are ranked by public float from
+the 10-K cover, by revenue where a filer states none; foreign companies listed in the US are in, by revenue
+(converted with rough rates, for the rank only); every company a firm shows as active is kept, seed and non-US
+included, since only four firms label a stage; "active on the firm's own page" stands in for a funding stage and
+date, which no public page gives.
+
+**Names.** Other names come from the SEC (tickers, former names), the registry's `also_listed_as` and a hand file,
+`pipeline/company_aliases.json` (brands and short forms: Facebook and Instagram under Meta). A website's label is
+never published as a name (it gave "trytoku", "ub3r"). A name two companies claim is dropped from both and listed.
+Two records are one company by name key or website; when both carry a website and the two differ they stay apart
+and are listed for `pipeline/company_merges.json` (the first build folded a16z's Solana into Anchorage and a16z's
+Mosaic into the Fortune 500's). A fund's one-word name never joins a Fortune or MBA entry without a hand line. A
+brand reached through the alias file (Instagram on Sequoia's page) adds a name to its parent and nothing else: not a
+source, not a kind.
+
+**The box's order.** `web/companies.js` returns at most eight. A whole match (the name, an other name or a ticker,
+typed in full) comes first whether or not we hold postings: with postings strictly first, a short real name could be
+pushed out by eight longer names that have postings, which is the failure this directory exists to end. Everything
+else is postings first, then a whole-word match, the name's start, a later word, other names. The browser and the
+publish step share one normalisation ("&" is "and", a leading "the" and trailing legal words are optional), and the
+check fails when a hand alias does not reach its row.
+
+**Pruning.** Each raw file keeps every company ever seen with `first_seen`, `last_seen` and `missed`. Two reads in a
+row without a company make it inactive and it leaves the published file unless another source or an open posting
+holds it; nothing is deleted. A read under 70% of the largest of the last three is a failed read and counts no
+miss, so a redesigned page cannot empty the directory. The SEC list admits at rank 2,000 and drops below 2,300.
+
+**The check.** `evals/run_directory.py` (`evals/directory_baseline.md`): no duplicates, every other name and ticker
+one company's, every row a source with a date, every employer of the jobs file present with postings, known lookups
+(`evals/directory_lookups.json`), size under 450 KB. An independent review found the wrong merges, the lost names
+and the order above before the first commit; each has a test now.
+
+**The SEC list as read** (2026-12-07). The frames address serves public float. Filed floats carry scale errors (one
+filer's put it first, at $4.4 quadrillion), so a float is set aside when it is over $5T, over 1,000 times revenue, or
+$20B and over 100 times revenue, and the filer is ranked by revenue (`pipeline/sec_set_aside.json` holds the hand
+cases). 2,000 companies: 1,781 by float, 219 by revenue. The frames address serves no IFRS figure in any currency,
+so foreign filers that report under IFRS (TSMC, Toyota, Novo Nordisk, SAP, ASML) have no size and are not in; those
+that file US-GAAP figures are (Alibaba, Shopify). 452 of the 498 Fortune entries matched a filer. Two filers are
+never one company whatever a former name says (Citigroup's "Travelers Group" had pulled in Travelers).
+
+**The monthly job** (`.github/workflows/refresh-directory.yml`): the first Thursday of a month, when
+`REFRESH_DIRECTORY_SCHEDULE` is "on". It reads the SEC and the three scripted firms, merges, publishes, runs the
+check and opens a `data/directory-<date>` pull request with a line per source (read, newly seen, missed once, turned
+inactive, failed reads in a row). A failed read counts no miss. The pull request is a draft; the merge path is
+written and off behind `REFRESH_DIRECTORY_AUTO_MERGE` until the owner decides. Each weekly refresh reruns `publish`
+after `jobs_open`, so the postings flags follow the jobs file.
+
+**For the screens.** Every company box keeps free typing: "book of the month" and "trader joes" find nothing, and
+the check holds both as lookups that expect no match.
+
+**Owner's answers of 2026-12-08, applied.**
+- *The monthly job may merge its own pull request* when its checks pass and a source was read (the owner's first
+  answer was a draft for three reads; later the same day: "you can auto-merge"). `REFRESH_DIRECTORY_AUTO_MERGE` is
+  "on"; a failed check or a read in which every source failed stays a draft. The request rate stays 2 a second,
+  Barclays Bank stays apart from Barclays, and Bullish stays at its rank (owner, 2026-12-08).
+- *Foreign filers.* The frames serve no `ifrs-full` figure, so `read sec` reads the submissions record of every listed
+  company with neither figure (about 1,500) and, for those with a 20-F or 40-F that are not excluded, their own
+  `companyfacts` (`parse_companyfacts_revenue`: the latest full fiscal year, IFRS `Revenue` first, converted with
+  `pipeline/fx_approx.json`; a currency with no rate is logged and not used; a 404 is no figure). They rank by that
+  revenue. `read sec --redo` recomputes a read from its cache when it is the raw file's only read.
+- *The 73 SEC names beside an existing entry*: 15 joined by a `same` line, 58 kept apart by a `different` line, each
+  with its reason in `pipeline/company_merges.json`. Brookfield Asset Management (BAM) is not joined to "Brookfield":
+  that entry is the MBA list's employer with brookfield.com, Brookfield Corporation's site (BN, the parent). A
+  `different` line now takes a pair off the review list.
+- *Same-name pairs.* Pindrop Security is Pindrop; a16z's and Khosla's Cognition are one; Method and Method Security,
+  Solana and Anchorage are two. `pipeline/company_websites.json` gives a website to a fund record whose source has
+  none (Sequoia's Eon, Apollo, Glow and Maven, Index's Glow), so each joins the company that fund backs (eon.io,
+  Apollo.io, Glow Security, Maven Clinic) and not a16z's company of the same name; the raw files are unchanged. In
+  `data/raw/registry_startups.json` Genesis's website is genesis.ai and Coast's coastpay.com (the companies whose
+  boards those entries read). Of two rows of one name, the postings flag goes to the one whose board we read.
+- *A failed publish never stops a weekly refresh*: the three call `pipeline/directory_publish_safe.sh`, which puts
+  the committed `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's
+  summary (`tests/python/test_directory_publish_safe.py`).
+
+- *The read of 2026-12-08, with the foreign filers.* The owner's first run failed on one network error at company
+  1,239 of 1,486; the fetcher now asks a dropped connection or a 5xx again three times, and the day of a failed last
+  read may be read again. The second run (the contact loaded by name from the main checkout's `.env`, 263 requests;
+  the day's cache seeded with the 2,536 submissions of 2026-12-07) read ok: 637 foreign annual filers, 507 ranked by
+  their own revenue, 122 with no annual revenue tag, 8 with no companyfacts, three currencies with no rate (AED, KZT,
+  VND). Fallback tags (sales of goods; a bank's interest income) are read only when no revenue tag gives a figure.
+  273 companies entered the top 2,000 and none left the file: an active company stays down to rank 2,300, so the list
+  holds 2,273. Toyota, TSMC, Novo Nordisk, SAP, ASML, Spotify and Brookfield Corporation are in, and their lookups are
+  required (`after_sec`). UBS Group has no figure and stays the MBA list's entry. Bullish ranks 15: its filed revenue
+  is its trading volume. 18 new names beside an existing entry were settled by the same rule (3 joined: Spotify,
+  Deutsche Bank, Santander; 15 kept apart), and 35 trading names set in `pipeline/company_names.json`.
+- *Same-named rows carry a hint* (owner, 2026-12-08): index 8 of a published row, the website's domain or else the
+  main ticker, only on rows whose bare name another row shares (Eon and EON, two Glows, Mosaic, First Bancorp);
+  `Companies.search` returns it as `hint`, never searches it, and the screens show it beside the name. The check
+  fails on a same-named row without one.
+
+**Not in this change.** The screens. `evals/run_depth.py --baseline` was not rewritten for the change to
+`build_sources.json` (owner, 2026-12-08): it refuses while 74 evidence and sub-skill checks fail, the same 74 with
+`main`'s file, and its build-steps part is unchanged.
+
 ## Résumé cut and refusals (`fix/resume-cut`, 2026-12-08)
 
 **The room's finding** (the workshop of 2026-12-07): one person, in two browsers, pressed "Write my projects" 31
@@ -6540,6 +6661,17 @@ Later). The whole UI suite was not run: another thread's runs held the machine.
 - `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
   `page.goto` (the page's `load` never came) in one whole-file run with two workers, and passed three times each
   alone. The cause is not found; a request the page waits on that stalls is a guess (2026-12-08, `fix/guide-hole-follows`).
+- **Company directory** (2026-12-08): the Actions secret `SEC_USER_AGENT` and the variables
+  `REFRESH_DIRECTORY_SCHEDULE` and `REFRESH_DIRECTORY_AUTO_MERGE` are set ("on"); the workflow has not run on GitHub
+  yet, so read the first monthly run and its pull request (first Thursday of January 2027). The registry's Genesis entry still carries Genesis Global's
+  description, funds and the other name "Genesis Therapeutics" (its board is Genesis AI's), and Coast's description is
+  the other Coast's: a fix for the startup probe. Sequoia's list is never re-read. The screens, then the flag.
+- 122 foreign annual filers (20-F or 40-F) have no revenue tag the directory's SEC reader knows and are not ranked
+  (`parse_companyfacts_revenue`, read of 2026-12-08): UBS Group is one, so "ubs" finds the business-school list's
+  row, not a public one. Read the tags they do file, or rank them another way (2026-12-08, `chore/later-foreign-filers`).
+- `tests/ui/guide.spec.mjs` :189 (two tests), :197 and :249 on desktop fail three times of three alone, "the hole
+  sits on <sel>": the hole draws about 15px left of the level control. They fail the same way on `main` (595d302), so
+  the fault is the base's; the cause is not found (a late layout shift is a guess) (2026-12-08, `feat/uat-leftovers`).
 - `/api/open`'s body cap (200,000 bytes) can still refuse a résumé of 40,000 characters with full more about you and a
   posting in a script of three bytes a character (413 `body_too_large`, now the "long" line). Measure the bytes in
   the browser before sending, or raise the cap (2026-12-08, `fix/resume-cut`).

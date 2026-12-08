@@ -211,6 +211,7 @@ with a message at a missing bucket. Links and files over 50 MB stay local.
 ```bash
 .venv/bin/python -m pipeline.backlog pull                   # the raw postings from the Supabase backlog -> data/raw/jobs*/ (always before extract or a scrape)
 ./run_all.sh [--refresh]                                    # product set: merge registry, scrape, extract, build graph, jobs_open, artifact; log in logs/
+.venv/bin/python -m pipeline.company_directory publish      # the company directory -> web/data/companies.json (no network; `read sec`, `read <fund>` and `import` are in docs/MODULES.md)
 .venv/bin/python -m pipeline.scrape --roles mba --refresh   # the MBA backlog (hours; --ats workday or --only "Name" narrows; --reread-days 0 reads every text again)
 .venv/bin/python -m pipeline.extract --roles mba            # tag the postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
 .venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
@@ -253,6 +254,7 @@ the check passes on its base branch (`evals/editorial_ci.sh`); a failure the bas
 | `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
 | `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
+| `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; merges its own pull request when its checks pass and `REFRESH_DIRECTORY_AUTO_MERGE=on` (it is; owner, 2026-12-08), else a draft; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
 | `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
 
 By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
@@ -334,12 +336,12 @@ overwrites a newer local one.
 |---|---|
 | `pipeline/` | The stages, the role sets (`roles.py`, `roles_mba.py`, `roles_tech.py`), the taxonomy (`taxonomy.json`, `evidence.json`, `fields.json`, `tax.py`), the depth (`depth/`, `depth_gen.py`, `build_steps.py`, `depth_publish.py`), the standards index (`standards.json`, `standards.py`), the stores (`backlog.py`, `store.py`), the adapters (`adapters/`), the catalog export, the funnel, the apprentice generator (`apprentice/`), the migrations (`sql/`), taxonomy tooling (`experiments/`). |
 | `web/` | The site. `index.html` is the shell (`fly.html`, the paper-plane page at `/fly`, `workshop.html`, the workshop's attendee guide at `/workshop`, and `portfolio.html`, the AI Society's portfolio guide at `/portfolio`, stand apart; after a change to the guide, `node tests/ui/workshop_pdf.mjs` prints `workshop.pdf` again); `app.js` the screens; one module per concern (table above); `data/` the published graphs, bands, catalog and jobs files; `api/` the functions; `tokens/` the design tokens; `ui.js` the shared components, one rule set each in `style.css` (no component library: `docs/MODULES.md`). |
-| `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`), `raw/` (the Fortune list, funds, portfolios, employer lists; the postings backlog is not in git), `processed/` (the tagged postings). |
+| `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`, and the company directory's companies with no board), `raw/` (the Fortune list, funds, portfolios, employer lists, `directory/` with one file per directory source; the postings backlog is not in git), `processed/` (the tagged postings). |
 | `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
 | `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
 | `games/` | The rules of each game, one README per game (`games/README.md`). |
 | `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
-| `.github/workflows/` | CI, the three refresh jobs and the monthly check of the standards index. |
+| `.github/workflows/` | CI, the three refresh jobs, the monthly company directory refresh and the monthly check of the standards index. |
 | `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
 
 ## Writing and scratch

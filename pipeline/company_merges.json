@@ -1,0 +1,554 @@
+{
+ "_doc": "Name collisions of the company directory settled by hand (pipeline/company_directory.py). `same`: two names of one company; the directory and the registry join them (the first is the name kept when both are new). `different`: two companies that a name key, an other name or a website would join, kept apart. A pair goes here after a person looks at it, with the reason in `why`; evals/run_directory.py lists the collisions still to settle.",
+ "same": [
+  [
+   "Cognizant Technology Solutions",
+   "Cognizant"
+  ],
+  [
+   "Apple",
+   "Apple"
+  ],
+  [
+   "Nvidia",
+   "NVIDIA"
+  ],
+  [
+   "Oracle",
+   "Oracle"
+  ],
+  [
+   "Block",
+   "Block"
+  ],
+  [
+   "DoorDash",
+   "DoorDash"
+  ],
+  [
+   "ServiceNow",
+   "ServiceNow"
+  ],
+  [
+   "Airbnb",
+   "Airbnb"
+  ],
+  [
+   "Robinhood",
+   "Robinhood Markets"
+  ],
+  [
+   "Fidelity National Information (FIS)",
+   "Fidelity National Information Services"
+  ],
+  [
+   "Colliers International Group",
+   "Colliers"
+  ],
+  [
+   "Chime Financial",
+   "Chime"
+  ],
+  [
+   "Edgewell Personal Care",
+   "Edgewell"
+  ],
+  [
+   "Take-Two Interactive",
+   "Take Two"
+  ],
+  [
+   "Synchrony Financial",
+   "Synchrony"
+  ],
+  [
+   "Blue Owl Capital",
+   "Blue Owl"
+  ],
+  [
+   "Artisan Partners Asset Management",
+   "Artisan Partners"
+  ],
+  [
+   "SoFi Technologies",
+   "SoFi"
+  ],
+  [
+   "DuPont de Nemours",
+   "DuPont"
+  ],
+  [
+   "Huron Consulting Group",
+   "Huron"
+  ],
+  [
+   "Stifel Financial",
+   "Stifel"
+  ],
+  [
+   "Federal Realty Investment Trust",
+   "Federal Realty"
+  ],
+  [
+   "Wintrust Financial",
+   "Wintrust"
+  ],
+  [
+   "Digital Realty Trust",
+   "Digital Realty"
+  ],
+  [
+   "SL Green Realty",
+   "SL Green"
+  ],
+  [
+   "Pindrop Security",
+   "Pindrop"
+  ],
+  [
+   "Cognition",
+   "Cognition"
+  ],
+  [
+   "Spotify Technology",
+   "Spotify"
+  ],
+  [
+   "Deutsche Bank Aktiengesellschaft",
+   "Deutsche Bank"
+  ],
+  [
+   "Banco Santander",
+   "Santander"
+  ]
+ ],
+ "different": [
+  [
+   "Fin",
+   "Intercom"
+  ],
+  [
+   "Prophet",
+   "Prophet Security"
+  ],
+  [
+   "OpenAI",
+   "Open"
+  ],
+  [
+   "mosaic.us",
+   "Mosaic"
+  ],
+  [
+   "Dave & Buster's Entertainment",
+   "Dave"
+  ],
+  [
+   "Blackstone Secured Lending Fund",
+   "Blackstone"
+  ],
+  [
+   "Cogent Communications Holdings",
+   "Cogent"
+  ],
+  [
+   "Compass",
+   "Compass Lexecon"
+  ],
+  [
+   "Brookfield Oaktree Holdings",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Oaktree Holdings",
+   "Oaktree"
+  ],
+  [
+   "Otter Tail",
+   "Otter"
+  ],
+  [
+   "Brookfield Wealth Solutions",
+   "Brookfield"
+  ],
+  [
+   "Golub Capital BDC",
+   "Golub Capital"
+  ],
+  [
+   "Encore Capital Group",
+   "Capital Group"
+  ],
+  [
+   "Assured Guaranty",
+   "Assured"
+  ],
+  [
+   "Village Super Market",
+   "Super"
+  ],
+  [
+   "Carlyle Secured Lending",
+   "Carlyle"
+  ],
+  [
+   "Blue Owl Technology Finance",
+   "Blue Owl"
+  ],
+  [
+   "Live Oak Bancshares",
+   "Oak"
+  ],
+  [
+   "Clear Secure",
+   "Clear"
+  ],
+  [
+   "Arch Capital Group",
+   "Capital Group"
+  ],
+  [
+   "Lattice Semiconductor",
+   "Lattice"
+  ],
+  [
+   "Harmony Biosciences Holdings",
+   "Harmony"
+  ],
+  [
+   "Riot Platforms",
+   "Riot"
+  ],
+  [
+   "Nova",
+   "Nova Credit"
+  ],
+  [
+   "Brookfield Asset Management",
+   "Brookfield"
+  ],
+  [
+   "Papa Johns International",
+   "Papa"
+  ],
+  [
+   "Blackstone Mortgage Trust",
+   "Blackstone"
+  ],
+  [
+   "H&R Block",
+   "Block"
+  ],
+  [
+   "Coca-Cola Consolidated",
+   "Coca-Cola"
+  ],
+  [
+   "Oaktree Specialty Lending",
+   "Oaktree"
+  ],
+  [
+   "Apple Hospitality REIT",
+   "Apple"
+  ],
+  [
+   "Bright Horizons Family Solutions",
+   "Bright"
+  ],
+  [
+   "Vertex",
+   "Vertex Pharmaceuticals"
+  ],
+  [
+   "Range Resources",
+   "Range"
+  ],
+  [
+   "FedEx Freight Holding",
+   "FedEx"
+  ],
+  [
+   "Planet Labs PBC",
+   "Planet"
+  ],
+  [
+   "Madison Air Solutions",
+   "AIR"
+  ],
+  [
+   "Phoenix Education Partners",
+   "Phoenix"
+  ],
+  [
+   "Kinsale Capital Group",
+   "Capital Group"
+  ],
+  [
+   "Southern Copper",
+   "Southern"
+  ],
+  [
+   "Morgan Stanley Direct Lending Fund",
+   "Morgan Stanley"
+  ],
+  [
+   "Rocket Companies",
+   "Rocket Lawyer"
+  ],
+  [
+   "Cheesecake Factory",
+   "Factory"
+  ],
+  [
+   "Mercury General",
+   "Mercury"
+  ],
+  [
+   "FS KKR Capital",
+   "KKR"
+  ],
+  [
+   "Bancorp",
+   "Fifth Third Bancorp"
+  ],
+  [
+   "Bancorp",
+   "U.S. Bancorp"
+  ],
+  [
+   "KNOT Offshore Partners",
+   "Knot"
+  ],
+  [
+   "Dentsply Sirona",
+   "Sirona"
+  ],
+  [
+   "Mercury Systems",
+   "Mercury"
+  ],
+  [
+   "Badger Meter",
+   "Meter"
+  ],
+  [
+   "Strategy",
+   "Keystone Strategy"
+  ],
+  [
+   "Strategy",
+   "OC&C Strategy Consultants"
+  ],
+  [
+   "Phoenix Energy One",
+   "Phoenix"
+  ],
+  [
+   "Planet Fitness",
+   "Planet"
+  ],
+  [
+   "Genesis Energy",
+   "Genesis"
+  ],
+  [
+   "RBC Bearings",
+   "RBC"
+  ],
+  [
+   "Bright Horizon Energy",
+   "Bright"
+  ],
+  [
+   "Universal",
+   "Universal Health Services"
+  ],
+  [
+   "Sixth Street Specialty Lending",
+   "Sixth Street"
+  ],
+  [
+   "Cheniere Energy Partners",
+   "Cheniere Energy"
+  ],
+  [
+   "Method",
+   "Method Security"
+  ],
+  [
+   "Solana",
+   "Anchorage"
+  ],
+  [
+   "Banco Santander (Brasil)",
+   "Santander"
+  ],
+  [
+   "Banco Santander Chile",
+   "Santander"
+  ],
+  [
+   "Barclays Bank",
+   "Barclays"
+  ],
+  [
+   "Brookfield Business",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Infrastructure Partners",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Property Partners",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Renewable Partners",
+   "Brookfield"
+  ],
+  [
+   "Brookfield Renewable",
+   "Brookfield"
+  ],
+  [
+   "Coca Cola Femsa SAB de CV",
+   "Coca-Cola"
+  ],
+  [
+   "Coca-Cola FEMSA",
+   "Coca-Cola"
+  ],
+  [
+   "Coca-Cola Europacific Partners",
+   "Coca-Cola"
+  ],
+  [
+   "Titan America",
+   "Titan"
+  ],
+  [
+   "Frontline",
+   "Frontline Wildfire Defense"
+  ],
+  [
+   "Super HI International Holding",
+   "Super"
+  ],
+  [
+   "Harmony Gold Mining",
+   "Harmony"
+  ],
+  [
+   "Super Group (SGHC)",
+   "Super"
+  ]
+ ],
+ "why": {
+  "Cognizant Technology Solutions / Cognizant": "the Fortune name and the MBA list's name of one company",
+  "Fin / Intercom": "two registry entries with their own job boards (Ashby fin, Greenhouse intercom); not merged on a guess (2026-12-07)",
+  "Prophet / Prophet Security": "two registry entries with their own job boards (Greenhouse prophet, Ashby prophet-security); not merged on a guess (2026-12-07)",
+  "OpenAI / Open": "Sequoia's page lists OpenAI and Open as two companies; the registry's also_listed_as \"Open\" on OpenAI does not make them one (2026-12-07)",
+  "Apple, Nvidia/NVIDIA, Oracle, ServiceNow, Airbnb (Sequoia)": "Sequoia's page lists these one-word names with descriptions of the Fortune companies themselves (read 2026-12-07); the one-word guard keeps a fund name off a Fortune entry unless a line says so",
+  "Block, DoorDash (Khosla, Sequoia)": "the firms' cards link block.xyz and doordash.com, the Fortune companies' own sites, and Sequoia's descriptions name them (2026-12-07)",
+  "Mosaic / Mosaic": "a16z's Mosaic (mosaic.us) is not the Fortune 500's Mosaic, the fertilizer company (SEC: MOSAIC CO); the line names the website so the SEC's record still joins the Fortune entry (2026-12-08)",
+  "Robinhood / Robinhood Markets": "the SEC's Robinhood Markets trades as HOOD, the ticker a16z's cached page prints beside Robinhood (2026-12-08)",
+  "Fidelity National Information (FIS) / Fidelity National Information Services": "the Fortune list's name carries FIS, the SEC company's ticker (2026-12-08)",
+  "Dave & Buster's Entertainment / Dave": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Blackstone Secured Lending Fund / Blackstone": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Cogent Communications Holdings / Cogent": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Compass / Compass Lexecon": "two companies that share a word (owner, 2026-12-08)",
+  "Brookfield Oaktree Holdings / Brookfield": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Brookfield Oaktree Holdings / Oaktree": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Otter Tail / Otter": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Brookfield Wealth Solutions / Brookfield": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Colliers International Group / Colliers": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Golub Capital BDC / Golub Capital": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Encore Capital Group / Capital Group": "two companies that share a word (owner, 2026-12-08)",
+  "Assured Guaranty / Assured": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Village Super Market / Super": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Carlyle Secured Lending / Carlyle": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Chime Financial / Chime": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Blue Owl Technology Finance / Blue Owl": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Edgewell Personal Care / Edgewell": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Live Oak Bancshares / Oak": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Clear Secure / Clear": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Arch Capital Group / Capital Group": "two companies that share a word (owner, 2026-12-08)",
+  "Lattice Semiconductor / Lattice": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Take-Two Interactive / Take Two": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Synchrony Financial / Synchrony": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Blue Owl Capital / Blue Owl": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Artisan Partners Asset Management / Artisan Partners": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Harmony Biosciences Holdings / Harmony": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Riot Platforms / Riot": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Nova / Nova Credit": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Brookfield Asset Management / Brookfield": "the existing Brookfield is the MBA list's employer with brookfield.com, the site of Brookfield Corporation (NYSE: BN), the parent; Brookfield Asset Management Ltd. (BAM) is its separately listed asset manager, so it is not joined (owner asked to check, 2026-12-08)",
+  "SoFi Technologies / SoFi": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Papa Johns International / Papa": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Blackstone Mortgage Trust / Blackstone": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "H&R Block / Block": "two companies that share a word (owner, 2026-12-08)",
+  "Coca-Cola Consolidated / Coca-Cola": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Oaktree Specialty Lending / Oaktree": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Apple Hospitality REIT / Apple": "two companies that share a word (owner, 2026-12-08)",
+  "Bright Horizons Family Solutions / Bright": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Vertex / Vertex Pharmaceuticals": "two companies that share a word (owner, 2026-12-08)",
+  "Range Resources / Range": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "FedEx Freight Holding / FedEx": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Planet Labs PBC / Planet": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "DuPont de Nemours / DuPont": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Madison Air Solutions / AIR": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Phoenix Education Partners / Phoenix": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Kinsale Capital Group / Capital Group": "two companies that share a word (owner, 2026-12-08)",
+  "Southern Copper / Southern": "two companies that share a word (owner, 2026-12-08)",
+  "Morgan Stanley Direct Lending Fund / Morgan Stanley": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Rocket Companies / Rocket Lawyer": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Cheesecake Factory / Factory": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Huron Consulting Group / Huron": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Mercury General / Mercury": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "FS KKR Capital / KKR": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Bancorp / Fifth Third Bancorp": "two companies that share a word (owner, 2026-12-08)",
+  "Bancorp / U.S. Bancorp": "two companies that share a word (owner, 2026-12-08)",
+  "Stifel Financial / Stifel": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "KNOT Offshore Partners / Knot": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Dentsply Sirona / Sirona": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Mercury Systems / Mercury": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Badger Meter / Meter": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Federal Realty Investment Trust / Federal Realty": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Strategy / Keystone Strategy": "two companies that share a word (owner, 2026-12-08)",
+  "Strategy / OC&C Strategy Consultants": "two companies that share a word (owner, 2026-12-08)",
+  "Phoenix Energy One / Phoenix": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Planet Fitness / Planet": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "Wintrust Financial / Wintrust": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Genesis Energy / Genesis": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "RBC Bearings / RBC": "two companies that share a word (owner, 2026-12-08)",
+  "Digital Realty Trust / Digital Realty": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Bright Horizon Energy / Bright": "a public company beside a startup or firm of a shorter name; two companies (owner, 2026-12-08)",
+  "SL Green Realty / SL Green": "the SEC's name and the existing entry's name of one company (owner, 2026-12-08)",
+  "Universal / Universal Health Services": "two companies that share a word (owner, 2026-12-08)",
+  "Sixth Street Specialty Lending / Sixth Street": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Cheniere Energy Partners / Cheniere Energy": "a separately listed affiliate or fund of the entry, its own SEC filer; kept as its own row (owner, 2026-12-08)",
+  "Pindrop Security / Pindrop": "pindropsecurity.com 301-redirects to pindrop.com; one company (read 2026-12-08)",
+  "Method / Method Security": "Method (methodfi.com, financial connectivity) and Method Security (method.security, cyber operations) are two a16z companies (read 2026-12-08)",
+  "Solana / Anchorage": "Solana is a blockchain network and Anchorage is Anchorage Digital, a crypto bank; two a16z companies (anchorage.com read 2026-12-08; solana.com refused with 429)",
+  "Cognition / Cognition (a16z, Khosla)": "cognition.ai 301-redirects to cognition.com, Devin's maker; one company (read 2026-12-08)",
+  "Spotify Technology / Spotify": "the SEC's name of Spotify (owner named it, 2026-12-08)",
+  "Deutsche Bank Aktiengesellschaft / Deutsche Bank": "the SEC's legal name of Deutsche Bank (2026-12-08)",
+  "Banco Santander / Santander": "Banco Santander, S.A. is the group the MBA list calls Santander (santander.com) (2026-12-08)",
+  "Banco Santander (Brasil) / Santander": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Banco Santander Chile / Santander": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Barclays Bank / Barclays": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Business / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Infrastructure Partners / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Property Partners / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Renewable Partners / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Brookfield Renewable / Brookfield": "a separately listed affiliate of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Coca Cola Femsa SAB de CV / Coca-Cola": "a separately listed bottler of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Coca-Cola FEMSA / Coca-Cola": "a separately listed bottler of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Coca-Cola Europacific Partners / Coca-Cola": "a separately listed bottler of the entry, its own SEC filer; kept as its own row by the owner's rule of 2026-12-08 (not approved pair by pair)",
+  "Titan America / Titan": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Frontline / Frontline Wildfire Defense": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Super HI International Holding / Super": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Harmony Gold Mining / Harmony": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)",
+  "Super Group (SGHC) / Super": "two companies that share a word (2026-12-08; by the owner's rule, not approved pair by pair)"
+ }
+}

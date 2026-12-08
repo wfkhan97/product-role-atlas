@@ -4,6 +4,8 @@ Fortune entries come from the hand-verified registry_fortune_{a,b,c}.json (ranks
 discovery pass (data/raw/discovery/*.json) and agent-verified registry_fortune_agents_*.json files;
 later sources override earlier ones only when they are verified. Every Fortune entry gets its tier,
 industry and sector from fortune500_2026.json. Startups: every verified a16z / Sequoia board.
+Last, the company directory (data/raw/directory/*.json, pipeline/company_directory.py): its companies get a
+`directory` block, and the ones not yet here are added with group "public" or "startup" and ats "unsupported".
 """
 import glob
 import json
@@ -39,7 +41,8 @@ def tier(rank):
     return "fortune50" if rank <= 50 else "fortune100" if rank <= 100 else "fortune250" if rank <= 250 else "fortune500"
 
 
-def main():
+def build():
+    """The registry as before the directory: Fortune entries, then startups (the list run_all.sh has always written)."""
     f500 = {r["company"]: r for r in json.load(open(os.path.join(RAW, "fortune500_2026.json")))}
     by_rank = {r["rank"]: r for r in f500.values()}
     fortune = {}
@@ -135,13 +138,42 @@ def main():
         e["investor"] = ", ".join(funds[f]["name"] for f in e["funds"]) if e["funds"] else None
         e["investors"] = [funds[f]["name"] for f in e["funds"]]
         reg.append(e)
+    return reg
+
+
+def add_directory(reg, folder=None):
+    """The company directory's companies (data/raw/directory/*.json), after everything above: a company already in
+    the registry gets a `directory` block and no other field changes; a new one is appended with ats "unsupported",
+    so no scraper, discovery or refresh picks it up (pipeline/company_directory.py, `attach`)."""
+    from pipeline import company_directory as cd
+    records = cd.load_directory(folder)
+    if not records:
+        return None
+    report = cd.attach(reg, records, cd.mba_employers(RAW), cd.load_hand(cd.MERGES, {}), aliases=cd.load_hand(cd.ALIASES, {}))
+    logger.info("directory: %d records; %d attached to registry entries, %d added; %d matched two entries (company_merges.json)",
+                len(records), report["attached"], report["added"], len(report["collisions"]))
+    for c in report["collisions"][:20]:
+        logger.warning("directory collision: %s matches %s", " / ".join(c["directory"]), ", ".join(c["matches"]))
+    if report["alias_matches"]:
+        logger.info("directory companies matched through company_aliases.json (%d): %s", len(report["alias_matches"]), "; ".join(report["alias_matches"][:20]))
+    return report
+
+
+def main():
+    reg = build()
+    add_directory(reg)
     json.dump(reg, open(os.path.join(ROOT, "data", "registry.json"), "w"), indent=1)
     import collections
+    # the counts of the registry as before the directory (the run's summary line keeps its numbers); the directory's own line follows
+    added = [r for r in reg if r["group"] == "public" or (r["group"] == "startup" and "funds" not in r)]
+    reg = [r for r in reg if not (r["group"] == "public" or (r["group"] == "startup" and "funds" not in r))]
     f = [r for r in reg if r["group"].startswith("fortune")]
     logger.info("registry.json: %d entries; fortune (tier, has adapter): %s", len(reg), collections.Counter((r["group"], r["ats"] != "unsupported") for r in f))
     st = [r for r in reg if r["group"] == "startup"]
     logger.info("startups: %d; by fund: %s", len(st), collections.Counter(f for r in st for f in r["funds"]).most_common(12))
     logger.info("ats mix: %s", collections.Counter(r["ats"] for r in reg).most_common())
+    if added:
+        logger.info("directory entries added (ats unsupported): %d; by group %s", len(added), collections.Counter(r["group"] for r in added).most_common())
 
 
 if __name__ == "__main__":
