@@ -591,7 +591,10 @@ and evals run the code the site runs.
   `Routes.OpenFlow.wordCut`, `focusShort`, `answersDiff`/`answersWrite` (`ANSWERS_SIDEBAR_ENABLED`) and `answersSide`
   (the sidebar), `focusOn` (`OPEN_FOCUS_ENABLED`: `held.focus`, the "Focus:" tag, `focus` in every write's body),
   `cardAdjustOn` (`CARD_ADJUST_ENABLED`: "Make adjustments"); `quests.js` `noAnswerIsNo`
-  (`OPEN_TOOLS_NO_ANSWER_ENABLED`) and `focusBlock` (the writer's first block), both read by `api/open.js`.
+  (`OPEN_TOOLS_NO_ANSWER_ENABLED`) and `focusBlock` (the writer's first block), both read by `api/open.js`;
+  `focusBlock(focus, { parts })` adds `FOCUS_PARTS_LINE` with the writer switch `focus_parts` (`OPEN_FOCUS_PARTS_ENABLED`,
+  off): a named tool, test with real people or kind of thing applies to every project, a project that cannot meet one
+  says so in `why_person`.
 - `shot.js` — `Shot`, the browser's half of the screenshot reader (behind `EXTRAS_IMAGE_ENABLED` with
   `OPEN_EXTRAS_ENABLED`: `app.js` `extrasImageOn`): `isImage` (PNG, JPEG, WebP by type or name), `fit` and `scale`
   (a canvas no larger than `SIDE` 1,568 px, over white, a JPEG at `QUALITY` 0.85, as base64; once more at
