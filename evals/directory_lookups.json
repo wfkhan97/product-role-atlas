@@ -1,5 +1,5 @@
 {
- "_doc": "What a person types in a company box and the company it must find among the first eight (evals/run_directory.py, part lookups; the browser's search mirrored in pipeline/company_directory.web_search). A value is the expected name, or {\"is\": name}, {\"not\": name} (a wrong merge that must not come back), {\"contains\": text}. `after_sec` needs the SEC list and is skipped until data/raw/directory/sec_company_tickers_exchange.json exists. Labels: checked against data/registry.json and the alias file on 2026-12-07.",
+ "_doc": "What a person types in a company box and the company it must find among the first eight (evals/run_directory.py, part lookups; the browser's search mirrored in pipeline/company_directory.web_search). A value is the expected name, or {\"is\": name}, {\"not\": name} (a wrong merge that must not come back), {\"contains\": text}. `after_sec` needs the SEC list and is skipped until data/raw/directory/sec_company_tickers_exchange.json exists. Labels: checked against data/registry.json and the alias file on 2026-12-07. `needs_ifrs`: companies that report under IFRS in another currency (TSMC, Toyota, Novo Nordisk, ASML, SAP); the SEC's frames serve no ifrs-full figures, so they are not ranked until a source for their size is chosen; reported as not yet found, not failed. `none`: what a person may type that the directory does not hold; the search must return nothing, and every company box keeps free typing for it.",
  "lookups": {
   "google": "Alphabet",
   "youtube": "Alphabet",
@@ -31,22 +31,52 @@
   "uber": "Uber Technologies",
   "the vanguard group": "Vanguard",
   "the carlyle group": "Carlyle",
-  "solana": {"not": "Anchorage"},
-  "maven": {"is": "Maven Clinic"},
-  "apollo graphql": {"not": "Apollo.io"},
-  "method security": {"not": "Method"},
-  "genesis ai": {"not": "Genesis"},
+  "solana": {
+   "not": "Anchorage"
+  },
+  "maven": {
+   "is": "Maven Clinic"
+  },
+  "apollo graphql": {
+   "not": "Apollo.io"
+  },
+  "method security": {
+   "not": "Method"
+  },
+  "genesis ai": {
+   "not": "Genesis"
+  },
   "mosaic": "Mosaic"
  },
  "after_sec": {
   "nvda": "Nvidia",
   "aapl": "Apple",
-  "toyota": {"contains": "Toyota"},
-  "tsm": {"contains": "Taiwan Semiconductor"},
-  "alibaba": {"contains": "Alibaba"},
-  "shopify": {"contains": "Shopify"},
-  "novo nordisk": {"contains": "Novo Nordisk"},
-  "asml": {"contains": "ASML"},
-  "sap": {"contains": "SAP"}
+  "alibaba": {
+   "contains": "Alibaba"
+  },
+  "shopify": {
+   "contains": "Shopify"
+  }
+ },
+ "needs_ifrs": {
+  "toyota": {
+   "contains": "Toyota"
+  },
+  "tsm": {
+   "contains": "Taiwan Semiconductor"
+  },
+  "novo nordisk": {
+   "contains": "Novo Nordisk"
+  },
+  "asml": {
+   "is": "ASML"
+  },
+  "sap": {
+   "is": "SAP"
+  }
+ },
+ "none": {
+  "book of the month": "a private company no source holds",
+  "trader joes": "a private company no source holds"
  }
 }

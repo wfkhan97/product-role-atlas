@@ -3037,6 +3037,31 @@
    "id": "benchmark_companies",
    "url": "https://www.benchmark.com/companies",
    "why": "404 on 2026-12-07: Benchmark's site lists no portfolio companies (only the name, two addresses and a Twitter link), so the company directory has no Benchmark source"
+  },
+  {
+   "id": "fund_accel",
+   "url": "https://www.accel.com/companies",
+   "why": "the server page holds 152 of 789 companies; the rest sit behind /api/, disallowed by robots.txt (2026-12-07); a partial list cannot be pruned by rule (owner, 2026-12-08)"
+  },
+  {
+   "id": "fund_founders_fund",
+   "url": "https://foundersfund.com/portfolio/",
+   "why": "terms of use named but not found; a list only a person can pull each month cannot be pruned by rule (owner, 2026-12-08)"
+  },
+  {
+   "id": "fund_lightspeed",
+   "url": "https://www.lsvp.com/",
+   "why": "'Restrictions on Use' (section 11) forbids robots and scraping; by hand it cannot be pruned by rule (owner, 2026-12-08)"
+  },
+  {
+   "id": "fund_general_catalyst",
+   "url": "https://www.generalcatalyst.com/portfolio",
+   "why": "Terms and Conditions 1.1 and 1.2(d) forbid copying or downloading the sites by any means (owner, 2026-12-08)"
+  },
+  {
+   "id": "fund_kleiner",
+   "url": "https://www.kleinerperkins.com/",
+   "why": "Terms and Conditions, 'Prohibited Uses' (e), forbid scraping or crawling by manual or automated means (owner, 2026-12-08)"
   }
  ],
  "ladders_on_hold": {
@@ -3163,6 +3188,8 @@
    "robots_note": "robots.txt: every agent, Allow /; no crawl-delay. www redirects to the bare domain.",
    "terms_note": "Legal page: nothing on robots or scraping. 'Restrictions on Use; No License' grants no licence and limits use of the materials to personal information; 'No Offer, Solicitation or Advice' says the list is not complete. The server page holds only the spotlight companies, so the list is read by hand (owner, 2026-12-07). Kept: company name and website only, facts; no description, logo, stage, founder or sector from the page (owner, 2026-12-07).",
    "fetch": "hand",
+   "pruned": false,
+   "pruned_note": "Read once by hand on 2026-12-07 and never refreshed unless a person reads it again: no miss is counted against its companies and the monthly job skips it (owner, 2026-12-08). The baseline gives its age.",
    "use": "company directory: the firm's portfolio companies (names and websites only)"
   },
   {
@@ -3173,12 +3200,12 @@
    "url": "https://www.accel.com/companies",
    "terms_url": "https://privacy.accel.com/policies",
    "date_read": "2026-12-07",
-   "read_with": "script, one page request, a User-Agent that names the project (no browser identity), 2 seconds between requests",
+   "read_with": "not read: dropped (owner, 2026-12-08)",
    "status_when_read": 200,
    "licence_class": "facts_only",
    "robots_note": "robots.txt: every agent allowed except /admin/ and /api/; /companies is allowed, no crawl-delay. Nothing under /api/ is read.",
-   "terms_note": "'Legal Terms & Disclosures' (the footer's privacy centre): nothing on robots or scraping. 'Intellectual property rights': copies and extracts for personal reference only, no public or commercial use without a licence. Kept: company name and website only, facts; no description, logo, stage, founder or sector from the page (owner, 2026-12-07). The server page carries the first part of the list (the rest loads through /api/, which robots.txt disallows, so it is not read); companies with an exit type are left out.",
-   "fetch": "script",
+   "terms_note": "Dropped as a directory source (owner, 2026-12-08): the page serves 152 of its 789 companies and the rest load through /api/, which robots.txt disallows; a partial list cannot be pruned by rule. The IP clause of 'Legal Terms & Disclosures' also limits copies to personal reference. Its companies already in the registry through the legacy portfolio records stay as they are.",
+   "fetch": "not_usable",
    "use": "company directory: the firm's portfolio companies (names and websites only)"
   },
   {
@@ -3205,12 +3232,12 @@
    "url": "https://foundersfund.com/portfolio/",
    "terms_url": null,
    "date_read": "2026-12-07",
-   "read_with": "owner, by hand",
+   "read_with": "not read: dropped (owner, 2026-12-08)",
    "status_when_read": 200,
    "licence_class": "facts_only",
    "robots_note": "robots.txt: every agent, empty Disallow; a Crawl-delay of 10 sits outside any group.",
-   "terms_note": "Terms not found: the footer names 'Terms of Use' without a link, and /terms-of-use/, /terms/ and /legal/ are 404. Owner's decision, 2026-12-07, to pull this list by hand himself; no script reads the site. Kept: company name and website only, facts; no description, logo, stage, founder or sector from the page (owner, 2026-12-07).",
-   "fetch": "hand",
+   "terms_note": "Dropped as a directory source (owner, 2026-12-08): a list pulled by hand every month cannot be pruned by rule. The site names Terms of Use but no terms page could be found (2026-12-07). Its companies already in the registry through the legacy portfolio records stay as they are.",
+   "fetch": "not_usable",
    "use": "company directory: the firm's portfolio companies (names and websites only)"
   },
   {
@@ -3221,12 +3248,12 @@
    "url": "https://www.generalcatalyst.com/portfolio",
    "terms_url": "https://www.generalcatalyst.com/terms-and-conditions",
    "date_read": "2026-12-07",
-   "read_with": "owner, by hand",
+   "read_with": "not read: dropped (owner, 2026-12-08)",
    "status_when_read": 200,
    "licence_class": "facts_only",
    "robots_note": "robots.txt: disallows /list and /internal/ for every agent; /portfolio is allowed, no crawl-delay.",
-   "terms_note": "Terms and Conditions: 1.1 (License) limits use to personal, noncommercial use; 1.2 (Certain Restrictions) item (d) bars copying, reproducing or downloading any part of the sites by any means, and (a) bars commercial use of displayed content. Owner's decision, 2026-12-07, to pull this list by hand himself; no script reads the site. Kept: company name and website only, facts; no description, logo, stage, founder or sector from the page (owner, 2026-12-07).",
-   "fetch": "hand",
+   "terms_note": "Dropped as a directory source (owner, 2026-12-08): the Terms and Conditions 1.1 (License: personal, noncommercial use) and 1.2(d) (no copying, reproducing or downloading any part of the sites by any means) forbid it. Its companies already in the registry through the legacy portfolio records stay as they are.",
+   "fetch": "not_usable",
    "use": "company directory: the firm's portfolio companies (names and websites only)"
   },
   {
@@ -3253,12 +3280,12 @@
    "url": "https://www.lsvp.com/",
    "terms_url": "https://www.lsvp.com/legal",
    "date_read": "2026-12-07",
-   "read_with": "owner, by hand",
+   "read_with": "not read: dropped (owner, 2026-12-08)",
    "status_when_read": 404,
    "licence_class": "facts_only",
    "robots_note": "robots.txt: allows / and disallows /studio and /api/ for every agent, AI crawlers named too, with a content signal allowing AI input; /portfolio is 404 and the homepage gives 682 companies.",
-   "terms_note": "Legal page, 'Restrictions on Use' (section 11): no robot, spider or other automatic means to access the site for any purpose, scraping and harvesting included; no use of content to train AI models. Owner's decision, 2026-12-07, to pull this list by hand himself; no script reads the site. Kept: company name and website only, facts; no description, logo, stage, founder or sector from the page (owner, 2026-12-07).",
-   "fetch": "hand",
+   "terms_note": "Dropped as a directory source (owner, 2026-12-08): the legal page's 'Restrictions on Use' (section 11) forbids any robot, spider or automatic means; a list pulled by hand every month cannot be pruned by rule. Its companies already in the registry through the legacy portfolio records stay as they are.",
+   "fetch": "not_usable",
    "use": "company directory: the firm's portfolio companies (names and websites only)"
   },
   {
@@ -3269,12 +3296,12 @@
    "url": "https://www.kleinerperkins.com/",
    "terms_url": "https://www.kleinerperkins.com/terms-conditions/",
    "date_read": "2026-12-07",
-   "read_with": "owner, by hand",
+   "read_with": "not read: dropped (owner, 2026-12-08)",
    "status_when_read": 404,
    "licence_class": "facts_only",
    "robots_note": "robots.txt: every agent, empty Disallow; no crawl-delay. /portfolio/ is 404; company stories sit on the homepage.",
-   "terms_note": "Terms and Conditions, 'Prohibited Uses' item (e): no scraping or crawling of any part of the site by manual or automated means; 'KPCB Proprietary Rights' bars copying or downloading content for public or commercial purposes without written permission. Owner's decision, 2026-12-07, to pull this list by hand himself; no script reads the site. Kept: company name and website only, facts; no description, logo, stage, founder or sector from the page (owner, 2026-12-07).",
-   "fetch": "hand",
+   "terms_note": "Dropped as a directory source (owner, 2026-12-08): the Terms and Conditions, 'Prohibited Uses' item (e), forbid scraping or crawling by manual or automated means. Its companies already in the registry through the legacy portfolio records stay as they are.",
+   "fetch": "not_usable",
    "use": "company directory: the firm's portfolio companies (names and websites only)"
   },
   {

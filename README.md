@@ -244,6 +244,7 @@ the check passes on its base branch (`evals/editorial_ci.sh`); a failure the bas
 | `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
 | `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
+| `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; always a draft pull request unless `REFRESH_DIRECTORY_AUTO_MERGE=on`; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
 | `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
 
 By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
@@ -330,7 +331,7 @@ overwrites a newer local one.
 | `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
 | `games/` | The rules of each game, one README per game (`games/README.md`). |
 | `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
-| `.github/workflows/` | CI, the three refresh jobs and the monthly check of the standards index. |
+| `.github/workflows/` | CI, the three refresh jobs, the monthly company directory refresh and the monthly check of the standards index. |
 | `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
 
 ## Writing and scratch

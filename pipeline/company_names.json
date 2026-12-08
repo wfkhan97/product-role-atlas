@@ -1,3 +1,25 @@
 {
- "_doc": "Display names by hand for the company directory's SEC companies, where the mechanical casing of an all-capitals SEC name is wrong (pipeline/company_directory.py, display_name). Key: the company's CIK or its SEC name exactly; value: the name as the company writes it. A registry or jobs spelling, when the company matched one, wins over this file. Filled after a person reads the top 300 by rank and the 100 shortest names."
+ "_doc": "Display names by hand for the company directory's SEC companies, where the mechanical casing of an all-capitals SEC name is wrong (pipeline/company_directory.py, display_name). Key: the company's CIK or its SEC name exactly; value: the name as the company writes it. A registry or jobs spelling, when the company matched one, wins over this file. Read on 2026-12-08: the top ranks of the SEC list and its shortest names.",
+ "1099590": "MercadoLibre",
+ "1057352": "CoStar Group",
+ "1013237": "FactSet",
+ "943819": "ResMed",
+ "896622": "AptarGroup",
+ "913144": "RenaissanceRe",
+ "1037646": "Mettler-Toledo",
+ "14693": "Brown-Forman",
+ "26324": "Curtiss-Wright",
+ "946581": "Take-Two Interactive",
+ "1286681": "Domino's Pizza",
+ "1111711": "NiSource",
+ "1810997": "XPeng",
+ "1093557": "DexCom",
+ "1671933": "The Trade Desk",
+ "1577552": "Alibaba Group",
+ "1097864": "onsemi",
+ "1022408": "ePlus",
+ "936528": "WaFd",
+ "87347": "SLB",
+ "1121788": "Garmin",
+ "91142": "A. O. Smith"
 }

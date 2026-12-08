@@ -1,0 +1,175 @@
+# The monthly refresh of the company directory (pipeline/company_directory.py; evals/README.md, "The company
+# directory"). One job: read the scripted, pruned sources (the SEC's filer list, sizes and records; the a16z, Index
+# Ventures and Khosla Ventures portfolio pages), merge them into data/registry.json, publish web/data/companies.json, run
+# the directory's eval, its unit tests and the browser module's tests, and open a pull request from
+# data/directory-<date>. Sources read by hand (Sequoia, read once on 2026-12-07 and never pruned), and the sources the
+# owner dropped (Accel, Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins, Benchmark), are skipped, not
+# failed. The SEC read is about 2,600 requests at two a second, so about 25 minutes; each firm's page is one request.
+#
+# MERGING: the pull request is always a DRAFT for now (the owner has not decided whether this job may merge its own
+# pull request). The merge path below is written but off: it runs only when the repository variable
+# REFRESH_DIRECTORY_AUTO_MERGE is exactly "on" and the checks passed. Default (unset): draft, merged by a person.
+#
+# A source whose read failed (a firm's site that refuses a datacenter address, a page that changed shape, an SEC
+# error) is a failed read: no miss is counted, the body says so, and the job goes on. Three failed reads in a row for
+# one source deserve a person's look; the body gives the count per source. If every source failed, or a check failed,
+# the draft's title says so.
+#
+# Secrets: SEC_USER_AGENT, the User-Agent the SEC asks for (a name and the owner's contact address). It is read from
+# the environment only, never printed (no `set -x`; pipeline.company_directory never logs a request header). No other
+# secret is read. Schedule: every Thursday at 11:41 UTC, going ahead only on the first Thursday of a month and only
+# when the repository variable REFRESH_DIRECTORY_SCHEDULE is "on" (Thursday: no other workflow runs that day; the weekly
+# refreshes are Sunday, Monday and Tuesday, the standards check the 3rd at 09:23).
+name: refresh-directory
+
+on:
+  schedule:
+    - cron: "41 11 * * 4"
+  workflow_dispatch:
+
+concurrency:
+  group: refresh-directory
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  PIPELINE_JOB: refresh-directory
+  PIPELINE_RUNS: "off"
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  refresh:
+    name: read, merge, publish, checks, pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ secrets.ACTIONS_PAT || github.token }}
+    steps:
+      - name: The schedule on and the first Thursday of the month, or a dispatch
+        id: go
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ vars.REFRESH_DIRECTORY_SCHEDULE }}
+        run: |
+          if [ "$EVENT" = "schedule" ] && { [ "$SCHEDULE" != "on" ] || [ "$(date -u +%d)" -gt 7 ]; }; then
+            echo "scheduled run skipped: REFRESH_DIRECTORY_SCHEDULE is not 'on', or not the first Thursday of the month"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: The SEC's User-Agent secret is set
+        if: steps.go.outputs.go == 'true'
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          if [ -z "$SEC_USER_AGENT" ]; then
+            echo "::error::the Actions secret SEC_USER_AGENT is empty: add it under Settings > Secrets and variables > Actions (a name and a contact address, as the SEC asks)"
+            exit 1
+          fi
+          echo "SEC_USER_AGENT is set"
+      - uses: actions/checkout@v4
+        if: steps.go.outputs.go == 'true'
+        with:
+          fetch-depth: 1
+          token: ${{ secrets.ACTIONS_PAT || github.token }}
+      - uses: actions/setup-python@v5
+        if: steps.go.outputs.go == 'true'
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: steps.go.outputs.go == 'true'
+        with:
+          node-version: 22
+      - name: Install Python packages
+        if: steps.go.outputs.go == 'true'
+        run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: The published file before
+        if: steps.go.outputs.go == 'true'
+        run: |
+          mkdir -p summary
+          echo "DATE=$(date -u +%Y-%m-%d)" >> "$GITHUB_ENV"
+          python -m pipeline.company_directory size > summary/before.json
+      - name: Read every scripted source (a failed read is recorded and reported; it does not stop the job)
+        if: steps.go.outputs.go == 'true'
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python -m pipeline.company_directory read all --date "$DATE" 2>&1 | tee summary/read.txt || true
+      - name: Merge the registry and publish
+        if: steps.go.outputs.go == 'true'
+        run: |
+          python -m pipeline.merge_registry 2>&1 | tee summary/merge.txt
+          python -m pipeline.company_directory publish 2>&1 | tee summary/publish.txt
+      - name: The checks (the directory's eval with its baseline, its unit tests, the browser module's tests)
+        if: steps.go.outputs.go == 'true'
+        id: checks
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          status=0
+          { python evals/run_directory.py --baseline && python -m pytest tests/python/test_company_directory.py -q && node --test tests/web/companies.test.mjs; } > summary/checks.txt 2>&1 || status=$?
+          tail -40 summary/checks.txt
+          exit $status
+      - name: The body of the pull request
+        if: steps.go.outputs.go == 'true'
+        id: body
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CHECKS_OK: ${{ steps.checks.outcome }}
+        run: |
+          python -m pipeline.company_directory summary --date "$DATE" --before summary/before.json --json summary/sources.json > summary/table.md
+          all_failed=$(python -c 'import json; r=[x for x in json.load(open("summary/sources.json")) if x["status"] != "not read"]; print("yes" if r and all(x["status"] == "failed" for x in r) else "no")')
+          echo "all_failed=$all_failed" >> "$GITHUB_OUTPUT"
+          {
+            echo "Company directory refresh of $DATE by the refresh-directory workflow: [the run]($RUN_URL)."
+            echo
+            echo "A draft for the owner: this job does not merge its own pull request unless the repository variable REFRESH_DIRECTORY_AUTO_MERGE is \"on\" (it is not, by default)."
+            echo
+            cat summary/table.md
+            echo
+            echo "Checks (evals/run_directory.py, tests/python/test_company_directory.py, tests/web/companies.test.mjs): $CHECKS_OK."
+            [ "$all_failed" = yes ] && echo && echo "**Every source's read failed this month: nothing new was read.**"
+            echo; echo "<details><summary>checks</summary>"; echo; echo '```'; tail -30 summary/checks.txt; echo '```'; echo; echo "</details>"
+            echo; echo "<details><summary>read</summary>"; echo; echo '```'; tail -30 summary/read.txt; echo '```'; echo; echo "</details>"
+          } > summary/body.md
+          cat summary/body.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.go.outputs.go == 'true'
+        with:
+          name: refresh-directory
+          path: summary/
+          retention-days: 90
+      - name: Pull request from data/directory-<date>
+        if: steps.go.outputs.go == 'true'
+        env:
+          CHECKS_OK: ${{ steps.checks.outcome }}
+          ALL_FAILED: ${{ steps.body.outputs.all_failed }}
+          AUTO_MERGE: ${{ vars.REFRESH_DIRECTORY_AUTO_MERGE }}
+        run: |
+          paths="data/raw/directory data/registry.json web/data/companies.json evals/directory_baseline.md"
+          if [ -z "$(git status --porcelain -- $paths)" ]; then echo "nothing changed; no pull request"; exit 0; fi
+          git config user.name "refresh-directory (GitHub Actions)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="data/directory-$DATE"
+          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
+          git checkout -b "$branch"
+          git add $paths
+          git commit -q -m "Company directory refresh of $DATE (refresh-directory run ${{ github.run_number }})"
+          git push -u origin "$branch"
+          title="Company directory refresh of $DATE"
+          if [ "$CHECKS_OK" != success ]; then title="$title (checks failed: do not merge)"; fi
+          if [ "$ALL_FAILED" = yes ]; then title="$title (every source's read failed)"; fi
+          # the merge path, off unless REFRESH_DIRECTORY_AUTO_MERGE is exactly "on" and the checks passed and a source was read
+          if [ "$AUTO_MERGE" = on ] && [ "$CHECKS_OK" = success ] && [ "$ALL_FAILED" != yes ]; then
+            url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
+            echo "$url"
+            if ! gh pr merge "$url" --merge --match-head-commit "$(git rev-parse HEAD)"; then
+              echo "::error::checks passed but the merge failed: $url"
+              exit 1
+            fi
+            git push origin --delete "$branch" || echo "merged; the branch $branch is left behind"
+            exit 0
+          fi
+          gh pr create --draft --base main --head "$branch" --title "$title" --body-file summary/body.md

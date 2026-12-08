@@ -3,7 +3,7 @@
     .venv/bin/python -m pipeline.company_directory read sec                 # the SEC's filer list, sizes and records (SEC_USER_AGENT)
     .venv/bin/python -m pipeline.company_directory read a16z                # one venture firm's portfolio page
     .venv/bin/python -m pipeline.company_directory read all                 # every source whose record says fetch "script"
-    .venv/bin/python -m pipeline.company_directory import benchmark FILE    # a list read by hand: [{name, website?}]
+    .venv/bin/python -m pipeline.company_directory import sequoia FILE      # a list read by hand: [{name, website?}]
     .venv/bin/python -m pipeline.company_directory publish                  # registry + MBA employers -> web/data/companies.json
 
 Sources. Every source has a record in `directory_sources` of data/raw/build_sources.json (the form of `sources`, plus
@@ -81,6 +81,7 @@ REVENUE_TAGS = (("us-gaap", "Revenues"), ("us-gaap", "RevenueFromContractWithCus
 FOREIGN_REVENUE_TAGS = (("ifrs-full", "Revenue"), ("ifrs-full", "RevenueFromContractsWithCustomers"), ("us-gaap", "Revenues"))
 FX = os.path.join(ROOT, "pipeline", "fx_approx.json")
 NAMES = os.path.join(ROOT, "pipeline", "company_names.json")
+SET_ASIDE = os.path.join(ROOT, "pipeline", "sec_set_aside.json")
 # 6770 blank checks (SPAC shells); 6221 commodity trusts; 6722 open-end funds; 6726 unit trusts and closed-end funds
 EXCLUDED_SIC = {6770, 6221, 6722, 6726}
 FOREIGN_FORMS = {"20-F", "20-F/A", "40-F", "40-F/A"}
@@ -111,6 +112,9 @@ LEGAL = {"inc", "incorporated", "corp", "corporation", "co", "company", "compani
 STATE_MARK = re.compile(r"\s*[/\\]\s*[A-Za-z]{2,4}\s*[/\\]?\s*$")   # the SEC's "/DE/", "/NEW", "\MD\"
 
 
+ABBREV = {"intl": "international"}   # the Fortune list's "Expeditors Intl. of Washington"
+
+
 def _words(name):
     s = unicodedata.normalize("NFKD", name or "")
     s = "".join(c for c in s if not unicodedata.combining(c))
@@ -118,7 +122,7 @@ def _words(name):
         s = STATE_MARK.sub("", s)
     s = re.sub(r"[’'`]", "", s.lower())
     s = s.replace("&", " and ").replace("+", " and ").replace(".", "")
-    return re.sub(r"[^a-z0-9]+", " ", s).split()
+    return [ABBREV.get(w, w) for w in re.sub(r"[^a-z0-9]+", " ", s).split()]
 
 
 def key_words(name):
@@ -138,11 +142,25 @@ def key(name):
     return "".join(key_words(name))
 
 
-def rotated_key(name):
-    """The SEC's inverted personal-name style ("SCHWAB CHARLES CORP"): the first word moved to the end ("charlesschwab"),
-    for matching an existing entry only, never for display. None for a one-word name."""
+def rotated_keys(name):
+    """The SEC's inverted personal-name style, for matching an existing entry only, never for display: the first word
+    moved to the end ("SCHWAB CHARLES CORP" -> charlesschwab) or after the initials that follow it ("HUNT J B TRANSPORT
+    SERVICES" -> jbhunttransportservices). Empty for a one-word name."""
     w = key_words(name)
-    return "".join(w[1:] + w[:1]) if len(w) > 1 else None
+    if len(w) < 2:
+        return []
+    out = ["".join(w[1:] + w[:1])]
+    i = 1
+    while i < len(w) and len(w[i]) == 1:
+        i += 1
+    if 1 < i < len(w):
+        out.append("".join(w[1:i] + w[:1] + w[i:]))
+    return out
+
+
+def rotated_key(name):
+    r = rotated_keys(name)
+    return r[0] if r else None
 
 
 # the browser's normalisation and match (web/companies.js: norm, bare, LEGAL, SQUASH_MIN), mirrored exactly
@@ -291,7 +309,30 @@ ACRONYMS = {"IBM", "AMD", "AES", "AIG", "UPS", "EOG", "USA", "US", "UBS", "BNY",
             "IT", "TE", "HP", "GE", "GM", "BP", "NOV", "ON", "UFP", "WEX", "EVI", "IDT", "ICU", "IPG", "LKQ", "NCR", "NOW", "RPM",
             "SEI", "SM", "TPG", "UGI", "UMB", "VF", "WD", "AGCO", "EPAM", "AECOM", "IQVIA", "ASML", "SAP", "AB", "TJX", "CVS",
             "ADP", "AMETEK", "CBRE", "CDW", "CSX", "DTE", "EQT", "FMC", "HCA", "KLA", "NRG", "PPG", "PPL", "PTC", "RTX", "SBA",
-            "TD", "UDR", "WEC", "AON", "MSCI", "NVR", "PG&E", "S&P", "AT&T", "LPL", "DXC", "ICF", "MKS", "TTM", "MDU", "OGE"}
+            "TD", "UDR", "WEC", "AON", "MSCI", "NVR", "PG&E", "S&P", "AT&T", "LPL", "DXC", "ICF", "MKS", "TTM", "MDU", "OGE",
+            "CME", "ITT", "ATI", "AAR", "AZZ", "HNI", "RLI", "RXO", "VSE", "QXO", "NIO", "AAON", "AGNT", "DNOW", "ESAB", "GATX",
+            "HUYA", "IDEX", "IMAX", "IREN", "ORIX", "XPEL", "HEICO", "STERIS", "ICON", "IDEXX", "VICI", "GRAIL", "CRH", "MPLX",
+            "SLB", "SLM", "FNB", "CTS", "BXP", "RH", "UWM", "EPR", "NNN", "CNO", "CNX", "OUTFRONT", "USANA", "NCR", "BRP"}
+# a short word that is a word, not an acronym: cased ("BOX INC" is Box)
+COMMON = {"BOX", "SEA", "OIL", "GAS", "AIR", "NEW", "ONE", "SUN", "BIG", "RED", "CAR", "LAB", "MAX", "TWO", "TEN", "ART", "BIO",
+          "WEB", "NET", "PAY", "BAY", "KEY", "FOX", "OAK", "ICE", "JET", "AGE", "ACE", "ALL", "OLD", "HUB", "SKY", "POP", "TOP",
+          "OWL", "PET", "CAT", "DOG", "BEE", "ARC", "AXE", "EGO", "EYE", "FUN", "GEM", "HOT", "INK", "LUX", "MOM", "OWN", "RAY", "ROW"}
+SEC_DISPLAY_LEGAL = {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc", "llc", "lp", "nv", "sa",
+                     "ag", "se", "public"}
+
+
+def sec_strip(name):
+    """An SEC name without its state mark and its trailing legal forms, repeatedly ("CRH PUBLIC LTD CO" -> "CRH",
+    "DONALDSON Co INC" -> "DONALDSON", "Eaton Corp plc" -> "Eaton"); "group" and "holdings" stay."""
+    s = (name or "").strip()
+    while STATE_MARK.search(s):
+        s = STATE_MARK.sub("", s).strip()
+    toks = s.split()
+    while len(toks) > 1 and (re.sub(r"[^a-z]", "", toks[-1].lower()) in SEC_DISPLAY_LEGAL or toks[-1].strip(",") in ("&", "and", "")):
+        toks = toks[:-1]
+    return " ".join(toks).rstrip(",").strip()
+
+
 SMALL = {"OF", "AND", "THE", "FOR", "DE", "DEL", "LA", "IN", "ON", "AT", "&"}
 _hand_names = None
 
@@ -306,20 +347,22 @@ def hand_names():
 def display_name(name, cik=None, hand=None):
     """A legal name as the directory shows it: pipeline/company_names.json first (by CIK, then by the SEC's name);
     else the name without its suffix, as the SEC writes it when that is mixed case; an all-capitals name is cased word
-    by word: an acronym (ACRONYMS, a word with "&", digits, or four letters or fewer and no vowel) stays in capitals, a
-    small word (of, and, the) is lower case after the first word, every other word is capitalised."""
+    by word: an acronym (ACRONYMS, a word with "&" or digits, three letters or fewer unless a COMMON word, four letters or
+    fewer with no vowel) stays in capitals, a small word (of, and, the) is lower case after the first word, a "MC" word is
+    "Mc...", every other word is capitalised. Camel-case brands (MercadoLibre) are in company_names.json."""
     hand = hand_names() if hand is None else hand
     for k in (str(cik) if cik else None, name):
         if k and k in hand:
             return hand[k]
-    s = strip_suffix(name)
+    s = sec_strip(name)
     if s != s.upper():
         return s
     out = []
     for i, w in enumerate(s.split()):
         letters = re.sub(r"[^A-Za-z]", "", w)
         bare = w.strip(",.")
-        if bare in ACRONYMS or "&" in w or re.search(r"\d", w) or (len(letters) <= 4 and not re.search(r"[AEIOUY]", letters)):
+        if bare in ACRONYMS or "&" in w or re.search(r"\d", w) or (len(letters) <= 4 and not re.search(r"[AEIOUY]", letters)) \
+                or (len(letters) <= 3 and bare not in COMMON and bare not in SMALL):
             out.append(w)
         elif i and bare in SMALL:
             out.append(w.lower())
@@ -415,12 +458,13 @@ def record_failed(doc, date, folder=None):
     save_raw(doc, folder)
 
 
-def apply_read(doc, date, found, ident):
+def apply_read(doc, date, found, ident, pruned=True):
     """Record one read of a source in its raw document (in place). `found`: the companies the read returned (dicts
     with `name` and the source's fields); `ident`: what identifies a company across reads (the CIK, the name's key).
     Returns the read's status. A failed read (under FAIL_SHARE of the largest of the last three ok reads, or nothing)
     changes no company. A date at or before the last read's date, of any status, is refused (ValueError): a second
-    read the same day would count a miss twice."""
+    read the same day would count a miss twice. `pruned` False (a source read once by hand, never refreshed by rule):
+    a company absent from the read keeps its state; no miss is counted."""
     check_date(doc, date)
     recent = [r["n"] for r in doc["reads"] if r["status"] == "ok"][-3:]
     uniq = {}
@@ -445,7 +489,7 @@ def apply_read(doc, date, found, ident):
                 c[field] = f[field]
         c.update(last_seen=date, missed=0, active=True)
     for k, c in held.items():
-        if k not in uniq:
+        if k not in uniq and pruned:   # a source read once by hand (pruned: false) never counts a miss
             c["missed"] = c.get("missed", 0) + 1
             if c["missed"] >= MISSES:
                 c["active"] = False
@@ -561,8 +605,25 @@ def parse_submission(payload):
         "tickers": [t for t in payload.get("tickers") or [] if t], "exchanges": payload.get("exchanges") or [],
         "former_names": [f["name"] for f in payload.get("formerNames") or [] if f.get("name")],
         "foreign": bool(forms & FOREIGN_FORMS) and not ({"10-K", "10-K/A"} & forms),
+        "annual": bool(forms & (FOREIGN_FORMS | {"10-K", "10-K/A"})),
         "website": payload.get("website") or None,
     }
+
+
+MAX_FLOAT = 5e12   # above the largest company's market value: a filing's scale error
+
+
+def plausible_float(v, revenue, fortune):
+    """Whether a filed public float can be a real one. XBRL filings carry scale errors (a float filed in dollars where
+    the filer meant thousands: Cabot Corp's 2025 cover says $4.4 quadrillion). A float is set aside, and the company
+    ranked by its revenue if it has one, when it is over MAX_FLOAT, over 1,000 times the revenue, $20B or more and over
+    100 times the revenue, or $100B or more with no revenue to compare unless the company is on the Fortune 500 (the
+    banks file no "Revenues")."""
+    if v > MAX_FLOAT:
+        return False
+    if revenue:
+        return not (v > 1000 * revenue or (v >= 2e10 and v > 100 * revenue))
+    return v < 1e11 or fortune
 
 
 def rank_companies(floats, revenues):
@@ -579,12 +640,13 @@ def rank_companies(floats, revenues):
 
 
 def excluded(sub):
-    """Why a filer is not a company the directory keeps (None when it is): a blank check, a trust or fund, not an
-    operating company."""
+    """Why a filer is not a company the directory keeps (None when it is): a blank check, a trust or fund (by SIC), or a
+    filer that is not an operating company and files no 10-K, 20-F or 40-F."""
     if sub.get("sic") in EXCLUDED_SIC:
         return f"SIC {sub['sic']}"
-    if sub.get("entity_type") and sub["entity_type"] != "operating":
-        return f"entity type {sub['entity_type']}"
+    # a foreign private issuer's record says "other" (Alibaba, ARM, MUFG): it stays when it files an annual report
+    if sub.get("entity_type") and sub["entity_type"] != "operating" and not sub.get("annual"):
+        return f"entity type {sub['entity_type']}, no annual report"
     return None
 
 
@@ -687,11 +749,20 @@ def _read_sec(date, fetcher, folder, allow_facts):
         floats = latest(frames)
     floats = {c: v for c, v in floats.items() if c in universe and v and v > 0}
     fx = load_hand(FX, {}).get("usd_per", {})
-    revenues, converted = revenues_in_usd(get_frame, year, set(universe) - set(floats), fx)
+    revenues, converted = revenues_in_usd(get_frame, year, set(universe), fx)
     revenues = {c: v for c, v in revenues.items() if c in universe and v and v > 0}
+    with open(os.path.join(RAW, "fortune500_2026.json")) as f:
+        fortune = {key(r["company"]) for r in json.load(f)}
+    aside = {int(k) for k in load_hand(SET_ASIDE, {}) if not k.startswith("_")}
+    floats = {c: v for c, v in floats.items() if c not in aside}
+    revenues = {c: v for c, v in revenues.items() if c not in aside}
+    bad = {c: v for c, v in floats.items() if not plausible_float(v, revenues.get(c), key(universe[c]["name"]) in fortune)}
+    floats = {c: v for c, v in floats.items() if c not in bad}
     ranked = rank_companies(floats, revenues)
-    logger.info("ranked: %d (%d by float, %d by revenue, %d of them converted from another currency); %d listed companies "
-                "have neither figure", len(ranked), len(floats), len(ranked) - len(floats), len(converted), len(universe) - len(ranked))
+    logger.info("ranked: %d (%d by float, %d by revenue, %d of them converted from another currency); %d floats set aside "
+                "as a filing's scale error (%s); %d listed companies have neither figure", len(ranked), len(floats),
+                len(ranked) - len(floats), len([c for c in converted if c not in floats]), len(bad),
+                ", ".join(universe[c]["name"] for c in sorted(bad, key=lambda c: -bad[c])[:8]), len(universe) - len(ranked))
 
     def submission(cik):
         p = fetcher.get_json(SUBMISSIONS_URL.format(cik=cik))
@@ -726,33 +797,6 @@ def parse_a16z(html, url):
         name = unescape_html((r.get("title") or "").strip())
         if name:
             out.append({"name": name, "website": (r.get("web") or "").strip() or None})
-    return out
-
-
-def next_flight(html):
-    """The React Server Components payload a Next.js page carries in its self.__next_f.push([1, "..."]) scripts."""
-    parts = [json.loads(m.group(1)) for m in re.finditer(r"self\.__next_f\.push\((\[.*?\])\)</script>", html, re.S)]
-    return "".join(p[1] for p in parts if len(p) > 1 and isinstance(p[1], str))
-
-
-def parse_accel(html, url):
-    """accel.com/companies: the first page of the list is `initialCompanies` in the Next.js payload (the rest loads by
-    a button, through /api/, which robots.txt disallows, so it is not read). A company with an exit type is left out."""
-    flight = next_flight(html)
-    m = re.search(r'"initialCompanies":\[', flight)
-    if not m:
-        raise ValueError("accel: no initialCompanies in the page's payload")
-    rows, _ = json.JSONDecoder().raw_decode(flight, m.end() - 1)
-    total = re.search(r'"totalCount":(\d+)', flight[m.end():])
-    if total:
-        logger.info("accel: the page holds %d of %s companies (the rest behind the load-more button)", len(rows), total.group(1))
-    out = []
-    for r in rows:
-        if (r.get("firstExitType") or "").strip() or (r.get("secondaryExitType") or "").strip():
-            continue
-        name = (r.get("name") or "").strip()
-        if name:
-            out.append({"name": name, "website": (r.get("websiteUrl") or "").strip() or None})
     return out
 
 
@@ -802,7 +846,7 @@ def _hand_only(fund_id):
 # One parser per firm: the page's HTML -> [{name, website?}], names and websites only (owner, 2026-12-07). The firms read
 # by hand or not at all have none.
 PARSERS = {f: _hand_only(f) for f in FUNDS}
-PARSERS.update(a16z=parse_a16z, accel=parse_accel, index=parse_index, khosla=parse_khosla)
+PARSERS.update(a16z=parse_a16z, index=parse_index, khosla=parse_khosla)
 
 
 def page_user_agent():
@@ -832,20 +876,9 @@ def read_fund(fund_id, date, rec, fetcher, folder=None):
 
 
 def read_hand_list(path):
-    """A list read by hand: JSON ([{name, website?}]) or plain text, one company a line as `Name | https://website`
-    (the website optional; a line starting with # is a comment)."""
+    """A list read by hand: JSON, [{name, website?}]."""
     with open(path, encoding="utf-8") as f:
-        text = f.read()
-    if text.lstrip().startswith("["):
-        rows = json.loads(text)
-    else:
-        rows = []
-        for line in text.splitlines():
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            name, _, web = line.partition("|")
-            rows.append({"name": name, "website": web.strip() or None})
+        rows = json.load(f)
     return [{"name": r["name"].strip(), "website": (r.get("website") or "").strip() or None} for r in rows if (r.get("name") or "").strip()]
 
 
@@ -858,7 +891,7 @@ def import_hand(fund_id, path, date, sources=None, folder=None):
         raise SystemExit(f"import {fund_id}: refused: {why}")
     found = read_hand_list(path)
     doc = load_raw(rec["id"], folder)
-    status = apply_read(doc, date, found, fund_ident)
+    status = apply_read(doc, date, found, fund_ident, pruned=rec.get("pruned", True))
     save_raw(doc, folder)
     logger.info("import %s: read %s, %d companies", fund_id, status, len(found))
     return status
@@ -896,8 +929,9 @@ def read_all(date, sources=None, reader=None):
     out = {}
     for which in ("sec",) + FUNDS:
         rec = sources.get("fund_" + which) if which != "sec" else sources.get(SEC_SOURCES[0])
-        if rec and rec.get("fetch") in ("hand", "not_usable"):
-            out[which] = "skipped: " + ("read by hand" if rec["fetch"] == "hand" else "not usable")
+        if rec and (rec.get("fetch") in ("hand", "not_usable") or rec.get("pruned") is False):
+            out[which] = "skipped: " + ("not pruned (read once by hand)" if rec.get("pruned") is False else
+                                        "read by hand" if rec["fetch"] == "hand" else "not usable")
         else:
             try:
                 out[which] = reader(which, date, sources)
@@ -969,6 +1003,17 @@ def entry_keys(e):
     return {key(e["company"])} | {key(n) for n in e.get("also_listed_as") or []}
 
 
+def different_domains(merges):
+    """`different` lines that name a website on one side (["mosaic.us", "Mosaic"]): {(domain, key of the name)}. They
+    keep the company at that website apart from the named one, where two companies share a name."""
+    out = set()
+    for a, b in merges.get("different", []):
+        for d, n in ((a, b), (b, a)):
+            if re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", d):
+                out.add((d, key(n)))
+    return out
+
+
 def cluster(records, merges):
     """Group the raw records into companies: the same CIK, equal keys, an other-name key of one equal to the key of
     the other, or the same website domain. Equal keys or other names do not join two groups whose websites are known
@@ -978,7 +1023,9 @@ def cluster(records, merges):
     mkey = [key(n) for n, _ in names]
     okeys = [{key(o) for o in others} - {mkey[i]} for i, (_, others) in enumerate(names)]
     doms = [domain(c.get("website")) for _, c in records]
+    ciks = [int(c["cik"]) if c.get("cik") else None for _, c in records]
     different = {frozenset((key(a), key(b))) for a, b in merges.get("different", [])}
+    diff_dom = different_domains(merges)
     same = [(key(a), key(b)) for a, b in merges.get("same", [])]
     sets = _Sets(len(records))
     members = {i: {i} for i in range(len(records))}
@@ -991,6 +1038,14 @@ def cluster(records, merges):
         ka, kb = {mkey[x] for x in members[a]}, {mkey[x] for x in members[b]}
         if any(frozenset((x, y)) in different for x in ka for y in kb):
             kept_apart.append((records[i][1]["name"], records[j][1]["name"], "a different line"))
+            return
+        if any((d, mkey[y]) in diff_dom for d in {doms[x] for x in members[a]} for y in members[b]) or \
+                any((d, mkey[y]) in diff_dom for d in {doms[x] for x in members[b]} for y in members[a]):
+            kept_apart.append((records[i][1]["name"], records[j][1]["name"], "a different line naming a website"))
+            return
+        ca, cb = {ciks[x] for x in members[a]} - {None}, {ciks[x] for x in members[b]} - {None}
+        if ca and cb and not ca & cb:   # two SEC filers are two companies, whatever a former name says
+            kept_apart.append((records[i][1]["name"], records[j][1]["name"], "two CIKs"))
             return
         da, db = {doms[x] for x in members[a]} - {None}, {doms[x] for x in members[b]} - {None}
         if not force and da and db and not da & db:
@@ -1039,6 +1094,17 @@ def sic_sector(sic, table=None):
     return "Other"
 
 
+def main_tickers(tickers):
+    """The tickers a person types: the first (the SEC's main listing, BRK-B included) and any other without a series
+    mark ("JPM-PC" is a preferred share) or a warrant, unit or right suffix on a five-letter symbol ("GTENW")."""
+    out = []
+    for i, t in enumerate(tickers):
+        if i == 0 or ("-" not in t and not (len(t) >= 5 and t[-1] in "WUR")):
+            if t not in out:
+                out.append(t)
+    return out
+
+
 def block(group, records):
     """The `directory` block of one company: where it was seen and what the sources say of it."""
     recs = [records[i] for i in group]
@@ -1051,7 +1117,7 @@ def block(group, records):
          "active": any(c.get("active") for _, c in recs)}
     if sec:
         s = min(sec, key=lambda c: (not c.get("active"), c.get("rank") or 10 ** 9))
-        b.update(tickers=s.get("tickers") or None, cik=s.get("cik"), legal_name=s["name"], former_names=s.get("former_names") or None,
+        b.update(tickers=main_tickers(s.get("tickers") or []) or None, cik=s.get("cik"), legal_name=s["name"], former_names=s.get("former_names") or None,
                  rank=s.get("rank"), rank_by=s.get("rank_by"), foreign=s.get("foreign") or None, sic=s.get("sic"))
     web = next((c["website"] for _, c in recs if c.get("website") and domain(c["website"])), None)
     b.update(website=web, names=names or None)
@@ -1100,6 +1166,7 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
     merges = merges or {}
     groups, kept_apart = cluster(records, merges)
     different = {frozenset((key(a), key(b))) for a, b in merges.get("different", [])}
+    diff_dom = different_domains(merges)
     same = collections.defaultdict(set)
     for a, b in merges.get("same", []):
         same[key(a)].add(b)
@@ -1117,8 +1184,8 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
             by_dom[tdom[t]].add(t)
     for n, m in mba.items():
         k = key(n)
-        if any(x[0] == "reg" for x in by_main.get(k, set())):
-            continue   # the MBA employer is that registry entry
+        if any(x[0] == "reg" for x in by_main.get(k, set())) or any(o in names for o in same.get(k, ())):
+            continue   # the MBA employer is that registry entry (by name, or by a same line)
         t = ("mba", n)
         tname[t], tdom[t] = n, domain(m.get("website"))
         by_main[k].add(t)
@@ -1158,15 +1225,15 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
                 cand.setdefault(t, "other name")
         if sec and not cand:
             for s_, c in recs:
-                rk = rotated_key(c["name"]) if s_.startswith("sec_") else None
-                for t in by_main.get(rk, ()) if rk else ():
-                    cand.setdefault(t, "inverted name")
+                for rk in rotated_keys(c["name"]) if s_.startswith("sec_") else ():
+                    for t in by_main.get(rk, ()):
+                        cand.setdefault(t, "inverted name")
         for d in doms:
             for t in by_dom.get(d, ()):
                 cand[t] = "website"
         for k in mkeys:
             for other in same.get(k, ()):
-                t = ("reg", names[other]) if other in names else ("mba", other) if other in mba else None
+                t = ("reg", names[other]) if other in names else ("mba", other) if ("mba", other) in tname else None
                 if t:
                     cand[t] = "same"
         aliased = set()
@@ -1175,8 +1242,9 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
         if not cand:
             cand = {t: "alias" for t in aliased}
         for t, how in list(cand.items()):
-            if any(frozenset((k, key(tname[t]))) in different for k in mkeys):
+            if any(frozenset((k, key(tname[t]))) in different for k in mkeys) or any((d, key(tname[t])) in diff_dom for d in doms):
                 del cand[t]
+                apart[g[0]].add(tname[t])
                 continue
             if how in ("same", "website", "alias"):
                 continue
@@ -1190,6 +1258,12 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
                 del cand[t]
                 apart[g[0]].add(tname[t])
                 report["one_word_review"].append(f"{label} ({', '.join(sorted(doms)) or 'no website'}; {', '.join(sorted({s_ for s_, _ in recs}))}) / {tname[t]}")
+        # the strongest evidence decides: a same line, then the website, then the name, then a former or other name
+        for level in (("same",), ("website",), ("key", "also_listed_as"), ("other name",), ("inverted name",), ("alias",)):
+            top = {t: how for t, how in cand.items() if how in level}
+            if top:
+                cand = top
+                break
         if len(cand) > 1:
             report["collisions"].append({"directory": sorted({n for n, _ in shown}), "matches": sorted(tname[t] for t in cand)})
             continue
@@ -1197,16 +1271,17 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
             t, how = next(iter(cand.items()))
             if how == "alias":
                 report["alias_matches"].append(f"{label} -> {tname[t]}")
-                if t[0] == "reg":
-                    brands[t] += sorted({n for n, _ in shown})
-                continue
+                if not sec:   # a fund's brand (Instagram) is a name of the entry; an SEC filer the alias file names is the entry
+                    if t[0] == "reg":
+                        brands[t] += sorted({n for n, _ in shown})
+                    continue
             if how == "inverted name":
                 report["rotation_matches"].append(f"{label} -> {tname[t]}")
             targets.setdefault(t, []).extend(g)
         else:
             targets.setdefault(("new", g[0]), []).extend(g)
     # several companies on the sources can be one entry (Google and YouTube are Alphabet): one block from all of them
-    new = []
+    new, unmatched_sec = [], set()
     for t, idx in targets.items():
         b = block(sorted(idx), records)
         if t[0] == "reg":
@@ -1231,7 +1306,9 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
         industry = next((c.get("sic_description") for s_, c in recs if c.get("sic_description")), None)
         new.append({"company": name, "group": "public" if public else "startup", "ats": "unsupported", "config": {},
                     "verified": False, "sector": sector, "industry": industry, "directory": b})
-    # two new companies of one name kept apart by their websites (a16z's Bounce and Accel's): each names the other
+        if t[0] == "new" and public:
+            unmatched_sec.add(name)
+    # two new companies of one name kept apart by their websites or CIKs (two firms' Bounce, two First Bancorps): each names the other
     same_name = collections.defaultdict(list)
     for e in new:
         same_name[key(e["company"])].append(e)
@@ -1239,13 +1316,14 @@ def attach(reg, records, mba=None, merges=None, sic_table=None, aliases=None):
         for x in es:
             for y in es:
                 dx, dy = domain(x["directory"].get("website")), domain(y["directory"].get("website"))
-                if x is not y and dx and dy and dx != dy:
+                cx, cy = x["directory"].get("cik"), y["directory"].get("cik")
+                if x is not y and ((dx and dy and dx != dy) or (cx and cy and cx != cy)):
                     x["directory"]["apart_from"] = sorted(set(x["directory"].get("apart_from", [])) | {y["company"]})
     for t, bs in brands.items():   # an entry reached only through the alias file: its brands, nothing else
         reg[t[1]]["directory"] = {"brands": sorted(set(bs))}
     new.sort(key=lambda e: (e["group"] != "public", e["directory"].get("rank") or 10 ** 9, e["company"].casefold()))
-    old_words = {tname[t]: key_words(tname[t]) for t in tname}
-    report["sec_near_names"] = [f"{a} / {b}" for a, b in near_names({e["company"]: key_words(e["company"]) for e in new if e["group"] == "public"}, old_words)]
+    old_words = {tname[t]: web_strip(tname[t]).split() for t in tname}   # whole words: "Capital Group" is two
+    report["sec_near_names"] = [f"{a} / {b}" for a, b in near_names({n: web_strip(n).split() for n in unmatched_sec}, old_words)]
     reg.extend(new)
     report["added"] = len(new)
     return report
@@ -1445,6 +1523,17 @@ def publish(today=None, out_path=OUT):
                                 load_hand(MERGES, {}), sectors)
     doc = {"generated": today or datetime.date.today().isoformat(), "kinds": list(KINDS), "sectors": sectors,
            "sources": table, "companies": rows}
+    old = None
+    if os.path.exists(out_path):
+        with open(out_path, encoding="utf-8") as f:
+            try:
+                old = json.load(f)
+            except ValueError:
+                old = None
+    if old and {k: v for k, v in old.items() if k != "generated"} == {k: v for k, v in doc.items() if k != "generated"}:
+        # nothing but the date would change: the file stays as it is, so a refresh with no news commits nothing
+        logger.info("companies.json unchanged (%d rows); not rewritten", len(rows))
+        return rows, report
     text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(text)
@@ -1456,6 +1545,61 @@ def publish(today=None, out_path=OUT):
     logger.info("companies.json: %d rows, %d bytes (%.0f KB); %d with postings; %d sources", len(rows), size, size / 1024,
                 sum(r[6] for r in rows), len(table))
     return rows, report
+
+
+def source_summary(date, sources=None, folder=None):
+    """What one monthly read did to each source, for the pull request's body: [{source, status, n, new, missed_once,
+    turned_inactive, failed_in_a_row, note}]. `status` is the read of `date`: ok, failed, or not read (skipped: by
+    hand, not usable, not pruned). failed_in_a_row counts the failed reads at the end of the source's history: three
+    deserve a person's look (a site that refuses a datacenter address, a page that changed shape)."""
+    sources = load_sources() if sources is None else sources
+    out = []
+    for sid in (SEC_RAW,) + tuple(f"fund_{f}" for f in FUNDS):
+        rec = sources.get(sid) or {}
+        doc = load_raw(sid, folder)
+        if not doc["reads"] and rec.get("fetch") != "script":
+            continue
+        read = next((r for r in doc["reads"] if r["date"] == date), None)
+        streak = 0
+        for r in reversed(doc["reads"]):
+            if r["status"] != "failed":
+                break
+            streak += 1
+        cs = doc["companies"]
+        row = {"source": sid, "status": read["status"] if read else "not read", "n": read["n"] if read else None,
+               "new": sum(1 for c in cs if c["first_seen"] == date) if read and read["status"] == "ok" else 0,
+               "missed_once": sum(1 for c in cs if c.get("missed") == 1) if read and read["status"] == "ok" else 0,
+               "turned_inactive": sum(1 for c in cs if not c.get("active") and c.get("missed") == MISSES) if read and read["status"] == "ok" else 0,
+               "failed_in_a_row": streak,
+               "note": ("read once by hand, never pruned; last read " + str(rec.get("date_read")) if rec.get("pruned") is False else
+                        "not read by script (" + str(rec.get("fetch")) + ")" if rec.get("fetch") != "script" else "")}
+        out.append(row)
+    return out
+
+
+def summary_markdown(rows, before=None, after=None):
+    """The per-source table of the monthly pull request, and the published file's size before and after."""
+    lines = ["| source | read | companies read | newly seen | missed once | turned inactive | failed reads in a row | note |",
+             "|---|---|---|---|---|---|---|---|"]
+    for r in rows:
+        lines.append(f"| {r['source']} | {r['status']} | {r['n'] if r['n'] is not None else '-'} | {r['new']} | {r['missed_once']} | "
+                     f"{r['turned_inactive']} | {r['failed_in_a_row']} | {r['note']} |")
+    if any(r["failed_in_a_row"] >= 3 for r in rows):
+        lines += ["", "**A source has failed three reads in a row or more: it needs a person's look.**"]
+    if before or after:
+        b, a = before or {}, after or {}
+        lines += ["", f"web/data/companies.json: {b.get('rows', '-')} rows, {b.get('bytes', '-')} bytes before; "
+                      f"{a.get('rows', '-')} rows, {a.get('bytes', '-')} bytes after."]
+    return "\n".join(lines)
+
+
+def file_size(path=None):
+    path = path or OUT
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    return {"rows": len(json.loads(text)["companies"]), "bytes": len(text.encode("utf-8"))}
 
 
 def main():
@@ -1470,9 +1614,23 @@ def main():
     i.add_argument("file")
     i.add_argument("--date", default=datetime.date.today().isoformat())
     sub.add_parser("publish", help="write web/data/companies.json")
+    sm = sub.add_parser("summary", help="the monthly pull request's per-source table (markdown on stdout)")
+    sm.add_argument("--date", default=datetime.date.today().isoformat())
+    sm.add_argument("--before", help="a JSON file {rows, bytes}: the published file before the run")
+    sm.add_argument("--json", help="also write the rows here")
+    sub.add_parser("size", help="print {rows, bytes} of web/data/companies.json as JSON")
     a = ap.parse_args()
     if a.cmd == "publish":
         publish()
+    elif a.cmd == "size":
+        print(json.dumps(file_size()))
+    elif a.cmd == "summary":
+        rows = source_summary(a.date)
+        before = json.load(open(a.before)) if a.before and os.path.exists(a.before) else None
+        print(summary_markdown(rows, before, file_size()))
+        if a.json:
+            with open(a.json, "w") as f:
+                json.dump(rows, f, indent=1)
     elif a.cmd == "import":
         import_hand(a.fund_id, a.file, a.date)
     elif a.which == "all":

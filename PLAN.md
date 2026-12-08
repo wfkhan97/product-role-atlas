@@ -6426,13 +6426,14 @@ its own block so the build steps' allowed publisher classes are not loosened; ro
 
 | Source | Read | Why |
 |---|---|---|
-| SEC EDGAR (filer list, XBRL frames, submissions) | script, a declared contact, 2 requests a second | Public data; the SEC asks for at most 10 a second and a User-Agent with a contact. Not read yet: the owner runs it (the contact address is his to type). |
-| a16z, Accel, Index, Khosla | script, one page each | Robots allow the page and the terms are silent on automated reading. a16z, Accel and Index restrict reproducing content, so only the company name and website are kept (owner). |
-| Sequoia | by hand, in the browser | The full list loads by script; same names-only rule. No website is shown. |
-| Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins | by hand, by the owner | Lightspeed bars automatic access; General Catalyst bars copying by any means and Kleiner scraping by manual or automated means, and the owner chose to pull those himself; Founders Fund's terms could not be found. Not pulled yet. |
+| SEC EDGAR (filer list, XBRL frames, submissions) | script, monthly; a declared contact, 2 requests a second | Public data; the SEC asks for at most 10 a second and a User-Agent with a contact. The contact is the owner's: he ran the first read, and the monthly job takes it from the Actions secret `SEC_USER_AGENT`. |
+| a16z, Index, Khosla | script, monthly, one page each | Robots allow the page and the terms are silent on automated reading. a16z and Index restrict reproducing content, so only the company name and website are kept (owner). |
+| Sequoia | once, by hand in the browser, 2026-12-07; `pruned: false` | The full list loads by script. It is never read again by the job and never counts a miss, so it goes stale: a company Sequoia drops stays until a person reads the page again. The baseline prints its age. |
+| Accel | dropped (owner, 2026-12-08) | The page serves 152 of 789 companies; the rest sit behind a path its robots file disallows, and a partial list cannot be pruned by rule. |
+| Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins | dropped (owner, 2026-12-08) | "A source I must pull by hand every month cannot be pruned by rule, and three of those firms' terms forbid it": Lightspeed bars automatic access, General Catalyst copying by any means, Kleiner scraping by manual or automated means; Founders Fund's terms could not be found. |
 | Benchmark | not usable | Its site lists no companies. Its saved portfolio file reads like a funding database's export and is not a source here. |
 
-The ten `data/raw/portfolio_<fund>.json` files of before have no recorded provenance: they still feed
+The companies of the dropped firms that the registry already held stay as they were. The ten `data/raw/portfolio_<fund>.json` files of before have no recorded provenance: they still feed
 `probe_startups` and are not a directory source. No paid funding database, no market-price vendor.
 
 **Decisions** (owner, 2026-12-07, on the plan's seven questions): public companies are ranked by public float from
@@ -6467,21 +6468,37 @@ one company's, every row a source with a date, every employer of the jobs file p
 (`evals/directory_lookups.json`), size under 450 KB. An independent review found the wrong merges, the lost names
 and the order above before the first commit; each has a test now.
 
-**Not in this change.** The SEC read and so every `public` row (Fortune companies show as `other` until then);
-Accel beyond the first 152 of its 789 companies (the rest load through a path its robots file disallows); the four
-firms the owner pulls; the monthly job; the screens. `evals/run_depth.py --baseline` was not rewritten for the
-change to `build_sources.json`: it refuses while 74 evidence and sub-skill checks fail, the same 74 with `main`'s
-file, and its build-steps part is unchanged.
+**The SEC list as read** (2026-12-07). The frames address serves public float. Filed floats carry scale errors (one
+filer's put it first, at $4.4 quadrillion), so a float is set aside when it is over $5T, over 1,000 times revenue, or
+$20B and over 100 times revenue, and the filer is ranked by revenue (`pipeline/sec_set_aside.json` holds the hand
+cases). 2,000 companies: 1,781 by float, 219 by revenue. The frames address serves no IFRS figure in any currency,
+so foreign filers that report under IFRS (TSMC, Toyota, Novo Nordisk, SAP, ASML) have no size and are not in; those
+that file US-GAAP figures are (Alibaba, Shopify). 452 of the 498 Fortune entries matched a filer. Two filers are
+never one company whatever a former name says (Citigroup's "Travelers Group" had pulled in Travelers).
+
+**The monthly job** (`.github/workflows/refresh-directory.yml`): the first Thursday of a month, when
+`REFRESH_DIRECTORY_SCHEDULE` is "on". It reads the SEC and the three scripted firms, merges, publishes, runs the
+check and opens a `data/directory-<date>` pull request with a line per source (read, newly seen, missed once, turned
+inactive, failed reads in a row). A failed read counts no miss. The pull request is a draft; the merge path is
+written and off behind `REFRESH_DIRECTORY_AUTO_MERGE` until the owner decides. Each weekly refresh reruns `publish`
+after `jobs_open`, so the postings flags follow the jobs file.
+
+**For the screens.** Every company box keeps free typing: "book of the month" and "trader joes" find nothing, and
+the check holds both as lookups that expect no match.
+
+**Not in this change.** The IFRS filers; 73 SEC names that sit beside an existing entry of a similar name (Synchrony
+Financial and Synchrony), listed in the baseline for `pipeline/company_merges.json`; the screens. `evals/run_depth.py
+--baseline` was not rewritten for the change to `build_sources.json` (owner, 2026-12-08): it refuses while 74
+evidence and sub-skill checks fail, the same 74 with `main`'s file, and its build-steps part is unchanged.
 
 ## Later
 
-- **Company directory** (2026-12-07): the owner runs `pipeline.company_directory read sec` with his contact address
-  (then merge, the display names in `pipeline/company_names.json`, the review list of SEC names beside existing
-  entries, publish); the owner's hand pulls of Founders Fund, Lightspeed, General Catalyst and Kleiner Perkins
-  (`import <fund> <file>`); Accel is the first 152 of 789 until it is pulled by hand; 13 same-name pairs kept apart
-  for differing websites to settle in `pipeline/company_merges.json`; the monthly `refresh-directory` job and the
-  one line in each weekly refresh that reruns `publish` (until then the postings flags age with `jobs_open.json` and
-  `evals/run_directory.py`'s jobs part fails after a refresh); the screens, then the flag.
+- **Company directory** (2026-12-08): the owner sets the Actions secret `SEC_USER_AGENT` and the variable
+  `REFRESH_DIRECTORY_SCHEDULE` to "on", and decides `REFRESH_DIRECTORY_AUTO_MERGE`; the 73 SEC names beside an
+  existing entry and the same-name pairs with two websites, to settle in `pipeline/company_merges.json`; four of
+  Sequoia's companies (Eon, Apollo, Glow, Maven) sit on a16z's company of the same name for want of a website; the
+  foreign filers under IFRS (each one's `companyfacts`, about 300 requests) so Toyota and TSMC are found; the
+  screens, then the flag. The workflow has not run on GitHub yet.
 - Link `/portfolio` from `/workshop`'s "Over break" step, which names the guide without a link (2026-12-07: the
   owner chose to link it from `/fly` alone for now).
 

@@ -350,8 +350,9 @@ were seen in a search result only), and whether a generated quest matches what a
 ## The company directory
 
 `web/data/companies.json` is what the company boxes suggest: every registry company and MBA employer, and the
-companies of the directory's sources (`pipeline/company_directory.py`, `data/raw/directory/`). The eval checks the
-published file with no model and no network:
+companies of the directory's sources (`pipeline/company_directory.py`, `data/raw/directory/`: the SEC, a16z, Index and
+Khosla read by script each month; Sequoia read once by hand). The eval checks the published file with no model and no
+network:
 
 ```bash
 .venv/bin/python -m pipeline.company_directory publish   # rewrite the file first
@@ -362,18 +363,22 @@ published file with no model and no network:
 | part | what it guards |
 |---|---|
 | structure | The file's keys; `kinds` and `sectors` as the module and `pipeline/sectors.json` give them; every row `[name, otherNames, tickers, kind, sector or -1, [sources], postings, jobsName?]` with every index in range; a jobsName only on a row with postings and only when it differs from the name. |
-| names | No two rows share a name key (`company_directory.key`) unless `pipeline/company_merges.json` keeps the pair apart; every other name and every ticker resolves to one company. |
+| names | No two rows share a name key unless kept apart on purpose (a `different` line in `pipeline/company_merges.json`, two websites, two CIKs); every other name (compared as the browser does, `web_norm`) and every ticker resolves to one company; every name of `pipeline/company_aliases.json` is on its company's row or found from its name; no published name is empty, one character, an HTML entity or ticker text. |
+| lookups | `evals/directory_lookups.json`: what a person types finds the company among the first eight, by the browser's search mirrored in Python (`web_search`); a `not` entry is a wrong merge that must not come back; a `none` entry ("book of the month") must find nothing: the directory does not hold every company, and every company box keeps free typing. `after_sec` runs once the SEC's raw file exists; `needs_ifrs` (TSMC, Toyota, SAP...) is reported, not failed, until a source ranks the IFRS filers. |
 | sources | Every row has a source; every source has a `directory_sources` record in `data/raw/build_sources.json` with `date_read`, `terms_note` and `fetch`; every raw file has a record and its bookkeeping fields. |
 | jobs | Every employer in `web/data/jobs_open.json` `companies` is a row with postings 1 (under its name or its jobsName), and no other row has postings. |
 | size | The file is under 450 KB. |
 
-The baseline also reports, without failing: counts by kind, source and sector; rows with and without postings;
-other names and tickers dropped because two companies claim them; alias-file keys that match nothing; MBA employers
-and directory companies that match two entries (the review list for `company_merges.json`); directory companies
-matched through `pipeline/company_aliases.json`; inactive companies in the raw files.
+The baseline also reports, without failing: counts by kind, source and sector; each source read once and never
+pruned (`pruned: false`: Sequoia) with its date and its age in days, since nothing refreshes it until a person reads
+it again; other names and tickers dropped because two companies claim them, or as redundant; the review lists for
+`company_merges.json` (companies that match two entries, kept apart for their websites, one-word fund names, new SEC
+rows whose name begins or sits inside an existing one, inverted SEC names, matches through the alias file); names in
+capitals; inactive companies in the raw files.
 
 **When a check fails.** A name two companies claim is settled in `company_aliases.json` (an other name) or
-`company_merges.json` (one company or two); a missing employer means the publish is older than `jobs_open.json`.
+`company_merges.json` (one company or two); a missing employer means the publish is older than `jobs_open.json`; a
+display name is fixed in `pipeline/company_names.json`.
 
 **What this eval does not show.** Whether a source's companies are real and current (the bookkeeping only counts
 reads), whether a hand alias is right, or whether a SIC code's sector fits the company.

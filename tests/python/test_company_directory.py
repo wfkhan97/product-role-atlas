@@ -381,11 +381,6 @@ def test_a16z_parser_keeps_active_companies_name_and_website_only():
         "M&A, an acquirer and an IPO are exits; no description is kept"
 
 
-def test_accel_parser_reads_the_first_page_of_the_next_payload_and_drops_exits():
-    rows = cd.parse_accel(page("accel.html"), "")
-    assert rows == [{"name": "Fixture One", "website": "https://one.example"}, {"name": "Fixture Two", "website": None}]
-
-
 def test_index_parser_reads_the_cards_without_the_ticker():
     assert cd.parse_index(page("index.html"), "") == [{"name": "Fixture Shop"}, {"name": "Fixture.ai"}, {"name": "Fixture Labs"}]
 
@@ -411,14 +406,24 @@ def test_a_page_that_refuses_the_declared_agent_is_a_failed_read(tmp_path):
     assert cd.load_raw("fund_khosla", str(tmp_path))["reads"] == [{"date": "2026-12-08", "status": "failed", "n": 0}]
 
 
-def test_a_hand_list_in_plain_text(tmp_path):
-    p = tmp_path / "gc.txt"
-    p.write_text("# General Catalyst, read by hand\nFixture One | https://one.example\n\nFixture Two\n  Fixture Three |  \n")
-    assert cd.read_hand_list(str(p)) == [{"name": "Fixture One", "website": "https://one.example"},
-                                         {"name": "Fixture Two", "website": None}, {"name": "Fixture Three", "website": None}]
-    srcs = sources_with(fund_general_catalyst=dict(FILLED, fetch="hand"))
-    assert cd.import_hand("general_catalyst", str(p), "2026-12-08", sources=srcs, folder=str(tmp_path)) == "ok"
-    assert len(cd.load_raw("fund_general_catalyst", str(tmp_path))["companies"]) == 3
+def test_a_source_read_once_by_hand_counts_no_miss():
+    doc = fresh("fund_sequoia")
+    cd.apply_read(doc, "2026-01-01", names("Acme", "Globex"), cd.fund_ident, pruned=False)
+    cd.apply_read(doc, "2026-02-01", names("Acme", "Initech"), cd.fund_ident, pruned=False)
+    cd.apply_read(doc, "2026-03-01", names("Acme", "Initech"), cd.fund_ident, pruned=False)
+    globex = next(c for c in doc["companies"] if c["name"] == "Globex")
+    assert (globex["missed"], globex["active"], globex["last_seen"]) == (0, True, "2026-01-01")
+
+
+def test_read_all_skips_hand_not_usable_and_not_pruned_sources_without_failing():
+    srcs = sources_with(**{f"fund_{f}": dict(FILLED, url=f"https://{f}.example") for f in cd.FUNDS})
+    srcs["fund_sequoia"].update(fetch="hand", pruned=False)
+    srcs["fund_accel"]["fetch"] = "not_usable"
+    srcs["fund_khosla"]["pruned"] = False
+    srcs["sec_company_tickers_exchange"] = dict(FILLED, id="sec_company_tickers_exchange")
+    out = cd.read_all("2026-12-08", srcs, lambda which, date, sources: "ok")
+    assert out["sequoia"].startswith("skipped: not pruned") and out["khosla"].startswith("skipped: not pruned")
+    assert out["accel"] == "skipped: not usable" and out["a16z"] == "ok" and out["sec"] == "ok"
 
 
 def test_the_sec_reader_end_to_end_on_fixture_payloads(monkeypatch, tmp_path):
@@ -433,6 +438,58 @@ def test_the_sec_reader_end_to_end_on_fixture_payloads(monkeypatch, tmp_path):
     doc = cd.load_raw(cd.SEC_RAW, str(tmp_path))
     got = [(c["cik"], c["rank"], c["rank_by"], c["tickers"]) for c in doc["companies"]]
     assert got == [(1652044, 1, "float", ["GOOGL", "GOOG"]), (19617, 2, "float", ["JPM"]), (444, 3, "revenue", ["OPT"])], "the blank check is dropped"
+
+
+def test_a_float_filed_at_the_wrong_scale_is_set_aside():
+    assert not cd.plausible_float(4.4e15, 3.7e9, False), "Cabot's 2025 cover: $4.4 quadrillion"
+    assert not cd.plausible_float(6.8e12, 6.5e8, False), "over the largest company's value"
+    assert not cd.plausible_float(2.4e11, 1.3e9, False), "Crawford & Co: $240B on $1.3B of revenue"
+    assert not cd.plausible_float(9.6e11, None, False), "a bank-sized float with no revenue, not on the Fortune 500"
+    assert cd.plausible_float(2.6e11, None, True), "Wells Fargo files no Revenues tag"
+    assert cd.plausible_float(3.0e11, 4.5e9, False), "Palantir: 67 times revenue"
+    assert cd.plausible_float(3.0e9, 1e5, False) is False and cd.plausible_float(3.0e9, 1e7, False), "1,000 times revenue is the limit"
+
+
+def test_a_foreign_private_issuers_record_is_kept_a_fund_without_an_annual_report_is_not():
+    alibaba = cd.parse_submission(dict(SUBMISSION, entityType="other", filings={"recent": {"form": ["6-K", "20-F"]}}))
+    assert alibaba["annual"] and cd.excluded(alibaba) is None
+    fund = cd.parse_submission(dict(SUBMISSION, entityType="other", sic="", filings={"recent": {"form": ["N-CSR", "485BPOS"]}}))
+    assert cd.excluded(fund).startswith("entity type other")
+
+
+def test_main_tickers_drop_preferred_series_and_warrants():
+    assert cd.main_tickers(["JPM", "JPM-PC", "JPM-PD"]) == ["JPM"]
+    assert cd.main_tickers(["BRK-B", "BRK-A"]) == ["BRK-B"], "the first is the main listing, whatever its form"
+    assert cd.main_tickers(["GTEN", "GTENU", "GTENW"]) == ["GTEN"] and cd.main_tickers(["GOOGL", "GOOG"]) == ["GOOGL", "GOOG"]
+
+
+def test_sec_display_names_lose_every_trailing_legal_form():
+    assert cd.sec_strip("CRH PUBLIC LTD CO") == "CRH" and cd.sec_strip("Eaton Corp plc") == "Eaton"
+    assert cd.display_name("DONALDSON Co INC", hand={}) == "Donaldson" and cd.display_name("BOX INC", hand={}) == "Box"
+    assert cd.display_name("AAR CORP", hand={}) == "AAR" and cd.display_name("CME GROUP INC.", hand={}) == "CME Group"
+    assert cd.display_name("MERCADOLIBRE INC", 1099590) == "MercadoLibre", "pipeline/company_names.json"
+
+
+def test_inverted_names_with_initials_and_abbreviations():
+    assert cd.key("HUNT J B TRANSPORT SERVICES INC") in cd.rotated_keys("HUNT J B TRANSPORT SERVICES INC") or \
+        cd.key("J.B. Hunt Transport Services") in cd.rotated_keys("HUNT J B TRANSPORT SERVICES INC")
+    assert cd.key("Expeditors Intl. of Washington") == cd.key("EXPEDITORS INTERNATIONAL OF WASHINGTON INC")
+
+
+def test_a_different_line_can_name_a_website():
+    reg = [entry("Mosaic", group="fortune500", rank=300)]
+    records = [("sec_company_tickers_exchange", rec("MOSAIC CO", cik=1285785, rank=600)), ("fund_a16z", rec("Mosaic", website="https://mosaic.us"))]
+    cd.attach(reg, records, {}, {"different": [["mosaic.us", "Mosaic"]]})
+    assert reg[0]["directory"]["sources"] == ["sec_company_tickers_exchange"], "the SEC's Mosaic joins; a16z's stays apart"
+    assert [e["company"] for e in reg[1:]] == ["Mosaic"] and reg[1]["directory"]["apart_from"] == ["Mosaic"]
+
+
+def test_two_cik_never_join_through_a_former_name():
+    reg = [entry("Citigroup", group="fortune50", rank=24), entry("Travelers", group="fortune100", rank=99)]
+    records = [("sec_company_tickers_exchange", rec("CITIGROUP INC", cik=831001, rank=40, former_names=["TRAVELERS GROUP INC"])),
+               ("sec_company_tickers_exchange", rec("TRAVELERS COMPANIES, INC.", cik=86312, rank=150))]
+    report = cd.attach(reg, records, {}, {})
+    assert reg[0]["directory"]["cik"] == 831001 and reg[1]["directory"]["cik"] == 86312 and not report["collisions"]
 
 
 def test_a_filer_with_revenue_only_in_another_currency_is_converted_for_the_rank():
@@ -754,3 +811,43 @@ def test_the_alias_file_gives_each_name_to_one_company():
         for n in a["names"]:
             k = cd.key(n)
             assert seen.setdefault(k, target) == target, f"{n} is given to {seen[k]} and {target}"
+
+
+# ---------------------------------------------------------------- the monthly job's summary
+
+def test_the_monthly_summary_counts_new_missed_inactive_and_failed_streaks(tmp_path):
+    folder = str(tmp_path)
+    a = fresh("fund_a16z")
+    cd.apply_read(a, "2026-01-01", names(*[f"Co {i}" for i in range(10)]), cd.fund_ident)
+    cd.apply_read(a, "2026-02-01", names(*[f"Co {i}" for i in range(1, 10)]), cd.fund_ident)
+    cd.apply_read(a, "2026-03-01", names(*[f"Co {i}" for i in range(2, 10)], "Newco"), cd.fund_ident)
+    cd.save_raw(a, folder)
+    k = fresh("fund_khosla")
+    cd.apply_read(k, "2026-01-01", names("Acme"), cd.fund_ident)
+    for d in ("2026-02-01", "2026-03-01"):
+        cd.record_failed(k, d, folder)
+    srcs = sources_with(fund_a16z=FILLED, fund_khosla=FILLED, fund_sequoia=dict(FILLED, fetch="hand", pruned=False, date_read="2026-01-05"))
+    rows = {r["source"]: r for r in cd.source_summary("2026-03-01", srcs, folder)}
+    assert rows["fund_a16z"] == {"source": "fund_a16z", "status": "ok", "n": 9, "new": 1, "missed_once": 1, "turned_inactive": 1,
+                                 "failed_in_a_row": 0, "note": ""}
+    assert rows["fund_khosla"]["status"] == "failed" and rows["fund_khosla"]["failed_in_a_row"] == 2
+    assert "fund_sequoia" not in rows, "a source with no raw file and no script is not listed"
+    md = cd.summary_markdown(list(rows.values()), {"rows": 10, "bytes": 100}, {"rows": 11, "bytes": 110})
+    assert "| fund_khosla | failed | 0 |" in md and "10 rows, 100 bytes before; 11 rows, 110 bytes after" in md
+    cd.record_failed(k, "2026-04-01", folder)
+    assert "three reads in a row" in cd.summary_markdown(cd.source_summary("2026-04-01", srcs, folder))
+
+
+def test_publish_leaves_the_file_alone_when_only_the_date_would_change(tmp_path, monkeypatch):
+    reg = tmp_path / "registry.json"
+    reg.write_text(json.dumps(small_registry()))
+    srcs = tmp_path / "build_sources.json"
+    srcs.write_text(json.dumps({"sources": [], "directory_sources": list(SOURCES.values())}))
+    sectors = tmp_path / "sectors.json"
+    sectors.write_text(json.dumps({s: [] for s in SECTORS}))
+    for k, v in (("REGISTRY", reg), ("SOURCES", srcs), ("SECTORS", sectors), ("JOBS_OPEN", tmp_path / "none.json"), ("RAW", tmp_path)):
+        monkeypatch.setattr(cd, k, str(v))
+    out = tmp_path / "companies.json"
+    cd.publish(today="2026-12-08", out_path=str(out))
+    cd.publish(today="2027-01-07", out_path=str(out))
+    assert json.loads(out.read_text())["generated"] == "2026-12-08", "no news, no change: a refresh commits nothing"

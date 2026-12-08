@@ -79,7 +79,7 @@
  "Boston Consulting Group": {"names": ["BCG", "The Boston Consulting Group"], "why": "short form"},
  "Bain & Company": {"names": ["Bain", "Bain and Co"], "why": "short forms (Bain Capital has its own entry)"},
  "Deloitte": {"names": ["Deloitte Consulting", "Deloitte Touche Tohmatsu", "Monitor Deloitte"], "why": "member firms and practices"},
- "PwC": {"names": ["PricewaterhouseCoopers", "Strategy&"], "why": "legal name and the strategy practice"},
+ "PwC": {"names": ["PricewaterhouseCoopers"], "why": "legal name and the strategy practice"},
  "EY": {"names": ["Ernst & Young", "EY-Parthenon"], "why": "legal name and the strategy practice"},
  "KPMG": {"names": ["KPMG US"], "why": "the US firm"},
  "Kearney": {"names": ["A.T. Kearney", "AT Kearney"], "why": "former name"},

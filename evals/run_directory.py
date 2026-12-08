@@ -23,6 +23,7 @@ two companies claim them; alias-file keys that match no company; directory compa
 """
 import argparse
 import collections
+import datetime
 import glob
 import json
 import os
@@ -149,6 +150,17 @@ def lookups(doc, spec, has_sec):
             one(typed, want)
     else:
         out(f"  skipped {len(spec.get('after_sec', {}))} lookups that need the SEC list (no data/raw/directory/{cd.SEC_RAW}.json yet)")
+    for typed, why in spec.get("none", {}).items():   # the directory does not hold every company: nothing comes back
+        got = cd.web_search(index, typed)
+        check("lookups", not got, f"{typed!r} must find nothing ({why}) but finds {got}")
+    lookups.not_yet = []
+    for typed, want in spec.get("needs_ifrs", {}).items():   # reported, not failed: no source ranks these yet
+        got = cd.web_search(index, typed)
+        found = (want.get("is") in got) if "is" in want else any(want["contains"].lower() in g.lower() for g in got)
+        if not found:
+            lookups.not_yet.append(typed)
+    if lookups.not_yet:
+        out(f"  not yet found (IFRS filers, no size source yet): {', '.join(lookups.not_yet)}")
     out(f"  {totals[('lookups', 'pass')]} pass, {totals[('lookups', 'fail')]} fail")
 
 
@@ -211,6 +223,13 @@ def report(doc, n, publish_report, attach_report):
     for p in sorted(glob.glob(os.path.join(cd.DIRECTORY, "*.json"))):
         raw = json.load(open(p))
         inactive[raw["source"]] = sum(1 for c in raw["companies"] if not c.get("active"))
+    md += ["", "## Sources read once, never pruned", "",
+           "Read by a person once; no miss is ever counted, so a company that left the list stays until someone reads it again.", "",
+           "| Source | Read | Age in days |", "|---|---|---|"]
+    for sid, rec in sorted(cd.load_sources().items()):
+        if rec.get("pruned") is False:
+            age = (datetime.date.today() - datetime.date.fromisoformat(rec["date_read"])).days if rec.get("date_read") else "-"
+            md.append(f"| {sid} | {rec.get('date_read')} | {age} |")
     md += ["", "## Review", ""]
     md.append(f"- Inactive companies in the raw files: {sum(inactive.values())}" + (f" ({', '.join(f'{k} {v}' for k, v in sorted(inactive.items()))})" if inactive else "")
               + f"; left out of the file: {len(publish_report.get('inactive_left_out', []))}.")
@@ -239,6 +258,7 @@ def report(doc, n, publish_report, attach_report):
     listed("New SEC rows whose name begins, or sits inside, an existing entry's (settle before publishing)", ar.get("sec_near_names", []))
     listed("Published names in capitals, six letters or more (fix in `pipeline/company_names.json` if wrong)", getattr(names, "caps", []))
     listed("Published names ending in punctuation", getattr(names, "punct", []))
+    listed("Lookups not yet found: IFRS filers the SEC frames do not rank", getattr(lookups, "not_yet", []))
     listed("Other names dropped as redundant (the browser finds the company from its name)", publish_report.get("redundant", []))
     return md
 
