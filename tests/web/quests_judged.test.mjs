@@ -3,7 +3,7 @@
 // that keeps résumé words out of the baseline. Importing the eval runs nothing: its main only runs as a script.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { foreignQuotes, stratifiedOrder, roundRobin, beforeDeadline, assertBeforeDeadline, DEADLINE_MS, dollars, RATES, pickBy, shinglesOf, redact, REASONS, sentFocus, countCell, missTally, MISS_REASONS, MISS_PARTS, MISS_SCHEMA } from "../../evals/quests_judged.mjs";
+import { foreignQuotes, stratifiedOrder, roundRobin, beforeDeadline, assertBeforeDeadline, DEADLINE_MS, dollars, RATES, pickBy, shinglesOf, redact, REASONS, sentFocus, countCell, missTally, MISS_REASONS, MISS_PARTS, MISS_SCHEMA, declaresNot, bodyDiff } from "../../evals/quests_judged.mjs";
 
 const items = [
   { id: "ext/b_mba_2", source: "external", field: "mba", role: "fpa" },
@@ -88,4 +88,19 @@ test("misses are counted per part, a project may miss several, and one missing n
   assert.deepEqual(missTally([m(true, true, false), m(false, true, false), m(false, false, false)]), { n: 3, several: 1, none: 1, tool: 1, real_users: 2, kind_built: 0 });
   assert.deepEqual(MISS_REASONS.map(i => REASONS[i].slice(0, 20)), ["Projects where I bui", "I want to practice m"], "reasons 2 and 4");
   assert.deepEqual(MISS_SCHEMA.required, MISS_PARTS);
+});
+
+test("the parts arm's says-so sentences: a why_person sentence that says the project does not do something", () => {
+  assert.deepEqual(declaresNot("You led launches. This one is a deck, not a working app, because the data is private."), ["This one is a deck, not a working app, because the data is private."]);
+  assert.deepEqual(declaresNot("It isn't tested with users. You know the field."), ["It isn't tested with users."]);
+  assert.deepEqual(declaresNot("You built dashboards before. Nothing here is new to you."), [], "a word with no inside is no negation");
+  assert.deepEqual(declaresNot(""), []);
+});
+
+test("two request bodies differ line by line: a line only in one side, and a top-level key that differs", () => {
+  const b = (user, sys = "S") => ({ model: "m", system: [{ type: "text", text: sys }], messages: [{ role: "user", content: user }] });
+  assert.deepEqual(bodyDiff(b("a\nb"), b("a\nb")), []);
+  assert.deepEqual(bodyDiff(b("a\nb"), b("a\nx\nb")), [{ where: "user message", side: "three", text: "x" }]);
+  assert.deepEqual(bodyDiff(b("a\nb"), b("b")), [{ where: "user message", side: "two", text: "a" }]);
+  assert.deepEqual(bodyDiff({ ...b("a"), max_tokens: 1 }, { ...b("a"), max_tokens: 2 }), [{ where: "max_tokens", side: "differs", text: "1 → 2" }]);
 });

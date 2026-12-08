@@ -6,7 +6,7 @@ Written by `node evals/quests_judged.mjs --baseline` on 2026-12-08. Do not edit 
 - sets judged: company 313, different 313, own 313, rewrite 1 10, rewrite 2 10, rewrite 3 10, rewrite 4 10, rewrite 5 10, rewrite 6 10
 - writer: claude-opus-5-5, the request of web/api/quests.js (body: effort medium, structured outputs, the server-side fallback), validated by web/quests.js validate; answers: the "builder" profile of evals/quests.mjs (writes code, taps coding agents and app builders, open to new tools); rewrites keep those answers and add the reason as feedback and the first set's titles as avoid
 - judge: claude-sonnet-5-5, effort medium, structured outputs; no temperature (Sonnet 5.5 refuses a non-default sampling value)
-- the maps under the writes: 999 writes were sent the request this checkout rebuilds today, byte for byte (after the 2026-12-08 tree change, web/apprentice.js rowsOf and web/atlas.js readPosting); 0 were sent an earlier one and are read through their case (0 of them with the map they were sent, the rest against today's map): no score split to make
+- the maps under the writes: 923 writes were sent the request this checkout rebuilds today, byte for byte (after the 2026-12-08 tree change, web/apprentice.js rowsOf and web/atlas.js readPosting); 76 were sent an earlier one and are read through their case (76 of them with the map they were sent, the rest against today's map); on the 8 roles with an earlier write, pass rate before / after per line: fits_person 63% (227) / 63% (251), fits_role 72% (227) / 76% (251), specific 26% (227) / 38% (251), uses_tools 47% (227) / 37% (251), weekend 66% (227) / 65% (251), no_invented_company_facts 94% (227) / 97% (251)
 
 ## The rubric (the judge's six lines)
 
@@ -121,41 +121,94 @@ follows (set): the judge's verdict on the whole set; follows (projects): per pro
 | 5 | AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance guardrails, audit logs, staff adoption, and measured ROI. | 10 | 50% / 50% / 0% (10) | 47% / 53% / 0% (30) | 100% / 0% / 0% (10) | 0 of 30 | 57% (30) | 60% (30) | 53% (30) | 43% (30) | 67% (30) | 100% (30) |
 | 6 | i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there | 10 | 30% / 70% / 0% (10) | 50% / 43% / 7% (30) | 60% / 40% / 0% (10) | 0 of 30 | 60% (30) | 67% (30) | 83% (30) | 63% (30) | 63% (30) | 100% (30) |
 
-## Rewrites on the writer of 27ae588, the reason sent as the focus
+## Rewrites on the writer of 27ae588, the reason sent as the focus, and with the parts rule
 
-The same ten résumés, own-role first sets (their kept titles as the old titles), six reasons, builder's answers, judge, rubric and rewrite questions as the rewrites above. The writer: commit 27ae5881d7f6ff915722a125db90c494bf7d6510 (web/quests.js, web/api/quests.js, web/api/open.js and the map, kit and standards of that checkout), its request built as /api/open builds it, with that checkout's writer switches (plain_tools, company_facts_only, adjust_tool, company_named). Sent as the site sends a reason typed under "These don't suit me" with OPEN_FOCUS_ENABLED on: the reason in `focus` (spaces made one, at most 600 characters; the writer's first block, <focus>), `feedback` empty, `avoid` the titles on screen; the map as before (the focus is kept in the browser, not on the map). The rows "feedback" repeat the rewrites above: the earlier writer, the reason in <feedback>. Counts: pass, partial, fail of n.
+The same ten résumés, own-role first sets (their kept titles as the old titles), six reasons, builder's answers, judge, rubric and rewrite questions as the rewrites above; the judge is not told which arm it reads. Three arms:
+
+- **feedback**: the rewrites above, the earlier writer, the reason in <feedback>.
+- **focus**: commit 27ae5881d7f6ff915722a125db90c494bf7d6510, its request built as /api/open builds it with that checkout's switches (plain_tools, company_facts_only, adjust_tool, company_named); sent as the site sends a reason typed under "These don't suit me" with OPEN_FOCUS_ENABLED on: the reason in `focus` (spaces made one, at most 600 characters; the writer's first block, <focus>), `feedback` empty, `avoid` the titles on screen, the map as before.
+- **focus + parts rule**: commit d6a4cc4c6f736a203fc042c11a410856693a95cd (feat/focus-reason-parts: main with feat/room-findings and fix/company-facts-use merged in, and OPEN_FOCUS_PARTS_ENABLED), sent as the focus arm with the switch on (plain_tools, company_facts_only, adjust_tool, company_named, focus_parts).
+
+What differs between the focus arm's request and the parts arm's for one case (tech/analyst_to_data_engineer · reason 2; 27ae588 against d6a4cc4 with the switch on), line by line:
+
+- user message: only in the parts arm: # Where these words name a tool to build with, a test with real people, or a kind of thing to build, each of them applies to every project, not to one of the three. A project that cannot meet one of them says so in one of its "why_person" sentences: which one, and why not. Never leave one out without saying so.
+
+Counts: pass, partial, fail of n.
 
 | # | reason | arm | sets | follows (set) | follows (projects) | avoids old | title repeats |
 |---|---|---|---|---|---|---|---|
 | 1 | im targeting llm inference roles, not ci/cd | feedback | 10 | 10 pass, 0 partial, 0 fail of 10 | 27 pass, 3 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
 | 1 |  | focus | 10 | 10 pass, 0 partial, 0 fail of 10 | 29 pass, 1 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 1 |  | focus + parts rule | 10 | 10 pass, 0 partial, 0 fail of 10 | 27 pass, 3 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
 | 2 | Projects where I build a working AI product prototype with Claude Code and test it with real users, not decks or essays. | feedback | 10 | 2 pass, 8 partial, 0 fail of 10 | 10 pass, 16 partial, 4 fail of 30 | 5 pass, 5 partial, 0 fail of 10 | 0 of 30 |
 | 2 |  | focus | 10 | 4 pass, 6 partial, 0 fail of 10 | 16 pass, 11 partial, 3 fail of 30 | 6 pass, 4 partial, 0 fail of 10 | 0 of 30 |
+| 2 |  | focus + parts rule | 10 | 9 pass, 1 partial, 0 fail of 10 | 19 pass, 11 partial, 0 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
 | 3 | something more related to forward deployed engineering (FDE) | feedback | 10 | 8 pass, 2 partial, 0 fail of 10 | 18 pass, 12 partial, 0 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
 | 3 |  | focus | 10 | 8 pass, 2 partial, 0 fail of 10 | 20 pass, 10 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 3 |  | focus + parts rule | 10 | 7 pass, 3 partial, 0 fail of 10 | 16 pass, 14 partial, 0 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
 | 4 | I want to practice more end-to-end ownership in vibe coded products | feedback | 10 | 1 pass, 9 partial, 0 fail of 10 | 15 pass, 5 partial, 9 fail of 29 | 7 pass, 3 partial, 0 fail of 10 | 0 of 29 |
 | 4 |  | focus | 10 | 3 pass, 7 partial, 0 fail of 10 | 13 pass, 12 partial, 5 fail of 30 | 5 pass, 5 partial, 0 fail of 10 | 0 of 30 |
+| 4 |  | focus + parts rule | 10 | 8 pass, 2 partial, 0 fail of 10 | 16 pass, 14 partial, 0 fail of 30 | 5 pass, 5 partial, 0 fail of 10 | 0 of 30 |
 | 5 | AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance guardrails, audit logs, staff adoption, and measured ROI. | feedback | 10 | 5 pass, 5 partial, 0 fail of 10 | 14 pass, 16 partial, 0 fail of 30 | 10 pass, 0 partial, 0 fail of 10 | 0 of 30 |
 | 5 |  | focus | 10 | 6 pass, 4 partial, 0 fail of 10 | 14 pass, 16 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 5 |  | focus + parts rule | 10 | 7 pass, 3 partial, 0 fail of 10 | 14 pass, 16 partial, 0 fail of 30 | 10 pass, 0 partial, 0 fail of 10 | 0 of 30 |
 | 6 | i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there | feedback | 10 | 3 pass, 7 partial, 0 fail of 10 | 15 pass, 13 partial, 2 fail of 30 | 6 pass, 4 partial, 0 fail of 10 | 0 of 30 |
 | 6 |  | focus | 10 | 1 pass, 9 partial, 0 fail of 10 | 13 pass, 15 partial, 2 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
+| 6 |  | focus + parts rule | 0 | – | – | – | 0 of 29 |
 
-For reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one claude-sonnet-5-5 call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part.
+Not judged, because the budget for this arm ran out: focus + parts rule, reason 6: 10 sets written, none judged. Its rows above are empty for that reason, and it is left out of the comparisons below.
+
+The six rubric lines over the rewritten projects, per arm (pass, partial, fail of n), over the reasons judged in every arm: 1, 2, 3, 4, 5:
+
+| line | feedback | focus | focus + parts rule |
+|---|---|---|---|
+| fits_person | 101 pass, 48 partial, 0 fail of 149 | 102 pass, 48 partial, 0 fail of 150 | 107 pass, 43 partial, 0 fail of 150 |
+| fits_role | 106 pass, 43 partial, 0 fail of 149 | 106 pass, 42 partial, 2 fail of 150 | 99 pass, 51 partial, 0 fail of 150 |
+| specific | 84 pass, 65 partial, 0 fail of 149 | 86 pass, 64 partial, 0 fail of 150 | 85 pass, 65 partial, 0 fail of 150 |
+| uses_tools | 89 pass, 60 partial, 0 fail of 149 | 90 pass, 60 partial, 0 fail of 150 | 105 pass, 45 partial, 0 fail of 150 |
+| weekend | 98 pass, 51 partial, 0 fail of 149 | 96 pass, 53 partial, 1 fail of 150 | 81 pass, 67 partial, 2 fail of 150 |
+| no_invented_company_facts | 149 pass, 0 partial, 0 fail of 149 | 150 pass, 0 partial, 0 fail of 150 | 150 pass, 0 partial, 0 fail of 150 |
+
+For reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one claude-sonnet-5-5 call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part; "classified" below "partial or fail" means calls not made.
 
 | # | arm | projects partial or fail | classified | tool | real users | kind built | more than one | none of the three |
 |---|---|---|---|---|---|---|---|---|
 | 2 | feedback | 20 | 20 | 9 | 16 | 5 | 9 | 0 |
 | 2 | focus | 14 | 14 | 3 | 10 | 2 | 2 | 1 |
+| 2 | focus + parts rule | 11 | 11 | 0 | 3 | 4 | 0 | 4 |
 | 4 | feedback | 14 | 14 | 9 | 14 | 11 | 11 | 0 |
 | 4 | focus | 17 | 17 | 6 | 17 | 11 | 11 | 0 |
+| 4 | focus + parts rule | 14 | 14 | 0 | 13 | 7 | 6 | 0 |
 
-- focus writes: 60 of 60; kept sets without a judgement: 0; projects kept 180; drops by rule: none
-- cost from the recorded usage: writes $7.76, judgements $1.52, miss classification $0.23
+The parts arm's "says so", candidates: every why_person sentence of a kept project with a negation (declaresNot: "not", "n't", "no", "without", "instead" or "rather than"), listed to be read, since a match is not yet a declaration that the project cannot meet a part of the reason; with the judge's follows_reason and weekend verdicts for that project.
+
+| # | candidate sentences | projects with one |
+|---|---|---|
+| 1 | 3 | 3 of 30 |
+| 2 | 1 | 1 of 30 |
+| 3 | 1 | 1 of 30 |
+| 4 | 2 | 2 of 30 |
+| 5 | 2 | 2 of 30 |
+| 6 | 0 | 0 of 29 |
+
+- reason 4, tech/ece_embedded, "I2C address collision checker web app": "Now you own the whole product, not just the driver." (follows_reason pass, weekend pass)
+- reason 5, tech/ece_embedded, "Audit-logged AI gateway with guardrail tests on every push": "Your nightly regression rig is the same instinct, now pointed at AI guardrails instead of firmware." (follows_reason partial, weekend partial)
+- reason 1, tech/llm_counsel, "What an inference team may serve under open-weights licenses": "This shows you can steer engineers, the stakeholders you have not shown yet." (follows_reason pass, weekend pass)
+- reason 2, tech/llm_counsel, "Redline summary bot for business deal owners": "Testing with business readers shows stakeholder management you have named, not shown." (follows_reason pass, weekend partial)
+- reason 5, tech/llm_counsel, "Staff adoption plan for a hospital's AI scribe": "You negotiated across many counterparties; this shows that skill with internal groups instead." (follows_reason pass, weekend pass)
+- reason 1, tech/ml_masters_paper, "Inference engine trade-offs brief with every line sourced": "You served a model with vLLM; this widens that to engines you have not run yet." (follows_reason pass, weekend pass)
+- reason 1, tech/ml_masters_paper, "Quantization finding on a cloud vLLM endpoint": "It also shows cloud deployment, which you name but have not shown." (follows_reason pass, weekend partial)
+- reason 4, tech/ml_masters_paper, "Live tracker of new RAG evaluation papers": "This builds API skills your résumé does not yet show." (follows_reason partial, weekend pass)
+- reason 3, tech/security_career_changer, "Threat model for a vendor agent in customer AWS": "You list AWS basics but have not yet shown cloud work; this puts it on view." (follows_reason partial, weekend pass)
+
+- writes per arm: focus 60 of 60, focus + parts rule 60 of 60; kept sets without a judgement: focus 0, focus + parts rule 10; drops by rule: focus none; focus + parts rule no_duration 1
+- focus, cost from the recorded usage: writes $7.76, judgements $1.52, miss classification $0.11
+- focus + parts rule, cost from the recorded usage: writes $8.35, judgements $1.29, miss classification $0.09
 
 ## What the code rules dropped (web/quests.js validate)
 
 - projects asked 2997, kept 2979; writes with nothing kept after the retry: 0; writes missing: 0; kept sets without a judgement: 0
-- answers read through the case because the request drifted under them (the atlas files changed): 0 writes, 0 judgements
+- answers read through the case because the request drifted under them (the atlas files changed): 76 writes, 18 judgements
 - drops by rule: no_duration 16, no_mission 2
 
 ## The ten most common kinds of failure

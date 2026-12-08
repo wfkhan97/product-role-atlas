@@ -189,6 +189,29 @@ export function missTally(rows) {
   return t;
 }
 
+// The parts arm's "says so" (OPEN_FOCUS_PARTS_ENABLED asks a project that cannot meet a named part to say so in
+// why_person): the sentences of a why_person that say the project does not do something, listed for a reader.
+export function declaresNot(text) {
+  return String(text || "").split(/(?<=[.?!])\s+/).map(x => x.trim()).filter(x => x && /\b(?:not|no|without|instead|rather than)\b|n['’]t\b/i.test(x));
+}
+// Two Messages API bodies, line by line: the top-level keys that differ, then the system texts' and the user message's
+// lines found in one and not the other (in order); [{ where, side: "two" | "three" | "differs", text }]
+export function bodyDiff(two, three) {
+  const out = [];
+  for (const k of [...new Set([...Object.keys(two), ...Object.keys(three)])].sort()) if (!["system", "messages"].includes(k) && JSON.stringify(two[k]) !== JSON.stringify(three[k])) out.push({ where: k, side: "differs", text: `${JSON.stringify(two[k])} → ${JSON.stringify(three[k])}` });
+  const lines = (b, where) => where === "system" ? (b.system || []).map(x => x.text).join("\n").split("\n") : String(((b.messages || [])[0] || {}).content || "").split("\n");
+  for (const where of ["system", "user message"]) {
+    const a = lines(two, where), c = lines(three, where), ca = new Map(), cc = new Map();
+    for (const x of a) ca.set(x, (ca.get(x) || 0) + 1);
+    for (const x of c) cc.set(x, (cc.get(x) || 0) + 1);
+    const seen = new Map();
+    for (const x of a) { const n = (seen.get(x) || 0) + 1; seen.set(x, n); if (n > (cc.get(x) || 0)) out.push({ where, side: "two", text: x }); }
+    seen.clear();
+    for (const x of c) { const n = (seen.get(x) || 0) + 1; seen.set(x, n); if (n > (ca.get(x) || 0)) out.push({ where, side: "three", text: x }); }
+  }
+  return out;
+}
+
 const CLUSTER_PROMPT = `You group short labels that a reviewer gave to problems in portfolio projects. Put every label into exactly one of at most twelve groups. Name each group in two to five plain words, general enough to hold its labels, and say in one sentence what it covers. Group by the kind of problem, not by the rubric line. Every label in <labels> appears in exactly one group, copied exactly. Answer with JSON only, in the schema given.`;
 const CLUSTER_SCHEMA = { type: "object", properties: { groups: { type: "array", items: { type: "object", properties: { name: { type: "string" }, covers: { type: "string" }, labels: { type: "array", items: { type: "string" } } }, required: ["name", "covers", "labels"], additionalProperties: false } } }, required: ["groups"], additionalProperties: false };
 
@@ -286,8 +309,11 @@ async function main() {
   // ----- money and the clock -----
   let spent = 0, inFlight = 0, stopped = 0;
   const asked = { write: 0, judge: 0, cluster: 0, miss: 0 }, spentBy = { write: 0, judge: 0, cluster: 0, miss: 0 };
-  const RESERVE = { write: 0.45, judge: 0.12, cluster: 0.2, miss: 0.05 };   // two Opus calls at most a write; generous for the judge
+  const RESERVE = { write: 0.45, judge: Number(arg("--judge-reserve", 0.12)), cluster: 0.2, miss: 0.05 };   // two Opus calls at most a write; generous for the judge
+  // --kinds write,judge,miss: which paid kinds this run may start (all by default), so the spend goes in that order
+  const kindsAllowed = args.includes("--kinds") ? arg("--kinds", "").split(",") : null;
   function reserve(kind) {
+    if (kindsAllowed && !kindsAllowed.includes(kind)) return false;
     if (reuse || !key || !beforeDeadline() || spent + inFlight + RESERVE[kind] > maxSpend) { if (!reuse && key) stopped++; return false; }
     inFlight += RESERVE[kind]; return true;
   }
@@ -439,11 +465,22 @@ async function main() {
 
   saveIndex();
 
-  // ----- the focus arm: the ten résumés' rewrites again on --writer-root, the reason sent as `focus` -----
-  const FDIR = path.join(DIR, "focus"), FWDIR = path.join(FDIR, "writes"), FJDIR = path.join(FDIR, "judgements"), MDIR = path.join(DIR, "misses");
-  const focusByCase = new Map(), focusJudgeByWrite = new Map();
-  for (const { k, r } of listJ(FWDIR)) if (!focusByCase.has(r.case) || r.at < focusByCase.get(r.case).r.at) focusByCase.set(r.case, { k, r });
-  for (const { r } of listJ(FJDIR)) if (!focusJudgeByWrite.has(r.write) || r.at < focusJudgeByWrite.get(r.write).at) focusJudgeByWrite.set(r.write, r);
+  // ----- the focus arms: the ten résumés' rewrites again on --writer-root, the reason sent as `focus` -----
+  // focus: the writer of 27ae588 with its config's switches; parts: a writer with OPEN_FOCUS_PARTS_ENABLED, its config's
+  // switches and focus_parts on. Each arm saved apart (<arm>/writes, <arm>/judgements); --arm picks the one asked for.
+  const ARMS = { focus: { dir: "focus" }, parts: { dir: "parts", flags: { focusParts: true } } }, ARM_IDS = Object.keys(ARMS);
+  const armAsked = arg("--arm", "focus");
+  // --judge-reasons 2,4: judge only these reasons' sets this run (the money short: the reasons asked about first)
+  const judgeReasons = args.includes("--judge-reasons") ? new Set(arg("--judge-reasons", "").split(",").map(Number)) : null;
+  if (!ARMS[armAsked]) { console.error(`--arm is one of ${ARM_IDS.join(", ")}`); process.exit(1); }
+  const MDIR = path.join(DIR, "misses");
+  const armDir = (a, sub) => path.join(DIR, ARMS[a].dir, sub);
+  const byCase = {}, judgeBy = {};
+  for (const a of ARM_IDS) {
+    byCase[a] = new Map(); judgeBy[a] = new Map();
+    for (const { k, r } of listJ(armDir(a, "writes"))) if (!byCase[a].has(r.case) || r.at < byCase[a].get(r.case).r.at) byCase[a].set(r.case, { k, r });
+    for (const { r } of listJ(armDir(a, "judgements"))) if (!judgeBy[a].has(r.write) || r.at < judgeBy[a].get(r.write).at) judgeBy[a].set(r.write, r);
+  }
   let W = null;
   if (writerRoot && !reuse) {
     const { execFileSync } = await import("child_process");
@@ -454,16 +491,14 @@ async function main() {
     const commit = execFileSync("git", ["-C", writerRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
     const dirty = execFileSync("git", ["-C", writerRoot, "status", "--short", "--", "web"], { encoding: "utf8" }).trim();
     if (dirty) { console.error(`the writer at ${writerRoot} has uncommitted changes under web/:\n${dirty}\nstop: the measurement names a commit`); process.exit(1); }
-    const fl = wopen.flags(path.join(writerRoot, "web/config.js"));
+    const fl = { ...wopen.flags(path.join(writerRoot, "web/config.js")), ...(ARMS[armAsked].flags || {}) };
     if (!fl.focus || !wq.focusBlock) { console.error(`the writer at ${writerRoot} has no OPEN_FOCUS_ENABLED on: nothing to measure`); process.exit(1); }
+    if (armAsked === "parts" && !(wopen.FLAG_NAMES || {}).focusParts) { console.error(`the writer at ${writerRoot} has no OPEN_FOCUS_PARTS_ENABLED: nothing to measure`); process.exit(1); }
     W = { wq, wapi, wopen, wApp, wMatch, wEv, wAtlas, wKit, commit, fl, standards: wapi.standards() };
   }
-  async function focusOne(r, i, avoid) {
-    const caseId = `${r.id} · focus ${i + 1} · ${r.own}`;
-    const saved = focusByCase.get(caseId);
-    if (!W) return saved || null;
-    // the browser's body for "Write three new ones" with a reason (web/app.js rewrite and the write body on the writer's
-    // commit), cleaned by /api/open checkInput with the writer's switches, then /api/open's writeIn; the map is /api/tree's
+  // the request of one case as the site sends it (the browser's body for "Write three new ones" with a reason, cleaned
+  // by /api/open checkInput with the switches, then /api/open's writeIn; the map is /api/tree's)
+  async function armRequest(r, i, avoid) {
     const body = { text: r.text, roles: [r.own], posting: "", answers: ANSWERS, feedback: "", avoid, focus: sentFocus(REASONS[i], W.wq.LIMITS.feedback) };
     const inp = W.wopen.checkInput(body, W.wKit, "eval@example.invalid", W.fl);
     if (inp.error) throw new Error(`checkInput ${inp.error}`);
@@ -471,8 +506,15 @@ async function main() {
     const g = await W.wApp.ground({ A: W.wAtlas, Matcher: W.wMatch, EvidenceText: W.wEv }, { profile: inp.text, roles: inp.roles, posting: inp.posting, today: "2026-11-11" });
     const map = W.wApp.selfServeMap(g, { date: "2026-11-11" }).map;
     const writeIn = { map, resume: inp.text, extras: inp.extras, answers: inp.answers, feedback: inp.feedback, avoid: inp.avoid, jobs: inp.jobs, posting: inp.posting, ...(inp.focus ? { focus: inp.focus } : {}), ...W.wopen.writerSwitches(W.fl), kit: W.wKit, standards: W.standards };
+    return { inp, map, writeIn };
+  }
+  async function armOne(arm, r, i, avoid) {
+    const caseId = `${r.id} · ${arm} ${i + 1} · ${r.own}`;
+    const saved = byCase[arm].get(caseId);
+    if (!W || arm !== armAsked) return saved || null;
+    const { inp, map, writeIn } = await armRequest(r, i, avoid);
     const reqBody = W.wapi.body(writeIn), bodySha = sha(JSON.stringify(reqBody));
-    const k = sha(JSON.stringify(["focus", W.commit, reqBody, { case: caseId }])).slice(0, 24), file = path.join(FWDIR, k + ".json");
+    const k = sha(JSON.stringify([arm, W.commit, reqBody, { case: caseId }])).slice(0, 24), file = path.join(armDir(arm, "writes"), k + ".json");
     let rec = readJ(file);
     if (rec) return { k, r: rec };
     if (saved) { drift.write++; return saved; }
@@ -487,32 +529,32 @@ async function main() {
     let kept = outW ? outW.projects : [], dropped = outW ? outW.dropped : [];
     if (!outW) { const ctx = { kit: W.wKit, answers: inp.answers, map, tree: W.wq.treeOf(map), resume: inp.text, posting: null, avoid: inp.avoid }; for (const c of calls) { const v = W.wq.validate(c.answer, ctx); kept = v.projects; dropped = v.dropped; if (kept.length) break; } }
     const tree = W.wq.treeOf(map), names = Object.fromEntries(tree.skills.map(s2 => [s2.id, s2.name]));
-    rec = { case: caseId, arm: "focus", writer: W.commit, at: new Date().toISOString(), sent: { focus: inp.focus || "", feedback: inp.feedback, avoid: inp.avoid, switches: W.wopen.writerSwitches(W.fl) }, body: bodySha, map, skill_names: names, field: tree.field, calls, kept, dropped, ...(err ? { partial: String(err.status || err.message) } : {}) };
-    saveJ(file, rec); focusByCase.set(caseId, { k, r: rec }); asked.write++;
+    rec = { case: caseId, arm, writer: W.commit, at: new Date().toISOString(), sent: { focus: inp.focus || "", feedback: inp.feedback, avoid: inp.avoid, switches: W.wopen.writerSwitches(W.fl) }, body: bodySha, map, skill_names: names, field: tree.field, calls, kept, dropped, ...(err ? { partial: String(err.status || err.message) } : {}) };
+    saveJ(file, rec); byCase[arm].set(caseId, { k, r: rec }); asked.write++;
     return { k, r: rec };
   }
-  async function focusJudge(r, i, w, avoid) {
+  async function armJudge(arm, r, i, w, avoid) {
     if (!w.r.kept.length) return null;
-    const have = focusJudgeByWrite.get(w.k);
-    if (have || !W) return have || null;
+    const have = judgeBy[arm].get(w.k);
+    if (have || !W || arm !== armAsked || (judgeReasons && !judgeReasons.has(i + 1))) return have || null;
     const system = `${JUDGE_PROMPT}\n\n${REWRITE_RUBRIC}`, schema = judgeSchema(true);
     const tree = { field: w.r.field, skills: Object.entries(w.r.skill_names).map(([id, name]) => ({ id, name })) };
     const msg = judgeMessage({ role: roleInfo(r.own), input: { answers: ANSWERS }, text: r.text, tree, projects: w.r.kept, rewrite: { feedback: REASONS[i], avoid } });
-    const k = sha(JSON.stringify([JUDGE_MODEL, system, schema, "focus", w.k])).slice(0, 24), file = path.join(FJDIR, k + ".json");
+    const k = sha(JSON.stringify([JUDGE_MODEL, system, schema, arm, w.k])).slice(0, 24), file = path.join(armDir(arm, "judgements"), k + ".json");
     if (!reserve("judge")) return null;
     try {
       const x = await callJudge(system, msg, schema);
       settle("judge", dollars(x.usage, x.model));
       const rec = { case: w.r.case, write: w.k, prompt: sha(system), judge_model: JUDGE_MODEL, at: new Date().toISOString(), ...x };
-      saveJ(file, rec); focusJudgeByWrite.set(w.k, rec); asked.judge++; return rec;
+      saveJ(file, rec); judgeBy[arm].set(w.k, rec); asked.judge++; return rec;
     } catch (e) { settle("judge", 0); console.log(`- ${w.r.case}: judge failed (${e.status || e.message})`); return null; }
   }
-  // which part a partial or failing project misses (reasons 2 and 4, both arms); keyed by arm, write and project
+  // which part a partial or failing project misses (reasons 2 and 4, every arm); keyed by arm, write and project
   const projectView = p => ({ level: p.level, title: p.title, ship: p.ship, artifact: p.artifact, steps: p.steps, starter_prompt: p.prompt, build_with: { kind: p.build_with.kind, tools: (p.build_with.tools || []).map(t => t.name) }, live_on: p.live_on && p.live_on.place, brief: p.brief || null, done_when: p.done_when || [] });
   async function missOf(arm, writeKey, n, p, reason, L) {
     const k = sha(JSON.stringify([JUDGE_MODEL, MISS_PROMPT, MISS_SCHEMA, arm, writeKey, n, p.title])).slice(0, 24), file = path.join(MDIR, k + ".json");
     let rec = readJ(file);
-    if (rec || !W || !reserve("miss")) return rec;
+    if (rec || !W || arm !== armAsked || !reserve("miss")) return rec;
     const user = `<reason>\n${reason}\n</reason>\n<project>\n${JSON.stringify(projectView(p), null, 1)}\n</project>\n<review>\nverdict: ${L.verdict}\n${L.reason}\n</review>`;
     try {
       const x = await callJudge(MISS_PROMPT, user, MISS_SCHEMA);
@@ -520,7 +562,7 @@ async function main() {
       rec = { arm, write: writeKey, n, title: p.title, verdict: L.verdict, at: new Date().toISOString(), ...x }; saveJ(file, rec); asked.miss++; return rec;
     } catch (e) { settle("miss", 0); console.log(`- miss ${arm} ${p.title}: failed (${e.status || e.message})`); return null; }
   }
-  const focusRows = [];   // { r, i, old: the rewrite above, neu: { w, judged, judge }, misses: { old, neu } }
+  const focusRows = [];   // { r, i, old: the rewrite above, arms: { focus, parts: { w, judged, judge } }, misses: { old, focus, parts }, decl: [] }
   {
     const jobs = [];
     for (const r of results.filter(Boolean).filter(x => REWRITE_IDS.includes(x.id) && x.cases.own && x.cases.own.rec)) {
@@ -533,23 +575,54 @@ async function main() {
       while (nx < jobs.length) {
         const { r, i, avoid } = jobs[nx++];
         try {
-          const w = await focusOne(r, i, avoid), j = w ? await focusJudge(r, i, w, avoid) : null;
-          const row = { r, i, old: r.rewrites[i], neu: w ? { w, judged: j && j.answer ? j : null, judge: j } : null, misses: { old: [], neu: [] } };
-          if (MISS_REASONS.includes(i)) for (const arm of ["old", "neu"]) {
-            const projs = arm === "old" ? (row.old && row.old.judged ? row.old.v.projects : []) : (row.neu && row.neu.judged ? row.neu.w.r.kept : []);
-            const ans = arm === "old" ? (row.old && row.old.judged ? row.old.judged.answer.projects : []) : (row.neu && row.neu.judged ? row.neu.judged.answer.projects : []);
-            const wk = arm === "old" ? row.old && row.old.write : row.neu && row.neu.w.k;
+          const row = { r, i, avoid, old: r.rewrites[i], arms: {}, misses: { old: [] }, decl: [] };
+          for (const a of ARM_IDS) {
+            const w = await armOne(a, r, i, avoid), j = w ? await armJudge(a, r, i, w, avoid) : null;
+            row.arms[a] = w ? { w, judged: j && j.answer ? j : null, judge: j } : null; row.misses[a] = [];
+          }
+          if (MISS_REASONS.includes(i)) for (const a of ["old", ...ARM_IDS]) {
+            const x = a === "old" ? row.old : row.arms[a], ok = x && x.judged;
+            const projs = !ok ? [] : a === "old" ? x.v.projects : x.w.r.kept, ans = ok ? x.judged.answer.projects : [];
+            const wk = !x ? null : a === "old" ? x.write : x.w.k;
             for (const [n, p] of projs.entries()) {
               const L = ans[n] && ans[n].lines.follows_reason; if (!L || L.verdict === "pass") continue;
-              const m = await missOf(arm === "old" ? "feedback" : "focus", wk, n, p, REASONS[i], L);
-              row.misses[arm].push({ title: p.title, verdict: L.verdict, rec: m });
+              const m = await missOf(a === "old" ? "feedback" : a, wk, n, p, REASONS[i], L);
+              row.misses[a].push({ title: p.title, verdict: L.verdict, rec: m });
             }
+          }
+          const pa = row.arms.parts;
+          if (pa) for (const [n, p] of pa.w.r.kept.entries()) {
+            // the parts rule's "says so": a why_person sentence that says the project does not meet something (no model
+            // call: the sentences are listed in the baseline and read there)
+            const said = declaresNot(p.why_person && p.why_person.text);
+            const L = pa.judged && pa.judged.answer.projects[n] ? pa.judged.answer.projects[n].lines : null;
+            if (said.length) row.decl.push({ n, title: p.title, said, lines: L });
           }
           focusRows.push(row);
         } catch (e) { if (e.deadline) console.log(`- focus: ${e.message}`); else console.log(`- focus ${r.id} ${i + 1}: failed (${e.stack || e.message})`); }
       }
     }));
     focusRows.sort((a, b) => a.r.idx - b.r.idx || a.i - b.i);
+  }
+  // the request of arms two and three for one case, diffed (--diff-root <the other writer's checkout>, with --writer-root
+  // the parts writer): saved in parts/body_diff.json, which the baseline prints
+  if (W && args.includes("--diff-root") && armAsked === "parts") {
+    const other = path.resolve(arg("--diff-root", root)), row = focusRows.find(x => x.i === 1) || focusRows[0];
+    const mk = async (rootDir, extraFlags) => {
+      const q = require(path.join(rootDir, "web/quests.js")), api = require(path.join(rootDir, "web/api/quests.js")), op = require(path.join(rootDir, "web/api/open.js"));
+      const app = require(path.join(rootDir, "web/apprentice.js")), mt = require(path.join(rootDir, "web/match.js")), ev = require(path.join(rootDir, "web/evidence_text.js"));
+      const at = require(path.join(rootDir, "web/atlas.js"))({ load: u => new Promise(res => res(JSON.parse(fs.readFileSync(path.join(rootDir, "web", u), "utf8")))), Matcher: mt, config: () => ({ TECH_ENABLED: true }) });
+      const kit = JSON.parse(fs.readFileSync(path.join(rootDir, "web/data/build_kit.json"), "utf8")), fl = { ...op.flags(path.join(rootDir, "web/config.js")), ...extraFlags };
+      const inp = op.checkInput({ text: row.r.text, roles: [row.r.own], posting: "", answers: ANSWERS, feedback: "", avoid: row.avoid, focus: sentFocus(REASONS[row.i]) }, kit, "eval@example.invalid", fl);
+      await at.role(row.r.own);
+      const g = await app.ground({ A: at, Matcher: mt, EvidenceText: ev }, { profile: inp.text, roles: inp.roles, posting: inp.posting, today: "2026-11-11" });
+      const map = app.selfServeMap(g, { date: "2026-11-11" }).map;
+      return api.body({ map, resume: inp.text, extras: inp.extras, answers: inp.answers, feedback: inp.feedback, avoid: inp.avoid, jobs: inp.jobs, posting: inp.posting, ...(inp.focus ? { focus: inp.focus } : {}), ...op.writerSwitches(fl), kit, standards: api.standards() });
+    };
+    const two = await mk(other, {}), three = await mk(writerRoot, ARMS.parts.flags);
+    const { execFileSync } = await import("child_process");
+    const otherCommit = execFileSync("git", ["-C", other, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    saveJ(path.join(DIR, "parts", "body_diff.json"), { case: `${row.r.id} · reason ${row.i + 1}`, two: otherCommit, three: W.commit, diff: bodyDiff(two, three) });
   }
 
   // ----- the tallies -----
@@ -595,36 +668,68 @@ async function main() {
     }
   }
 
-  // ----- the focus arm's section -----
+  // ----- the focus arms' section -----
   function focusSection(out) {
-    const writers = [...new Set(focusRows.filter(x => x.neu).map(x => x.neu.w.r.writer))].sort();
-    out(`\n## Rewrites on the writer of ${writers.length ? writers.map(c => c.slice(0, 7)).join(", ") : "27ae588"}, the reason sent as the focus\n`);
-    if (!focusRows.some(x => x.neu)) { out(`No saved answers: \`node evals/quests_judged.mjs --writer-root <a checkout of the writer>\` asks for them.\n`); return; }
-    const ex = focusRows.find(x => x.neu).neu.w.r.sent;
-    out(`The same ten résumés, own-role first sets (their kept titles as the old titles), six reasons, builder's answers, judge, rubric and rewrite questions as the rewrites above. The writer: commit ${writers.join(", ")} (web/quests.js, web/api/quests.js, web/api/open.js and the map, kit and standards of that checkout), its request built as /api/open builds it, with that checkout's writer switches (${Object.keys(ex.switches).join(", ") || "none"}). Sent as the site sends a reason typed under "These don't suit me" with OPEN_FOCUS_ENABLED on: the reason in \`focus\` (spaces made one, at most 600 characters; the writer's first block, <focus>), \`feedback\` empty, \`avoid\` the titles on screen; the map as before (the focus is kept in the browser, not on the map). The rows "feedback" repeat the rewrites above: the earlier writer, the reason in <feedback>. Counts: pass, partial, fail of n.\n`);
-    const blankT = () => ({ set: blank(), proj: blank(), avoids: blank(), rep: 0, kept: 0, sets: 0 });
-    const T = REASONS.map(() => ({ old: blankT(), neu: blankT() }));
+    const ARMN = { old: "feedback", focus: "focus", parts: "focus + parts rule" };
+    const commitOf = a => [...new Set(focusRows.filter(x => x.arms[a]).map(x => x.arms[a].w.r.writer))].sort();
+    out(`\n## Rewrites on the writer of ${commitOf("focus").map(c => c.slice(0, 7)).join(", ") || "27ae588"}, the reason sent as the focus, and with the parts rule\n`);
+    if (!focusRows.some(x => ARM_IDS.some(a => x.arms[a]))) { out(`No saved answers: \`node evals/quests_judged.mjs --writer-root <a checkout of the writer> --arm focus|parts\` asks for them.\n`); return; }
+    const sw = a => { const x = focusRows.find(y => y.arms[a]); return x ? Object.keys(x.arms[a].w.r.sent.switches).join(", ") : "–"; };
+    out(`The same ten résumés, own-role first sets (their kept titles as the old titles), six reasons, builder's answers, judge, rubric and rewrite questions as the rewrites above; the judge is not told which arm it reads. Three arms:\n`);
+    out(`- **feedback**: the rewrites above, the earlier writer, the reason in <feedback>.`);
+    out(`- **focus**: commit ${commitOf("focus").join(", ") || "–"}, its request built as /api/open builds it with that checkout's switches (${sw("focus")}); sent as the site sends a reason typed under "These don't suit me" with OPEN_FOCUS_ENABLED on: the reason in \`focus\` (spaces made one, at most 600 characters; the writer's first block, <focus>), \`feedback\` empty, \`avoid\` the titles on screen, the map as before.`);
+    out(`- **focus + parts rule**: commit ${commitOf("parts").join(", ") || "–"} (feat/focus-reason-parts: main with feat/room-findings and fix/company-facts-use merged in, and OPEN_FOCUS_PARTS_ENABLED), sent as the focus arm with the switch on (${sw("parts")}).\n`);
+    const bd = readJ(path.join(DIR, "parts", "body_diff.json"));
+    if (bd) {
+      out(`What differs between the focus arm's request and the parts arm's for one case (${bd.case}; ${bd.two.slice(0, 7)} against ${bd.three.slice(0, 7)} with the switch on), line by line:\n`);
+      if (!bd.diff.length) out(`- nothing`);
+      for (const d of bd.diff) out(`- ${d.where}: ${d.side === "two" ? "only in the focus arm" : d.side === "three" ? "only in the parts arm" : d.side}: ${d.text.length > 400 ? `${d.text.slice(0, 400)}… (${d.text.length} characters)` : d.text}`);
+      out("");
+    }
+    const blankT = () => ({ set: blank(), proj: blank(), avoids: blank(), rep: 0, kept: 0, sets: 0, lines: {} });
+    const T = REASONS.map(() => Object.fromEntries(["old", ...ARM_IDS].map(a => [a, blankT()])));
     for (const row of focusRows) {
       const first = row.r.cases.own.v.projects.length ? row.r.cases.own.v.projects : (row.r.cases.own.rec.calls[0].answer || {}).projects || [];
-      const old = new Set(Q.cleanAsk({ avoid: first.map(p => p.title) }).avoid.map(Q.norm)), t = T[row.i];
-      if (row.old && row.old.v) { t.old.kept += row.old.v.projects.length; t.old.rep += row.old.v.projects.filter(p => old.has(Q.norm(p.title))).length; }
-      if (row.old && row.old.judged) { const a = row.old.judged.answer; t.old.sets++; t.old.set[a.follows_reason_set.verdict]++; t.old.avoids[a.avoids_old.verdict]++; for (const p of a.projects) if (p.lines.follows_reason) t.old.proj[p.lines.follows_reason.verdict]++; }
-      if (row.neu) { t.neu.kept += row.neu.w.r.kept.length; t.neu.rep += row.neu.w.r.kept.filter(p => old.has(Q.norm(p.title))).length; }
-      if (row.neu && row.neu.judged) { const a = row.neu.judged.answer; t.neu.sets++; t.neu.set[a.follows_reason_set.verdict]++; t.neu.avoids[a.avoids_old.verdict]++; for (const p of a.projects) if (p.lines.follows_reason) t.neu.proj[p.lines.follows_reason.verdict]++; }
+      const old = new Set(Q.cleanAsk({ avoid: first.map(p => p.title) }).avoid.map(Q.norm));
+      for (const a of ["old", ...ARM_IDS]) {
+        const x = a === "old" ? row.old : row.arms[a], t = T[row.i][a]; if (!x) continue;
+        const kept = a === "old" ? (x.v ? x.v.projects : []) : x.w.r.kept;
+        t.kept += kept.length; t.rep += kept.filter(p => old.has(Q.norm(p.title))).length;
+        if (!x.judged) continue;
+        const an = x.judged.answer; t.sets++; t.set[an.follows_reason_set.verdict]++; t.avoids[an.avoids_old.verdict]++;
+        for (const p of an.projects) for (const [l, L] of Object.entries(p.lines)) { if (!L || !L.verdict) continue; if (l === "follows_reason") t.proj[L.verdict]++; else (t.lines[l] ||= blank())[L.verdict]++; }
+      }
     }
+    out(`Counts: pass, partial, fail of n.\n`);
     out(`| # | reason | arm | sets | follows (set) | follows (projects) | avoids old | title repeats |\n|---|---|---|---|---|---|---|---|`);
-    REASONS.forEach((reason, i) => { for (const [arm, name] of [["old", "feedback"], ["neu", "focus"]]) { const x = T[i][arm]; out(`| ${i + 1} | ${arm === "old" ? reason : ""} | ${name} | ${x.sets} | ${countCell(x.set)} | ${countCell(x.proj)} | ${countCell(x.avoids)} | ${x.rep} of ${x.kept} |`); } });
-    out(`\nFor reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one ${JUDGE_MODEL} call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part.\n`);
+    REASONS.forEach((reason, i) => { for (const [k, a] of ["old", ...ARM_IDS].entries()) { const x = T[i][a]; out(`| ${i + 1} | ${k ? "" : reason} | ${ARMN[a]} | ${x.sets} | ${countCell(x.set)} | ${countCell(x.proj)} | ${countCell(x.avoids)} | ${x.rep} of ${x.kept} |`); } });
+    // a reason an arm wrote but did not judge (the money ran out) is said in words, not left as an empty row
+    const unjudged = ARM_IDS.flatMap(a => REASONS.map((_, i) => i).filter(i => T[i][a].kept > 0 && T[i][a].sets === 0).map(i => `${ARMN[a]}, reason ${i + 1}: ${focusRows.filter(x => x.i === i && x.arms[a]).length} sets written, none judged`));
+    if (unjudged.length) out(`\nNot judged, because the budget for this arm ran out: ${unjudged.join("; ")}. Its rows above are empty for that reason, and it is left out of the comparisons below.`);
+    // over the reasons whose sets every arm has judged, so the arms are compared on the same reasons
+    const common = REASONS.map((_, i) => i).filter(i => ["old", ...ARM_IDS].every(a => T[i][a].sets === T[i].old.sets && T[i].old.sets > 0));
+    out(`\nThe six rubric lines over the rewritten projects, per arm (pass, partial, fail of n), over the reasons judged in every arm: ${common.map(i => i + 1).join(", ") || "none"}:\n`);
+    out(`| line | ${["old", ...ARM_IDS].map(a => ARMN[a]).join(" | ")} |\n|---|${["old", ...ARM_IDS].map(() => "---").join("|")}|`);
+    for (const l of LINES) out(`| ${l} | ${["old", ...ARM_IDS].map(a => { const c = blank(); for (const i of common) { const x = T[i][a].lines[l]; if (x) for (const v of ["pass", "partial", "fail"]) c[v] += x[v]; } return countCell(c); }).join(" | ")} |`);
+    out(`\nFor reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one ${JUDGE_MODEL} call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part; "classified" below "partial or fail" means calls not made.\n`);
     out(`| # | arm | projects partial or fail | classified | tool | real users | kind built | more than one | none of the three |\n|---|---|---|---|---|---|---|---|---|`);
-    for (const i of MISS_REASONS) for (const [arm, name] of [["old", "feedback"], ["neu", "focus"]]) {
-      const rows = focusRows.filter(x => x.i === i).flatMap(x => x.misses[arm]), t = missTally(rows.filter(m => m.rec && m.rec.answer).map(m => m.rec.answer));
-      out(`| ${i + 1} | ${name} | ${rows.length} | ${t.n} | ${t.tool} | ${t.real_users} | ${t.kind_built} | ${t.several} | ${t.none} |`);
+    for (const i of MISS_REASONS) for (const a of ["old", ...ARM_IDS]) {
+      const rows = focusRows.filter(x => x.i === i).flatMap(x => x.misses[a] || []), t = missTally(rows.filter(m => m.rec && m.rec.answer).map(m => m.rec.answer));
+      out(`| ${i + 1} | ${ARMN[a]} | ${rows.length} | ${t.n} | ${t.tool} | ${t.real_users} | ${t.kind_built} | ${t.several} | ${t.none} |`);
     }
-    const missing = focusRows.filter(x => !x.neu).length, unjudged = focusRows.filter(x => x.neu && x.neu.w.r.kept.length && !x.neu.judged).length;
-    out(`\n- focus writes: ${focusRows.filter(x => x.neu).length} of ${focusRows.length}${missing ? ` (${missing} missing)` : ""}; kept sets without a judgement: ${unjudged}; projects kept ${focusRows.reduce((s2, x) => s2 + (x.neu ? x.neu.w.r.kept.length : 0), 0)}; drops by rule: ${(() => { const c = {}; for (const x of focusRows) if (x.neu) for (const d of x.neu.w.r.dropped) for (const rule of d.rules) c[rule] = (c[rule] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k2, n]) => `${k2} ${n}`).join(", ") || "none"; })()}`);
-    const fu = { w: 0, j: 0, m: 0 };
-    for (const x of focusRows) { if (x.neu) { fu.w += x.neu.w.r.calls.reduce((s2, c) => s2 + dollars(c.usage, c.model), 0); if (x.neu.judge) fu.j += dollars(x.neu.judge.usage, x.neu.judge.model); } for (const arm of ["old", "neu"]) for (const m of x.misses[arm]) if (m.rec) fu.m += dollars(m.rec.usage, m.rec.model); }
-    out(`- cost from the recorded usage: writes $${fu.w.toFixed(2)}, judgements $${fu.j.toFixed(2)}, miss classification $${fu.m.toFixed(2)}`);
+    const decl = focusRows.filter(x => x.decl.length);
+    out(`\nThe parts arm's "says so", candidates: every why_person sentence of a kept project with a negation (declaresNot: "not", "n't", "no", "without", "instead" or "rather than"), listed to be read, since a match is not yet a declaration that the project cannot meet a part of the reason; with the judge's follows_reason and weekend verdicts for that project.\n`);
+    out(`| # | candidate sentences | projects with one |\n|---|---|---|`);
+    REASONS.forEach((_, i) => { const xs = decl.filter(x => x.i === i).flatMap(x => x.decl); out(`| ${i + 1} | ${xs.reduce((s2, d) => s2 + d.said.length, 0)} | ${xs.length} of ${focusRows.filter(x => x.i === i && x.arms.parts).reduce((s2, x) => s2 + x.arms.parts.w.r.kept.length, 0)} |`); });
+    out("");
+    for (const x of decl) for (const d of x.decl) out(`- reason ${x.i + 1}, ${x.r.id}, "${redact(d.title, x.r.shingles)}": ${d.said.map(s2 => `"${redact(s2, x.r.shingles)}"`).join(" ")} (follows_reason ${d.lines && d.lines.follows_reason ? d.lines.follows_reason.verdict : "–"}, weekend ${d.lines && d.lines.weekend ? d.lines.weekend.verdict : "–"})`);
+    const n = a => focusRows.filter(x => x.arms[a]).length, unj = a => focusRows.filter(x => x.arms[a] && x.arms[a].w.r.kept.length && !x.arms[a].judged).length;
+    out(`\n- writes per arm: ${ARM_IDS.map(a => `${ARMN[a]} ${n(a)} of ${focusRows.length}`).join(", ")}; kept sets without a judgement: ${ARM_IDS.map(a => `${ARMN[a]} ${unj(a)}`).join(", ")}; drops by rule: ${ARM_IDS.map(a => { const c = {}; for (const x of focusRows) if (x.arms[a]) for (const d of x.arms[a].w.r.dropped) for (const rule of d.rules) c[rule] = (c[rule] || 0) + 1; return `${ARMN[a]} ${Object.entries(c).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1)).map(([k2, v]) => `${k2} ${v}`).join(", ") || "none"}`; }).join("; ")}`);
+    for (const a of ARM_IDS) {
+      const fu = { w: 0, j: 0, m: 0 };
+      for (const x of focusRows) { const y = x.arms[a]; if (y) { fu.w += y.w.r.calls.reduce((s2, c) => s2 + dollars(c.usage, c.model), 0); if (y.judge) fu.j += dollars(y.judge.usage, y.judge.model); } for (const m of x.misses[a] || []) if (m.rec) fu.m += dollars(m.rec.usage, m.rec.model); }
+      out(`- ${ARMN[a]}, cost from the recorded usage: writes $${fu.w.toFixed(2)}, judgements $${fu.j.toFixed(2)}, miss classification $${fu.m.toFixed(2)}`);
+    }
   }
 
   // ----- the kinds of failure: the judge's labels grouped by one model call (saved), else each label its own kind -----
