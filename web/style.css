@@ -2269,6 +2269,8 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ic-drop.over { border-color: var(--primary); border-style: solid; border-width: 2px; background: var(--primary-tint); }   /* not by colour alone: the dashes go solid and thicker */
 .ic-paste { box-sizing: border-box; width: 100%; min-height: 88px; }
 .ic-status, .ic-text, .ic-mod p, .ic-linkrow { margin: 0; }
+/* the line while a resume is read (RESUME_READ_LINE_ENABLED): the turning ring beside the words */
+.ic-reading { display: flex; align-items: center; gap: var(--space-2); margin: 0; }
 .ic-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ic-note { margin-left: var(--space-1-5); }
 /* a company chip with "I will research this one" (UAT_POLISH_ENABLED): the name and its ×, the note on a line of its own */

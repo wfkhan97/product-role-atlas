@@ -397,6 +397,10 @@ window.CONFIG = {
   //                                up to the step's three, with one line under the chips; a name split on "and" alone can
   //                                be kept whole; a name the role's postings hold whole is never split. Off, one chip
   COMPANY_SPLIT_ENABLED: true,
+  //   RESUME_READ_LINE_ENABLED     while a resume is read in the chat (a file, a screenshot, a paste: 10 to 20 seconds),
+  //                                GradBuddy says so in a line at the foot of the thread, gone when the read ends, read
+  //                                or not. Off, the dimmed controls alone, as before
+  RESUME_READ_LINE_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

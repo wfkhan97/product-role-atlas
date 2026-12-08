@@ -137,6 +137,7 @@
     "companies.q": "Chat-role", "companies.lead": "Chat-role", "companies.moreOne": "Chat-role", "companies.more": "invented (Chat-role's line with a number)", "companies.full": "copy.js map.front.extras.full",
     "companies.leadNoLookup": "Chat-role (its last sentence left out)", "companies.leadOne": "Chat-role (without 'Add up to three')", "companies.leadOneNoLookup": "Chat-role (both left out)", "companies.research": "Chat-role",
     "companies.dupe": "invented", "companies.long": "invented", "companies.remove": "Chat-role (aria 'Remove Harvey') = copy.js map.front.company.remove", "companies.placeholder": "Chat-role", "companies.next": "Chat-role",
+    "resume.readingPaste": "invented (the owner's words, 2026-12-08: the chat says the resume is being read)",
     "companies.splitTwo": "Room-answers (room-2026-12-07-mocks)", "companies.splitThree": "invented (Room-answers' line with three)", "companies.over": "invented", "companies.overOne": "invented", "companies.keepOne": "invented",
     "resume.q": "Chat-resume", "resume.lead": "Chat-resume", "resume.choose": "Chat-resume", "resume.drop": "Chat-resume", "resume.fold": "Chat-resume", "resume.foldLead": "Chat-resume", "resume.placeholder": "Chat-resume", "resume.aria": "Chat-resume",
     "resume.pasted": "invented", "resume.none": "invented (copy.js map.front.resume.none names two typed lines)", "resume.min": "copy.js map.front.resume.min", "resume.short": "copy.js map.front.resume.short", "resume.shortOne": "copy.js map.front.resume.shortOne",

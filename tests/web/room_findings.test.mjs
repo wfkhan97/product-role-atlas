@@ -64,7 +64,7 @@ const coBot = s => T.view(s).items.find(i => i.kind === "bot" && i.step === "com
 
 test("COMPANY_SPLIT_ENABLED is on; the chat's flag and the thread's deps carry it", () => {
   assert.ok(flagOn("COMPANY_SPLIT_ENABLED"));
-  assert.match(app, /split: cfgOn\("COMPANY_SPLIT_ENABLED"\) \}\);/);
+  assert.match(app, /split: cfgOn\("COMPANY_SPLIT_ENABLED"\)[,}]/);
   assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /const tdeps = \(\) => \(\{ companySplit: !!D\.flags\(\)\.split,/);
 });
 
@@ -123,6 +123,23 @@ test("the chat: a company the role's postings hold whole is never split (\"&\" r
   assert.deepEqual(C.typedCompanies("procter and gamble", counts, true), ["Procter & Gamble"]);
   assert.deepEqual(C.typedCompanies("microsoft, spotify and book of the month", counts, true), ["Microsoft", "Spotify", "book of the month"]);
   assert.deepEqual(C.typedCompanies("Microsoft, Spotify", counts, false), ["Microsoft, Spotify"], "off: one name, as before");
+});
+
+// ---------- item 7: the chat says the resume is being read (RESUME_READ_LINE_ENABLED) ----------
+test("RESUME_READ_LINE_ENABLED is on; the line is GradBuddy's, with words beside the ring, set for a file and a paste and cleared on every way out", () => {
+  assert.ok(flagOn("RESUME_READ_LINE_ENABLED"));
+  assert.match(app, /readLine: cfgOn\("RESUME_READ_LINE_ENABLED"\)[,}]/);
+  const html = C.readingHtml("Reading resume.pdf…");
+  assert.match(html, /class="msg bot"/); assert.match(html, /<span class="spinner" aria-hidden="true"><\/span><span>Reading resume\.pdf…<\/span>/);
+  assert.match(html, /GradBuddy:/, "who speaks is said, not shown by colour");
+  const src = fs.readFileSync(path.join(web, "intake_chat.js"), "utf8");
+  assert.match(src, /if \(ui\.reading && D\.flags\(\)\.readLine\) want\.push\(\{ key: "reading:resume:1", html: readingHtml\(ui\.reading\) \}\);/, "off: no line");
+  const rf = src.slice(src.indexOf("async function resumeFile("), src.indexOf("async function extrasFiles("));
+  assert.equal((rf.match(/ui\.reading = "";/g) || []).length, 3, "cleared when the file fails, when it is too short, and when the read ends");
+  assert.match(rf, /ui\.reading = ui\.rstatus; draw\(\);/);
+  const sd = src.slice(src.indexOf("async function send("), src.indexOf("function button("));
+  assert.match(sd, /ui\.reading = C\(\)\.resume\.readingPaste; draw\(\);[\s\S]*ui\.busy = false; ui\.reading = "";/);
+  assert.equal(require(path.join(web, "copy.js")).map.front.intake.resume.readingPaste, "Reading your resume…");
 });
 
 test("off: the entry is one chip, as before", () => {

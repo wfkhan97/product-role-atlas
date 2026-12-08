@@ -1519,6 +1519,8 @@
         reading: "Reading {name}…",
         cantRead: "I could not read {name}.",
           next: "Next",
+          // the line in the thread while a pasted resume is read (CONFIG.RESUME_READ_LINE_ENABLED; a file says `reading`)
+          readingPaste: "Reading your resume…",
         },
         extras: {
           q: "Add more about you.",

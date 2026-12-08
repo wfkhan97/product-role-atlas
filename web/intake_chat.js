@@ -177,6 +177,9 @@
     if (href) return UI.btn(o.label, { kind: o.kind === "primary" ? "primary" : undefined, href, attrs: a.newTab ? { target: "_blank", rel: "noopener" } : {} });
     return UI.btn(o.label, { kind: o.kind === "primary" ? "primary" : undefined, attrs: { "data-a": reg(ctx, a), disabled: !!o.disabled || !ctx.live } });
   }
+  // the line while a resume is read (CONFIG.RESUME_READ_LINE_ENABLED): GradBuddy's message with the turning ring (a
+  // decoration) and the words; the log it joins is the live region, so a screen reader hears it once
+  const readingHtml = text => UI.bubble(`<p class="ic-reading">${UI.spinner()}<span>${esc(text)}</span></p>`, { id: "ic-reading" });
   function itemHtml(it, ctx) {
     const L = C();
     if (it.kind === "note") return `<p class="ic-note-line small muted">${esc(it.lines.map(l => l.text).join(" "))}</p>`;
@@ -197,7 +200,7 @@
   function create(deps) {
     const D = deps;
     let s = null, at = null, co = null, jobs = [], root = null, running = false, recAsked = null, lastCur = null;
-    const ui = { rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false, ta: { items: [], active: -1 } };
+    const ui = { reading: "", rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false, ta: { items: [], active: -1 } };
     // a reload or a closed tab aborts the write in flight: that is no failure to keep (the next page writes again)
     let leaving = false;
     if (typeof addEventListener === "function") {
@@ -331,6 +334,9 @@
         return { key: ks[i], html };
       });
       if (s.phase === "intake" && s.explore.way === "resume" && s.status.resume && Array.isArray(s.explore.recs) && !s.explore.recs.length && !s.status.role) want.push({ key: "none:role:1", html: `<p class="muted ic-none">${esc(L.notsure.none)}</p>` });
+      // the resume being read (CONFIG.RESUME_READ_LINE_ENABLED, 2026-12-08): GradBuddy's line at the foot of the thread for
+      // as long as the read lasts (a file, a screenshot or a paste: it can take 10 to 20 seconds), gone when it ends
+      if (ui.reading && D.flags().readLine) want.push({ key: "reading:resume:1", html: readingHtml(ui.reading) });
       const have = new Map([...log.children].map(n => [n.dataset.key, n]));
       let prev = null;
       for (const w of want) {
@@ -425,9 +431,9 @@
       if (cur === "resume") {
         const bad = T.validate("resume", v);
         if (bad) { set(T.send(s, v)); return; }
-        ui.busy = true; draw();
+        ui.busy = true; ui.reading = C().resume.readingPaste; draw();
         const ok = await D.takeTyped(v.trim()).catch(e => { console.error(e); return false; });
-        ui.busy = false;
+        ui.busy = false; ui.reading = "";
         set(ok ? T.send(s, v) : T.send(s, ""));
         return;
       }
@@ -484,7 +490,7 @@
     async function resumeFile(f) {
       const L = C();
       if (!f || ui.busy) return;
-      ui.busy = true; ui.rstatus = fill(L.resume.reading, { name: f.name }); draw();
+      ui.busy = true; ui.rstatus = fill(L.resume.reading, { name: f.name }); ui.reading = ui.rstatus; draw();
       let text = "", kind = "file";
       try {
         if (D.isImage(f)) {
@@ -493,11 +499,11 @@
           if (r.line) throw Object.assign(new Error("shot"), { line: fill(r.line, { name: f.name }) });
           text = r.text;
         } else text = String(await D.readFile(f) || "").replace(/\u0000/g, "").trim();
-      } catch (e) { ui.busy = false; ui.rstatus = e.line || fill(L.resume.cantRead, { name: f.name }); draw(); return; }
+      } catch (e) { ui.busy = false; ui.reading = ""; ui.rstatus = e.line || fill(L.resume.cantRead, { name: f.name }); draw(); return; }
       const bad = T.validate("resume", text, kind);
-      if (bad) { ui.busy = false; ui.rstatus = ""; set(T.answer(s, "resume", { kind, name: f.name, text })); return; }
+      if (bad) { ui.busy = false; ui.reading = ""; ui.rstatus = ""; set(T.answer(s, "resume", { kind, name: f.name, text })); return; }
       const ok = await D.takeResume({ text, name: f.name, words: text.split(/\s+/).filter(Boolean).length }).catch(e => { console.error(e); return false; });
-      ui.busy = false; ui.rstatus = ok ? "" : fill(L.resume.cantRead, { name: f.name });
+      ui.busy = false; ui.reading = ""; ui.rstatus = ok ? "" : fill(L.resume.cantRead, { name: f.name });
       if (ok) set(T.answer(s, "resume", { kind, name: f.name, text })); else draw();
     }
     async function extrasFiles(list, replace) {
@@ -638,5 +644,5 @@
     };
   }
 
-  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
+  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, readingHtml, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
 });
