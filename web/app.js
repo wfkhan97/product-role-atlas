@@ -4059,7 +4059,7 @@
     // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
     const foot = () => {
       return `${helpLine(held)}
-        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles"${answersOn() ? ` data-answers=""` : ""}>${esc(P.change)}</a> ·<button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
+        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles"${answersOn() ? ` data-answers=""` : ""}>${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
     };
     const lightTools = c => ProjectGuide.showTools((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)), P.toolPair);
     // PROJECT_SKETCH_ENABLED: the kind's small drawing over the card (decoration) and its words beside the level;
