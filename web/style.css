@@ -2244,6 +2244,12 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ic-composer[hidden], .ic-composer [hidden] { display: none; }
 .ic-composer .composer-row { flex-wrap: wrap; }
 .ic-composer .composer-row > :is(input, textarea) { flex: 1 1 240px; }
+/* the companies' type-ahead (COMPANY_TYPEAHEAD_ENABLED): the list opens over the thread, above the box at the foot */
+.ic-composer .composer-row { position: relative; }
+.ic-co-list { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--space-1)); z-index: 3; list-style: none; margin: 0; padding: var(--space-1); max-height: min(50vh, 360px); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-pop); }
+.ic-co-opt { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
+.ic-co-opt:hover, .ic-co-opt.active { background: var(--muted); }
+.ic-co-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
 .ic-err { color: var(--warning); }
 .ic-chips, .ic-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .ic-chip { min-height: 44px; }
@@ -2265,6 +2271,10 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ic-status, .ic-text, .ic-mod p, .ic-linkrow { margin: 0; }
 .ic-link { display: inline-flex; align-items: center; min-height: 44px; }
 .ic-note { margin-left: var(--space-1-5); }
+/* a company chip with "I will research this one" (UAT_POLISH_ENABLED): the name and its ×, the note on a line of its own */
+.chip-research { flex-wrap: wrap; max-width: 100%; row-gap: 0; }
+.chip-research .chip-x { order: 1; }
+.chip-research .ic-note { order: 2; flex-basis: 100%; margin-left: 0; }
 .ic-note-line { margin: 0; text-align: center; }
 .ic-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .ic-item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-wrap: anywhere; }

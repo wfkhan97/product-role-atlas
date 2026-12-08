@@ -273,7 +273,8 @@
     let t = document.getElementById("sm-tip");
     if (!t) { t = document.createElement("div"); t.id = "sm-tip"; t.className = "sm-tip"; t.hidden = true; document.body.appendChild(t); }
     if (!c) { t.hidden = true; return; }
-    const r = c.getBoundingClientRect(); t.textContent = data.byId[c.dataset.sk].name; t.style.left = (r.right + 6) + "px"; t.style.top = (r.top - 8) + "px"; t.hidden = false;
+    const nd = (ui.chart && ui.chart.tech && ui.chart.el && ui.chart.el.contains(c) ? ui.chart.tech.byId : data.byId)[c.dataset.sk]; if (!nd) { t.hidden = true; return; }
+    const r = c.getBoundingClientRect(); t.textContent = nd.name; t.style.left = (r.right + 6) + "px"; t.style.top = (r.top - 8) + "px"; t.hidden = false;
   }
 
   // ---------- a tap has no hover (2026-11-08) ----------
@@ -342,12 +343,38 @@
   // of skill: the field's craft (methods, technical skills, the industries that define a role), working with people
   // (kind practice; the people areas for a skill with no kind) and the three asked in every field. With a resume: the
   // gaps the field's roles require, and what is already on the resume (the rough read's `shown`).
-  // chart(el, { field, label, roles: [ix roles], shown: Set|null, aside, showAside })
+  // chart(el, { field, label, roles: [ix roles], shown: Set|null, aside, showAside, set })
+  // set "tech" (CONFIG.ROLE_SKILLS_PANEL_ENABLED, 2026-12-07): a tech field's chart from the tech index (graph_tech.json:
+  // its fields, its skills and their shares, the rough read's `shownT`); the skill map stays the product and MBA sets',
+  // and a tech chart's dot opens its own card (techCard)
   const PEOPLE_AREAS = ["leadership", "delivery", "people"];
+  // the tech field's own source: the mean share of each skill over the field's roles, its skills by id (no credential)
+  function techSource(ix, gid) {
+    const T = ix.T, g = T && T.groups.find(x => x.id === gid); if (!g) return null;
+    const FS = {}, byId = {};
+    for (const s of T.skills) {
+      FS[s.id] = g.families.reduce((a, f) => a + ((s.by_family || {})[f] || 0), 0) / (g.families.length || 1);
+      if (s.cluster !== "credentials" && s.kind !== "credential") byId[s.id] = { id: s.id, name: s.name, cluster: s.cluster };
+    }
+    return { FS, byId, skillById: ix.techSkillById };
+  }
+  // what one chart draws, in its order: { id, name, share, lane }; null while the field's shares are not loaded
+  function chartItems(C) {
+    const src = C.tech || { FS: data.FS[C.field], byId: data.byId, skillById: data.ix.skillById };
+    if (!src.FS) return null;
+    const rows = Atlas.fieldChart({ shares: Object.fromEntries(Object.entries(src.FS).filter(([id]) => src.byId[id])), skillById: src.skillById, roles: C.roles, generic: C.generic });
+    return rows.map(r => ({ id: r.id, name: src.byId[r.id].name, share: r.share, lane: laneOfSkill(C, src, r) }));
+  }
+  function chartOf(opts, generic) {
+    const tech = opts.set === "tech" ? techSource(data.ix, opts.field) : null;
+    return { el: opts.el || null, field: opts.field, label: opts.label, roles: opts.roles || [], shown: opts.shown || null, generic, lit: null, tech };
+  }
+  // the rows a chart draws, without drawing (the tests and the spec read them): chartRows({ field, label, roles, shown, set })
+  async function chartRows(opts) { await load(); return chartItems(chartOf(opts, await Atlas.genericSkills())); }
   async function chart(el, opts) {
     await load();
     const generic = await Atlas.genericSkills();
-    ui.chart = { el, field: opts.field, label: opts.label, roles: opts.roles || [], shown: opts.shown || null, generic, lit: null };
+    ui.chart = chartOf({ ...opts, el }, generic);
     ui.showAside = opts.showAside;
     if (opts.aside && !opts.aside.dataset.smWired) {
       opts.aside.addEventListener("click", e => { const t = e.target.closest("[data-sk],[data-sk-clear]"); if (!t) return; selectChart(t.hasAttribute("data-sk-clear") ? null : t.dataset.sk); });
@@ -359,23 +386,38 @@
     el.onmouseleave = () => tip(null);
     drawChart();
   }
-  function selectChart(id) { ui.selected = id && data.byId[id] ? id : null; tip(null); drawChart(); if (ui.showAside) ui.showAside(ui.selected ? card(ui.selected) : null); }
+  function selectChart(id) {
+    const T = ui.chart && ui.chart.tech;
+    ui.selected = id && (T ? T.byId : data.byId)[id] ? id : null; tip(null); drawChart();
+    if (ui.showAside) ui.showAside(ui.selected ? (T ? techCard(ui.selected) : card(ui.selected)) : null);
+  }
+  // a tech chart's skill card: the skill in the tech index, the share over the tech roles and the tech roles that ask
+  // for it most (the map's card counts the business and product roles only)
+  function techCard(id) {
+    const ix = data.ix, s = ix.techSkillById[id]; if (!s) return "";
+    const rows = Object.values(ix.roles).filter(r => r.set === "tech").map(r => ({ id: r.id, label: r.label, group: r.group, share: (s.by_family || {})[r.family] || 0 }));
+    const mean = rows.length ? rows.reduce((a, r) => a + r.share, 0) / rows.length : 0, asked = rows.filter(r => r.share > 0).sort((a, b) => b.share - a.share);
+    const CC = Copy.explore.card, area = (((ix.T || {}).clusters || {})[s.cluster] || {}).label || s.cluster;
+    return `<button type="button" class="close" data-sk-clear aria-label="${esc(Copy.common.close)}">×</button><div class="card sm-card"><p class="eyebrow">${esc(area)}</p><h2>${esc(s.name)}</h2>
+      ${s.what ? `<p class="what">${esc(s.what)}</p>` : ""}
+      <p class="facts">${esc(Copy.fill(CC.shareTech, { share: pct(mean), n: rows.length }))}</p>
+      ${asked.length ? `<p class="eyebrow sm-h">${esc(CC.askedMost)}</p><div class="list">${asked.slice(0, 5).map(r => `<a class="r" href="#/role/${esc(r.id)}"><span class="t">${esc(r.label)}</span><span class="n">${pct(r.share)}</span><span class="m">${esc(groupLabel(r.group))}</span></a>`).join("")}</div>` : ""}</div>`;
+  }
   // a role on the field page lights its skills (the ones a quarter or more of its postings ask for)
   function chartLight(roleId) { if (!ui.chart) return; const r = roleId && ui.chart.roles.find(x => x.id === roleId); ui.chart.lit = r ? new Set([...r.definingList, ...r.asks].filter(a => a.share >= Atlas.TIER.common).map(a => a.id)) : null; drawChart(); }
   // row: one of Atlas.fieldChart's rows; its lane "every" stays, "own" splits into craft and people
-  function laneOfSkill(row) {
-    const C = ui.chart, s = data.ix.skillById[row.id] || {}, nd = data.byId[row.id];
+  function laneOfSkill(C, src, row) {
+    const s = src.skillById[row.id] || {}, nd = src.byId[row.id];
     if (C.shown) return C.shown.has(row.id) ? "have" : "todo";
     if (row.lane === "every") return "every";
     return s.kind ? (s.kind === "practice" ? "people" : "craft") : PEOPLE_AREAS.includes(nd.cluster) ? "people" : "craft";
   }
   function drawChart() {
     const C = ui.chart; if (!C || !data || !document.body.contains(C.el)) return;
-    const FS = data.FS[C.field]; const w = C.el.clientWidth, h = C.el.clientHeight; if (!w || !h) return;
+    const w = C.el.clientWidth, h = C.el.clientHeight; if (!w || !h) return;
     const LN = Copy.explore.field.lanes;
-    if (!FS) { C.el.innerHTML = `<p class="p-4 small muted">${esc(LN.loading)}</p>`; return; }
-    const rows = Atlas.fieldChart({ shares: Object.fromEntries(Object.entries(FS).filter(([id]) => data.byId[id])), skillById: data.ix.skillById, roles: C.roles, generic: C.generic });
-    const items = rows.map(r => ({ id: r.id, name: data.byId[r.id].name, share: r.share, lane: laneOfSkill(r) }));
+    const items = chartItems(C);
+    if (!items) { C.el.innerHTML = `<p class="p-4 small muted">${esc(LN.loading)}</p>`; return; }
     // a lane with no dot is left out (with a resume that shows every skill, say), so no empty band is drawn
     const lanes = (C.shown ? [[LN.todo, "todo"], [LN.have, "have"]] : [[Copy.fill(LN.craft, { field: C.label }), "craft"], [LN.people, "people"], [LN.every, "every"]]).filter(([, k]) => items.some(it => it.lane === k));
     const L = 16, R = 16, T = 12, B = 34, cw = w - L - R, ch = h - T - B;
@@ -475,5 +517,5 @@
   // read-only, for games that use the map as a board (web/games/skill-path.js): positions, links and field shares;
   // FS gains the product field once the product set has loaded
   async function board() { await load(); return { nodes: data.nodes, byId: data.byId, adj: data.adj, field: data.field, rField: R_FIELD, A, get FS() { return data.FS; } }; }
-  window.SkillMap = { stage, find, names, leave, mode, setMode, showAll, allShown, board, chart, chartLight, planner, thinNames, roleShare, cardShare, tapped };
+  window.SkillMap = { stage, find, names, leave, mode, setMode, showAll, allShown, board, chart, chartRows, techCard, chartLight, planner, thinNames, roleShare, cardShare, tapped };
 })();

@@ -64,7 +64,9 @@ function fakes({ answer = GOOD.join("\n"), status = 200, stop = "end_turn", hang
     if (!init.method) return objects[m[1]] ? { ok: true, status: 200, json: async () => objects[m[1]] } : { ok: false, status: 404 };
     calls.writes++; objects[m[1]] = JSON.parse(init.body); return { ok: true, status: 200 };
   };
-  return { fetchImpl, objects, calls, io: { apiKey: "ak", fetchImpl, cfg: { url: "https://x.supabase.co" }, key: "svc" } };
+  // singleFlight off, set here (COMPANY_SINGLE_FLIGHT_ENABLED's off path is the lookup of before, held by these tests;
+  // the on path is tests/web/uat_leftovers_company.test.mjs)
+  return { fetchImpl, objects, calls, io: { apiKey: "ak", fetchImpl, cfg: { url: "https://x.supabase.co" }, key: "svc", singleFlight: false } };
 }
 
 test("lookup: a miss asks the model and caches the checked facts; a fresh hit asks nothing; a stale or empty-and-old entry asks again", async () => {

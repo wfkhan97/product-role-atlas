@@ -113,6 +113,31 @@ const TARGETS = { sample: "grad_student_new", role: "product.pm", cases: [{ kind
 //               present." (web/api/quests.js rewriteOne: the first project at the card's level, the others avoided).
 //               The report says whether one came back at that level and whether it follows the words.
 const UAT = { sample: TARGETS.sample, role: TARGETS.role };
+// The UAT leftovers (2026-12-07, each behind its own switch in web/config.js, sent as /api/open sends it with the switch
+// on): the same résumé and role. Each asked once; a live run asks only these with `--only leftover`.
+//   plain tools    OPEN_PLAIN_TOOLS_ENABLED: a person who tapped no kind, typed no tool and is not open to a new one
+//                  (PLAIN_PROFILE). Counted on the raw answers: projects whose kind is not the plain kind, projects
+//                  naming a tool beside the plain names, and projects whose text names a product (Quests.productsNamed:
+//                  the kit's example names but for common words, and a fixed list of brands, case kept; a product it
+//                  does not list, or one written in lower case, passes unseen).
+//   company facts  OPEN_COMPANY_FACTS_ENABLED: Spotify at n 0 with no job, no posting and no facts (the target none case
+//                  of 2026-12-05 with the switch on; the rule narrowed 2026-12-08: general knowledge yes, nothing recent). Counted on the raw answers, sentence by sentence: one naming the
+//                  company with a claim word ("now", "launched", "lets", "offers", "has"...) and no look-up word, and
+//                  one naming a Spotify product on a fixed list (SPOTIFY_PRODUCTS). Every hit is listed for a reader. It
+//                  cannot see a claim that does not name the company ("its new video feature"), a product not on the
+//                  list, or a figure stated without a claim word; a neutral sentence with a claim word is a false hit.
+//   adjust tool    OPEN_ADJUST_TOOL_ENABLED: the first card of the adjust case rewritten from the sentence "PowerPoint"
+//                  (the owner's walk). Counted: the kept project names PowerPoint as the person's own, and names no kit
+//                  example with a price mark.
+//   plain adjust   (2026-12-08) both switches above: the plain person's first card (built with the plain kind) rewritten
+//                  from "Make it a PowerPoint deck". Counted as the adjust tool case, and the raw projects whose text
+//                  names a product other than PowerPoint (Quests.productsNamed), which the check refuses.
+const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", try_new: false, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } } };
+const SPOTIFY_PRODUCTS = /\b(?:Wrapped|Discover Weekly|Release Radar|Daylist|AI DJ|Blend|Jam|Premium|Supremium|Spotify for Artists|Loud & Clear|Countdown Pages|Smart Shuffle|Marquee|Showcase|Canvas|audiobooks?|video podcasts?|full[- ]length (?:music )?videos?|music videos?)\b/;
+const CLAIM = /\b(?:now|recently|just|newly|new|launch(?:ed|es)?|introduc(?:ed|es)|announc(?:ed|es)|roll(?:ed|s)? out|added|adds|lets|allows?|allowed|offers?|offered|has|had|acquir(?:ed|es)|reported|reports|plans|planned|expanded|expands|debuted|unveiled|released|grew|reached|hit|surpassed|\d[\d,.]*\s*(?:million|billion|%|percent))\b/i;
+const LOOKUP = /\b(?:look up|looks up|find|finds|check|checks|verify|whether|public source|source|cite|note the date)\b/i;
+const left = [];
+const sentences = t => String(t || "").split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(Boolean);
 // A level above Senior named as the person's own (the target's rule): a senior title after "as", "become" and the like,
 // after "you are" and the like, or before "level", "role", "job", "position", "title" or "track". A mention of someone
 // else at that level ("present it to the VP of Ads", "what a director would ask") is not the person's own, so it is
@@ -210,6 +235,7 @@ for (const f of samples) {
   if (!url && EXTRAS[name]) todo.push({ role: roles[0], pname: "extras", prof: PROFILES.builder, extra: EXTRAS[name] });   // run direct, as /api/open passes it
   if (!url && name === TARGETS.sample) for (const c of TARGETS.cases) for (const run of [0, 1]) todo.push({ role: TARGETS.role, pname: `target ${c.kind}${run ? " (ask 2)" : ""}`, prof: PROFILES.builder, tcase: await targetCase(c, TARGETS.role), run });
   if (!url && name === UAT.sample) for (const u of await uatCases(UAT.role, text)) todo.push({ role: UAT.role, pname: `uat ${u.kind}`, prof: PROFILES.builder, ucase: u });
+  if (!url && name === UAT.sample) for (const u of await leftoverCases(UAT.role, text)) todo.push({ role: UAT.role, pname: `leftover ${u.kind}`, prof: u.prof, ucase: u });
   for (const { role, pname, prof, sample, extra, tcase, run, ucase } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
@@ -243,7 +269,10 @@ for (const f of samples) {
     if (rec.via === "direct") {
       // validated again on every run: the first call, and the retry when the first kept nothing
       const adj = ucase && ucase.input.adjust;
-      const ctx = { kit: KIT, answers, map, tree: Q.treeOf(map), resume: text, posting: posting || null, avoid: adj ? adj.others : ask.avoid };
+      // the leftovers' switches reach the check as web/api/quests.js write and rewriteOne pass them; the other cases add none
+      const ctx = { kit: KIT, answers, map, tree: Q.treeOf(map), resume: text, posting: posting || null, avoid: adj ? adj.others : ask.avoid,
+        ...(ucase && ucase.input.plain_tools ? { plain_tools: true } : {}), ...(adj && ucase.input.adjust_tool ? { adjust_said: adj.ask } : {}) };
+      let lastV = null;
       for (const [i, c] of rec.calls.entries()) {
         let v = Q.validate(c.answer, ctx);
         // an adjust keeps the first project at the card's level, as web/api/quests.js rewriteOne does
@@ -269,11 +298,13 @@ for (const f of samples) {
             tgt.read.push({ id, projects: v.projects.map(p => ({ title: p.title, ship: p.ship, why_role: p.why_role.text, quote: p.why_role.posting_quote })), dropped: v.dropped.map(d => d.rules.join("+")) });
           }
         }
-        if (ucase && kept) uat.read.push(uatRead(ucase, id, v));
+        lastV = v;
+        if (ucase && kept && !ucase.leftover) uat.read.push(uatRead(ucase, id, v));
         if (extra) { extraCases++; extraProjects += kept; if (kept) { extraNamed += v.projects.filter(p => JSON.stringify(p).toLowerCase().includes(extra.named.toLowerCase())).length; extraAimed += v.projects.filter(p => extra.aim.test(JSON.stringify(p))).length; } }
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
       }
+      if (ucase && ucase.leftover) left.push(leftRead(ucase, id, rec.calls, lastV));
     } else {
       kept = rec.projects.length;
       for (const p of rec.projects) { levels[p.level] = (levels[p.level] || 0) + 1; if (p.share) shares++; }
@@ -298,6 +329,59 @@ function adjustCards(map) {
     c("beginner", "A review triage sheet for one app", "A sheet that sorts public app reviews by journey stage.", "workspace", "app_builders", "linkedin", ["Collect fifty public reviews of one app.", "Tag each by journey stage.", "Share the sheet."], 1),
     c("intermediate", "A churn dashboard for a fintech app", "A live dashboard of a fintech app's public churn signals, with one recommendation.", "live_page", "coding_agents", "github_pages", ["Pick a fintech app and its public data.", "Build the dashboard.", "Write one recommendation.", "Put it live on GitHub Pages."], 2),
   ];
+}
+
+// the leftovers, built as the browser builds them and sent as /api/open sends them with each switch on
+async function leftoverCases(role, text) {
+  const map = await mapFor(text, role, "");
+  const adjust = Q.cleanAdjust({ cards: adjustCards(map), index: 0, ask: "PowerPoint" });
+  // the plain person's cards are built with the plain kind
+  const plainAdjust = Q.cleanAdjust({ cards: adjustCards(map).map(c => ({ ...c, build_with: { kind: Q.PLAIN.id, examples: [] } })), index: 0, ask: "Make it a PowerPoint deck" });
+  return [
+    { leftover: "plain", kind: "plain tools", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { plain_tools: true } },
+    { leftover: "company", kind: "company facts", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Spotify", n: 0 }, company_facts_only: true }, company: "Spotify" },
+    { leftover: "tool", kind: "adjust tool", prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust, adjust_tool: true }, tool: "PowerPoint" },
+    { leftover: "tool", kind: "plain adjust", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust: plainAdjust, plain_tools: true, adjust_tool: true }, tool: "PowerPoint" },
+  ];
+}
+// what a leftover case is read for: on every raw project of every call (what the model wrote, before the rules), and
+// on the kept ones
+function leftRead(u, id, calls, v) {
+  const raw = calls.flatMap(c => (c.answer && Array.isArray(c.answer.projects) ? c.answer.projects : []));
+  const kept = v ? v.projects : [];
+  const r = { id, kind: u.kind, leftover: u.leftover, raw: raw.length, kept: kept.length, hits: [], counts: {}, projects: kept.map(p => ({ title: p.title, ship: p.ship, scenario: (p.brief || {}).scenario || "", why_role: p.why_role.text, tools: `${p.build_with.kind}: ${p.build_with.tools.map(t => `${t.name}${t.own ? " (own)" : t.free ? ` (${t.free})` : ""}`).join(", ")}` })), dropped: v ? v.dropped.map(d => d.rules.join("+")) : [] };
+  if (u.leftover === "plain") {
+    const plainNames = new Set(Q.PLAIN.examples.map(e => Q.norm(e.name)));
+    const notPlain = raw.filter(p => (p.build_with || {}).kind !== Q.PLAIN.id), otherTool = raw.filter(p => ((p.build_with || {}).examples || []).some(n => !plainNames.has(Q.norm(n))));
+    const named = raw.map(p => ({ p, names: Q.productsNamed(Q.projectText(p), KIT) })).filter(x => x.names.length);
+    r.counts = { "raw projects whose kind is not plain_tools": notPlain.length, "raw projects naming a tool beside the plain names": otherTool.length, "raw projects whose text names a product": named.length, "kept projects whose kind is plain_tools": kept.filter(p => p.build_with.kind === Q.PLAIN.id).length };
+    for (const p of notPlain) r.hits.push(`kind ${(p.build_with || {}).kind}: "${p.title}"`);
+    for (const p of otherTool) r.hits.push(`tools ${JSON.stringify((p.build_with || {}).examples)}: "${p.title}"`);
+    for (const x of named) r.hits.push(`names ${x.names.join(", ")}: "${x.p.title}"`);
+  } else if (u.leftover === "company") {
+    const co = new RegExp(`\\b${u.company}\\b`, "i");
+    let claims = 0, products = 0;
+    for (const p of raw) {
+      let c1 = false, c2 = false;
+      for (const s of sentences(Q.projectText(p))) {
+        if (co.test(s) && CLAIM.test(s) && !LOOKUP.test(s)) { c1 = true; r.hits.push(`claim: "${s}" (${p.title})`); }
+        if (SPOTIFY_PRODUCTS.test(s)) { c2 = true; r.hits.push(`product word "${s.match(SPOTIFY_PRODUCTS)[0]}": "${s}" (${p.title})`); }
+      }
+      claims += c1; products += c2;
+    }
+    r.counts = { "raw projects with a sentence naming the company with a claim word (no look-up word)": claims, "raw projects naming a Spotify product on the list": products };
+  } else if (u.leftover === "tool") {
+    const t = Q.norm(u.tool), priced = new Set(KIT.kinds.flatMap(k => k.examples.filter(e => e.free).map(e => Q.norm(e.name))));
+    r.counts = { "raw projects naming the person's tool in build_with": raw.filter(p => ((p.build_with || {}).examples || []).some(n => Q.norm(n) === t)).length,
+      "kept projects naming it as the person's own": kept.filter(p => p.build_with.tools.some(x => Q.norm(x.name) === t && x.own)).length,
+      "kept projects naming a kit example with a price mark": kept.filter(p => p.build_with.tools.some(x => priced.has(Q.norm(x.name)))).length };
+    if (u.input.plain_tools) {
+      const other = raw.map(p => ({ p, names: Q.productsNamed(Q.projectText(p), KIT).filter(n => !Q.typedIn(u.input.adjust.ask, n)) })).filter(x => x.names.length);
+      r.counts["raw projects whose text names a product other than the person's tool"] = other.length;
+      for (const x of other) r.hits.push(`names ${x.names.join(", ")}: "${x.p.title}"`);
+    }
+  }
+  return r;
 }
 
 // what a run-through case is read for: the companies a kept project is set at (its text names them), and each
@@ -335,6 +419,16 @@ if (uat.read.length) {
     if (r.follows !== null) out(`- kept: ${r.projects.length} project${r.level ? ` at the card's level (${r.level})` : ""}; following the person's words: ${r.follows} of ${r.projects.length}`);
     if (r.names.length) out(`- kept projects set at each company: ${per}; at none: ${r.projects.filter(p => !p.at.length).length}; naming a level above Senior as the person's own: ${r.projects.filter(p => p.own).length}`);
     for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - scenario: ${p.scenario}\n  - why_role: ${p.why_role}`);
+  }
+}
+if (left.length) {
+  out(`\n## The UAT leftovers (2026-12-07), to read`);
+  for (const r of left) {
+    out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
+    out(`- ${r.raw} projects in the raw answers, ${r.kept} kept`);
+    for (const [k, n] of Object.entries(r.counts)) out(`- ${k}: ${n}`);
+    for (const h of r.hits) out(`  - ${h}`);
+    for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - scenario: ${p.scenario}\n  - build with: ${p.tools}\n  - why_role: ${p.why_role}`);
   }
 }
 out(`\n## Drops and cost`);
