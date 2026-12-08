@@ -835,6 +835,23 @@
     return body;
   }
 
+  // a ready thread with some answers replaced (the answers' sidebar, CONFIG.ANSWERS_SIDEBAR_ENABLED, 2026-12-08): each
+  // given step's answer as given (read as restore reads a kept one), the optional steps done or skipped by what they now
+  // hold, the thread still ready; `ready` ({ cards, seconds }) the new set's titles once written. An answer that does not
+  // hold, or a thread that is not ready, gives the thread back unchanged
+  function amend(s, answers, rdy) {
+    if (!s || s.phase !== "ready") return s;
+    const o = serialize(s), a = { ...o.answers, ...(isObj(answers) ? answers : {}) }, st = { ...o.status };
+    if (Array.isArray(a.companies)) st.companies = a.companies.length ? "done" : "skipped";
+    if (isObj(a.extras)) st.extras = str(a.extras.notes).trim() || (a.extras.items || []).length ? "done" : "skipped";
+    if (isObj(a.tools)) st.tools = (a.tools.picked || []).length || (a.tools.own || []).length || a.tools.try_new === true || a.tools.try_new === false ? "done" : "skipped";
+    if ("share" in (answers || {})) st.share = a.share ? "done" : "skipped";
+    // another role: the not-sure path that led to the old one goes with it
+    const ex = isObj(a.role) && isObj(o.answers.role) && a.role.id !== o.answers.role.id ? emptyExplore() : o.explore;
+    const t = restore({ ...o, answers: a, status: st, explore: ex, ...(isObj(rdy) ? { ready: rdy } : {}) }, depsOf(s));
+    return t.phase === "ready" ? t : s;
+  }
+
   // ---------- storage ----------
   const serialize = s => JSON.parse(JSON.stringify(s));
   function restore(raw, deps) {
@@ -908,6 +925,6 @@
     return t;
   }
 
-  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate, wordCut, splitCompanies, unsplit,
+  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate, wordCut, splitCompanies, unsplit, amend,
     current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, FAILS, REFUSED, fill, ownWords, emailOk };
 });

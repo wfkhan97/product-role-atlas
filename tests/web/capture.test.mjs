@@ -424,7 +424,8 @@ test("the rewrite log's migration: one insert-only table, anon may insert and ne
 
 test("the rewrite log is wired to the press alone: writeOpen logs only a write marked by #pj-rewrite, and draws no line", () => {
   const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
-  assert.match(app, /if \(ask && ask\.log && body\.feedback && window\.Capture && Capture\.rewriteLogOn && Capture\.rewriteLogOn\(\)\) Capture\.rewriteLog\(\{ text: body\.feedback, role: body\.roles\[0\], cards: ask\.log\.cards \}\);/);
+  // with OPEN_FOCUS_ENABLED (2026-12-08) the press's reason rides in body.focus, marked on the press's log alone
+  assert.match(app, /const said = body\.feedback \|\| \(ask && ask\.log && ask\.log\.focus \? body\.focus \|\| "" : ""\);\n\s*if \(ask && ask\.log && said && window\.Capture && Capture\.rewriteLogOn && Capture\.rewriteLogOn\(\)\) Capture\.rewriteLog\(\{ text: said, role: body\.roles\[0\], cards: ask\.log\.cards \}\);/);
   assert.equal((app.match(/Capture\.rewriteLog\(/g) || []).length, 1, "one call site");
   assert.match(app, /rewrite\(\{ feedback: ui\.feedback, log: true \}\)/, "the Write three new ones press marks its write");
   assert.equal((app.match(/\blog: true/g) || []).length, 1, "no other caller marks a write (Try again, Tune)");

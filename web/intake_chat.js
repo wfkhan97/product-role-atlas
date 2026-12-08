@@ -640,6 +640,8 @@
       mount,
       state: () => { if (!s) load(); else s = again(s); return s; },
       ready: () => { if (!s) load(); return s.phase === "ready"; },
+      // a ready thread whose answers changed outside the chat (the answers' sidebar, IntakeThread.amend): kept as given
+      replace: next => { if (!next || next.phase !== "ready") return false; s = next; save(); return true; },
       forget: () => { life++; s = null; at = null; co = null; jobs = []; running = false; recAsked = null; },
     };
   }

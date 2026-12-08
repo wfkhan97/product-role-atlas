@@ -1341,6 +1341,8 @@
         typedOn: "Two lines on file",
         // the box under the resume held text at the write (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05)
         extrasOn: "More about you added",
+        // the person's focus over the cards (CONFIG.OPEN_FOCUS_ENABLED, 2026-12-08; the owner's Room-projects mock)
+        focusTag: "Focus: {focus}",
         // one line under the goal when the target changed what the projects aim at (CONFIG.OPEN_TARGET_ENABLED,
         // 2026-12-05; the owner's draft): the company had no open job in reach, or a job the person picked was above
         // Senior. `a` is "a" or "an" for the role.
@@ -1617,6 +1619,31 @@
         },
 
       },
+      // Every answer in the right sidebar once projects exist (CONFIG.ANSWERS_SIDEBAR_ENABLED, 2026-12-08; the owner's
+      // Room-answers mock): "Change" over the cards and on "Your goal" opens it; nothing is written until "Update my
+      // projects", and nothing when nothing changed; where to show the work applies at once
+      answers: {
+        title: "Your answers",
+        close: "Close without changing anything",
+        change: "Change",
+        replace: "Replace",
+        clear: "Remove",
+        labels: { role: "Role", companies: "Companies, up to three", resume: "Resume", extras: "More about you", code: "Code", tools: "Tools", share: "Where you show your work", focus: "Focus" },
+        changeAria: "Change: {what}",
+        roleAria: "The role you want most",
+        addCompany: "Add a company",
+        add: "Add",
+        notes: "Your notes",
+        addFiles: "Add files",
+        addTool: "Add a tool",
+        focusLabel: "What you want from your projects, in your own words",
+        update: "Update my projects",
+        updating: "Updating your projects…",
+        updateLead: "I write three new ones. Today's three move to Previously generated.",
+        nothing: "You have not changed anything yet, so I have nothing new to write.",
+        shareSaved: "Saved. Your projects stay as they are.",
+        resumeNew: "{name} (new)",
+      },
       // The door as the owner's Main and Door-browse mocks (2026-12-06, CONFIG.FRONT_DOOR_CHAT_ENABLED), and the Ask
       // panel's saved thread (CONFIG.ASK_THREAD_ENABLED, the Projects-ask mock). `chosen` names the mark beside a
       // chosen button for a screen reader; the mark itself is a glyph.
@@ -1779,6 +1806,26 @@
           need: "Say what to change first.",
           done: "Rewritten. The other two projects stay as they are.",
         },
+        // the sketch of the finished project (CONFIG.PROJECT_SKETCH_ENABLED, 2026-12-08; the owner's Room-kinds and
+        // Room-explore mocks): one fixed drawing per kind of project (web/sketch.js), with each kind's standard sections
+        sketch: {
+          heading: "What it could look like",
+          caption: "A sketch of what this kind of project usually holds. Yours will look different.",
+          aria: "A sketch of {what}, with {sections}",
+          sections: {
+            deck_prototype: ["Title", "The problem", "What I found", "The recommendation", "How to measure it"],
+            finding: ["The answer", "First support", "Second support", "Third support", "What stays uncertain", "Sources"],
+            live_page: ["The page's name", "What you put in", "What comes out"],
+            sourced_list: ["The item", "What it says", "Its source"],
+            assistant: ["Its instructions", "First input", "Its answer", "Second input", "Its answer"],
+            automation: ["What starts it", "What it does", "Where the result goes"],
+            workspace: ["Record", "Linked to", "Status"],
+          },
+        },
+        // "Make adjustments" beside Explore on each card (CONFIG.CARD_ADJUST_ENABLED, 2026-12-08; the Room-projects and
+        // Room-explore mocks): the panel opens with the cursor in the box, whose label is the mock's
+        makeAdjust: "Make adjustments",
+        adjustAsk: "What should change in this project?",
         none: "None of these",
         noneUat: "These don't suit me",   // CONFIG.UAT_COPY_ENABLED (owner, 2026-12-06)
         noneTitle: "What should be different?",

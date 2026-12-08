@@ -200,3 +200,147 @@ test("off: the entry is one chip, as before", () => {
   const s = T.add(atCompanies({}), "companies", "Microsoft, Spotify and Book of the Month");
   assert.deepEqual(s.answers.companies, ["Microsoft, Spotify and Book of the Month"]); assert.ok(!s.note);
 });
+
+// a function's source in app.js, from its first line to the next marker
+const src = (start, end) => { const i = app.indexOf(start), j = app.indexOf(end, i + 1); assert.ok(i >= 0 && j > i, start); return app.slice(i, j); };
+
+// ---------- item 4 in the browser: the focus kept, shown and sent (OPEN_FOCUS_ENABLED) ----------
+test("the focus: sent last in every write's body and only with words; the press's reason becomes it; the reason box starts empty after a set", () => {
+  assert.match(app, /const focusOn = \(\) => frontDoorOn\(\) && cfgOn\("OPEN_FOCUS_ENABLED"\);/);
+  const ob = src("function openBody(", "async function openError(");
+  assert.match(ob, /if \(focusOn\(\) && typeof held\.focus === "string" && held\.focus\.trim\(\)\) body\.focus = held\.focus\.trim\(\)\.slice\(0, Quests\.LIMITS\.feedback\);\n\s*return body;/, "the last key, so no focus is the same bytes");
+  assert.match(src("function adjustOpen(", "let setShown"), /\{ \.\.\.openBody\(held, null\), mode: "adjust"/, "an adjust carries it too");
+  const rw = src("const rewrite = ask => {", "const first = () =>");
+  assert.match(rw, /const press = focusOn\(\) && ask\.log && String\(ask\.feedback \|\| ""\)\.trim\(\);/, "only the \"Write three new ones\" press sets it");
+  assert.match(rw, /held\.focus = String\(ask\.feedback\)\.replace\(\/\\s\+\/g, " "\)\.trim\(\)\.slice\(0, Quests\.LIMITS\.feedback\); openKeep\(held\);/);
+  assert.match(rw, /feedback: focusOn\(\) && \(press \|\| held\.focus\) \? "" : ask\.feedback/, "the reason rides in focus, not twice; off as before");
+  assert.match(app, /if \(r === "ok" && focusOn\(\)\) ui\.feedback = "";/, "no old reason left in the box to type onto");
+});
+
+test("focusShort and the tag: the focus whole up to 60 characters, else cut at a word with …; a broken one is dropped from the tree", () => {
+  assert.equal(OpenFlow.focusShort("  consumer   onboarding "), "consumer onboarding");
+  const long = "AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance";
+  const s = OpenFlow.focusShort(long);
+  assert.ok(s.endsWith("…") && s.length <= 60 && long.startsWith(s.slice(0, -1)));
+  assert.match(app, /fill\(H\.focusTag, \{ focus: Routes\.OpenFlow\.focusShort\(held\.focus\) \}\)/);
+  assert.equal(require(path.join(web, "copy.js")).map.front.home.focusTag, "Focus: {focus}", "the word says what it is: never by its edge alone");
+  const tree = { map: { role: { id: "pmm" }, tree: { nodes: [] } }, roles: ["pmm"], email: "", posting: "", jobs: [] };
+  assert.equal(OpenFlow.migrateTree({ ...tree, focus: "consumer onboarding" }).tree.focus, "consumer onboarding");
+  for (const bad of [42, "", "x".repeat(601)]) { const m = OpenFlow.migrateTree({ ...tree, focus: bad }); assert.ok(!("focus" in m.tree)); assert.deepEqual(m.reset, ["focus"]); }
+});
+
+// ---------- item 6: the sketch (PROJECT_SKETCH_ENABLED) ----------
+const Sketch = require(path.join(web, "sketch.js"));
+test("PROJECT_SKETCH_ENABLED is on; one drawing per kind of project, every kind the writer has", () => {
+  assert.ok(flagOn("PROJECT_SKETCH_ENABLED"));
+  assert.deepEqual([...Sketch.KINDS].sort(), [...Q.ARTIFACTS].sort());
+  const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+  assert.ok(html.indexOf('src="ui.js"') < html.indexOf('src="sketch.js"') && html.indexOf('src="sketch.js"') < html.indexOf('src="app.js"'), "after ui.js, before app.js");
+  assert.equal(Sketch.card("nothing"), ""); assert.equal(Sketch.side(null), "");
+});
+
+test("the card's sketch is decoration: hidden from a screen reader, no words; the panel's is one image named with every section", () => {
+  const Copy = require(path.join(web, "copy.js"));
+  for (const k of Sketch.KINDS) {
+    const c = Sketch.card(k);
+    assert.match(c, /^<div class="sk sk-card sk-[a-z_]+" aria-hidden="true">/, k);
+    assert.doesNotMatch(c.replace(/<[^>]+>/g, ""), /\S/, `${k}: no text in the small drawing`);
+    const sections = Copy.map.open.projects.sketch.sections[k];
+    assert.ok(Array.isArray(sections) && sections.length >= 3, k);
+    const s = Sketch.side(k);
+    const label = s.match(/role="img" aria-label="([^"]+)"/)[1];
+    for (const t of sections) { assert.ok(label.includes(t.replace(/'/g, "'")), `${k} label names ${t}`); assert.ok(s.includes(`>${t.replace(/'/g, "'")}<`) || s.includes(`· ${t}<`), `${k} draws ${t}`); }
+    assert.match(s, /<figcaption class="small muted">A sketch of what this kind of project usually holds\. Yours will look different\.<\/figcaption>/);
+  }
+  assert.equal(Sketch.labelOf("deck_prototype"), "A sketch of a deck or prototype, with Title, The problem, What I found, The recommendation, How to measure it");
+  assert.match(Sketch.side("deck_prototype"), /1 · Title/, "a deck's slides are numbered, as the mock draws them");
+});
+
+test("the sketch on the card and in the panel only with the flag; off, the card and the panel as before", () => {
+  assert.match(app, /const sketchOn = \(\) => frontDoorOn\(\) && cfgOn\("PROJECT_SKETCH_ENABLED"\) && !!window\.Sketch;/);
+  const lc = src("const kindWords = c =>", "const card = (c, i, n) =>");
+  assert.match(lc, /\$\{sketchOn\(\) \? Sketch\.card\(c\.artifact\) : ""\}/);
+  assert.match(lc, /: uatLevels\(\)\[c\.project_level\] \? `<p class="pj-level lv-\$\{esc\(c\.project_level\)\}">\$\{esc\(uatLevels\(\)\[c\.project_level\]\)\}<\/p>` : ""\}<h2>/, "no kind words: the level line of before");
+  const ex = src("function explore(id, opener, said, o = {}) {", "let quiet = false;");
+  assert.match(ex, /const sk = sketchOn\(\) \? Sketch\.side\(c\.artifact\) : "";/);
+  assert.match(ex, /\$\{sk \? `<h3>\$\{esc\(P\.sketch\.heading\)\}<\/h3>\$\{sk\}` : ""\}<h3>\$\{esc\(P\.make\)\}<\/h3>/);
+});
+
+// ---------- item 3: "Make adjustments" on every card (CARD_ADJUST_ENABLED) ----------
+test("CARD_ADJUST_ENABLED is on; the button beside Explore on the latest set's cards, opening the same panel with the box first and the cursor in it", () => {
+  assert.ok(flagOn("CARD_ADJUST_ENABLED"));
+  assert.match(app, /const cardAdjustOn = \(\) => frontDoorOn\(\) && cfgOn\("CARD_ADJUST_ENABLED"\);/);
+  const lc = src("const kindWords = c =>", "const card = (c, i, n) =>");
+  assert.match(lc, /const adjBtn = c => cardAdjustOn\(\) && side && adjustOn\(\) && !shownSet\(\) \? `<button type="button" class="btn" data-adjust="\$\{esc\(c\.id\)\}" aria-controls="pj-side" aria-expanded="false"/);
+  assert.match(app, /main\.querySelectorAll\("\[data-adjust\]"\)\.forEach\(b => b\.onclick = \(\) => explore\(b\.dataset\.adjust, b, "", \{ adjust: true \}\)\);/);
+  const ex = src("function explore(id, opener, said, o = {}) {", "let quiet = false;");
+  assert.match(ex, /const adjTop = !!o\.adjust && cardAdjustOn\(\);/);
+  assert.match(ex, /\$\{adjTop \? " data-autofocus" : ""\}/, "the cursor in the box (Sidebar.open focuses [data-autofocus])");
+  assert.match(ex, /if \(adjTop\) body = adj \+ body;/, "the box first, as the mock draws it");
+  assert.match(ex, /\$\{esc\(cardAdjustOn\(\) \? P\.adjustAsk : A\.label\)\}/);
+  assert.equal(require(path.join(web, "copy.js")).map.open.projects.adjustAsk, "What should change in this project?");
+  assert.match(ex, /markOpen\(id, false, by\)/, "closed, the focus back on the button that opened it");
+});
+
+// ---------- item 2: every answer in the sidebar (ANSWERS_SIDEBAR_ENABLED) ----------
+test("ANSWERS_SIDEBAR_ENABLED is on; with the chat, the shared sidebar and the front door", () => {
+  assert.ok(flagOn("ANSWERS_SIDEBAR_ENABLED"));
+  assert.match(app, /const answersOn = \(\) => frontDoorOn\(\) && chatIntakeOn\(\) && cfgOn\("ANSWERS_SIDEBAR_ENABLED"\) && !!window\.Sidebar && cfgOn\("RIGHT_SIDEBAR_ENABLED"\);/);
+});
+
+test("answersDiff: what a person would call a change; the same role picked again, the same companies in another order or case, spaces in notes are none", () => {
+  const a = { role: { id: "product.pm" }, companies: ["Microsoft", "Spotify"], resume: { kind: "file", name: "a.pdf", text: "one two" }, extras: { notes: "hi there", items: [] }, code: "ai_tools", tools: { picked: ["canva"], own: [], try_new: null }, share: "linkedin", focus: "" };
+  const c = x => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(OpenFlow.answersDiff(a, c(a)), []);
+  assert.deepEqual(OpenFlow.answersDiff(a, { ...c(a), role: { id: "product.pm" } }), [], "re-entering the same role");
+  assert.deepEqual(OpenFlow.answersDiff(a, { ...c(a), companies: ["spotify", "Microsoft."] }), []);
+  assert.deepEqual(OpenFlow.answersDiff(a, { ...c(a), extras: { notes: " hi   there ", items: [] } }), []);
+  assert.deepEqual(OpenFlow.answersDiff(a, { ...c(a), role: { id: "pmm" } }), ["role"]);
+  assert.deepEqual(OpenFlow.answersDiff(a, { ...c(a), tools: { picked: ["canva"], own: [], try_new: false } }), ["tools"]);
+  assert.deepEqual(OpenFlow.answersDiff(a, { ...c(a), focus: "consumer onboarding" }), ["focus"]);
+  const share = OpenFlow.answersDiff(a, { ...c(a), share: "pdf" });
+  assert.deepEqual(share, ["share"]); assert.deepEqual(OpenFlow.answersWrite(share), [], "where to share needs no write");
+  assert.deepEqual(OpenFlow.answersWrite(["share", "code"]), ["code"]);
+});
+
+test("IntakeThread.amend: a ready thread with answers replaced stays ready; an answer that does not hold gives it back unchanged", () => {
+  let s = T.create({ roles: ROLES });
+  s = T.answer(s, "role", "product.pm"); s = T.add(s, "companies", "Microsoft"); s = T.answer(s, "companies");
+  s = T.answer(s, "resume", { kind: "paste", text: "I led onboarding experiments at a consumer app and wrote the launch plans. ".repeat(3) });
+  s = T.answer(s, "extras"); s = T.answer(s, "code", "ai_tools"); s = T.answer(s, "tools", { picked: ["canva"], own: [], try_new: null }); s = T.answer(s, "share", "linkedin"); s = T.answer(s, "email", "a@b.edu");
+  s = T.ready(T.writing(s, { stage: "write" }), { cards: [{ title: "A", level: "beginner" }], seconds: 9 });
+  const t = T.amend(s, { role: { id: "pmm" }, companies: [], tools: { picked: [], own: ["Excel"], try_new: false } });
+  assert.equal(t.phase, "ready"); assert.equal(t.answers.role.id, "pmm"); assert.deepEqual(t.answers.companies, []); assert.equal(t.status.companies, "skipped");
+  assert.deepEqual(t.answers.tools, { picked: [], own: ["Excel"], try_new: false }); assert.equal(t.answers.email, "a@b.edu", "what was not changed stays");
+  assert.deepEqual(t.ready.cards, [{ title: "A", level: "beginner" }]);
+  assert.equal(T.view(t).go, false, "no write starts from an amended thread");
+  assert.equal(T.amend(s, { role: { id: "no.such" } }), s, "an unknown role: unchanged");
+  assert.equal(T.amend(s, { resume: { kind: "paste", text: "short" } }), s, "a resume too short: unchanged");
+  assert.equal(T.amend(T.amend(s, { share: "pdf" }), null, { cards: [{ title: "B", level: "intermediate" }] }).ready.cards[0].title, "B", "the new set's titles");
+  assert.equal(T.amend(s, { share: "pdf" }).answers.share, "pdf");
+});
+
+test("no write unless \"Update my projects\" is pressed and an answer that needs one changed: the code path", () => {
+  const side = src("async function answersSide(", "// ---------- the open form");
+  // nothing is written while editing: the only write paths are update() (one chatBuild, then the projects page's one write)
+  assert.equal((side.match(/chatBuild\(/g) || []).length, 1);
+  assert.doesNotMatch(side, /writeOpen\(|adjustOpen\(|fetch\(/, "the sidebar never posts by itself");
+  const up = side.slice(side.indexOf("async function update() {"));
+  assert.match(up, /if \(ui\.busy \|\| openWriting\) return;\n\s*const changed = OF\.answersWrite\(OF\.answersDiff\(was, d\)\);\n\s*if \(!changed\.length\) \{[^\n]*AN\.nothing[^\n]*return; \}/, "nothing changed: a line, no write");
+  assert.match(side, /el\.querySelector\("#ans-update"\)|b\.id === "ans-update"\) \{ update\(\); return; \}/, "update() runs on the button alone");
+  assert.match(side, /UI\.btn\(AN\.close, \{ id: "ans-close", attrs: \{ "data-sidebar-close": true \} \}\)/, "Close without changing anything closes as × and Escape do");
+  assert.match(side, /async function shareNow\(v\)[\s\S]*TH\.amend\(chat\(\)\.state\(\), \{ share: v \}\)[\s\S]*was\.share = v;/, "where to share applies at once, and is then no change");
+  // today's ways into the chat, with projects ready, open the sidebar instead
+  assert.match(src("async function openScreen()", "// ---------- the intake as one thread"), /if \(answersReady\(\) && \(sub === "find" \|\| \(!sub && R0\.query\.role\)\)\) \{/);
+  assert.match(app, /if \(sub === "find" \|\| R0\.query\.role !== cur\.id\) answersPending =/, "a link naming the role held opens nothing");
+  for (const id of ["fd-side-goal-change", "${id}-change"]) assert.ok(app.includes(`id="${id}"\${answersOn() ? \` data-answers=""\` : ""}>`), id);
+  assert.match(app, /<a href="#\/map\/find\/roles"\$\{answersOn\(\) \? ` data-answers=""` : ""\}>\$\{esc\(P\.change\)\}<\/a>/);
+});
+
+test("the sidebar's words: the Room-answers mock's, no line about what is kept or sent, no time", () => {
+  const AN = require(path.join(web, "copy.js")).map.front.answers;
+  assert.equal(AN.title, "Your answers"); assert.equal(AN.update, "Update my projects");
+  assert.equal(AN.updateLead, "I write three new ones. Today's three move to Previously generated.");
+  assert.equal(AN.close, "Close without changing anything");
+  for (const t of Object.values(AN).flatMap(v => typeof v === "string" ? [v] : Object.values(v))) assert.doesNotMatch(t, /\b(stored|saved in|browser|minutes?|hours?|seconds?)\b/i, t);
+});

@@ -1913,6 +1913,8 @@ h2.sp-ask:focus { outline: none; }
 .fd-tag { color: var(--foreground); font-weight: var(--weight-medium); }
 .fd-goal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
 .fd-chip { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); font-size: var(--text-sm); }
+/* the person's focus (OPEN_FOCUS_ENABLED): "Focus:" in its words, the edge a second cue */
+.fd-chip-focus { box-shadow: inset 0 0 0 1px var(--primary); color: var(--heading-foreground); }
 .fd-goal a { font-size: var(--text-sm); }
 /* the target's one line under the goal (2026-12-05, CONFIG.OPEN_TARGET_ENABLED): pulled up to the chips it explains */
 .fd-target { margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
@@ -2308,6 +2310,73 @@ body.fd-chat-hold .ask-btn { display: none; }
 .ask-thread[hidden] { display: none; }
 .ask-setup-log { display: grid; gap: var(--space-3); }
 /* ---------- end of milestone 3 ---------- */
+/* ---------- the room's findings (2026-12-08) ---------- */
+/* the sketch of the finished project (PROJECT_SKETCH_ENABLED, web/sketch.js; the owner's Room-kinds mock): boxes and bars
+   in the tokens, a dashed frame, solid parts; nothing rests on colour */
+.sk { box-sizing: border-box; display: flex; gap: 6px; padding: 10px; border: 1px dashed var(--muted-foreground); border-radius: var(--radius-md); background: var(--background); color: var(--foreground); }
+.sk-card { height: 112px; align-items: center; justify-content: center; overflow: hidden; }
+.sk-side { flex-direction: column; gap: 8px; padding: 12px; }
+.sk-fig { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.sk-row { display: flex; gap: 6px; min-width: 0; width: 100%; }
+.sk-col { display: flex; flex-direction: column; gap: 6px; width: 100%; height: 100%; min-width: 0; }
+.sk-center { justify-content: center; }
+.sk-mid { align-items: center; }
+.sk-end { justify-content: flex-end; }
+.sk-fill { flex: 1; }
+.sk-grow { flex: 1 1 0; min-width: 0; }
+.sk-box { box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 6px; min-width: 0; border: 1px solid var(--border); border-radius: 4px; background: var(--card); }
+.sk-bar { display: block; flex: none; height: 6px; border-radius: 3px; background: var(--border); }
+.sk-head { background: var(--muted-foreground); }
+.sk-tall { height: 8px; }
+.sk-lab { font-size: 12px; line-height: 1.3; color: var(--foreground); overflow-wrap: anywhere; }
+.sk-slide { flex: 1 1 0; min-height: 54px; }
+.sk-slides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sk-slides .sk-slide { min-height: 78px; }
+.sk-page { box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; width: 46%; padding: 8px; border: 1px solid var(--border); border-radius: 4px; background: var(--card); }
+.sk-page-lg { width: 100%; }
+.sk-sec { width: 100%; }
+.sk-block { flex: 1; height: 22px; }
+.sk-chrome .sk-dot { width: 6px; height: 6px; border-radius: 50%; }
+.sk-url { flex: 1; }
+.sk-url-lab { padding: 2px 6px; }
+.sk-pane { flex: 1 1 0; }
+.sk-wide { flex: 1.4 1 0; }
+.sk-go { height: 12px; background: var(--muted-foreground); }
+.sk-tag { height: 10px; background: none; border: 1px solid var(--muted-foreground); }
+.sk-cell { height: auto; min-height: 10px; }
+.sk-heads .sk-box { padding: 4px 6px; }
+.sk-say { max-width: 70%; }
+.sk-reply { max-width: 85%; }
+.sk-card .sk-say { height: 10px; background: var(--muted-foreground); }
+.sk-card .sk-reply { height: 10px; }
+.sk-step { flex: 1 1 0; }
+.sk-arrow { flex: none; width: 14px; height: 2px; background: var(--muted-foreground); position: relative; }
+.sk-arrow::after { content: ""; position: absolute; right: -1px; top: -3px; border: 4px solid transparent; border-left-color: var(--muted-foreground); border-right-width: 0; }
+.sk-link { background: none; border-bottom: 2px dotted var(--muted-foreground); border-radius: 0; height: 4px; }
+/* the card's kind beside its level (PROJECT_SKETCH_ENABLED) and its two buttons (CARD_ADJUST_ENABLED) */
+.pj-levelrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
+.pj-kind { color: var(--muted-foreground); }
+.pj-go-two { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* "Make adjustments" opens the panel with the box first (the Room-explore mock): framed and tinted, its label says what it is */
+.pj-adjust-top { padding: var(--space-3-5, 14px); border: 1px solid var(--primary); border-radius: var(--radius-md); background: var(--primary-tint); }
+/* the answers' sidebar (ANSWERS_SIDEBAR_ENABLED; the owner's Room-answers mock): one row per answer, its editor under it */
+.ans-row { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.ans-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ans-head p { margin: 0; }
+.ans-value { color: var(--heading-foreground); overflow-wrap: anywhere; }
+.ans-edit { display: flex; flex-direction: column; gap: var(--space-2); }
+.ans-edit[hidden] { display: none; }
+.ans-edit fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ans-edit legend { padding: 0; margin-bottom: var(--space-1); }
+.ans-edit select, .ans-edit textarea, .ans-edit input[type="text"] { box-sizing: border-box; width: 100%; min-height: 44px; }
+.ans-opt { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; }
+.ans-opt:has(input:checked) { border-color: var(--primary); background: var(--primary-tint); font-weight: var(--weight-medium); }
+.ans-add { display: flex; gap: var(--space-2); }
+.ans-add input { flex: 1; min-width: 0; }
+.ans-foot { display: flex; flex-direction: column; gap: var(--space-2); }
+.ans-foot p { margin: 0; }
+.ans-btns { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
+/* ---------- end of the room's findings ---------- */
 /* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
    door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
    screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080
