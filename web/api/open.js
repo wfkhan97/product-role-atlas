@@ -112,7 +112,8 @@ function enabled(file = path.join(WEB, "config.js")) {
 // and of 2026-12-07, each a switch the writer's request reads (Quests.personBlock, Quests.checkProject):
 //   OPEN_PLAIN_TOOLS_ENABLED    a person who tapped no kind, typed no tool and is not open to a new one gets the plain
 //                               kind alone (a browser, a document, a spreadsheet, pen and paper); off, any kind
-//   OPEN_COMPANY_FACTS_ENABLED  a company named in <target> carries the rule: nothing about it beyond the request's facts
+//   OPEN_COMPANY_FACTS_ENABLED  a company named in <target> carries the rule: the request's facts used freely and by
+//                               name, nothing recent about it that the request does not give
 //   OPEN_ADJUST_TOOL_ENABLED    a tool named in an adjust's sentence is kept as the person wrote it
 const FLAG_NAMES = { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED",
   plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED" };

@@ -355,8 +355,9 @@ window.CONFIG = {
   //   OPEN_PLAIN_TOOLS_ENABLED     a person who named no tool and is not open to a new one gets projects built with
   //                                what they certainly have (a browser, a document, a spreadsheet, pen and paper);
   //                                off, any kind of the field, as before
-  //   OPEN_COMPANY_FACTS_ENABLED   the writer states nothing about a named company beyond the facts in the request;
-  //                                off, the request as before ("what is widely known")
+  //   OPEN_COMPANY_FACTS_ENABLED   the writer uses the request's facts on a named company freely and by name, and
+  //                                general knowledge; nothing recent the request does not give; off, the request as
+  //                                before ("what is widely known")
   //   OPEN_ADJUST_TOOL_ENABLED     a tool the person names in "Adjust this project" is named as they wrote it, not
   //                                swapped for a kit example; off, as before
   //   REWRITE_THREAD_WAIT_ENABLED  with CHAT_INTAKE_ENABLED, the wait after "These don't suit me" is the thread's
