@@ -170,6 +170,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   (display names), `sic_sectors.json` (SIC code to sector), `fx_approx.json` (rough rates, for ranking foreign filers
   only), `sec_set_aside.json` (filers whose size figure is a filing error). `.github/workflows/refresh-directory.yml`
   runs it monthly.
+  `pipeline/directory_publish_safe.sh` is the weekly refreshes' publish: a failure puts the committed
+  `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's summary.
 - `pipeline/adapters/` — one module per ATS (26: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
   SmartRecruiters, SuccessFactors, iCIMS, Avature, Jibe, Radancy, Paradox, Amazon, Apple, Google, Meta, McKinsey,
   KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others); `common.py` holds the session, the retry loop
