@@ -23,13 +23,13 @@ test("the switch: OPEN_COMPANIES_ENABLED is read from web/config.js; a name the 
   try {
     const f = path.join(dir, "config.js");
     fs.writeFileSync(f, "window.CONFIG = {\n  OPEN_TREE_ENABLED: true,\n  OPEN_COMPANIES_ENABLED: true,\n  OPEN_ADJUST_ENABLED: false,\n};\n");
-    assert.deepEqual(API.flags(f), { companies: true, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false });
+    assert.deepEqual(API.flags(f), { companies: true, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false, toolsNo: false, focus: false });
     fs.writeFileSync(f, "window.CONFIG = {\n  // OPEN_COMPANIES_ENABLED: true,\n};\n");
     assert.equal(API.flags(f).companies, false, "a commented line is off");
-    assert.deepEqual(API.flags(path.join(dir, "missing.js")), { companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false });
+    assert.deepEqual(API.flags(path.join(dir, "missing.js")), { companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false, toolsNo: false, focus: false });
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   assert.deepEqual(API.FLAG_NAMES, { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED",
-    plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED" });
+    plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED", toolsNo: "OPEN_TOOLS_NO_ANSWER_ENABLED", focus: "OPEN_FOCUS_ENABLED" });
 });
 
 test("targetOf: off, companies are dropped; on, the list is company first, cleaned, deduplicated, three at most, n 0..3", () => {

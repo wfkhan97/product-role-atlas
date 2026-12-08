@@ -401,6 +401,33 @@ window.CONFIG = {
   //                                GradBuddy says so in a line at the foot of the thread, gone when the read ends, read
   //                                or not. Off, the dimmed controls alone, as before
   RESUME_READ_LINE_ENABLED: true,
+  //   OPEN_TOOLS_NO_ANSWER_ENABLED a person who picked tools and left "Open to trying a new tool?" unanswered gets
+  //                                projects built with the tools they picked: no answer means no (web/api/open.js reads
+  //                                this line; Quests.noAnswerIsNo). Off, an unanswered question, as before
+  OPEN_TOOLS_NO_ANSWER_ENABLED: true,
+  //   OPEN_FOCUS_ENABLED           the reason typed under "These don't suit me" is the person's focus: kept on the tree,
+  //                                shown as a tag over the cards ("Focus: …"), sent as `focus` with every later write and
+  //                                adjust until changed or cleared in the answers' sidebar, and the first block of the
+  //                                writer's request (web/api/open.js reads this line; Quests.focusBlock); the reason box
+  //                                starts empty after a rewrite. Off, the reason rides in <feedback> once, as before
+  OPEN_FOCUS_ENABLED: true,
+  //   ANSWERS_SIDEBAR_ENABLED      with CHAT_INTAKE_ENABLED and RIGHT_SIDEBAR_ENABLED, once projects exist, "Change" (over
+  //                                the cards, on the menu's "Your goal", under the cards) opens every answer in the right
+  //                                sidebar, each editable in place; × and Escape close it with nothing changed; "Update
+  //                                my projects" writes one new set only when an answer that needs one changed (the set
+  //                                before stays under "Previously generated"); where to show the work applies at once.
+  //                                #/map/find/<step> and a link naming another role open the sidebar then. Off, "Change"
+  //                                reopens the chat on that step, and its answer writes at once, as before
+  ANSWERS_SIDEBAR_ENABLED: true,
+  //   CARD_ADJUST_ENABLED          with OPEN_ADJUST_ENABLED, "Make adjustments" beside "Explore" on every card of the
+  //                                latest set: the same panel, the box first with the cursor in it (the Room-explore
+  //                                mock's label). Off, the box at the panel's foot under "Adjust this project", as before
+  CARD_ADJUST_ENABLED: true,
+  //   PROJECT_SKETCH_ENABLED       a sketch of the finished project: one fixed drawing per kind of project (web/sketch.js),
+  //                                small on each card with the kind's words beside the level, larger in the panel under
+  //                                "What it could look like" with that kind's standard sections; no model, the writer
+  //                                unchanged. Off, no drawing
+  PROJECT_SKETCH_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

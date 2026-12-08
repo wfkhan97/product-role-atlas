@@ -64,7 +64,7 @@ const coBot = s => T.view(s).items.find(i => i.kind === "bot" && i.step === "com
 
 test("COMPANY_SPLIT_ENABLED is on; the chat's flag and the thread's deps carry it", () => {
   assert.ok(flagOn("COMPANY_SPLIT_ENABLED"));
-  assert.match(app, /split: cfgOn\("COMPANY_SPLIT_ENABLED"\)[,}]/);
+  assert.match(app, /split: cfgOn\("COMPANY_SPLIT_ENABLED"\)/);
   assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /const tdeps = \(\) => \(\{ companySplit: !!D\.flags\(\)\.split,/);
 });
 
@@ -128,7 +128,7 @@ test("the chat: a company the role's postings hold whole is never split (\"&\" r
 // ---------- item 7: the chat says the resume is being read (RESUME_READ_LINE_ENABLED) ----------
 test("RESUME_READ_LINE_ENABLED is on; the line is GradBuddy's, with words beside the ring, set for a file and a paste and cleared on every way out", () => {
   assert.ok(flagOn("RESUME_READ_LINE_ENABLED"));
-  assert.match(app, /readLine: cfgOn\("RESUME_READ_LINE_ENABLED"\)[,}]/);
+  assert.match(app, /readLine: cfgOn\("RESUME_READ_LINE_ENABLED"\)/);
   const html = C.readingHtml("Reading resume.pdf…");
   assert.match(html, /class="msg bot"/); assert.match(html, /<span class="spinner" aria-hidden="true"><\/span><span>Reading resume\.pdf…<\/span>/);
   assert.match(html, /GradBuddy:/, "who speaks is said, not shown by colour");
@@ -140,6 +140,60 @@ test("RESUME_READ_LINE_ENABLED is on; the line is GradBuddy's, with words beside
   const sd = src.slice(src.indexOf("async function send("), src.indexOf("function button("));
   assert.match(sd, /ui\.reading = C\(\)\.resume\.readingPaste; draw\(\);[\s\S]*ui\.busy = false; ui\.reading = "";/);
   assert.equal(require(path.join(web, "copy.js")).map.front.intake.resume.readingPaste, "Reading your resume…");
+});
+
+// ---------- the writer: items 9 (no answer means no) and 4 (the focus), as /api/open reads them ----------
+const Q = require(path.join(web, "quests.js"));
+const OpenApi = require(path.join(web, "api", "open.js"));
+const KIT = { kinds: [{ id: "writing", label: "Docs", fields: "all", examples: [{ name: "Google Docs" }] }, { id: "decks", label: "Decks", fields: "all", examples: [{ name: "Canva" }] }], places: [{ id: "linkedin", label: "LinkedIn", type: "social", fields: "all", default: true }], portfolio_hosts: [] };
+const MAP = { role: { id: "product.pm", label: "Product Manager", field: "product" }, role_class: { field: "product", roles: [{ id: "product.pm", label: "Product Manager" }] }, tree: { nodes: [{ id: "roadmap", name: "Roadmapping", state: "must build" }] } };
+const RESUME_FIX = fs.readFileSync(path.join(web, "..", "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
+const openBody = extra => ({ email: "room@school.edu", text: RESUME_FIX, roles: ["pmm"], ...extra });
+
+test("the two writer switches are on and named for /api/open", () => {
+  assert.ok(flagOn("OPEN_TOOLS_NO_ANSWER_ENABLED")); assert.ok(flagOn("OPEN_FOCUS_ENABLED"));
+  assert.equal(OpenApi.FLAG_NAMES.toolsNo, "OPEN_TOOLS_NO_ANSWER_ENABLED"); assert.equal(OpenApi.FLAG_NAMES.focus, "OPEN_FOCUS_ENABLED");
+  assert.equal(OpenApi.OFF.toolsNo, false); assert.equal(OpenApi.OFF.focus, false);
+  const fl = OpenApi.flags(path.join(web, "config.js")); assert.equal(fl.toolsNo, true); assert.equal(fl.focus, true);
+});
+
+test("item 9, no answer means no: tools picked and \"open to a new tool\" unanswered is held to them; any other person unchanged", () => {
+  const thread = { tech: "ai_tools", tools: {}, own_tools: "Claude, Canva", try_new: null, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } };
+  assert.equal(Q.noAnswerIsNo(thread).try_new, false);
+  assert.equal(Q.noAnswerIsNo({ ...thread, own_tools: "", tools: { writing: "use" } }).try_new, false, "a kind tapped");
+  for (const a of [{ ...thread, try_new: true }, { ...thread, try_new: false }, { ...thread, own_tools: "" }, {}]) assert.deepEqual(Q.noAnswerIsNo(a), a, JSON.stringify(a));
+  assert.ok(Q.strictTools(Q.noAnswerIsNo(thread)), "then held to what they named");
+  assert.ok(!Q.plainCase(Q.noAnswerIsNo({ ...thread, own_tools: "" }), true), "no tools at all: never the plain case through this");
+  // /api/open: on, the request's answers say "no"; off, as sent
+  const on = OpenApi.checkInput(openBody({ answers: thread }), KIT, null, { toolsNo: true }), off = OpenApi.checkInput(openBody({ answers: thread }), KIT);
+  assert.equal(on.answers.try_new, false); assert.equal(off.answers.try_new, null);
+  const block = a => Q.personBlock({ map: MAP, resume: "r", answers: a, kit: KIT });
+  assert.match(block(on.answers), /open to new tools: no\nstay with: what they named or tapped/);
+  assert.match(block(off.answers), /open to new tools: not answered\nstay with: anything allowed/);
+  // the check: a project built with a tool they did not pick is dropped; one built with theirs is kept
+  const p = name => ({ level: "beginner", title: "A roadmap teardown", ship: "A page that ranks one roadmap.", atlas_skills: ["roadmap"], steps: ["Pick a product.", "Rank its roadmap.", "Post it on LinkedIn."], prompt: "Help me rank a roadmap.", build_with: { kind: "decks", examples: [name] }, live_on: { place: "linkedin" } });
+  const ctx = a => ({ kit: KIT, answers: a, map: MAP, tree: Q.treeOf(MAP), resume: "r" });
+  assert.deepEqual(Q.checkProject(p("Google Docs"), ctx(on.answers)).fails, ["tools_allowed"]);
+  assert.deepEqual(Q.checkProject(p("Canva"), ctx(on.answers)).fails, []);
+  assert.deepEqual(Q.checkProject(p("Google Docs"), ctx(off.answers)).fails, [], "off: any tool, as before");
+});
+
+test("item 4, the focus: the first block of the person's material; absent or empty, the same bytes (on with nothing to send = off)", () => {
+  const input = { map: MAP, resume: "r", answers: {}, kit: KIT };
+  const plain = JSON.stringify(Q.request(input));
+  assert.equal(JSON.stringify(Q.request({ ...input, focus: "" })), plain);
+  assert.equal(JSON.stringify(Q.request({ ...input, focus: "   " })), plain);
+  const msg = Q.request({ ...input, focus: "im targeting llm inference roles, not ci/cd" }).messages[0].content;
+  assert.ok(msg.startsWith("<focus>\n# What the person said they want"), "the first thing the writer reads of the person");
+  assert.match(msg, /\nim targeting llm inference roles, not ci\/cd\n<\/focus>\n<roles>/);
+  assert.equal(Q.focusBlock("<b>no tags</b>"), Q.focusBlock(" b no tags /b "), "free text: no tags");
+  assert.ok(Q.focusBlock("x".repeat(900)).includes("x".repeat(600) + "\n</focus>"), "the feedback's cap");
+  // /api/open: read only with the switch on and words in it; off, dropped
+  assert.equal(OpenApi.checkInput(openBody({ focus: "  something for fun " }), KIT, null, { focus: true }).focus, "something for fun");
+  assert.ok(!("focus" in OpenApi.checkInput(openBody({ focus: "something for fun" }), KIT)));
+  assert.ok(!("focus" in OpenApi.checkInput(openBody({ focus: "   " }), KIT, null, { focus: true })));
+  // the writer gets it for a write and for an adjust (writeIn), after the other keys
+  assert.match(fs.readFileSync(path.join(web, "api", "open.js"), "utf8"), /\.\.\.\(input\.focus \? \{ focus: input\.focus \} : \{\}\), \.\.\.writerSwitches\(fl\)/);
 });
 
 test("off: the entry is one chip, as before", () => {

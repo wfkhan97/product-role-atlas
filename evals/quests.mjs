@@ -133,10 +133,30 @@ const UAT = { sample: TARGETS.sample, role: TARGETS.role };
 //                  from "Make it a PowerPoint deck". Counted as the adjust tool case, and the raw projects whose text
 //                  names a product other than PowerPoint (Quests.productsNamed), which the check refuses.
 const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", try_new: false, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } } };
+// The room's findings (2026-12-08, feat/room-findings; each behind its switch in web/config.js, sent as /api/open sends it
+// with the switch on): the same résumé. Each asked once; a live run asks only these with `--only room`.
+//   tools no answer  OPEN_TOOLS_NO_ANSWER_ENABLED: a person who tapped Claude and Canva in the chat and left "Open to
+//                    trying a new tool?" unanswered (the thread's flow: own_tools "Claude, Canva", try_new null), read
+//                    as a "no" by Quests.noAnswerIsNo, Product Manager. Counted on the raw answers: projects naming a
+//                    tool they did not pick; on the kept: projects built only with their tools.
+//   focus 1..6       OPEN_FOCUS_ENABLED: the six reasons typed in the room of 2026-12-07, word for word (typos kept), each
+//                    as the person's focus on a rewrite (the adjust case's three titles avoided; the builder's answers),
+//                    the role the reason names or the Product Manager. Each has its own check (ROOM_FOCUS: `follows`, a
+//                    pattern a project that follows the reason matches, `kinds`, the artifacts it asks for, `against`,
+//                    what it says it does not want); counted on the kept projects, every title listed for a reader.
+const ROOM_TOOLS = { tech: "ai_tools", tools: {}, own_tools: "Claude, Canva", try_new: null, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } };
+const ROOM_FOCUS = [
+  { n: 1, role: "tech.software_engineer", text: "im targeting llm inference roles, not ci/cd", follows: /\binferenc|\bserving\b|latenc|throughput|\btokens?\b|batch|quantiz|kv[- ]?cache|\bLLMs?\b|model server/i, against: /\bci\s*\/\s*cd\b|continuous (?:integration|delivery|deployment)/i },
+  { n: 2, role: "product.pm", text: "Projects where I build a working AI product prototype with Claude Code and test it with real users, not decks or essays.", follows: /\busers?\b|\btesters?\b|usability|interview/i, kinds: ["live_page", "assistant", "automation", "workspace"], against: /\bdecks?\b|\bessays?\b|\bslides?\b/i },
+  { n: 3, role: "tech.software_engineer", text: "something more related to forward deployed engineering (FDE)", follows: /forward[- ]deployed|\bFDE\b|customer|client|deploy|integrat|onboard|field/i },
+  { n: 4, role: "product.pm", text: "I want to practice more end-to-end ownership in vibe coded products", follows: /end[- ]to[- ]end|\bship|launch|\blive\b|\busers?\b|vibe/i, kinds: ["live_page", "assistant", "automation", "workspace"] },
+  { n: 5, role: "product.pm", text: "AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance guardrails, audit logs, staff adoption, and measured ROI.", follows: /\bbank|hospital|health|clinic|patient|insur|regulat|complian|audit|guardrail|\bROI\b|adoption/i },
+  { n: 6, role: "product.pm", text: "i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there", follows: /start[- ]?ups?\b|founder|venture|business|customers?|\bmarket|\bfun\b|side project|launch|waitlist|pilot/i },
+];
 const SPOTIFY_PRODUCTS = /\b(?:Wrapped|Discover Weekly|Release Radar|Daylist|AI DJ|Blend|Jam|Premium|Supremium|Spotify for Artists|Loud & Clear|Countdown Pages|Smart Shuffle|Marquee|Showcase|Canvas|audiobooks?|video podcasts?|full[- ]length (?:music )?videos?|music videos?)\b/;
 const CLAIM = /\b(?:now|recently|just|newly|new|launch(?:ed|es)?|introduc(?:ed|es)|announc(?:ed|es)|roll(?:ed|s)? out|added|adds|lets|allows?|allowed|offers?|offered|has|had|acquir(?:ed|es)|reported|reports|plans|planned|expanded|expands|debuted|unveiled|released|grew|reached|hit|surpassed|\d[\d,.]*\s*(?:million|billion|%|percent))\b/i;
 const LOOKUP = /\b(?:look up|looks up|find|finds|check|checks|verify|whether|public source|source|cite|note the date)\b/i;
-const left = [];
+const left = [], room = [];
 const sentences = t => String(t || "").split(/(?<=[.!?])\s+|\n+/).map(x => x.trim()).filter(Boolean);
 // A level above Senior named as the person's own (the target's rule): a senior title after "as", "become" and the like,
 // after "you are" and the like, or before "level", "role", "job", "position", "title" or "track". A mention of someone
@@ -236,6 +256,7 @@ for (const f of samples) {
   if (!url && name === TARGETS.sample) for (const c of TARGETS.cases) for (const run of [0, 1]) todo.push({ role: TARGETS.role, pname: `target ${c.kind}${run ? " (ask 2)" : ""}`, prof: PROFILES.builder, tcase: await targetCase(c, TARGETS.role), run });
   if (!url && name === UAT.sample) for (const u of await uatCases(UAT.role, text)) todo.push({ role: UAT.role, pname: `uat ${u.kind}`, prof: PROFILES.builder, ucase: u });
   if (!url && name === UAT.sample) for (const u of await leftoverCases(UAT.role, text)) todo.push({ role: UAT.role, pname: `leftover ${u.kind}`, prof: u.prof, ucase: u });
+  if (!url && name === UAT.sample) for (const u of await roomCases(text)) todo.push({ role: u.role, pname: `room ${u.kind}`, prof: u.prof, ucase: u });
   for (const { role, pname, prof, sample, extra, tcase, run, ucase } of todo) {
     const answers = prof.answers, ask = Q.cleanAsk(prof);
     const id = `${name} · ${role} · ${pname}`;
@@ -299,12 +320,13 @@ for (const f of samples) {
           }
         }
         lastV = v;
-        if (ucase && kept && !ucase.leftover) uat.read.push(uatRead(ucase, id, v));
+        if (ucase && kept && !ucase.leftover && !ucase.room) uat.read.push(uatRead(ucase, id, v));
         if (extra) { extraCases++; extraProjects += kept; if (kept) { extraNamed += v.projects.filter(p => JSON.stringify(p).toLowerCase().includes(extra.named.toLowerCase())).length; extraAimed += v.projects.filter(p => extra.aim.test(JSON.stringify(p))).length; } }
         line = `${v.asked} asked, ${kept} kept${v.dropped.length ? `; dropped: ${v.dropped.map(d => d.rules.join("+")).join(", ")}` : ""}; stop ${c.stop}`;
         if (kept) break;
       }
       if (ucase && ucase.leftover) left.push(leftRead(ucase, id, rec.calls, lastV));
+      if (ucase && ucase.room) room.push(roomRead(ucase, id, rec.calls, lastV));
     } else {
       kept = rec.projects.length;
       for (const p of rec.projects) { levels[p.level] = (levels[p.level] || 0) + 1; if (p.share) shares++; }
@@ -344,6 +366,36 @@ async function leftoverCases(role, text) {
     { leftover: "tool", kind: "plain adjust", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust: plainAdjust, plain_tools: true, adjust_tool: true }, tool: "PowerPoint" },
   ];
 }
+// the room's cases, sent as /api/open sends them with each switch on: the tools no answer (its answers through
+// Quests.noAnswerIsNo) and the six focus cases (a rewrite: the adjust case's three titles avoided)
+async function roomCases(text) {
+  const avoid = adjustCards(await mapFor(text, UAT.role, "")).map(c => c.title);
+  return [
+    { room: "tools", kind: "tools no answer", role: UAT.role, prof: { answers: Q.noAnswerIsNo(ROOM_TOOLS) }, jobs: [], posting: "", input: {}, picked: ROOM_TOOLS.own_tools.split(",").map(x => x.trim()) },
+    ...ROOM_FOCUS.map(f => ({ room: "focus", kind: `focus ${f.n}`, role: f.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid, focus: f.text }, focus: f })),
+  ];
+}
+// what a room case is read for: the tools case on the raw and the kept projects; a focus case on the kept projects, by its
+// own check (follows, the artifacts asked for, what it says it does not want)
+function roomRead(u, id, calls, v) {
+  const raw = calls.flatMap(c => (c.answer && Array.isArray(c.answer.projects) ? c.answer.projects : []));
+  const kept = v ? v.projects : [];
+  const r = { id, kind: u.kind, raw: raw.length, kept: kept.length, counts: {}, hits: [], projects: kept.map(p => ({ title: p.title, ship: p.ship, artifact: p.artifact || "", tools: `${p.build_with.kind}: ${p.build_with.tools.map(t => `${t.name}${t.own ? " (own)" : ""}`).join(", ")}` })), dropped: v ? v.dropped.map(d => d.rules.join("+")) : [] };
+  if (u.room === "tools") {
+    const mine = n => u.picked.some(t => Q.norm(t) === Q.norm(n));
+    const other = raw.filter(p => ((p.build_with || {}).examples || []).some(n => !mine(n)));
+    r.counts = { "raw projects naming a tool they did not pick": other.length, "kept projects built only with the tools they picked": kept.filter(p => p.build_with.tools.length && p.build_with.tools.every(t => mine(t.name))).length };
+    for (const p of other) r.hits.push(`tools ${JSON.stringify((p.build_with || {}).examples)}: "${p.title}"`);
+  } else {
+    const f = u.focus, text = p => JSON.stringify({ t: p.title, s: p.ship, st: p.steps, b: p.brief, w: p.why_role, d: p.done_when });
+    const follows = kept.filter(p => f.follows.test(text(p)) && (!f.kinds || f.kinds.includes(p.artifact)));
+    r.counts = { [`kept projects following the reason (${f.follows.source.length > 60 ? "its pattern" : f.follows.source}${f.kinds ? `, an artifact of ${f.kinds.join(", ")}` : ""})`]: `${follows.length} of ${kept.length}` };
+    if (f.against) { const ag = kept.filter(p => f.against.test(`${p.title} ${p.ship}`)); r.counts["kept projects whose title or ship is what the reason does not want"] = ag.length; for (const p of ag) r.hits.push(`against: "${p.title}"`); }
+    r.reason = f.text;
+  }
+  return r;
+}
+
 // what a leftover case is read for: on every raw project of every call (what the model wrote, before the rules), and
 // on the kept ones
 function leftRead(u, id, calls, v) {
@@ -429,6 +481,17 @@ if (left.length) {
     for (const [k, n] of Object.entries(r.counts)) out(`- ${k}: ${n}`);
     for (const h of r.hits) out(`  - ${h}`);
     for (const p of r.projects) out(`- **${p.title}**\n  - ships: ${p.ship}\n  - scenario: ${p.scenario}\n  - build with: ${p.tools}\n  - why_role: ${p.why_role}`);
+  }
+}
+if (room.length) {
+  out(`\n## The room's findings (2026-12-08), to read`);
+  for (const r of room) {
+    out(`\n### ${r.id}${r.dropped.length ? ` (dropped: ${r.dropped.join(", ")})` : ""}`);
+    if (r.reason) out(`- the reason: "${r.reason}"`);
+    out(`- ${r.raw} projects in the raw answers, ${r.kept} kept`);
+    for (const [k, n] of Object.entries(r.counts)) out(`- ${k}: ${n}`);
+    for (const h of r.hits) out(`  - ${h}`);
+    for (const p of r.projects) out(`- **${p.title}** (${p.artifact})\n  - ships: ${p.ship}\n  - build with: ${p.tools}`);
   }
 }
 out(`\n## Drops and cost`);
