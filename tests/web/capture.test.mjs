@@ -270,11 +270,14 @@ test("level_set: nothing leaves while LEVEL_EVENT_ENABLED is off; on, the level 
   assert.match(cfg, /^\s*LEVEL_EVENT_ENABLED: false,/m, "off until the migration is applied");
 });
 
-// ---------- the company directory (2026-12-07): behind COMPANY_DIRECTORY_ENABLED until the screens are wired ----------
-test("COMPANY_DIRECTORY_ENABLED is off: the company boxes suggest as before until its one-line flip", () => {
+// ---------- the company directory (2026-12-07): on since the screens are wired (2026-12-08, web/cobox.js) ----------
+test("COMPANY_DIRECTORY_ENABLED is on: the company boxes read web/companies.js through web/cobox.js, loaded before the chat", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*COMPANY_DIRECTORY_ENABLED: false,/m, "off until the screens read web/companies.js");
-  assert.match(cfg, /The company directory \(2026-12-07; web\/companies\.js\)[^]*?Needs no migration and no key[^]*?\n\s*COMPANY_DIRECTORY_ENABLED: false,/, "the comment over the flag says what it turns on and that it needs no migration");
+  assert.match(cfg, /^\s*COMPANY_DIRECTORY_ENABLED: true,/m, "on once the screens read web/companies.js");
+  assert.match(cfg, /The company directory \(2026-12-07; web\/companies\.js\)[^]*?Needs no migration and no key[^]*?keeps free typing\.\n\s*COMPANY_DIRECTORY_ENABLED: true,/, "the comment over the flag says what it turns on, that it needs no migration and that free typing stays");
+  const html = fs.readFileSync(path.join(web, "index.html"), "utf8"), at = f => html.indexOf(`<script src="${f}"></script>`);
+  assert.ok(at("companies.js") > 0 && at("companies.js") < at("cobox.js") && at("cobox.js") < at("intake_chat.js") && at("cobox.js") < at("app.js"), "the directory and the box load before the screens");
+  assert.doesNotMatch(html, /companies\.json/, "the page never asks for the directory at load");
 });
 
 // ---------- the Ask log (2026-12-05): behind ASK_LOG_ENABLED until pipeline/sql/2026-12-05_ask_log.sql is applied ----------

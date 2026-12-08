@@ -157,9 +157,11 @@ window.CONFIG = {
   JOBS_TRACK_ENABLED: false,
   // The company directory (2026-12-07; web/companies.js): on, the company boxes suggest from data/companies.json (public,
   // venture-backed and other companies, those we hold postings for first), which web/companies.js loads on the first
-  // keystroke in a company box, never at page load. Off: the boxes suggest as before, from the companies we hold
-  // postings for, and the file is never fetched. Needs no migration and no key; the flip is its own one-line PR.
-  COMPANY_DIRECTORY_ENABLED: false,
+  // focus of a company box, never at page load. Off: the boxes suggest as before, from the companies we hold
+  // postings for, and the file is never fetched. Needs no migration and no key. Wired 2026-12-08 (web/cobox.js): the
+  // chat's companies step, the answers' sidebar, Who to meet's Company box, Find jobs' company box and Ask's company
+  // word; every box keeps free typing.
+  COMPANY_DIRECTORY_ENABLED: true,
   // Jobs first (2026-12-02; PLAN.md, "Jobs first, behind its flag"): on, a posting has its own page, #/job/<id>?key=…,
   // with its facts, Your fit (the job's skills first), A project (the open flow carrying the job) and Who to meet at
   // its company; Browse jobs' cards and panel link to it, and the role page shows the same three blocks for the role.
