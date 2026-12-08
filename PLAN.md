@@ -6765,10 +6765,11 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
   tools or tests. "Says so" lives in `why_person`, which the schema already requires, validate keeps (two sentences at
   most) and the card shows as "Why you": no new field, no screen change. Off, or on with no focus, the request is the
   bytes of before (`tests/web/focus_parts.test.mjs`); `capture.test.mjs` holds the flag off.
-- **Built on** `main` (a355ed2, with `feat/room-findings` merged as #327) and `fix/company-facts-use` (2a9569a, still
-  open) merged in. `node evals/quests.mjs --reuse` on the merged writer: 87 of 87 cases read from the answers saved on those branches, the baseline
-  identical to `fix/company-facts-use`'s apart from its own "asked this run" line, so it is kept as merged. A paid case for the switch
-  on is owed.
+- **Built on** `main` at 21d0364 (with `feat/room-findings` #327, `fix/company-facts-use` #330 and the product refresh
+  of 2026-12-08 #331). `node evals/quests.mjs --reuse` here reads 85 of 87 cases with no request changed by the switch
+  (off); the two left, "grad_student_new · product.pm · target vp" and its second ask, are owed a paid run since the
+  product refresh changed the picked posting they carry (main's state too), so `evals/quests_baseline.md` stays as
+  main has it. A paid case for the switch on is owed.
 
 ## Later
 
