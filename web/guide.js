@@ -315,7 +315,7 @@
   // ---------- one run on screen ----------
   function open(name, steps, relaunched) {
     const s = start(name, steps.map(x => x.id));
-    cur = { run: s.run, steps, el: null, ui: null, prev: doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null, relaunched, listeners: [], obs: null, redrawT: null, raf: 0 };
+    cur = { run: s.run, steps, el: null, ui: null, prev: doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement : null, relaunched, listeners: [], obs: null, ro: null, redrawT: null, raf: 0 };
     mark(name);
     build();
     show();
@@ -353,6 +353,16 @@
     const obs = new win.MutationObserver(() => { clearTimeout(cur.redrawT); cur.redrawT = setTimeout(redraw, REDRAW_MS); });
     for (const sel of ["#main", "#aside"]) { const el = $(sel); if (el) obs.observe(el, { childList: true, subtree: true }); }
     cur.obs = obs;
+    // a layout change with no node added, no scroll and no resize moves the target too (2026-12-08: the web font
+    // landing a second after the first tip narrowed the level control and the hole stayed where the fallback font
+    // had put it): the target's box and its ancestors' are watched (watch(), at each tip), and the fonts' load
+    if (win.ResizeObserver) cur.ro = new win.ResizeObserver(follow);
+    if (doc.fonts && doc.fonts.addEventListener) on(doc.fonts, "loadingdone", follow);
+  }
+  function watch(el) {
+    if (!cur.ro) return;
+    cur.ro.disconnect();
+    for (let e = el; e && e.nodeType === 1; e = e.parentElement) cur.ro.observe(e, { box: "border-box" });   // the hole is drawn on the border box
   }
   const showCard = card => { if (typeof card.show === "function") card.show(); else card.setAttribute("open", ""); };
   // the count: the tip's place among the steps whose targets are in the page now
@@ -360,6 +370,7 @@
     const C = copy(), id = cur.run.steps[cur.run.i], st = stepById(id), el = findEl(id);
     if (!el) { const r = step(cur.run, { type: "redraw", present: presentId }); cur.run = r.run; if (r.end) return end(r.end); return show(quiet); }
     if (cur.el && cur.el !== el) cur.el.classList.remove("guide-ring");
+    if (cur.el !== el) watch(el);
     cur.el = el;
     const live = cur.run.steps.filter(presentId), n = live.length, i = live.indexOf(id) + 1;
     const ui = cur.ui;
@@ -450,7 +461,7 @@
     if (!cur) return;
     const c = cur; cur = null;
     for (const [t, ev, fn, opt] of c.listeners) t.removeEventListener(ev, fn, opt);
-    try { c.obs && c.obs.disconnect(); } catch { }
+    try { c.obs && c.obs.disconnect(); c.ro && c.ro.disconnect(); } catch { }
     clearTimeout(c.redrawT); if (c.raf) win.cancelAnimationFrame(c.raf);
     if (c.el) c.el.classList.remove("guide-ring");
     doc.body.classList.remove("guide-room");

@@ -6633,6 +6633,29 @@ to the model is unchanged and the baseline is not rewritten; `npx playwright tes
 open_projects` (174 passed, 2 skipped; load 6.9 at the start, 8.5 at the end; `tests/ui/resume_cut.spec.mjs` new, 8 of
 them, phone and desktop).
 
+## The tips' cut-out follows a layout change (`fix/guide-hole-follows`, 2026-12-08)
+
+Four desktop tests of `tests/ui/guide.spec.mjs` (role with and without a résumé, fit, course: "the hole sits on" the
+level control) failed three times of three alone on `main`. Measured frame by frame: the first tip opens about 0.3 s
+after the screen draws and the hole is placed on the level control as the fallback font lays it out; the web font lands
+about a second later, the control narrows by 3.6px (on the fit screen the select also moves 8px right, the text before
+it reflowing), and the hole stays. Nothing told it: `position()` ran on a scroll, a window resize and a node added
+under `#main` or `#aside`, and a font swap is none of the three. The tests passed whenever the font was already there
+at the first tip, so the fault is the product's and a real visitor on a slow first load sees the same.
+
+- `web/guide.js`: while a run is open a `ResizeObserver` watches the target and every ancestor of it (set again at each
+  tip), and `document.fonts`' `loadingdone` is heard; both call `follow()`, the same one-frame re-place the scroll uses.
+  A phone has no hole and nothing changes there. No flag: the screen shows what it was meant to show.
+- `tests/ui/guide.spec.mjs`: "the hole follows a layout change that adds no node" changes the target's own box, then
+  a box above it (the target moves at the same size), by style alone; it fails on the code before.
+- Not covered: a target moved sideways by a sibling's change that resizes no ancestor of it and is not a font load.
+
+Runs (port 8791, each with no other Playwright run alive, load 2 to 4): the four tests and the new one fail on the code
+before (5 of 5); with the fix they pass three times each alone on desktop (15 of 15). The observer watches the border
+box, the box the hole is drawn on: watching the content box, the new test's padding change went unseen. `npm test`:
+1,129 of 1,130, one skipped. The whole `guide.spec.mjs`, both projects: 93 passed, 4 skipped, 3 failed (named under
+Later). The whole UI suite was not run: another thread's runs held the machine.
+
 ## The room's findings (`feat/room-findings`, 2026-12-08)
 
 Part 2 of the owner's queue after the room of 2026-12-07 (items 1 to 4 and 6, and his additions 7 to 9; item 5 went to
@@ -6715,6 +6738,10 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
 
 ## Later
 
+- `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
+  `page.goto` (the page's `load` never came) in one whole-file run with two workers, and passed three times each
+  alone. The cause is not found; a request the page waits on that stalls is a guess (2026-12-08, `fix/guide-hole-follows`).
+
 - From the room's findings (2026-12-08, `feat/room-findings`), not built:
   - With no résumé in this browser (or no email anywhere) no ready thread can be made from the projects, so "Change"
     still goes to the chat, where an answer writes at once (a second browser whose résumé is not here).
@@ -6739,9 +6766,6 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
 - 122 foreign annual filers (20-F or 40-F) have no revenue tag the directory's SEC reader knows and are not ranked
   (`parse_companyfacts_revenue`, read of 2026-12-08): UBS Group is one, so "ubs" finds the business-school list's
   row, not a public one. Read the tags they do file, or rank them another way (2026-12-08, `chore/later-foreign-filers`).
-- `tests/ui/guide.spec.mjs` :189 (two tests), :197 and :249 on desktop fail three times of three alone, "the hole
-  sits on <sel>": the hole draws about 15px left of the level control. They fail the same way on `main` (595d302), so
-  the fault is the base's; the cause is not found (a late layout shift is a guess) (2026-12-08, `feat/uat-leftovers`).
 - `/api/open`'s body cap (200,000 bytes) can still refuse a résumé of 40,000 characters with full more about you and a
   posting in a script of three bytes a character (413 `body_too_large`, now the "long" line). Measure the bytes in
   the browser before sending, or raise the cap (2026-12-08, `fix/resume-cut`).
