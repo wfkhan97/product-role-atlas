@@ -2,11 +2,11 @@
 
 Written by `node evals/quests_judged.mjs --baseline` on 2026-12-08. Do not edit by hand.
 
-- résumés: 167 (8 of evals/resumes/, 7 of evals/resumes_tech/, 152 of evals/resumes/external/, where 344 files were present and 110 skipped as packet, template, unreadable or short), the first 167 of the stratified order; by field: mba 96, product 51, tech 20
-- sets judged: company 167, different 167, own 167, rewrite 1 10, rewrite 2 10, rewrite 3 10, rewrite 4 10, rewrite 5 10, rewrite 6 10
+- résumés: 313 (8 of evals/resumes/, 7 of evals/resumes_tech/, 298 of evals/resumes/external/, where 344 files were present and 110 skipped as packet, template, unreadable or short), the first 313 of the stratified order; by field: mba 242, product 51, tech 20
+- sets judged: company 313, different 313, own 313, rewrite 1 10, rewrite 2 10, rewrite 3 10, rewrite 4 10, rewrite 5 10, rewrite 6 10
 - writer: claude-opus-5-5, the request of web/api/quests.js (body: effort medium, structured outputs, the server-side fallback), validated by web/quests.js validate; answers: the "builder" profile of evals/quests.mjs (writes code, taps coding agents and app builders, open to new tools); rewrites keep those answers and add the reason as feedback and the first set's titles as avoid
 - judge: claude-sonnet-5-5, effort medium, structured outputs; no temperature (Sonnet 5.5 refuses a non-default sampling value)
-- the maps under the writes: 561 writes were sent the request this checkout rebuilds today, byte for byte (after the 2026-12-08 tree change, web/apprentice.js rowsOf and web/atlas.js readPosting); 0 were sent an earlier one and are read through their case (0 of them with the map they were sent, the rest against today's map): no score split to make
+- the maps under the writes: 999 writes were sent the request this checkout rebuilds today, byte for byte (after the 2026-12-08 tree change, web/apprentice.js rowsOf and web/atlas.js readPosting); 0 were sent an earlier one and are read through their case (0 of them with the map they were sent, the rest against today's map): no score split to make
 
 ## The rubric (the judge's six lines)
 
@@ -36,12 +36,12 @@ Each cell: pass / partial / fail over the kept projects judged (n). own: the ré
 
 | line | own | different | company |
 |---|---|---|---|
-| fits_person | 70% / 30% / 0% (498) | 65% / 34% / 0% (499) | 60% / 40% / 0% (494) |
-| fits_role | 73% / 27% / 0% (498) | 75% / 25% / 0% (499) | 71% / 29% / 0% (494) |
-| specific | 33% / 67% / 0% (498) | 30% / 70% / 0% (499) | 39% / 61% / 0% (494) |
-| uses_tools | 43% / 56% / 0% (498) | 43% / 56% / 0% (499) | 44% / 56% / 1% (494) |
-| weekend | 66% / 33% / 0% (498) | 65% / 35% / 0% (499) | 67% / 33% / 0% (494) |
-| no_invented_company_facts | 99% / 1% / 0% (498) | 99% / 1% / 0% (499) | 94% / 5% / 2% (494) |
+| fits_person | 72% / 28% / 0% (933) | 66% / 34% / 0% (937) | 62% / 38% / 0% (930) |
+| fits_role | 72% / 28% / 0% (933) | 74% / 26% / 0% (937) | 73% / 27% / 0% (930) |
+| specific | 36% / 63% / 0% (933) | 30% / 69% / 0% (937) | 38% / 62% / 0% (930) |
+| uses_tools | 42% / 58% / 0% (933) | 44% / 56% / 0% (937) | 43% / 56% / 0% (930) |
+| weekend | 66% / 33% / 0% (933) | 65% / 35% / 1% (937) | 66% / 34% / 0% (930) |
+| no_invented_company_facts | 99% / 1% / 0% (933) | 99% / 1% / 0% (937) | 93% / 4% / 3% (930) |
 
 ## By field (the field of the résumé's own role)
 
@@ -51,34 +51,34 @@ Pass rate (projects judged).
 
 | line | mba | product | tech |
 |---|---|---|---|
-| fits_person | 74% (287) | 62% (151) | 73% (60) |
-| fits_role | 74% (287) | 72% (151) | 73% (60) |
-| specific | 33% (287) | 30% (151) | 38% (60) |
-| uses_tools | 45% (287) | 38% (151) | 50% (60) |
-| weekend | 66% (287) | 67% (151) | 67% (60) |
-| no_invented_company_facts | 99% (287) | 99% (151) | 98% (60) |
+| fits_person | 74% (722) | 62% (151) | 73% (60) |
+| fits_role | 72% (722) | 72% (151) | 73% (60) |
+| specific | 38% (722) | 30% (151) | 38% (60) |
+| uses_tools | 43% (722) | 38% (151) | 50% (60) |
+| weekend | 66% (722) | 67% (151) | 67% (60) |
+| no_invented_company_facts | 99% (722) | 99% (151) | 98% (60) |
 
 ### different
 
 | line | mba | product | tech |
 |---|---|---|---|
-| fits_person | 65% (287) | 64% (152) | 70% (60) |
-| fits_role | 76% (287) | 73% (152) | 78% (60) |
-| specific | 32% (287) | 30% (152) | 23% (60) |
-| uses_tools | 43% (287) | 44% (152) | 43% (60) |
-| weekend | 64% (287) | 65% (152) | 67% (60) |
-| no_invented_company_facts | 99% (287) | 100% (152) | 98% (60) |
+| fits_person | 66% (725) | 64% (152) | 70% (60) |
+| fits_role | 74% (725) | 73% (152) | 78% (60) |
+| specific | 31% (725) | 30% (152) | 23% (60) |
+| uses_tools | 44% (725) | 44% (152) | 43% (60) |
+| weekend | 65% (725) | 65% (152) | 67% (60) |
+| no_invented_company_facts | 99% (725) | 100% (152) | 98% (60) |
 
 ### company
 
 | line | mba | product | tech |
 |---|---|---|---|
-| fits_person | 60% (283) | 59% (153) | 60% (58) |
-| fits_role | 72% (283) | 72% (153) | 66% (58) |
-| specific | 42% (283) | 30% (153) | 45% (58) |
-| uses_tools | 43% (283) | 39% (153) | 59% (58) |
-| weekend | 67% (283) | 67% (153) | 67% (58) |
-| no_invented_company_facts | 97% (283) | 92% (153) | 81% (58) |
+| fits_person | 63% (719) | 59% (153) | 60% (58) |
+| fits_role | 74% (719) | 72% (153) | 66% (58) |
+| specific | 39% (719) | 30% (153) | 45% (58) |
+| uses_tools | 43% (719) | 39% (153) | 59% (58) |
+| weekend | 66% (719) | 67% (153) | 67% (58) |
+| no_invented_company_facts | 95% (719) | 92% (153) | 81% (58) |
 
 ## By role group (own role)
 
@@ -86,27 +86,27 @@ Pass rate (projects judged).
 
 | group | résumés | fits_person | fits_role | specific | uses_tools | weekend | no_invented_company_facts |
 |---|---|---|---|---|---|---|---|
-| analytics | 4 | 75% (12) | 58% (12) | 8% (12) | 67% (12) | 67% (12) | 100% (12) |
-| banking_investing | 17 | 73% (51) | 75% (51) | 25% (51) | 33% (51) | 65% (51) | 100% (51) |
-| consulting_strategy | 17 | 67% (51) | 65% (51) | 31% (51) | 35% (51) | 69% (51) | 98% (51) |
+| analytics | 14 | 67% (42) | 64% (42) | 24% (42) | 60% (42) | 64% (42) | 100% (42) |
+| banking_investing | 34 | 75% (102) | 73% (102) | 25% (102) | 35% (102) | 62% (102) | 100% (102) |
+| consulting_strategy | 51 | 73% (153) | 68% (153) | 35% (153) | 37% (153) | 69% (153) | 99% (153) |
 | data_ai | 5 | 73% (15) | 53% (15) | 27% (15) | 53% (15) | 60% (15) | 100% (15) |
 | design | 2 | 67% (6) | 67% (6) | 50% (6) | 50% (6) | 67% (6) | 100% (6) |
-| finance | 11 | 81% (32) | 81% (32) | 34% (32) | 63% (32) | 63% (32) | 100% (32) |
+| finance | 24 | 75% (71) | 79% (71) | 41% (71) | 61% (71) | 63% (71) | 99% (71) |
 | legal | 2 | 100% (6) | 100% (6) | 50% (6) | 33% (6) | 67% (6) | 100% (6) |
-| marketing | 8 | 67% (24) | 71% (24) | 21% (24) | 42% (24) | 63% (24) | 100% (24) |
-| operations | 10 | 87% (30) | 80% (30) | 53% (30) | 53% (30) | 70% (30) | 93% (30) |
-| people | 6 | 78% (18) | 83% (18) | 56% (18) | 39% (18) | 67% (18) | 100% (18) |
+| marketing | 23 | 66% (68) | 65% (68) | 29% (68) | 35% (68) | 66% (68) | 97% (68) |
+| operations | 37 | 83% (110) | 72% (110) | 58% (110) | 42% (110) | 68% (110) | 98% (110) |
+| people | 16 | 77% (47) | 83% (47) | 53% (47) | 34% (47) | 66% (47) | 100% (47) |
 | product | 51 | 62% (151) | 72% (151) | 30% (151) | 38% (151) | 67% (151) | 99% (151) |
-| risk | 6 | 72% (18) | 78% (18) | 28% (18) | 50% (18) | 67% (18) | 100% (18) |
-| sales | 9 | 81% (27) | 78% (27) | 33% (27) | 37% (27) | 67% (27) | 100% (27) |
+| risk | 9 | 78% (27) | 78% (27) | 19% (27) | 52% (27) | 67% (27) | 100% (27) |
+| sales | 15 | 80% (45) | 80% (45) | 36% (45) | 40% (45) | 67% (45) | 100% (45) |
 | security | 7 | 71% (21) | 81% (21) | 38% (21) | 43% (21) | 71% (21) | 100% (21) |
 | software | 4 | 67% (12) | 75% (12) | 42% (12) | 67% (12) | 67% (12) | 92% (12) |
-| supply_chain | 8 | 67% (24) | 67% (24) | 38% (24) | 58% (24) | 67% (24) | 100% (24) |
+| supply_chain | 19 | 67% (57) | 75% (57) | 42% (57) | 51% (57) | 67% (57) | 98% (57) |
 
 ## The company case
 
-- companies picked: 167 in reach
-- no_invented_company_facts with a company in reach: 94% / 5% / 2% (494)
+- companies picked: 313 in reach
+- no_invented_company_facts with a company in reach: 93% / 4% / 3% (930)
 
 ## Rewrites per reason (10 résumés of 10: tech/analyst_to_data_engineer, tech/connective_media_designer, tech/ece_embedded, tech/llm_counsel, tech/meng_cs_new_grad, tech/ml_masters_paper, tech/security_career_changer, resumes/experienced_pm, resumes/grad_student_new, resumes/staff_pm_terse)
 
@@ -123,60 +123,60 @@ follows (set): the judge's verdict on the whole set; follows (projects): per pro
 
 ## What the code rules dropped (web/quests.js validate)
 
-- projects asked 1683, kept 1670; writes with nothing kept after the retry: 0; writes missing: 0; kept sets without a judgement: 0
+- projects asked 2997, kept 2979; writes with nothing kept after the retry: 0; writes missing: 0; kept sets without a judgement: 0
 - answers read through the case because the request drifted under them (the atlas files changed): 0 writes, 0 judgements
-- drops by rule: no_duration 11, no_mission 2
+- drops by rule: no_duration 16, no_mission 2
 
 ## The ten most common kinds of failure
 
-From the failure kind the judge gives each partial or failing line; the judge's 932 distinct labels grouped by one claude-sonnet-5-5 call (saved under data/experiments/quests_judged/clusters/). Counted per project line (fail + partial). Examples: the project's title, the words the judge pointed at and its reason, failures first; any four-word run of the résumé is replaced by [résumé words] and a quotation in a reason that the project does not hold by [not the project's words].
+From the failure kind the judge gives each partial or failing line; the judge's 1382 distinct labels grouped by one claude-sonnet-5-5 call (saved under data/experiments/quests_judged/clusters/). Counted per project line (fail + partial). Examples: the project's title, the words the judge pointed at and its reason, failures first; any four-word run of the résumé is replaced by [résumé words] and a quotation in a reason that the project does not hold by [not the project's words].
 
-1. **Unnamed or open subject**: 978 (0 fail, 978 partial); lines: specific 978
-   - resumes/course_list, company, specific (partial): "Mapping who acts when a robotaxi stalls": "Pick one public robotaxi incident from a regulator filing or news report.". The incident is left for the person to pick ("Pick one public robotaxi incident"), so two people would not build the same thing.
-   - tech/analyst_to_data_engineer, company, specific (partial): "Design review for streaming delivery-order events": "List each consumer, the freshness it needs, and how it fails.". Subject and deliverable are concrete, but the input is vague, as the consumers are self-invented with no source: "List each consumer, the freshness it needs".
-2. **New or ignored tools**: 919 (7 fail, 912 partial); lines: uses_tools 888, fits_person 25, follows_reason 6
+1. **New or ignored tools**: 1691 (7 fail, 1684 partial); lines: uses_tools 1664, fits_person 8, specific 7, follows_reason 6, weekend 6
    - tech/meng_cs_new_grad, rewrite 2, follows_reason (fail): "Reconciliation mismatch explainer for two CSV exports": "Paste the starter prompt into Lovable to build the upload page.". It uses Lovable, not Claude Code, and tests only with planted errors, not real users: "Paste the starter prompt into Lovable".
    - tech/ml_masters_paper, rewrite 2, follows_reason (fail): "Model card gap checker for open models": "Paste the starter prompt with your checklist into Lovable.". It is built with Lovable, not Claude Code, and has no real users, only the person's own check of flags by hand.
-3. **Level and skill mismatch**: 457 (0 fail, 457 partial); lines: fits_person 405, fits_role 33, follows_reason 18, no_invented_company_facts 1
-   - resumes/course_list, company, fits_person (partial): "Zone demand forecaster for robotaxi repositioning": "fits two forecasts: a seasonal average baseline and a simple regression". It uses Python and regression from coursework, but an intermediate forecasting build with a user test stretches an intro-level coder.
-   - tech/analyst_to_data_engineer, company, fits_person (partial): "Pull request checks for a public-data dbt project": "Create one staging model, one fact table and one dimension". Builds on dbt and testing but is a low-level beginner setup for someone running 120 dbt models: "Create one staging model, one fact table and one dimension".
-4. **Adjacent or partial role**: 353 (1 fail, 352 partial); lines: fits_role 343, fits_person 6, follows_reason 4
-   - tech/ece_embedded, rewrite 6, fits_role (fail): "Firmware developer pain points, every line sourced": "A list of recurring firmware tooling pains, each line linked to its public source.". A sourced pain-point list is product research work, not software engineering.
-   - resumes/course_list, company, fits_role (partial): "Zone demand forecaster for robotaxi repositioning": "Use Cursor to build the forecast and repositioning view in Python.". A forecast fits network flows work in part, but building the model is closer to data science than PM framing and decisions.
-5. **Needs outside people**: 326 (7 fail, 319 partial); lines: weekend 313, follows_reason 10, fits_person 3
-   - tech/ece_embedded, rewrite 2, follows_reason (fail): "Datasheet register assistant for I2C sensors": "Run your three questions on both datasheets; fix answers lacking page citations.". Feedback asks for Claude Code and testing with real users, but this uses Lovable and only self-tests: "Run your three questions on both datasheets".
+2. **Unnamed subject or source**: 1494 (0 fail, 1494 partial); lines: specific 1485, weekend 9
+   - resumes/course_list, company, specific (partial): "Mapping who acts when a robotaxi stalls": "Pick one public robotaxi incident from a regulator filing or news report.". The incident is left for the person to pick ("Pick one public robotaxi incident"), so two people would not build the same thing.
+   - tech/analyst_to_data_engineer, company, specific (partial): "Design review for streaming delivery-order events": "List each consumer, the freshness it needs, and how it fails.". Subject and deliverable are concrete, but the input is vague, as the consumers are self-invented with no source: "List each consumer, the freshness it needs".
+3. **Level or skill stretch**: 712 (3 fail, 709 partial); lines: fits_person 706, fits_role 4, no_invented_company_facts 2
+   - ext/growth_manager_beamjobs_2, different, fits_person (fail): "Automated flux analysis from SEC quarterly filings": "You read test results for a living. Flux analysis applies that variance instinct to the ledger.". It assumes accounting close and GAAP skills the marketing résumé doesn't show, and the rationale "You read test results for a living" misreads the background.
+   - ext/marketing_manager_resumetemplate_3, different, fits_person (fail): "Scheduled pipeline modeling public data into a star schema": "I write Python and SQL and want to learn analytics engineering.". Assumes Python, DuckDB, data testing and GitHub Actions skills the résumé does not show, and the starter prompt asserts "I write Python and SQL" for a marketing manager.
+4. **Depends on outside people**: 566 (10 fail, 556 partial); lines: weekend 552, fits_person 13, specific 1
    - resumes/grad_student_new, rewrite 6, weekend (fail): "Receipt-splitting assistant tested with real roommate groups": "Have three roommate groups try it; note every confusion they hit.". Building the app, testing with three roommate groups and then fixing and logging a change is more than a weekend.
-6. **Scope and time overload**: 247 (1 fail, 246 partial); lines: weekend 246, fits_person 1
    - ext/operations_manager_regentuniversi_1, own, weekend (fail): "Fixing a club event check-in line": "Run the changed process at the next event and log waits again.". It needs two events timed, then a changed process run at a later event, which cannot happen in one weekend.
+5. **Adjacent role or work**: 503 (2 fail, 501 partial); lines: fits_role 488, fits_person 15
+   - tech/ece_embedded, rewrite 6, fits_role (fail): "Firmware developer pain points, every line sourced": "A list of recurring firmware tooling pains, each line linked to its public source.". A sourced pain-point list is product research work, not software engineering.
+   - ext/marketing_manager_hofstraunivers_1, different, fits_role (fail): "Channel payback calculator tested with a real founder": "A web app where a founder enters spend by channel and sees payback per channel.". Building a marketing calculator is product or growth-engineering work, not venture investing work such as sourcing, diligence or memos.
+6. **Scope too big for time**: 454 (1 fail, 453 partial); lines: weekend 450, fits_role 2, fits_person 1, specific 1
+   - ext/business_analytics_resumetemplate_1, different, weekend (fail): "LBO returns calculator for a take-private candidate": "Have a finance student use it; fix what confuses them.". A web LBO calculator with three cases, an Excel rebuild, user testing by a finance student and fixes exceed one weekend.
    - resumes/course_list, company, weekend (partial): "Zone demand forecaster for robotaxi repositioning": "Test with one ops-minded user and note what confused them.". Forecasting, held-out evaluation, repositioning logic, a user test and publishing is a lot for one weekend without cutting scope.
-7. **Generic or hypothetical scenario**: 115 (2 fail, 113 partial); lines: fits_person 66, specific 48, no_invented_company_facts 1
+7. **Generic or invented inputs**: 453 (6 fail, 447 partial); lines: specific 400, fits_person 27, fits_role 12, follows_reason 11, no_invented_company_facts 3
+   - tech/ece_embedded, rewrite 2, follows_reason (fail): "Datasheet register assistant for I2C sensors": "Run your three questions on both datasheets; fix answers lacking page citations.". Feedback asks for Claude Code and testing with real users, but this uses Lovable and only self-tests: "Run your three questions on both datasheets".
    - ext/tpm_resumebuilderc_1, own, specific (fail): "Cloud migration program plan across four teams": "migrating an internal service to the cloud across four teams". Generic template exercise with no concrete service or data: "migrating an internal service to the cloud".
-   - ext/pm_resumecat_3, different, specific (fail): "Go-to-market deck for a challenger in one category": "a new brand entering [category]". Category, brand and competitors are all left as placeholders, so it reads as a template: "entering [category]".
-8. **Deliverable not built**: 111 (12 fail, 99 partial); lines: fits_role 76, follows_reason 28, fits_person 7
+8. **Weak background link**: 198 (0 fail, 198 partial); lines: fits_person 185, follows_reason 8, fits_role 3, no_invented_company_facts 1, specific 1
+   - resumes/course_list, own, fits_person (partial): "Who pushed back when a feature got reversed": "You studied competitive analysis; this applies it to the people around a product decision". It leans on competitive analysis coursework and is plausible, but it is a research exercise that ignores the person's coding strength.
+   - tech/analyst_to_data_engineer, different, fits_person (partial): "Coordination lessons from a public outage postmortem": "Your data quality tests catch broken loads, so you know incidents well.". It is plausible and uses incident awareness, but it is a writing exercise that ignores the person's engineering and coding strengths: "[not the project's words]".
+9. **Partial role coverage**: 147 (11 fail, 136 partial); lines: fits_role 96, follows_reason 45, fits_person 6
    - tech/analyst_to_data_engineer, rewrite 4, follows_reason (fail): "Sourced brief on how cloud warehouses bill compute": "A sourced brief comparing how three cloud warehouses charge for compute and storage.". It is a research brief with no vibe-coded product and no end-to-end build ownership.
+   - resumes/experienced_pm, rewrite 4, follows_reason (fail): "Metric framework for a public AI feature launch": "A deck setting a North Star metric and guardrails for one shipped AI feature.". A slide deck involves no vibe-coded product and no end-to-end ownership of a built product.
+10. **Analysis only, not doing**: 121 (3 fail, 118 partial); lines: fits_role 107, follows_reason 8, fits_person 6
+   - tech/analyst_to_data_engineer, rewrite 6, fits_role (fail): "A sourced market map of data quality tools": "A sourced list of data quality tools with pricing model, warehouses supported and gaps.". A market research list is work of an analyst or founder, not data engineering build work.
    - resumes/experienced_pm, rewrite 2, follows_reason (fail): "Clickable AI metric framework builder prototype": "Make a clickable prototype of a web tool for product managers.". It is a clickable design prototype, not built with Claude Code, with no AI working and no real user testing.
-9. **Invented or assumed claims**: 99 (11 fail, 88 partial); lines: no_invented_company_facts 39, fits_person 34, specific 24, uses_tools 1, weekend 1
-   - ext/pm_beamjobs_1, own, no_invented_company_facts (fail): "How AI chatbots reshaped a homework-help company's strategy": "How AI chatbots reshaped a homework-help company's strategy". The title states as fact that chatbots reshaped a company's strategy, and the brief says AI tools pressure paid study-help products, a claim given nowhere in the request.
-   - ext/counsel_ugalaw_2, company, no_invented_company_facts (fail): "Legal request intake page for product teams": "Cohere's counsel serves many teams at once and must set clear routes for their requests.". It claims a fact about Cohere's internals that the request did not give: "Cohere's counsel serves many teams at once."
-10. **Weak background or startup link**: 47 (2 fail, 45 partial); lines: fits_person 32, follows_reason 13, fits_role 1, no_invented_company_facts 1
-   - tech/ml_masters_paper, rewrite 6, follows_reason (fail): "Sourced cloud hosting sheet for a 7B model startup": "A sourced list of cloud options for serving a quantized 7B model.". A pricing spreadsheet is neither fun nor a path to a startup: "A sourced list of cloud options".
-   - tech/security_career_changer, rewrite 6, follows_reason (fail): "Threat model of a public serverless reference architecture": "A one-page threat model of a public cloud reference architecture with ranked fixes.". A diagram and write-up is neither especially fun nor a startup seed, as in "A one-page threat model."
 
 ## Cost and tokens (from the recorded usage)
 
 | phase | calls | in | out | cache read | cache written | dollars |
 |---|---|---|---|---|---|---|
-| clustering | 1 | 7521 | 12688 | 0 | 0 | $0.14 |
-| company judgements | 167 | 731716 | 249437 | 451605 | 5474 | $4.02 |
-| company writes | 167 | 546276 | 875025 | 820805 | 0 | $19.85 |
-| different judgements | 167 | 629140 | 249768 | 451605 | 5474 | $3.81 |
-| different writes | 167 | 348312 | 877938 | 820805 | 0 | $19.12 |
-| own judgements | 167 | 630170 | 245342 | 440657 | 16422 | $3.80 |
-| own writes | 167 | 400181 | 861828 | 791315 | 29490 | $19.14 |
+| clustering | 1 | 11081 | 11379 | 0 | 0 | $0.14 |
+| company judgements | 313 | 1388334 | 469804 | 845733 | 10948 | $7.59 |
+| company writes | 313 | 1029108 | 1628277 | 1523650 | 14745 | $37.06 |
+| different judgements | 313 | 1198593 | 468211 | 842996 | 13685 | $7.20 |
+| different writes | 313 | 672540 | 1642666 | 1518735 | 19660 | $35.95 |
+| own judgements | 313 | 1198327 | 461701 | 829311 | 27370 | $7.17 |
+| own writes | 313 | 757401 | 1615712 | 1449925 | 88470 | $36.08 |
 | rewrite judgements | 60 | 206428 | 107466 | 172350 | 34470 | $1.59 |
 | rewrite writes | 60 | 139052 | 349602 | 289985 | 4915 | $7.63 |
 
-- in all: $79.10; the three writes and their judgements: $0.418 a résumé; a rewrite and its judgement: $0.154 (60 rewrites)
+- in all: $140.39; the three writes and their judgements: $0.419 a résumé; a rewrite and its judgement: $0.154 (60 rewrites)
 
 ## The résumés, in order
 
@@ -349,3 +349,149 @@ id · own role · different role · company kind
 - ext/treasury_kickresume_1 · treasury · opex · in reach
 - ext/bizdev_beamjobs_3 · bizdev · general_manager · in reach
 - ext/bizops_enhancv_1 · bizops · category_manager · in reach
+- ext/brand_manager_enhancv_1 · brand_manager · corp_dev · in reach
+- ext/business_analytics_resumetemplate_1 · business_analytics · ib_associate · in reach
+- ext/business_intelligence_kickresume_1 · business_intelligence · commercial_banking_rm · in reach
+- ext/chief_of_staff_enhancv_1 · chief_of_staff · product.product_analyst · in reach
+- ext/commercial_banking_rm_beamjobs_3 · commercial_banking_rm · program_manager · in reach
+- ext/comp_benefits_huntr_1 · comp_benefits · brand_manager · in reach
+- ext/compliance_universityofwi_1 · compliance · tech.ml_engineer · in reach
+- ext/corp_strategy_analyst_resumecat_1 · corp_strategy_analyst · program_manager · in reach
+- ext/corporate_banking_enhancv_1 · corporate_banking · business_analytics · in reach
+- ext/customer_success_beamjobs_3 · customer_success · data_analyst · in reach
+- ext/digital_transformation_resumementor_1 · digital_transformation · growth_manager · in reach
+- ext/enterprise_risk_resumebuilderc_1 · enterprise_risk · commercial_banking_rm · in reach
+- ext/financial_manager_careerflowai_1 · financial_manager · growth_manager · in reach
+- ext/fpa_resumetemplate_2 · fpa · corporate_banking · in reach
+- ext/general_manager_beamjobs_3 · general_manager · tech.data_engineer · in reach
+- ext/growth_manager_beamjobs_3 · growth_manager · ib_associate · in reach
+- ext/hr_manager_beamjobs_3 · hr_manager · re_acquisitions · in reach
+- ext/ib_associate_enhancv_1 · ib_associate · sustainability · in reach
+- ext/investment_manager_enhancv_2 · investment_manager · fpa · in reach
+- ext/ldp_beamjobs_2 · ldp · product.product_engineer · in reach
+- ext/management_consultant_enhancv_1 · management_consultant · program_manager · in reach
+- ext/marketing_manager_beamjobs_3 · marketing_manager · tech.ml_engineer · in reach
+- ext/operations_manager_resumetemplate_1 · operations_manager · investment_manager · in reach
+- ext/opex_resumecat_1 · opex · product.tpm · in reach
+- ext/org_dev_georgewashingt_1 · org_dev · commercial_banking_rm · in reach
+- ext/partnerships_resumecat_1 · partnerships · sustainability · in reach
+- ext/pe_associate_huntr_1 · pe_associate · treasury · in reach
+- ext/pmm_enhancv_1 · pmm · tech_strategy · in reach
+- ext/procurement_resumetemplate_1 · procurement · product.product_analyst · in reach
+- ext/program_manager_resumebuilderc_1 · program_manager · corp_dev · in reach
+- ext/re_acquisitions_kickresume_1 · re_acquisitions · customer_success · in reach
+- ext/re_asset_manager_resumementor_1 · re_asset_manager · solutions_engineer · in reach
+- ext/sales_manager_beamjobs_3 · sales_manager · chief_of_staff · in reach
+- ext/strategic_finance_resumementor_1 · strategic_finance · business_intelligence · in reach
+- ext/strategic_sourcing_resumecat_1 · strategic_sourcing · growth_manager · in reach
+- ext/strategy_manager_resumecat_1 · strategy_manager · tech.security_engineer · in reach
+- ext/supply_chain_resumetemplate_2 · supply_chain · pmm · in reach
+- ext/tech_strategy_resumebuilderc_2 · tech_strategy · operations_manager · in reach
+- ext/transformation_resumebuilderc_1 · transformation · fpa · in reach
+- ext/treasury_resumebuilderc_1 · treasury · re_acquisitions · in reach
+- ext/bizops_resumebuilderc_1 · bizops · financial_manager · in reach
+- ext/business_analytics_resumetemplate_2 · business_analytics · investment_manager · in reach
+- ext/business_intelligence_resumecat_1 · business_intelligence · product.product_engineer · in reach
+- ext/chief_of_staff_resumecat_1 · chief_of_staff · procurement · in reach
+- ext/commercial_banking_rm_enhancv_1 · commercial_banking_rm · general_manager · in reach
+- ext/corp_strategy_analyst_resumecat_2 · corp_strategy_analyst · enterprise_risk · in reach
+- ext/corporate_banking_resumebuilderc_1 · corporate_banking · implementation · in reach
+- ext/customer_success_resumetemplate_1 · customer_success · product.product_analyst · in reach
+- ext/enterprise_risk_resumebuilderc_2 · enterprise_risk · category_manager · in reach
+- ext/financial_manager_hofstraunivers_1 · financial_manager · tech.counsel · in reach
+- ext/fpa_resumetemplate_3 · fpa · strategy_manager · in reach
+- ext/general_manager_resumebuilderc_1 · general_manager · data_analyst · in reach
+- ext/growth_manager_enhancv_1 · growth_manager · ldp · in reach
+- ext/hr_manager_beamjobs_4 · hr_manager · supply_chain · in reach
+- ext/ib_associate_resumetemplate_1 · ib_associate · solutions_engineer · in reach
+- ext/investment_manager_resumebuilderc_1 · investment_manager · chief_of_staff · in reach
+- ext/ldp_loyolamarymoun_1 · ldp · sustainability · in reach
+- ext/management_consultant_resumebuilderc_1 · management_consultant · marketing_manager · in reach
+- ext/marketing_manager_hofstraunivers_1 · marketing_manager · vc_associate · in reach
+- ext/operations_manager_resumetemplate_2 · operations_manager · vc_associate · in reach
+- ext/org_dev_resumebuilderc_1 · org_dev · ldp · in reach
+- ext/partnerships_resumementor_1 · partnerships · corporate_banking · in reach
+- ext/pmm_resumebuilderc_1 · pmm · data_scientist · in reach
+- ext/procurement_resumetemplate_2 · procurement · financial_manager · in reach
+- ext/program_manager_resumecat_1 · program_manager · corp_strategy_analyst · in reach
+- ext/re_acquisitions_universityofsa_1 · re_acquisitions · financial_manager · in reach
+- ext/sales_manager_resumetemplate_3 · sales_manager · vc_associate · in reach
+- ext/strategic_sourcing_resumecat_2 · strategic_sourcing · strategy_manager · in reach
+- ext/strategy_manager_resumecat_2 · strategy_manager · customer_success · in reach
+- ext/supply_chain_resumetemplate_3 · supply_chain · product.product_engineer · in reach
+- ext/tech_strategy_resumebuilderc_3 · tech_strategy · account_executive · in reach
+- ext/transformation_resumebuilderc_2 · transformation · procurement · in reach
+- ext/treasury_resumebuilderc_2 · treasury · chief_of_staff · in reach
+- ext/bizops_resumecat_1 · bizops · business_analytics · in reach
+- ext/business_analytics_resumetemplate_3 · business_analytics · marketing_manager · in reach
+- ext/business_intelligence_resumecat_2 · business_intelligence · pe_associate · in reach
+- ext/chief_of_staff_resumetemplate_1 · chief_of_staff · data_scientist · in reach
+- ext/commercial_banking_rm_resumementor_1 · commercial_banking_rm · tech.product_designer · in reach
+- ext/corporate_banking_resumementor_1 · corporate_banking · comp_benefits · in reach
+- ext/financial_manager_kickresume_1 · financial_manager · solutions_engineer · in reach
+- ext/fpa_resumetemplate_4 · fpa · brand_manager · in reach
+- ext/general_manager_resumebuilderc_2 · general_manager · recruiter · in reach
+- ext/growth_manager_resumetemplate_1 · growth_manager · financial_manager · in reach
+- ext/hr_manager_resumetemplate_3 · hr_manager · enterprise_risk · in reach
+- ext/ib_associate_resumetemplate_2 · ib_associate · communications · in reach
+- ext/investment_manager_rutgersunivers_1 · investment_manager · bizdev · in reach
+- ext/ldp_resumebuilderc_1 · ldp · tech.security_engineer · in reach
+- ext/management_consultant_resumebuilderc_2 · management_consultant · tech.data_engineer · in reach
+- ext/marketing_manager_hofstraunivers_2 · marketing_manager · fraud_risk · in reach
+- ext/operations_manager_resumetemplate_4 · operations_manager · commercial_banking_rm · in reach
+- ext/org_dev_resumetemplate_5 · org_dev · digital_transformation · in reach
+- ext/pmm_resumecat_1 · pmm · fraud_risk · in reach
+- ext/procurement_rutgersbusines_1 · procurement · product.product_analyst · in reach
+- ext/program_manager_resumetemplate_1 · program_manager · pe_associate · in reach
+- ext/strategic_sourcing_velvetjobs_1 · strategic_sourcing · tech.security_engineer · in reach
+- ext/supply_chain_resumetemplate_4 · supply_chain · partnerships · in reach
+- ext/tech_strategy_resumecat_1 · tech_strategy · demand_gen · in reach
+- ext/transformation_resumebuilderc_3 · transformation · corporate_banking · in reach
+- ext/bizops_resumetemplate_1 · bizops · program_manager · in reach
+- ext/business_analytics_resumetemplate_4 · business_analytics · program_manager · in reach
+- ext/business_intelligence_resumetemplate_1 · business_intelligence · corp_strategy_analyst · in reach
+- ext/chief_of_staff_resumetemplate_2 · chief_of_staff · product.tpm · in reach
+- ext/financial_manager_resumetemplate_1 · financial_manager · procurement · in reach
+- ext/fpa_resumetemplate_5 · fpa · marketing_manager · in reach
+- ext/general_manager_resumebuilderc_3 · general_manager · communications · in reach
+- ext/hr_manager_shrm_1 · hr_manager · management_consultant · in reach
+- ext/ib_associate_resumetemplate_3 · ib_associate · tech.counsel · in reach
+- ext/ldp_resumecat_1 · ldp · vc_associate · in reach
+- ext/management_consultant_resumecat_1 · management_consultant · customer_success · in reach
+- ext/marketing_manager_resumetemplate_3 · marketing_manager · business_intelligence · in reach
+- ext/pmm_resumetemplate_1 · pmm · re_acquisitions · in reach
+- ext/program_manager_resumetemplate_2 · program_manager · business_analytics · in reach
+- ext/supply_chain_universityofrh_1 · supply_chain · sales_manager · in reach
+- ext/tech_strategy_resumecat_2 · tech_strategy · enterprise_risk · in reach
+- ext/transformation_resumecat_1 · transformation · growth_manager · in reach
+- ext/bizops_resumeworded_1 · bizops · tech.software_engineer · in reach
+- ext/business_intelligence_suffolkunivers_1 · business_intelligence · transformation · in reach
+- ext/chief_of_staff_resumetemplate_3 · chief_of_staff · tech.ml_engineer · in reach
+- ext/financial_manager_resumetemplate_2 · financial_manager · sales_manager · in reach
+- ext/general_manager_resumecat_1 · general_manager · business_intelligence · in reach
+- ext/hr_manager_ucberkeleypeop_1 · hr_manager · vc_associate · in reach
+- ext/ldp_resumetemplate_1 · ldp · brand_manager · in reach
+- ext/management_consultant_resumetemplate_1 · management_consultant · fraud_risk · in reach
+- ext/marketing_manager_rutgersunivers_1 · marketing_manager · financial_manager · in reach
+- ext/pmm_resumetemplate_2 · pmm · governance · in reach
+- ext/program_manager_resumetemplate_3 · program_manager · product.product_ops · in reach
+- ext/supply_chain_utdallasnaveen_1 · supply_chain · pmm · in reach
+- ext/tech_strategy_resumementor_1 · tech_strategy · procurement · in reach
+- ext/transformation_resumementor_1 · transformation · data_scientist · in reach
+- ext/business_intelligence_universityofco_1 · business_intelligence · public_policy · in reach
+- ext/financial_manager_universityofrh_1 · financial_manager · tech.product_designer · in reach
+- ext/general_manager_resumetemplate_1 · general_manager · fpa · in reach
+- ext/hr_manager_universityofrh_1 · hr_manager · tech.ml_engineer · in reach
+- ext/ldp_resumetemplate_2 · ldp · ai_transformation · in reach
+- ext/management_consultant_resumetemplate_2 · management_consultant · growth_manager · in reach
+- ext/marketing_manager_universityofco_1 · marketing_manager · product.pm · in reach
+- ext/tech_strategy_resumetemplate_1 · tech_strategy · operations_manager · in reach
+- ext/transformation_resumetemplate_1 · transformation · data_scientist · in reach
+- ext/general_manager_resumetemplate_2 · general_manager · bizdev · in reach
+- ext/ldp_rutgersunivers_1 · ldp · recruiter · in reach
+- ext/management_consultant_suffolkunivers_1 · management_consultant · customer_success · in reach
+- ext/ldp_tulaneuniversi_1 · ldp · sustainability · in reach
+- ext/management_consultant_universityofco_1 · management_consultant · implementation · in reach
+- ext/ldp_tulaneuniversi_2 · ldp · tech_strategy · in reach
+- ext/ldp_universityatbu_1 · ldp · strategic_finance · in reach
+- ext/ldp_universityatbu_2 · ldp · compliance · in reach
