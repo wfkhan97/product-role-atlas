@@ -57,7 +57,11 @@
      COPY, SOURCES, LIMITS, STEPS, KEY   the strings (word for word from the mocks; they live in web/copy.js under
                                     map.front.intake, loaded first), where each came from, the caps
    deps.maxCompanies (1 to LIMITS.companies, default the limit): how many companies the step takes (one while
-   CONFIG.OPEN_COMPANIES_ENABLED is off). A link's read may carry a title (update's patch.title): the item's name. */
+   CONFIG.OPEN_COMPANIES_ENABLED is off). A link's read may carry a title (update's patch.title): the item's name.
+   deps.resumeCut (CONFIG.RESUME_CUT_ENABLED, 2026-12-08): a resume over LIMITS.text gets one line under its answer (how
+   many of its words were read; the answer keeps `total` and `words`), more about you cut for the write gets one line in
+   its step, the resume's box takes a longer paste (LIMITS.paste), and a write's fail may be refused_<kind> (a request the
+   function refused): its line says what to change, with no Try again. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
   else root.IntakeThread = factory(root.Copy);
@@ -74,6 +78,7 @@
     minText: 80,          // pasted resume, characters after trimming: app.js:318 OpenFlow.MIN_TEXT = web/api/tree.js:34 minText
     minWords: 40,         // a resume file (or screenshot) in words: app.js:4983 and :5021 (r.words < 40)
     text: 40000,          // resume text kept and sent: web/api/tree.js:34 LIMITS.text (the writer refuses more)
+    paste: 200000,        // what the resume's box takes with deps.resumeCut: a longer paste is kept, then cut to `text` with a line
     name: 255,            // a file's name: web/state.js:58 NAME_MAX
     email: 320,           // app.js:395 OpenFlow.emailOk
     company: 120,         // app.js:299 LIM.company (= web/quests.js LIMITS.jobCompany)
@@ -97,7 +102,12 @@
   const TOOLS = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["canva", "Canva"], ["powerpoint", "PowerPoint"], ["google_slides", "Google Slides"], ["figma", "Figma"], ["lovable", "Lovable"], ["sheets", "Excel or Google Sheets"], ["github", "GitHub"]];
   const SHARE = ["linkedin", "github", "own_site", "pdf", "not_sure"];
   const STAGES = ["queued", "read", "company", "write", "check", "done"];
-  const FAILS = ["failed", "timeout", "limited", "limitedIp", "limitedDay"];
+  // refused_<kind> (deps.resumeCut, 2026-12-08): a write the function refused (app.js Routes.OpenFlow.refusal); its line
+  // (Copy.map.front.refused) says what to change and no Try again is offered. refused_other is not kept across a reload
+  // (restore), so reloading the page writes again, as its line says.
+  const REFUSED = ["short", "long", "email", "role", "other"];
+  const FAILS = ["failed", "timeout", "limited", "limitedIp", "limitedDay", ...REFUSED.map(k => "refused_" + k)];
+  const refusedOf = f => typeof f === "string" && f.startsWith("refused_") && REFUSED.includes(f.slice(8)) ? f.slice(8) : null;
   const RESUME_KINDS = ["file", "shot", "paste"];
   const ITEM_KINDS = ["file", "shot", "link"];
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;   // app.js:395
@@ -158,6 +168,13 @@
   // the person's own words for a role: the typed words up to " at ", " in ", " for " or " with " ("Chief of staff at a
   // startup" is "Chief of staff", as Chat-notsure shows), trimmed and capped
   const ownWords = q => { const t = String(q || "").replace(/\s+/g, " ").trim(); return (t.replace(/\s+(at|in|for|with)\s+.*$/i, "").trim() || t).slice(0, LIMITS.label); };
+  // a resume over the cap: its length and words in all (none within it)
+  const cutOf = text => text.length > LIMITS.text ? { total: text.length, words: wordsOf(text) } : {};
+  // more about you as a write sends it (payload; app.js extrasJoin): the notes, then each item with text
+  const extrasParts = (notes, A) => [str(notes).slice(0, LIMITS.notes), ...A.extras.items.filter(i => i.text).map(i => i.text)];
+  // whether what a write sends of more about you is cut: an item over its own cap, or everything joined over the writer's
+  // (the notes as typed while the step is asked, else as answered)
+  const extrasCut = s => { const A = s.answers, notes = currentStep(s) === "extras" && typeof s.drafts.extras === "string" ? s.drafts.extras : A.extras.notes; return A.extras.items.some(i => i.cut && i.text) || clipExtras(extrasParts(notes, A)).cut; };
   const linkShown = u => { const t = String(u || "").replace(/^https?:\/\//i, "").replace(/^www\./i, ""); return t.length > 28 ? t.slice(0, 27) + "…" : t; };
 
   // deps live on the state as a hidden property: never serialized, never compared
@@ -256,7 +273,9 @@
       const text = str(r.text).replace(/\u0000/g, "").trim();
       const bad = validate("resume", text, kind);
       if (bad) return fail(s, step, bad.key, { ...(bad.vars || {}), ...(bad.key === "resume.fewWords" ? { name: str(r.name) } : {}) });
-      t.answers.resume = { kind, name: kind === "paste" ? "" : str(r.name).slice(0, LIMITS.name), text: text.slice(0, LIMITS.text) };
+      // a resume over the cap keeps its first LIMITS.text characters, and its length and words in all (`total`, `words`)
+      // for the line that says how much was read (deps.resumeCut)
+      t.answers.resume = { kind, name: kind === "paste" ? "" : str(r.name).slice(0, LIMITS.name), text: text.slice(0, LIMITS.text), ...cutOf(text) };
       return mark(t, "resume", "done");
     }
     if (step === "extras") {
@@ -346,12 +365,12 @@
       if (kind === "link") {
         let u = str(it.url).trim(); if (u && !/^[a-z]+:\/\//i.test(u)) u = "https://" + u;
         if (!URL_RE.test(u) || u.length > LIMITS.url || !/^https?:\/\/[^/\s]+\.[^/\s]+/i.test(u)) return fail(s, step, "extras.badLink");
-        const status = it.status === "read" || it.status === "failed" ? it.status : "reading", text = str(it.text).replace(/\u0000/g, "").trim().slice(0, LIMITS.itemText);
-        t.answers.extras.items.push({ id: ++t.seq, kind, url: u, status: status === "read" && !text ? "failed" : status, text: status === "read" ? text : "" });
+        const status = it.status === "read" || it.status === "failed" ? it.status : "reading", whole = str(it.text).replace(/\u0000/g, "").trim(), text = whole.slice(0, LIMITS.itemText);
+        t.answers.extras.items.push({ id: ++t.seq, kind, url: u, status: status === "read" && !text ? "failed" : status, text: status === "read" ? text : "", ...(status === "read" && whole.length > LIMITS.itemText ? { cut: true } : {}) });
       } else {
         const name = str(it.name).slice(0, LIMITS.name), text = str(it.text).replace(/\u0000/g, "").trim();
         if (!text) return fail(s, step, "extras.empty", { name });
-        t.answers.extras.items.push({ id: ++t.seq, kind, name, text: text.slice(0, LIMITS.itemText) });
+        t.answers.extras.items.push({ id: ++t.seq, kind, name, text: text.slice(0, LIMITS.itemText), ...(text.length > LIMITS.itemText ? { cut: true } : {}) });
       }
       t.error = null;
       return t;
@@ -391,8 +410,9 @@
     if (s.phase !== "intake" || step !== "extras") return s;
     const t = clone(s), it = t.answers.extras.items.find(i => i.id === id && i.kind === "link");
     if (!it || !isObj(patch)) return s;
-    const text = str(patch.text).replace(/\u0000/g, "").trim().slice(0, LIMITS.itemText);
-    if (patch.status === "read" && text) { it.status = "read"; it.text = text; const n = str(patch.title).replace(/\s+/g, " ").trim().slice(0, LIMITS.name); if (n) it.name = n; }
+    const whole = str(patch.text).replace(/\u0000/g, "").trim(), text = whole.slice(0, LIMITS.itemText);
+    delete it.cut;
+    if (patch.status === "read" && text) { it.status = "read"; it.text = text; if (whole.length > LIMITS.itemText) it.cut = true; const n = str(patch.title).replace(/\s+/g, " ").trim().slice(0, LIMITS.name); if (n) it.name = n; }
     else if (patch.status === "failed" || patch.status === "read") { it.status = "failed"; it.text = ""; }
     else if (patch.status === "reading") { it.status = "reading"; it.text = ""; }
     return t;
@@ -556,7 +576,7 @@
     switch (cur) {
       case "role": return { step: "role", accepts: true, multiline: false, placeholder: T("role.placeholder"), placeholderKey: "role.placeholder", maxLength: LIMITS.query, enter: go, button: { label: T("role.send"), key: "role.send", act: go } };
       case "companies": { const full = s.answers.companies.length >= maxCos(s); return { step: cur, accepts: !full, multiline: false, placeholder: T("companies.placeholder"), placeholderKey: "companies.placeholder", maxLength: LIMITS.company, enter: go, button: { label: T("companies.next"), key: "companies.next", act: { fn: "answer", step: cur } } }; }
-      case "resume": return { step: cur, accepts: true, multiline: true, placeholder: T("resume.placeholder"), placeholderKey: "resume.placeholder", maxLength: LIMITS.text, minLength: LIMITS.minText, enter: null, button: { label: T("resume.next"), key: "resume.next", act: go } };
+      case "resume": return { step: cur, accepts: true, multiline: true, placeholder: T("resume.placeholder"), placeholderKey: "resume.placeholder", maxLength: depsOf(s).resumeCut ? LIMITS.paste : LIMITS.text, minLength: LIMITS.minText, enter: null, button: { label: T("resume.next"), key: "resume.next", act: go } };
       case "extras": return { step: cur, accepts: true, multiline: true, placeholder: T("extras.placeholder"), placeholderKey: "extras.placeholder", maxLength: LIMITS.notes, enter: null, button: { label: T("extras.next"), key: "extras.next", act: go } };
       case "code": case "share": return { step: cur, accepts: false, multiline: false, placeholder: "", placeholderKey: null, maxLength: 0, enter: null, button: null };
       case "tools": return { step: cur, accepts: true, multiline: false, placeholder: T("tools.placeholder"), placeholderKey: "tools.placeholder", maxLength: LIMITS.tool, enter: go, button: { label: T("tools.next"), key: "tools.next", act: { fn: "answer", step: cur } } };
@@ -617,6 +637,9 @@
         { type: "file", label: T("resume.choose"), hint: T("resume.drop"), act: { ext: "chooseResume" } },
         { type: "fold", summary: T("resume.fold"), lead: T("resume.foldLead"), placeholder: T("resume.placeholder"), aria: T("resume.aria"), draft: "resume", act: { ext: "resumeShot" } }], active);
       if (answered("resume")) me("resume", meText(s, "resume"), true);
+      // a resume over the cap (deps.resumeCut): one line under the answer, how many of its words were read; no step
+      const R = A.resume;
+      if (answered("resume") && R && R.total > LIMITS.text && depsOf(s).resumeCut) bot("resume", [{ key: "front.resume.cut", text: fill(Copy.map.front.resume.cut, { read: fmt(wordsOf(R.text)), total: fmt(R.words) }) }]);
       return inRole;
     }
     const inRoleResume = E.notSure && E.way === "resume" && !E.q;
@@ -641,7 +664,9 @@
           { type: "text", tone: "muted", text: T("extras.also") },
           { type: "buttons", options: [{ label: T("extras.addFiles"), act: { ext: "addFiles" }, disabled: A.extras.items.length >= LIMITS.items }, { label: T("extras.addLink"), act: { ext: "addLink" }, disabled: A.extras.items.length >= LIMITS.items }] },
           { type: "list", items: list },
-          ...(A.extras.items.length >= LIMITS.items ? [{ type: "text", tone: "small", text: T("extras.full", { max: LIMITS.items }) }] : [])], active);
+          ...(A.extras.items.length >= LIMITS.items ? [{ type: "text", tone: "small", text: T("extras.full", { max: LIMITS.items }) }] : []),
+          // what a write sends is cut (deps.resumeCut): an item over its cap, or the notes and items joined over the writer's
+          ...(depsOf(s).resumeCut && extrasCut(s) ? [{ type: "text", tone: "small", key: "front.extras.cut", text: fill(Copy.map.front.extras.cut, { cap: fmt(LIMITS.extras) }) }] : [])], active);
       } else if (st === "code") {
         bot(st, [L("code.q")], [chipsOf(st, TECH.map(x => [x, COPY.code.options[x], A.code === x]))], active);
       } else if (st === "tools") {
@@ -667,7 +692,9 @@
       const rows = order.map((k, i) => { const status = i < at ? "done" : i === at ? "now" : "next"; return { key: k, text: rowText(k), status, statusText: T("writing." + status) }; });
       if (s.phase === "writing") {
         const ctr = [{ type: "steps", summary: T("writing.doing"), open: true, rows }];
-        if (W.fail) ctr.push({ type: "text", tone: "error", key: "writing." + W.fail, text: T("writing." + W.fail) }, { type: "buttons", options: [{ label: T("writing.retry"), kind: "primary", act: { ext: "retry" } }] });
+        const rk = refusedOf(W.fail);
+        if (rk) ctr.push({ type: "text", tone: "error", key: "front.refused." + rk, text: Copy.map.front.refused[rk] });
+        else if (W.fail) ctr.push({ type: "text", tone: "error", key: "writing." + W.fail, text: T("writing." + W.fail) }, { type: "buttons", options: [{ label: T("writing.retry"), kind: "primary", act: { ext: "retry" } }] });
         bot("writing", [L("writing.title"), L("writing.lead", null, "muted")], ctr, true);
         if (W.facts && !W.fail) {
           const stats = [...(F.open ? [{ value: fmt(F.open), label: T("wait.open", { role: rn }) }] : []), ...(F.employers ? [{ value: fmt(F.employers), label: T("wait.employers") }] : [])];
@@ -717,7 +744,7 @@
     if (!complete(s)) return null;
     const A = s.answers, f = flow(s);
     const body = { email: f.email, text: A.resume.text, roles: f.roles, posting: "", answers: typeof o.answers === "function" ? o.answers(f) : mirrorAnswers(f, Array.isArray(o.defaultPlaces) ? o.defaultPlaces : ["linkedin"]) };
-    const ex = clipExtras([A.extras.notes.slice(0, LIMITS.notes), ...A.extras.items.filter(i => i.text).map(i => i.text)]).text;
+    const ex = clipExtras(extrasParts(A.extras.notes, A)).text;
     if (ex) body.extras = ex;
     if (A.companies.length) body.companies = A.companies.slice();
     const names = toolNames(s); if (names.length) body.tools = names;
@@ -741,14 +768,18 @@
       // companies
       if (Array.isArray(a.companies) && a.companies.length <= LIMITS.companies && a.companies.every(c => typeof c === "string" && c.trim() && c.trim().length <= LIMITS.company)) { t.answers.companies = a.companies.map(c => c.replace(/\s+/g, " ").trim()).filter((c, i, xs) => xs.findIndex(x => norm(x) === norm(c)) === i); ok.companies = true; }
       // resume
-      if (isObj(a.resume) && RESUME_KINDS.includes(a.resume.kind) && typeof a.resume.text === "string" && !validate("resume", a.resume.text, a.resume.kind)) { t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: a.resume.text.trim().slice(0, LIMITS.text) }; ok.resume = true; }
+      if (isObj(a.resume) && RESUME_KINDS.includes(a.resume.kind) && typeof a.resume.text === "string" && !validate("resume", a.resume.text, a.resume.kind)) {
+        // the length in all: the text's own when it is over the cap (a resume seeded from the site's), else the kept one
+        const full = a.resume.text.trim(), kept = Number.isInteger(a.resume.total) && a.resume.total > LIMITS.text && Number.isInteger(a.resume.words) && a.resume.words > 0 ? { total: a.resume.total, words: a.resume.words } : {};
+        t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: full.slice(0, LIMITS.text), ...(full.length > LIMITS.text ? cutOf(full) : kept) }; ok.resume = true;
+      }
       // extras
       if (isObj(a.extras)) {
         const items = [];
         for (const i of Array.isArray(a.extras.items) ? a.extras.items.slice(0, LIMITS.items) : []) {
           if (!isObj(i) || !Number.isInteger(i.id) || i.id < 1 || items.some(x => x.id === i.id) || !ITEM_KINDS.includes(i.kind)) continue;
-          if (i.kind === "link") { if (typeof i.url === "string" && URL_RE.test(i.url) && i.url.length <= LIMITS.url && ["reading", "read", "failed"].includes(i.status)) items.push({ id: i.id, kind: "link", url: i.url, status: i.status === "reading" || (i.status === "read" && !str(i.text).trim()) ? "failed" : i.status, text: i.status === "read" ? str(i.text).slice(0, LIMITS.itemText) : "", ...(i.status === "read" && typeof i.name === "string" && i.name.trim() ? { name: i.name.trim().slice(0, LIMITS.name) } : {}) }); }
-          else if (typeof i.text === "string" && i.text.trim()) items.push({ id: i.id, kind: i.kind, name: str(i.name).slice(0, LIMITS.name), text: i.text.slice(0, LIMITS.itemText) });
+          if (i.kind === "link") { if (typeof i.url === "string" && URL_RE.test(i.url) && i.url.length <= LIMITS.url && ["reading", "read", "failed"].includes(i.status)) items.push({ id: i.id, kind: "link", url: i.url, status: i.status === "reading" || (i.status === "read" && !str(i.text).trim()) ? "failed" : i.status, text: i.status === "read" ? str(i.text).slice(0, LIMITS.itemText) : "", ...(i.status === "read" && typeof i.name === "string" && i.name.trim() ? { name: i.name.trim().slice(0, LIMITS.name) } : {}), ...(i.status === "read" && (i.cut === true || str(i.text).length > LIMITS.itemText) ? { cut: true } : {}) }); }
+          else if (typeof i.text === "string" && i.text.trim()) items.push({ id: i.id, kind: i.kind, name: str(i.name).slice(0, LIMITS.name), text: i.text.slice(0, LIMITS.itemText), ...(i.cut === true || i.text.length > LIMITS.itemText ? { cut: true } : {}) });
         }
         t.answers.extras = { notes: str(a.extras.notes).slice(0, LIMITS.notes), items }; ok.extras = true;
       }
@@ -787,7 +818,7 @@
       if ((o.phase === "writing" || o.phase === "ready") && complete(t) && !t.changing) {
         const w = isObj(o.writing) ? o.writing : {};
         t.phase = o.phase;
-        t.writing = { stage: STAGES.includes(w.stage) ? w.stage : "queued", fail: FAILS.includes(w.fail) ? w.fail : null, facts: w.facts == null ? null : cleanFacts(w.facts) };
+        t.writing = { stage: STAGES.includes(w.stage) ? w.stage : "queued", fail: FAILS.includes(w.fail) && w.fail !== "refused_other" ? w.fail : null, facts: w.facts == null ? null : cleanFacts(w.facts) };
         if (t.phase === "writing" && t.writing.stage === "done") t.writing.stage = "check";
         if (o.phase === "ready") { if (isObj(o.ready)) { t.ready = cleanReady(o.ready); t.writing.stage = "done"; t.writing.fail = null; } else { t.phase = "writing"; t.writing.stage = "queued"; } }
       } else if (complete(t) && !t.changing) { t.phase = "writing"; t.writing = { stage: "queued", fail: null, facts: null }; }
@@ -796,5 +827,5 @@
   }
 
   return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, serialize, restore, flow, payload, validate,
-    current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, fill, ownWords, emailOk };
+    current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, FAILS, REFUSED, fill, ownWords, emailOk };
 });
