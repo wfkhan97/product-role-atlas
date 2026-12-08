@@ -325,11 +325,51 @@
     // under it is the same bytes as before) and what was read when it was cut ({ cut, words, totalWords, chars, total }:
     // the words and characters read and in all, for the one line the screens show)
     MAX_TEXT: 40000,
-    cutResume(text) {
+    // `o.word` (CONFIG.RESUME_CUT_WORD_ENABLED, 2026-12-08): the cut ends at a whole word (wordCut); off, at the cap
+    cutResume(text, o) {
       const given = String(text == null ? "" : text), full = given.replace(/\u0000/g, "").trim();
       if (full.length <= OpenFlow.MAX_TEXT) return { text: given, cut: false };
-      const kept = full.slice(0, OpenFlow.MAX_TEXT), words = t => { const x = t.trim(); return x ? x.split(/\s+/).length : 0; };
+      const kept = o && o.word ? OpenFlow.wordCut(full, OpenFlow.MAX_TEXT) : full.slice(0, OpenFlow.MAX_TEXT), words = t => { const x = t.trim(); return x ? x.split(/\s+/).length : 0; };
       return { text: kept, cut: true, chars: kept.trim().length, total: full.length, words: words(kept), totalWords: words(full) };
+    },
+    // the person's focus as its chip over the cards shows it (CONFIG.OPEN_FOCUS_ENABLED, 2026-12-08): spaces made one, and
+    // a long one cut at a whole word with "…" (the answers' sidebar shows it whole)
+    FOCUS_CHIP: 60,
+    focusShort(text) {
+      const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+      return t.length <= OpenFlow.FOCUS_CHIP ? t : OpenFlow.wordCut(t, OpenFlow.FOCUS_CHIP - 1).replace(/[\s,.;:]+$/, "") + "…";
+    },
+    // The answers' sidebar (CONFIG.ANSWERS_SIDEBAR_ENABLED, 2026-12-08): which answers differ between two sets of the
+    // thread's answers ({ role, companies, resume, extras, code, tools, share } and the tree's `focus`), read as a person
+    // reads them: the same companies in another order or case, a role picked again, notes with other spaces are no
+    // change. answersWrite: the ones that need a new set (all but where to show the work, which applies at once).
+    ANSWER_KEYS: ["role", "companies", "resume", "extras", "code", "tools", "share", "focus"],
+    answersDiff(a, b) {
+      const A = a || {}, B = b || {};
+      const w = s => String(s == null ? "" : s).replace(/\s+/g, " ").trim(), n = s => normWords(s);
+      const set = xs => (Array.isArray(xs) ? xs : []).map(n).filter(Boolean).sort().join("|");
+      const key = {
+        role: x => x ? `${x.id || ""}|${w(x.label)}` : "",
+        companies: set,
+        resume: x => x ? w(x.text) : "",
+        extras: x => x ? `${w(x.notes)}|${(x.items || []).map(i => `${i.kind}:${w(i.name || i.url)}:${w(i.text).length}`).join(",")}` : "",
+        code: x => x || "",
+        tools: x => x ? `${set(x.picked)}|${set(x.own)}|${x.try_new === true ? "y" : x.try_new === false ? "n" : "-"}` : "",
+        share: x => x || "",
+        focus: w,
+      };
+      return OpenFlow.ANSWER_KEYS.filter(k => key[k](A[k]) !== key[k](B[k]));
+    },
+    answersWrite: keys => (keys || []).filter(k => k !== "share"),
+    // the first `max` characters of a text, back to the end of the last whole word in them (a word cut in two is left out,
+    // and the space before it); a text within `max`, or one with no space in its first `max`, is the plain cut
+    wordCut(text, max) {
+      const t = String(text == null ? "" : text);
+      if (t.length <= max) return t;
+      const k = t.slice(0, max);
+      if (/\s/.test(t[max])) return k.trimEnd();
+      const at = k.search(/\s\S*$/);
+      return at > 0 ? k.slice(0, at).trimEnd() : /[\uD800-\uDBFF]$/.test(k) ? k.slice(0, -1) : k;   // never half a surrogate pair
     },
     // A write the function refuses (2026-12-08, CONFIG.RESUME_CUT_ENABLED): a 4xx that is not 401 (the sign-in), 422 (the
     // writer's checks: Try again can work) or 429 (a limit), or 503 not_configured. Its code (web/api/open.js) names one
@@ -516,6 +556,8 @@
       if (t.companies != null && !(Array.isArray(t.companies) && t.companies.length >= 2 && t.companies.length <= 3 && t.companies.every(c => OpenFlow.companyOk(c)))) { reset.push("companies"); delete t.companies; }
       // whether the last write carried more about the person (2026-12-05): a boolean, never the text
       if (t.extras != null && typeof t.extras !== "boolean") { reset.push("extras"); delete t.extras; }
+      // the person's focus (2026-12-08, OPEN_FOCUS_ENABLED): words, at most the feedback's 600 characters, else gone
+      if (t.focus != null && !(isStr(t.focus) && t.focus.trim() && t.focus.length <= 600)) { reset.push("focus"); delete t.focus; }
       // the target the tree was built for (2026-12-05): { company, n?, above? } and nothing else, else gone
       if (t.target != null && !OpenFlow.targetOk(t.target)) { reset.push("target"); delete t.target; }
       const old = {};
@@ -1331,7 +1373,7 @@
     const company = typeof flow.company === "string" ? flow.company : "";
     const put = label => {
       if (!label || el !== (side && side.nav.querySelector("#fd-side-goal-body"))) return;
-      el.innerHTML = `<p class="fd-goal" id="fd-side-goal" role="group" aria-label="${esc(H.goalAria)}">${[label, company].filter(Boolean).map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="fd-side-goal-change">${esc(H.change)}</a></p>`;
+      el.innerHTML = `<p class="fd-goal" id="fd-side-goal" role="group" aria-label="${esc(H.goalAria)}">${[label, company].filter(Boolean).map(c => `<span class="fd-chip">${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="fd-side-goal-change"${answersOn() ? ` data-answers=""` : ""}>${esc(H.change)}</a></p>`;
     };
     const labelIn = ix => ((ix && ix.roles && ix.roles[roleId]) || {}).label || "";
     el.dataset.role = roleId;
@@ -1983,7 +2025,11 @@
     // with OPEN_TARGET_ENABLED off no target names them: UAT_POLISH_ENABLED reads the tree's own list (held.companies)
     const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : polishOn() && Array.isArray(held.companies) && held.companies.length ? held.companies.slice() : [held.company || ""];
     const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos, job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
-    return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}<a href="#/map/find/roles" id="${id}-change">${esc(H.change)}</a></p>`;
+    // the person's focus (OPEN_FOCUS_ENABLED): its own chip, named "Focus:" in words (its edge is a second cue, never the only one)
+    // its own × (a name in words), which removes the focus with no write: the next write simply goes without it
+    const focus = focusOn() && held.focus ? `<span class="fd-chip fd-chip-focus" id="${id}-focus">${esc(fill(H.focusTag, { focus: Routes.OpenFlow.focusShort(held.focus) }))}<button type="button" class="fd-focus-x" data-focus-off aria-label="${esc(H.focusRemove)}">×</button></span>` : "";
+    // "Change" opens the answers' sidebar where it can (ANSWERS_SIDEBAR_ENABLED, answersGo); the address stays for the rest
+    return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}${focus}<a href="#/map/find/roles" id="${id}-change"${answersOn() ? ` data-answers=""` : ""}>${esc(H.change)}</a></p>`;
   }
   // home's one line under the goal when the target changed the projects' aim (CONFIG.OPEN_TARGET_ENABLED, 2026-12-05):
   // a job picked above Senior, else a company with nothing in reach; nothing else, and nothing on what the site keeps
@@ -2414,10 +2460,21 @@
   // sentText is the resume text a request sends (cut to the functions' cap with the flag on; as kept, off), and
   // resumeCutHtml the one line under "<name> is on file" when it was cut (none off, or within the cap)
   const resumeCutOn = () => cfgOn("RESUME_CUT_ENABLED");
-  const sentText = text => resumeCutOn() ? Routes.OpenFlow.cutResume(text).text : text;
+  // The room's findings (2026-12-08; PLAN.md "The room's findings"), each with the front door's projects; off, as before:
+  // OPEN_FOCUS_ENABLED the reason typed under "These don't suit me" kept as the person's focus (held.focus: a tag over the
+  // cards, `focus` in every later write and adjust); ANSWERS_SIDEBAR_ENABLED "Change" opens every answer in the right
+  // sidebar (answersSide); CARD_ADJUST_ENABLED "Make adjustments" on each card (the Explore panel, the cursor in Adjust);
+  // PROJECT_SKETCH_ENABLED a fixed drawing per kind of project on each card and in the panel (web/sketch.js)
+  const focusOn = () => frontDoorOn() && cfgOn("OPEN_FOCUS_ENABLED");
+  const answersOn = () => frontDoorOn() && chatIntakeOn() && cfgOn("ANSWERS_SIDEBAR_ENABLED") && !!window.Sidebar && cfgOn("RIGHT_SIDEBAR_ENABLED");
+  const cardAdjustOn = () => frontDoorOn() && cfgOn("CARD_ADJUST_ENABLED");
+  const sketchOn = () => frontDoorOn() && cfgOn("PROJECT_SKETCH_ENABLED") && !!window.Sketch;
+  // with RESUME_CUT_WORD_ENABLED (2026-12-08) the cut ends at a whole word (Routes.OpenFlow.wordCut)
+  const cutWord = () => ({ word: cfgOn("RESUME_CUT_WORD_ENABLED") });
+  const sentText = text => resumeCutOn() ? Routes.OpenFlow.cutResume(text, cutWord()).text : text;
   const resumeCutHtml = r => {
     if (!resumeCutOn() || !r) return "";
-    const c = Routes.OpenFlow.cutResume(r.text);
+    const c = Routes.OpenFlow.cutResume(r.text, cutWord());
     return c.cut ? `<p class="small muted" id="resume-cut">${esc(fill(Copy.map.front.resume.cut, { read: fmt(c.words), total: fmt(c.totalWords) }))}</p>` : "";
   };
   // the one line of a refused write (Copy.map.front.refused, by the code's kind)
@@ -2549,6 +2606,8 @@
     // the person's own words for a role the atlas lacks (OPEN_ROLE_LABEL_ENABLED, 2026-12-06): kept on the tree, so a
     // rewrite sends it again; off, or none, the request is the same bytes as before
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && typeof held.role_label === "string" && held.role_label.trim()) body.role_label = held.role_label.trim().slice(0, 80);
+    // the person's focus (OPEN_FOCUS_ENABLED, 2026-12-08): last, and only with words in it, so none is the same bytes
+    if (focusOn() && typeof held.focus === "string" && held.focus.trim()) body.focus = held.focus.trim().slice(0, Quests.LIMITS.feedback);
     return body;
   }
   // the error of an answer that is not OK: `limited` with the 429's scope, as before; with RESUME_CUT_ENABLED, `refused`
@@ -2575,7 +2634,9 @@
         // the rewrite log (2026-12-05, CONFIG.REWRITE_LOG_ENABLED; web/capture.js rewriteLog): the reason of a "Write
         // three new ones" press, once, as its request goes (`ask.log`, set by that press alone and never kept on the
         // tree, so Try again after a failed rewrite does not log the same press again; Tune sends no reason)
-        if (ask && ask.log && body.feedback && window.Capture && Capture.rewriteLogOn && Capture.rewriteLogOn()) Capture.rewriteLog({ text: body.feedback, role: body.roles[0], cards: ask.log.cards });
+        // (with OPEN_FOCUS_ENABLED the press's reason rides in `focus`, so the log takes it from there: the same words)
+        const said = body.feedback || (ask && ask.log && ask.log.focus ? body.focus || "" : "");
+        if (ask && ask.log && said && window.Capture && Capture.rewriteLogOn && Capture.rewriteLogOn()) Capture.rewriteLog({ text: said, role: body.roles[0], cards: ask.log.cards });
         let r, kit;
         openStageSet("sent");
         try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
@@ -2598,6 +2659,7 @@
         if (openExtrasOn()) held.extras = !!extras;   // whether these cards were written with more about the person (home's chip)
         openKeep(held);
         keepSet(held, true);   // and this write is the newest set
+        answersFail = null;   // a set written: an earlier failed Update's line goes (ANSWERS_SIDEBAR_ENABLED)
         // the menu's goal draws from the tree kept: drawn again here, so "More about you added" shows when the write
         // arrives, not at the next screen (2026-12-05; the other chips do not change with a write)
         if (openExtrasOn()) sideGoal();
@@ -2693,6 +2755,18 @@
     const R0 = Routes.parseRoute(location.hash), held = openTree(), sub = R0.parts[1];
     // the intake as one thread (CONFIG.CHAT_INTAKE_ENABLED): every address today's questions answer to opens it
     const form = h => chatIntakeOn() ? chatScreen() : openForm(h);
+    // with projects ready and the answers' sidebar on (ANSWERS_SIDEBAR_ENABLED), today's addresses into the thread (a
+    // step, a link naming another role, a job's "A project for this job") open the sidebar over the cards instead, so no
+    // answer starts a write by itself; a job the link carries goes into the write the press starts (before, the chat kept
+    // it for its next write). While a write or an adjust runs: home, and nothing opens later unasked
+    const projectsHeld = answersOn() && !!held && (held.cards || []).length > 0 && !!answersSeed();
+    if (projectsHeld && (sub === "find" || (!sub && R0.query.role))) {
+      const cur = ((chatKept() || {}).answers || {}).role || (held.map && held.map.role) || {};
+      const jobs = !sub && /^[pmt]\d{1,9}$/.test(R0.query.job || "") ? [R0.query.job] : [];
+      const busy = !!openWriting || !!openAdjusting;
+      answersPending = !busy && (sub === "find" || R0.query.role !== cur.id || jobs.length) ? { step: sub === "find" ? IntakeChat.STEP_OF[R0.parts[2]] || null : null, role: R0.query.role || null, jobs } : null;
+      history.replaceState(null, "", location.pathname + location.search + "#/home"); route(); return;
+    }
     if (sub === "find") { await form(held); return; }
     if (!skillTreeOn()) {
       if (!held || R0.query.role) { await form(held); return; }
@@ -2763,7 +2837,7 @@
     return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
   }
   // the thread's switches (intake_chat.js reads them; `polish`: UAT_POLISH_ENABLED, `typeahead`: COMPANY_TYPEAHEAD_ENABLED)
-  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn() });
+  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn(), resumeWord: cfgOn("RESUME_CUT_WORD_ENABLED"), split: cfgOn("COMPANY_SPLIT_ENABLED"), readLine: cfgOn("RESUME_READ_LINE_ENABLED") });
   // The rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07, with the thread): the wait after "These don't
   // suit me" is the thread's writing message with its steps (IntakeChat.writingHtml over IntakeThread.rewriting), as the
   // first write shows it; a failure says the first write's line (chatWhy) with its Try again. Off, or no thread kept
@@ -2922,6 +2996,272 @@
     const t = chat().state();
     show(t.phase === "ready" ? IntakeChat.setup(t) : null);
   }
+  // ---------- the answers' sidebar (CONFIG.ANSWERS_SIDEBAR_ENABLED, 2026-12-08; the owner's Room-answers mock) ----------
+  // Once projects exist, "Change" (over the cards, on the menu's "Your goal", under the cards) opens every answer in the
+  // right sidebar, each editable in place under its own Change. Nothing is written while the person edits: × and Escape
+  // close it with nothing changed; "Update my projects" writes one new set when an answer that needs one changed (the
+  // last set stays under "Previously generated"), and none when nothing did (Routes.OpenFlow.answersDiff: the same role
+  // picked again is no change). Where to show the work needs no write: it applies at once (the thread's answer and the
+  // tree's places). Today's addresses into the thread (#/map/find/<step>, a link naming a role) come here once projects
+  // are ready, so no answer in the chat starts a write either.
+  let answersPending = null;   // { step, role, jobs } for the projects page to open once drawn (answersGo from another screen)
+  let answersFail = null;      // a failed or refused Update ({ why, scope, code }): one line over the cards held, until the next open
+  // The thread the sidebar edits: the one kept when it is ready, else one made from the projects held (chatSeed): a tree
+  // made by the questions of before, a second browser (open.thread is this browser's only), or a thread left in the
+  // chat mid-change. Readiness is the projects existing, never the kept thread's phase alone, so "Change" never falls
+  // through to the chat, where an answer writes at once. null when no ready thread can be made (no resume here).
+  const answersSeed = () => {
+    const k = chatKept(); if (k && k.phase === "ready") return k;
+    const sd = chatSeed(); if (!sd || sd.phase !== "ready") return null;
+    // a tree with no email of its own takes the one this browser kept at the door (the email the write was sent with)
+    const e = (sd.answers.email || (doorKept() || {}).email || "").trim();
+    if (e && !sd.answers.email) { sd.answers.email = e; sd.status.email = "done"; }
+    return IntakeThread.restore(sd, {}).phase === "ready" ? sd : null;
+  };
+  const answersReady = () => { const h = openTree(); return answersOn() && !openWriting && !openAdjusting && !!h && (h.cards || []).length > 0 && !!answersSeed(); };
+  function answersGo(opener, step, role, jobs) {
+    const R = Routes.parseRoute(location.hash);
+    if (R.name === "home" && main.querySelector(".pj")) { answersSide(opener, step, role, jobs); return; }
+    answersPending = { step: step || null, role: role || null, jobs: jobs || [] };
+    toHash("#/home"); route();
+  }
+  // a click on any [data-answers] (the goal's Change, the menu's, "Change my answers") opens the sidebar while it can;
+  // otherwise the link goes where it goes
+  document.addEventListener("click", e => {
+    const a = e.target && e.target.closest ? e.target.closest("[data-answers]") : null;
+    if (!a || !answersReady() || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey) return;
+    e.preventDefault(); answersGo(a, a.dataset.answers || null);
+  });
+  // the focus tag's × (OPEN_FOCUS_ENABLED): the focus goes from the tree, nothing is written; the page draws again
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-focus-off]") : null;
+    if (!b || !focusOn()) return;
+    const h = openTree(); if (!h || !h.focus) return;
+    delete h.focus; openKeep(h);
+    route();
+    setTimeout(() => { const c = document.querySelector("#fd-goal-change"); if (c) c.focus(); }, 0);
+  });
+  async function answersSide(opener, at, presetRole, presetJobs) {
+    if (!answersReady()) return false;
+    await chatRolesLoad().catch(e => console.error(e));
+    answersFail = null;
+    // a thread that is not ready (see answersSeed) gives way to one made from the projects held: nothing is written
+    if ((chatKept() || {}).phase !== "ready") { const sd = answersSeed(); if (!sd || !chat().adopt(sd)) return false; }
+    const held = openTree(), t0 = chat().state();
+    if (!held || !t0 || t0.phase !== "ready") return false;
+    const AN = Copy.map.front.answers, IN = Copy.map.front.intake, TH = IntakeThread, OF = Routes.OpenFlow;
+    const copy = x => JSON.parse(JSON.stringify(x));
+    const nw = s => String(s || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();   // a name, case and punctuation aside
+    // the answers as they stand (`was`) and the draft edited here (`d`); share moves both at once
+    const was = { ...copy(t0.answers), focus: focusOn() ? held.focus || "" : "" }, d = copy(was);
+    if (presetRole && presetRole !== (d.role || {}).id && (chatRoles || []).some(r => r.id === presetRole)) d.role = { id: presetRole };
+    const ui = { open: new Set(at ? [at] : []), co: "", tool: "", msg: "", line: {}, busy: false, undo: null, applied: false };
+    // a job a link carried in (#/map?role=…&job=…, as the chat kept it before): it goes into the new set with the press
+    const held0 = (held.jobs || []).filter(j => j.picked).map(j => j.id);
+    const jobsIn = (presetJobs || []).filter(id => /^[pmt]\d{1,9}$/.test(id) && !held0.includes(id)).slice(0, 3);
+    const maxCos = cfgOn("OPEN_COMPANIES_ENABLED") ? TH.LIMITS.companies : 1;   // as the chat's step takes them
+    const roles = chatRoles || [];
+    const roleName = r => r ? r.label || ((roles.find(x => x.id === r.id) || {}).name || (roles.find(x => x.id === r.id) || {}).label || r.id) : "";
+    const toolLabel = id => (TH.TOOLS.find(x => x[0] === id) || [])[1] || id;
+    const none = IN.thread.none;
+    const value = k => {
+      if (k === "role") return roleName(d.role);
+      if (k === "companies") return d.companies.length ? d.companies.join(", ") : none;
+      if (k === "resume") return d.resume ? (d.resume.kind === "paste" ? IN.resume.pasted : (!was.resume || d.resume.text !== was.resume.text) && d.resume.name ? fill(AN.resumeNew, { name: d.resume.name }) : d.resume.name || IN.resume.pasted) : none;
+      if (k === "extras") { const xs = d.extras.items.filter(i => i.kind !== "link" || i.status === "read").map(i => i.name || i.url); if (d.extras.notes.trim()) xs.push(IN.extras.notes); return xs.length ? xs.join(", ") : none; }
+      if (k === "code") return d.code ? IN.code.options[d.code] : none;
+      if (k === "tools") { const names = [...d.tools.picked.map(toolLabel), ...d.tools.own], tn = d.tools.try_new; if (!names.length) return tn === true ? IN.tools.meYesOnly : tn === false ? IN.tools.meNoOnly : none; return tn === true ? fill(IN.tools.meYes, { names: names.join(", ") }) : tn === false ? fill(IN.tools.meNo, { names: names.join(", ") }) : names.join(", "); }
+      if (k === "share") return d.share ? IN.share.options[d.share] : none;
+      if (k === "focus") return d.focus.trim() || none;
+      return "";
+    };
+    const radio = (name, opts, cur, legend) => `<fieldset><legend class="sr-only">${esc(legend)}</legend>${opts.map(([v, l]) => `<label class="ans-opt"><input type="radio" name="${name}" value="${esc(v)}"${cur === v ? " checked" : ""}>${esc(l)}</label>`).join("")}</fieldset>`;
+    const line = k => `<p class="small" id="ans-${k}-line" role="status">${esc(ui.line[k] || "")}</p>`;
+    const editor = k => {
+      const L = AN.labels;
+      if (k === "role") {
+        const by = new Map(); for (const r of roles) { const f = r.fieldLabel || r.field || ""; if (!by.has(f)) by.set(f, []); by.get(f).push(r); }
+        return `<label class="sr-only" for="ans-role-sel">${esc(AN.roleAria)}</label><select id="ans-role-sel">${[...by.entries()].map(([f, rs]) => `<optgroup label="${esc(f)}">${rs.map(r => `<option value="${esc(r.id)}"${(d.role || {}).id === r.id ? " selected" : ""}>${esc(r.name || r.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
+      }
+      if (k === "companies") return `${d.companies.length ? `<div class="chips">${d.companies.map(c => UI.chip(c, { on: true, remove: fill(IN.companies.remove, { company: c }), attrs: { "data-rm-co": c } })).join("")}</div>` : ""}
+        ${d.companies.length < maxCos ? `<div class="ans-add"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}${ui.undo ? `<p>${UI.linkBtn(fill(IN.companies.keepOne, { text: ui.undo.whole }), { id: "ans-co-keep" })}</p>` : ""}`;
+      if (k === "resume") return `<p>${UI.btn(IN.resume.choose, { id: "ans-res-pick" })}</p><input type="file" id="ans-res-file" accept=".pdf,.docx,.txt,.md" hidden tabindex="-1">${line("resume")}`;
+      if (k === "extras") return `<label class="field"><span class="field-label">${esc(AN.notes)}</span><textarea id="ans-x-notes" maxlength="${TH.LIMITS.notes}">${esc(d.extras.notes)}</textarea></label>
+        ${d.extras.items.length ? `<ul class="ic-list">${d.extras.items.map(i => `<li class="ic-item"><span>${esc(i.name || i.url)}</span>${UI.close(fill(IN.extras.removeAria, { name: i.name || i.url }), { cls: "ic-x", attrs: { "data-rm-x": String(i.id) } })}</li>`).join("")}</ul>` : ""}
+        ${d.extras.items.length < TH.LIMITS.items ? `<p>${UI.btn(AN.addFiles, { id: "ans-x-pick" })}</p><input type="file" id="ans-x-file" accept=".pdf,.docx,.txt,.md" multiple hidden tabindex="-1">` : ""}${line("extras")}`;
+      if (k === "code") return radio("ans-code", TH.TECH.map(id => [id, IN.code.options[id]]), d.code, L.code);
+      if (k === "tools") return `<div class="chips" role="group" aria-label="${esc(L.tools)}">${TH.TOOLS.map(([id, l]) => UI.chip(l, { pressed: d.tools.picked.includes(id), attrs: { "data-tool": id } })).join("")}${d.tools.own.map(o => UI.chip(o, { on: true, remove: fill(IN.tools.remove, { name: o }), attrs: { "data-rm-tool": o } })).join("")}</div>
+        <div class="ans-add"><label class="sr-only" for="ans-tool-in">${esc(AN.addTool)}</label><input type="text" id="ans-tool-in" maxlength="${TH.LIMITS.tool}" placeholder="${esc(AN.addTool)}" value="${esc(ui.tool)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-tool-add" })}</div>
+        <p class="small muted" id="ans-try-l">${esc(IN.tools.tryNew)}</p>${radio("ans-try", [["yes", IN.tools.yes], ["no", IN.tools.no]], d.tools.try_new === true ? "yes" : d.tools.try_new === false ? "no" : "", IN.tools.tryNew)}`;
+      if (k === "share") return `${radio("ans-share", TH.SHARE.map(id => [id, IN.share.options[id]]), d.share, L.share)}${line("share")}`;
+      if (k === "focus") return `<label class="field"><span class="field-label">${esc(AN.focusLabel)}</span><textarea id="ans-focus-in" maxlength="${Quests.LIMITS.feedback}">${esc(d.focus)}</textarea></label>`;
+      return "";
+    };
+    const KEYS = ["role", "companies", "resume", "extras", "code", "tools", "share", ...(focusOn() ? ["focus"] : [])];
+    const row = k => {
+      const open = ui.open.has(k), btn = k === "resume" ? AN.replace : AN.change;
+      const clear = k === "focus" && d.focus.trim() ? UI.btn(AN.clear, { size: "sm", id: "ans-focus-clear" }) : "";
+      return `<div class="ans-row" id="ans-${k}"><div class="ans-head"><div><p class="small muted" id="ans-${k}-l">${esc(AN.labels[k])}</p><p class="ans-value" id="ans-${k}-v">${esc(value(k))}</p></div><span class="ans-btns">${clear}${UI.btn(btn, { size: "sm", id: `ans-${k}-btn`, attrs: { "aria-expanded": String(open), "aria-controls": `ans-${k}-ed`, "aria-label": fill(AN.changeAria, { what: AN.labels[k] }).replace(AN.change, btn), "data-open": k } })}</span></div>
+        <div class="ans-edit" id="ans-${k}-ed" role="group" aria-labelledby="ans-${k}-l"${open ? "" : " hidden"}>${open ? editor(k) : ""}</div></div>`;
+    };
+    const foot = () => `<div class="ans-foot">${jobsIn.length ? `<p class="small" id="ans-job">${esc(AN.job)}</p>` : ""}${UI.btn(ui.busy ? AN.updating : AN.update, { kind: "primary", id: "ans-update", attrs: { "aria-describedby": "ans-lead ans-msg", ...(ui.busy ? { "aria-busy": "true", disabled: true } : {}) } })}<p class="small muted" id="ans-lead">${esc(AN.updateLead)}</p><p class="small" id="ans-msg" role="status">${esc(ui.msg)}</p>${UI.btn(AN.close, { id: "ans-close", attrs: { "data-sidebar-close": true } })}</div>`;
+    const el = sideMount("pj-answers", UI.sidebar({ id: "pj-answers", title: AN.title, body: `<div id="ans-rows"></div>`, foot: `<div id="ans-foot"></div>`, closeLabel: AN.close }));
+    const rows = el.querySelector("#ans-rows"), footEl = el.querySelector("#ans-foot");
+    // drawn again on every change: the focus goes back to the control that had it (by id, else its row's button)
+    function paint(keep) {
+      const a = document.activeElement, id = keep || (a && el.contains(a) ? a.id : null), pos = a && typeof a.selectionStart === "number" ? a.selectionStart : null;
+      const radioName = a && a.type === "radio" ? a.name : null, radioVal = radioName ? a.value : null;
+      rows.innerHTML = KEYS.map(row).join(""); footEl.innerHTML = foot();
+      let f = radioName ? el.querySelector(`input[name="${radioName}"][value="${CSS.escape(radioVal)}"]`) : id ? el.querySelector("#" + CSS.escape(id)) : null;
+      if (f) { f.focus({ preventScroll: true }); if (pos != null && typeof f.setSelectionRange === "function" && f.type !== "file") try { f.setSelectionRange(pos, pos); } catch { } }
+    }
+    const setLine = (k, text) => { ui.line[k] = text; const p = el.querySelector(`#ans-${k}-line`); if (p) p.textContent = text; };
+    const addCompany = () => {
+      const v = ui.co.replace(/\s+/g, " ").trim(); if (!v) return;
+      // the chat's rule (IntakeChat.typedCompanies over the role's companies the chat read, when it read them): a name the
+      // postings hold whole is never split, and every split can be put back as one name (ans-co-keep)
+      const k = chatKept(), co = k && k.co && typeof k.co === "object" ? Object.fromEntries(Object.entries(k.co).filter(([x]) => !x.startsWith("__"))) : null;
+      const xs = cfgOn("COMPANY_SPLIT_ENABLED") ? IntakeChat.typedCompanies(v, co, true) : [v];
+      const fresh = xs.filter((c, i) => !d.companies.some(x => nw(x) === nw(c)) && xs.findIndex(y => nw(y) === nw(c)) === i);
+      const room = maxCos - d.companies.length, take = fresh.slice(0, room).map(c => c.slice(0, TH.LIMITS.company)), left = fresh.slice(room);
+      d.companies.push(...take); ui.co = "";
+      ui.undo = xs.length > 1 && take.length && v.length <= TH.LIMITS.company ? { whole: v, parts: take } : null;
+      const C = IN.companies;
+      ui.line.companies = !fresh.length ? fill(C.dupe, { company: v }) : left.length ? fill(maxCos === 1 ? C.overOne : C.over, { names: join(left) }) : xs.length === 2 ? C.splitTwo : xs.length >= 3 ? C.splitThree : "";
+      paint(d.companies.length < maxCos ? "ans-co-in" : "ans-companies-btn");
+    };
+    async function readFiles(files) {
+      const out = [];
+      for (const f of files) {
+        try { const text = String(await fileText(f) || "").replace(/\u0000/g, "").trim(); out.push({ f, text }); }
+        catch (e) { console.error(e); out.push({ f, text: "" }); }
+      }
+      return out;
+    }
+    el.addEventListener("click", async e => {
+      const b = e.target.closest("button"); if (!b || ui.busy) return;
+      if (b.dataset.open) { const k = b.dataset.open; if (ui.open.has(k)) ui.open.delete(k); else ui.open.add(k); paint(b.id); if (ui.open.has(k)) { const f = el.querySelector(`#ans-${k}-ed select, #ans-${k}-ed input:not([type="file"]):not([type="radio"]), #ans-${k}-ed textarea, #ans-${k}-ed input[type="radio"]:checked, #ans-${k}-ed input[type="radio"], #ans-${k}-ed button`); if (f && k !== "resume") f.focus(); } return; }
+      if (b.id === "ans-co-add") { addCompany(); return; }
+      if (b.dataset.rmCo != null) { d.companies = d.companies.filter(c => c !== b.dataset.rmCo); ui.line.companies = ""; ui.undo = null; paint("ans-co-in"); return; }
+      if (b.id === "ans-co-keep" && ui.undo) { const u = ui.undo; d.companies = d.companies.filter(c => !u.parts.some(p => nw(p) === nw(c))); if (!d.companies.some(c => nw(c) === nw(u.whole)) && d.companies.length < maxCos) d.companies.push(u.whole); ui.undo = null; ui.line.companies = ""; paint("ans-companies-btn"); return; }
+      if (b.dataset.tool) { const id = b.dataset.tool; d.tools.picked = d.tools.picked.includes(id) ? d.tools.picked.filter(x => x !== id) : TH.TOOLS.map(x => x[0]).filter(x => x === id || d.tools.picked.includes(x)); paint(b.id || null); const again = el.querySelector(`[data-tool="${CSS.escape(id)}"]`); if (again) again.focus(); return; }
+      if (b.dataset.rmTool != null) { d.tools.own = d.tools.own.filter(x => x !== b.dataset.rmTool); paint("ans-tool-in"); return; }
+      if (b.id === "ans-tool-add") { const v = ui.tool.replace(/\s+/g, " ").trim().slice(0, TH.LIMITS.tool); const chip = TH.TOOLS.find(([, l]) => nw(l) === nw(v)); if (chip) { if (!d.tools.picked.includes(chip[0])) d.tools.picked.push(chip[0]); } else if (v && !d.tools.own.some(o => nw(o) === nw(v))) d.tools.own.push(v); ui.tool = ""; paint("ans-tool-in"); return; }
+      if (b.dataset.rmX != null) { d.extras.items = d.extras.items.filter(i => String(i.id) !== b.dataset.rmX); paint("ans-x-notes"); return; }
+      if (b.id === "ans-focus-clear") { d.focus = ""; paint("ans-focus-btn"); return; }
+      if (b.id === "ans-res-pick") { const f = el.querySelector("#ans-res-file"); if (f) f.click(); return; }
+      if (b.id === "ans-x-pick") { const f = el.querySelector("#ans-x-file"); if (f) f.click(); return; }
+      if (b.id === "ans-update") { update(); return; }
+    });
+    el.addEventListener("input", e => {
+      const x = e.target;
+      if (x.id === "ans-co-in") ui.co = x.value;
+      else if (x.id === "ans-tool-in") ui.tool = x.value;
+      else if (x.id === "ans-x-notes") { d.extras.notes = x.value.slice(0, TH.LIMITS.notes); const v = el.querySelector("#ans-extras-v"); if (v) v.textContent = value("extras"); }
+      else if (x.id === "ans-focus-in") { d.focus = x.value.slice(0, Quests.LIMITS.feedback); const v = el.querySelector("#ans-focus-v"); if (v) v.textContent = value("focus"); }
+    });
+    el.addEventListener("keydown", e => {
+      if (e.key !== "Enter") return;
+      if (e.target.id === "ans-co-in") { e.preventDefault(); addCompany(); }
+      else if (e.target.id === "ans-tool-in") { e.preventDefault(); el.querySelector("#ans-tool-add").click(); }
+    });
+    el.addEventListener("change", async e => {
+      const x = e.target;
+      if (x.id === "ans-role-sel") { d.role = x.value === (was.role || {}).id ? copy(was.role) : { id: x.value }; const v = el.querySelector("#ans-role-v"); if (v) v.textContent = value("role"); return; }
+      if (x.name === "ans-code") { d.code = x.value; paint(); return; }
+      if (x.name === "ans-try") { d.tools.try_new = x.value === "yes"; paint(); return; }
+      if (x.name === "ans-share") { await shareNow(x.value); return; }
+      if (x.id === "ans-res-file") {
+        const f = x.files[0]; x.value = ""; if (!f) return;
+        setLine("resume", fill(IN.resume.reading, { name: f.name }));
+        const [r] = await readFiles([f]);
+        const bad = TH.validate("resume", r.text, "file");
+        if (!r.text) { setLine("resume", fill(IN.resume.cantRead, { name: f.name })); return; }
+        if (bad) { setLine("resume", fill(IN.resume.fewWords, { name: f.name, words: (bad.vars || {}).words || 0 })); return; }
+        d.resume = { kind: "file", name: f.name.slice(0, TH.LIMITS.name), text: r.text };
+        ui.line.resume = ""; paint("ans-resume-btn");
+        return;
+      }
+      if (x.id === "ans-x-file") {
+        const fs = [...x.files].slice(0, TH.LIMITS.items - d.extras.items.length); x.value = "";
+        for (const { f, text } of await readFiles(fs)) {
+          if (!text) { setLine("extras", fill(Copy.map.front.extras.cantRead, { name: f.name })); continue; }
+          const id = Math.max(0, ...d.extras.items.map(i => i.id)) + 1;
+          d.extras.items.push({ id, kind: "file", name: f.name.slice(0, TH.LIMITS.name), text: text.slice(0, TH.LIMITS.itemText) });
+        }
+        paint("ans-x-notes");
+      }
+    });
+    // where to show the work: the thread's answer and the tree's places now, with no write (it changes no project)
+    async function shareNow(v) {
+      if (!TH.SHARE.includes(v)) return;
+      d.share = v;
+      const t = TH.amend(chat().state(), { share: v });
+      if (t.answers.share === v && chat().replace(t)) {
+        was.share = v;
+        try {
+          const h = openTree(), [kit, rs] = await Promise.all([buildKit(), askRoles()]);
+          const field = (rs.find(r => r.id === (h.roles || [])[0]) || {}).field || null, a = OF.answers(OF.clean(TH.flow(t)), kit, field);
+          if (h) { h.answers = { ...(h.answers || {}), places: a.places, own_places: a.own_places, portfolio: a.portfolio }; if (h.flow) { h.flow.places = TH.flow(t).places; h.flow.own_places = TH.flow(t).own_places; } openKeep(h); }
+        } catch (e) { console.error(e); }
+        ui.line.share = AN.shareSaved;
+        if (window.Capture) Capture.cta("answers_share", "click");
+      }
+      paint();
+    }
+    // "Update my projects": the answers that changed and need a new set, or a line and no write
+    // "Update my projects": the answers that changed and need a new set, or a line and no write. Every answer is checked
+    // before anything is kept (the resume too); what this browser held is saved first, and a write that fails or is
+    // refused, or a build that throws, puts it all back: the three before stay the current set with the answers they were
+    // written for, one line says the update did not go through, and the sidebar opens again from "Change"
+    async function update() {
+      if (ui.busy || openWriting) return;
+      const changed = OF.answersWrite(OF.answersDiff(was, d));
+      if (!changed.length && !jobsIn.length) { ui.msg = ""; paint("ans-update"); requestAnimationFrame(() => { const m = el.querySelector("#ans-msg"); if (m) m.textContent = AN.nothing; ui.msg = AN.nothing; }); return; }
+      const answers = {}; for (const k of changed) if (k !== "focus") answers[k] = copy(d[k]);
+      // an answer the thread does not take (amend gives the same thread back): nothing is kept, nothing is written
+      const tb = chat().state(), t1 = Object.keys(answers).length ? TH.amend(tb, answers) : tb;
+      if (Object.keys(answers).length && t1 === tb) { ui.msg = Copy.map.open.projects.failed; paint("ans-update"); return; }
+      ui.busy = true; ui.msg = AN.updating; paint("ans-update");
+      const old = openTree(); keepSet(old);   // the set on screen is kept, if not yet, under "Previously generated"
+      const keep = { thread: TH.serialize(tb), resume: state.resume, tree: store.get(OPEN_KEY), flow: store.get(OPEN_FLOW_KEY), extras: store.get(OPEN_EXTRAS_KEY), items: store.get(OPEN_EXTRAS_ITEMS_KEY) };
+      const back = (why) => {
+        openHeld = old; store.set(OPEN_KEY, keep.tree); store.set(OPEN_FLOW_KEY, keep.flow); store.set(OPEN_EXTRAS_KEY, keep.extras); store.set(OPEN_EXTRAS_ITEMS_KEY, keep.items);
+        if (state.resume !== keep.resume) { state.resume = keep.resume; store.set("resume", keep.resume); state.match = null; state.rough = null; state.fit = null; if (keep.resume) Atlas.useInferred(keep.resume.text, keep.resume.inferred || []); }
+        chat().adopt(keep.thread);
+        answersFail = why || { why: "failed" };
+        toHash("#/home"); route();
+      };
+      // a new resume is the resume on file for the write, read as the chat reads one (put back if the update fails)
+      if (answers.resume) {
+        const ok = await takeResume({ text: answers.resume.text, name: answers.resume.name, words: wordsOf(answers.resume.text) }).catch(e => { console.error(e); return false; });
+        if (!ok) { if (state.resume !== keep.resume) { state.resume = keep.resume; store.set("resume", keep.resume); } ui.busy = false; ui.msg = fill(IN.resume.cantRead, { name: answers.resume.name }); paint("ans-update"); return; }
+      }
+      const carried = [...((old && old.jobs) || []).filter(j => j.picked).map(j => j.id), ...jobsIn].slice(0, 3);
+      if (window.Capture) Capture.cta("answers_update", "click");
+      Sidebar.close({ back: false }); sideShift(false);
+      let h = null;
+      try { h = await chatBuild(t1, { at: Date.now(), jobs: carried, stage: () => { } }); } catch (e) { console.error(e); }
+      if (!h) { back(); return; }
+      // the titles already seen go on (so the new set repeats none), and the focus as the sidebar left it
+      h.seen = [...new Set([...((old && old.seen) || []), ...((old && old.cards) || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
+      if (focusOn()) { const f = d.focus.replace(/\s+/g, " ").trim().slice(0, Quests.LIMITS.feedback); if (f) h.focus = f; else delete h.focus; }
+      openKeep(h);
+      chat().replace(t1);   // the answers are kept once the write is under way, and put back if it does not go through
+      const p = writeOpen(h, { feedback: "", avoid: h.seen });   // the titles seen, avoided
+      toHash("#/home"); route();
+      const r = await p;
+      if (r === "ok" && openTree() === h) { chat().replace(TH.amend(chat().state(), null, { cards: (h.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null })); return; }
+      if (openTree() === h) back({ why: h.why, scope: h.whyScope || null, code: h.whyCode || null });
+    }
+    paint();
+    sideShift(true);
+    if (window.Capture) Capture.cta("answers_open", "click");
+    el.dataset.hash = location.hash;
+    Sidebar.open(el, opener, { onClose: () => { sideShift(false); } });
+    if (at) { const f = el.querySelector(`#ans-${at}-ed select, #ans-${at}-ed input:not([type="file"]), #ans-${at}-ed textarea, #ans-${at}-btn`); if (f) f.focus(); }
+    return true;
+  }
   // ---------- the open form (#/map/find/<step>, 2026-11-12; the portfolio flow, 2026-11-27; the pure parts are Routes.OpenFlow) ----------
   // One question per screen, the side-project flow's look and its steps (stepFrame, techStep, toolsStep, shareStep):
   // the roles (the main role first, then up to three more of its field), the résumé with a posting tucked away, how
@@ -2997,7 +3337,9 @@
   // beside the page (wider than 640 px) the panel sits over the right edge: the page makes room while it is open
   const sideShift = on => document.body.classList.toggle("side-open", !!on);
   // a move to another address closes the panel without taking the focus back (the page it opened from is gone)
-  window.addEventListener("hashchange", () => { const c = window.Sidebar && Sidebar.current(); if (c && (c.id === "ex-side" || c.id === "pj-side")) Sidebar.close({ back: false }); });
+  // (the answers' sidebar opened by an address into the chat, #/map/find/<step>, is opened at the address it was replaced
+  // with: that navigation's own late hashchange, which lands where it opened, does not close it)
+  window.addEventListener("hashchange", () => { const c = window.Sidebar && Sidebar.current(); if (c && c.id === "pj-answers" && c.dataset.hash === location.hash) return; if (c && (c.id === "ex-side" || c.id === "pj-side" || c.id === "pj-answers")) Sidebar.close({ back: false }); });
   // the door's "See the steps" (a click anywhere in #main: the shelf is drawn after the door's own wiring)
   main.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ex-steps]"); if (b && sidebarOn()) { e.preventDefault(); if (window.Capture) Capture.cta("front_example_steps", "click"); exampleSide(+b.dataset.exSteps, b); } });
   async function openForm(held) {
@@ -3770,20 +4112,28 @@
     const front = frontDoorOn();
     const writing = () => !!openWriting;
     const cardsNow = () => !openQuestsOn() ? [] : shownSet() ? shownSet().cards : held.cards || [];
-    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
+    // a failed or refused "Update my projects" (answersFail): one line over the set held, with the way back to the
+    // sidebar; no Try again here (a write only from the sidebar's press)
+    const ansFailHtml = () => { const f = answersFail; if (!f || !answersOn()) return ""; const t = f.why === "refused" ? refusedLine(f.code) : f.why === "limited" ? (f.scope === "ip" ? P.limitedIp : f.scope === "day" ? P.limitedDay : P.limited) : P.failed;
+      return `<p class="pj-why" id="ans-fail" role="status">${esc(t)} <a href="#/map/find/roles" data-answers="">${esc(P.change)}</a></p>`; };
+    const whyHtml = () => !held.why ? "" :`<p class="pj-why" id="open-why" role="status">${esc(held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     // Forget them with the front door asks once (2026-12-05), as Forget on About you does (fdForgetAsk): the first
     // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
     // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
     const foot = () => {
       return `${helpLine(held)}
-        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles">${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
+        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles"${answersOn() ? ` data-answers=""` : ""}>${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
     };
     const lightTools = c => ProjectGuide.showTools((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)), P.toolPair);
+    // PROJECT_SKETCH_ENABLED: the kind's small drawing over the card (decoration) and its words beside the level;
+    // CARD_ADJUST_ENABLED: "Make adjustments" beside Explore (the latest set only, as the panel's box)
+    const kindWords = c => sketchOn() && c.artifact ? (O.examples.artifacts || {})[c.artifact] || "" : "";
+    const adjBtn = c => cardAdjustOn() && side && adjustOn() && !shownSet() ? `<button type="button" class="btn" data-adjust="${esc(c.id)}" aria-controls="pj-side" aria-expanded="false"${ui.open === c.id ? " hidden" : ""}>${esc(P.makeAdjust)}</button>` : "";
     const lightCard = (c, i, n) => `<article class="pj-card pj-light" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
-        ${uatLevels()[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(uatLevels()[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
+        ${sketchOn() ? Sketch.card(c.artifact) : ""}${kindWords(c) ? `<p class="pj-levelrow">${uatLevels()[c.project_level] ? `<span class="pj-level lv-${esc(c.project_level)}">${esc(uatLevels()[c.project_level])}</span>` : ""}<span class="pj-kind small muted">${esc(kindWords(c))}</span></p>` : uatLevels()[c.project_level] ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(uatLevels()[c.project_level])}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship">${esc(c.ship)}</p>
         ${lightTools(c).length ? `<p class="pj-with small muted">${esc(fill(P.withTools, { tools: lightTools(c).join(", ") }))}</p>` : ""}
-        <p class="pj-go">${side ? `<button type="button" class="btn primary" data-explore="${esc(c.id)}" aria-controls="pj-side" aria-expanded="false"${ui.open === c.id ? " hidden" : ""}>${esc(P.explore)}</button><span class="pj-open-note small"${ui.open === c.id ? "" : " hidden"}>${esc(P.exploreOpen)}</span>` : `<button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button>`}</p></article>`;
+        <p class="pj-go${adjBtn(c) ? " pj-go-two" : ""}">${side ? `<button type="button" class="btn primary" data-explore="${esc(c.id)}" aria-controls="pj-side" aria-expanded="false"${ui.open === c.id ? " hidden" : ""}>${esc(P.explore)}</button>${adjBtn(c)}<span class="pj-open-note small"${ui.open === c.id ? "" : " hidden"}>${esc(P.exploreOpen)}</span>` : `<button type="button" class="btn primary" data-pick="${esc(c.id)}">${esc(P.pick)}</button>`}</p></article>`;
     const card = (c, i, n) => cardLightOn() ? lightCard(c, i, n) : `<article class="pj-card" role="group" aria-roledescription="slide" aria-label="${esc(fill(P.slideAria, { n: i + 1, m: n }))}" data-card="${esc(c.id)}">
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h2>${esc(c.title)}</h2>
         <p class="pj-ship"><b>${esc(P.youShip)}</b> ${esc(c.ship)}</p>
@@ -3796,6 +4146,7 @@
         ${n > 1 ? `<div class="pj-ctl"><button type="button" class="btn pj-arrow" id="pj-prev" aria-label="${esc(P.prev)}">←</button><span class="pj-dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="pj-dot" data-dot="${i}" aria-label="${esc(fill(P.dotAria, { n: i + 1 }))}"${i === ui.at ? ` aria-current="true"` : ""}></button>`).join("")}</span><button type="button" class="btn pj-arrow" id="pj-next" aria-label="${esc(P.next)}">→</button></div>` : ""}</div>`;
     const draw = async () => {
       if (!here()) return;
+      if (answersPending && (writing() || openAdjusting)) answersPending = null;   // a write under way: nothing opens later unasked
       // a redraw while the Explore panel is open: the panel stays and its card says so again (ui.open, drawn in
       // lightCard); a panel closed meanwhile leaves no card marked
       if (ui.open && !(window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side")) { ui.open = null; sideShift(false); }
@@ -3821,7 +4172,7 @@
       else if (cards.length) {
         // the front door: two cards from a write whose checks dropped one say so, over the cards (owner, 2026-12-04)
         const two = front && cards.length === 2 && held.dropped > 0 ? `<p class="fd-two" id="fd-two">${esc(Copy.map.front.home.two)}</p>` : "";
-        body = `<p class="lead">${esc(side ? P.leadSide : fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${setsOn() ? setLine(earlier) : ""}${earlier ? "" : two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${earlier ? "" : whyHtml()}
+        body = `<p class="lead">${esc(side ? P.leadSide : fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${setsOn() ? setLine(earlier) : ""}${earlier ? "" : two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${earlier ? "" : whyHtml() + ansFailHtml()}
           ${front && !earlier && !chatIntakeOn() ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
           ${earlier ? "" : `<section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
             ${front ? `<p class="small fd-reason${ui.short ? " fd-need-err" : " muted"}" id="pj-fb-lead" role="status">${esc(Copy.map.front.home.reason)}</p>` : ""}
@@ -3841,6 +4192,9 @@
       page(`<div class="pj"><h1>${esc(h1)}</h1>${home ? `${home.notice ? `<p class="notice home-bounce" role="status">${esc(home.notice)}</p>` : ""}${frontGoal(held)}${cards.length && !writing() ? frontTarget(held) : ""}${front ? frontBack() : ""}` : ""}${body}${home && !uatCopyOn() ? frontOnward(held) : ""}${foot()}</div>`);
       main.firstElementChild.classList.add("pj-page");
       wire();
+      // the answers' sidebar asked for from another screen or address (answersGo): opened over the cards now drawn
+      if (answersPending && (writing() || openAdjusting)) answersPending = null;   // never opened later, unasked, over a write
+      if (answersPending && home && cards.length && answersReady()) { const p = answersPending; answersPending = null; answersSide($("#fd-goal-change"), p.step, p.role, p.jobs); return; }
       // the focus left on the page's body (See my projects, a redraw): the heading, as the other screens do
       if (!document.activeElement || document.activeElement === document.body) { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
     };
@@ -3866,20 +4220,27 @@
     const closeSide = () => { quiet = true; try { closeNow(); } finally { quiet = false; } };
     const closeNow = () => { const c = window.Sidebar && Sidebar.current(); if (c && c.id === "pj-side") Sidebar.close({ back: false }); };
     const sideCard = id => main.querySelector(`.pj-card[data-card="${CSS.escape(id)}"]`);
-    const markOpen = (id, on) => { const a = sideCard(id); if (!a) return null; a.classList.toggle("open", on); const b = a.querySelector("[data-explore]"), t = a.querySelector(".pj-open-note"); if (b) b.hidden = on; if (t) t.hidden = !on; return b; };
-    function explore(id, opener, said) {
+    // the card's buttons hide while its panel is open (Explore, and "Make adjustments" with CARD_ADJUST_ENABLED); closed,
+    // the focus goes back to the one that opened it
+    const markOpen = (id, on, by) => { const a = sideCard(id); if (!a) return null; a.classList.toggle("open", on); const b = a.querySelector("[data-explore]"), m = a.querySelector("[data-adjust]"), t = a.querySelector(".pj-open-note"); if (b) b.hidden = on; if (m) m.hidden = on; if (t) t.hidden = !on; return by === "adjust" && m ? m : b; };
+    // `o.adjust` ("Make adjustments", CARD_ADJUST_ENABLED; the owner's Room-explore mock): the box first in the panel, its
+    // label the mock's, the cursor in it. PROJECT_SKETCH_ENABLED: "What it could look like" and the kind's drawing first
+    function explore(id, opener, said, o = {}) {
       const cards = cardsNow(), i = cards.findIndex(x => x.id === id), c = cards[i]; if (!c) return;
       const K = O.picked, A = P.adjust, files = !!ix && !Routes.OpenFlow.codeField(kit, ((ix.roles || {})[held.map.role.id] || {}).group), W = ProjectGuide.wordsFor(files);
       const link = (name, url) => /^https?:\/\//i.test(String(url || "")) ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : esc(name);
       const tools = (c.build_with || []).map(b => `<p><b>${esc(b.name)}</b></p><ul class="pj-tools">${(b.tools || []).map(t => `<li>${link(t.name, t.url)}${toolTag(t)}</li>`).join("")}</ul>`).join("");
       const done = checksOn() && Array.isArray(c.done_when) && c.done_when.length ? `<h3>${esc(K.doneWhen)}</h3><ul class="side-list">${c.done_when.map(d => `<li>${esc(d)}</li>`).join("")}</ul>` : "";
-      const body = `<h3>${esc(P.make)}</h3><p>${esc(c.ship)}</p>${checksOn() && c.brief && c.brief.reader ? `<p class="small muted">${esc(fill(K.briefFor, { reader: c.brief.reader }))}</p>` : ""}
+      const adjTop = !!o.adjust && cardAdjustOn();
+      const sk = sketchOn() ? Sketch.side(c.artifact) : "";
+      let body = `${sk ? `<h3>${esc(P.sketch.heading)}</h3>${sk}` : ""}<h3>${esc(P.make)}</h3><p>${esc(c.ship)}</p>${checksOn() && c.brief && c.brief.reader ? `<p class="small muted">${esc(fill(K.briefFor, { reader: c.brief.reader }))}</p>` : ""}
         <h3>${esc(P.practise)}</h3><p class="pj-pills">${skillNames(held, c, ix).map(x => UI.pill(x, "neutral")).join(" ")}</p>
         ${done}<h3>${esc(K.need)}</h3>${tools || `<p>${esc(W.noTools)}</p>`}`;
-      const adj = adjustOn() && !shownSet() && i >= 0 ? `<div class="pj-adjust" id="pj-adjust" role="group" aria-labelledby="pj-adj-l"><label class="tr-lab" id="pj-adj-l" for="pj-adj">${esc(A.label)}</label>
-          <textarea id="pj-adj" maxlength="${Quests.LIMITS.adjustAsk}" placeholder="${esc(A.hint)}" aria-describedby="pj-adj-lead pj-adj-out"></textarea>
+      const adj = adjustOn() && !shownSet() && i >= 0 ? `<div class="pj-adjust${adjTop ? " pj-adjust-top" : ""}" id="pj-adjust" role="group" aria-labelledby="pj-adj-l"><label class="tr-lab" id="pj-adj-l" for="pj-adj">${esc(cardAdjustOn() ? P.adjustAsk : A.label)}</label>
+          <textarea id="pj-adj" maxlength="${Quests.LIMITS.adjustAsk}" placeholder="${esc(A.hint)}" aria-describedby="pj-adj-lead pj-adj-out"${adjTop ? " data-autofocus" : ""}></textarea>
           <p>${UI.btn(A.button, { id: "pj-adj-go" })}</p><p class="small muted" id="pj-adj-lead">${esc(A.lead)}</p><p class="small" id="pj-adj-out" role="status">${esc(said || "")}</p></div>` : "";
-      const foot = UI.btn(K.start, { kind: "primary", id: "pj-side-start" }) + adj;
+      const foot = UI.btn(K.start, { kind: "primary", id: "pj-side-start" }) + (adjTop ? "" : adj);
+      if (adjTop) body = adj + body;
       let leaving = false;
       // another card's panel open: it closes quietly (its card's Explore does not take the focus back)
       if (window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side") { quiet = true; Sidebar.close({ back: false }); quiet = false; }
@@ -3893,15 +4254,16 @@
         { const a = document.activeElement; if (a && a.id === "pj-side-start") a.blur(); }   // Build's heading takes the focus, not the panel that slides away
         location.hash = partHref(c.id, "build");
       };
-      const go = $("#pj-adj-go"); if (go) go.onclick = () => adjust(c, i, go);
+      const go = $("#pj-adj-go"); if (go) go.onclick = () => adjust(c, i, go, adjTop);
+      const by = adjTop ? "adjust" : "explore";
       ui.open = id; markOpen(id, true); sideShift(true);
-      if (window.Capture) Capture.cta("open_explore", "click");
-      Sidebar.open(el, opener, { onClose: () => { if (ui.open === id) { ui.open = null; sideShift(false); } const b = markOpen(id, false); if (!leaving && !quiet && b) b.focus(); } });
+      if (window.Capture) Capture.cta(adjTop ? "open_make_adjust" : "open_explore", "click");
+      Sidebar.open(el, opener, { onClose: () => { if (ui.open === id) { ui.open = null; sideShift(false); } const b = markOpen(id, false, by); if (!leaving && !quiet && b) b.focus(); } });
     }
     let quiet = false;
     // "Adjust this project" (OPEN_ADJUST_ENABLED): the sentence is required; while it runs the button turns and says so;
     // the answer swaps that one card (adjustOpen) and the panel opens on the new one; a failure leaves the old card and says why
-    async function adjust(c, i, go) {
+    async function adjust(c, i, go, top) {
       const A = P.adjust, t = $("#pj-adj"), out = $("#pj-adj-out"), ask = (t ? t.value : "").trim();
       if (!ask) { if (out) out.textContent = A.need; if (t) { t.setAttribute("aria-invalid", "true"); t.focus(); } return; }
       if (t) t.removeAttribute("aria-invalid");
@@ -3912,8 +4274,8 @@
       if (r.ok) {
         const wasOpen = !!(window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side");
         closeSide(); ui.open = null; await draw();
-        const b = main.querySelector(`[data-explore="${CSS.escape(r.card.id)}"]`);
-        if (wasOpen && b) explore(r.card.id, b, A.done);
+        const b = main.querySelector(top ? `[data-adjust="${CSS.escape(r.card.id)}"]` : `[data-explore="${CSS.escape(r.card.id)}"]`) || main.querySelector(`[data-explore="${CSS.escape(r.card.id)}"]`);
+        if (wasOpen && b) explore(r.card.id, b, A.done, top ? { adjust: true } : {});
         return;
       }
       go.disabled = false; go.textContent = A.button; go.removeAttribute("aria-busy");
@@ -3937,6 +4299,7 @@
     function wire() {
       wireRow();
       main.querySelectorAll("[data-explore]").forEach(b => b.onclick = () => explore(b.dataset.explore, b));
+      main.querySelectorAll("[data-adjust]").forEach(b => b.onclick = () => explore(b.dataset.adjust, b, "", { adjust: true }));
       main.querySelectorAll("[data-open-set]").forEach(b => b.onclick = () => { setShown = b.dataset.openSet; ui.at = 0; closeSide(); if (window.Capture) Capture.cta("open_set", "click"); draw().then(() => { const w = $("#pj-when"); if (w) { w.setAttribute("tabindex", "-1"); w.focus(); } }); });
       const tl = $("#pj-to-latest"); if (tl) tl.onclick = () => { setShown = null; ui.at = 0; closeSide(); draw().then(() => { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }); };
       main.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => {
@@ -3987,9 +4350,17 @@
         if (e.target.closest("#pj-rw-back")) { ui.rwFail = null; draw().then(() => { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }); }
       };
     };
-    const after = async p => { if (side) closeSide(); await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; ui.rwFail = r !== "ok" && held.ask && rewriteThread() ? chatWhy(held) : null; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
-    // `log` (the "Write three new ones" press alone): the rewrite log's row, with the cards on screen at the press
-    const rewrite = ask => after(writeOpen(held, { feedback: ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)], log: ask.log ? { cards: cardsNow().length } : null }));
+    // with OPEN_FOCUS_ENABLED a written set empties the reason box (its words are the focus tag now): no old reason is
+    // left in it for the next one to be typed onto
+    const after = async p => { if (side) closeSide(); await draw(); const r = await p; if (!here() || openHeld !== held) return; ui.none = r !== "ok" && ui.none; if (r === "ok" && focusOn()) ui.feedback = ""; ui.rwFail = r !== "ok" && held.ask && rewriteThread() ? chatWhy(held) : null; await draw(); const h = main.querySelector(".pj h1"); if (r === "ok" && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } };
+    // `log` (the "Write three new ones" press alone): the rewrite log's row, with the cards on screen at the press.
+    // OPEN_FOCUS_ENABLED: the press's reason becomes the person's focus (held.focus, kept and sent with every write until
+    // changed) and rides in `focus`, the writer's first block, not in <feedback>; a retry sends the focus again
+    const rewrite = ask => {
+      const press = focusOn() && ask.log && String(ask.feedback || "").trim();
+      if (press) { held.focus = String(ask.feedback).replace(/\s+/g, " ").trim().slice(0, Quests.LIMITS.feedback); openKeep(held); }
+      return after(writeOpen(held, { feedback: focusOn() && (press || held.focus) ? "" : ask.feedback, avoid: [...(held.seen || []), ...(held.cards || []).map(c => c.title)], log: ask.log ? { cards: cardsNow().length, ...(press ? { focus: true } : {}) } : null }));
+    };
     const first = () => after(writeOpen(held));
     // the first write: nothing written yet and no failure kept (a reload during a write asks again); a write already
     // under way is waited for

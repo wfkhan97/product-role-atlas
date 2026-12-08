@@ -199,6 +199,22 @@ test("fit (general, a résumé): level, counts, links, posting, once the columns
   const steps = await walk(page, info, "fit", C(true), { min: 3 });
   expect(steps.map(s => s.id).filter(id => id !== "links")).toEqual(["level", "counts", "posting"]);
 });
+// 2026-12-08: the web font landed a second after the first tip, the level control narrowed (and on the fit screen moved)
+// and the hole stayed where the fallback font had put it. No node is added, nothing scrolls and the window keeps its
+// size: the hole follows the target's box and the boxes around it.
+test("the hole follows a layout change that adds no node: the target's own box, then a box above it", async ({ visitor }, info) => {
+  test.skip(isPhone(info), "a phone has the sheet and a ring, no hole");
+  const page = await visit(visitor, { hash: `#/role/${ROLE}/course` });
+  await expect(card(page)).toBeVisible({ timeout: 15_000 });
+  const sel = ".seg.course-level";
+  const sits = () => page.evaluate(sel => { const t = document.querySelector(sel).getBoundingClientRect(), h = document.querySelector(".guide-hole").getBoundingClientRect(); return Math.abs(t.left - 4 - h.left) < 2 && Math.abs(t.top - 4 - h.top) < 2 && Math.abs(t.width + 8 - h.width) < 2; }, sel);
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(sits, { message: "the hole sits on the level at first" }).toBe(true);
+  await page.evaluate(sel => { document.querySelector(sel).style.paddingRight = "40px"; }, sel);   // the target's own box
+  await expect.poll(sits, { message: "the hole follows the target's new width" }).toBe(true);
+  await page.evaluate(() => { document.querySelector("#main h1").style.marginBottom = "60px"; });   // the target moves, its size kept
+  await expect.poll(sits, { message: "the hole follows the target down" }).toBe(true);
+});
 test("fit (general, no résumé): the columns never draw, so no tip shows and the screen stays unseen", async ({ visitor }) => {
   const page = await visit(visitor, { hash: `#/role/${ROLE}/fit` });
   await page.locator("#main .page h1, #main h1").first().waitFor();

@@ -752,7 +752,9 @@ test("Forget the resume (the resume step's Forget): the thread's copy of it goes
   await toProjects(page);
   expect((await kept(page, "open.thread")).answers.resume).toBeTruthy();
   await setFlags(page.context(), { CHAT_INTAKE_ENABLED: false });   // the resume step of the questions of before, which has Forget
-  await page.goto("/#/map/find/resume"); await page.reload();   // a hash alone loads no new page
+  // the address set with no hashchange (ANSWERS_SIDEBAR_ENABLED, 2026-12-08: with projects ready, #/map/find/<step> in
+  // the page as it is opens the answers' sidebar), then a reload with the chat off
+  await page.evaluate(() => history.replaceState(null, "", "#/map/find/resume")); await page.reload();   // a hash alone loads no new page
   if (!(await page.locator("#sp-change").count())) await page.locator("button", { hasText: "← Back" }).click();   // question 3 opened: back to the resume
   await page.click("#sp-change");
   await page.click("#forget");

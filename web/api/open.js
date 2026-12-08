@@ -59,6 +59,10 @@
                  lacks, the roles being the closest it has; free text of at most 80 characters with a letter in it;
                  the writer's <role_name> names the role so while the skills and postings stay the roles'). Off, or
                  the same as a role's label: nothing changes.
+                 focus?: text (2026-12-08, OPEN_FOCUS_ENABLED: the person's own words on what they want, kept in the
+                 browser from "These don't suit me" or the answers' sidebar and sent with every write and adjust until
+                 changed; free text of at most 600 characters, the writer's first block, Quests.focusBlock). Off, or
+                 none: nothing changes.
                A bare `tech` (a Quests.TECH id, the request before 2026-11-12) is still taken when `answers` has none.
                  mode?: "adjust", adjust?: { cards: [the cards held, 1 to 3: a project as returned here, or the map card
                  Quests.cardOf made of it], index: 0..cards.length-1, ask: the person's sentence (at most 600 characters,
@@ -115,15 +119,22 @@ function enabled(file = path.join(WEB, "config.js")) {
 //   OPEN_COMPANY_FACTS_ENABLED  a company named in <target> carries the rule: the request's facts used freely and by
 //                               name, nothing recent about it that the request does not give
 //   OPEN_ADJUST_TOOL_ENABLED    a tool named in an adjust's sentence is kept as the person wrote it
+// and of 2026-12-08 (the room's findings):
+//   OPEN_TOOLS_NO_ANSWER_ENABLED  a person who named or tapped tools and left "open to a new tool" unanswered is held
+//                                 to those tools, as a "no" is (Quests.noAnswerIsNo); off, an unanswered question
+//   OPEN_FOCUS_ENABLED            `focus` (the person's own words on what they want, at most 600 characters) is read and
+//                                 goes first in the writer's request (Quests.focusBlock); off, or none, dropped
+//   OPEN_COMPANY_NAMED_ENABLED    with a target company, <target> ends on the rule that every project names it (or one
+//                                 of them) in its title or ship line, which states nothing about it; off, as before
 const FLAG_NAMES = { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED",
-  plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED" };
+  plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED", toolsNo: "OPEN_TOOLS_NO_ANSWER_ENABLED", focus: "OPEN_FOCUS_ENABLED", companyNamed: "OPEN_COMPANY_NAMED_ENABLED" };
 function flags(file = path.join(WEB, "config.js")) {
   let t = ""; try { t = fs.readFileSync(file, "utf8"); } catch { t = ""; }
   return Object.fromEntries(Object.entries(FLAG_NAMES).map(([k, name]) => [k, new RegExp(`^\\s*${name}:\\s*true\\b`, "m").test(t)]));
 }
-const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false });
+const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false, toolsNo: false, focus: false, companyNamed: false });
 // the writer's switches of 2026-12-07 as the request's input carries them: only those on, so all off adds no key
-const writerSwitches = fl => ({ ...(fl.plain ? { plain_tools: true } : {}), ...(fl.companyFacts ? { company_facts_only: true } : {}), ...(fl.adjustTool ? { adjust_tool: true } : {}) });
+const writerSwitches = fl => ({ ...(fl.plain ? { plain_tools: true } : {}), ...(fl.companyFacts ? { company_facts_only: true } : {}), ...(fl.adjustTool ? { adjust_tool: true } : {}), ...(fl.companyNamed ? { company_named: true } : {}) });
 
 // ---------- the request ----------
 // the answers of the open flow's steps, cleaned as /api/quests cleans them; `tech` alone from an older page
@@ -145,7 +156,11 @@ function checkInput(body, kit, sessionEmail, fl = OFF) {
   const target = targetOf(b.target, fl);
   // the person's own name for the role (2026-12-06, OPEN_ROLE_LABEL_ENABLED): kept only with the switch on and a name
   const roleLabel = fl.roleLabel ? Quests.roleLabelOf(b.role_label) : "";
-  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers: answersOf(b, kit), ...Quests.cleanAsk(b), extras, ...(target ? { target } : {}), ...(roleLabel ? { role_label: roleLabel } : {}) };
+  // no answer to "open to a new tool" is a no for a person who picked tools (OPEN_TOOLS_NO_ANSWER_ENABLED, 2026-12-08)
+  const answers = fl.toolsNo ? Quests.noAnswerIsNo(answersOf(b, kit)) : answersOf(b, kit);
+  // the person's focus (OPEN_FOCUS_ENABLED, 2026-12-08): kept only with the switch on and words in it
+  const focus = fl.focus ? Quests.freeText(b.focus, Quests.LIMITS.feedback) : "";
+  return { email, text: t.text, roles: t.roles, posting: t.posting, jobs: j.jobs, answers, ...Quests.cleanAsk(b), extras, ...(target ? { target } : {}), ...(roleLabel ? { role_label: roleLabel } : {}), ...(focus ? { focus } : {}) };
 }
 // the target as the writer reads it: the company cleaned as a job's company is (Quests.checkJobs), n a whole number
 // 0..3, above only true; any other key or value dropped; null without a company.
@@ -282,7 +297,7 @@ async function handler(req, res, deps = {}) {
         console.log(JSON.stringify({ fn: "company", ...lk.stats, kept: facts.length }));
       }
     }
-    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), ...(input.role_label ? { role_label: input.role_label } : {}), ...writerSwitches(fl), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
+    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), ...(input.role_label ? { role_label: input.role_label } : {}), ...(input.focus ? { focus: input.focus } : {}), ...writerSwitches(fl), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
     if (adjust) {
       // one card: no "none of these" parts (the other cards' titles ride in <adjust>), the same caps and refund
       const one = await QuestsApi.rewriteOne({ ...writeIn, feedback: "", avoid: [], adjust }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
