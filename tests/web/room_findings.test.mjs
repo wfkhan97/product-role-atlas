@@ -300,7 +300,7 @@ test("the company named: on, <target> ends on the rule (one company or several),
     const many = !!target.companies;
     const rule = `# Name ${many ? "one of these companies" : "the company"} in every project's "title" or its "ship" line. Naming a company, or setting a project at it, states nothing about it: it never breaks the rule on facts about a company above.`;
     assert.equal(on, off.replace("\n</target>", `\n${rule}\n</target>`), "one line more, last in <target>");
-    assert.match(off, /State no recent event/, "the facts rule stands beside it");
+    assert.match(off, /state no recent event/, "the facts rule stands beside it (reworded by fix/company-facts-use)");
   }
   assert.equal(Q.personBlock({ ...base, company_named: true }), Q.personBlock(base), "no company: no rule");
 });

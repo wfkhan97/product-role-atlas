@@ -48,6 +48,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - grad_student_new · product.pm · uat adjust: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · leftover plain tools: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · leftover company facts: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · leftover given facts: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · leftover adjust tool: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · leftover plain adjust: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · room tools no answer: 3 asked, 3 kept; stop end_turn
@@ -280,25 +281,50 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - 3 projects in the raw answers, 3 kept
 - raw projects with a sentence naming the company with a claim word (no look-up word): 1
 - raw projects naming a Spotify product on the list: 0
-  - claim: "Ranked onboarding experiments for new Spotify free listeners" (Ranked onboarding experiments for new Spotify free listeners)
-  - claim: "A short deck ranking onboarding experiment ideas for Spotify's new free listeners, three worked out." (Ranked onboarding experiments for new Spotify free listeners)
-  - claim: "The deck title names Spotify's new free listeners and onboarding experiments." (Ranked onboarding experiments for new Spotify free listeners)
-  - claim: "I ranked onboarding experiment ideas for new Spotify free listeners, using public app reviews as evidence." (Ranked onboarding experiments for new Spotify free listeners)
-- **Ranked onboarding experiments for new Spotify free listeners**
-  - ships: A short deck ranking onboarding experiment ideas for Spotify's new free listeners, three worked out.
-  - scenario: A streaming growth team wants more new free listeners to come back after their first sessions.
-  - build with: design_decks: Gamma (free trial)
-  - why_role: PM interviews test whether you can rank ideas and defend what you cut. New-user flows are a common case.
-- **Who gains and loses from one Spotify change**
-  - ships: A sourced brief mapping every stakeholder affected by one Spotify product change, each line cited.
-  - scenario: A Spotify team must decide whether to extend a feature change that affects several groups differently.
-  - build with: research: Gemini Notebook (free plan)
-  - why_role: PMs at platforms serve listeners, creators and advertisers at once. Mapping their conflicting needs is daily work.
-- **An AI-tagged board of Spotify listener review themes**
-  - ships: A live page where an LLM tags Spotify app reviews into themes, checked against your tags.
-  - scenario: A Spotify product team wants to know if an LLM can reliably sort listener feedback for planning.
+  - claim: "Ranked onboarding experiments for Spotify new users" (Ranked onboarding experiments for Spotify new users)
+  - claim: "A deck ranking five onboarding experiments for Spotify new users, three worked out." (Ranked onboarding experiments for Spotify new users)
+  - claim: "Build an eight-slide deck titled 'Ranked onboarding experiments for Spotify new users'." (Ranked onboarding experiments for Spotify new users)
+  - claim: "The deck title names Spotify new-user onboarding experiments." (Ranked onboarding experiments for Spotify new users)
+  - claim: "I ranked five onboarding experiments for Spotify new users, using only what people say in public app reviews." (Ranked onboarding experiments for Spotify new users)
+- **Ranked onboarding experiments for Spotify new users**
+  - ships: A deck ranking five onboarding experiments for Spotify new users, three worked out.
+  - scenario: A consumer audio app wants more new signups to reach their first saved song.
+  - build with: design_decks: Canva (free plan)
+  - why_role: PMs are judged on choosing what to build first and what to cut. Ranked experiments make that judgment visible.
+- **Recommendation explainer prototype for Spotify listeners**
+  - ships: A live prototype that explains why a recommended track appears, with trade-offs stated.
+  - scenario: Listeners skip recommended tracks they do not understand, and the team wonders if explanations help.
+  - build with: app_builders: Lovable (free plan)
+  - why_role: Product managers at AI-driven products must shape how models meet users. Explaining recommendations is a core product call.
+- **Review-theme assistant tested with five Spotify listeners**
+  - ships: An assistant that turns Spotify app reviews into ranked themes and a stakeholder update.
+  - scenario: A product team has more app reviews than anyone can read and partner teams want one clear update.
   - build with: coding_agents: Cursor (free plan)
-  - why_role: PMs now ship AI features and must judge when a model's output is good enough to act on.
+  - why_role: PMs turn messy feedback into priorities each partner team can act on. Testing AI output against users shows judgment.
+
+### grad_student_new · product.pm · leftover given facts
+- 3 projects in the raw answers, 3 kept
+- given facts a kept project naming the company states (of 4; holds at 2): 2 (facts 1, 3): holds
+- kept projects naming the company: 3
+- raw projects with a sentence naming the company with a claim word, no look-up word and no given fact's words: 1
+  - given fact 1: "Build a short deck for a product team at Glossier, a direct-to-consumer beauty brand." (Ranked first-purchase experiments for Glossier's online shop)
+  - given fact 3: "A sourced brief mapping who Glossier's store closures affect and what each group needs." (Who loses what when Glossier stores close)
+  - claim with no given fact's words, for a reader: "I picked one problem new Glossier shoppers hit online and ranked ten experiments to fix it." (Ranked first-purchase experiments for Glossier's online shop)
+- **Ranked first-purchase experiments for Glossier's online shop**
+  - ships: A deck ranking experiments for Glossier's first-time online buyers, with three worked out.
+  - scenario: A beauty brand needs more first-time online buyers to complete a purchase.
+  - build with: design_decks: Canva (free plan), Gamma (free trial)
+  - why_role: PMs are judged on ranking ideas and naming what they cut. An experiment plan shows that judgment openly.
+- **Who loses what when Glossier stores close**
+  - ships: A sourced brief mapping who Glossier's store closures affect and what each group needs.
+  - scenario: A beauty brand shrinks its stores to a few flagships and must serve shoppers differently.
+  - build with: research: Gemini Notebook (free plan), Elicit (free plan)
+  - why_role: PMs must know who a decision touches before they propose anything. A stakeholder map makes that visible.
+- **AI routine finder prototype tested with five shoppers**
+  - ships: A live AI app suggesting a Glossier routine, with findings from five user tests.
+  - scenario: Shoppers losing nearby stores still want personal routine advice before buying online.
+  - build with: coding_agents: Cursor (free plan), GitHub Copilot (free plan)
+  - why_role: PMs increasingly ship AI features. Testing one with real users shows you can judge model output, not just prompt it.
 
 ### grad_student_new · product.pm · leftover adjust tool
 - 1 projects in the raw answers, 1 kept
