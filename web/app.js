@@ -6852,6 +6852,9 @@
     const ix = await Atlas.index(), EX = Copy.explore;
     crumbs([[EX.crumb, null]]); showAside(null);
     const hq = new URLSearchParams(location.hash.split("?")[1] || ""), focus = hq.get("field");
+    // with EXPLORE_ROLES_ENABLED the screen starts from the person (exploreStart); a field or the map asked for by name
+    // (the field page's map link, the launcher's ?view=map) still opens the skill map below
+    if (exploreOn() && !focus && hq.get("view") !== "map") return exploreStart(ix);
     // a phone opens on the field cards (2026-11-08): the map has room for few field names there and drops the biggest
     // ones. An explicit ask still opens the map there: the launcher's ?view=map, a link to one field (?field=), or the
     // view toggle (remembered for the session, SkillMap.mode)
@@ -6985,7 +6988,7 @@
     rememberField(g.id);   // Explore careers' field page: Networking opens on its top role when nothing is saved
     if (g.set === "product") await Atlas.product();
     const FD = Copy.explore.field;
-    crumbs([[Copy.explore.crumb, "#/explore"], [g.label, null]]); showAside(null);
+    crumbs([[exploreOn() ? Copy.explore.start.crumb : Copy.explore.crumb, "#/explore"], [g.label, null]]); showAside(null);
     const byOpen = (a, b) => b.nOpen - a.nOpen;
     const roles = g.roles.map(r => ix.roles[r]).sort(byOpen);
     const line = r => {
@@ -7054,6 +7057,154 @@
   // set asks for it itself and does not wait for this.
   Promise.allSettled([Atlas.index(), openCounts()]).then(() => Atlas.product()).then(P => { productNames = Object.fromEntries(P.G.skills.map(s => [s.id, s.name])); }).catch(() => { });
 
+  // ---------- 3c. Explore roles, redesigned (CONFIG.EXPLORE_ROLES_ENABLED, 2026-12-08; web/explore.js) ----------
+  // #/explore starts from the person and a role's page is three short lists over the same fit (computeFit, the matcher
+  // untouched). Off: explore() and renderRole() as on main. Everything here draws only behind exploreOn().
+  const exploreOn = () => !!window.Explore && Explore.on(window.CONFIG || {});
+  let exploreGeneric = null;   // Atlas.genericSkills(), read once: the craft rule's "generic to the role set"
+  // the goal's role, as the side menu's goal reads it (sideGoal): the projects' role, else the intake's first role
+  function exploreGoal() {
+    const held = openTree();
+    if (held && held.map && held.map.role && typeof held.map.role.id === "string") return held.map.role.id;
+    const flow = store.get(OPEN_FLOW_KEY);
+    return flow && Array.isArray(flow.roles) && typeof flow.roles[0] === "string" ? flow.roles[0] : null;
+  }
+  async function exploreStart(ix) {
+    const ES = Copy.explore.start, here = () => Routes.parseRoute(location.hash).name === "explore";
+    crumbs([[ES.crumb, null]]); showAside(null);
+    const P = await Atlas.product().catch(e => { console.error(e); return null; });   // the product roles join ix.roles
+    const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
+    if (!exploreGeneric) exploreGeneric = await Atlas.genericSkills().catch(() => new Set());
+    if (!here()) return;
+    const gid = exploreGoal(), goal = gid && ix.roles[gid] ? ix.roles[gid] : null;
+    // the three roles closest to the résumé: the site's own recommender over the rough read, as the intake's
+    // "Recommend roles from my resume" (Launcher.recommend), the goal's role left out
+    const recs = rg ? (r => [...r.near, ...r.far].sort((a, b) => b.score - a.score))(Launcher.recommend(ix, rg, {})).map(x => x.id).filter(id => id !== gid && ix.roles[id]).slice(0, 3) : [];
+    const byIdOf = r => r.set === "tech" ? ix.techSkillById : r.set === "product" && P ? P.skillById : ix.skillById;
+    const card = (r, o = {}) => `<article class="surface er-role${o.goal ? " er-goal" : ""}"><div class="er-role-t"><${o.h || "h3"}>${esc(r.label)}</${o.h || "h3"}>${r.blurb ? `<p class="muted">${esc(r.blurb)}</p>` : ""}${o.line ? `<p class="small er-shows">${Explore.mark("show")}<span>${esc(o.line)}</span></p>` : ""}</div>${UI.btn(ES.see, { href: `#/role/${encodeURIComponent(r.id)}`, kind: o.goal ? "primary" : null, cls: "er-see", attrs: { "aria-label": fill(ES.seeAria, { role: r.label }) } })}</article>`;
+    const closest = recs.map(id => { const r = ix.roles[id]; return card(r, { line: Explore.closestLine(r, r.set === "tech" ? rg.shownT : rg.shown, byIdOf(r), exploreGeneric) }); });
+    const groups = [...ix.groups].sort((a, b) => (b.nOpen || 0) - (a.nOpen || 0));
+    const EX = Copy.explore;
+    const fcard = g => { const names = g.roles.map(r => (ix.roles[r] || {}).label).filter(Boolean), ex = names.slice(0, 3), more = names.length - ex.length; return `<a class="fcard" href="#/field/${esc(g.id)}"><span class="t">${esc(g.label)}</span><span class="m">${esc(fill(EX.example, { names: ex.join(" · ") }))}${more > 0 ? esc(fill(more === 1 ? EX.moreRole : EX.moreRoles, { n: more })) : ""}</span><span class="n">${esc(g.nOpen == null ? EX.loading : fill(CM.nOpen, { n: fmt(g.nOpen) }))}</span></a>`; };
+    // with nothing above them (no goal, no résumé) the fields start open: a closed fold would be all the page holds
+    const bare = !goal && !rg;
+    page(`<div class="er-page">
+      <div class="er-ask" id="er-ask">${UI.bubble(`<div class="er-find"><div class="er-box" id="er-find"></div>${UI.btn(ES.look, { id: "er-look" })}</div><p class="small muted" id="er-look-note" role="status"></p><p class="small muted">${esc(ES.pickBelow)}</p>`, { title: ES.ask })}</div>
+      ${goal ? `<section class="er-sec" aria-labelledby="er-goal-h"><h1 class="er-sec-h" id="er-goal-h">${esc(ES.goal)}</h1>${card(goal, { goal: true, h: "h2" })}</section>` : ""}
+      ${rg ? `<section class="er-sec" id="er-closest" aria-labelledby="er-closest-h"><h${goal ? 2 : 1} class="er-sec-h" id="er-closest-h">${esc(ES.closest)}</h${goal ? 2 : 1}><div class="er-cards">${closest.join("")}</div></section>` : `<p class="er-noresume">${esc(ES.noResume)} <a href="${esc(resumeHref())}">${esc(ES.addResume)}</a></p>`}
+      <details class="er-fields" id="er-fields"${bare ? " open" : ""}><summary>${esc(fill(ES.browse, { n: groups.length }))}</summary><p class="small muted">${esc(ES.browseLead)} <a href="#/explore?view=map">${esc(ES.map)}</a></p><div class="fcards">${groups.map(fcard).join("")}</div></details>
+    </div>`);
+    if (!goal && !rg) main.querySelector(".er-page").insertAdjacentHTML("afterbegin", `<h1 class="sr-only">${esc(ES.crumb)}</h1>`);
+    const go = id => { location.hash = "#/role/" + encodeURIComponent(id); };
+    const roles = await askRoles().catch(e => { console.error(e); return []; });
+    if (!here() || !$("#er-find")) return;
+    roleSearch($("#er-find"), { roles, picked: () => [], onPick: go, id: "er-q", placeholder: ES.placeholder, label: ES.boxLabel, none: ES.none });
+    $("#er-look").onclick = () => {
+      const q = ($("#er-q") || {}).value || "", h = RoleSearch.hits(roles, q, {});
+      if (h.length) { go(h[0].id); return; }
+      $("#er-look-note").textContent = q.trim() ? ES.none : ""; $("#er-q").focus();
+    };
+  }
+  // a role's page (renderRole with the flag): the head, GradBuddy's sentence, three lists, the actions, the fold
+  function renderExplore() {
+    const R = state.R, role = R.role, cfg = window.CONFIG || {}, EP = Copy.explore.page, ES = Copy.explore.skill;
+    leaveRail(); showAside(null);
+    const listsOk = Explore.listsShown(R.set, cfg), generic = exploreGeneric || new Set();
+    const fit = state.resume ? fitFor() : null, slice = sliceOf(), { areas, stats } = Atlas.areas(R, slice);
+    const nOpen = R.set === "product" ? role.nOpen : R.jobs.filter(j => j.open).length;
+    const facts = fill(EP.facts, { postings: nOpen === 1 ? EP.posting : fill(EP.postings, { n: fmt(nOpen) }), employers: role.nCompanies === 1 ? EP.employer : fill(EP.employers, { n: fmt(role.nCompanies) }) });
+    const levelWord = state.level === "all" ? EP.levelAll : R.stepLabels[state.level];
+    const levels = ["all", ...Atlas.STEPS].map(s => UI.chip(s === "all" ? EP.allLevels : R.stepLabels[s], { pressed: state.level === s, attrs: { "data-er-level": s } })).join("");
+    const head = `<div class="er-head"><a class="er-back" href="#/explore">← ${esc(EP.back)}</a><h1>${esc(role.label)}</h1>${role.blurb ? `<p class="lead">${esc(role.blurb)}</p>` : ""}
+      <p class="small muted er-facts" id="er-level">${esc(facts)} · ${esc(fill(EP.levelShown, { level: levelWord }))} · ${UI.linkBtn(EP.changeLevel, { id: "er-level-btn", attrs: { "aria-expanded": String(!!state.erLevels), "aria-controls": "er-levels" } })}</p>
+      <div class="chips er-levels" id="er-levels" role="group" aria-label="${esc(EP.levelAria)}"${state.erLevels ? "" : " hidden"}>${levels}</div></div>`;
+    // where the person stands, and the lists (a tech role's wait on ROLE_SKILLS_PANEL_ENABLED)
+    let stand = "", lists = "";
+    if (listsOk && state.resume) {
+      const st = Explore.standing(fit, role.label);
+      stand = `<div class="er-stand" id="er-stand">${UI.bubble(st.body ? `<p>${esc(st.body)}</p>` : "", { title: st.title })}</div>`;
+      if (fit) {
+        const L = Explore.lists(fit.r.rows, { skillById: R.skillById, generic });
+        lists = `<div class="er-lists" id="er-lists" aria-label="${esc(EP.listsAria)}" role="group">${Explore.KINDS.map(k => Explore.listCard(k, L[k])).join("")}</div><p class="small muted">${esc(EP.tapNote)}</p>`;
+      } else lists = `<div class="er-lists" id="er-lists" aria-busy="true">${Explore.KINDS.map(() => `<div class="surface er-list">${UI.skel("w50")}${UI.skel("w90")}${UI.skel("w70")}</div>`).join("")}</div>`;
+    } else if (listsOk) {
+      const most = Explore.mostAsked(R.skills, stats.share, { skillById: R.skillById, generic });
+      lists = `<div class="er-lists er-one" id="er-lists">${Explore.mostCard(most)}</div><div class="er-ask-resume"><p>${esc(EP.askResume)}</p><div id="er-drop">${resumeForm()}</div></div>`;
+    }
+    // the one main action and the three beside it; the class only where Find classes opens (campusGate, as the rail)
+    const classesOpen = !!window.ClassScreens && campusGate().open;
+    const gc = classesOpen && fit ? gapClassesFor(fit, R, () => { if (state.R === R) keepScroll(renderRole); }) : null;
+    const top = gc && gc.top && gc.top[0];
+    const L0 = fit && listsOk ? Explore.lists(fit.r.rows, { skillById: R.skillById, generic }) : null;
+    const lead = `${esc(L0 && L0.build.length ? EP.buildLead : EP.buildLeadRole)}${top && top.covered && top.covered.length ? " " + esc(fill(EP.classLine, { code: `${top.codes[0]} · ${top.title}`, names: join(top.covered.slice(0, 3).map(x => Network.inText(x.name))) })) : ""}`;
+    const acts = [
+      openOn() ? UI.btn(EP.project, { kind: "primary", href: projectHref(role.id), attrs: { "data-onward": "explore_project", "data-role": role.id } }) : "",
+      classesOpen ? UI.btn(top ? EP.seeClass : EP.findClass, { href: top ? `#/classes?role=${encodeURIComponent(role.id)}&open=${encodeURIComponent(top.codes[0])}` : `#/classes?role=${encodeURIComponent(role.id)}`, attrs: { "data-onward": "explore_class", "data-role": role.id } }) : "",
+      UI.btn(EP.meet, { href: `#/network?role=${encodeURIComponent(role.id)}`, attrs: { "data-onward": "explore_people", "data-role": role.id } }),
+      UI.btn(EP.jobs, { href: Network.jobsHref({ role }, window.Levels ? Levels.wordOfStep(state.level) : null), attrs: { "data-onward": "role_jobs", "data-role": role.id } }),
+    ].join("");
+    const act = `<section class="surface er-act" id="er-act" aria-labelledby="er-act-h"><h2 id="er-act-h">${esc(EP.buildHeading)}</h2><p class="muted">${lead}</p><div class="er-acts">${acts}</div></section>`;
+    // everything the postings ask for, folded: every area, the credentials and the industries, each skill with its share
+    const extra = cluster => R.skills.filter(s => s.cluster === cluster && stats.share(s.id) >= 0.1).map(s => ({ id: s.id, name: s.name, share: stats.share(s.id) })).sort((a, b) => b.share - a.share);
+    const all = Explore.everything([...areas.map(a => ({ label: a.label, skills: a.skills.map(s => ({ id: s.id, name: s.name, share: s.share })) })), { label: EP.credentials, skills: extra("credentials") }, { label: EP.industries, skills: extra("domain").filter(s => !areas.some(a => a.skills.some(x => x.id === s.id))) }], { open: !listsOk });
+    page(`<div class="er-page er-role-page">${head}${stand}${lists}${act}${all}</div>`);
+    const lb = $("#er-level-btn"); if (lb) lb.onclick = () => { state.erLevels = !state.erLevels; lb.setAttribute("aria-expanded", String(state.erLevels)); $("#er-levels").hidden = !state.erLevels; if (state.erLevels) { const on = $("#er-levels [aria-pressed=\"true\"]"); if (on) on.focus(); } };
+    main.querySelectorAll("[data-er-level]").forEach(b => b.onclick = () => { state.level = b.dataset.erLevel; state.fitLevel = null; state.shown = PAGE; keepScroll(renderRole); const n = $(`[data-er-level="${state.level}"]`); if (n) n.focus(); });
+    main.querySelectorAll("[data-er-skill]").forEach(b => b.onclick = () => exploreSkill(b.dataset.erSkill, b));
+    if ($("#er-drop #drop")) wireResumeForm(() => { state.fit = null; keepScroll(renderRole); });
+    if (state.resume && !fit) ensureFit();
+    // a skill open in the sidebar while the page draws again (the fit arrived, a level changed): its résumé part follows
+    const c = window.Sidebar && Sidebar.current();
+    if (c && c.id === "er-skill") { const res = c.querySelector("#er-res"); if (res) res.innerHTML = exploreResume(c.dataset.skill); main.querySelectorAll(`[data-er-skill="${CSS.escape(c.dataset.skill)}"]`).forEach(b => b.setAttribute("aria-expanded", "true")); }
+  }
+  // the sidebar's "On your résumé": a tech role's waits with its lists; no résumé, the fit on its way, or what it shows
+  function exploreResume(id) {
+    const R = state.R; if (!R || !Explore.listsShown(R.set, window.CONFIG || {})) return "";
+    if (!state.resume) return Explore.resumeHtml(null, { none: true });
+    const fit = fitFor(); if (!fit) return Explore.resumeHtml(null, { reading: true });
+    return Explore.resumeHtml(Explore.resumeLine(Explore.rowFor(fit.r, id)));
+  }
+  let skillSentencesP = null;   // web/data/skill_sentences.json, asked once and only with SKILL_MEANING_ENABLED
+  function exploreSkill(id, opener) {
+    const R = state.R; if (!R) return;
+    const role = R.role, cfg = window.CONFIG || {}, EP = Copy.explore.page, ES = Copy.explore.skill;
+    const fit = state.resume ? fitFor() : null, row = fit && Explore.listsShown(R.set, cfg) ? Explore.rowFor(fit.r, id) : null;
+    const kind = row ? Explore.stateOf(row.status) : null, s = R.skillById[id] || null;
+    const share = row && row.w != null ? row.w : Atlas.shares(sliceOf()).share(id);
+    const name = (s && s.name) || (row && (row.name || row.slotName)) || id;
+    const eyebrow = `${Explore.mark(kind)}<span>${esc(fill(ES.eyebrow, { state: kind ? EP.lists[kind] : ES.ask, role: role.label }))}</span>`;
+    const classesOpen = !!window.ClassScreens && campusGate().open;
+    const gc = classesOpen && fit ? gapClassesFor(fit, R, () => { }) : null, cls = gc && gc.byGap && (gc.byGap[id] || [])[0];
+    const ways = [
+      openOn() ? UI.btn(ES.project, { kind: "primary", href: projectHref(role.id), attrs: { "data-onward": "explore_project", "data-role": role.id } }) : "",
+      cls ? UI.btn(fill(ES.classOf, { code: cls.code }), { href: `#/classes?role=${encodeURIComponent(role.id)}&open=${encodeURIComponent(cls.code)}`, attrs: { "data-onward": "explore_class", "data-role": role.id } }) : "",
+      UI.btn(ES.people, { href: `#/network?role=${encodeURIComponent(role.id)}`, attrs: { "data-onward": "explore_people", "data-role": role.id } }),
+    ].join("");
+    const level = state.level === "all" ? null : R.stepLabels[state.level];
+    const body = `<div id="er-meaning"></div><h3>${esc(ES.often)}</h3><p>${esc(Explore.oftenLine(share, role.label, level))}</p><div id="er-quote"></div><div id="er-res">${exploreResume(id)}</div><h3>${esc(ES.ways)}</h3><div class="er-ways">${ways}</div>`;
+    const el = sideMount("er-skill", UI.sidebar({ id: "er-skill", title: name, eyebrow, body, closeLabel: ES.close, cls: "er-side" }));
+    el.dataset.skill = id;
+    main.querySelectorAll("[data-er-skill]").forEach(b => b.setAttribute("aria-expanded", String(b.dataset.erSkill === id)));
+    sideShift(true);
+    Sidebar.open(el, opener, { onClose: () => {
+      sideShift(false);
+      main.querySelectorAll("[data-er-skill]").forEach(b => b.setAttribute("aria-expanded", "false"));
+      // the page drew again while it was open: the focus goes to the same skill's button in the new page
+      if (!opener || !opener.isConnected) { const b = main.querySelector(`[data-er-skill="${CSS.escape(id)}"]`); if (b && (document.activeElement === document.body || !document.activeElement)) b.focus(); }
+    } });
+    const mine = () => Sidebar.current() === el && el.dataset.skill === id;
+    // a line in a posting's own words: only from one of this role's postings (Explore.pickQuote), else no line
+    Promise.resolve(R.evidence(id)).then(ev => { const q = Explore.pickQuote(ev, R.jobs, STEP_TO_EV[state.level] || "early"); const slot = el.querySelector("#er-quote"); if (q && slot && mine()) slot.innerHTML = Explore.quoteHtml(q); }).catch(console.error);
+    // "What it means": only with SKILL_MEANING_ENABLED (the file is another thread's, not on main yet); a missing file or
+    // skill draws nothing
+    if (Explore.meaningOn(cfg)) {
+      skillSentencesP ||= Atlas.fetchJson("data/skill_sentences.json").catch(() => null);
+      skillSentencesP.then(f => { const t = Explore.meaningOf(f, id), slot = el.querySelector("#er-meaning"); if (t && slot && mine()) slot.innerHTML = Explore.meaningHtml(t); });
+    }
+  }
+  // a move to another address closes the skill's panel without taking the focus back (the page it opened from is gone)
+  window.addEventListener("hashchange", () => { const c = window.Sidebar && Sidebar.current(); if (c && c.id === "er-skill") Sidebar.close({ back: false }); });
+
   // ---------- 4. a role: the skill grid, the side panel, the postings ----------
   async function loadRole(id) {
     if (!state.ixGroups) state.ixGroups = (await Atlas.index()).groups;
@@ -7085,8 +7236,9 @@
     if (!gamesList) gamesList = await games();   // the game's title and minutes for the way in (cached, small)
     const { query } = Routes.parseRoute(location.hash);   // "#/role/fpa?tab=skills": the fit screen's link lands on the painted list
     if (["skills", "postings", "also"].includes(query.tab)) state.tab = query.tab;
-    crumbs([[Copy.explore.crumb, "#/explore"], [g.label, "#/field/" + g.id], [R.role.label, null]]);
+    crumbs([[exploreOn() ? Copy.explore.start.crumb : Copy.explore.crumb, "#/explore"], [g.label, "#/field/" + g.id], [R.role.label, null]]);
     state.group = g;
+    if (exploreOn() && !exploreGeneric) exploreGeneric = await Atlas.genericSkills().catch(() => new Set());
     renderRole();
   }
   const DIMS = {
@@ -7178,6 +7330,7 @@
   }
   const allExpanded = areas => areas.every(a => state.areaOpen.has(a.cluster) && (state.areaMore.has(a.cluster) || !a.skills.some(s => s.tier > 0) || !a.skills.some(s => s.tier === 0)));
   function renderRole() {
+    if (exploreOn()) return renderExplore();   // Explore roles, redesigned (EXPLORE_ROLES_ENABLED): the same fit, arranged
     const R = state.R, role = R.role, slice = sliceOf();
     const { areas, stats } = Atlas.areas(R, slice);
     // the first area starts open, the rest closed; the person opens what they want, or "Expand all" (owner's feedback

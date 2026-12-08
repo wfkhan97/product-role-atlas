@@ -2379,6 +2379,73 @@ body.fd-chat-hold .ask-btn { display: none; }
 .ans-foot p { margin: 0; }
 .ans-btns { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 /* ---------- end of the room's findings ---------- */
+/* ---------- Explore roles, redesigned (EXPLORE_ROLES_ENABLED, 2026-12-08; web/explore.js) ----------
+   #/explore from the person and a role's page as three short lists. Each list has its own mark (a tick, a half-filled
+   ring, an empty ring) beside its name, so no state rests on colour; the colour is a third cue. */
+.er-page { display: grid; gap: var(--space-6); max-width: 1000px; margin-inline: auto; min-width: 0; }
+.er-page > * { min-width: 0; }
+.er-sec { display: grid; gap: var(--space-3); }
+.er-sec-h { margin: 0; font-size: var(--text-xl); }
+.er-find { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; }
+.er-box { flex: 1 1 260px; min-width: 0; position: relative; }
+.er-box input { width: 100%; min-height: 44px; }
+.er-find .btn { min-height: 44px; }
+.er-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.er-role { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); min-width: 0; }
+.er-role h2, .er-role h3 { margin: 0; font-size: var(--text-lg); }
+.er-role p { margin: 0; }
+.er-role-t { display: grid; gap: var(--space-1-5); }
+.er-role .er-see { align-self: flex-start; margin-top: auto; }
+.er-goal { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; border-color: var(--primary); }
+.er-goal .er-see { margin-top: 0; }
+.er-shows { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--muted-foreground); }
+.er-shows .er-mark { margin-top: 3px; }
+.er-noresume { margin: 0; color: var(--muted-foreground); }
+.er-fields > summary, .er-all > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; list-style: none; color: var(--primary); }
+.er-fields > summary::-webkit-details-marker, .er-all > summary::-webkit-details-marker { display: none; }
+.er-fields > summary::before, .er-all > summary::before { content: "▸"; display: inline-block; width: 1.25em; color: var(--muted-foreground); }
+.er-fields[open] > summary::before, .er-all[open] > summary::before { content: "▾"; }
+.er-fields > p { margin: var(--space-2) 0 0; }
+.er-head { display: grid; gap: var(--space-2); }
+.er-head h1 { margin: 0; }
+.er-head .lead, .er-facts { margin: 0; }
+.er-back { min-height: 44px; display: inline-flex; align-items: center; justify-self: start; }
+.er-facts .linkish { min-height: 44px; }
+.er-levels { margin: 0; }
+.er-levels[hidden] { display: none; }
+.er-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--space-4); }
+.er-lists.er-one { grid-template-columns: minmax(0, 1fr); }
+.er-list { display: flex; flex-direction: column; gap: var(--space-2-5); padding: var(--space-5); min-width: 0; }
+.er-list p { margin: 0; }
+.er-list-h { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); }
+.er-mark { flex: none; }
+.er-mark.show { color: var(--primary); }
+.er-mark.close { color: var(--secondary); }
+.er-mark.build { color: var(--muted-foreground); }
+.er-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.er-items li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-2); min-width: 0; }
+.er-skill { min-height: 40px; padding: var(--space-2) var(--space-3); margin-inline: calc(-1 * var(--space-3)); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.er-skill:hover, .er-skill[aria-expanded="true"] { background: var(--muted); color: var(--heading-foreground); }
+.er-skill[aria-expanded="true"] { font-weight: var(--weight-medium); }
+.er-share { white-space: nowrap; }
+.er-ask-resume { display: grid; gap: var(--space-2); }
+.er-ask-resume p { margin: 0; }
+.er-act { display: grid; gap: var(--space-3); padding: var(--space-5); border-color: var(--primary); }
+.er-act h2 { margin: 0; font-size: var(--text-lg); }
+.er-act p { margin: 0; }
+.er-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.er-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5); margin-top: var(--space-3); }
+.er-group h3 { margin: 0 0 var(--space-1-5); font-size: var(--text-base); }
+.er-side .sidebar-eyebrow { display: flex; align-items: center; gap: var(--space-2); }
+.er-side .er-q { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--border); }
+.er-side .er-q blockquote { margin: 0; }
+.er-side .er-q figcaption { margin-top: var(--space-1); }
+.er-ways { display: grid; gap: var(--space-2); }
+.er-ways .btn { justify-content: center; text-align: center; white-space: normal; }
+@media (max-width: 640px) {
+  .er-goal { flex-direction: column; align-items: stretch; }
+  .er-acts .btn { flex: 1 1 100%; justify-content: center; }
+}
 /* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
    door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
    screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080
