@@ -5527,6 +5527,9 @@
   // the evidence sentences of some skills ({ id: groups }), for the hiring manager's posting question; a skill whose
   // sentences fail to load has none (the product set carries its own; the MBA set reads one cached file)
   const evidenceOf = (R, ids) => Promise.all(ids.map(id => R.evidence(id).then(e => [id, e || {}], () => [id, {}]))).then(Object.fromEntries);
+  // Who to meet, redesigned (CONFIG.MEET_REDESIGN_ENABLED, web/meet.js; the owner's Part 2B of 2026-12-08): the same
+  // context, searches and talking points, drawn from the goal with three cards and the right sidebar (drawMeet below)
+  const meetOn = () => cfgOn("MEET_REDESIGN_ENABLED") && !!window.Meet;
   async function networkScreen() {
     const C = Network.COPY, AP = C.approach;
     crumbs([[CM.home, "#/home"], [C.crumb, null]]); showAside(null);
@@ -5556,6 +5559,10 @@
       if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
     }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
+    // the redesign: the goal this browser holds (its role and companies), and the company on for the employer cards; an
+    // address that names a professor (type=faculty) keeps them for the faculty sidebar
+    const meet = meetOn(), goal = meet && openOn() ? Meet.goalOf(openTree(), { polish: polishOn() }) : null;
+    if (meet && s.type === "faculty") { s.prof = s.key; s.key = null; s.type = types[0].id; }
     // the company asked for (the address's, Ask's "Go there", or the goal's on a bare address) is kept, never swapped
     // for another (the owner, 2026-12-05). Off the Company list (no open posting of the role there) it stays in the box
     // as one more option, the searches use its name, the talking points are the role's in general, and one line under
@@ -5615,6 +5622,7 @@
     };
     let X = null, picks = [];
     const draw = () => {
+      if (meet) return drawMeet();
       picks.forEach(p => p.destroy()); picks = [];   // a Pick listens on the document; the old ones go with the old page
       const { R, K, rosterFailed } = X, role = R.role, type = Network.typeOf(s.type);
       // a sector (2026-12-02): typed in the Company box, it narrows the companies to its own; one the role has no
@@ -5724,6 +5732,120 @@
       const said = m => { ok.textContent = m; setTimeout(() => { if (ok.isConnected) ok.textContent = ""; }, 2000); };
       const byHand = () => { const ta = document.createElement("textarea"); ta.value = S.pasteText; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand("copy"); } catch { } ta.remove(); said(done ? AP.copied : AP.copyFailed); };
       $("#nw-copy").onclick = () => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(S.pasteText).then(() => said(AP.copied), byHand); else byHand(); };
+    };
+    // ---- the redesign (MEET_REDESIGN_ENABLED): the question and the chips, three cards, the alum and faculty cards
+    // under today's rule (types), the companies hiring the role folded, "What to say" in the right sidebar ----
+    const MT = C.meet;
+    const sayOpen = () => { const c = window.Sidebar && Sidebar.current(); return c && c.id === "nw-say" ? c : null; };
+    const sayClose = () => { if (sayOpen()) Sidebar.close({ back: false }); };
+    // the project picked on the projects page, for "Or lead with the project you built"
+    const pickedTitle = () => { const held = openOn() ? openTree() : null, c = held && held.pick ? cardById(held, held.pick) : null; return c && c.title ? c.title : ""; };
+    const drawMeet = () => {
+      picks.forEach(p => p.destroy()); picks = [];
+      sayClose();
+      const { R, K, rosterFailed } = X, role = R.role;
+      const isGoal = !!(goal && goal.role && (goal.role === role.id || Atlas.productKey(goal.role) === role.id));
+      // a sector typed in the box narrows the companies to its own, as before: its first company until another is picked
+      const sectors = Network.sectorsOf(K), sector = sectors.find(x => x.id === s.sector) || null;
+      if (!sector) s.sector = null;
+      if (sector && !s.key) s.key = sector.companies[0] || null;
+      // the same company in another case is that company, as the list or our postings write it (as before)
+      const spell = co => { if (!co) return co; const was = known[String(co).toLowerCase()]; return Network.listedOf(K, co) || (typeof was === "string" ? was : co); };
+      s.key = spell(s.key);
+      const ch = Meet.choices({ goal: goal ? goal.companies : [], employers: K.employers, key: s.key });
+      s.key = spell(ch.on);
+      if (s.key) kept.co = s.key;
+      writeHash();
+      const target = s.key ? { company: s.key } : null;
+      const listed = s.key ? Network.listedOf(K, s.key) : null;
+      const note = sector && listed && !sector.companies.includes(listed) ? Network.companyNote(K, s.key, { sector }) : Meet.noPostings(K, s.key);
+      const cards = Meet.cards(K, target), closer = Meet.closer(K, target, types.map(t => t.id));
+      const SHOWN_COS = 8;
+      const sectorHtml = sector ? `<div class="nw-sector meet-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
+        <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => UI.chip(co, { pressed: co === s.key, attrs: { "data-sector-co": co } })).join("")}</div>
+        <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}${UI.linkBtn(C.sectorAll, { attrs: { "data-sector-all": true } })}</p></div>` : "";
+      const fieldG = ix.groups.find(g => g.id === role.group);
+      const more = Meet.moreHtml({ role: role.label, employers: K.employers, jobsHref: Network.jobsHref(K), event: fieldG ? { href: `#/field/${encodeURIComponent(fieldG.id)}/event`, label: fill(C.eventPrep, { field: fieldG.label }) } : null, open: !!s.moreOpen });
+      page(`${Meet.reachHtml({ role: role.label, isGoal, from: goal && goal.companies.length ? "goal" : "top", chips: ch.chips, roleOpen: !!s.roleOpen })}${sectorHtml}
+        ${Meet.cardsHtml({ co: s.key, note, cards, closer })}${more}<div class="fit-wait">${applyBox("network", { always: true, role_id: role.id })}</div>`);
+      main.firstElementChild.classList.add("wide", "nw-page", "meet-page");
+      // ---- the wiring ----
+      wireWait(main, redraw);
+      const md = $("#meet-more"); if (md) md.ontoggle = () => { s.moreOpen = md.open; };
+      const putCo = (co, focus) => { ++useTok; s.key = co; s.sector = null; s.focusNext = focus || "co"; redraw(); };
+      main.querySelectorAll("[data-co]").forEach(b => b.onclick = () => { if (b.dataset.co === s.key) return; putCo(b.dataset.co); });
+      main.querySelectorAll("[data-co-pick]").forEach(b => b.onclick = () => putCo(b.dataset.coPick));
+      const rm = main.querySelector("[data-co-remove]"); if (rm) rm.onclick = () => { ++useTok; s.key = null; s.sector = null; s.focusNext = "target"; redraw(); };
+      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
+      const allCos = main.querySelector("[data-sector-all]"); if (allCos) allCos.onclick = () => { s.sector = null; s.key = null; s.focusNext = "target"; redraw(); };
+      $("#meet-change-role").onclick = () => { s.roleOpen = !s.roleOpen; s.focusNext = s.roleOpen ? "role" : "change"; redraw(); };
+      let rolePick = null;
+      if (s.roleOpen) {
+        rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v) && v !== s.role) { s.role = v; s.key = null; s.sector = null; s.roleOpen = false; kept.co = kept.prof = null; s.prof = null; s.focusNext = "change"; reload(); } } });
+        picks.push(rolePick);
+      }
+      // another company: the employers and the sectors as before, "Use …" for a name in no list, the directory's rows after
+      // the box's own (COMPANY_DIRECTORY_ENABLED, web/cobox.js); a typed or picked company stays the company
+      const box = $("#nw-target"); let targetPick = null;
+      if (box) {
+        const opts = Network.targetsOf("hm", K, s.sector);
+        const own = opts.filter(t => !t.group).map(t => t.label);
+        const companyMore = dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: own }).map(x => ({ label: x.name, hint: x.hint || "", text: x.keep })) : null;
+        targetPick = Pick.mount(box, { options: opts.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: null, placeholder: MT.another, label: MT.another, noMatch: C.companyNoMatch, help: { closest: 3, lead: C.companyClosest, notes: [C.companySectors] }, free: { label: text => fill(C.companyUse, { text }), max: 80, pick: useCompany }, ...(companyMore ? { more: companyMore } : {}),
+          onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else { s.key = v; s.sector = null; } s.focusNext = "target"; setTimeout(redraw, 0); } });
+        picks.push(targetPick);
+        if (companyMore) targetPick.input.addEventListener("focus", () => { directory.load().then(() => { if (targetPick.input.isConnected) targetPick.refresh(); }, () => { }); }, { once: true });
+      }
+      main.querySelectorAll("[data-say]").forEach(b => b.onclick = () => openSay(b.dataset.say, b));
+      // focus after the draw: the control the person used, drawn anew
+      const next = s.focusNext; s.focusNext = null;
+      const focusOn = el => { if (el) el.focus({ preventScroll: true }); };
+      if (next === "co") focusOn(main.querySelector(`[data-co="${CSS.escape(s.key || "")}"]`) || main.querySelector("[data-co-remove]"));
+      else if (next === "target") { if (targetPick) targetPick.focus(); else focusOn(main.querySelector("[data-co-remove]")); }
+      else if (next === "sector") focusOn(main.querySelector(`[data-sector-co="${CSS.escape(s.key || "")}"]`) || (targetPick && targetPick.input));
+      else if (next === "role" && rolePick) rolePick.focus();
+      else if (next === "change") focusOn($("#meet-change-role"));
+      // "What to say": the right sidebar for one type, with the company on (or the professor picked, for faculty)
+      function openSay(type, opener) {
+        const S0 = sayBody(type);
+        const el = sideMount("nw-say", UI.sidebar({ id: "nw-say", title: MT.title, eyebrow: Meet.sideEyebrow(type, S0.who), body: S0.html, closeLabel: MT.close }));
+        wireSay(el, type, S0);
+        s.say = type; sideShift(true);
+        Sidebar.open(el, opener, { onClose: () => { if (s.say === type) s.say = null; sideShift(false); } });
+      }
+      function sayBody(type) {
+        let profs = [], prof = null, who = s.key || "", sayTarget = target;
+        if (type === "faculty") {
+          profs = Network.targetsOf("faculty", K).map(t => t.row);
+          prof = profs.find(p => p.slug === s.prof) || profs[0] || null;
+          if (prof) s.prof = prof.slug;
+          who = prof ? prof.name : ""; sayTarget = prof;
+        }
+        const S = Network.say(type, K, sayTarget), project = Meet.projectLine(pickedTitle());
+        const card = cards.find(c => c.id === type) || closer.find(c => c.id === type && c.search) || null;
+        const addResume = state.resume ? "" : ` <a href="${esc(resumeHref())}" data-resume-link>${esc(C.approach.addResume)}</a> ${esc(C.approach.addResumeAfter)}`;
+        const profRows = profs.map(p => ({ slug: p.slug, name: p.name, on: !!prof && p.slug === prof.slug }));
+        const profOn = prof ? { slug: prof.slug, name: prof.name, line: (Network.who("faculty", K).profs || []).find(p => p.slug === prof.slug)?.line || "" } : null;
+        const html = Meet.sideHtml({ type, card, S, titles: type === "faculty" ? null : Meet.titles(type, K), source: Meet.source(type, K, s.key), project, addResume, profs: profRows, prof: profOn, rosterFailed });
+        return { html, who, text: Meet.paste(S.pasteText, project) };
+      }
+      function wireSay(el, type, S0) {
+        const ok = el.querySelector("#nw-copied"), copy = el.querySelector("#nw-copy");
+        if (copy) {
+          const said = m => { ok.textContent = m; setTimeout(() => { if (ok.isConnected) ok.textContent = ""; }, 2000); };
+          const byHand = () => { const ta = document.createElement("textarea"); ta.value = S0.text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand("copy"); } catch { } ta.remove(); said(done ? C.approach.copied : C.approach.copyFailed); };
+          copy.onclick = () => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(S0.text).then(() => said(C.approach.copied), byHand); else byHand(); };
+        }
+        // a professor picked in the faculty sidebar: its talking points in place, the focus on the professor pressed
+        el.querySelectorAll("[data-prof]").forEach(b => b.onclick = () => {
+          s.prof = b.dataset.prof; kept.prof = s.prof;
+          const S1 = sayBody(type);
+          el.querySelector(".sidebar-body").innerHTML = S1.html;
+          const eb = el.querySelector(".sidebar-eyebrow"); if (eb) eb.innerHTML = Meet.sideEyebrow(type, S1.who);
+          wireSay(el, type, S1);
+          const pb = el.querySelector(`[data-prof="${CSS.escape(s.prof)}"]`); if (pb) pb.focus();
+        });
+      }
     };
     const redraw = () => keepScroll(draw);
     const reload = () => load().then(r => { if (r && here()) { X = r; redraw(); } }).catch(fail);

@@ -972,6 +972,55 @@
         },
       },
     },
+    // Who to meet, redesigned (2026-12-08, the owner's Part 2B and its mocks Meet, Meet-say, Meet-nopostings;
+    // CONFIG.MEET_REDESIGN_ENABLED, web/meet.js). The searches, the labels and the talking points stay network.js's.
+    meet: {
+      aiming: "You are aiming for {role}. Who do you want to reach?",
+      // a role the address or the Role box names that is not the goal's (or no goal held)
+      looking: "You are looking at {role}. Who do you want to reach?",
+      fromGoal: "These are the companies in your goal.",
+      fromTop: "These companies have the most open {role} postings.",
+      cosAria: "The company",
+      changeRole: "Change the role",
+      another: "Another company",
+      removeCo: "Remove {company}",
+      heading: "Three people worth meeting at {company}",
+      headingNone: "Three people worth meeting",
+      noPostings: "I hold no open postings for {company}. The searches work the same, and the questions are about the {role} role in general.",
+      // one line on why each person is worth meeting (the mock's words)
+      why: {
+        hm: "Decides who gets an interview. Ask what they look for in a new hire.",
+        inrole: "Does the job today. Ask what the first year is like.",
+        recruiter: "Knows which roles are open and when. Ask how hiring works there.",
+      },
+      find: "Find them on LinkedIn",
+      searches: "Searches: {what}",
+      say: "What to say",
+      closer: "Closer to home",
+      alumLine: "Went to your school and works as {aRole} at {company}.",
+      alumLineAny: "Went to your school and works as {aRole}.",
+      findAlumni: "Find alumni",
+      facultyLine: "Teaches what {role} postings ask for most.",
+      seeWho: "See who",
+      noProfs: "No professor on the roster teaches these skills this term.",
+      moreCos: "More companies hiring {roles}",
+      moreCosFor: "More companies hiring for {role}",
+      moreLine: "The full list, with how many roles each has open.",
+      nOpen: "{n} open",
+      // the sidebar
+      title: "What to say",
+      close: "Close",
+      project: "Or lead with the project you built: {title}.",
+      copy: "Copy the talking points",
+      titles: "Titles to look for",
+      where: "Where this comes from",
+      morePlaces: "More places to look",
+      fromCo: "{company}'s {n} open {role} postings{resume}. I name no person; you run the search.",
+      fromCoOne: "{company}'s one open {role} posting{resume}. I name no person; you run the search.",
+      fromRole: "The open {role} postings I hold{resume}. I name no person; you run the search.",
+      fromRoster: "The classes on your campus roster this term{resume}. I name no person outside the roster.",
+      andResume: " and your résumé",
+    },
   };
 
   // ---------- the class picker (#/classes) and the professor card (#/professor/<slug>) ----------
