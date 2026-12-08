@@ -555,6 +555,13 @@ and evals run the code the site runs.
   email; then the phases writing and ready. A change to an earlier answer re-asks that step alone. `serialize` and
   `restore` (versioned; an old or garbled blob is a fresh thread), `flow` (the answers as `open.flow`), `payload` (the
   body `writeOpen` sends; for an intake that uses none of the new steps, the body of before), `validate`; `COPY` is
+  `Copy.map.front.intake`, `SOURCES` says which mock each string came from.
+- The flags of 2026-12-07 in these modules: `intake_thread.js` `rewriting` (a ready thread as it reads while a rewrite
+  runs, never stored) and `writingItems`; `intake_chat.js` `writingHtml`, `companyMatches` (the companies' type-ahead:
+  word prefix, then substring, eight at most) and `sentNone`; `skillmap.js` `chartOf`/`chartRows`/`techCard` (a tech
+  field's chart from `graph_tech.json`); `quests.js` `PLAIN`, `plainCase`, `kindOf`, `productsNamed`, `COMPANY_FACTS_RULE` (in `<target>`: general knowledge
+  of a company yes, nothing recent the request does not give) and `adjustBlock`'s `plain` line (a plain-tools person's
+  adjust: the tool their sentence names is the one exception).
   `Copy.map.front.intake`, `SOURCES` says which mock each string came from. With `deps.resumeCut`
   (`RESUME_CUT_ENABLED`): a résumé over `LIMITS.text` keeps its `total` and `words` and gets one line under its answer,
   more about you cut for the write one line in its step, the résumé's box takes `LIMITS.paste`, and a write's fail may
@@ -586,7 +593,8 @@ and evals run the code the site runs.
   (Haiku 5.5, `TOOL` web_search_20250305 with `max_uses` 2), `answerText` (the text after the last search result),
   `validateFacts` (one sentence a fact, five and 600 characters at most, addresses, markup, first person, questions and
   instruction-like lines out), `lookup` (the cache under `open/company/` in the `maps` bucket first, then the call; 20 s;
-  never throws), `factsFor` (up to three at once, with counts for the log). Reads `COMPANY_LOOKUP_ENABLED` from
+  never throws; with `COMPANY_SINGLE_FLIGHT_ENABLED` one call for concurrent lookups of a company: `inflight`, and the
+  marker `takeLock`/`readLock` at `open/company/<hash>.lock`), `factsFor` (up to three at once, with counts for the log). Reads `COMPANY_LOOKUP_ENABLED` from
   `config.js` for its health line; `api/open.js` reads it for the lookup.
 - `api/link.js` — the link reader (README, "Hosting"): `checkUrl` (scheme, port, credentials, local names; a literal
   IP judged by `publicAddress`), `parseIPv4`/`parseIPv6`/`publicV4`/`publicV6` (the non-public ranges), `resolveChecked`

@@ -47,8 +47,46 @@
   }
   // the companies of the step with no open posting in the role ({ name: n } from the jobs file), none while unknown
   const research = (cos, counts) => !counts ? [] : (cos || []).filter(c => !Object.keys(counts).some(k => norm(k) === norm(c) && counts[k] > 0));
+  // the companies step's type-ahead (CONFIG.COMPANY_TYPEAHEAD_ENABLED, 2026-12-07): the companies of the jobs file with
+  // postings in the role (the step's own counts, { name: n in reach }), matched case and punctuation aside: a word of
+  // the name that starts with the typed words first, then the typed letters anywhere in it; more postings in reach
+  // first, then the name. The ones already added are left out; `max` at most (8)
+  const flat = x => String(x == null ? "" : x).toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  function companyMatches(counts, q, picked, max = 8) {
+    const t = flat(q); if (!t || !counts) return [];
+    const tight = t.replace(/ /g, ""), have = (picked || []).map(norm);
+    const out = [];
+    for (const [name, n] of Object.entries(counts)) {
+      if (!name || have.includes(norm(name))) continue;
+      const f = flat(name), tier = (" " + f).includes(" " + t) ? 0 : f.replace(/ /g, "").includes(tight) ? 1 : -1;
+      if (tier >= 0) out.push({ name, n: Number(n) || 0, tier });
+    }
+    return out.sort((a, b) => a.tier - b.tier || b.n - a.n || a.name.localeCompare(b.name)).slice(0, max).map(x => x.name);
+  }
+  // the companies of the thread the tree's target sends with n 0 (the ones with no posting in reach)
+  const sentNone = (cos, tg) => (cos || []).filter(c => ((tg && (tg.companies || [tg])) || []).some(x => x && norm(x.company) === norm(c) && x.n === 0));
   // the jobs file's own spelling of a typed company, when one matches it word for word
   const spelled = (name, counts) => { const k = counts && Object.keys(counts).find(x => norm(x) === norm(name)); return k || name; };
+  // the company row of the writing steps (null: the row's own words, every company named). With the lookup on, the
+  // companies with postings ("Looked at …") then the ones looked up ("Looked up … on the web"). `polish`
+  // (CONFIG.UAT_POLISH_ENABLED, 2026-12-07): with the lookup off, a company sent with none (`res`) is not said to have
+  // been looked at; with none left the row goes (""). Off, as before.
+  function companyText(cos, res, o) {
+    const L = C(), f = o || {}, xs = cos || [], no = res || [], known = xs.filter(c => !no.includes(c));
+    if (!no.length) return null;
+    if (f.lookup) return [known.length ? fill(L.writing.company, { companies: andList(known) }) : "", fill(L.writing.research, { companies: andList(no) })].filter(Boolean).join(". ");
+    if (f.polish) return known.length ? fill(L.writing.company, { companies: andList(known) }) : "";
+    return null;
+  }
+  // the rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07): the thread's writing message and its "While you
+  // wait" card for a thread writing again (T.rewriting), drawn as the thread draws them. o: { flags, hrefs, res (the
+  // companies sent with none) }. { html, acts }: each data-a's act (the failure's Try again is { ext: "retry" })
+  function writingHtml(t, o) {
+    const f = o || {}, acts = [], flags = f.flags || {};
+    const writing = { failed: !!(t && t.writing && t.writing.fail), companyText: companyText(t ? t.answers.companies : [], f.res, flags) };
+    const ctx = { live: true, acts, flags, counts: null, ui: { copied: "" }, writing, hrefs: f.hrefs || {}, drafts: {} };
+    return { html: T.writingItems(t).map(it => itemHtml(it, ctx)).join(""), acts };
+  }
   // a ready thread open again on one step (the projects page's Change): the answers kept, the step asked again; null
   // when the step was never answered
   function reopen(s, step, deps) {
@@ -81,7 +119,8 @@
     return `<div class="ic-chips" role="group"${name}>${opts.map(o => {
       if (o.remove) {
         const note = cos && ctx.flags.lookup && research([o.label], ctx.counts).length ? `<span class="ic-note small">${esc(L.companies.research)}</span>` : "";
-        return `<span class="chip on chip-pick">${esc(o.label)}${note}<button type="button" class="chip-x" aria-label="${esc(o.remove)}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}>×</button></span>`;
+        // the research note on its own line under the name at a phone's width (UAT_POLISH_ENABLED: .chip-research)
+        return `<span class="chip on chip-pick${note && ctx.flags.polish ? " chip-research" : ""}">${esc(o.label)}${note}<button type="button" class="chip-x" aria-label="${esc(o.remove)}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}>×</button></span>`;
       }
       return `<button type="button" class="chip ic-chip${o.on ? " on" : ""}" aria-pressed="${o.on ? "true" : "false"}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}><span class="ic-mark" aria-hidden="true">✓</span>${esc(o.label)}</button>`;
     }).join("")}</div>`;
@@ -112,7 +151,8 @@
       case "steps": {
         // a failed write stops the turning arc: the step it stopped at waits again for Try again
         const stopped = ctx.writing && ctx.writing.failed;
-        const rows = c.rows.map(r => ({ text: r.key === "company" && ctx.writing ? ctx.writing.companyText || r.text : r.text, state: r.status === "done" ? "done" : r.status === "now" && !stopped ? "running" : "waiting", label: r.status === "now" && stopped ? L.writing.next : r.statusText }));
+        // a company row whose text is "" (companyText: no company left to name) is not drawn
+        const rows = c.rows.map(r => ({ text: r.key === "company" && ctx.writing && ctx.writing.companyText != null ? ctx.writing.companyText : r.text, state: r.status === "done" ? "done" : r.status === "now" && !stopped ? "running" : "waiting", label: r.status === "now" && stopped ? L.writing.next : r.statusText })).filter(r => r.text !== "");
         return `<details class="msg-mod fold ic-steps" data-fold="${c.open ? "open" : "shut"}"${c.open ? " open" : ""}><summary class="msg-mod-sum">${esc(c.summary)}</summary><div class="msg-mod-body">${UI.steps(rows, { label: c.summary })}</div></details>`;
       }
       case "stats": return `<div class="ic-stats">${c.items.map(x => `<div><p class="ic-num">${esc(x.value)}</p><p class="muted">${esc(x.label)}</p></div>`).join("")}</div>`;
@@ -145,7 +185,7 @@
   function create(deps) {
     const D = deps;
     let s = null, at = null, co = null, jobs = [], root = null, running = false, recAsked = null, lastCur = null;
-    const ui = { rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false };
+    const ui = { rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false, ta: { items: [], active: -1 } };
     // a reload or a closed tab aborts the write in flight: that is no failure to keep (the next page writes again)
     let leaving = false;
     if (typeof addEventListener === "function") {
@@ -156,7 +196,7 @@
     let life = 0;
     // resumeCut (CONFIG.RESUME_CUT_ENABLED): the thread says when the resume or more about you is cut, and a refused write
     // says what to change (IntakeThread's view)
-    const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, resumeCut: !!D.flags().resumeCut });
+    const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut });
     const save = () => D.store({ ...T.serialize(s), at, co, jobs });
     const load = () => {
       const raw = D.stored();
@@ -267,8 +307,8 @@
       };
       // once the tree is grounded, the companies it sends with n 0 (the ones the server looks up), else the counts' guess
       const h = s.phase !== "intake" && D.held ? D.held() : null, tg = h && at && h.threadAt === at && h.target ? h.target : null;
-      const res = tg ? s.answers.companies.filter(c => (tg.companies || [tg]).some(x => norm(x.company) === norm(c) && x.n === 0)) : research(s.answers.companies, cnt), known = s.answers.companies.filter(c => !res.includes(c));
-      const writing = { failed: !!(s.writing && s.writing.fail), companyText: D.flags().lookup && res.length ? [known.length ? fill(L.writing.company, { companies: andList(known) }) : "", fill(L.writing.research, { companies: andList(res) })].filter(Boolean).join(". ") : null };
+      const res = tg ? sentNone(s.answers.companies, tg) : research(s.answers.companies, cnt);
+      const writing = { failed: !!(s.writing && s.writing.fail), companyText: companyText(s.answers.companies, res, D.flags()) };
       const hrefs = D.hrefs(s);
       acts = [];
       const ks = keys(v.items), want = v.items.map((it, i) => {
@@ -319,6 +359,41 @@
       const b = f.querySelector("#ic-send"); b.textContent = c.button ? c.button.label : ""; b.hidden = !c.button; b.disabled = ui.busy;
       // the box full (the companies at their cap) hides it: the focus it had goes to Next
       if (q.hidden && had && !b.hidden) b.focus({ preventScroll: true });
+      if (!q.value.trim()) ui.ta = { items: [], active: -1 };
+      drawTa();
+    }
+    // ---------- the companies' type-ahead (COMPANY_TYPEAHEAD_ENABLED): the box as a combobox over a listbox ----------
+    // ↓ ↑ move the mark, Enter adds the marked company (with none marked, Enter adds the typed name as before), Escape
+    // closes the list, Tab leaves it; a press on an option adds it. A typed name not in the list is taken as before.
+    const taOn = () => !!D.flags().typeahead && !!s && s.phase === "intake" && T.current(s) === "companies";
+    function taUpdate(text) {
+      const items = taOn() ? companyMatches(counts(), text, s.answers.companies) : [];
+      ui.ta = { items, active: -1 }; drawTa();
+    }
+    function drawTa() {
+      if (!root) return;
+      const q = root.querySelector("#ic-q"), row = root.querySelector("#ic-form .composer-row"); if (!q || !row) return;
+      let lb = root.querySelector("#ic-co-list");
+      if (!taOn() || q.dataset.step !== "companies" || q.hidden) {
+        if (lb) lb.remove();
+        for (const a of ["role", "aria-autocomplete", "aria-expanded", "aria-controls", "aria-activedescendant"]) q.removeAttribute(a);
+        return;
+      }
+      if (!lb) { lb = document.createElement("ul"); lb.id = "ic-co-list"; lb.className = "ic-co-list"; lb.setAttribute("role", "listbox"); lb.setAttribute("aria-label", Copy.map.front.company.listAria); row.appendChild(lb); }
+      const xs = ui.ta.items, at = ui.ta.active;
+      lb.innerHTML = xs.map((name, i) => `<li role="option" id="ic-co-o${i}" class="ic-co-opt${i === at ? " active" : ""}" aria-selected="${i === at}" data-co="${esc(name)}">${esc(name)}</li>`).join("");
+      lb.hidden = !xs.length;
+      q.setAttribute("role", "combobox"); q.setAttribute("aria-autocomplete", "list"); q.setAttribute("aria-controls", "ic-co-list");
+      q.setAttribute("aria-expanded", String(xs.length > 0));
+      if (xs.length && at >= 0) { q.setAttribute("aria-activedescendant", "ic-co-o" + at); const o = lb.querySelector(".active"); if (o && o.scrollIntoView) o.scrollIntoView({ block: "nearest" }); }
+      else q.removeAttribute("aria-activedescendant");
+    }
+    const taClose = () => { if (ui.ta.items.length || ui.ta.active >= 0) { ui.ta = { items: [], active: -1 }; drawTa(); } };
+    function taPick(name) {
+      ui.ta = { items: [], active: -1 };
+      const q = root.querySelector("#ic-q"); if (q) q.value = "";
+      send(name);
+      const b = root.querySelector("#ic-q"); if (b && !b.hidden) b.focus({ preventScroll: true });
     }
     // after an answer: the box when it takes the next answer, else the next question's first control
     function focusNext(v) {
@@ -456,6 +531,7 @@
         const t = e.target;
         if (t.id === "ic-q" || t.dataset.draft) {
           s = T.draft(s, t.value); save();
+          if (t.id === "ic-q") taUpdate(t.value);
           if (t.dataset.draft) { const q = root.querySelector("#ic-q"); if (q && T.current(s) === t.dataset.draft && q !== t) q.value = t.value; }
           else { const p = root.querySelector(`[data-draft="${T.current(s)}"]`); if (p) p.value = t.value; }
           const err = root.querySelector("#ic-err"); if (err && !err.hidden && !s.error) { err.hidden = true; err.textContent = ""; t.removeAttribute("aria-invalid"); }
@@ -464,6 +540,16 @@
       root.querySelector("#ic-form").addEventListener("submit", e => { e.preventDefault(); if (!ui.busy) button(); });
       root.addEventListener("submit", e => { if (e.target.dataset.form === "link") { e.preventDefault(); const i = root.querySelector("#ic-link-q"); if (i && i.value.trim()) addLink(i.value.trim()); } });
       root.addEventListener("keydown", e => {
+        // the companies' type-ahead first: its keys while its list is open
+        if (e.target.id === "ic-q" && taOn() && !e.isComposing) {
+          const n = ui.ta.items.length;
+          if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !n && e.target.value.trim()) taUpdate(e.target.value);
+          const m = ui.ta.items.length;
+          if (m && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); const a = ui.ta.active; ui.ta.active = e.key === "ArrowDown" ? (a + 1) % m : a <= 0 ? m - 1 : a - 1; drawTa(); return; }
+          if (m && e.key === "Enter" && ui.ta.active >= 0 && !ui.busy) { e.preventDefault(); taPick(ui.ta.items[ui.ta.active]); return; }
+          if (m && e.key === "Escape") { e.preventDefault(); taClose(); return; }
+          if (e.key === "Tab") taClose();
+        }
         // Enter answers in the box (Shift+Enter is a new line in a long answer); Escape leaves the text where it is
         if (e.target.id === "ic-q" && e.key === "Enter" && !e.shiftKey && !e.isComposing) {
           e.preventDefault(); if (ui.busy) return;
@@ -478,6 +564,9 @@
       fs.onchange = () => { const l = [...fs.files]; fs.value = ""; extrasFiles(l, fs.dataset.for ? +fs.dataset.for : null); };
       root.addEventListener("dragover", e => { if (e.target.closest("[data-drop]")) { e.preventDefault(); e.target.closest("[data-drop]").classList.add("over"); } });
       root.addEventListener("dragleave", e => { const d = e.target.closest("[data-drop]"); if (d) d.classList.remove("over"); });
+      root.addEventListener("mousedown", e => { if (e.target.closest("#ic-co-list")) e.preventDefault(); });   // the box keeps the focus
+      root.addEventListener("click", e => { const o = e.target.closest("#ic-co-list [data-co]"); if (o && !ui.busy) taPick(o.dataset.co); });
+      root.addEventListener("focusout", e => { if (e.target.id === "ic-q" && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("#ic-co-list"))) taClose(); });
       root.addEventListener("drop", e => { const d = e.target.closest("[data-drop]"); if (!d) return; e.preventDefault(); d.classList.remove("over"); if (T.current(s) === "resume") resumeFile(e.dataTransfer.files[0]); });
     }
 
@@ -530,5 +619,5 @@
     };
   }
 
-  return { create, STEP_OF, keys, reopen, setup, research, spelled, itemHtml, controlHtml };
+  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
 });

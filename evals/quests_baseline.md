@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-08: 76 of 76 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -46,6 +46,10 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, mod
 - grad_student_new · product.pm · uat facts: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat role label: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · uat adjust: 1 asked, 1 kept; stop end_turn
+- grad_student_new · product.pm · leftover plain tools: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · leftover company facts: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · leftover adjust tool: 1 asked, 1 kept; stop end_turn
+- grad_student_new · product.pm · leftover plain adjust: 1 asked, 1 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · rewrite: 3 asked, 3 kept; stop end_turn
@@ -76,7 +80,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (214 projects asked, 213 kept)
+## Validity per rule (222 projects asked, 221 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -100,7 +104,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, mod
 | duplicate | 0 | 0% |
 | quote_dropped | 0 | 0% |
 | share_dropped | 0 | 0% |
-| level_mix | 1 | 0% |
+| level_mix | 3 | 1% |
 | done_dropped | 0 | 0% |
 | checks_dropped | 3 | 1% |
 | own_dropped | 0 | 0% |
@@ -111,7 +115,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 141 beginner, 72 intermediate; with a share: 213 of 213
+- levels: 147 beginner, 74 intermediate; with a share: 221 of 221
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -238,8 +242,79 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, mod
   - scenario: A music streaming app's paying listeners are cancelling, and leadership wants one recommendation backed by evidence.
   - why_role: PMs must bring a clear, evidence-backed case to leaders who can say no. A short deck with stated trade-offs shows that.
 
+## The UAT leftovers (2026-12-07), to read
+
+### grad_student_new · product.pm · leftover plain tools
+- 3 projects in the raw answers, 3 kept
+- raw projects whose kind is not plain_tools: 0
+- raw projects naming a tool beside the plain names: 0
+- raw projects whose text names a product: 0
+- kept projects whose kind is plain_tools: 3
+- **Ranked onboarding fixes from a budgeting app's reviews**
+  - ships: A spreadsheet ranking five onboarding fixes for a budgeting app, each tied to cited reviews.
+  - scenario: A budgeting app's new users complain about setup, and the team can fix only a few things.
+  - build with: plain_tools: A spreadsheet, A web browser
+  - why_role: PMs must choose what to build and say what they cut. A ranked list with stated trade-offs shows that judgment.
+- **Stakeholder finding on a reversed product decision**
+  - ships: A one-page finding on a public feature reversal, mapping each stakeholder and what stays uncertain.
+  - scenario: A company shipped a feature, faced pushback, and reversed it; the reasons were never fully explained.
+  - build with: plain_tools: A document, A web browser
+  - why_role: PMs balance users, leaders and partners who want different things. Mapping that pressure shows stakeholder judgment.
+- **Paper prototype of an AI budgeting helper, user-tested**
+  - ships: A prototype deck of an AI spending explainer, tested with five people, showing what changed.
+  - scenario: A budgeting app wants an AI explainer for overspending but worries users won't trust it.
+  - build with: plain_tools: Pen and paper, A document
+  - why_role: PMs increasingly shape AI features and must plan for wrong answers. Testing with real users shows that care.
+
+### grad_student_new · product.pm · leftover company facts
+- 3 projects in the raw answers, 3 kept
+- raw projects with a sentence naming the company with a claim word (no look-up word): 1
+- raw projects naming a Spotify product on the list: 0
+  - claim: "Ranked onboarding experiments for new Spotify free listeners" (Ranked onboarding experiments for new Spotify free listeners)
+  - claim: "A short deck ranking onboarding experiment ideas for Spotify's new free listeners, three worked out." (Ranked onboarding experiments for new Spotify free listeners)
+  - claim: "The deck title names Spotify's new free listeners and onboarding experiments." (Ranked onboarding experiments for new Spotify free listeners)
+  - claim: "I ranked onboarding experiment ideas for new Spotify free listeners, using public app reviews as evidence." (Ranked onboarding experiments for new Spotify free listeners)
+- **Ranked onboarding experiments for new Spotify free listeners**
+  - ships: A short deck ranking onboarding experiment ideas for Spotify's new free listeners, three worked out.
+  - scenario: A streaming growth team wants more new free listeners to come back after their first sessions.
+  - build with: design_decks: Gamma (free trial)
+  - why_role: PM interviews test whether you can rank ideas and defend what you cut. New-user flows are a common case.
+- **Who gains and loses from one Spotify change**
+  - ships: A sourced brief mapping every stakeholder affected by one Spotify product change, each line cited.
+  - scenario: A Spotify team must decide whether to extend a feature change that affects several groups differently.
+  - build with: research: Gemini Notebook (free plan)
+  - why_role: PMs at platforms serve listeners, creators and advertisers at once. Mapping their conflicting needs is daily work.
+- **An AI-tagged board of Spotify listener review themes**
+  - ships: A live page where an LLM tags Spotify app reviews into themes, checked against your tags.
+  - scenario: A Spotify product team wants to know if an LLM can reliably sort listener feedback for planning.
+  - build with: coding_agents: Cursor (free plan)
+  - why_role: PMs now ship AI features and must judge when a model's output is good enough to act on.
+
+### grad_student_new · product.pm · leftover adjust tool
+- 1 projects in the raw answers, 1 kept
+- raw projects naming the person's tool in build_with: 1
+- kept projects naming it as the person's own: 1
+- kept projects naming a kit example with a price mark: 0
+- **Ranked onboarding experiments for a design app**
+  - ships: A PowerPoint deck ranking six onboarding experiments for a design app, three worked out, cuts named.
+  - scenario: A design app loses new users before they finish their first project.
+  - build with: design_decks: PowerPoint (own)
+  - why_role: PMs must choose what to test first and say what they cut. Ranked experiments with metrics show that judgment directly.
+
+### grad_student_new · product.pm · leftover plain adjust
+- 1 projects in the raw answers, 1 kept
+- raw projects naming the person's tool in build_with: 1
+- kept projects naming it as the person's own: 1
+- kept projects naming a kit example with a price mark: 0
+- raw projects whose text names a product other than the person's tool: 0
+- **Ranked onboarding experiments for a design app**
+  - ships: A PowerPoint deck ranking six onboarding experiments for a design app, three worked out.
+  - scenario: New users of a design app give up before making their first design.
+  - build with: plain_tools: PowerPoint (own), A spreadsheet, A web browser
+  - why_role: PMs must choose what to test first and defend the order. Ranked experiments with cuts show prioritization a hiring team can judge.
+
 ## Drops and cost
-- cases read: 72 of 72; asked this run: 10, $1.11 spent on those calls
-- projects dropped: 1 of 214 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 157387 in, 378661 out, 329305 cache read, 24575 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $8.39 in all, $0.117 per person (one write)
+- cases read: 76 of 76; asked this run: 2, $0.17 spent on those calls
+- projects dropped: 1 of 222 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 168940 in, 391988 out, 344050 cache read, 29490 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.73 in all, $0.115 per person (one write)

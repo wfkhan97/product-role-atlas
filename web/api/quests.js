@@ -113,10 +113,11 @@ const addUsage = (a, u) => { const o = { ...(a || {}) }; for (const k of ["input
 
 // One write: the call, the check, one retry when nothing passed. { projects, dropped, failures, model, usage, stops, calls }
 // input.posting (the open flow's sample jobs and pasted posting, 2026-12-02) is what a why_role's posting_quote is
-// checked against; without one no posting quote is kept.
+// checked against; without one no posting quote is kept. input.plain_tools (2026-12-07, /api/open with
+// OPEN_PLAIN_TOOLS_ENABLED) holds the projects of the person Quests.plainCase names to the plain kind; /api/quests sends none.
 async function write(input, { apiKey, fetchImpl, signal, call = callModel } = {}) {
   const ask = Quests.cleanAsk(input);
-  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: typeof input.posting === "string" && input.posting.trim() ? input.posting : null, avoid: ask.avoid };
+  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: typeof input.posting === "string" && input.posting.trim() ? input.posting : null, avoid: ask.avoid, ...(input.plain_tools ? { plain_tools: true } : {}) };
   let usage = null, stops = [], model = MODEL, v = null, calls = 0;
   for (let i = 0; i < 2; i++) {
     const out = await call(input, { apiKey, fetchImpl, signal });
@@ -133,7 +134,9 @@ async function write(input, { apiKey, fetchImpl, signal, call = callModel } = {}
 // does. { project | null, dropped, model, usage, stops, calls }
 async function rewriteOne(input, { apiKey, fetchImpl, signal, call = callModel } = {}) {
   const a = input.adjust;
-  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: typeof input.posting === "string" && input.posting.trim() ? input.posting : null, avoid: a.others };
+  // the switches of 2026-12-07 (/api/open): the plain tools, and the person's sentence as a place a tool is named
+  const ctx = { kit: input.kit, answers: input.answers, map: input.map, tree: Quests.treeOf(input.map), resume: input.resume, posting: typeof input.posting === "string" && input.posting.trim() ? input.posting : null, avoid: a.others,
+    ...(input.plain_tools ? { plain_tools: true } : {}), ...(input.adjust_tool ? { adjust_said: a.ask } : {}) };
   let usage = null, stops = [], model = MODEL, calls = 0, dropped = [], project = null;
   for (let i = 0; i < 2 && !project; i++) {
     const out = await call(input, { apiKey, fetchImpl, signal });

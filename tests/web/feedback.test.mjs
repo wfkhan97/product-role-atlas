@@ -132,7 +132,7 @@ test("app.js: the link in the bar and the footer open the box (cta `feedback`), 
   assert.match(app, /const feedbackOn = \(\) => !!\(\(window\.CONFIG \|\| \{\}\)\.FEEDBACK_ENABLED && window\.Feedback\)/);
   assert.match(app, /id = prompted \? "feedback_prompt" : "feedback"/);
   for (const step of ["shown", "click", "done"]) assert.match(app, new RegExp(`Capture\\.cta\\(id, "${step}", \\{ role_id: state\\.roleId \\}\\)`), step);
-  assert.match(app, /Feedback\.due\(\{ now, screen: name, hash: location\.hash, waiting: !!document\.querySelector\("#fd-wait"\), typing: Feedback\.typingIn\(document\.activeElement\), actions: Capture\.actions\(\), visibleMs: Capture\.visible\(\), signedInAt: Feedback\.signedInAt\(\), asked: Feedback\.asked\(\), treeOpened: treePending && name === "map", treeAsked: Feedback\.treeAsked\(\) \}\)/);
+  assert.match(app, /Feedback\.due\(\{ now, screen: name, hash: location\.hash, waiting: !!document\.querySelector\("#fd-wait, #pj-rw"\), typing: Feedback\.typingIn\(document\.activeElement\), actions: Capture\.actions\(\), visibleMs: Capture\.visible\(\), signedInAt: Feedback\.signedInAt\(\), asked: Feedback\.asked\(\), treeOpened: treePending && name === "map", treeAsked: Feedback\.treeAsked\(\) \}\)/);
   assert.match(app, /if \(!d\.due\) return false;\s*if \(d\.why === "tree"\) \{ Feedback\.markTreeAsked\(\); treePending = false; \} else Feedback\.markAsked\(now, Capture\.actions\(\)\)/, "shown counts as asked; a held check is not marked");
   assert.match(app, /maybePrompt\("map", \{ treeOpened: true \}\)/, "the tree's own prompt at the first self-serve map drawn");
   assert.match(app, /Capture\.cta\("signin", "done"\);\s*noteSignedIn\(\);/);

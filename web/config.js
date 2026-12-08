@@ -349,6 +349,42 @@ window.CONFIG = {
   LINK_READER_ENABLED: true,
   OPEN_ROLE_LABEL_ENABLED: true,
   COMPANY_LOOKUP_ENABLED: true,
+  // The leftovers of the run-through (2026-12-07, `feat/uat-leftovers`, PLAN.md "UAT leftovers"). Each off is the
+  // screen or the request of 2026-12-07 (main 7f7543a). The first three and the last two are read by the functions too
+  // (web/api/open.js FLAG_NAMES, web/api/company.js, web/api/link.js); none needs a migration or a key.
+  //   OPEN_PLAIN_TOOLS_ENABLED     a person who named no tool and is not open to a new one gets projects built with
+  //                                what they certainly have (a browser, a document, a spreadsheet, pen and paper);
+  //                                off, any kind of the field, as before
+  //   OPEN_COMPANY_FACTS_ENABLED   the writer states nothing about a named company beyond the facts in the request;
+  //                                off, the request as before ("what is widely known")
+  //   OPEN_ADJUST_TOOL_ENABLED     a tool the person names in "Adjust this project" is named as they wrote it, not
+  //                                swapped for a kit example; off, as before
+  //   REWRITE_THREAD_WAIT_ENABLED  with CHAT_INTAKE_ENABLED, the wait after "These don't suit me" is the thread's
+  //                                writing message with its steps; off, the wait screen of before
+  //   UAT_POLISH_ENABLED           a kept role once in the thread's answers; the research chip's name and × on one line
+  //                                and its note under them at 390;
+  //                                no "A draft post" in the guide file while SHARE_PROMPTS_ENABLED is on; no "Looked
+  //                                at X's open postings" for a company sent with none while the lookup is off; every
+  //                                company on the goal with OPEN_TARGET_ENABLED off. Off, each as before
+  //   ROLE_SKILLS_PANEL_ENABLED    a field of the tech set (Software engineering, Data & AI engineering, Security,
+  //                                Design & research, Legal) draws its skills panel on Explore roles' field page,
+  //                                from the tech index (a skill opens its own card; no skill-map link); off, a tech
+  //                                field lists its roles beside an empty half. OFF (owner, 2026-12-08): the code is kept
+  //   COMPANY_TYPEAHEAD_ENABLED    the chat's companies step suggests the role's companies from the jobs file as
+  //                                the person types (keyboard-operable; a typed name is still taken); off, a plain box
+  //   COMPANY_SINGLE_FLIGHT_ENABLED  concurrent first lookups of one company share one model call (web/api/company.js);
+  //                                off, each calls
+  //   LINK_HARDENING_ENABLED       the link reader times each redirect hop and counts its caps as near to atomically
+  //                                as the store allows (web/api/link.js); off, as before
+  OPEN_PLAIN_TOOLS_ENABLED: true,
+  OPEN_COMPANY_FACTS_ENABLED: true,
+  OPEN_ADJUST_TOOL_ENABLED: true,
+  REWRITE_THREAD_WAIT_ENABLED: true,
+  UAT_POLISH_ENABLED: true,
+  ROLE_SKILLS_PANEL_ENABLED: false,
+  COMPANY_TYPEAHEAD_ENABLED: true,
+  COMPANY_SINGLE_FLIGHT_ENABLED: true,
+  LINK_HARDENING_ENABLED: true,
   // A long resume and a refused write (2026-12-08, fix/resume-cut; the workshop of 2026-12-07 saw 31 failure screens in
   // a row, every one refused before any write): on, every request that carries the resume text (/api/open, /api/tree,
   // /api/quests, /api/infer) sends at most the functions' cap (web/api/tree.js LIMITS.text, 40,000 characters), and the
