@@ -64,7 +64,12 @@
    deps.resumeCut (CONFIG.RESUME_CUT_ENABLED, 2026-12-08): a resume over LIMITS.text gets one line under its answer (how
    many of its words were read; the answer keeps `total` and `words`), more about you cut for the write gets one line in
    its step, the resume's box takes a longer paste (LIMITS.paste), and a write's fail may be refused_<kind> (a request the
-   function refused): its line says what to change, with no Try again. */
+   function refused): its line says what to change, with no Try again.
+   deps.resumeWord (CONFIG.RESUME_CUT_WORD_ENABLED, 2026-12-08): a resume over LIMITS.text is cut at the end of its last
+   whole word within the cap (wordCut, the rule of app.js Routes.OpenFlow.wordCut); off, at the cap itself.
+   deps.companySplit (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): add(state, "companies", text) takes several names in one
+   entry (splitCompanies), or a list of names, up to the step's cap, and keeps one line for under the chips (state.note:
+   { step, key, vars, whole?, parts? }); unsplit(state) puts a name split on "and" alone back as typed. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
   else root.IntakeThread = factory(root.Copy);
@@ -132,6 +137,8 @@
     "companies.q": "Chat-role", "companies.lead": "Chat-role", "companies.moreOne": "Chat-role", "companies.more": "invented (Chat-role's line with a number)", "companies.full": "copy.js map.front.extras.full",
     "companies.leadNoLookup": "Chat-role (its last sentence left out)", "companies.leadOne": "Chat-role (without 'Add up to three')", "companies.leadOneNoLookup": "Chat-role (both left out)", "companies.research": "Chat-role",
     "companies.dupe": "invented", "companies.long": "invented", "companies.remove": "Chat-role (aria 'Remove Harvey') = copy.js map.front.company.remove", "companies.placeholder": "Chat-role", "companies.next": "Chat-role",
+    "resume.readingPaste": "invented (the owner's words, 2026-12-08: the chat says the resume is being read)",
+    "companies.splitTwo": "Room-answers (room-2026-12-07-mocks)", "companies.splitThree": "invented (Room-answers' line with three)", "companies.over": "invented", "companies.overOne": "invented", "companies.keepOne": "invented",
     "resume.q": "Chat-resume", "resume.lead": "Chat-resume", "resume.choose": "Chat-resume", "resume.drop": "Chat-resume", "resume.fold": "Chat-resume", "resume.foldLead": "Chat-resume", "resume.placeholder": "Chat-resume", "resume.aria": "Chat-resume",
     "resume.pasted": "invented", "resume.none": "invented (copy.js map.front.resume.none names two typed lines)", "resume.min": "copy.js map.front.resume.min", "resume.short": "copy.js map.front.resume.short", "resume.shortOne": "copy.js map.front.resume.shortOne",
     "resume.fewWords": "copy.js common.resume.fewWords", "resume.next": "Chat-resume", "resume.reading": "copy.js map.front.extras.reading", "resume.cantRead": "copy.js map.front.extras.cantRead",
@@ -173,6 +180,35 @@
   const ownWords = q => { const t = String(q || "").replace(/\s+/g, " ").trim(); return (t.replace(/\s+(at|in|for|with)\s+.*$/i, "").trim() || t).slice(0, LIMITS.label); };
   // a resume over the cap: its length and words in all (none within it)
   const cutOf = text => text.length > LIMITS.text ? { total: text.length, words: wordsOf(text) } : {};
+  // the first `max` characters back to the end of the last whole word in them (app.js Routes.OpenFlow.wordCut, held equal
+  // by tests/web/room_findings.test.mjs); a text within `max`, or with no space in it, is the plain cut
+  function wordCut(text, max) {
+    const t = String(text == null ? "" : text);
+    if (t.length <= max) return t;
+    const k = t.slice(0, max);
+    if (/\s/.test(t[max])) return k.trimEnd();
+    const at = k.search(/\s\S*$/);
+    return at > 0 ? k.slice(0, at).trimEnd() : /[\uD800-\uDBFF]$/.test(k) ? k.slice(0, -1) : k;   // never half a surrogate pair
+  }
+  // several companies typed in one entry (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): the names between commas, semicolons
+  // and the word "and" ("Microsoft, Spotify and Book of the Month" is three; "A, B, and C" too), each trimmed, empty ones
+  // and repeats (case and punctuation aside) out. Words with none of those ("book of the month", "trader joes") are one.
+  // A name split on "and" whose parts are the same name, or that leaves a part empty ("Johnson and Johnson"), stays whole:
+  // the split never loses text. Every split entry can be put back as one name (add's note: `whole`, unsplit).
+  function splitCompanies(text) {
+    const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+    if (!t) return [];
+    const parts = [];
+    t.split(/\s*[,;]+\s*/).forEach((seg, i) => {
+      const s = (i ? seg.replace(/^and\s+/i, "") : seg).trim(); if (!s) return;
+      const xs = s.split(/\s+and\s+/i).map(x => x.trim());
+      const lose = xs.length > 1 && (xs.some(x => !x) || xs.some((x, j) => xs.findIndex(y => norm(y) === norm(x)) !== j));
+      parts.push(...(lose ? [s] : xs.filter(Boolean)));
+    });
+    return parts.filter((x, i) => parts.findIndex(y => norm(y) === norm(x)) === i);
+  }
+  // the resume text kept: the cap, at a whole word with deps.resumeWord
+  const keptText = (s, text) => depsOf(s).resumeWord ? wordCut(text, LIMITS.text) : text.slice(0, LIMITS.text);
   // more about you as a write sends it (payload; app.js extrasJoin): the notes, then each item with text
   const extrasParts = (notes, A) => [str(notes).slice(0, LIMITS.notes), ...A.extras.items.filter(i => i.text).map(i => i.text)];
   // whether what a write sends of more about you is cut: an item over its own cap, or everything joined over the writer's
@@ -260,7 +296,7 @@
         clean.push(n);
       }
       if (clean.length > maxCos(s)) return fail(s, step, "companies.full", { max: maxCos(s) });
-      t.answers.companies = clean;
+      t.answers.companies = clean; delete t.note;
       return mark(t, "companies", clean.length ? "done" : "skipped");
     }
     if (step === "resume") {
@@ -278,7 +314,7 @@
       if (bad) return fail(s, step, bad.key, { ...(bad.vars || {}), ...(bad.key === "resume.fewWords" ? { name: str(r.name) } : {}) });
       // a resume over the cap keeps its first LIMITS.text characters, and its length and words in all (`total`, `words`)
       // for the line that says how much was read (deps.resumeCut)
-      t.answers.resume = { kind, name: kind === "paste" ? "" : str(r.name).slice(0, LIMITS.name), text: text.slice(0, LIMITS.text), ...cutOf(text) };
+      t.answers.resume = { kind, name: kind === "paste" ? "" : str(r.name).slice(0, LIMITS.name), text: keptText(t, text), ...cutOf(text) };
       return mark(t, "resume", "done");
     }
     if (step === "extras") {
@@ -352,6 +388,30 @@
   function add(s, step, x) {
     if (s.phase !== "intake" || step !== currentStep(s)) return fail(s, step, "thread.notNow");
     const t = clone(s);
+    // several companies in one entry (deps.companySplit): each name added in turn, up to the step's cap, and one line
+    // under the chips (t.note) saying what was done, with the way back to the entry as one name; a list ({ names, whole }:
+    // the caller's own split, each name spelled, and the entry as typed) is taken as it is
+    if (step === "companies" && depsOf(s).companySplit) {
+      delete t.note;
+      const given = isObj(x) && Array.isArray(x.names) ? x : Array.isArray(x) ? { names: x } : null;
+      const names = given ? given.names.map(n => str(n).replace(/\s+/g, " ").trim()).filter(Boolean) : splitCompanies(x);
+      const entry = (given ? str(given.whole) : str(x)).replace(/\s+/g, " ").trim();
+      if (names.length > 1) {
+        for (const n of names) { const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars); }
+        const fresh = names.filter((n, i) => !t.answers.companies.some(c => norm(c) === norm(n)) && names.findIndex(m => norm(m) === norm(n)) === i);
+        if (!fresh.length) return fail(s, step, "companies.dupe", { company: andList(names) });
+        const room = maxCos(s) - t.answers.companies.length;
+        if (room <= 0) return fail(s, step, "companies.full", { max: maxCos(s) });
+        const take = fresh.slice(0, room), left = fresh.slice(room);
+        t.answers.companies.push(...take); delete t.drafts.companies; t.error = null;
+        // every split offers its way back: the entry as typed, as one name, in place of the names it gave
+        const back = entry && entry.length <= LIMITS.company ? { whole: entry, parts: take } : {};
+        t.note = left.length ? { step, key: maxCos(s) === 1 ? "companies.overOne" : "companies.over", vars: { names: andList(left) }, ...back }
+          : { step, key: names.length === 2 ? "companies.splitTwo" : "companies.splitThree", ...back };
+        return t;
+      }
+      x = names[0] || "";
+    }
     if (step === "companies") {
       const n = str(x).replace(/\s+/g, " ").trim();
       const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars);
@@ -397,9 +457,22 @@
     return fail(s, step, "thread.notNow");
   }
 
+  // "Keep "<text>" as one name" (deps.companySplit): a name split on " and " alone goes back to the words as typed
+  function unsplit(s) {
+    const n = s.note;
+    if (s.phase !== "intake" || currentStep(s) !== "companies" || !n || !n.whole || !Array.isArray(n.parts)) return fail(s, "companies", "thread.notNow");
+    const t = clone(s);
+    t.answers.companies = t.answers.companies.filter(c => !n.parts.some(p => norm(p) === norm(c)));
+    delete t.note;
+    if (!t.answers.companies.some(c => norm(c) === norm(n.whole)) && t.answers.companies.length < maxCos(s)) t.answers.companies.push(n.whole.slice(0, LIMITS.company));
+    t.error = null;
+    return t;
+  }
+
   function remove(s, step, key) {
     if (s.phase !== "intake" || step !== currentStep(s)) return fail(s, step, "thread.notNow");
     const t = clone(s);
+    if (step === "companies") delete t.note;
     if (step === "companies") t.answers.companies = t.answers.companies.filter(c => c.toLowerCase() !== str(key).toLowerCase());
     else if (step === "extras") t.answers.extras.items = t.answers.extras.items.filter(i => i.id !== key);
     else if (step === "tools") { t.answers.tools.picked = t.answers.tools.picked.filter(id => id !== key); t.answers.tools.own = t.answers.tools.own.filter(o => o !== key); }
@@ -516,9 +589,10 @@
   // one act descriptor from view() to the function it names; an `ext` act is the caller's own and comes back unchanged
   function act(s, a) {
     if (!isObj(a) || a.ext) return s;
-    const F = { answer, skip, add, remove, set, change, cancel, send, draft };
+    const F = { answer, skip, add, remove, set, change, cancel, send, draft, unsplit };
     const f = F[a.fn]; if (!f) return s;
     if (a.fn === "cancel") return cancel(s);
+    if (a.fn === "unsplit") return unsplit(s);
     if (a.fn === "send" || a.fn === "draft") return f(s, a.value);
     return f(s, a.step, a.value);
   }
@@ -667,7 +741,9 @@
         const xs = A.companies, max = maxCos(s), left = max - xs.length;
         bot(st, [L("companies.q"), L("companies.lead", null, "muted")], [
           { type: "chips", options: xs.map(c => ({ value: c, label: c, on: true, remove: T("companies.remove", { company: c }), act: { fn: "remove", step: st, value: c } })) },
-          { type: "text", tone: "small", text: max === 1 ? "" : left === 0 ? T("companies.full", { max }) : left === 1 ? T("companies.moreOne") : xs.length ? T("companies.more", { n: left }) : "" }], active);
+          { type: "text", tone: "small", text: max === 1 ? "" : left === 0 ? T("companies.full", { max }) : left === 1 ? T("companies.moreOne") : xs.length ? T("companies.more", { n: left }) : "" },
+          // several typed in one entry (deps.companySplit): what was done, and a name split on "and" alone can be kept whole
+          ...(active && s.note && s.note.step === st ? [{ type: "text", tone: "small", key: s.note.key, text: T(s.note.key, s.note.vars) }, ...(s.note.whole ? [{ type: "link", label: T("companies.keepOne", { text: s.note.whole }), act: { fn: "unsplit", step: st } }] : [])] : [])], active);
       } else if (st === "resume") {
         if (inRoleResume) continue;
         resumeItems(false); continue;
@@ -770,6 +846,23 @@
     return body;
   }
 
+  // a ready thread with some answers replaced (the answers' sidebar, CONFIG.ANSWERS_SIDEBAR_ENABLED, 2026-12-08): each
+  // given step's answer as given (read as restore reads a kept one), the optional steps done or skipped by what they now
+  // hold, the thread still ready; `ready` ({ cards, seconds }) the new set's titles once written. An answer that does not
+  // hold, or a thread that is not ready, gives the thread back unchanged
+  function amend(s, answers, rdy) {
+    if (!s || s.phase !== "ready") return s;
+    const o = serialize(s), a = { ...o.answers, ...(isObj(answers) ? answers : {}) }, st = { ...o.status };
+    if (Array.isArray(a.companies)) st.companies = a.companies.length ? "done" : "skipped";
+    if (isObj(a.extras)) st.extras = str(a.extras.notes).trim() || (a.extras.items || []).length ? "done" : "skipped";
+    if (isObj(a.tools)) st.tools = (a.tools.picked || []).length || (a.tools.own || []).length || a.tools.try_new === true || a.tools.try_new === false ? "done" : "skipped";
+    if ("share" in (answers || {})) st.share = a.share ? "done" : "skipped";
+    // another role: the not-sure path that led to the old one goes with it
+    const ex = isObj(a.role) && isObj(o.answers.role) && a.role.id !== o.answers.role.id ? emptyExplore() : o.explore;
+    const t = restore({ ...o, answers: a, status: st, explore: ex, ...(isObj(rdy) ? { ready: rdy } : {}) }, depsOf(s));
+    return t.phase === "ready" ? t : s;
+  }
+
   // ---------- storage ----------
   const serialize = s => JSON.parse(JSON.stringify(s));
   function restore(raw, deps) {
@@ -788,7 +881,7 @@
       if (isObj(a.resume) && RESUME_KINDS.includes(a.resume.kind) && typeof a.resume.text === "string" && !validate("resume", a.resume.text, a.resume.kind)) {
         // the length in all: the text's own when it is over the cap (a resume seeded from the site's), else the kept one
         const full = a.resume.text.trim(), kept = Number.isInteger(a.resume.total) && a.resume.total > LIMITS.text && Number.isInteger(a.resume.words) && a.resume.words > 0 ? { total: a.resume.total, words: a.resume.words } : {};
-        t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: full.slice(0, LIMITS.text), ...(full.length > LIMITS.text ? cutOf(full) : kept) }; ok.resume = true;
+        t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: keptText(t, full), ...(full.length > LIMITS.text ? cutOf(full) : kept) }; ok.resume = true;
       }
       // extras
       if (isObj(a.extras)) {
@@ -843,6 +936,6 @@
     return t;
   }
 
-  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate,
+  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate, wordCut, splitCompanies, unsplit, amend,
     current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, FAILS, REFUSED, fill, ownWords, emailOk };
 });

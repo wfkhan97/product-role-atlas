@@ -71,7 +71,8 @@ test("rewrite log on: one press posts one rewrite_log row with exactly visitor, 
   expect(row).toEqual({ visitor: row.visitor, text: REASON, role_id: "pmm", cards: 2 });
   expect(row.visitor).toMatch(/^[0-9a-f]{24}$/);
   expect(row.visitor).toBe(await page.evaluate(() => localStorage.getItem("capture.visitor")));
-  expect(page.asked[0].feedback).toBe("  " + REASON + "  ");
+  // OPEN_FOCUS_ENABLED (2026-12-08): the press's reason rides in focus, its spaces made one, and not in feedback
+  expect(page.asked[0].focus).toBe(REASON); expect(page.asked[0].feedback).toBe("");
   // Try again sends the reason again, and logs nothing more: the press was logged once
   await page.click("#open-retry");
   await expect.poll(() => page.asked.length).toBe(2);

@@ -6836,8 +6836,131 @@ text and no why line in the file. A role whose newest write used a sample keeps 
 not rewrite it. 76 of 76 roles. $12.11. Model-written, `reviewed: null`, and nothing reads it; it is not the example
 shelf (`web/data/project_examples.json`).
 
+## The tips' cut-out follows a layout change (`fix/guide-hole-follows`, 2026-12-08)
+
+Four desktop tests of `tests/ui/guide.spec.mjs` (role with and without a résumé, fit, course: "the hole sits on" the
+level control) failed three times of three alone on `main`. Measured frame by frame: the first tip opens about 0.3 s
+after the screen draws and the hole is placed on the level control as the fallback font lays it out; the web font lands
+about a second later, the control narrows by 3.6px (on the fit screen the select also moves 8px right, the text before
+it reflowing), and the hole stays. Nothing told it: `position()` ran on a scroll, a window resize and a node added
+under `#main` or `#aside`, and a font swap is none of the three. The tests passed whenever the font was already there
+at the first tip, so the fault is the product's and a real visitor on a slow first load sees the same.
+
+- `web/guide.js`: while a run is open a `ResizeObserver` watches the target and every ancestor of it (set again at each
+  tip), and `document.fonts`' `loadingdone` is heard; both call `follow()`, the same one-frame re-place the scroll uses.
+  A phone has no hole and nothing changes there. No flag: the screen shows what it was meant to show.
+- `tests/ui/guide.spec.mjs`: "the hole follows a layout change that adds no node" changes the target's own box, then
+  a box above it (the target moves at the same size), by style alone; it fails on the code before.
+- Not covered: a target moved sideways by a sibling's change that resizes no ancestor of it and is not a font load.
+
+Runs (port 8791, each with no other Playwright run alive, load 2 to 4): the four tests and the new one fail on the code
+before (5 of 5); with the fix they pass three times each alone on desktop (15 of 15). The observer watches the border
+box, the box the hole is drawn on: watching the content box, the new test's padding change went unseen. `npm test`:
+1,129 of 1,130, one skipped. The whole `guide.spec.mjs`, both projects: 93 passed, 4 skipped, 3 failed (named under
+Later). The whole UI suite was not run: another thread's runs held the machine.
+
+## The room's findings (`feat/room-findings`, 2026-12-08)
+
+Part 2 of the owner's queue after the room of 2026-12-07 (items 1 to 4 and 6, and his additions 7 to 9; item 5 went to
+Part 2B), then the owner's addition A. Nine flags in `web/config.js`, all on; each off is the screen or the request of `main` at `ba7c40f`; none
+needs a migration or a key. The mocks are `room-2026-12-07-mocks` (Room-projects, Room-explore, Room-kinds,
+Room-answers); where a mock and the words differ, the mock was followed.
+
+- **Several companies in one entry** (`COMPANY_SPLIT_ENABLED`): split on commas, semicolons and "and", up to three, one
+  line under the chips (Room-answers' words), one line naming those left out. Two guards the spec did not ask for, so
+  "and" never breaks a name: a name the role's postings hold whole ("&" read as "and") is never split, and a name split
+  on "and" alone offers "Keep "Barnes and Noble" as one name". The answers' sidebar splits the same way.
+- **Changing an answer after projects exist** (`ANSWERS_SIDEBAR_ENABLED`). Reproduced first (pure, over
+  `IntakeChat.reopen` as "Change" reached it): Change went to `#/map/find/roles`, which reopened the chat on the role;
+  answering the same role, changing only where to share, or Next on the companies unchanged each completed the thread,
+  and the chat wrote at once; cancelling left a complete thread in the intake, which wrote at its next load. Now every
+  answer is in the shared right sidebar, each edited in place under its own Change; nothing is written while editing;
+  ×, Escape and "Close without changing anything" drop the draft; "Update my projects" writes one new set only when
+  `Routes.OpenFlow.answersDiff` finds a change that needs one (the same role, the same companies in another order or
+  case, spaces in notes are none), by the path of a first write (`IntakeThread.amend`, `chatBuild`, the projects page's
+  one write), so the set before stays under "Previously generated"; where to show the work applies at once (the
+  thread's answer and the tree's places) and writes nothing. With projects ready, `#/map/find/<step>` and a link naming
+  another role open the sidebar on that answer, so no answer in the chat writes by itself. The role is a select by field;
+  the résumé is replaced by a file; more about you takes notes, files and removals (no link or screenshot there).
+- **Make adjustments** (`CARD_ADJUST_ENABLED`): beside Explore on each card of the latest set; the same panel with the
+  box first, Room-explore's label ("What should change in this project?") and the cursor in it. Explore keeps the box
+  at the foot, with the mock's label.
+- **The rewrite follows the reason** (`OPEN_FOCUS_ENABLED`, browser and `/api/open`): the reason of "These don't suit
+  me" becomes `held.focus`: a "Focus: …" tag over the cards (the word says what it is), `focus` in every later write and
+  adjust until changed or removed in the sidebar, and `<focus>`, the first block of the person's material
+  (`Quests.focusBlock`). It replaces `<feedback>` for that press (sent once, not twice). The reason box starts empty
+  after a set: the old text stayed in it and the next reason was typed onto it with no space. None is the same bytes.
+- **A sketch of the finished project** (`PROJECT_SKETCH_ENABLED`, `web/sketch.js`): the mock's four drawings and three
+  more in its manner (an assistant, an automation, a workspace), so every artifact the writer has gets one; the
+  sections are each kind's standard ones (the mock's first version). The card's is decoration; the panel's is one image
+  named with its sections, with a caption that says it is a kind's sketch, not this project's outline (the mock's
+  caption claimed the project's own outline, which the first version does not have).
+- **The résumé read says so** (`RESUME_READ_LINE_ENABLED`): GradBuddy's line at the foot of the thread while a file, a
+  screenshot or a paste is read. The line under the file button existed but was drawn only for live controls, and the
+  controls are dimmed while busy, so it never showed.
+- **The cut at a whole word** (`RESUME_CUT_WORD_ENABLED`): `wordCut`, in the browser's requests and the thread's text.
+- **No answer means no** (`OPEN_TOOLS_NO_ANSWER_ENABLED`, `/api/open`): tools picked and "Open to trying a new tool?"
+  unanswered is a "no" (`Quests.noAnswerIsNo`), so the strict rule and its check hold the projects to those tools.
+- **The target company named in every project** (`OPEN_COMPANY_NAMED_ENABLED`, `/api/open`; the owner, 2026-12-08: with
+  the facts rule on, three Airbnb projects came back naming no company): one line last in `<target>`, "name the company
+  (one of them) in every title or ship line; naming it states nothing about it", so it does not collide with
+  `COMPANY_FACTS_RULE`. Its own flag, as a change of behaviour; off, and with no company, the bytes of before. Eval case:
+  Airbnb, Data Analyst, n 0, no facts: 3 of 3 name it ($0.11). Not added as a rule of `validate`: the eval checks it.
+- **After the review of 2026-12-08** (each with a test that failed before it):
+  - A split never loses text ("Johnson and Johnson" stays one name), and every split, in the chat and the sidebar,
+    offers "Keep "<entry>" as one name" (the chat passes the entry with its names; before, the link never showed).
+  - Readiness is the projects existing and a thread made from them (`answersSeed`: the kept thread when ready, else
+    `chatSeed`, adopted with nothing written), so a tree from the questions of before, a second browser and a thread left
+    mid-change in the chat all open the sidebar, never the chat that writes on an answer.
+  - "Update my projects" checks every answer before keeping anything, keeps what this browser held, and commits the
+    answers only once the build gave a tree and the write starts; a failed or refused write, or a throw, puts it all
+    back (the three before, their answers, the résumé) with one line over the cards and the way back to the sidebar, no
+    Try again. The titles seen go on to the new tree and are avoided.
+  - The focus block no longer claims to come first: <target>, <plain_tools>, the facts rules and an adjust's sentence
+    outrank it. Asked again live ($0.89): the six reasons 3, 2, 3, 2, 3, 3 of 3 (reason 2: a third project whose
+    words the check misses); a focus asking for VP projects gives none above Senior; an adjust's "make it about
+    marketing" wins on its card.
+  - A link's job (`#/map?role=…&job=…`) goes into the write the press starts, with a line in the sidebar; while a write
+    or an adjust runs, such an address goes home and nothing opens later. The sidebar opened by an address into the
+    chat stayed open only a moment (that navigation's late hashchange closed it): it now stays.
+  - `wordCut` never ends inside a surrogate pair; the résumé row says new only for another text; the sidebar's button is
+    "Close"; the focus tag has its own × (no write); one live line while a résumé is read (the claim of two did not
+    reproduce: the line under the button is never drawn while the controls are busy; it is now empty too).
+- **Not built, the PDF place** (the owner's addition B, "only if cheap"): a person who picked "A PDF I can send" has
+  `places: []` and `own_places` set, and the writer falls back to LinkedIn because a project's `live_on.place` must be
+  a kit place and the kit has no PDF. The fix is a PDF place in `web/data/build_kit.json`; the kit is the request's
+  cached prefix, so every saved answer of the writer eval goes stale and the whole set must be asked again (84 cases,
+  about $9 at Opus 5.5's prices), past this branch's cap.
+
+Checks: `npm test` (1,155 tests, 1 skipped, none failing; `tests/web/room_findings.test.mjs` new); `node evals/copy.mjs
+--baseline` (zero offenders); `node evals/quests.mjs --only room` asked the seven new cases live once ($0.79): the tools
+case 3 of 3 kept with the person's own tools and no raw project naming another; the six reasons followed by 3, 3, 3,
+2 (one a deck about a launched product, outside the reason's artifacts), 3 and 3 of 3 kept projects; then `--baseline
+--reuse`, 83 of 83 (the 76 before unchanged); with addition A's case, 84 of 84; with the review's two focus cases, 86 of 86. Specs that asserted the reason in `feedback` now assert it in `focus`
+(`harsh_session`, `open_rewrite_log`, `uat_leftovers`), and `resume_cut.spec.mjs` cuts at a whole word as shipped.
+
 ## Later
 
+- `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
+  `page.goto` (the page's `load` never came) in one whole-file run with two workers, and passed three times each
+  alone. The cause is not found; a request the page waits on that stalls is a guess (2026-12-08, `fix/guide-hole-follows`).
+
+- From the room's findings (2026-12-08, `feat/room-findings`), not built:
+  - With no résumé in this browser (or no email anywhere) no ready thread can be made from the projects, so "Change"
+    still goes to the chat, where an answer writes at once (a second browser whose résumé is not here).
+  - A plain-tools person who picked "A PDF I can send" still gets LinkedIn in every Done when (`own_places: "A PDF I
+    can send"`, `places: []`, so the writer's default place); Adjust's placeholder ("I don't have Canva. Use
+    PowerPoint instead.") shows to a plain-tools person; an adjust makes the three before it a set, so "Previously
+    generated · 1 set" follows the first adjust. Each a choice for the owner.
+  - The sidebar's résumé takes a file only (no paste, no screenshot), and its more about you no link or screenshot.
+  - A PDF place in the kit for "A PDF I can send" (above: it needs the whole writer eval asked again).
+- `jobs_worker.spec.mjs` :220 on a phone passed 1 of 6 alone on `main` `ba7c40f` (line 226 reads `.jobs-page .lead`
+  role="status" after the grey layout has gone): a spec to fix, not a flaky one. `door.spec.mjs` :54 on a phone passed
+  2 of 3 alone; `classes.spec.mjs` :153 on a phone failed in the whole run and passed 3 of 3 alone (2026-12-08,
+  whole-suite read alone, load 2 to 4).
+- `open_rewrite_log.spec.mjs` :99 on a phone compares the page's text across three writes, and the line "Latest ·
+  written today at <time>" differs when a minute turns between them: failed twice in a row with this branch and 1 of 3
+  alone (2026-12-08, `feat/room-findings`). The spec should leave the time line out of its comparison.
 - **Company directory** (2026-12-08): the Actions secret `SEC_USER_AGENT` and the variables
   `REFRESH_DIRECTORY_SCHEDULE` and `REFRESH_DIRECTORY_AUTO_MERGE` are set ("on"); the workflow has not run on GitHub
   yet, so read the first monthly run and its pull request (first Thursday of January 2027). The registry's Genesis entry still carries Genesis Global's
@@ -6846,9 +6969,6 @@ shelf (`web/data/project_examples.json`).
 - 122 foreign annual filers (20-F or 40-F) have no revenue tag the directory's SEC reader knows and are not ranked
   (`parse_companyfacts_revenue`, read of 2026-12-08): UBS Group is one, so "ubs" finds the business-school list's
   row, not a public one. Read the tags they do file, or rank them another way (2026-12-08, `chore/later-foreign-filers`).
-- `tests/ui/guide.spec.mjs` :189 (two tests), :197 and :249 on desktop fail three times of three alone, "the hole
-  sits on <sel>": the hole draws about 15px left of the level control. They fail the same way on `main` (595d302), so
-  the fault is the base's; the cause is not found (a late layout shift is a guess) (2026-12-08, `feat/uat-leftovers`).
 - `/api/open`'s body cap (200,000 bytes) can still refuse a résumé of 40,000 characters with full more about you and a
   posting in a script of three bytes a character (413 `body_too_large`, now the "long" line). Measure the bytes in
   the browser before sending, or raise the cap (2026-12-08, `fix/resume-cut`).
