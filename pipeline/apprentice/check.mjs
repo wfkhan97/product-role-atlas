@@ -21,12 +21,16 @@ export function checkMap(slug, dir, mapFile = path.join(dir, "map.json")) {
   const posting = norm(read(path.join(dir, "posting.md"))), profile = norm(read(path.join(dir, "profile.md")));
   const intake = readIntake(read(path.join(dir, "intake.md")) || "");
 
-  // the taxonomy of the role set: the MBA set unless the role is a product family
+  // the taxonomy of the role set: the MBA set for an MBA role, the tech set for a tech role (tech.<family>, the open
+  // flow's maps since the tech set went on), else the product set
   const mba = readJson(path.join(atlasWeb, "data/graph_mba.json"));
   const isMba = !!(map.role && mba.roles[map.role.id]);
-  const tax = readJson(path.join(atlasWeb, isMba ? "data/taxonomy_mba.json" : "data/taxonomy.json"));
+  const techFamily = map.role && /^tech\.(.+)$/.exec(map.role.id || "");
+  const techRoles = techFamily && fs.existsSync(path.join(atlasWeb, "data/graph_tech.json")) ? readJson(path.join(atlasWeb, "data/graph_tech.json")).roles || {} : {};
+  const isTech = !!techFamily;
+  const tax = readJson(path.join(atlasWeb, isMba ? "data/taxonomy_mba.json" : isTech ? "data/taxonomy_tech.json" : "data/taxonomy.json"));
   const skillIds = new Set(tax.skills.map(s => s.id));
-  const setName = isMba ? "MBA" : "product";
+  const setName = isMba ? "MBA" : isTech ? "tech" : "product";
   const rosterCodes = new Set(Object.keys(rosterTitles()));
   const noRoster = /\bIE\b/i.test((map.student || {}).campus || "");
 
@@ -43,7 +47,8 @@ export function checkMap(slug, dir, mapFile = path.join(dir, "map.json")) {
   for (const k of ["slug", "name_on_page", "campus", "program"]) if (!(map.student || {})[k]) fail("student", `missing "${k}"`);
   if (map.student && map.student.slug && map.student.slug !== slug) fail("student", `slug "${map.student.slug}" is not "${slug}"`);
   if (map.role && !isMba && !(tax.skills.length)) fail("role", `"${map.role.id}" is in neither role set`);
-  if (map.role && !isMba && !/^product\./.test(map.role.id) && !mba.roles[map.role.id]) fail("role", `"${map.role.id}" is not an atlas role id`);
+  if (map.role && isTech && !techRoles[techFamily[1]]) fail("role", `"${map.role.id}" is not a role of the tech set`);
+  if (map.role && !isMba && !isTech && !/^product\./.test(map.role.id) && !mba.roles[map.role.id]) fail("role", `"${map.role.id}" is not an atlas role id`);
   const classRoles = ((map.role_class || {}).roles) || [];
   if (map.role_class && (!classRoles.length || !classRoles[0].first || (map.role && classRoles[0].id !== map.role.id))) fail("role_class", "the first role of the class must be the map's role");
   if (map.company && !map.company.name) fail("company", "missing name");
