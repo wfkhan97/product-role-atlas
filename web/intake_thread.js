@@ -64,7 +64,9 @@
    deps.resumeCut (CONFIG.RESUME_CUT_ENABLED, 2026-12-08): a resume over LIMITS.text gets one line under its answer (how
    many of its words were read; the answer keeps `total` and `words`), more about you cut for the write gets one line in
    its step, the resume's box takes a longer paste (LIMITS.paste), and a write's fail may be refused_<kind> (a request the
-   function refused): its line says what to change, with no Try again. */
+   function refused): its line says what to change, with no Try again.
+   deps.resumeWord (CONFIG.RESUME_CUT_WORD_ENABLED, 2026-12-08): a resume over LIMITS.text is cut at the end of its last
+   whole word within the cap (wordCut, the rule of app.js Routes.OpenFlow.wordCut); off, at the cap itself. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(root.Copy || require("./copy.js"));
   else root.IntakeThread = factory(root.Copy);
@@ -173,6 +175,18 @@
   const ownWords = q => { const t = String(q || "").replace(/\s+/g, " ").trim(); return (t.replace(/\s+(at|in|for|with)\s+.*$/i, "").trim() || t).slice(0, LIMITS.label); };
   // a resume over the cap: its length and words in all (none within it)
   const cutOf = text => text.length > LIMITS.text ? { total: text.length, words: wordsOf(text) } : {};
+  // the first `max` characters back to the end of the last whole word in them (app.js Routes.OpenFlow.wordCut, held equal
+  // by tests/web/room_findings.test.mjs); a text within `max`, or with no space in it, is the plain cut
+  function wordCut(text, max) {
+    const t = String(text == null ? "" : text);
+    if (t.length <= max) return t;
+    const k = t.slice(0, max);
+    if (/\s/.test(t[max])) return k.trimEnd();
+    const at = k.search(/\s\S*$/);
+    return at > 0 ? k.slice(0, at).trimEnd() : k;
+  }
+  // the resume text kept: the cap, at a whole word with deps.resumeWord
+  const keptText = (s, text) => depsOf(s).resumeWord ? wordCut(text, LIMITS.text) : text.slice(0, LIMITS.text);
   // more about you as a write sends it (payload; app.js extrasJoin): the notes, then each item with text
   const extrasParts = (notes, A) => [str(notes).slice(0, LIMITS.notes), ...A.extras.items.filter(i => i.text).map(i => i.text)];
   // whether what a write sends of more about you is cut: an item over its own cap, or everything joined over the writer's
@@ -278,7 +292,7 @@
       if (bad) return fail(s, step, bad.key, { ...(bad.vars || {}), ...(bad.key === "resume.fewWords" ? { name: str(r.name) } : {}) });
       // a resume over the cap keeps its first LIMITS.text characters, and its length and words in all (`total`, `words`)
       // for the line that says how much was read (deps.resumeCut)
-      t.answers.resume = { kind, name: kind === "paste" ? "" : str(r.name).slice(0, LIMITS.name), text: text.slice(0, LIMITS.text), ...cutOf(text) };
+      t.answers.resume = { kind, name: kind === "paste" ? "" : str(r.name).slice(0, LIMITS.name), text: keptText(t, text), ...cutOf(text) };
       return mark(t, "resume", "done");
     }
     if (step === "extras") {
@@ -788,7 +802,7 @@
       if (isObj(a.resume) && RESUME_KINDS.includes(a.resume.kind) && typeof a.resume.text === "string" && !validate("resume", a.resume.text, a.resume.kind)) {
         // the length in all: the text's own when it is over the cap (a resume seeded from the site's), else the kept one
         const full = a.resume.text.trim(), kept = Number.isInteger(a.resume.total) && a.resume.total > LIMITS.text && Number.isInteger(a.resume.words) && a.resume.words > 0 ? { total: a.resume.total, words: a.resume.words } : {};
-        t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: full.slice(0, LIMITS.text), ...(full.length > LIMITS.text ? cutOf(full) : kept) }; ok.resume = true;
+        t.answers.resume = { kind: a.resume.kind, name: str(a.resume.name).slice(0, LIMITS.name), text: keptText(t, full), ...(full.length > LIMITS.text ? cutOf(full) : kept) }; ok.resume = true;
       }
       // extras
       if (isObj(a.extras)) {
@@ -843,6 +857,6 @@
     return t;
   }
 
-  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate,
+  return { create, view, act, answer, send, add, remove, set, update, skip, change, cancel, draft, closest, suggest, writing, ready, rewriting, writingItems, serialize, restore, flow, payload, validate, wordCut,
     current: currentStep, complete, COPY, SOURCES, LIMITS, STEPS, OPTIONAL, INVALIDATES, TECH, TOOLS, SHARE, ROLE_CHIPS, KEY, VERSION, FAILS, REFUSED, fill, ownWords, emailOk };
 });

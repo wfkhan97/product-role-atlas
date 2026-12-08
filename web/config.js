@@ -387,6 +387,11 @@ window.CONFIG = {
   // (a 4xx that is not 401, 422 or 429, or 503 not_configured) says what to change in place of Try again, which could
   // never work, and counts as open_refused_<code>. Off: the request and the screens as before. No migration, no key.
   RESUME_CUT_ENABLED: true,
+  // The room's findings (2026-12-08, feat/room-findings; PLAN.md "The room's findings"). Each off is the screen or the
+  // request of main at ba7c40f; none needs a migration or a key. The writer's two are read by web/api/open.js too.
+  //   RESUME_CUT_WORD_ENABLED      with RESUME_CUT_ENABLED, a resume over the cap is cut at the end of its last whole
+  //                                word (Routes.OpenFlow.wordCut; the thread the same); off, at the 40,000th character
+  RESUME_CUT_WORD_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

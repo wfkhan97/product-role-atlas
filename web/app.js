@@ -325,11 +325,22 @@
     // under it is the same bytes as before) and what was read when it was cut ({ cut, words, totalWords, chars, total }:
     // the words and characters read and in all, for the one line the screens show)
     MAX_TEXT: 40000,
-    cutResume(text) {
+    // `o.word` (CONFIG.RESUME_CUT_WORD_ENABLED, 2026-12-08): the cut ends at a whole word (wordCut); off, at the cap
+    cutResume(text, o) {
       const given = String(text == null ? "" : text), full = given.replace(/\u0000/g, "").trim();
       if (full.length <= OpenFlow.MAX_TEXT) return { text: given, cut: false };
-      const kept = full.slice(0, OpenFlow.MAX_TEXT), words = t => { const x = t.trim(); return x ? x.split(/\s+/).length : 0; };
+      const kept = o && o.word ? OpenFlow.wordCut(full, OpenFlow.MAX_TEXT) : full.slice(0, OpenFlow.MAX_TEXT), words = t => { const x = t.trim(); return x ? x.split(/\s+/).length : 0; };
       return { text: kept, cut: true, chars: kept.trim().length, total: full.length, words: words(kept), totalWords: words(full) };
+    },
+    // the first `max` characters of a text, back to the end of the last whole word in them (a word cut in two is left out,
+    // and the space before it); a text within `max`, or one with no space in its first `max`, is the plain cut
+    wordCut(text, max) {
+      const t = String(text == null ? "" : text);
+      if (t.length <= max) return t;
+      const k = t.slice(0, max);
+      if (/\s/.test(t[max])) return k.trimEnd();
+      const at = k.search(/\s\S*$/);
+      return at > 0 ? k.slice(0, at).trimEnd() : k;
     },
     // A write the function refuses (2026-12-08, CONFIG.RESUME_CUT_ENABLED): a 4xx that is not 401 (the sign-in), 422 (the
     // writer's checks: Try again can work) or 429 (a limit), or 503 not_configured. Its code (web/api/open.js) names one
@@ -2414,10 +2425,12 @@
   // sentText is the resume text a request sends (cut to the functions' cap with the flag on; as kept, off), and
   // resumeCutHtml the one line under "<name> is on file" when it was cut (none off, or within the cap)
   const resumeCutOn = () => cfgOn("RESUME_CUT_ENABLED");
-  const sentText = text => resumeCutOn() ? Routes.OpenFlow.cutResume(text).text : text;
+  // with RESUME_CUT_WORD_ENABLED (2026-12-08) the cut ends at a whole word (Routes.OpenFlow.wordCut)
+  const cutWord = () => ({ word: cfgOn("RESUME_CUT_WORD_ENABLED") });
+  const sentText = text => resumeCutOn() ? Routes.OpenFlow.cutResume(text, cutWord()).text : text;
   const resumeCutHtml = r => {
     if (!resumeCutOn() || !r) return "";
-    const c = Routes.OpenFlow.cutResume(r.text);
+    const c = Routes.OpenFlow.cutResume(r.text, cutWord());
     return c.cut ? `<p class="small muted" id="resume-cut">${esc(fill(Copy.map.front.resume.cut, { read: fmt(c.words), total: fmt(c.totalWords) }))}</p>` : "";
   };
   // the one line of a refused write (Copy.map.front.refused, by the code's kind)
@@ -2763,7 +2776,7 @@
     return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
   }
   // the thread's switches (intake_chat.js reads them; `polish`: UAT_POLISH_ENABLED, `typeahead`: COMPANY_TYPEAHEAD_ENABLED)
-  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn() });
+  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn(), resumeWord: cfgOn("RESUME_CUT_WORD_ENABLED") });
   // The rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07, with the thread): the wait after "These don't
   // suit me" is the thread's writing message with its steps (IntakeChat.writingHtml over IntakeThread.rewriting), as the
   // first write shows it; a failure says the first write's line (chatWhy) with its Try again. Off, or no thread kept
