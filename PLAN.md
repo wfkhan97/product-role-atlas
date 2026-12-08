@@ -6669,9 +6669,6 @@ Later). The whole UI suite was not run: another thread's runs held the machine.
 - 122 foreign annual filers (20-F or 40-F) have no revenue tag the directory's SEC reader knows and are not ranked
   (`parse_companyfacts_revenue`, read of 2026-12-08): UBS Group is one, so "ubs" finds the business-school list's
   row, not a public one. Read the tags they do file, or rank them another way (2026-12-08, `chore/later-foreign-filers`).
-- `tests/ui/guide.spec.mjs` :189 (two tests), :197 and :249 on desktop fail three times of three alone, "the hole
-  sits on <sel>": the hole draws about 15px left of the level control. They fail the same way on `main` (595d302), so
-  the fault is the base's; the cause is not found (a late layout shift is a guess) (2026-12-08, `feat/uat-leftovers`).
 - `/api/open`'s body cap (200,000 bytes) can still refuse a résumé of 40,000 characters with full more about you and a
   posting in a script of three bytes a character (413 `body_too_large`, now the "long" line). Measure the bytes in
   the browser before sending, or raise the cap (2026-12-08, `fix/resume-cut`).
