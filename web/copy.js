@@ -649,6 +649,9 @@
     dead: "No posting matches this with the other filters on",
     facets: { field: "Field", role: "Role", level: "Level", entry: "Entry", years: "Years of experience", sector: "Industry", group: "Employer type", sponsor: "Visa sponsorship", company: "Company", work: "Work" },
     remoteFacet: "Remote", noclearFacet: "No security clearance",
+    // the company box over the filters (COMPANY_DIRECTORY_ENABLED): Enter keeps the name as typed, a suggestion is taken
+    // only when picked; a company with no posting here gives the empty state
+    coBox: { label: "Find a company", placeholder: "Type a company name", listAria: "Company suggestions" },
     // the sponsorship facet's two values, and the chip over the list for each: "open" keeps every posting that does
     // not say it will not sponsor
     sponsor: { yes: "Says it sponsors", open: "Doesn't rule it out" },
@@ -1210,6 +1213,8 @@
         lead: "With a company, I read its own open postings first.",
         hint: "Type a company name",
         listAria: "Companies with open postings in this role",
+        // the list's name once the company directory adds companies with no postings here (COMPANY_DIRECTORY_ENABLED)
+        listAriaAll: "Company suggestions",
         loading: "Loading the companies…",
         none: "No company with open postings in this role matches that.",
         failed: "The companies did not load. You can go on without one.",

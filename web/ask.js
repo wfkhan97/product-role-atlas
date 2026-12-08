@@ -2,12 +2,14 @@
    words only) turned into ids and an address. Pure, no DOM, no fetch: a classic script (window.Ask) loaded after
    rolesearch.js and jobs.js, and in node (require("web/ask.js")) for tests/web/ask.test.mjs and evals/ask.mjs.
 
-     Ask.resolve(answer, { roles, companies, goal })
+     Ask.resolve(answer, { roles, companies, goal, directory })
          roles: the role list the screen's role search takes ([{ id, label, alias?, field, fieldLabel }]);
          companies: the jobs file's company names, as an array or as { name: open postings };
-         goal: the id of the goal's role, or nothing.
+         goal: the id of the goal's role, or nothing;
+         directory: the company directory's index (web/companies.js; CONFIG.COMPANY_DIRECTORY_ENABLED), or nothing.
          The role words go through RoleSearch.hits (its first hit; when the words match more than one role and the
-         goal's role is one of them, the goal's role); the company words through companyOf below. A word that
+         goal's role is one of them, the goal's role); the company words through companyOf below, then, when the jobs
+         file names no such company, directoryOf (a whole match in the directory only). A word that
          matches nothing moves into q, so nothing the person said is lost and no id is made up.
          -> { screen, role: { id, label } | null, company: name | null, place, remote, sponsor, new_grad, level, who, q }
      Ask.href(resolved)   the address of the screen with the query parameters that screen reads (null for none)
@@ -23,9 +25,9 @@
      roles     #/role/<id> when a role resolved, else #/explore
      about     #/you */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(() => require("./rolesearch.js"), () => require("./jobs.js"));
-  else root.Ask = factory(() => root.RoleSearch, () => root.Jobs);
-})(typeof self !== "undefined" ? self : this, function (RS, J) {
+  if (typeof module === "object" && module.exports) module.exports = factory(() => require("./rolesearch.js"), () => require("./jobs.js"), () => require("./companies.js"));
+  else root.Ask = factory(() => root.RoleSearch, () => root.Jobs, () => root.Companies);
+})(typeof self !== "undefined" ? self : this, function (RS, J, Dir) {
   "use strict";
   const SCREENS = ["jobs", "projects", "people", "classes", "roles", "about", "none"];
   const LEVELS = ["entry", "manager", "senior", "director"];
@@ -56,6 +58,21 @@
     return (short && look(toks(short))) || look(typed);
   }
 
+  // ---------- the company the jobs file does not name: the company directory (COMPANY_DIRECTORY_ENABLED) ----------
+  // Only a whole match (web/companies.js order (a): the words are a name, an other name or a ticker, "&" as "and", a
+  // leading "the" and trailing legal words aside), never a word's start, so a stray word is never made a company. The
+  // jobs file's own spelling when the file names the row's company (an other name: "Facebook" is Meta), else the row's
+  // name: Find jobs then shows its empty state and Who to meet keeps the company. Without the directory: null.
+  function directoryOf(word, ix, companies) {
+    const D = Dir(); if (!ix || !D) return null;
+    const forms = s => { const n = D.norm(s); return n ? [n, D.bare(n)] : []; };
+    const typed = forms(word); if (!typed.length || typed[0].replace(/ /g, "").length < 2) return null;
+    const whole = r => [r.name, ...r.others].some(n => forms(n).some(f => typed.includes(f))) || r.tickers.some(t => typed.includes(D.norm(t)));
+    const r = D.search(ix, word, { limit: D.MAX }).find(whole); if (!r) return null;
+    const names = Array.isArray(companies) ? companies : Object.keys(companies || {});
+    return names.find(n => D.norm(n) === D.norm(r.jobsName) || D.norm(n) === D.norm(r.name)) || r.name;
+  }
+
   // ---------- the role: the site's role search, its first hit ----------
   // With a goal (2026-12-05): a word that matches more than one role ("analyst", "analytics") is the goal's role when
   // the goal's role is among them, unless the word is another role's whole name; a word that does not match the goal's
@@ -83,7 +100,7 @@
     const roleWord = str(s.role), coWord = str(s.company);
     const role = roleWord ? roleOf(roleWord, c.roles, str(c.goal)) : null;
     if (roleWord && !role) left.push(roleWord);
-    const company = coWord ? companyOf(coWord, c.companies) : null;
+    const company = coWord ? companyOf(coWord, c.companies) || directoryOf(coWord, c.directory, c.companies) : null;
     if (coWord && !company) left.push(coWord);
     if (str(s.q)) left.push(str(s.q));
     return {
@@ -123,5 +140,5 @@
     return Object.keys(has).filter(k => has[k]);
   }
 
-  return { SCREENS, LEVELS, WHO, JOBS_LEVEL, companyOf, roleOf, resolve, href, slotNames };
+  return { SCREENS, LEVELS, WHO, JOBS_LEVEL, companyOf, directoryOf, roleOf, resolve, href, slotNames };
 });
