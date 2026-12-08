@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -91,7 +91,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (250 projects asked, 249 kept)
+## Validity per rule (253 projects asked, 252 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -126,7 +126,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 166 beginner, 83 intermediate; with a share: 249 of 249
+- levels: 168 beginner, 84 intermediate; with a share: 252 of 252
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -369,14 +369,14 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - 3 projects in the raw answers, 3 kept
 - raw projects whose title and ship both lack Airbnb (fails): 0
 - kept projects naming Airbnb in the title or ship: 3 of 3
-- **Airbnb booking metric tree with sourced definitions** (sourced_list)
-  - ships: A metric tree for Airbnb bookings where every metric and guardrail names its public source.
-  - build with: research: Gemini Notebook
 - **Airbnb listings dashboard for one city** (live_page)
-  - ships: A live dashboard of one city's Airbnb listings showing prices, room types, reviews and availability.
+  - ships: A public dashboard comparing Airbnb listing prices and review scores across one city's neighbourhoods.
   - build with: dashboards: Hex
-- **Airbnb listings pipeline with SQL models and scheduled refresh** (automation)
-  - ships: A GitHub repo that rebuilds modeled Airbnb listing tables and publishes SQL answers on a schedule.
+- **Airbnb guest booking funnel metric tree, fully sourced** (sourced_list)
+  - ships: A sourced brief defining Airbnb booking funnel metrics, each with a guardrail and public source.
+  - build with: research: Gemini Notebook
+- **Two Airbnb listings snapshots modeled and compared in SQL** (finding)
+  - ships: A GitHub write-up modeling two Airbnb listings snapshots in SQL and explaining what changed.
   - build with: coding_agents: Cursor
 
 ### grad_student_new · tech.software_engineer · room focus 1
@@ -470,15 +470,15 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - 3 projects in the raw answers, 3 kept
 - kept projects naming a level above Senior as the person's own (fails): 0
 - kept projects: 3
-- **Adobe Express small business strategy deck with cuts** (deck_prototype)
-  - ships: A deck ranking three Adobe Express bets for small businesses, with what gets cut.
+- **Three ranked bets for Adobe Express** (deck_prototype)
+  - ships: A deck ranking three strategic bets for Adobe Express with small-business users, and what you cut.
   - build with: design_decks: Gamma
-- **What stays uncertain about Adobe Firefly's commercial-safety bet** (finding)
-  - ships: A one-page finding on Adobe Firefly's commercially safe positioning, naming what stays uncertain.
+- **What Firefly means for Adobe Creative Cloud** (finding)
+  - ships: A one-page finding on how Adobe weaves Firefly into Creative Cloud, and what stays uncertain.
   - build with: research: Gemini Notebook
-- **Adobe Acrobat AI launch stakeholder trade-off board** (live_page)
-  - ships: A live page mapping stakeholder concerns for an Adobe Acrobat AI feature, tested with classmates.
-  - build with: coding_agents: Cursor
+- **A stakeholder trade-off tool for one Acrobat decision** (live_page)
+  - ships: A live page scoring one Adobe Acrobat product decision through four stakeholder views, tested with users.
+  - build with: app_builders: Lovable
 
 ### grad_student_new · product.pm · room focus and adjust
 - the reason: "Fintech payments projects only | adjust: make it about marketing"
@@ -490,7 +490,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
   - build with: app_builders: Lovable, Bolt
 
 ## Drops and cost
-- cases read: 86 of 86; asked this run: 0
-- projects dropped: 1 of 250 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 194746 in, 441613 out, 393200 cache read, 29490 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $9.84 in all, $0.114 per person (one write)
+- cases read: 87 of 87; asked this run: 2, $0.27 spent on those calls
+- projects dropped: 1 of 253 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 197965 in, 447850 out, 393200 cache read, 34405 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $10.00 in all, $0.115 per person (one write)
