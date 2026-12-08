@@ -240,6 +240,9 @@ jobs:
           python -m pipeline.experiments.role_coverage --roles tech
       - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
+      - name: The company boxes' postings flags (web/data/companies.json; no network, no secret; a failure keeps the old file and never stops the refresh)
+        continue-on-error: true
+        run: bash pipeline/directory_publish_safe.sh
       - name: Pipeline evals of the set
         id: evals
         continue-on-error: true
@@ -282,7 +285,7 @@ jobs:
         run: |
           git config user.name "refresh-tech (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json evals/extraction_baseline_tech.md"
+          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json web/data/companies.json evals/extraction_baseline_tech.md"
           existing=""
           for p in $paths; do [ -e "$p" ] && existing="$existing $p"; done
           if [ -z "$(git status --porcelain -- $existing)" ]; then echo "nothing changed; no pull request"; exit 0; fi
@@ -293,7 +296,8 @@ jobs:
             echo
             echo "Evals: $EVALS_OK. Blocking checks in the job: $CHECKS_OK. Editorial checks: $EDITORIAL_OK."
             [ "$EDITORIAL_OK" = success ] || { echo; echo "**The editorial checks failed.** The postings are sound and merge; the hand-written content needs a fix (editorial.txt below), and CI on main fails on it until then."; }
-            for name in evals.txt checks.txt editorial.txt; do
+            [ ! -f summary/directory.txt ] || { echo; echo "**The company directory was not republished.** The old web/data/companies.json is kept; the postings are not affected (directory.txt below)."; }
+            for name in evals.txt checks.txt editorial.txt directory.txt; do
               [ -f "summary/$name" ] || continue
               echo; echo "<details><summary>$name</summary>"; echo; echo '```'; tail -25 "summary/$name"; echo '```'; echo; echo "</details>"
             done

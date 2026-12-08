@@ -1,0 +1,15 @@
+{
+ "_doc": "Websites for fund records whose source gives none (pipeline/company_directory.py, load_directory). Key: \"<source id>:<name as the source writes it>\". Used only to join the record to the right company of that name; the raw file is not changed. Add one with its reason in `why`.",
+ "fund_sequoia:Eon": "https://eon.io",
+ "fund_sequoia:Apollo": "https://www.apollo.io/",
+ "fund_sequoia:Glow": "https://glow.io",
+ "fund_index:Glow": "https://glow.io",
+ "fund_sequoia:Maven": "https://mavenclinic.com",
+ "why": {
+  "fund_sequoia:Eon": "Sequoia led eon.io's seed (cloud backup); a16z's EON is Endeavor Optical Networks (owner approved, 2026-12-08)",
+  "fund_sequoia:Apollo": "Sequoia led Apollo.io's Series C; a16z's Apollo is Apollo GraphQL (owner approved, 2026-12-08)",
+  "fund_sequoia:Glow": "Sequoia co-led Glow Security's Series A (glow.io); a16z's Glow is the women's health app (owner approved, 2026-12-08)",
+  "fund_index:Glow": "Index took part in Glow Security's Series A (glow.io) (owner approved, 2026-12-08)",
+  "fund_sequoia:Maven": "Sequoia led Maven Clinic's Series B; a16z's Maven is Maven Learning (owner approved, 2026-12-08)"
+ }
+}

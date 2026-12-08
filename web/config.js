@@ -155,6 +155,11 @@ window.CONFIG = {
   // pipeline/sql/2026-12-02_jobs_tracking.sql applied (list_tables shows job_marks and job_visits); until then Forget
   // does not ask those tables. The flip is its own one-line PR.
   JOBS_TRACK_ENABLED: false,
+  // The company directory (2026-12-07; web/companies.js): on, the company boxes suggest from data/companies.json (public,
+  // venture-backed and other companies, those we hold postings for first), which web/companies.js loads on the first
+  // keystroke in a company box, never at page load. Off: the boxes suggest as before, from the companies we hold
+  // postings for, and the file is never fetched. Needs no migration and no key; the flip is its own one-line PR.
+  COMPANY_DIRECTORY_ENABLED: false,
   // Jobs first (2026-12-02; PLAN.md, "Jobs first, behind its flag"): on, a posting has its own page, #/job/<id>?key=…,
   // with its facts, Your fit (the job's skills first), A project (the open flow carrying the job) and Who to meet at
   // its company; Browse jobs' cards and panel link to it, and the role page shows the same three blocks for the role.
