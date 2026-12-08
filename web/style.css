@@ -2254,6 +2254,18 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ic-co-opt { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
 .ic-co-opt:hover, .ic-co-opt.active { background: var(--muted); }
 .ic-co-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* CoBox (web/cobox.js, COMPANY_DIRECTORY_ENABLED): every company box's list. Under the box (the chat's opens above it,
+   .ic-co-list); the marked option has an outline as well as its tint, and a same-named company's hint is words */
+.cobox { position: relative; }
+.cobox > .cobox-list:not(.ic-co-list) { position: absolute; left: 0; right: 0; top: calc(100% + var(--space-1)); z-index: 5; list-style: none; margin: 0; padding: var(--space-1); max-height: min(50vh, 360px); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-pop); }
+.cobox-list[hidden] { display: none; }
+.cobox-opt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
+.cobox-opt:hover, .cobox-opt.active { background: var(--muted); }
+.cobox-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cobox-hint { color: var(--muted-foreground); font-size: var(--text-sm); font-family: var(--font-mono); }
+.jco { margin-bottom: var(--space-3); }
+.jco-lab { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+.jco input { width: 100%; min-width: 0; min-height: 44px; }
 .ic-err { color: var(--warning); }
 .ic-chips, .ic-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .ic-chip { min-height: 44px; }
