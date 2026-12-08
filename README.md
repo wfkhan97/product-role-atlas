@@ -201,6 +201,7 @@ with a message at a missing bucket. Links and files over 50 MB stay local.
 ```bash
 .venv/bin/python -m pipeline.backlog pull                   # the raw postings from the Supabase backlog -> data/raw/jobs*/ (always before extract or a scrape)
 ./run_all.sh [--refresh]                                    # product set: merge registry, scrape, extract, build graph, jobs_open, artifact; log in logs/
+.venv/bin/python -m pipeline.company_directory publish      # the company directory -> web/data/companies.json (no network; `read sec`, `read <fund>` and `import` are in docs/MODULES.md)
 .venv/bin/python -m pipeline.scrape --roles mba --refresh   # the MBA backlog (hours; --ats workday or --only "Name" narrows; --reread-days 0 reads every text again)
 .venv/bin/python -m pipeline.extract --roles mba            # tag the postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
 .venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
@@ -324,7 +325,7 @@ overwrites a newer local one.
 |---|---|
 | `pipeline/` | The stages, the role sets (`roles.py`, `roles_mba.py`, `roles_tech.py`), the taxonomy (`taxonomy.json`, `evidence.json`, `fields.json`, `tax.py`), the depth (`depth/`, `depth_gen.py`, `build_steps.py`, `depth_publish.py`), the standards index (`standards.json`, `standards.py`), the stores (`backlog.py`, `store.py`), the adapters (`adapters/`), the catalog export, the funnel, the apprentice generator (`apprentice/`), the migrations (`sql/`), taxonomy tooling (`experiments/`). |
 | `web/` | The site. `index.html` is the shell (`fly.html`, the paper-plane page at `/fly`, `workshop.html`, the workshop's attendee guide at `/workshop`, and `portfolio.html`, the AI Society's portfolio guide at `/portfolio`, stand apart; after a change to the guide, `node tests/ui/workshop_pdf.mjs` prints `workshop.pdf` again); `app.js` the screens; one module per concern (table above); `data/` the published graphs, bands, catalog and jobs files; `api/` the functions; `tokens/` the design tokens; `ui.js` the shared components, one rule set each in `style.css` (no component library: `docs/MODULES.md`). |
-| `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`), `raw/` (the Fortune list, funds, portfolios, employer lists; the postings backlog is not in git), `processed/` (the tagged postings). |
+| `data/` | `registry.json` (every employer's ATS config, merged from `raw/registry_*.json`, and the company directory's companies with no board), `raw/` (the Fortune list, funds, portfolios, employer lists, `directory/` with one file per directory source; the postings backlog is not in git), `processed/` (the tagged postings). |
 | `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
 | `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
 | `games/` | The rules of each game, one README per game (`games/README.md`). |

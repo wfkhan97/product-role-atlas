@@ -149,6 +149,18 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   the probe finds each active company's Greenhouse, Lever or Ashby board and writes `data/raw/registry_startups.json`.
 - `data/raw/registry_*.json`, `pipeline/merge_registry.py` → `data/registry.json` — per-company ATS configs merged
   (hand-verified over agents over auto) with tier, industry and sector. One job board is one employer.
+- `pipeline/company_directory.py`, `data/raw/directory/<source>.json` — the company directory: companies with or
+  without postings, for the company boxes. `read sec` ranks the SEC's exchange-listed filers by public float (revenue
+  where a filer states none) and keeps the first 2,000 (a company leaves below rank 2,300); `read <fund>` reads a
+  venture firm's own portfolio page, names and websites only; `import <fund> <file>` takes a list pulled by hand. A
+  reader runs only when its record under `directory_sources` in `data/raw/build_sources.json` carries the date read,
+  the terms note and `fetch: script`. Each raw file keeps every company ever seen with `first_seen`, `last_seen` and
+  `missed`; two reads in a row without a company make it inactive, and nothing is deleted. `merge_registry` attaches a
+  `directory` block to the registry's entries and adds the new companies with `ats: "unsupported"`, so no scraper
+  reads them. `publish` writes `web/data/companies.json` from the registry, the MBA employers and the open jobs file.
+  Hand files: `company_aliases.json` (names people type), `company_merges.json` (one company or two),
+  `company_names.json` (display names), `sic_sectors.json` (SIC code to sector), `fx_approx.json` (rough rates, for
+  ranking foreign filers only).
 - `pipeline/adapters/` — one module per ATS (26: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
   SmartRecruiters, SuccessFactors, iCIMS, Avature, Jibe, Radancy, Paradox, Amazon, Apple, Google, Meta, McKinsey,
   KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others); `common.py` holds the session, the retry loop
@@ -455,6 +467,11 @@ and evals run the code the site runs.
   each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
   files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
   model, no network.
+- `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`, off: no
+  screen reads it yet). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
+  gives at most eight companies whose name or other name matches the text from the start of a word, a ticker only as
+  the whole text, the companies with open postings first; `opts.open` (the live jobs file's employers) replaces the
+  file's flag. Pure, loads in node.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
   `shareStep`) send, and of `/api/open` and `/api/quests`. `cleanAnswers` (`{ tech, tools, own_tools, try_new, places,

@@ -6409,8 +6409,79 @@ each copy button's prompt, nothing from the live event, outside links, the PDF w
 `build_stamp.test.mjs` now expects three rewrites); `npx playwright test -c tests/ui/playwright.config.mjs portfolio fly`
 (phone and desktop; nothing wider than a phone; axe: no violations, after underlining the page's in-text links).
 
+## The company directory (2026-12-07, `feat/company-directory`, behind `COMPANY_DIRECTORY_ENABLED`, off)
+
+**Why.** In the workshop of 2026-12-07 a student looking for people at one company kept reading that it has no open
+jobs: every company box suggests only the 1,544 employers we hold postings for. The boxes will suggest from one
+directory of real companies, with or without postings. This branch builds the directory and the module; another
+thread wires the screens, and the flag stays off until it does.
+
+**One list.** The registry is extended, not copied: `merge_registry` attaches a `directory` block to the entries the
+sources name and appends the new companies with `ats: "unsupported"`, the value an unverified Fortune entry already
+carries, so no scraper, discovery pass or refresh reads them. The 1,585 entries of before are unchanged but for the
+added key, and the set each role set scrapes is the same (a test holds both against `git HEAD`).
+
+**Sources, and what their terms decided** (each record is under `directory_sources` in `data/raw/build_sources.json`,
+its own block so the build steps' allowed publisher classes are not loosened; robots and terms read 2026-12-07):
+
+| Source | Read | Why |
+|---|---|---|
+| SEC EDGAR (filer list, XBRL frames, submissions) | script, a declared contact, 2 requests a second | Public data; the SEC asks for at most 10 a second and a User-Agent with a contact. Not read yet: the owner runs it (the contact address is his to type). |
+| a16z, Accel, Index, Khosla | script, one page each | Robots allow the page and the terms are silent on automated reading. a16z, Accel and Index restrict reproducing content, so only the company name and website are kept (owner). |
+| Sequoia | by hand, in the browser | The full list loads by script; same names-only rule. No website is shown. |
+| Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins | by hand, by the owner | Lightspeed bars automatic access; General Catalyst bars copying by any means and Kleiner scraping by manual or automated means, and the owner chose to pull those himself; Founders Fund's terms could not be found. Not pulled yet. |
+| Benchmark | not usable | Its site lists no companies. Its saved portfolio file reads like a funding database's export and is not a source here. |
+
+The ten `data/raw/portfolio_<fund>.json` files of before have no recorded provenance: they still feed
+`probe_startups` and are not a directory source. No paid funding database, no market-price vendor.
+
+**Decisions** (owner, 2026-12-07, on the plan's seven questions): public companies are ranked by public float from
+the 10-K cover, by revenue where a filer states none; foreign companies listed in the US are in, by revenue
+(converted with rough rates, for the rank only); every company a firm shows as active is kept, seed and non-US
+included, since only four firms label a stage; "active on the firm's own page" stands in for a funding stage and
+date, which no public page gives.
+
+**Names.** Other names come from the SEC (tickers, former names), the registry's `also_listed_as` and a hand file,
+`pipeline/company_aliases.json` (brands and short forms: Facebook and Instagram under Meta). A website's label is
+never published as a name (it gave "trytoku", "ub3r"). A name two companies claim is dropped from both and listed.
+Two records are one company by name key or website; when both carry a website and the two differ they stay apart
+and are listed for `pipeline/company_merges.json` (the first build folded a16z's Solana into Anchorage and a16z's
+Mosaic into the Fortune 500's). A fund's one-word name never joins a Fortune or MBA entry without a hand line. A
+brand reached through the alias file (Instagram on Sequoia's page) adds a name to its parent and nothing else: not a
+source, not a kind.
+
+**The box's order.** `web/companies.js` returns at most eight. A whole match (the name, an other name or a ticker,
+typed in full) comes first whether or not we hold postings: with postings strictly first, a short real name could be
+pushed out by eight longer names that have postings, which is the failure this directory exists to end. Everything
+else is postings first, then a whole-word match, the name's start, a later word, other names. The browser and the
+publish step share one normalisation ("&" is "and", a leading "the" and trailing legal words are optional), and the
+check fails when a hand alias does not reach its row.
+
+**Pruning.** Each raw file keeps every company ever seen with `first_seen`, `last_seen` and `missed`. Two reads in a
+row without a company make it inactive and it leaves the published file unless another source or an open posting
+holds it; nothing is deleted. A read under 70% of the largest of the last three is a failed read and counts no
+miss, so a redesigned page cannot empty the directory. The SEC list admits at rank 2,000 and drops below 2,300.
+
+**The check.** `evals/run_directory.py` (`evals/directory_baseline.md`): no duplicates, every other name and ticker
+one company's, every row a source with a date, every employer of the jobs file present with postings, known lookups
+(`evals/directory_lookups.json`), size under 450 KB. An independent review found the wrong merges, the lost names
+and the order above before the first commit; each has a test now.
+
+**Not in this change.** The SEC read and so every `public` row (Fortune companies show as `other` until then);
+Accel beyond the first 152 of its 789 companies (the rest load through a path its robots file disallows); the four
+firms the owner pulls; the monthly job; the screens. `evals/run_depth.py --baseline` was not rewritten for the
+change to `build_sources.json`: it refuses while 74 evidence and sub-skill checks fail, the same 74 with `main`'s
+file, and its build-steps part is unchanged.
+
 ## Later
 
+- **Company directory** (2026-12-07): the owner runs `pipeline.company_directory read sec` with his contact address
+  (then merge, the display names in `pipeline/company_names.json`, the review list of SEC names beside existing
+  entries, publish); the owner's hand pulls of Founders Fund, Lightspeed, General Catalyst and Kleiner Perkins
+  (`import <fund> <file>`); Accel is the first 152 of 789 until it is pulled by hand; 13 same-name pairs kept apart
+  for differing websites to settle in `pipeline/company_merges.json`; the monthly `refresh-directory` job and the
+  one line in each weekly refresh that reruns `publish` (until then the postings flags age with `jobs_open.json` and
+  `evals/run_directory.py`'s jobs part fails after a refresh); the screens, then the flag.
 - Link `/portfolio` from `/workshop`'s "Over break" step, which names the guide without a link (2026-12-07: the
   owner chose to link it from `/fly` alone for now).
 

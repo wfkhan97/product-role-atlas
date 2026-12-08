@@ -347,6 +347,37 @@ runs `pipeline.standards verify --only <id>` and rewrites the baseline. `verify`
 were seen in a search result only), and whether a generated quest matches what a role's loops ask for. The second is
 "Evals to build", item 10.
 
+## The company directory
+
+`web/data/companies.json` is what the company boxes suggest: every registry company and MBA employer, and the
+companies of the directory's sources (`pipeline/company_directory.py`, `data/raw/directory/`). The eval checks the
+published file with no model and no network:
+
+```bash
+.venv/bin/python -m pipeline.company_directory publish   # rewrite the file first
+.venv/bin/python evals/run_directory.py                  # all parts; exit 1 when a check fails
+.venv/bin/python evals/run_directory.py --baseline       # also rewrite directory_baseline.md (commit it with the change)
+```
+
+| part | what it guards |
+|---|---|
+| structure | The file's keys; `kinds` and `sectors` as the module and `pipeline/sectors.json` give them; every row `[name, otherNames, tickers, kind, sector or -1, [sources], postings, jobsName?]` with every index in range; a jobsName only on a row with postings and only when it differs from the name. |
+| names | No two rows share a name key (`company_directory.key`) unless `pipeline/company_merges.json` keeps the pair apart; every other name and every ticker resolves to one company. |
+| sources | Every row has a source; every source has a `directory_sources` record in `data/raw/build_sources.json` with `date_read`, `terms_note` and `fetch`; every raw file has a record and its bookkeeping fields. |
+| jobs | Every employer in `web/data/jobs_open.json` `companies` is a row with postings 1 (under its name or its jobsName), and no other row has postings. |
+| size | The file is under 450 KB. |
+
+The baseline also reports, without failing: counts by kind, source and sector; rows with and without postings;
+other names and tickers dropped because two companies claim them; alias-file keys that match nothing; MBA employers
+and directory companies that match two entries (the review list for `company_merges.json`); directory companies
+matched through `pipeline/company_aliases.json`; inactive companies in the raw files.
+
+**When a check fails.** A name two companies claim is settled in `company_aliases.json` (an other name) or
+`company_merges.json` (one company or two); a missing employer means the publish is older than `jobs_open.json`.
+
+**What this eval does not show.** Whether a source's companies are real and current (the bookkeeping only counts
+reads), whether a hand alias is right, or whether a SIC code's sector fits the company.
+
 ## Taxonomy evals
 
 The stratified taxonomy (`PLAN.md`, "A stratified taxonomy") adds a `kind` to every skill, an evidence entry per skill

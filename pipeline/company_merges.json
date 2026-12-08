@@ -1,0 +1,64 @@
+{
+ "_doc": "Name collisions of the company directory settled by hand (pipeline/company_directory.py). `same`: two names of one company; the directory and the registry join them (the first is the name kept when both are new). `different`: two companies that a name key, an other name or a website would join, kept apart. A pair goes here after a person looks at it, with the reason in `why`; evals/run_directory.py lists the collisions still to settle.",
+ "same": [
+  [
+   "Cognizant Technology Solutions",
+   "Cognizant"
+  ],
+  [
+   "Apple",
+   "Apple"
+  ],
+  [
+   "Nvidia",
+   "NVIDIA"
+  ],
+  [
+   "Oracle",
+   "Oracle"
+  ],
+  [
+   "Block",
+   "Block"
+  ],
+  [
+   "DoorDash",
+   "DoorDash"
+  ],
+  [
+   "ServiceNow",
+   "ServiceNow"
+  ],
+  [
+   "Airbnb",
+   "Airbnb"
+  ]
+ ],
+ "different": [
+  [
+   "Fin",
+   "Intercom"
+  ],
+  [
+   "Prophet",
+   "Prophet Security"
+  ],
+  [
+   "OpenAI",
+   "Open"
+  ],
+  [
+   "Mosaic",
+   "Mosaic"
+  ]
+ ],
+ "why": {
+  "Cognizant Technology Solutions / Cognizant": "the Fortune name and the MBA list's name of one company",
+  "Fin / Intercom": "two registry entries with their own job boards (Ashby fin, Greenhouse intercom); not merged on a guess (2026-12-07)",
+  "Prophet / Prophet Security": "two registry entries with their own job boards (Greenhouse prophet, Ashby prophet-security); not merged on a guess (2026-12-07)",
+  "OpenAI / Open": "Sequoia's page lists OpenAI and Open as two companies; the registry's also_listed_as \"Open\" on OpenAI does not make them one (2026-12-07)",
+  "Apple, Nvidia/NVIDIA, Oracle, ServiceNow, Airbnb (Sequoia)": "Sequoia's page lists these one-word names with descriptions of the Fortune companies themselves (read 2026-12-07); the one-word guard keeps a fund name off a Fortune entry unless a line says so",
+  "Block, DoorDash (Khosla, Sequoia)": "the firms' cards link block.xyz and doordash.com, the Fortune companies' own sites, and Sequoia's descriptions name them (2026-12-07)",
+  "Mosaic / Mosaic": "a16z's Mosaic (mosaic.us) is not the Fortune 500's Mosaic, the fertilizer company (2026-12-07)"
+ }
+}

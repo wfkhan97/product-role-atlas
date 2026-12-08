@@ -1,0 +1,3 @@
+{
+ "_doc": "Display names by hand for the company directory's SEC companies, where the mechanical casing of an all-capitals SEC name is wrong (pipeline/company_directory.py, display_name). Key: the company's CIK or its SEC name exactly; value: the name as the company writes it. A registry or jobs spelling, when the company matched one, wins over this file. Filled after a person reads the top 300 by rank and the 100 shortest names."
+}
