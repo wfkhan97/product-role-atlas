@@ -2,13 +2,17 @@
 
     .venv/bin/python -m pipeline.experiments.skill_audit --roles mba --dry-run       # write the requests, send nothing
     .venv/bin/python -m pipeline.experiments.skill_audit --roles mba                 # live (OPENAI_API_KEY in .env)
+    .venv/bin/python -m pipeline.experiments.skill_audit --roles tech --provider anthropic   # live, Claude Haiku 5.5
+                                                                                     # (ANTHROPIC_API_KEY in .env)
     .venv/bin/python -m pipeline.experiments.skill_audit --roles mba --reuse         # after a taxonomy change: keep the
                                                                                      # model's answers, recompute the regex side
 
 For every skill it draws --k postings the patterns tagged (how many does the model accept: precision) and --k
 postings from the skill's three most common roles that the patterns did not tag (how many does the model say
 ask for it: misses). One request per posting carries the questions for the skills sampled on it, using the same
-lenient predicate question as decisions_audit.py. Postings are public text. Answers are kept in
+lenient predicate question as decisions_audit.py. `--provider anthropic` asks the same questions of Claude Haiku 5.5 through
+the Messages API: the questions' instructions word for word, a probability back per question through structured output
+(the Decisions API returns one natively; here the model states it). Postings are public text. Answers are kept in
 data/experiments/skill_audit_<roles>.jsonl (gitignored); the summary goes to evals/extraction_audit_<roles>.md.
 Needs data/processed/jobs_<roles>.json (pipeline.extract) and the corpus from role_corpus.py.
 """
@@ -29,6 +33,13 @@ sys.path.insert(0, ROOT)
 from pipeline import processed, tax
 from pipeline.experiments import role_corpus
 from pipeline.experiments.decisions_audit import ENDPOINT, MODEL
+ANTHROPIC_MODEL = "claude-haiku-5-5"
+# what the Messages API is told, so it answers the Decisions API's predicate questions in that API's shape
+ANTHROPIC_SYSTEM = ("You read one job posting and answer predicate questions about it. For each question, give the probability (0 to 1)"
+                    " that the answer is yes, following the question's instructions exactly. Answer every question, by its name.")
+ANTHROPIC_SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answers"], "properties": {"answers": {"type": "array", "items": {
+    "type": "object", "additionalProperties": False, "required": ["name", "probability"],
+    "properties": {"name": {"type": "string"}, "probability": {"type": "number"}}}}}}
 from pipeline.env import load_env
 
 DEPTH = {}
@@ -57,12 +68,13 @@ def tagged_by_url(roleset):
 
 def report(roleset, rows, skills):
     name = {s["id"]: s for s in skills}
+    models = {r["model"] for r in rows if r.get("model")}   # answers recorded before 2026-12-08 carry no model (the Decisions API's)
     lines = [f"# Extraction audit: the {roleset.upper()} role set, regex against model judgment", "",
              f"Produced by `pipeline/experiments/skill_audit.py` on {time.strftime('%Y-%m-%d')}. For each skill, a sample of postings the patterns"
              " tagged (accepted = the model agrees the posting asks for it) and a sample from the skill's three most common roles that the patterns"
              " did not tag (missed = the model says the posting asks for it). Model answers at probability 0.5 or more count as yes. The samples are"
              " small, so read each row as a flag, not a measurement. After a taxonomy change rerun with `--reuse` to recompute the regex side"
-             " without new model calls.", ""]
+             " without new model calls." + (f" Reader: {', '.join(sorted(models))}." if models else ""), ""]
     stats = []
     for s in skills:
         rs = [r for r in rows if r["skill"] == s["id"] and r["model_p"] is not None]
@@ -96,6 +108,8 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--provider", choices=["openai", "anthropic"], default="openai",
+                    help="openai: the Decisions API (OPENAI_API_KEY); anthropic: Claude Haiku 5.5 (ANTHROPIC_API_KEY)")
     a = ap.parse_args()
     t = tax.for_roles(a.roles)
     skills = [s for s in t["skills"] if (s["id"] in a.skills.split(",") if a.skills else s.get("only"))]
@@ -130,7 +144,7 @@ def main():
         misses = [j for f in top for j in by_role[f] if sid not in j["skills"]]
         for j in rng.sample(misses, min(a.k, len(misses))):
             ask[j["url"]].append(s)
-    reqs = [{"model": MODEL, "input": corpus[u]["text"][:a.max_chars], "questions": [question(s) for s in ss], "_url": u} for u, ss in ask.items()]
+    reqs = [{"model": ANTHROPIC_MODEL if a.provider == "anthropic" else MODEL, "input": corpus[u]["text"][:a.max_chars], "questions": [question(s) for s in ss], "_url": u} for u, ss in ask.items()]
     with open(req_path, "w") as f:
         for r in reqs:
             f.write(json.dumps(r) + "\n")
@@ -139,11 +153,32 @@ def main():
     if a.dry_run:
         return
     load_env()
-    key = os.environ.get("OPENAI_API_KEY")
+    key = os.environ.get("ANTHROPIC_API_KEY" if a.provider == "anthropic" else "OPENAI_API_KEY")
     if not key:
-        sys.exit("OPENAI_API_KEY not set (.env); use --dry-run to inspect requests")
+        sys.exit(f"{'ANTHROPIC' if a.provider == 'anthropic' else 'OPENAI'}_API_KEY not set (.env); use --dry-run to inspect requests")
+    usage = collections.Counter()
+
+    if a.provider == "anthropic":
+        import anthropic   # here, once: an import inside the worker threads deadlocked them (2026-12-08)
+        client = anthropic.Anthropic(api_key=key, timeout=120, max_retries=3)
+
+    def send_anthropic(r):
+        qs = "\n\n".join(f"Question `{q['name']}`: {q['instructions']}" for q in r["questions"])
+        try:
+            m = client.messages.create(model=r["model"], max_tokens=4000, system=ANTHROPIC_SYSTEM, output_config={"effort": "low", "format": {"type": "json_schema", "schema": ANTHROPIC_SCHEMA}},
+                                       messages=[{"role": "user", "content": f"<posting>\n{r['input']}\n</posting>\n\n{qs}"}])
+        except anthropic.APIError as e:
+            return r, None, f"{type(e).__name__}: {str(e)[:200]}"
+        for k in ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"):
+            usage[k] += getattr(m.usage, k, 0) or 0
+        if m.stop_reason != "end_turn":
+            return r, None, f"stop_reason {m.stop_reason}"
+        text = next((b.text for b in m.content if b.type == "text"), "{}")
+        return r, {x["name"]: {"type": "predicate", "probability": max(0.0, min(1.0, float(x["probability"])))} for x in json.loads(text).get("answers", [])}, None
 
     def send(r):
+        if a.provider == "anthropic":
+            return send_anthropic(r)
         body = {k: v for k, v in r.items() if not k.startswith("_")}
         for attempt in range(4):
             try:
@@ -165,15 +200,15 @@ def main():
             if err:
                 failed += 1
                 if failed <= 5:
-                    print(f"[{i}] {err}")
+                    print(f"[{i}] {err}", flush=True)
                 continue
             j = tagged[r["_url"]]
             for q in r["questions"]:
                 ans = answers.get(q["name"], {})
                 rows.append({"url": r["_url"], "company": j["company"], "title": j["title"], "family": j["family"], "skill": q["name"],
                              "regex": q["name"] in j["skills"], "model_p": ans.get("probability") if ans.get("type") == "predicate" else None,
-                             "refusal": ans.get("type") == "refusal"})
-            if i % 200 == 0:
+                             "refusal": ans.get("type") == "refusal", "model": r["model"]})
+            if i % 100 == 0:
                 print(f"[{i}/{len(reqs)}]", flush=True)
     if not rows:
         sys.exit(f"no answers ({failed} failed requests); nothing written")
@@ -181,6 +216,11 @@ def main():
         for r in rows:
             f.write(json.dumps(r) + "\n")
     print(f"{len(rows)} answers, {failed} failed requests -> {os.path.relpath(res_path, ROOT)}")
+    if usage:
+        cost = (usage["input_tokens"] * 0.10 + usage["cache_read_input_tokens"] * 0.01 + usage["cache_creation_input_tokens"] * 0.125 + usage["output_tokens"] * 0.50) / 1e6
+        print(f"usage {dict(usage)}; cost at Haiku 5.5's prices (prompts under 100K tokens) ${cost:.4f}")
+        with open(res_path.replace(".jsonl", "_usage.json"), "w") as f:
+            json.dump({"model": ANTHROPIC_MODEL, "requests": len(reqs), "failed": failed, "usage": dict(usage), "cost_usd": round(cost, 4)}, f, indent=1)
     report(a.roles, rows, skills)
 
 
