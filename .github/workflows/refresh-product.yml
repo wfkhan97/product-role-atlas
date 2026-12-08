@@ -263,8 +263,9 @@ jobs:
         run: python -m pipeline.build_graph
       - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
-      - name: The company boxes' postings flags (web/data/companies.json; no network, no secret)
-        run: python -m pipeline.company_directory publish
+      - name: The company boxes' postings flags (web/data/companies.json; no network, no secret; a failure keeps the old file and never stops the refresh)
+        continue-on-error: true
+        run: bash pipeline/directory_publish_safe.sh
       - name: Pipeline evals
         id: evals
         continue-on-error: true
@@ -326,7 +327,8 @@ jobs:
           if notes: lines += ["", "Partial fetches and failed employers:", ""] + notes
           lines += ["", f"Pipeline evals: {evals_ok}. Blocking checks in the job: {checks_ok}. Editorial checks: {editorial_ok}.", ""]
           if editorial_ok != "success": lines += ["**The editorial checks failed.** The postings are sound and merge; the hand-written content needs a fix (editorial.txt below), and CI on main fails on it until then.", ""]
-          for name in ("evals.txt", "checks.txt", "editorial.txt"):
+          if os.path.exists("summary/directory.txt"): lines += ["**The company directory was not republished.** The old web/data/companies.json is kept; the postings are not affected (directory.txt below).", ""]
+          for name in ("evals.txt", "checks.txt", "editorial.txt", "directory.txt"):
               if os.path.exists(f"summary/{name}"):
                   tail = open(f"summary/{name}", errors="replace").read().splitlines()[-25:]
                   lines += [f"<details><summary>{name}</summary>", "", "```", *tail, "```", "", "</details>", ""]
