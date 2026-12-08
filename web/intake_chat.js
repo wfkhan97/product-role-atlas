@@ -389,7 +389,8 @@
     // postings; COMPANY_DIRECTORY_ENABLED: then the company directory) ----------
     // ↓ ↑ move the mark, Enter adds the marked company (with none marked, Enter adds the typed name as before), Escape
     // closes the list, Tab leaves it; a press on an option adds it. A typed name not in the list is taken as before.
-    const taOn = () => (!!D.flags().typeahead || !!D.flags().directory) && !!s && s.phase === "intake" && T.current(s) === "companies";
+    // the directory adds to the type-ahead and never draws one by itself: COMPANY_TYPEAHEAD_ENABLED off is the plain box
+    const taOn = () => !!D.flags().typeahead && !!s && s.phase === "intake" && T.current(s) === "companies";
     const dir = () => D.flags().directory && D.directory ? D.directory : null;
     function drawTa() {
       if (!root) return;
@@ -398,7 +399,7 @@
       if (q._cobox) { if (!q.value.trim()) q._cobox.close(); return; }
       CoBox.attach(q, {
         list: "ic-co-list", optId: "ic-co-o", listCls: "ic-co-list", optCls: "ic-co-opt", label: D.flags().directory ? Copy.map.front.company.listAriaAll : Copy.map.front.company.listAria, mount: row,
-        local: text => D.flags().typeahead ? companyMatches(counts(), text, s.answers.companies) : [],
+        local: text => companyMatches(counts(), text, s.answers.companies),
         picked: () => s.answers.companies,
         index: () => { const d = dir(); return d ? d.index() : null; },
         load: () => { const d = dir(); return d ? d.load() : null; },

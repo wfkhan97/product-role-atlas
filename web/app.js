@@ -3100,7 +3100,7 @@
         return `<label class="sr-only" for="ans-role-sel">${esc(AN.roleAria)}</label><select id="ans-role-sel">${[...by.entries()].map(([f, rs]) => `<optgroup label="${esc(f)}">${rs.map(r => `<option value="${esc(r.id)}"${(d.role || {}).id === r.id ? " selected" : ""}>${esc(r.name || r.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
       }
       if (k === "companies") return `${d.companies.length ? `<div class="chips">${d.companies.map(c => UI.chip(coLabel(c), { on: true, remove: fill(IN.companies.remove, { company: c }), attrs: { "data-rm-co": c } })).join("")}</div>` : ""}
-        ${d.companies.length < maxCos ? `<div class="ans-add${dirOn() ? " cobox" : ""}"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}${ui.undo ? `<p>${UI.linkBtn(fill(IN.companies.keepOne, { text: ui.undo.whole }), { id: "ans-co-keep" })}</p>` : ""}`;
+        ${d.companies.length < maxCos ? `<div class="ans-add${dirOn() && cfgOn("COMPANY_TYPEAHEAD_ENABLED") ? " cobox" : ""}"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}${ui.undo ? `<p>${UI.linkBtn(fill(IN.companies.keepOne, { text: ui.undo.whole }), { id: "ans-co-keep" })}</p>` : ""}`;
       if (k === "resume") return `<p>${UI.btn(IN.resume.choose, { id: "ans-res-pick" })}</p><input type="file" id="ans-res-file" accept=".pdf,.docx,.txt,.md" hidden tabindex="-1">${line("resume")}`;
       if (k === "extras") return `<label class="field"><span class="field-label">${esc(AN.notes)}</span><textarea id="ans-x-notes" maxlength="${TH.LIMITS.notes}">${esc(d.extras.notes)}</textarea></label>
         ${d.extras.items.length ? `<ul class="ic-list">${d.extras.items.map(i => `<li class="ic-item"><span>${esc(i.name || i.url)}</span>${UI.close(fill(IN.extras.removeAria, { name: i.name || i.url }), { cls: "ic-x", attrs: { "data-rm-x": String(i.id) } })}</li>`).join("")}</ul>` : ""}
@@ -3134,11 +3134,11 @@
     // the add box's type-ahead (COMPANY_DIRECTORY_ENABLED, web/cobox.js): the chat's, over the role's companies the chat
     // read, then the directory; a pick is one name as kept (never split), Enter with nothing marked adds the text as typed
     function wireCoBox() {
-      const i = el.querySelector("#ans-co-in"); if (!i || !dirOn()) return;
+      const i = el.querySelector("#ans-co-in"); if (!i || !dirOn() || !cfgOn("COMPANY_TYPEAHEAD_ENABLED")) return;
       const k = chatKept(), co = k && k.co && typeof k.co === "object" ? Object.fromEntries(Object.entries(k.co).filter(([x]) => !x.startsWith("__"))) : null;
       CoBox.attach(i, {
         list: "ans-co-list", label: Copy.map.front.company.listAriaAll,
-        local: text => cfgOn("COMPANY_TYPEAHEAD_ENABLED") ? IntakeChat.companyMatches(co, text, d.companies) : [],
+        local: text => IntakeChat.companyMatches(co, text, d.companies),
         picked: () => d.companies, index: directory.index, load: directory.load, busy: () => ui.busy,
         onPick: it => {
           ui.co = ""; ui.undo = null;
@@ -6456,7 +6456,7 @@
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
         <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p>${front ? `<label class="jskills"><input type="checkbox" id="jskills"${skillsOn ? " checked" : ""}> ${esc(FJ.showSkills)}</label>` : ""}<label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
-        <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1">${dirOn() ? `<div class="jco cobox" id="jco"><label class="jco-lab" for="jco-q">${esc(JB.coBox.label)}</label><input type="text" id="jco-q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(JB.coBox.placeholder)}"></div>` : ""}<div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
+        <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1">${dirOn() ? `<div class="jco cobox" id="jco"><label class="sr-only" for="jco-q">${esc(JB.coBox.label)}</label><input type="text" id="jco-q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(JB.coBox.placeholder)}"></div>` : ""}<div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
     const form = $("#jsearch"), railEl = $("#jrail");
@@ -6583,6 +6583,9 @@
     // role page's preset role opens one; the chips over the list show what is on). A person's own open and close are
     // kept until "Clear filters", which sets these defaults again.
     // the front door (spec 3.8): Level and Company open, the rest behind "More filters", Field open inside it
+    // the companies the rail lists before "More": twenty, or eighteen with the company box over the rail (the box finds
+    // any company, and the rail keeps its height, so More filters stays where it was at 390)
+    const TOP_COS = dirOn() ? 18 : 20;
     const openedFor = () => ({ field: true, role: false, level: front, entry: false, years: false, sector: false, group: false, sponsor: false, company: front, work: false });
     const opened = openedFor();
     railEl.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.group) opened[d.dataset.group] = d.open; }, true);
@@ -6601,7 +6604,7 @@
       // the companies over the rows the other filters keep (ans.companies): the twenty with the most postings, then all
       const cm = ans.companies;
       const all = Object.entries(cm).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-      const top = all.slice(0, 20); if (s.company && cm[s.company] && !top.some(([n]) => n === s.company)) top.push([s.company, cm[s.company]]);
+      const top = all.slice(0, TOP_COS); if (s.company && cm[s.company] && !top.some(([n]) => n === s.company)) top.push([s.company, cm[s.company]]);
       const shown = moreCompanies ? all : top;
       const more = all.length > shown.length ? `<button type="button" class="frow more" data-more-companies="1">${esc(JB.more)}<span class="n">${fmt(all.length)}</span></button>` : "";
       const work = `<details data-group="work"${opened.work ? " open" : ""}><summary>${esc(JB.facets.work)}</summary>${facetRow("remote", true, JB.remoteFacet, count("remote")[true], s.remote)}${facetRow("noclear", true, JB.noclearFacet, count("noclear")[true], s.noclear)}</details>`;
@@ -6691,7 +6694,7 @@
       if (d.page) return { sel: `[data-page="${CSS.escape(d.page)}"]:not([disabled])`, near: "#jpager [data-page]:not([disabled])" };
       if (d.clear) return { sel: "#jsearch input[name=q]" };
       if (d.moreFilters) return { sel: "[data-more-filters]" };
-      if (d.moreCompanies) return { sel: 'details[data-group="company"] > button.frow:nth-of-type(21)', near: 'details[data-group="company"] > summary' };
+      if (d.moreCompanies) return { sel: `details[data-group="company"] > button.frow:nth-of-type(${TOP_COS + 1})`, near: 'details[data-group="company"] > summary' };
       if (el.tagName === "SUMMARY" && el.parentElement.dataset.group) return { sel: `details[data-group="${CSS.escape(el.parentElement.dataset.group)}"] > summary` };
       return null;
     };
@@ -6804,22 +6807,24 @@
     // the company box over the filters (COMPANY_DIRECTORY_ENABLED, web/cobox.js): the companies of the postings the
     // other filters keep first, then the directory's. A pick sets the Company filter to what it keeps (the file's own
     // spelling for a company with postings); Enter with nothing marked sets it to the name as typed (the file's
-    // spelling when the file holds that name). A company with no posting here gives the empty state, never another.
+    // spelling when the postings on screen or the directory's rows with postings hold that name). A company with no
+    // posting here gives the empty state, never another. No query of its own: the search worker serves the page alone.
     const coIn = $("#jco-q");
     if (coIn) {
-      let allCos = null;
       const setCompany = v => { const n = String(v || "").replace(/\s+/g, " ").trim(); if (!n) return; askNoteOff(); s.company = n; coIn.value = ""; change(); };
       CoBox.attach(coIn, {
         list: "jco-list", label: JB.coBox.listAria,
         local: text => last ? IntakeChat.companyMatches(last.companies || {}, text, s.company ? [s.company] : []) : [],
         picked: () => s.company ? [s.company] : [], index: directory.index,
-        load: () => { askCompanies().then(c => { allCos = c; }, () => { }); return directory.load(); },
+        load: directory.load,
         onPick: it => setCompany(it.keep),
       });
       coIn.addEventListener("keydown", e => {
         if (e.key !== "Enter" || e.isComposing) return;
         e.preventDefault();
-        const t = coIn.value.trim(), own = t && allCos ? Object.keys(allCos).find(n => CoBox.key(n) === CoBox.key(t)) : null;
+        const t = coIn.value.trim(), k = CoBox.key(t), ix = directory.index();
+        const own = !t ? null : Object.keys((last && last.companies) || {}).find(n => CoBox.key(n) === k)
+          || (ix ? (Companies.search(ix, t, { limit: 8 }).find(r => r.postings && !r.hint && (CoBox.key(r.name) === k || CoBox.key(r.jobsName) === k)) || {}).jobsName : null);
         setCompany(own || t);
       });
     }

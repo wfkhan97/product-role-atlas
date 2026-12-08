@@ -2263,8 +2263,9 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .cobox-opt:hover, .cobox-opt.active { background: var(--muted); }
 .cobox-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
 .cobox-hint { color: var(--muted-foreground); font-size: var(--text-sm); font-family: var(--font-mono); }
-.jco { margin-bottom: var(--space-3); }
-.jco-lab { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+.jco { margin: var(--space-1) 0 var(--space-2); }
+/* the rail scrolls on its own at desktop (.jrail): the list sits in the flow under the box, never clipped by it */
+.jco > .cobox-list:not(.ic-co-list) { position: static; margin-top: var(--space-1); box-shadow: none; }
 .jco input { width: 100%; min-width: 0; min-height: 44px; }
 .ic-err { color: var(--warning); }
 .ic-chips, .ic-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
