@@ -389,7 +389,8 @@ and evals run the code the site runs.
   (screen → version). A run is due when the flag is on, nothing else is open and the screen is unseen or its version
   is higher. Calls to action: `guide_<screen>` shown, click, done; `guide_skip` done; `guide_relaunch` click. On a
   phone (640 px and under) the card is a bottom sheet and the target gets a ring; a screen that draws again with
-  the target under the sheet scrolls it back above. The card is a non-modal dialog:
+  the target under the sheet scrolls it back above. On a desktop the cut-out follows its target: on a scroll, a
+  window resize, a node added, a size change of the target or an ancestor (`ResizeObserver`) and a font load. The card is a non-modal dialog:
   focus moves in, Tab stays among its buttons, Esc skips. Off with `CONFIG.GUIDE_ENABLED`: nothing draws.
 - `auth.js` — the sign-in with no library: `Auth.sendLink(email)` (an invited address only, `create_user: false`; the email carries a code and a link, and the invited page takes the code with `verifyCode`),
   `Auth.sendCode` and `verifyCode` (the six-digit code for anyone; `create_user: true`, so the catalog project's
