@@ -562,8 +562,8 @@ and evals run the code the site runs.
 - The flags of 2026-12-07 in these modules: `intake_thread.js` `rewriting` (a ready thread as it reads while a rewrite
   runs, never stored) and `writingItems`; `intake_chat.js` `writingHtml`, `companyMatches` (the companies' type-ahead:
   word prefix, then substring, eight at most) and `sentNone`; `skillmap.js` `chartOf`/`chartRows`/`techCard` (a tech
-  field's chart from `graph_tech.json`); `quests.js` `PLAIN`, `plainCase`, `kindOf`, `productsNamed`, `COMPANY_FACTS_RULE` (in `<target>`: general knowledge
-  of a company yes, nothing recent the request does not give) and `adjustBlock`'s `plain` line (a plain-tools person's
+  field's chart from `graph_tech.json`); `quests.js` `PLAIN`, `plainCase`, `kindOf`, `productsNamed`, `COMPANY_FACTS_RULE` (in `<target>`: the request's facts
+  used freely and by name, general knowledge of a company yes, nothing recent the request does not give) and `adjustBlock`'s `plain` line (a plain-tools person's
   adjust: the tool their sentence names is the one exception).
   `Copy.map.front.intake`, `SOURCES` says which mock each string came from. With `deps.resumeCut`
   (`RESUME_CUT_ENABLED`): a résumé over `LIMITS.text` keeps its `total` and `words` and gets one line under its answer,

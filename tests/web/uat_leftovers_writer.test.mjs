@@ -4,9 +4,10 @@
 //   OPEN_PLAIN_TOOLS_ENABLED    a person who tapped no kind, typed no tool and is not open to a new one gets the plain
 //                               kind alone (Quests.PLAIN) and a <plain_tools> block; a project naming another tool or
 //                               a product is dropped (tools_allowed); the card draws without a kit row
-//   OPEN_COMPANY_FACTS_ENABLED  a company in <target> carries the rule (2026-12-08): what is widely and durably known
-//                               about it may be used; no recent event, news, launch, figure, number, date or plan
-//                               unless <company_facts>, <jobs> or <posting> gives it
+//   OPEN_COMPANY_FACTS_ENABLED  a company in <target> carries the rule (2026-12-08): what <company_facts>, <jobs> or
+//                               <posting> gives is used freely and by name, and what is widely and durably known may
+//                               be used; no recent event, news, launch, figure, number, date or plan the request does
+//                               not give
 //   OPEN_ADJUST_TOOL_ENABLED    a tool named in an adjust's sentence is kept as the person wrote it; for the plain
 //                               person (with OPEN_PLAIN_TOOLS_ENABLED) it is the one product their project may name
 import test from "node:test";
@@ -166,11 +167,11 @@ test("/api/open: OPEN_PLAIN_TOOLS_ENABLED and OPEN_COMPANY_FACTS_ENABLED change 
   // a company: on, the rule; off, before
   const tgt = { ...other, target: { company: "Spotify", n: 0 } };
   const cOff = await run(tgt, API.OFF), cOn = await run(tgt, ALL);
-  assert.ok(!/widely and durably known/.test(cOff)); assert.match(cOn, /About the company, use what is widely and durably known/);
+  assert.ok(!/widely and durably known/.test(cOff)); assert.match(cOn, /About the company, use every fact this request gives in <company_facts>, <jobs> or <posting> freely and by name/);
 });
 
 // ---------- 2. the company facts ----------
-const RULE_ONE = "About the company, use what is widely and durably known (what it makes, who it serves, how it is generally known to work) and what this request gives in <company_facts>, <jobs> or <posting>, nothing else. State no recent event, news, launch, figure, number, date or plan of the company that this request does not give. Where a project needs such a fact, its first step has the person look it up in a public source, as the rule on facts about the world says.";
+const RULE_ONE = "About the company, use every fact this request gives in <company_facts>, <jobs> or <posting> freely and by name, and build projects on those facts where they fit. What is widely and durably known (what it makes, who it serves, how it is generally known to work) may be used too. The limit is only on what this request does not give: state no recent event, news, launch, figure, number, date or plan of the company that it does not give. Where a project needs such a fact, its first step has the person look it up in a public source, as the rule on facts about the world says.";
 test("personBlock: OPEN_COMPANY_FACTS_ENABLED adds the rule to a <target> with a company (general knowledge yes, recent events and numbers no); no company, the bytes of before", () => {
   const answers = { ...NOT_OPEN, try_new: true };
   // no company: the same bytes

@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -48,6 +48,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - grad_student_new · product.pm · uat adjust: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · leftover plain tools: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · leftover company facts: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · leftover given facts: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · leftover adjust tool: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · leftover plain adjust: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · room tools no answer: 3 asked, 3 kept; stop end_turn
@@ -90,7 +91,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (250 projects asked, 249 kept)
+## Validity per rule (253 projects asked, 252 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -125,7 +126,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 166 beginner, 83 intermediate; with a share: 249 of 249
+- levels: 168 beginner, 84 intermediate; with a share: 252 of 252
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -280,25 +281,50 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - 3 projects in the raw answers, 3 kept
 - raw projects with a sentence naming the company with a claim word (no look-up word): 1
 - raw projects naming a Spotify product on the list: 0
-  - claim: "Ranked onboarding experiments for new Spotify free listeners" (Ranked onboarding experiments for new Spotify free listeners)
-  - claim: "A short deck ranking onboarding experiment ideas for Spotify's new free listeners, three worked out." (Ranked onboarding experiments for new Spotify free listeners)
-  - claim: "The deck title names Spotify's new free listeners and onboarding experiments." (Ranked onboarding experiments for new Spotify free listeners)
-  - claim: "I ranked onboarding experiment ideas for new Spotify free listeners, using public app reviews as evidence." (Ranked onboarding experiments for new Spotify free listeners)
-- **Ranked onboarding experiments for new Spotify free listeners**
-  - ships: A short deck ranking onboarding experiment ideas for Spotify's new free listeners, three worked out.
-  - scenario: A streaming growth team wants more new free listeners to come back after their first sessions.
-  - build with: design_decks: Gamma (free trial)
-  - why_role: PM interviews test whether you can rank ideas and defend what you cut. New-user flows are a common case.
-- **Who gains and loses from one Spotify change**
-  - ships: A sourced brief mapping every stakeholder affected by one Spotify product change, each line cited.
-  - scenario: A Spotify team must decide whether to extend a feature change that affects several groups differently.
-  - build with: research: Gemini Notebook (free plan)
-  - why_role: PMs at platforms serve listeners, creators and advertisers at once. Mapping their conflicting needs is daily work.
-- **An AI-tagged board of Spotify listener review themes**
-  - ships: A live page where an LLM tags Spotify app reviews into themes, checked against your tags.
-  - scenario: A Spotify product team wants to know if an LLM can reliably sort listener feedback for planning.
+  - claim: "Ranked onboarding experiments for Spotify new users" (Ranked onboarding experiments for Spotify new users)
+  - claim: "A deck ranking five onboarding experiments for Spotify new users, three worked out." (Ranked onboarding experiments for Spotify new users)
+  - claim: "Build an eight-slide deck titled 'Ranked onboarding experiments for Spotify new users'." (Ranked onboarding experiments for Spotify new users)
+  - claim: "The deck title names Spotify new-user onboarding experiments." (Ranked onboarding experiments for Spotify new users)
+  - claim: "I ranked five onboarding experiments for Spotify new users, using only what people say in public app reviews." (Ranked onboarding experiments for Spotify new users)
+- **Ranked onboarding experiments for Spotify new users**
+  - ships: A deck ranking five onboarding experiments for Spotify new users, three worked out.
+  - scenario: A consumer audio app wants more new signups to reach their first saved song.
+  - build with: design_decks: Canva (free plan)
+  - why_role: PMs are judged on choosing what to build first and what to cut. Ranked experiments make that judgment visible.
+- **Recommendation explainer prototype for Spotify listeners**
+  - ships: A live prototype that explains why a recommended track appears, with trade-offs stated.
+  - scenario: Listeners skip recommended tracks they do not understand, and the team wonders if explanations help.
+  - build with: app_builders: Lovable (free plan)
+  - why_role: Product managers at AI-driven products must shape how models meet users. Explaining recommendations is a core product call.
+- **Review-theme assistant tested with five Spotify listeners**
+  - ships: An assistant that turns Spotify app reviews into ranked themes and a stakeholder update.
+  - scenario: A product team has more app reviews than anyone can read and partner teams want one clear update.
   - build with: coding_agents: Cursor (free plan)
-  - why_role: PMs now ship AI features and must judge when a model's output is good enough to act on.
+  - why_role: PMs turn messy feedback into priorities each partner team can act on. Testing AI output against users shows judgment.
+
+### grad_student_new · product.pm · leftover given facts
+- 3 projects in the raw answers, 3 kept
+- given facts a kept project naming the company states (of 4; holds at 2): 2 (facts 1, 3): holds
+- kept projects naming the company: 3
+- raw projects with a sentence naming the company with a claim word, no look-up word and no given fact's words: 1
+  - given fact 1: "Build a short deck for a product team at Glossier, a direct-to-consumer beauty brand." (Ranked first-purchase experiments for Glossier's online shop)
+  - given fact 3: "A sourced brief mapping who Glossier's store closures affect and what each group needs." (Who loses what when Glossier stores close)
+  - claim with no given fact's words, for a reader: "I picked one problem new Glossier shoppers hit online and ranked ten experiments to fix it." (Ranked first-purchase experiments for Glossier's online shop)
+- **Ranked first-purchase experiments for Glossier's online shop**
+  - ships: A deck ranking experiments for Glossier's first-time online buyers, with three worked out.
+  - scenario: A beauty brand needs more first-time online buyers to complete a purchase.
+  - build with: design_decks: Canva (free plan), Gamma (free trial)
+  - why_role: PMs are judged on ranking ideas and naming what they cut. An experiment plan shows that judgment openly.
+- **Who loses what when Glossier stores close**
+  - ships: A sourced brief mapping who Glossier's store closures affect and what each group needs.
+  - scenario: A beauty brand shrinks its stores to a few flagships and must serve shoppers differently.
+  - build with: research: Gemini Notebook (free plan), Elicit (free plan)
+  - why_role: PMs must know who a decision touches before they propose anything. A stakeholder map makes that visible.
+- **AI routine finder prototype tested with five shoppers**
+  - ships: A live AI app suggesting a Glossier routine, with findings from five user tests.
+  - scenario: Shoppers losing nearby stores still want personal routine advice before buying online.
+  - build with: coding_agents: Cursor (free plan), GitHub Copilot (free plan)
+  - why_role: PMs increasingly ship AI features. Testing one with real users shows you can judge model output, not just prompt it.
 
 ### grad_student_new · product.pm · leftover adjust tool
 - 1 projects in the raw answers, 1 kept
@@ -343,14 +369,14 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - 3 projects in the raw answers, 3 kept
 - raw projects whose title and ship both lack Airbnb (fails): 0
 - kept projects naming Airbnb in the title or ship: 3 of 3
-- **Airbnb booking metric tree with sourced definitions** (sourced_list)
-  - ships: A metric tree for Airbnb bookings where every metric and guardrail names its public source.
-  - build with: research: Gemini Notebook
 - **Airbnb listings dashboard for one city** (live_page)
-  - ships: A live dashboard of one city's Airbnb listings showing prices, room types, reviews and availability.
+  - ships: A public dashboard comparing Airbnb listing prices and review scores across one city's neighbourhoods.
   - build with: dashboards: Hex
-- **Airbnb listings pipeline with SQL models and scheduled refresh** (automation)
-  - ships: A GitHub repo that rebuilds modeled Airbnb listing tables and publishes SQL answers on a schedule.
+- **Airbnb guest booking funnel metric tree, fully sourced** (sourced_list)
+  - ships: A sourced brief defining Airbnb booking funnel metrics, each with a guardrail and public source.
+  - build with: research: Gemini Notebook
+- **Two Airbnb listings snapshots modeled and compared in SQL** (finding)
+  - ships: A GitHub write-up modeling two Airbnb listings snapshots in SQL and explaining what changed.
   - build with: coding_agents: Cursor
 
 ### grad_student_new · tech.software_engineer · room focus 1
@@ -444,15 +470,15 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
 - 3 projects in the raw answers, 3 kept
 - kept projects naming a level above Senior as the person's own (fails): 0
 - kept projects: 3
-- **Adobe Express small business strategy deck with cuts** (deck_prototype)
-  - ships: A deck ranking three Adobe Express bets for small businesses, with what gets cut.
+- **Three ranked bets for Adobe Express** (deck_prototype)
+  - ships: A deck ranking three strategic bets for Adobe Express with small-business users, and what you cut.
   - build with: design_decks: Gamma
-- **What stays uncertain about Adobe Firefly's commercial-safety bet** (finding)
-  - ships: A one-page finding on Adobe Firefly's commercially safe positioning, naming what stays uncertain.
+- **What Firefly means for Adobe Creative Cloud** (finding)
+  - ships: A one-page finding on how Adobe weaves Firefly into Creative Cloud, and what stays uncertain.
   - build with: research: Gemini Notebook
-- **Adobe Acrobat AI launch stakeholder trade-off board** (live_page)
-  - ships: A live page mapping stakeholder concerns for an Adobe Acrobat AI feature, tested with classmates.
-  - build with: coding_agents: Cursor
+- **A stakeholder trade-off tool for one Acrobat decision** (live_page)
+  - ships: A live page scoring one Adobe Acrobat product decision through four stakeholder views, tested with users.
+  - build with: app_builders: Lovable
 
 ### grad_student_new · product.pm · room focus and adjust
 - the reason: "Fintech payments projects only | adjust: make it about marketing"
@@ -464,7 +490,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, mod
   - build with: app_builders: Lovable, Bolt
 
 ## Drops and cost
-- cases read: 86 of 86; asked this run: 0
-- projects dropped: 1 of 250 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 194746 in, 441613 out, 393200 cache read, 29490 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $9.84 in all, $0.114 per person (one write)
+- cases read: 87 of 87; asked this run: 2, $0.27 spent on those calls
+- projects dropped: 1 of 253 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 197965 in, 447850 out, 393200 cache read, 34405 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $10.00 in all, $0.115 per person (one write)
