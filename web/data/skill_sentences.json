@@ -1,0 +1,2240 @@
+{
+ "_about": "What each skill of the three published taxonomies (product, mba, tech) means, in one plain sentence of at most 20 words. Written by pipeline/skill_sentences.py: claude-sonnet-5-5 wrote each sentence from the skill's name, kind, cluster, its entry in pipeline/evidence.json and its field readings in pipeline/fields.json; claude-opus-5-5 checked each against that entry (faithful, plain, at most 20 words); a failing sentence was rewritten once from the checker's reason and checked again, and one that still failed is listed under left_out. The ten skills that run left out (listed under second_rewrite) had one more rewrite from the last reason, checked as strictly; those that failed again stay under left_out. Model-written: \"reviewed\" is null until a person has read it, then the date of that read. Nothing on the site reads this file yet.",
+ "generated": "2026-12-08",
+ "models": {
+  "writer": "claude-sonnet-5-5",
+  "checker": "claude-opus-5-5"
+ },
+ "reviewed": null,
+ "skills": {
+  "ab_testing": {
+   "sentence": "You design experiments that compare two versions of something, run them on real users, and read the results.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "accessibility": {
+   "sentence": "You know the rules and practices that make products usable by people with disabilities, and you apply them.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "accounting_close_controls": {
+   "sentence": "You close the books each month, record and reconcile entries under GAAP, and document the controls behind the numbers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ad_platforms": {
+   "sentence": "You use Google Ads, Meta, and LinkedIn to set up, run, and review paid advertising campaigns.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "adaptability": {
+   "sentence": "You change plans, pick up new tasks quickly, and keep doing good work when priorities shift.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "ads_media": {
+   "sentence": "You understand how the advertising and media business works, including advertisers, publishers, and how campaigns get measured.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "advanced_excel": {
+   "sentence": "You build detailed financial and business models in Excel using formulas, linked sheets, and scenarios.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "agile_scrum": {
+   "sentence": "You work in short sprints, keep a backlog of tasks, and take part in the regular team meetings Scrum uses.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "ai_governance": {
+   "sentence": "You set rules for how AI is used and review models and use cases for risk.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "ai_ml": {
+   "sentence": "You build, train, and evaluate machine learning models that make predictions or rank things from data.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "ai_strategy": {
+   "sentence": "You decide where a company should use AI, choose which use cases come first, and plan how to adopt them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ai_tools": {
+   "sentence": "You use AI tools in your everyday work to get tasks done faster.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "algorithms_ds": {
+   "sentence": "You write and tune step-by-step methods and ways of organizing data so programs solve problems faster.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "analytics_requirements": {
+   "sentence": "You work with business teams to gather what they need from data and turn it into requirements and metric definitions.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "analytics_tools": {
+   "sentence": "You use tools like Amplitude, Mixpanel, Google Analytics, Looker, or Tableau to build reports and study product use.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "apis": {
+   "sentence": "You design, build, and document the connections that let one piece of software exchange data with another.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "appsec": {
+   "sentence": "You review code, find security flaws in applications, and fix them or help engineers fix them.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "ats_tools": {
+   "sentence": "You use hiring software to run the recruiting process, from finding candidates to tracking them and reporting on results.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "automotive_autonomy": {
+   "sentence": "You understand the car, self-driving, and robotics industry from working on vehicle or robot programs.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "bachelors": {
+   "sentence": "You have completed a bachelor's degree at a college or university.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "backend_services": {
+   "sentence": "You build and run the server-side programs that handle requests, store data, and power an application behind the screen.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "benefits_admin": {
+   "sentence": "You design employee benefits plans and run them, including yearly enrollment, vendor renewals, and messages to employees.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "bi_dev_tools": {
+   "sentence": "You use tools such as DAX, Power Query, SSRS, or Qlik to model data and build business reports.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "big_tech_experience": {
+   "sentence": "You have worked at a large technology company or on products built for very large numbers of users.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "board_governance": {
+   "sentence": "You prepare materials, coordinate meetings, and advise the board and its committees on how they run their work.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "brand_strategy": {
+   "sentence": "You decide what a brand stands for and where it sits among competitors, then build its position over time.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "budgeting_forecasting": {
+   "sentence": "You build the annual budget and rolling forecasts that estimate what a business will earn and spend.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "business_case": {
+   "sentence": "You estimate the costs, benefits, and payback of an investment and write the case for funding.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "business_unit_leadership": {
+   "sentence": "You run a business unit or site, own its profit and loss, and lead the team that delivers it.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "c_cpp": {
+   "sentence": "You write software in the C or C++ programming languages.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "campaign_management": {
+   "sentence": "You plan and launch marketing campaigns, working with agencies and creative teams, then report on the results.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "capacity_production_planning": {
+   "sentence": "You schedule production, model how much a plant can make, and spread work evenly across production lines.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "capital_allocation": {
+   "sentence": "You evaluate investment proposals and decide which projects get the company's money and which do not.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "capital_markets": {
+   "sentence": "You carry out stock or bond offerings that raise money for companies, from setting terms to pricing the deal.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "capital_projects": {
+   "sentence": "You justify, manage, and deliver large equipment purchases and construction projects within their budget and schedule.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "carbon_accounting": {
+   "sentence": "You measure and calculate the greenhouse gas emissions of a company or product, including those from its suppliers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "cash_liquidity": {
+   "sentence": "You forecast the cash the company will have and need, and manage cash, credit lines, and working capital.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "cfa": {
+   "sentence": "You hold a CFA or CAIA credential, the professional certifications for investment and alternative investment work.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "change_management": {
+   "sentence": "You plan and lead how people move to a new way of working, including communication, training, and adoption.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "channel_sales": {
+   "sentence": "You sell through resellers and distributors by recruiting partners, setting targets, and managing agreements to grow channel revenue.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "client_coverage": {
+   "sentence": "You manage relationships with corporate clients and grow revenue by selling them more of the bank's products.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "client_engagement": {
+   "sentence": "You lead a client project from start to finish, manage the team, and deliver the agreed work to client executives.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "clm_tools": {
+   "sentence": "You use contract management software to build, write, and keep track of contracts.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "cloud": {
+   "sentence": "You build and run systems on cloud platforms such as AWS, GCP, or Azure, including moving workloads there.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "code_quality": {
+   "sentence": "You review teammates' code, restructure messy code, and set coding standards for the team.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "collaboration": {
+   "sentence": "You work with peers, other teams, and clients toward shared goals, and you build and own results together.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "commercial_contracts": {
+   "sentence": "You draft and negotiate customer and vendor agreements with sales, procurement, and the other side until the deal closes.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "communication": {
+   "sentence": "You write and present memos, decks, and reports so that executives, clients, or teammates understand them and make decisions.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "comp_design": {
+   "sentence": "You design how a company pays its people, including pay structures, incentive plans, and yearly raise cycles.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "compliance_monitoring": {
+   "sentence": "You check whether a company follows rules and laws by testing its activity and reporting what you find.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "compliance_program": {
+   "sentence": "You build and run a company's program for following laws, including risk assessments, training, and an annual plan.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "consultative_selling": {
+   "sentence": "You learn what a buyer needs, then propose a solution and show the business value it brings.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "consulting_banking": {
+   "sentence": "You have worked in consulting, banking, or finance, and bring that experience to the role.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "consumer": {
+   "sentence": "You know how products for everyday consumers are built and grown, and how users and communities engage with them.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "consumer_compliance": {
+   "sentence": "You know the rules that protect consumers of financial products, such as those on unfair practices and fair lending.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "consumer_insights": {
+   "sentence": "You study consumers through research like segmentation studies and concept tests, then brief brand and product teams on findings.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "content_social": {
+   "sentence": "You plan, publish, and grow content and social media accounts that attract followers, traffic, or leads.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "controls_testing": {
+   "sentence": "You design the checks that keep company processes reliable, then test them and document any gaps you find.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "corporate_law": {
+   "sentence": "You know the laws on how companies are formed, financed, and sold, and you advise on them.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "cost_schedule_control": {
+   "sentence": "You track a project's spending and timeline against its plan, forecast the final cost, and manage changes.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "cpa": {
+   "sentence": "You hold a Certified Public Accountant or Certified Management Accountant credential.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "cpg_innovation": {
+   "sentence": "You launch consumer products and plan how they sell, working with retailers, sales teams, and R&D to grow market share.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "creative_agency": {
+   "sentence": "You brief agencies on creative work, review what they produce, and manage the agency relationship through to finished campaigns.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "credit_analysis": {
+   "sentence": "You study borrowers, write credit memos, and decide whether and how a lender should lend to them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "crisis_issues_mgmt": {
+   "sentence": "You prepare plans and statements for threats to an organization, then respond when they happen, working with executives and legal.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "crm_tools": {
+   "sentence": "You use customer relationship and sales software such as Salesforce, HubSpot, or Gong in your work.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "cross_functional": {
+   "sentence": "You lead projects that bring together people from teams like engineering, design, and sales to ship one result.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "cryptography": {
+   "sentence": "You design and build encryption that protects data in systems, and you manage the encryption keys.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "cs_engineering_degree": {
+   "sentence": "You have a degree in computer science or engineering, or work experience in one of those fields.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "csharp_dotnet": {
+   "sentence": "You write and build software in the C# language on the .NET platform.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "ctp": {
+   "sentence": "You hold the Certified Treasury Professional credential.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "customer_facing_exec": {
+   "sentence": "You meet customers and their executives, present to them, and demo products in meetings and briefings.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "customer_health": {
+   "sentence": "You track how well customer accounts are doing and hold review meetings with their leaders to catch and fix risks.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "customer_interviews": {
+   "sentence": "You talk one-on-one with customers, users, or prospects using a prepared guide, then turn your notes into findings.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "customer_obsession": {
+   "sentence": "You talk with customers and users, watch how they work, and use what you learn.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "customer_proof": {
+   "sentence": "You turn happy customers into case studies, stories, testimonials, or reference programs that sales and marketing can show to buyers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "customer_success": {
+   "sentence": "You help customers get started and keep using the product, working with support and account managers to resolve their problems.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "dashboards_dataviz": {
+   "sentence": "You build dashboards, reports, and charts that show business numbers clearly to the people who need to follow them.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "data_driven": {
+   "sentence": "You analyze and measure before you decide, and you base your choices on the numbers rather than opinion.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "data_governance": {
+   "sentence": "You set rules for how an organization's data is owned, described, and kept accurate.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "data_modeling": {
+   "sentence": "You design how data is organized into tables and build pipelines that move it between systems.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "data_orchestration": {
+   "sentence": "You use tools like Airflow or Dagster to write and schedule jobs that run data tasks.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "databases": {
+   "sentence": "You design how data is stored in a database, move it, and speed up queries.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "deal_negotiation": {
+   "sentence": "You negotiate prices and contract terms with buyers and shape deals until both sides sign.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "deal_sourcing": {
+   "sentence": "You find companies worth investing in or buying, screen them against set criteria, and keep a pipeline of deals moving.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "deal_structuring": {
+   "sentence": "You shape the terms of a deal and negotiate them with the other side until both parties sign.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "debt_capital_structure": {
+   "sentence": "You raise or refinance debt, negotiate its terms with lenders, and analyze how a company mixes debt and equity.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "decarbonization_strategy": {
+   "sentence": "You set emissions targets for a company and build a plan to cut its carbon output.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "demand_generation": {
+   "sentence": "You plan and run campaigns that attract interested leads and target specific accounts, then pass them to sales.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "demand_supply_planning": {
+   "sentence": "You forecast what customers will buy and balance it with what the company can make and supply.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "design_critique": {
+   "sentence": "You lead feedback sessions on design work and explain the reasons behind design choices to designers, product teams, and leaders.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "design_portfolio": {
+   "sentence": "You have a portfolio of your design work that you can show to employers.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "design_systems": {
+   "sentence": "You build and maintain shared components and styles, like colors and spacing, that designers and frontend engineers reuse.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "detection_response": {
+   "sentence": "You write rules that spot security threats and handle incidents when attacks happen.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "developer_tools": {
+   "sentence": "You know the market for products that developers use, such as APIs, infrastructure, and open-source projects.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "devops_sdlc": {
+   "sentence": "You understand how software moves from code to release, including automated build and deployment pipelines.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "discovery": {
+   "sentence": "You test whether a customer problem is real and worth solving before building, and drop ideas that fail.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "dl_frameworks": {
+   "sentence": "You use software libraries for deep learning to build, train, and run neural network models.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "due_diligence": {
+   "sentence": "You review a company's records and finances before a deal, find issues, and report what you found.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "earned_value_mgmt": {
+   "sentence": "You build a project schedule and track cost and schedule performance against a baseline, then report progress on large contracts.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ecommerce_retail": {
+   "sentence": "You know how online stores, retail, and marketplaces work, and have worked on checkout, catalogs, or store operations.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "editorial_writing": {
+   "sentence": "You write speeches, opinion articles, and talking points for executives, and edit them for publication or delivery.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "employee_relations": {
+   "sentence": "You investigate workplace complaints, resolve workplace grievances and disciplinary cases, and advise managers on handling them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "energy_industrial": {
+   "sentence": "You know how energy, industrial, and manufacturing businesses work, and have worked on plants, grids, industrial products, or sustainability programs.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "engagement_culture": {
+   "sentence": "You run employee surveys and turn the results into action plans and programs that raise engagement and shape company culture.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "enterprise_saas": {
+   "sentence": "You know how software sold to businesses works, including features like single sign-on and permissions, and customer deployments.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "equipment_maintenance": {
+   "sentence": "You plan and run the upkeep of equipment and facilities, including preventive maintenance, to keep them running with less downtime.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "erm_framework": {
+   "sentence": "You build and maintain a company's risk framework and risk register, and report major risks to the board.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "erp_finance_systems": {
+   "sentence": "You use enterprise software such as SAP, Oracle, NetSuite, Anaplan or Hyperion to build financial models and run finance work.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "esg_reporting": {
+   "sentence": "You collect and check sustainability data, then publish it in reports and disclosures for investors, raters and auditors.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "events_field_marketing": {
+   "sentence": "You plan and run events, conference appearances, and webinars that bring in leads, working with sales and partners.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "exec_communication": {
+   "sentence": "You brief senior executives and the board through updates and business reviews, and you run those reviews.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "exec_decks": {
+   "sentence": "You build the storyline and slides that walk senior leaders, boards, or clients through a decision.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "exec_equity_comp": {
+   "sentence": "You design and run pay and equity plans for executives, and prepare the materials the compensation committee reviews.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "exec_partnership": {
+   "sentence": "You work alongside the CEO or leadership team, preparing decisions and driving follow-through on their behalf.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "execution": {
+   "sentence": "You finish what you take on, delivering projects and hitting targets on time through the work you do.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "experimentation_tools": {
+   "sentence": "You use software that runs experiments and turns product features on or off for chosen groups of users.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "feature_definition": {
+   "sentence": "You decide what a new feature includes, then write down its scope and user flow for engineering and design.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "figma": {
+   "sentence": "You use Figma or similar design software to sketch, build, and share screens and layouts.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "finance_degree": {
+   "sentence": "You hold a university degree in finance, accounting, or economics.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "finance_partnering": {
+   "sentence": "You work alongside business unit leaders, advising them and challenging their plans, forecasts and investment cases with financial analysis.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "financial_analysis": {
+   "sentence": "You build financial models, budgets and forecasts, and analyze the numbers to explain what they say about a business decision.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "financial_crime": {
+   "sentence": "You review customer files and transactions, screen against sanctions lists, and investigate suspicious activity for possible reporting.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "financial_reporting": {
+   "sentence": "You prepare management reports and board or investor packages, pulling together figures from across the company into regular reports.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "financial_risk": {
+   "sentence": "You measure credit, market and liquidity risk, set limits, run stress tests, and report the results.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "financial_statements": {
+   "sentence": "You prepare and read the income statement, balance sheet and cash flow statement to see how a company is doing.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "finra_licenses": {
+   "sentence": "You hold the FINRA licenses named in the posting, such as the SIE, Series 7, Series 63 or Series 79.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "fintech": {
+   "sentence": "You know how payments, lending and banking products work, including the risk and compliance rules they must follow.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "fraud_prevention": {
+   "sentence": "You find and stop fraud by building detection rules, investigating suspicious cases, and working to cut fraud losses.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "frontend_web": {
+   "sentence": "You build the parts of a website or web app that users see and click, and make them load fast.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "fx_hedging": {
+   "sentence": "You measure a company's currency and interest-rate exposure and use swaps or forwards to reduce its effect on results.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "genai_llm": {
+   "sentence": "You build features on large language models, write prompts, and test how well the models and agents perform.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "golang": {
+   "sentence": "You write programs in the Go language and have built working software with it.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "gov_contracts_far": {
+   "sentence": "You administer, negotiate, and manage government contracts and subcontracts while following the FAR and DFARS rules that govern them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "governance_design": {
+   "sentence": "You set up committees and meetings and define who decides what in an organization.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "government_affairs": {
+   "sentence": "You advocate for policy positions by briefing legislators and regulators and building coalitions with trade associations.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "grc_tools": {
+   "sentence": "You use governance, risk, and compliance software such as Archer, ServiceNow GRC, OneTrust, or Vanta to manage that work.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "growth_loops": {
+   "sentence": "You analyze where users drop off and run experiments to get more people signing up and coming back.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "gtm": {
+   "sentence": "You plan how a product reaches customers by choosing segments and channels and leading the launch.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "hardware": {
+   "sentence": "You work on physical devices, firmware, and embedded systems, from specifying them to bringing them into production.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "healthcare": {
+   "sentence": "You have worked on health, clinical, or life sciences products, following rules like HIPAA and dealing with providers and insurers.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "hr_business_partnering": {
+   "sentence": "You advise and coach business leaders and managers on people plans, talent reviews, and organizational changes for their unit.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "hr_certification": {
+   "sentence": "You hold an HR certification such as SHRM or PHR/SPHR.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "hr_compliance": {
+   "sentence": "You know employment law and follow it by writing policies, auditing practices, and advising managers on rules.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "hr_operations": {
+   "sentence": "You run employee onboarding, process payroll each cycle, and handle HR requests and records in the company's HR system.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "hris_tools": {
+   "sentence": "You use HR software such as Workday, SuccessFactors, or ADP to manage employee records, payroll, and HR workflows.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "hypothesis_driven": {
+   "sentence": "You frame a problem as a clear question, propose likely answers, and test them with analysis to find the answer.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "implementation_delivery": {
+   "sentence": "You set up a product for a customer, move their data over, and launch it on the agreed date.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "inference_optimization": {
+   "sentence": "You make trained machine learning models respond faster and cost less to run on GPUs.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "influence": {
+   "sentence": "You change what leaders, peers, clients, or suppliers decide through evidence and negotiation, without having the power to order them.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "infra_as_code": {
+   "sentence": "You write code that creates and configures servers, networks, and cloud resources, instead of setting them up by hand.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "integration_planning": {
+   "sentence": "You plan and lead the combining of two merged companies, through to capturing the expected benefits.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "interaction_design": {
+   "sentence": "You design how people move through a product, using user flows and wireframes to lay out each step.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "internal_audit_sox": {
+   "sentence": "You test a company's controls and financial processes, then report what you find and follow up until problems are closed.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "inventory_mgmt": {
+   "sentence": "You decide how much stock to hold and where, and manage it to cut excess and avoid stock-outs.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "investment_committee": {
+   "sentence": "You write investment memos that recommend a deal, then present them to a committee to win approval.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "investment_research": {
+   "sentence": "You research stocks, bonds, or property, build financial models, and write reports recommending what to invest in.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "investor_relations": {
+   "sentence": "You prepare earnings materials and investor decks, present to investors and analysts, and run the process of raising money.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ip_law": {
+   "sentence": "You protect a company's inventions and brands through patent and trademark filings, and advise engineers on what they may use.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "issue_remediation": {
+   "sentence": "You track problems found by audits or reviews, find their root causes, fix them, and confirm they are closed.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "it_risk": {
+   "sentence": "You assess technology systems for security and cyber risks, review their controls, and report what you find.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "java_jvm": {
+   "sentence": "You write and build software in Java or another language that runs on the Java virtual machine.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "javascript_typescript": {
+   "sentence": "You write and build software in JavaScript or TypeScript.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "jira": {
+   "sentence": "You use project tools like Jira, Confluence, Asana, or Linear to plan, track, and document work.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "key_account_mgmt": {
+   "sentence": "You manage the relationship with a company's largest customers, plan for each account, and grow or retain its revenue.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "labor_shift_mgmt": {
+   "sentence": "You schedule and staff hourly teams, lead shifts, and manage attendance and performance.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "lakehouse": {
+   "sentence": "You store and work with large data sets using lakehouse platforms and their table formats.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "launch": {
+   "sentence": "You plan and carry out the release of a product, working with marketing, sales, support, and engineering.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "law_degree": {
+   "sentence": "You hold a JD or another law degree, earned by completing a course of study at a law school.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "leadership_dev_coaching": {
+   "sentence": "You coach leaders and run programs that develop them, using feedback and development plans.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "lean_six_sigma": {
+   "sentence": "You map how work flows, find waste and defects, and lead projects that remove them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "lean_six_sigma_belt": {
+   "sentence": "You hold a Lean Six Sigma belt certification.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "learning_design": {
+   "sentence": "You design and build training courses and programs, then deliver them to learners.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "learning_tools": {
+   "sentence": "You use learning management systems and course authoring software such as Articulate to build and run training.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "lifecycle_marketing": {
+   "sentence": "You build email and CRM programs that send the right messages to customer segments over time.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "linux_systems": {
+   "sentence": "You build and debug low-level software and automate tasks on Linux machines with shell scripts.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "litigation_consulting": {
+   "sentence": "You analyze economic data, model damages, and draft reports that support lawyers and experts in legal cases.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "litigation_disputes": {
+   "sentence": "You manage and resolve legal disputes, lawsuits, and regulatory inquiries, working with outside lawyers and executives.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "llm_frameworks": {
+   "sentence": "You write programs with LLM frameworks and vector stores to build applications on language models.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "logistics_transportation": {
+   "sentence": "You plan routes, negotiate with carriers, and manage freight to move goods on time at lower cost.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ma_execution": {
+   "sentence": "You run a company sale or purchase from start to finish, from the timeline to closing.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "market_data_terminals": {
+   "sentence": "You use platforms such as Bloomberg, Capital IQ, FactSet or PitchBook to look up market and company data.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "market_pricing_job_arch": {
+   "sentence": "You compare jobs with market pay data, assign levels, and build an organization's salary bands and job structure.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "market_research": {
+   "sentence": "You size markets, study competitors and map an industry to show an opportunity and where a company stands.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "marketing_analytics": {
+   "sentence": "You measure what marketing spend produces, attribute results to channels, and use the findings to shift budget toward what works.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "marketing_automation_tools": {
+   "sentence": "You use marketing automation software such as Marketo, Braze or Pardot to build and run automated campaigns and messages.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "masters_mba": {
+   "sentence": "You hold a master's degree or an MBA.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "metrics_kpis": {
+   "sentence": "You define the numbers a team tracks, set up the tracking and dashboards, and work to move those numbers.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "ml_evaluation": {
+   "sentence": "You build tests and benchmarks that measure how well a machine learning model performs and catch where it gets worse.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "mlops_serving": {
+   "sentence": "You build and run the systems that deploy machine learning models, feed them data and serve their predictions to users.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "mobile": {
+   "sentence": "You build and release apps for iOS or Android phones and get them live in the app stores.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "model_risk": {
+   "sentence": "You test the financial and risk models a company relies on, raise problems, and keep an inventory of the models.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "model_training": {
+   "sentence": "You train machine learning models on data and adjust existing models to perform better on a specific task.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "networking": {
+   "sentence": "You design and set up the connections that let devices and sites exchange data, and you work with network protocols.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "npi_manufacturing_ramp": {
+   "sentence": "You take a new product from design to full production by planning pilot builds and raising output to volume.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "observability_tools": {
+   "sentence": "You use monitoring software to collect logs, metrics, and traces, and build views of how a system runs.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "offensive_security": {
+   "sentence": "You test systems by attacking them the way a real intruder would, then report the weaknesses you find.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "office_tools": {
+   "sentence": "You use spreadsheets, slide decks, and shared online documents to analyze numbers, present ideas, and work on files with others.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "okrs": {
+   "sentence": "You set goals for a team each quarter, define measurable results for them, and score how well they were met.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "onboarding_adoption": {
+   "sentence": "You help new customers get started with a product through setup and training, and work to get them using it.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "operating_cadence": {
+   "sentence": "You set up and run the regular meetings and reviews where leaders check results against metrics and agree on actions.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "operating_model_design": {
+   "sentence": "You design how an organization is set up to work, including its structure, processes, and who makes which decisions.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "operational_risk": {
+   "sentence": "You find where daily operations could fail or cause losses, assess those risks, and plan how to withstand them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ops_performance_mgmt": {
+   "sentence": "You set productivity and service targets for a team, track them every day, and act to hit them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "org_design": {
+   "sentence": "You decide which roles, teams and management layers a company needs and how they fit together.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "outside_counsel": {
+   "sentence": "You direct the outside law firms your company hires and keep their work and legal spending within budget.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "ownership": {
+   "sentence": "You take full responsibility for an outcome and act quickly to get it done, without waiting to be told.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "partner_gtm": {
+   "sentence": "You plan and run sales and marketing together with partner companies to win customers jointly.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "partnerships": {
+   "sentence": "You find, negotiate and manage relationships with outside companies and groups that work with your organization.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "people_analytics": {
+   "sentence": "You analyze workforce data like headcount, turnover and surveys, and report the findings to HR and leaders.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "people_management": {
+   "sentence": "You lead a team by hiring people, coaching them, reviewing their performance and helping them grow.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "performance_concurrency": {
+   "sentence": "You find where software is slow or wasteful, then change the code to run faster and in parallel.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "performance_improvement": {
+   "sentence": "You find where a company spends too much or works inefficiently, then plan and carry out changes that cut cost.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "performance_marketing": {
+   "sentence": "You run paid online ad campaigns, test them, and adjust budgets and channels to win customers at a lower cost.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "performance_mgmt": {
+   "sentence": "You run the process in which managers rate employees, compare ratings across teams, and review who is ready to grow.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "personas_jtbd": {
+   "sentence": "You split customers into groups and describe what each group needs, so a team knows who it is building for.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "phd": {
+   "sentence": "You hold a doctoral degree or have spent years doing original research in a field.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "pipeline_forecasting": {
+   "sentence": "You track deals through their stages, review them with reps, and predict how much revenue will close.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "pitch_materials": {
+   "sentence": "You prepare the pitch books and marketing documents that present a company or deal to clients, buyers, or investors.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "pm_change_certs": {
+   "sentence": "You hold a project or change management certification, such as PMP or Prosci.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "pm_experience": {
+   "sentence": "You have worked before as a product manager, in one job or across several.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "pm_scheduling_tools": {
+   "sentence": "You use scheduling software such as MS Project, Primavera, or Smartsheet to build and run project schedules.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "pnl": {
+   "sentence": "You are responsible for a unit's revenue, costs, and margin, and you answer for the results against budget.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "policy_management": {
+   "sentence": "You write, review, and roll out company policies and procedures, and you keep them current on a regular cycle.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "portfolio_company": {
+   "sentence": "You help companies owned by an investment firm grow in value by building plans with their management and tracking results.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "portfolio_management": {
+   "sentence": "You choose and adjust a set of investments, deciding how to allocate money and measuring the returns.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "positioning_messaging": {
+   "sentence": "You decide how a product or company is described, then write the value proposition and the wording others repeat.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "pr_communications": {
+   "sentence": "You write press releases and plans, work with journalists and executives, and win media coverage for an organization.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "prd": {
+   "sentence": "You write documents that spell out what a product or feature must do, for engineers and designers to build from.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "pricing_packaging": {
+   "sentence": "You decide what to charge for a product and how to bundle its features into plans or tiers.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "prioritization": {
+   "sentence": "You decide what to work on first, what to postpone, and what to drop when time or people are limited.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "privacy_law": {
+   "sentence": "You know the laws on how organizations may collect, use, and protect personal data, and you apply them.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "problem_solving": {
+   "sentence": "You break a messy problem into parts, find its cause, and reach a decision based on what you found.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "process_improvement": {
+   "sentence": "You redesign how recurring work gets done, so it takes fewer steps, less time, and produces fewer errors.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "procure_to_pay": {
+   "sentence": "You handle the steps from a purchase request to payment, including orders, approvals, and matching invoices to what was ordered.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "procurement_tools": {
+   "sentence": "You use procurement software such as Ariba or Coupa to place purchase requests, route approvals, and track spending with suppliers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "product_counseling": {
+   "sentence": "You advise product and engineering teams on the legal risks of a new product or feature before it launches.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "product_lifecycle": {
+   "sentence": "You take a product or feature through every stage, from first idea to launch and growth, or shutdown.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "product_sense": {
+   "sentence": "You judge what makes a product work well for users, spot what is confusing, and simplify it.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "product_strategy": {
+   "sentence": "You decide where a product should go over time and write down the plan and the bets behind it.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "product_vision": {
+   "sentence": "You describe where a product should go over the next few years and get leaders and the team behind it.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "program_governance_reviews": {
+   "sentence": "You oversee programs by chairing reviews, setting the standards projects must follow, and checking progress with sponsors and project managers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "program_mgmt": {
+   "sentence": "You plan a program or project, track its milestones and budget, and coordinate the people who do the work.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "proposals_capture": {
+   "sentence": "You write responses to bid requests and plan how to win contracts from enterprise or government buyers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "prospecting": {
+   "sentence": "You find potential customers, reach out to them, and book first meetings that can turn into sales opportunities.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "prototyping": {
+   "sentence": "You build rough working versions of a product idea, in design tools or code, and test them with users.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "public_sector": {
+   "sentence": "You know the rules of a regulated field, keep work compliant, pass audits, and work with regulators.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "python_r": {
+   "sentence": "You write short programs in Python or R to analyze data, build models, or automate repetitive tasks.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "quality_systems": {
+   "sentence": "You build and run the documented processes that a company follows to meet quality standards and pass audits.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "quality_testing": {
+   "sentence": "You plan tests, check that software meets agreed criteria, and sort out the bugs that testing turns up.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "quota_attainment": {
+   "sentence": "You meet or beat a set sales or revenue target by closing deals with customers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "re_acquisitions_dispositions": {
+   "sentence": "You buy and sell properties by negotiating terms with brokers, buyers, sellers, and lenders and then closing the deal.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "re_asset_mgmt": {
+   "sentence": "You run a property to raise its income, using a business plan, a budget, and reports.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "re_development_entitlements": {
+   "sentence": "You take a building project from city approvals through construction, keeping cost and schedule on track.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "re_leasing": {
+   "sentence": "You find tenants for space, negotiate their leases, and work with them on renewals to keep the building full.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "re_property_types": {
+   "sentence": "You know how apartment, industrial, office, and retail properties differ and have worked on at least one of these types.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "re_underwriting": {
+   "sentence": "You build financial models of a property, compare it with similar rents and sales, and estimate its value and returns.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "regulator_exams": {
+   "sentence": "You prepare your organization for regulator exams, answer examiners' requests, and work to fix the problems they find.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "regulatory_change": {
+   "sentence": "You track new rules, assess how they affect the business, and plan how the organization will put them into practice.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "renewals_expansion": {
+   "sentence": "You keep existing customers by renewing their contracts and sell them more products or services over time.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "reporting_adhoc_analysis": {
+   "sentence": "You automate recurring reports and answer one-off business questions by pulling data and analyzing it.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "research_design": {
+   "sentence": "You plan market research studies, write surveys, choose the methods, and run them to learn what customers think and want.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "research_publications": {
+   "sentence": "You have written research that has been published, such as papers in journals or conference proceedings.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "resource_planning": {
+   "sentence": "You plan how many people and hours each program needs, then assign staff to projects based on that forecast.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "retail_category_assortment": {
+   "sentence": "You decide which products a store category should carry and in what amounts, then buy them from vendors.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "rewards_certification": {
+   "sentence": "You hold a rewards certification such as the CCP or CEBS.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "rfx_bid_mgmt": {
+   "sentence": "You invite suppliers to bid on a purchase, compare their offers, and recommend which one should win the contract.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "risk_compliance_certs": {
+   "sentence": "You hold a risk, audit, or compliance certification such as the CISA, CRISC, CIA, FRM, CAMS, CRCM, or CIPP.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "roadmap": {
+   "sentence": "You decide which product initiatives come first and lay them out in a plan over coming quarters.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "root_cause_corrective_action": {
+   "sentence": "You trace a problem back to its underlying cause, then put a corrective action in place to stop it recurring.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "rotational_program": {
+   "sentence": "You have completed a rotational program, moving through several job assignments in different teams over a set period.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "ruby_rails": {
+   "sentence": "You write and build software using the Ruby language and the Rails framework.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "rust": {
+   "sentence": "You write and build software using the Rust programming language.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "safety_ehs": {
+   "sentence": "You train staff, investigate incidents, and check sites against environmental, health and safety rules.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "sales_enablement": {
+   "sentence": "You work alongside sales and solutions engineers, training them and giving them playbooks and competitor comparison sheets.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "sales_leadership": {
+   "sentence": "You lead a team of salespeople, coaching them, hiring new reps, and helping the team hit its targets.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "sales_process": {
+   "sentence": "You design the stages of a sale, set them up in sales systems, and get reps using them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "sales_track_record": {
+   "sentence": "You have worked in a sales job where you were given a sales quota to meet.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "scenario_modeling": {
+   "sentence": "You build financial models that test how results change under different assumptions, so leaders can see the range of outcomes.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "security_certs": {
+   "sentence": "You hold one or more professional certifications in information security.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "security_clearance": {
+   "sentence": "You hold a government security clearance or the citizenship a job requires.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "security_frameworks": {
+   "sentence": "You know standards like SOC 2, ISO 27001, and NIST, and prepare a company to pass audits.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "security_privacy": {
+   "sentence": "You protect systems and personal data by reviewing risks, setting security requirements, and following privacy laws like GDPR or HIPAA.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "self_service_bi": {
+   "sentence": "You set up data and training so business users can answer their own questions with reporting tools.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "seo_web_conversion": {
+   "sentence": "You improve a website so more people find it through search and more visitors take the action you want.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "sourcing_category_strategy": {
+   "sentence": "You plan how a company buys a category of goods or services, deciding which suppliers to use and how.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "special_projects": {
+   "sentence": "You lead one-off strategic projects, like pilots or task forces, from scoping to delivery with executives.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "spend_cost_savings": {
+   "sentence": "You analyze what an organization spends, find places to cut cost, and track the savings you deliver against a baseline.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "sql": {
+   "sentence": "You write queries to pull and join data from a database so you can answer questions yourself.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "stakeholder_mgmt": {
+   "sentence": "You keep executives, partner teams, and clients informed and in agreement, so decisions get made and surprises are rare.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "startup_experience": {
+   "sentence": "You have worked at a startup or a fast-growing company.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "statistics": {
+   "sentence": "You use statistical methods, such as regression and confidence intervals, to test ideas and forecast what will happen.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "stats_analytics_packages": {
+   "sentence": "You use analytics software such as SAS, Alteryx, or Minitab to build models and run analyses.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "strategic_planning": {
+   "sentence": "You run the yearly or long-range planning cycle, working with leadership and finance to set priorities and build the plan.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "strategy_development": {
+   "sentence": "You develop corporate or growth strategy by evaluating options and recommending to executives where the company should compete and grow.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "streaming": {
+   "sentence": "You build data pipelines that move and process events as they happen, instead of in scheduled batches.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "succession_workforce_planning": {
+   "sentence": "You map critical roles, forecast how many people the business needs, and build pipelines of successors.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "supplier_contract_negotiation": {
+   "sentence": "You negotiate prices and terms with suppliers and put them into contracts such as MSAs and SOWs.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "supplier_relationship_mgmt": {
+   "sentence": "You manage suppliers day to day, review their results against a scorecard, and work with them to improve.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "supply_chain": {
+   "sentence": "You understand how goods move from suppliers through inventory and logistics to delivery, and how that flow is planned.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "supply_chain_certs": {
+   "sentence": "You hold a supply-chain or procurement certification such as CPSM, CPIM, or CSCP.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "supply_chain_systems": {
+   "sentence": "You use supply-chain planning and execution software such as a warehouse system, a transport system, or Kinaxis.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "supply_market_intel": {
+   "sentence": "You study supply markets, track prices, and benchmark suppliers so buyers know what to expect and what to ask for.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "supply_risk_continuity": {
+   "sentence": "You assess which suppliers could fail, set up backup sources and plans, and act to keep supply running.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "surveys_feedback": {
+   "sentence": "You collect feedback from customers through surveys and other channels, and sort what comes back into changes to make.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "syndicated_data": {
+   "sentence": "You use syndicated retail data from providers such as Nielsen or Circana to analyze sales and market performance.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "synthesis_recommendations": {
+   "sentence": "You pull findings together into a clear recommendation and present it to clients or executives who must decide.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "system_architecture": {
+   "sentence": "You design how software systems fit together, decide on their structure, and plan changes such as migrations.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "talent_acquisition": {
+   "sentence": "You plan hiring, find candidates, run the interview process, and make offers to fill open roles.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "tco_should_cost": {
+   "sentence": "You build cost models, such as total cost of ownership or should-cost, to show what something really costs.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "technical_demos_poc": {
+   "sentence": "You show prospects how a product solves their problem through live demos and small working proofs of concept you build.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "technical_fluency": {
+   "sentence": "You work with engineers on technical designs, weigh architecture trade-offs, and make or help make technical decisions.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "telecom": {
+   "sentence": "You know the telecommunications industry from working on carrier programs or network and subscriber products.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "territory_account_planning": {
+   "sentence": "You map a sales territory, group its accounts, and decide which ones to pursue and how to cover them.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "third_party_risk": {
+   "sentence": "You assess the risks that outside vendors bring, onboard them, monitor them over time, and get high-risk issues fixed.",
+   "sets": [
+    "mba",
+    "tech"
+   ]
+  },
+  "threat_modeling": {
+   "sentence": "You study how a system could be attacked, write down the risks, and review designs so weak points get fixed.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "trade_compliance": {
+   "sentence": "You know the export, import, and customs rules, and you classify items, apply for licenses, and screen against sanctions lists.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "transformation_programs": {
+   "sentence": "You lead a change program across many teams with senior leaders, and you track the value it delivers.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "treasury_systems": {
+   "sentence": "You use treasury workstations and bank portals to handle, model, or run a company's cash and payment work.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "user_research": {
+   "sentence": "You plan and run studies with real users, such as usability tests, and turn what you observe into findings.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "ux_design_collab": {
+   "sentence": "You work with designers and engineers on wireframes and prototypes, join design reviews, and test designs with users.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "valuation": {
+   "sentence": "You estimate what a company or asset is worth using discounted cash flows, comparable companies, and buyout models.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "variance_analysis": {
+   "sentence": "You compare actual results with the budget or forecast and explain why the numbers differ.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "vendor_mgmt": {
+   "sentence": "You choose outside vendors, negotiate their contracts, and track the budget and service levels you agreed with them.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "visual_design": {
+   "sentence": "You shape how a product looks, from colors and type to the polish of each screen.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "vuln_mgmt": {
+   "sentence": "You find security weaknesses in systems, rank them, and track them until they are fixed.",
+   "sets": [
+    "tech"
+   ]
+  },
+  "warehouse_fulfillment": {
+   "sentence": "You run the work in a warehouse of picking, packing, and shipping orders, including the staffing plan.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "wealth_advisory": {
+   "sentence": "You advise individuals and families on their money, build financial plans for them, and manage their portfolios over time.",
+   "sets": [
+    "mba"
+   ]
+  },
+  "yoe_10": {
+   "sentence": "You have at least ten years of work experience, in one job or across several.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "yoe_2": {
+   "sentence": "You have at least two years of work experience, in one job or across several.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "yoe_3": {
+   "sentence": "You have at least three years of work experience, in one job or across several.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "yoe_5": {
+   "sentence": "You have at least five years of work experience, in one job or across several.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  },
+  "yoe_8": {
+   "sentence": "You have at least eight years of work experience, in one job or across several.",
+   "sets": [
+    "product",
+    "mba",
+    "tech"
+   ]
+  }
+ },
+ "left_out": [
+  {
+   "id": "re_tools",
+   "reason": "Remove 'to build financial models of deals', which narrows the skill; say you use these tools for real estate modelling, data and property work."
+  },
+  {
+   "id": "risk_mgmt",
+   "reason": "22 words, more than 20"
+  },
+  {
+   "id": "technology_strategy",
+   "reason": "Change 'deciding whether to build, buy or partner' to 'assessing' or 'recommending', since the entry supports analysis and recommendations, not the decision itself."
+  }
+ ],
+ "second_rewrite": [
+  "cryptography",
+  "events_field_marketing",
+  "exec_equity_comp",
+  "model_risk",
+  "re_tools",
+  "risk_mgmt",
+  "supply_chain",
+  "technology_strategy",
+  "trade_compliance",
+  "transformation_programs"
+ ]
+}
