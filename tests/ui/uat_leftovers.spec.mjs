@@ -289,6 +289,7 @@ test("companies type-ahead, Tab leaves the list closed and moves on; light and d
   await expect.poll(async () => { await box(page).fill(""); await box(page).pressSequentially("s"); return opts(page).count(); }, { timeout: 20_000 }).toBeGreaterThan(0);
   for (const th of ["light", "dark"]) {
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, th);
+    await page.waitForTimeout(400);   // the colours' transitions end before axe reads them
     await expect(page.locator("#ic-co-list")).toBeVisible();
     const b = await page.locator("#ic-co-list").boundingBox(), vw = page.viewportSize().width;
     expect(b.x).toBeGreaterThanOrEqual(0); expect(b.x + b.width).toBeLessThanOrEqual(vw + 1);
@@ -336,6 +337,7 @@ test("polish: the research chip keeps its name and × on one line, the note unde
   const vw = page.viewportSize().width;
   for (const th of ["light", "dark"]) {
     await page.evaluate(t => { document.documentElement.dataset.theme = t; }, th);
+    await page.waitForTimeout(400);   // the colours' transitions end before axe reads them
     const [name, x, note, chipBox] = await c.evaluate(el => {
       const r = n => { const b = n.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right }; };
       const range = document.createRange(); range.selectNodeContents(el.firstChild);
