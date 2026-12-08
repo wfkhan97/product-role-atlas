@@ -249,7 +249,10 @@ and evals run the code the site runs.
   the section `build` at `#/map`), `Theme`, `OpenFlow` (the open flow's steps, its stored answers with their version and `migrate`/`migrateTree` for older ones, what a step lacks,
   the fit screen's role put first, the roles' type-ahead `hits` and `named`, the field's kinds and places, the
   answers as `/api/open` takes them; with the front door, `FRONT` (roles, résumé, tech, the email on the third),
-  `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `land`
+  `TUNE` (tools, share, after the first set), `ROLE_CHIPS`, `MIN_TEXT` (80, the writer's floor; `typedShort`), `MAX_TEXT`
+  (40,000, the functions' cap) and `cutResume` (the text a request sends, and the words read and in all), `REFUSED`,
+  `refusal(status, error)`, `refusedKind` and `refusedCta` (a write the function refused, its line's kind and its
+  funnel id; `RESUME_CUT_ENABLED`), `land`
   (the first question without an answer), `companyHits` (the company box), `roleFacts` (the wait's counts and top
   skills from a role file), `typedResume` (typed lines, not a file), `flow.company` kept by `clean` and `migrate`
   (`companyOk`), `targetOk` and `targetLine` (the tree's `target` and home's one line), and `asksLive`: "Who asks for
@@ -526,7 +529,10 @@ and evals run the code the site runs.
   email; then the phases writing and ready. A change to an earlier answer re-asks that step alone. `serialize` and
   `restore` (versioned; an old or garbled blob is a fresh thread), `flow` (the answers as `open.flow`), `payload` (the
   body `writeOpen` sends; for an intake that uses none of the new steps, the body of before), `validate`; `COPY` is
-  `Copy.map.front.intake`, `SOURCES` says which mock each string came from.
+  `Copy.map.front.intake`, `SOURCES` says which mock each string came from. With `deps.resumeCut`
+  (`RESUME_CUT_ENABLED`): a résumé over `LIMITS.text` keeps its `total` and `words` and gets one line under its answer,
+  more about you cut for the write one line in its step, the résumé's box takes `LIMITS.paste`, and a write's fail may
+  be `refused_<kind>` (`REFUSED`), whose line replaces Try again; `refused_other` is not restored, so a reload writes again.
 - `intake_chat.js` — `IntakeChat`, the intake thread's screen: `create(deps)` gets from `app.js` the roles, the
   role search, the readers, the resume takers, the link reader, the company counts, the build, the write and the
   chrome, and calls no network itself; `mount` draws the log (`role="log"`, each message patched in place so the
@@ -578,7 +584,8 @@ and evals run the code the site runs.
   `posting_quote` is checked against that posting. It adds no prompt and no rule of its own. `FLAG_NAMES`: the
   writer's switches it reads from `config.js` (2026-12-06): the target's companies, `role_label`, the company lookup
   (`company.js` `factsFor` after the write is counted, for the companies with `n` 0) and mode `adjust` (`quests.js`
-  `rewriteOne`, counted as a write; 404 off).
+  `rewriteOne`, counted as a write; 404 off). `refuse`: every answer before the write that is not a 2xx, a 422 or a
+  failure upstream logs one line, `{"fn":"open","refused":<code>,"status":<n>}`, and nothing of the request.
 - `api/infer.js`, `api/tree.js`, `api/quests.js` — the other three functions (README, "Hosting"). `quests.js` authenticates
   as `tree.js` does and reuses its Storage calls; raw `fetch` to the Messages API, as `infer.js`. `tree.js` identifies the caller through
   GoTrue (`/auth/v1/user` with the session's token), reads the existing map with the service key, refuses to
