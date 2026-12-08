@@ -439,6 +439,20 @@ window.CONFIG = {
   //                                "What it could look like" with that kind's standard sections; no model, the writer
   //                                unchanged. Off, no drawing
   PROJECT_SKETCH_ENABLED: true,
+  // Explore roles and skills, redesigned (2026-12-08, feat/explore-roles; PLAN.md "Explore roles, redesigned";
+  // web/explore.js). On: #/explore starts from the person (one role box, the goal's role, the three roles closest to the
+  // resume, the fields folded); a role's page is its name, one sentence, one small line, GradBuddy's sentence on where
+  // the person stands (the band's words), three short lists (You already show, You are close, To build: craft skills,
+  // five at most each), "Get three projects for this role" with the class, Who to meet and open jobs, and everything
+  // the postings ask for folded; a skill opens the right sidebar. The matcher is untouched: the same fit, arranged.
+  // A tech role's lists wait on ROLE_SKILLS_PANEL_ENABLED as its field's chart does. #/explore?field= and ?view=map
+  // still open the skill map. Off: the screens of main at 20efdc3. No migration, no key.
+  EXPLORE_ROLES_ENABLED: true,
+  //   SKILL_MEANING_ENABLED        with EXPLORE_ROLES_ENABLED, the skill's sidebar reads web/data/skill_sentences.json
+  //                                (one plain sentence per skill, branch feat/tech-evals-and-credits) and shows "What it
+  //                                means". OFF until that file is on main: asking for a file that is not there prints a
+  //                                404 in the console. Off, or the skill not in the file: no such line, no heading
+  SKILL_MEANING_ENABLED: false,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).
