@@ -6817,6 +6817,14 @@ wording.
   of sentence counted (c) in the other two arms, so the reworded arm's (c) count may be low by one or two in Strava's
   writes.
 - $10.32 for the first two arms, $5.56 for the third.
+- **The classifier's second prompt** (owner, 2026-12-08: two calibration lines, then reclassify). The lines count a
+  pointer to a company's public reviews as (b) and a "<company> wants ..." aim the request did not give as (c). All 120
+  writes were classified again and the baseline now reads this version; the counts above are the first prompt's. 75 of
+  120 writes changed. Off / on / on reworded: (a) 24 / 6 / 21, (b) 135 / 120 / 139, (c) 28 / 23 / 10; (c) true, false,
+  cannot tell 16, 1, 11 / 8, 0, 15 / 2, 0, 8; writes with at least one (c) 17, 15, 9 of 40; writes with a false
+  statement 1, 0, 0. Fisher's p: off against on 0.820, off against reworded 0.094, on against reworded 0.222. Most new
+  (c) statements are aims (13 of 28, 19 of 23, 9 of 10), many of them the project's own scenario sentence, and most
+  are "cannot tell" on the web check. A reread of 33 changed writes agrees with 166 of 182 changes. $2.02.
 
 ### One plain sentence per skill (`web/data/skill_sentences.json`)
 

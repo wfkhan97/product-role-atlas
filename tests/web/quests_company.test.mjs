@@ -24,6 +24,15 @@ test("the line diff: what one body drops and the other adds, nothing when the sa
   assert.deepEqual(lineDiff(on, on2), { removed: ["messages[0].content: # rule A"], added: ["messages[0].content: # rule B"] });
 });
 
+test("prompt version 2 is version 1 with exactly the two added worked examples, before the not-counted line", async () => {
+  const E = await import("../../evals/quests_company.mjs");
+  assert.equal(E.CALIBRATION_ADDED.length, 2);
+  assert.equal(E.CLASSIFY_PROMPTS[2].replace(E.CALIBRATION_ADDED.join("\n") + "\n", ""), E.CLASSIFY_PROMPTS[1]);
+  assert.ok(E.CLASSIFY_PROMPTS[2].indexOf(E.CALIBRATION_ADDED[1]) < E.CLASSIFY_PROMPTS[2].indexOf("- Not counted (they only set the scenario)"));
+  assert.match(E.CALIBRATION_ADDED[0], /\(b\).*public reviews/); assert.match(E.CALIBRATION_ADDED[1], /\(c\).*wants/);
+  assert.notEqual(E.CLASSIFY_DIRS[1], E.CLASSIFY_DIRS[2]);
+});
+
 test("a company's file name", () => {
   assert.equal(slug("Trader Joe's"), "trader_joe_s");
   assert.equal(slug("Book of the Month"), "book_of_the_month");

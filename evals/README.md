@@ -782,7 +782,9 @@ the other adds. With three arms, the report's Fisher tests are pairwise. `--only
 (default $18, over every saved answer), `--no-classify`, `--list-c`. No call after 2026-12-09 18:00 New York. Saved
 answers sit in `data/experiments/quests_company/` (a pipeline cache, never swept; `store pull caches`): `writes/`
 (each with its usage, body hash, writer commit and validation, so `--reuse` needs no writer), `statements/`,
-`bodies/`, `checks.json`, `hand_read.json`.
+`bodies/`, `checks.json`, `hand_read.json`. The classifier's prompt has versions (`CLASSIFY_PROMPTS`; answers in
+`statements/` for 1, `statements_v2/` for 2); the baseline reads `CLASSIFY_VERSION` (2) and gives the other version's
+totals per arm.
 
 ## Ask GradBuddy's router (`evals/ask.mjs`)
 
