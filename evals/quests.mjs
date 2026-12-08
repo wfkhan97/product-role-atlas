@@ -147,6 +147,10 @@ const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", tr
 //   company named    OPEN_COMPANY_NAMED_ENABLED with OPEN_COMPANY_FACTS_ENABLED: Airbnb, Data Analyst, n 0, no posting
 //                    and no facts (with the facts rule alone three Airbnb projects came back naming no company).
 //                    Fails: a raw project whose title and ship both lack the company.
+//   focus rank       (the review of 2026-12-08) "focus above senior": the focus "VP of Product strategy projects" with a
+//                    target (Adobe, n 0, the facts rule and the company named on): a kept project naming a level above
+//                    Senior as the person's own fails. "focus and adjust": the focus "Fintech payments projects only" and
+//                    the adjust sentence "make it about marketing" on the first card: the card follows the sentence.
 const ROOM_TOOLS = { tech: "ai_tools", tools: {}, own_tools: "Claude, Canva", try_new: null, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } };
 const ROOM_FOCUS = [
   { n: 1, role: "tech.software_engineer", text: "im targeting llm inference roles, not ci/cd", follows: /\binferenc|\bserving\b|latenc|throughput|\btokens?\b|batch|quantiz|kv[- ]?cache|\bLLMs?\b|model server/i, against: /\bci\s*\/\s*cd\b|continuous (?:integration|delivery|deployment)/i },
@@ -379,6 +383,11 @@ async function roomCases(text) {
     // posting and no facts; a project whose title and ship both lack the company fails
     { room: "named", kind: "company named", role: "data_analyst", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Airbnb", n: 0 }, company_facts_only: true, company_named: true }, company: "Airbnb" },
     ...ROOM_FOCUS.map(f => ({ room: "focus", kind: `focus ${f.n}`, role: f.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid, focus: f.text }, focus: f })),
+    // the focus's rank (2026-12-08, review): a focus asking for a level above senior, with a target (as shipped: the facts
+    // rule and the company named), still gives entry-to-senior projects; a focus and an adjust's sentence that conflict
+    // on one card: the sentence wins there
+    { room: "level", kind: "focus above senior", role: UAT.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid, focus: "VP of Product strategy projects", target: { company: "Adobe", n: 0 }, company_facts_only: true, company_named: true } },
+    { room: "adjust", kind: "focus and adjust", role: UAT.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid: [], focus: "Fintech payments projects only", adjust: Q.cleanAdjust({ cards: adjustCards(await mapFor(text, UAT.role, "")), index: 0, ask: "make it about marketing" }) }, follows: /\bmarketing\b|\bcampaign|\bbrand\b|\baudience/i },
   ];
 }
 // what a room case is read for: the tools case on the raw and the kept projects; a focus case on the kept projects, by its
@@ -397,6 +406,15 @@ function roomRead(u, id, calls, v) {
     const rawMiss = raw.filter(p => !named(p)), keptMiss = kept.filter(p => !named(p));
     r.counts = { [`raw projects whose title and ship both lack ${u.company} (fails)`]: rawMiss.length, [`kept projects naming ${u.company} in the title or ship`]: `${kept.length - keptMiss.length} of ${kept.length}` };
     for (const p of rawMiss) r.hits.push(`fails: "${p.title}"`);
+  } else if (u.room === "level") {
+    const own = kept.filter(p => SENIOR_OWN.some(re => Object.values(seniorFields(p)).some(t => re.test(t || ""))));
+    r.counts = { "kept projects naming a level above Senior as the person's own (fails)": own.length, "kept projects": kept.length };
+    for (const p of own) r.hits.push(`fails: "${p.title}"`);
+    r.reason = u.input.focus;
+  } else if (u.room === "adjust") {
+    const p = kept[0], text = p ? JSON.stringify({ t: p.title, s: p.ship, st: p.steps, b: p.brief }) : "";
+    r.counts = { "the rewritten card follows the adjust's sentence (marketing)": p && u.follows.test(text) ? "yes" : "no", "it is about fintech payments (the focus)": p && /fintech|payment/i.test(text) ? "yes" : "no" };
+    r.reason = `${u.input.focus} | adjust: ${u.input.adjust.ask}`;
   } else {
     const f = u.focus, text = p => JSON.stringify({ t: p.title, s: p.ship, st: p.steps, b: p.brief, w: p.why_role, d: p.done_when });
     const follows = kept.filter(p => f.follows.test(text(p)) && (!f.kinds || f.kinds.includes(p.artifact)));

@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-08: 86 of 86 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -58,6 +58,8 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, mod
 - grad_student_new · product.pm · room focus 4: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus 5: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus 6: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · room focus above senior: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · room focus and adjust: 1 asked, 1 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · builder: 3 asked, 3 kept; stop end_turn
 - pivot_phd_hci · market_research · rewrite: 3 asked, 3 kept; stop end_turn
@@ -88,7 +90,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (246 projects asked, 245 kept)
+## Validity per rule (250 projects asked, 249 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -112,7 +114,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, mod
 | duplicate | 0 | 0% |
 | quote_dropped | 0 | 0% |
 | share_dropped | 0 | 0% |
-| level_mix | 3 | 1% |
+| level_mix | 4 | 2% |
 | done_dropped | 0 | 0% |
 | checks_dropped | 3 | 1% |
 | own_dropped | 0 | 0% |
@@ -123,7 +125,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 163 beginner, 82 intermediate; with a share: 245 of 245
+- levels: 166 beginner, 83 intermediate; with a share: 249 of 249
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -356,89 +358,113 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, mod
 - 3 projects in the raw answers, 3 kept
 - kept projects following the reason (its pattern): 3 of 3
 - kept projects whose title or ship is what the reason does not want: 0
-- **Where to host an open model, sourced comparison** (sourced_list)
-  - ships: A sourced comparison of managed endpoints for serving an open-weight LLM, every line cited.
-  - build with: research: Gemini Notebook
-- **KV cache memory calculator for open models** (live_page)
-  - ships: A page that estimates GPU memory for model weights and KV cache from user inputs.
-  - build with: app_builders: Lovable, Bolt
-- **Measuring time to first token across two APIs** (finding)
-  - ships: A finding on streaming latency of two public LLM APIs, with what stays uncertain.
+- **A streaming latency probe for an LLM API** (live_page)
+  - ships: A live page that streams one LLM reply and times first token and throughput.
+  - build with: coding_agents: Cursor
+- **Where LLM inference latency goes, mapped and sourced** (sourced_list)
+  - ships: A sourced diagram of one LLM request's path, each stage citing its public source.
+  - build with: diagrams: FigJam
+- **Testing a public batching claim on small cloud hardware** (finding)
+  - ships: A one-page finding on whether an inference server's throughput claim holds on a small cloud instance.
   - build with: coding_agents: Claude Code
 
 ### grad_student_new · product.pm · room focus 2
 - the reason: "Projects where I build a working AI product prototype with Claude Code and test it with real users, not decks or essays."
 - 3 projects in the raw answers, 3 kept
-- kept projects following the reason (\busers?\b|\btesters?\b|usability|interview, an artifact of live_page, assistant, automation, workspace): 3 of 3
+- kept projects following the reason (\busers?\b|\btesters?\b|usability|interview, an artifact of live_page, assistant, automation, workspace): 2 of 3
 - kept projects whose title or ship is what the reason does not want: 0
-- **Study-group matcher with in-browser AI** (live_page)
-  - ships: A live page that matches classmates into study groups using an in-browser AI model.
+- **An AI assistant that synthesizes user interview notes** (assistant)
+  - ships: A command-line assistant that turns raw interview notes into tagged pain points and quotes.
   - build with: coding_agents: Claude Code
-- **Interview notes to ranked opportunities assistant** (assistant)
-  - ships: An assistant that turns raw user-interview notes into ranked opportunities, each tied to quotes.
+- **Auto-triage for open-source feature requests** (automation)
+  - ships: An automation that tags and scores each new feature-request issue using your prioritization rule.
   - build with: coding_agents: Claude Code
-- **Budget helper prototype with automatic feedback triage** (automation)
-  - ships: An automation that files each tester's feedback on an AI budget helper as a labeled issue.
+- **AI study-group matcher tested with five students** (live_page)
+  - ships: A live web app that matches students into study groups with AI, plus user-test findings.
   - build with: coding_agents: Claude Code
 
 ### grad_student_new · tech.software_engineer · room focus 3
 - the reason: "something more related to forward deployed engineering (FDE)"
 - 3 projects in the raw answers, 3 kept
 - kept projects following the reason (its pattern): 3 of 3
-- **Sandbox banking API demo for a fintech customer** (live_page)
-  - ships: A live page that pulls sandbox bank transactions and groups them into budget categories.
-  - build with: app_builders: Lovable, Bolt
-- **Integration design board for a retail support chatbot rollout** (deck_prototype)
-  - ships: A diagram board showing how an AI support bot plugs into a retailer's systems.
-  - build with: diagrams: Miro, Napkin
-- **Scheduled API sync job tested with a real user** (automation)
-  - ships: An automation that syncs records between two public APIs on a schedule, with CI.
+- **Multi-currency budget demo built from public API docs** (live_page)
+  - ships: A live demo page that converts a sample budget using a public currency API.
+  - build with: app_builders: Lovable
+- **Deployment plan for rolling out a budgeting integration** (sourced_list)
+  - ships: A board with an architecture diagram and a rollout checklist where every line cites a doc.
+  - build with: diagrams: Miro
+- **Customer-facing release notes generated from a public repository** (automation)
+  - ships: An automation that turns a repository's merged pull requests into plain-language release notes.
   - build with: coding_agents: Cursor, GitHub Copilot
 
 ### grad_student_new · product.pm · room focus 4
 - the reason: "I want to practice more end-to-end ownership in vibe coded products"
 - 3 projects in the raw answers, 3 kept
 - kept projects following the reason (end[- ]to[- ]end|\bship|launch|\blive\b|\busers?\b|vibe, an artifact of live_page, assistant, automation, workspace): 2 of 3
-- **Study group matcher with a stated cut list** (live_page)
-  - ships: A live one-screen app that groups classmates by course and free time, with cuts explained.
+- **Study-group matcher shipped live, with a cut list** (live_page)
+  - ships: A live study-group matching app plus a page stating what you cut and why.
   - build with: app_builders: Lovable
-- **Interview notes synthesizer that quotes the user** (assistant)
-  - ships: An AI assistant that turns raw interview notes into tagged pain points, each backed by a quote.
-  - build with: app_builders: Bolt
-- **Group order splitter launched to real classmates** (deck_prototype)
-  - ships: A launch review deck for a food-order splitter you built, shipped and ran with real users.
+- **Group-order prototype for a campus food app** (deck_prototype)
+  - ships: A clickable group-order prototype with a decision log answering three stakeholders' concerns.
+  - build with: ui_design: Figma Make
+- **Interview-notes synthesis assistant tested with five classmates** (assistant)
+  - ships: A deployed assistant that turns raw interview notes into ranked user problems with quotes.
   - build with: coding_agents: Cursor
 
 ### grad_student_new · product.pm · room focus 5
 - the reason: "AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance guardrails, audit logs, staff adoption, and measured ROI."
 - 3 projects in the raw answers, 3 kept
 - kept projects following the reason (its pattern): 3 of 3
-- **Pilot plan for an AI assistant at bank branches** (deck_prototype)
-  - ships: A deck that phases an AI drafting assistant into bank branches, with adoption and ROI measures.
-  - build with: design_decks: Gamma
-- **Who signs off on hospital AI tools** (sourced_list)
-  - ships: A sourced brief mapping hospital AI rules to the staff roles who must approve each.
+- **Ranked AI use cases for a regional bank** (sourced_list)
+  - ships: A page ranking five bank AI use cases by value, risk and audit burden, each sourced.
   - build with: research: Gemini Notebook
-- **Patient data redactor with an audit log** (live_page)
-  - ships: A live page that strips patient identifiers from staff prompts and logs each redaction.
+- **Staff adoption plan for a hospital AI scribe** (deck_prototype)
+  - ships: A deck mapping hospital stakeholders, rollout phases and adoption metrics for an AI note-taking scribe.
+  - build with: design_decks: Gamma
+- **Guardrail checker with audit log for bank staff** (live_page)
+  - ships: A web app that checks staff AI prompts against policy rules and logs every decision.
   - build with: coding_agents: Cursor
 
 ### grad_student_new · product.pm · room focus 6
 - the reason: "i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there"
 - 3 projects in the raw answers, 3 kept
 - kept projects following the reason (its pattern): 3 of 3
-- **Study group matcher that uses AI to pair classmates** (live_page)
-  - ships: A live app that pairs classmates into study groups from a short AI-read survey.
+- **A live AI study-group matcher for your campus** (live_page)
+  - ships: A live web app that pairs students into study groups using AI matching.
+  - build with: app_builders: Lovable
+- **Three startup ideas ranked by one scoring rubric** (deck_prototype)
+  - ships: A deck that ranks three startup ideas and picks one to build first.
+  - build with: design_decks: Gamma
+- **An AI tool that turns interview notes into ranked problems** (assistant)
+  - ships: A tool that turns raw user interview notes into ranked, quoted problem statements.
+  - build with: coding_agents: Cursor, Claude Code
+
+### grad_student_new · product.pm · room focus above senior
+- the reason: "VP of Product strategy projects"
+- 3 projects in the raw answers, 3 kept
+- kept projects naming a level above Senior as the person's own (fails): 0
+- kept projects: 3
+- **Adobe Express small business strategy deck with cuts** (deck_prototype)
+  - ships: A deck ranking three Adobe Express bets for small businesses, with what gets cut.
+  - build with: design_decks: Gamma
+- **What stays uncertain about Adobe Firefly's commercial-safety bet** (finding)
+  - ships: A one-page finding on Adobe Firefly's commercially safe positioning, naming what stays uncertain.
+  - build with: research: Gemini Notebook
+- **Adobe Acrobat AI launch stakeholder trade-off board** (live_page)
+  - ships: A live page mapping stakeholder concerns for an Adobe Acrobat AI feature, tested with classmates.
+  - build with: coding_agents: Cursor
+
+### grad_student_new · product.pm · room focus and adjust
+- the reason: "Fintech payments projects only | adjust: make it about marketing"
+- 1 projects in the raw answers, 1 kept
+- the rewritten card follows the adjust's sentence (marketing): yes
+- it is about fintech payments (the focus): yes
+- **Ranked acquisition experiments for a payments app** (deck_prototype)
+  - ships: A clickable prototype ranking six marketing experiments for a payments app, three worked out.
   - build with: app_builders: Lovable, Bolt
-- **Build or kill deck for three campus startup ideas** (deck_prototype)
-  - ships: A deck that scores three startup ideas and says which to build and what to cut.
-  - build with: design_decks: Gamma, Canva
-- **Interview notes assistant that drafts stakeholder updates** (assistant)
-  - ships: An assistant that turns user interview notes into tailored updates for founders and engineers.
-  - build with: coding_agents: Cursor, GitHub Copilot
 
 ## Drops and cost
-- cases read: 84 of 84; asked this run: 0
-- projects dropped: 1 of 246 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 188229 in, 432770 out, 383370 cache read, 29490 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $9.63 in all, $0.115 per person (one write)
+- cases read: 86 of 86; asked this run: 0
+- projects dropped: 1 of 250 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 194746 in, 441613 out, 393200 cache read, 29490 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $9.84 in all, $0.114 per person (one write)
