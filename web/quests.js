@@ -336,8 +336,10 @@ Answer with JSON only, in the schema given.`;
   const roleLabelOf = x => { const t = freeText(x, LIMITS.roleLabel); return /\p{L}/u.test(t) ? t : ""; };
 
   // The rule on a named company (2026-12-07, OPEN_COMPANY_FACTS_ENABLED; narrowed 2026-12-08, the owner: general
-  // knowledge about the company is fine, no recent event, number or launch unless the request's facts hold it)
-  const COMPANY_FACTS_RULE = who => `About ${who}, use what is widely and durably known (what it makes, who it serves, how it is generally known to work) and what this request gives in <company_facts>, <jobs> or <posting>, nothing else. State no recent event, news, launch, figure, number, date or plan of the company that this request does not give. Where a project needs such a fact, its first step has the person look it up in a public source, as the rule on facts about the world says.`;
+  // knowledge about the company is fine, no recent event, number or launch unless the request's facts hold it;
+  // reworded 2026-12-08, the owner: the request's facts are used freely and by name, the limit is only on what it
+  // does not give)
+  const COMPANY_FACTS_RULE = who => `About ${who}, use every fact this request gives in <company_facts>, <jobs> or <posting> freely and by name, and build projects on those facts where they fit. What is widely and durably known (what it makes, who it serves, how it is generally known to work) may be used too. The limit is only on what this request does not give: state no recent event, news, launch, figure, number, date or plan of the company that it does not give. Where a project needs such a fact, its first step has the person look it up in a public source, as the rule on facts about the world says.`;
   // The company named (2026-12-08, OPEN_COMPANY_NAMED_ENABLED; with the facts rule on, three Airbnb projects came back
   // with no company named): the last line of <target>, only with the switch; off, the block of before
   const COMPANY_NAMED_RULE = many => `# Name ${many ? "one of these companies" : "the company"} in every project's "title" or its "ship" line. Naming a company, or setting a project at it, states nothing about it: it never breaks the rule on facts about a company above.`;
