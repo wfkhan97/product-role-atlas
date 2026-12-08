@@ -6736,12 +6736,74 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
 --reuse`, 83 of 83 (the 76 before unchanged); with addition A's case, 84 of 84; with the review's two focus cases, 86 of 86. Specs that asserted the reason in `feedback` now assert it in `focus`
 (`harsh_session`, `open_rewrite_log`, `uat_leftovers`), and `resume_cut.spec.mjs` cuts at a whole word as shipped.
 
+## The company directory in the boxes (`feat/directory-wiring`, 2026-12-08)
+
+The directory of 2026-12-07 wired into every box where a person types a company, and `COMPANY_DIRECTORY_ENABLED`
+turned on (the owner: "every company box (chat's companies step, Who to meet, Ask's company word, Find jobs)";
+"every company box keeps free typing"; "show the hint beside same-named companies").
+
+- **One box.** The companies step's type-ahead of 2026-12-07 moved out of `intake_chat.js` into `web/cobox.js`
+  (`CoBox.attach`, the same ids and keys), and the chat, the answers' sidebar and Find jobs use it. Who to meet keeps
+  its `pick.js` box (a select of the role's employers and sectors with "Use …" for free typing): it takes the
+  directory's rows through `opts.more`, so there is still one type-ahead per kind of box and no second one written.
+- **The order.** The screen's own companies first, as the screen orders them (the role's postings in reach in the
+  chat and the sidebar, the postings the other filters keep in Find jobs, the listed employers in Who to meet), then
+  the directory's, each company once (a directory row is the screen's own when the jobs file's spelling, or a name no
+  other row shares, is the same), eight at most. A short text such as "s" fills the list with postings' companies.
+- **Free typing wins.** A suggestion is taken only when marked with the arrows and Enter, or pressed; Enter with
+  nothing marked is the screen's own (the chat's split, the sidebar's Add, Who to meet's "Use …", Find jobs' filter as
+  typed). In Who to meet, "the one option" and "the label typed in full" read the box's own rows alone, as before.
+  Escape closes the list and keeps the text; Tab closes it and moves on.
+- **Same names.** The rows the directory marks with a hint (Glow, Eon, Mosaic, First Bancorp) show it beside the name,
+  and the screen's own row takes its directory twin's hint. A pick keeps the jobs file's spelling for a row with
+  postings (what every lookup of postings keys on) and "Name (hint)" for a same-named row with none, so its namesake's
+  postings are never read for it (the chat sends it with n 0, "I will research this one"). The chat keeps those
+  strings beside the thread (`hn` in `open.thread`); the writer and the target get the name (`CoBox.nameOf` in
+  `chatBuild`); a chip says the name, and the hint only when two picked companies read the same. Who to meet keeps
+  "First Bancorp (FBNC)" as typed text (`web/network.js` unchanged): its searches use those words.
+- **Find jobs** had no box for a company (a facet list of the top twenty): a box over the filters sets the Company
+  filter. A company with no posting here gives the screen's empty state with its chip; a typed name takes the file's
+  spelling when the postings on screen or the directory's rows with postings hold it, so "netflix" is Netflix. The
+  box asks the search worker nothing of its own (a second query made the page's own draw stale). With the box the rail
+  lists eighteen companies before "More", not twenty, so the rail keeps its height and More filters stays in view at 390.
+- **Ask.** The router already names any company a sentence names (`web/api/ask.js` unchanged). `Ask.resolve` takes the
+  directory's index and, when the jobs file names no such company, `directoryOf` keeps a whole match only (a name, an
+  other name, a ticker; never a word's start): the file's spelling when the file names the row's company ("AAPL" is
+  Apple), else the row's name. Before, such a word went into the search words. The eval passes the directory too
+  (`--reuse`: 65/65 screens, 64/65 slots, as before).
+- **Loading.** `data/companies.json` is 221 KB (67 KB gzipped), 4,673 rows; indexing it takes about 23 ms and a search
+  under 1.2 ms a keystroke (node, this laptop). It loads on a company box's first focus (and when Ask reads a
+  company), never at page load; typing goes on while it loads; a failed load leaves each box as before and the next
+  focus asks again.
+- **"I will research this one"** is right for a directory company: the role has no posting there in reach, so the
+  writer looks it up. The directory does not change the line.
+- **Off** (`COMPANY_DIRECTORY_ENABLED` false): every box as before and the file never fetched; each box has a spec of
+  its off state. The chat's and the sidebar's lists stay behind `COMPANY_TYPEAHEAD_ENABLED` as before.
+
+Checks: `npm test`, `node evals/copy.mjs --baseline` (zero offenders), `node evals/ask.mjs --baseline --reuse`;
+`tests/ui/directory_wiring.spec.mjs` and the specs the change touches (`uat_leftovers`, `room_findings`, `network`,
+`jobs_worker`, `front_ask`, `front_jobs`, `jobs`, `keyboard`), each alone. The chat's list stays behind
+`COMPANY_TYPEAHEAD_ENABLED` (its off spec holds the plain box), so the directory adds to it and never draws one.
+
 ## Later
 
 - `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
   `page.goto` (the page's `load` never came) in one whole-file run with two workers, and passed three times each
   alone. The cause is not found; a request the page waits on that stalls is a guess (2026-12-08, `fix/guide-hole-follows`).
 
+- From the preview walk of `feat/room-findings` (27ae588, 2026-12-08), not built:
+  - The Explore panel's sticky "Start building" covers "Done when" at desktop until scrolled.
+  - After a change of where to share, "You have not changed anything yet…" stays under Update, and an opened editor
+    stays open.
+  - At 390 the floating guide button overlaps "Change" links and card edges.
+  - After a company is added, the line over the cards still names only the first company.
+  - The progress card says "Looked up … on the web, Done" the moment the write starts.
+  - "You can add 2 more." beside "You can add one more.".
+  - "Keep … as one name" is offered after a comma split of four names.
+  - The sidebar's role list shows "Product Marketing Manager" twice (two roles, one name).
+  - Every chip says "I will research this one" for well-known companies the role has no postings for (true: the
+    writer looks them up; the directory does not change it).
+  - The answers sidebar does not trap focus: Tab leaves it for the chat button.
 - From the room's findings (2026-12-08, `feat/room-findings`), not built:
   - With no résumé in this browser (or no email anywhere) no ready thread can be made from the projects, so "Change"
     still goes to the chat, where an answer writes at once (a second browser whose résumé is not here).
@@ -6762,7 +6824,10 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
   `REFRESH_DIRECTORY_SCHEDULE` and `REFRESH_DIRECTORY_AUTO_MERGE` are set ("on"); the workflow has not run on GitHub
   yet, so read the first monthly run and its pull request (first Thursday of January 2027). The registry's Genesis entry still carries Genesis Global's
   description, funds and the other name "Genesis Therapeutics" (its board is Genesis AI's), and Coast's description is
-  the other Coast's: a fix for the startup probe. Sequoia's list is never re-read. The screens, then the flag.
+  the other Coast's: a fix for the startup probe. Sequoia's list is never re-read. The screens are wired and the flag is on (`feat/directory-wiring`); the old
+  front door's company box (`fd-co`, with `CHAT_INTAKE_ENABLED` off) still suggests postings' companies alone. A
+  same-named company picked in Who to meet is searched as "Name (hint)" (`web/network.js` builds the searches). The
+  directory has an other name "fin.tech" on Fin, so the word "fintech" as a company names it.
 - 122 foreign annual filers (20-F or 40-F) have no revenue tag the directory's SEC reader knows and are not ranked
   (`parse_companyfacts_revenue`, read of 2026-12-08): UBS Group is one, so "ubs" finds the business-school list's
   row, not a public one. Read the tags they do file, or rank them another way (2026-12-08, `chore/later-foreign-filers`).

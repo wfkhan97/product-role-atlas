@@ -482,11 +482,18 @@ and evals run the code the site runs.
   each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
   files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
   model, no network.
-- `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`, off: no
-  screen reads it yet). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
+- `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`; read
+  through `cobox.js` and `ask.js`). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
   gives at most eight companies whose name or other name matches the text from the start of a word, a ticker only as
   the whole text, the companies with open postings first; `opts.open` (the live jobs file's employers) replaces the
   file's flag. Pure, loads in node.
+- `cobox.js` — `CoBox`, the one type-ahead of the company boxes (the chat's companies step, the answers' sidebar,
+  Find jobs' company box; Who to meet's `pick.js` box takes its rows through `opts.more`). `suggest` puts the
+  screen's own companies first, then the directory's, each company once, eight at most; `keepOf` is what a pick keeps
+  (the jobs file's spelling with postings, the name without, "Name (hint)" for a same-named row with none);
+  `nameOf` and `label` give the name to send and to show. `attach(input, opts)` makes the box a combobox: the
+  directory loads on its first focus, a suggestion is taken only when marked or pressed, Enter with nothing marked
+  is the screen's (the text as typed). Pure but `attach`, loads in node.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
   `shareStep`) send, and of `/api/open` and `/api/quests`. `cleanAnswers` (`{ tech, tools, own_tools, try_new, places,
