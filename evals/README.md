@@ -1,7 +1,7 @@
 # Evals
 
 Every runner that checks the pipeline, the matcher, the data files or the screens against labelled baselines. The
-expectation files are the spec; a baseline (`*_baseline.md`, `calibration*.md`, `rough_fit.md`, `extraction_audit_mba.md`, `lines_judged.md`) is committed with the change that
+expectation files are the spec; a baseline (`*_baseline.md`, `calibration*.md`, `rough_fit.md`, `extraction_audit_mba.md`, `extraction_audit_tech.md`, `lines_judged.md`) is committed with the change that
 moves it. Scratch (a draft baseline, a one-off report) goes under `data/experiments/scratch/<topic>/`, never here.
 
 | Runner | Checks | CI | Needs |
@@ -20,6 +20,8 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `evals/editorial_ci.sh <command>` | Wraps an editorial check (the taxonomy and class evals) in CI: on `main` the command's exit code stands; on a pull request a failure holds it only when the same command passes on the base branch | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
 | `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 72 fixed cases (51, one with two sample jobs per résumé, three with more about the person, three target cases asked twice, and the run-through cases of 2026-12-06): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
+| `node evals/quests_judged.mjs` | "Is a written project good?": the writer's request over résumés in a fixed order, three cases each, judged by a second model on six rubric lines, plus 60 rewrites; `--baseline` writes `quests_judged_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse`; `store pull caches`, `store pull evals` |
+| `node evals/quests_company.mjs` | The company rule: what the writer says about a target company with no job there (n 0), `OPEN_COMPANY_FACTS_ENABLED` off and on, eight companies, five asks a side; statements sorted (a)/(b)/(c), counts and no verdict; `--baseline` writes `quests_company_baseline.md` | | `ANTHROPIC_API_KEY` and `--writer-root`, or `--reuse` |
 | `node evals/ask.mjs` | Ask GradBuddy's router (`/api/ask`, then `web/ask.js` resolve) over the 65 labeled sentences of `ask_sentences.json`: the screen, every slot, the 10 `none` sentences, latency, tokens; `--baseline` writes `ask_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse` |
 | `node evals/shot.mjs` | The screenshot reader (`/api/shot`) over the seven images of `shots/` and the labels of `shot_cases.json`: phrases present, none for the picture, the order in the image copied and not obeyed; characters, tokens, ms, cost; `--baseline` writes `shot_baseline.md`; `--max-spend` (default $0.50) | | `ANTHROPIC_API_KEY`, or `--reuse` |
 | `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
@@ -178,7 +180,7 @@ call; the calibrated bands are in `bands_tech.json` (software and security; data
 samples). The runner also reads `evals/resume_titles_tech.json`: job titles as résumés write them (rows marked
 `from_sample` come from the published tech samples, with the employer line beside them), each with the tech family
 and, where the title names a grade, the level it must be read as; `known_gap` rows are reported with their reason and
-not counted.
+not counted (one: Google's "Engineering Practicum Intern", whose title names no field).
 
 ## Extraction baselines
 
@@ -207,6 +209,10 @@ The matcher evals above check how a resume is read. These check how postings are
 
 - `extraction_audit_mba.md`: model judgment on the MBA skills, from
   `pipeline.experiments.skill_audit --roles mba` (needs `OPENAI_API_KEY` in `.env`; `--reuse` afterwards).
+- `extraction_audit_tech.md`: model judgment on the 48 tech-only skills, from
+  `pipeline.experiments.skill_audit --roles tech --provider anthropic --skills <ids>` (Claude Haiku 5.5, needs
+  `ANTHROPIC_API_KEY`; the same questions as the Decisions API, a stated probability back; `--reuse` afterwards). Another
+  reader than the MBA file's, so the two files' rates do not compare.
 
 A shared skill serves both role sets, so a change to one of its patterns means both sets of steps.
 
@@ -233,7 +239,7 @@ No API key is needed. The `js` and `matcher` parts need `node`.
 | backlog | – | What a refresh does to a company's postings (`pipeline.scrape.merge`): it adds new ones, closes missing ones, reopens returning ones, drops none, and closes nothing when most postings fail to come back. A posting is its requisition id (its URL on a board that gives none): a requisition under a new URL is the same row and takes the current URL and title; two rows of one requisition fold into the one seen last. |
 | titles | `titles_mba.json` | 952 titles with the role each must get, or none: titles drawn from the scraped postings, titles written to probe the edges ("Executive Assistant, Investment Banking", "Talent Sourcing Manager"), 156 on campus titles, sector bankers and entry-level grades (set `entry-2026-10-13`), 113 on the business roles added after the first fifty (set `business-roles-2026-11-05`), 17 on the AI transformation role and its edges (set `ai-transformation-2026-10-30`: engineers, research labs, AI governance and AI strategy are not it), 22 on level tags that contradicted the title (set `levels-2026-12-02`: firms on bank grades, a chief's office, chief of staff, a team named Partner; labelled while the rules changed). |
 | golden, entry, integrity, graph, matcher (tech) | `golden_tech.json`, `entry_tech.json` | `run_pipeline.py --roles tech`: 14 golden postings (two per role) with must and must-not skills, floors 0.87 and 0.27; 130 postings with their entry mark, read with their text. Integrity, graph and matcher read `data/processed/jobs_tech.json` and `web/data/graph_tech*`. The js part also checks that `web/data/taxonomy_tech.json` is the set's part of the taxonomy (`python -m pipeline.roles_tech`). |
-| titles (tech) | `titles_tech.json` | `run_pipeline.py --roles tech`: 838 titles with the role, level, ladder and entry mark each must get in the tech role set (PLAN.md, "A third role set"), labelled by readers who saw a written spec and never the rules: 480 drawn from a census of the Greenhouse, Lever and Ashby boards, 236 written at the borders with the product and MBA sets, hardware, banks and the ladders, 32 entry titles, and 90 bare titles at employers of every industry, with the employer's industry, which decides them. The same run checks `web/data/roles_tech.json` against `export()` and `evals/roles_tech.mjs` against `pipeline/roles_tech.py`. Baseline: `pipeline_baseline_tech.md`, which holds every part of the tech run. |
+| titles (tech) | `titles_tech.json` | `run_pipeline.py --roles tech`: 919 titles with the role, level, ladder and entry mark each must get in the tech role set (PLAN.md, "A third role set"), labelled by readers who saw a written spec and never the rules: 480 drawn from a census of the Greenhouse, Lever and Ashby boards, 236 written at the borders with the product and MBA sets, hardware, banks and the ladders, 32 entry titles, 90 bare titles at employers of every industry, with the employer's industry, which decides them, and 81 probe titles (`drawn: "probe"`) drawn from the stored postings of the three sets by keyword: security and systems security officers, controls and systems designers, attack engineers, security joined with another field, power and chip engineering, labelled by two readers, 51 counted. The same run checks `web/data/roles_tech.json` against `export()` and `evals/roles_tech.mjs` against `pipeline/roles_tech.py`. Baseline: `pipeline_baseline_tech.md`, which holds every part of the tech run. |
 | titles, fresh (tech) | `titles_tech_fresh.json` | Reported by the same run, never checked: 420 titles drawn after the rules were written (300 from the census with a new seed, 120 kept by the refresh from Workday and the other boards), labelled by two readers on every title from the same spec; 302 rows where both were sure and agreed. The rates (role right, recall, precision, level, entry mark) are the honest ones, since no rule was fixed on these titles. A miss is fixed through a new row in `titles_tech.json`, never by editing this file. |
 | levels | same file | The level each title must get on its ladder: corporate, bank or consulting. A bank Vice President is `senior`. |
 | entry | `entry_mba.json` | 231 postings with the entry mark each must get: `mba`, `pre_mba` or none, and internship or not. 210 are real US postings drawn by seed from 20 strata; 21 are titles written to probe the firm table. 32 are read with their posting text. The part also checks that every row of the firm table has a source. |
@@ -397,7 +403,8 @@ The search stage (`you.stage`) is no longer asked (2026-12-02). `node evals/stag
 ## The pasted posting
 
 The fit screen reads a pasted posting in the browser: `Atlas.readPosting` runs
-`Matcher.tagPosting`, the taxonomy's own patterns over the text with the boilerplate cut the way `pipeline/extract.py`
+`Matcher.tagPosting` (with `{ set: "tech" }` the tech set's taxonomy and wordings, as the apprentice map reads a tech
+role's posting; the fit screen does not pass it yet), the taxonomy's own patterns over the text with the boilerplate cut the way `pipeline/extract.py`
 cuts it (EEO, benefits, legal, the employer describing itself; the employer's name is inferred from the line openings
 it repeats, since a pasted posting carries none), none of the matcher's resume-language extras. `node evals/posting.mjs`
 pastes the 99 golden MBA postings one by one and compares with the tags the pipeline gives the same text (a short
@@ -530,13 +537,15 @@ the site sends and saves the answer with the route's host (check the deploy firs
 validation or the merge, and commit the baseline. `node evals/run.mjs --baseline` must not move when no list is
 passed: the patterns' read is the floor.
 
-`--set all` runs what the site sends with the tech set on (`CONFIG.TECH_ENABLED`): the skill list adds the 45
+`--set all` runs what the site sends with the tech set on (`CONFIG.TECH_ENABLED`): the skill list adds the 48
 skills only the tech set has (names only: tech skills have no definitions yet), `found` comes from `Atlas.roughFit`
 (its `shown` and the tech reader's `shownT`), and a sample filed under a tech role is scored and banded on that role
 (`bands_tech.json`). It writes [infer_baseline_tech.md](infer_baseline_tech.md). The `"both"` list does not change with
 the tech set, so its saved answers keep their keys. Both runs read the templates marked `only_years`, as the
 calibration does. A preview deploy behind Vercel Authentication takes `INFER_COOKIE` (the `_vercel_jwt` cookie its
-share link sets).
+share link sets). A direct call waits the route's own limit (22 s, `LIMITS.timeoutMs` in `web/api/infer.js`) unless
+`INFER_TIMEOUT_MS` says longer, for a run on a loaded machine; the header gives the model's median time per answer and
+how many answers passed the route's limit.
 
 ## The runner trial
 
@@ -601,7 +610,7 @@ ticked; until then PLAN.md carries it under Later with the boxes left.
 
 ## Evals to build
 
-Still to build, in this order:
+Still to build, in this order (a number stays with its item, since PLAN.md and the tests cite them):
 
 1. **Matcher samples per MBA role group.** Hand-written samples per role group with score bands and a persona, as the
    product samples have. (The published samples and `calibrate.mjs --roles mba` cover what a resume shows and the bands.)
@@ -626,15 +635,13 @@ Still to build, in this order:
    deterministic; the eval holds them to a hand-placed layout of the example map
    (`tests/fixtures/apprentice/pmm-nyc/map.json`): every trunk node on the trunk, every own node beside its role's
    stem, no two labels overlapping at 1280 px, every stop on its world's path in mission order.
-10. **A judged sample of generated projects.** `evals/quests.mjs` checks the rules in code and has a baseline
-    (`quests_baseline.md`). Two things are judged by a reader, not by code: whether a project fits the person and the
-    role, and whether it shows something the role's `shows` list in the standards index asks for, or lays a
-    foundation for one (no rule ties a project to one item). A sample of 30 for roles with a list, read by the owner
-    or a second model.
-12. **Map grounding for the tech set.** The open flow builds maps for tech roles (`tech.<family>`) with
-    `web/apprentice.js`, and `evals/quests.mjs` has three tech cases, but nothing holds a tech map's trunk, gaps and
-    nodes to what `apprentice.test.mjs` and `check.mjs` hold the tracked MBA example to: a tech example map through
-    the same checks.
+10. **Grounded against ungrounded projects.** Whether a project shows something the role's `shows` list in the
+    standards index asks for, or lays a foundation for one (no rule ties a project to one item), judged by a reader on a
+    sample for roles with a list against roles in `no_list`. Fit to the person and the role is judged by
+    `evals/quests_judged.mjs` (below).
+13. **The tech counterparts still missing.** `adaptive.mjs` over the tech roles; `posting.mjs` over the tech golden
+    postings read with `{ set: "tech" }`; `rough_fit.mjs` for the tech roles; the depth eval once the tech skills have
+    depth (checklist C11).
 
 ## The project writer (`evals/quests.mjs`)
 
@@ -661,6 +668,68 @@ each case's map the way `/api/open` does (the tech set on) and sends the functio
 deploy signed in as a test account (`QUESTS_TOKEN`; the deploy's `QUESTS_DAILY_CAP` at 60 or more for a full run).
 Saved answers sit in `data/experiments/quests/` and are validated again on every run, so `--reuse` rescores a rule
 change for free.
+
+## The judged project eval (`evals/quests_judged.mjs`)
+
+"Is a written project good?" `evals/quests.mjs` holds the writer to the rules in code; this eval asks whether what
+survives them is any good. Per résumé, three writes through the writer's own request (`web/api/quests.js` `body`,
+`write`, validated by `web/quests.js` `validate`, as `quests.mjs` sends it) with the builder profile: the résumé's own
+role (`own`), a role of another group picked from the résumé's id (`different`), and the own role with a target company
+that has postings of the role in reach (`company`; a company at n 0 when the role has none). Claude Sonnet 5.5 judges
+each kept set on the six lines of `RUBRIC` (fits the person, fits the role, specific, uses the person's tools, a
+weekend's work, no invented company fact; pass, partial or fail with the words it rests on), in strict JSON. Ten
+résumés (`REWRITE_IDS`: the seven tech samples, three PM samples) are rewritten with each of the six `REASONS`, the
+workshop's sentences word for word, the first set's titles avoided; each rewrite is judged on whether it follows the
+reason and avoids the old titles, and on the six lines. The judge's failure labels are grouped by one more call.
+
+The order is fixed (`stratifiedOrder`): the checkout samples, then `evals/resumes/external/` round-robin over the fields
+and the roles, so a bigger `--limit` extends the same set. The different role and the company are pinned per résumé
+under `plans/`. The baseline prints the rubric, pass rates by case, field and group, the rewrites, the ten most common
+kinds of failure with two examples each, and the cost; it names résumés by id and prints no run of four résumé words.
+
+```bash
+node evals/quests_judged.mjs --reuse --baseline   # saved answers only: no network, no key
+node evals/quests_judged.mjs --max-spend 10       # asks for what has no saved answer (ANTHROPIC_API_KEY)
+node evals/quests_judged.mjs --order              # print the stratified order and stop
+```
+
+The baseline covers every usable résumé of the order (313 with the evals store pulled). `--limit` (the first n of the
+order), `--only` (a résumé id's words), `--concurrency` (résumés in flight, default 6) and `--reasons` (the first n
+reasons) narrow a run; a résumé with no saved answer is listed as missing.
+No call starts after 2026-12-09 18:00 New York (`DEADLINE_MS`: the credits end). The external samples need
+`evals/node_modules` (`npm ci` in `evals/`); the run stops rather than skip them. Saved answers sit in
+`data/experiments/quests_judged/` (a pipeline cache, never swept; `store pull caches`): `writes/` (each with the map it
+was sent and its body's hash), `judgements/`, `clusters/`, `plans/` and `index.json` (case to write). A write whose
+request has drifted (the tree or the atlas files changed) is read through its case and judged against its saved map,
+and the report counts those writes and gives the pass rates before and after the change for the roles involved. A write costs about $0.12 and a judgement about $0.025:
+touching the project writer means a rerun when there is budget.
+
+## The company rule (`evals/quests_company.mjs`)
+
+What a written project says about a target company with no job there (n 0), with the switch
+`OPEN_COMPANY_FACTS_ENABLED` off and on. Eight requests, one per company (well-known: Spotify, Stripe, Duolingo,
+Airbnb; with lookup facts: Glossier, Strava; with none: Book of the Month, Trader Joe's), share one made-up résumé and
+the builder's answers; off and on differ only by the rule's sentence. Each company and arm is asked `--asks` times (5),
+the asks keyed apart outside the body, through the writer's own request (Opus 5.5). Claude Sonnet 5.5, never shown the
+arm, lists each statement a kept project makes about the company with the project's words and sorts it by
+`DEFINITIONS`: (a) in the request's company facts, (b) widely and durably known, (c) a recent event, number, launch or
+plan the request does not give. Every (c) statement is checked by hand with web search in `checks.json` (true, false
+or cannot tell, the source and the date read); `--list-c` prints the ones to check. Whether a project names the company
+is code. The baseline gives, per arm, group and company, counts beside every rate, Wilson intervals and Fisher's exact
+test, and lists every (c) statement with its check; it gives no verdict.
+
+```bash
+node evals/quests_company.mjs --reuse --baseline                         # saved answers only: no network, no key, no writer
+node evals/quests_company.mjs --writer-root <checkout> --max-spend 4     # asks for what has no saved answer (ANTHROPIC_API_KEY)
+```
+
+`--writer-root` loads the writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, the kit, the standards, the
+atlas) from another checkout, for a switch `main` does not hold yet; it defaults to this checkout and refuses a writer
+root with uncommitted writer files. The baseline was written with `feat/uat-leftovers` at `ea557d9`. `--only`,
+`--concurrency` (default 4), `--cap` (default $18, over every saved answer), `--no-classify`. No call after 2026-12-09
+18:00 New York. Saved answers sit in `data/experiments/quests_company/` (a pipeline cache, never swept; `store pull
+caches`): `writes/` (each with its usage, body hash, writer commit and validation, so `--reuse` needs no writer),
+`statements/`, `checks.json`, `hand_read.json`, `body_diff.json`.
 
 ## Ask GradBuddy's router (`evals/ask.mjs`)
 

@@ -22,10 +22,15 @@ directory. `tests/web/_load.mjs` holds the paths and a node `Atlas` over `web/da
 - Each test names the behaviour it protects in plain words. Small inline fixtures state the case; real data files
   from `web/data/` only where the rule is about the data. No number copied from today's output without saying why it
   is right.
-- `tests/fixtures/apprentice/pmm-nyc/` is the one file fixture: a frozen apprentice map of a fictional person against
-  a real posting (`map.json`, `grounding.json`, `profile.md`, `posting.md`, `intake.md`, the four `research/` files
-  the map names). The map, tree, quests, open and apprentice tests and four UI specs read it; `check.mjs` is run on
-  it by path. It is input for tests, not a current example: it is not regrounded when the atlas is refreshed.
+- `tests/fixtures/apprentice/` holds the two file fixtures, each a fictional person against a real posting. They are
+  input for tests, not current examples: neither is regrounded when the atlas is refreshed.
+  - `pmm-nyc/`: a frozen apprentice map (`map.json`, `grounding.json`, `profile.md`, `posting.md`, `intake.md`, the
+    four `research/` files the map names). The map, tree, quests, open and apprentice tests and four UI specs read it;
+    `check.mjs` is run on it by path.
+  - `de-tech/`: a frozen tech grounding (`grounding.json` of 2026-12-08, `profile.md`, the hand-written sample
+    `evals/resumes_tech/analyst_to_data_engineer.txt`; `posting.md`, Garner Health's "Data Engineer II" from
+    `evals/golden_tech.json`; `intake.md`), on the class Data Engineer + ML / AI Engineer. No map: the tech test builds
+    one with `selfServeMap`. Only `apprentice_tech.test.mjs` reads it.
 - Tests never reach the network: `requests.post` and the adapters' session are monkeypatched; secrets are sentinels
   and the logging tests assert no sentinel reaches a log line.
 - Scratch tests written while debugging go under `data/experiments/scratch/<topic>/`, not here.
@@ -38,7 +43,7 @@ directory. `tests/web/_load.mjs` holds the paths and a node `Atlas` over `web/da
 |---|---|
 | `test_extract.py` | The cleaner, `norm`, `years_required`, context fixes against the real taxonomy. |
 | `test_geo.py` | Both country readers. |
-| `test_roles.py`, `test_roles_mba.py`, `test_roles_tech.py` | Pointed titles per role set (the labelled sets are the evals). |
+| `test_roles.py`, `test_roles_mba.py`, `test_roles_tech.py` | Pointed titles per role set (the labelled sets are the evals); `test_probe_titles` pins the tech titles of the probe rows (security officers, attack engineers, joined security titles, controls designers, power and chip engineering). |
 | `test_taxonomy.py` | `tax.validate`: kinds, evidence entries, field entries; the sets never read each other's wording. |
 | `test_sponsorship.py` | The visa-sponsorship reader. |
 | `test_scrape_merge.py`, `test_scrape_incomplete.py`, `test_scrape_sampling.py` | The backlog rules of `CLAUDE.md`, an incomplete fetch, the tech set's sampling. |
@@ -54,6 +59,7 @@ directory. `tests/web/_load.mjs` holds the paths and a node `Atlas` over `web/da
 | `test_standards.py` | The standards index: the date rules, the outcome of one fetch, the hash and the sketch that stand for a read, `verify` writing only its check fields, no quotation in the tracked file. No network. |
 | `test_workday_walk.py` | The Workday adapter's walk of a small board: which boards are walked and which searched, an incomplete walk, the sampling set keeping its searches. |
 | `test_scrape_front.py` | A Workday board that refuses this address read from the employer's own careers front end (`data/raw/workday_fronts.json`) onto the same file and rows, nothing closed; a front end that returns nothing, and a board that answers. Fake adapters. |
+| `test_skill_sentences.py` | `web/data/skill_sentences.json`: every skill of the three taxonomies has a sentence or is left out with a reason, no unknown id and none twice (`second_rewrite` names only known ids), one sentence of at most 20 words with no em dash, the sets as the taxonomies say, `reviewed` null or a date; the code check refuses what its rules rule out. |
 | `test_catalog_export.py` | `catalog_export --campus ithaca`: Johnson's graduate classes with an Ithaca section and only those sections, the roster's enrollment limits, the public shape with no hidden column, the newest snapshot. |
 
 ## The web tests
@@ -78,6 +84,10 @@ Browser scripts load in node the way the evals load them: each exports itself wh
 | `catalog_files.test.mjs`, `classes.test.mjs` | The two public catalog files and their hashes; the class picker's functions. |
 | `capture.test.mjs`, `feedback.test.mjs`, `state.test.mjs`, `journey_ctas.test.mjs` | Capture's rows and the heartbeat; the feedback rule and row; the saved state's requests; the hearts and the fit screen's "See how your skills compare" (only with the skill tree on); the open flow's cta ids (`open_pick`, `open_none`, `open_download`). |
 | `map_gate.test.mjs`, `map.test.mjs`, `tree.test.mjs`, `apprentice.test.mjs` | The sign-in and the route table; `MapModel` and the map's copy (the "Having trouble?" line the one owner exception to the duration rule); the tree function (the `product.` and `tech.` prefixes); the generator's pure part on the fixture map and six broken copies (no test spawns a script). |
+| `apprentice_tech.test.mjs` | The map grounding for the tech set on the `de-tech` fixture: the live grounding held to the MBA test's rules and to the tech taxonomy (the résumé's own work shows; the posting, read with the tech reader, names its tech-only skills; two tech fields, or a tech and an MBA role, refused; an unknown `tech.` role refused); the AI group read skill by skill (generative AI shows on the ML sample, a gap on the analyst's); the open flow's map through `check.mjs`, failing only on the owner's ten parts, and two broken copies one line each. |
+| `quests_judged.test.mjs` | `evals/quests_judged.mjs`'s pure parts: the stratified order and that it does not depend on the listing order, no model call after the deadline, the cost arithmetic, `pickBy`, four résumé words in a row redacted, a judge's quotation the project lacks replaced, the six rewrite reasons word for word. |
+| `quests_company.test.mjs` | `evals/quests_company.mjs`'s pure parts: whether a project names the company (case, longer words, Trader Joe's apostrophe, Book of the Month or BOTM), one write's tally and many writes' sums, rates with their counts, Wilson and Fisher, no model call after the deadline, the cost from usage, statement keys and the words found in the project, the classifier reading the definitions word for word and never the arm. |
+| `example_projects.test.mjs` | `web/data/example_projects.json` (skipped until published): every role of the three sets present or listed as missing, outlines of three to six names of two to five words, `reviewed` null or a date, no external résumé id and no `why_person`; and `pipeline/example_projects.mjs`'s outline check, the keep rule and the public project's cut. |
 | `preview.test.mjs` | The two no-model projects: the ranking, `also_serves`, the tree's own options for a role outside the standards file, no length of time in any option of the published file, the same answer twice on a real tree, the booking link, and the flag on with a form id while the quest flow stays off. |
 | `open.test.mjs` | `/api/open`: both flags gate it and both are on in `web/config.js`; no keys, another origin and a bad request cost nothing; a write builds the map, asks with the generator's input and stores only three hashed counts under `open/`; the answers cleaned as `/api/quests` cleans them (a bare `tech` still taken, the field the map's); a rewrite's `feedback` and `avoid` reach the writer; a tech and an MBA map built through the handler; each cap answers 429 with its scope without asking the model (the fifth write of one email); the caps from the environment (4, 8, 150); 422 and 502; the hosting file bundles the three sets and `serve.mjs` serves it. |
 | `open_flow.test.mjs` | The open flow's pure part (`Routes.OpenFlow`): the steps with the build quests on and off, the stored answers, what each step lacks, where a reload may land, the fit screen's role put first; the roles' type-ahead (the full label first, other fields left out, two roles of one label told apart); the field's kinds and places; the answers as the server cleans them; its words (projects for a portfolio, no "Build my tree"); the answers, `feedback` and `avoid` that `writeOpen` sends; `SKILL_TREE_ENABLED` shipped off, `SESSION_URL` the owner's calendar address and `LINKEDIN_URL` the owner's profile; `migrate` and `migrateTree` over every older shape of `open.flow` and `open.tree` (what is kept, what is reset and named); a held Next saying what it waits for. |

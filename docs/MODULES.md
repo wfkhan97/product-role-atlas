@@ -67,8 +67,10 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/experiments/` — taxonomy tooling. Drafting: `role_corpus.py` (cleaned postings of a set), `role_terms.py`
   (phrases that set a role apart), `skill_probe.py` (try draft skills on postings). Checking: `role_coverage.py`
   (writes `evals/extraction_baseline_<roles>.md`), `skill_audit.py` (model judgment per skill), `decisions_audit.py`,
-  `decisions_report.py`, `decisions_compare.py` (the product audit). `OPENAI_API_KEY` for a live run; `--reuse`
-  recomputes against saved answers. Output in `data/experiments/`.
+  `decisions_report.py`, `decisions_compare.py` (the product audit). `OPENAI_API_KEY` for a live run;
+  `skill_audit --provider anthropic` asks Claude Haiku 5.5 the same questions with `ANTHROPIC_API_KEY` and names the
+  reader in the report's header (`evals/extraction_audit_tech.md`). `--reuse` recomputes against saved answers. Output
+  in `data/experiments/`.
 - `pipeline/experiments/postings_read.py` — a model read of every posting in the backlog, kept as a cache the
   pipeline does not read yet. One request per posting through the Message Batches API: the taxonomy skill ids asked
   (required or nice-to-have, each with a quoted phrase), years, degree, audience (intern, new graduate, early career),
@@ -198,9 +200,36 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 
 `pipeline/apprentice/` (its own README), `.claude/skills/apprentice-map/SKILL.md`, `data/apprentice/` (gitignored).
 Node scripts run from the root: `new.mjs <slug> [--import]`, `ground.mjs`, `assemble.mjs`, `check.mjs`, `render.mjs`.
+`check.mjs` holds a map to its role set's taxonomy: MBA, product, or the tech set's for a `tech.<family>` role (the
+family checked against `graph_tech.json`).
 The pure part is `web/apprentice.js` (`Apprentice.ground`, `storyCards`, `assembleMap`, `selfServeMap`, `byHand`),
-which the site's `/api/tree` runs for a signed-in person. The tests read a frozen map, `tests/fixtures/apprentice/pmm-nyc/`,
-a fictional person against a real posting; no script resolves it.
+which the site's `/api/tree` and `/api/open` run. A tree node is one skill, so `rowsOf` gives each skill of the
+matcher's AI group (AI / ML, generative AI, AI tools: one slot in the score) its own read from the résumé's evidence;
+the posting is read with the role's own set (`Atlas.readPosting(text, { set })`). The tests read a frozen map,
+`tests/fixtures/apprentice/pmm-nyc/`, a fictional person against a real posting, and a frozen tech grounding,
+`tests/fixtures/apprentice/de-tech/`; no script resolves either.
+
+### Model-written libraries
+
+Files a model wrote once, for a screen to use later. Each says `reviewed: null` until a person has read it, then the
+date of that read; nothing on the site reads them yet. Both need `ANTHROPIC_API_KEY`, save every answer under
+`data/experiments/<name>/` (a pipeline cache, in the caches store) keyed by the request so a rerun sends only new
+requests, stop at a budget counted over every saved answer, and make no call after 2026-12-09 18:00 New York.
+
+- `pipeline/skill_sentences.py` → `web/data/skill_sentences.json` — one plain sentence of at most 20 words per skill of
+  the three published taxonomies, grounded on the skill's evidence entry and up to four field readings. Claude Sonnet
+  5.5 writes twelve at a time; code checks the form (one sentence, no em dash, semicolon or banned word); Claude Opus
+  5.5 checks each is faithful to the entry and plain; a failing sentence is rewritten once (the skills of
+  `SECOND_PASS` a second time) and otherwise listed under `left_out` with the reason. `--ids`, `--sample N`, `--all`,
+  `--publish` (saved answers only), `--spent`. Checked by `tests/python/test_skill_sentences.py`.
+- `pipeline/example_projects.mjs` → `web/data/example_projects.json` — one example project per role of the three sets,
+  written through the project writer's own request (`web/api/quests.js`, Opus 5.5, the builder profile of
+  `evals/quests.mjs`, validated by `web/quests.js`) for a typical résumé of the role: a repository or external sample of
+  the role's field (`resume_kind: "sample"`, never `evals/resumes/private/`), else one Claude Sonnet 5.5 synthesizes
+  from the role's atlas data (`"synthesized"`). The first validated beginner project is kept, without `why_person`, a
+  quote or any field that repeats six words of the résumé; one Sonnet call names three to six sections of the finished
+  thing, checked in code. A role whose newest write used a sample keeps it. `--roles a,b`, `--all`, `--publish`,
+  `--spent`. Checked by `tests/web/example_projects.test.mjs`.
 
 ## Site
 
@@ -229,7 +258,8 @@ and evals run the code the site runs.
   the worker into `assets.js`, then stamps every local tag of `index.html`. In place on the build's checkout; never run on the repository's `web/`.
 - `atlas.js` — the data layer over both role sets: `Atlas.index()` (fields, roles), `Atlas.product()`, `Atlas.role(id)`
   (one role's postings, skills, sub-skills, evidence), `Atlas.grid()`, `Atlas.matcher(R)` (the matcher with the bands
-  it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting`, `Atlas.readCourse`, `Atlas.fieldChart`,
+  it was calibrated with), `Atlas.roughFit`, `Atlas.readPosting` (a pasted posting, with the MBA reader; `{ set:
+  "tech" }` reads with the tech set's taxonomy and wordings, as `readCourse` can), `Atlas.readCourse`, `Atlas.fieldChart`,
   `Atlas.carriers`, `Atlas.genericSkills`, `Atlas.us(text)` (American spelling at load, `web/data/spelling_us.json`,
   never on a quoted sentence or a pattern), `Atlas.useInferred` (binds the model read to one résumé text). Each MBA role carries `label0`, the title people hold (the index's `title`, `pipeline/roles_mba.py` `FAMILY_TITLES`: "FP&A Manager" for FP&A), else its label: role searches match it and Who to meet's LinkedIn searches quote it.
 - `match.js` — the résumé matcher, pure: per-line evidence with strength, tiered requirements, persona and level,
@@ -486,6 +516,9 @@ and evals run the code the site runs.
   `url`, `checked` and `free`: "free plan" when the allowance refreshes at no cost, "free trial" for one-time credits,
   else null), `places` (`type` social, page or portfolio; `default` on LinkedIn) and `portfolio_hosts`. File order is
   the order of relevance.
+- `data/skill_sentences.json`, `data/example_projects.json` — model-written, `reviewed: null`, read by nothing yet
+  ("Model-written libraries" above). `example_projects.json` (one project per role) is not `project_examples.json`
+  (the shelf below).
 - `data/project_examples.json` — the example shelf's projects per field, written by `pipeline/project_examples.mjs` from the writer eval's saved answers (`data/experiments/quests/`); drawn by `app.js` `shelfHtml` under the open flow's first question.
 - `project_guide.js` — `ProjectGuide`, the project guide the picked project's page downloads: `html(card, { kit, role,
   answers, date, skills })` is one self-contained HTML document (inline CSS, a small script for the ticks and the
@@ -625,7 +658,9 @@ and evals run the code the site runs.
   one file per role, loaded on demand; `_evidence.json` the example sentences), `graph_tech*` (the tech set),
   `taxonomy*.json`, `subskills*.json`, `bands*.json`, `roles_mba.json`, `roles_tech.json`, `role_blurbs.json` (one
   sentence per role), `jobs_open.json`, `jobs_meta.json`, `catalog/`, `games.json`, `game_passages.json`,
-  `build_kit.json`, `standards.json`, `sp27_campus.json`, `spelling_us.json`. `local/` is this machine only.
+  `build_kit.json`, `standards.json`, `sp27_campus.json`, `spelling_us.json`, `project_examples.json`, and the two
+  model-written files no screen reads yet, `skill_sentences.json` and `example_projects.json`. `local/` is this
+  machine only.
 
 ## Database
 
