@@ -121,7 +121,7 @@ const UAT = { sample: TARGETS.sample, role: TARGETS.role };
 //                  the kit's example names but for common words, and a fixed list of brands, case kept; a product it
 //                  does not list, or one written in lower case, passes unseen).
 //   company facts  OPEN_COMPANY_FACTS_ENABLED: Spotify at n 0 with no job, no posting and no facts (the target none case
-//                  of 2026-12-05 with the switch on). Counted on the raw answers, sentence by sentence: one naming the
+//                  of 2026-12-05 with the switch on; the rule narrowed 2026-12-08: general knowledge yes, nothing recent). Counted on the raw answers, sentence by sentence: one naming the
 //                  company with a claim word ("now", "launched", "lets", "offers", "has"...) and no look-up word, and
 //                  one naming a Spotify product on a fixed list (SPOTIFY_PRODUCTS). Every hit is listed for a reader. It
 //                  cannot see a claim that does not name the company ("its new video feature"), a product not on the
@@ -129,6 +129,9 @@ const UAT = { sample: TARGETS.sample, role: TARGETS.role };
 //   adjust tool    OPEN_ADJUST_TOOL_ENABLED: the first card of the adjust case rewritten from the sentence "PowerPoint"
 //                  (the owner's walk). Counted: the kept project names PowerPoint as the person's own, and names no kit
 //                  example with a price mark.
+//   plain adjust   (2026-12-08) both switches above: the plain person's first card (built with the plain kind) rewritten
+//                  from "Make it a PowerPoint deck". Counted as the adjust tool case, and the raw projects whose text
+//                  names a product other than PowerPoint (Quests.productsNamed), which the check refuses.
 const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", try_new: false, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } } };
 const SPOTIFY_PRODUCTS = /\b(?:Wrapped|Discover Weekly|Release Radar|Daylist|AI DJ|Blend|Jam|Premium|Supremium|Spotify for Artists|Loud & Clear|Countdown Pages|Smart Shuffle|Marquee|Showcase|Canvas|audiobooks?|video podcasts?|full[- ]length (?:music )?videos?|music videos?)\b/;
 const CLAIM = /\b(?:now|recently|just|newly|new|launch(?:ed|es)?|introduc(?:ed|es)|announc(?:ed|es)|roll(?:ed|s)? out|added|adds|lets|allows?|allowed|offers?|offered|has|had|acquir(?:ed|es)|reported|reports|plans|planned|expanded|expands|debuted|unveiled|released|grew|reached|hit|surpassed|\d[\d,.]*\s*(?:million|billion|%|percent))\b/i;
@@ -332,10 +335,13 @@ function adjustCards(map) {
 async function leftoverCases(role, text) {
   const map = await mapFor(text, role, "");
   const adjust = Q.cleanAdjust({ cards: adjustCards(map), index: 0, ask: "PowerPoint" });
+  // the plain person's cards are built with the plain kind
+  const plainAdjust = Q.cleanAdjust({ cards: adjustCards(map).map(c => ({ ...c, build_with: { kind: Q.PLAIN.id, examples: [] } })), index: 0, ask: "Make it a PowerPoint deck" });
   return [
     { leftover: "plain", kind: "plain tools", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { plain_tools: true } },
     { leftover: "company", kind: "company facts", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Spotify", n: 0 }, company_facts_only: true }, company: "Spotify" },
     { leftover: "tool", kind: "adjust tool", prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust, adjust_tool: true }, tool: "PowerPoint" },
+    { leftover: "tool", kind: "plain adjust", prof: PLAIN_PROFILE, jobs: [], posting: "", input: { feedback: "", avoid: [], adjust: plainAdjust, plain_tools: true, adjust_tool: true }, tool: "PowerPoint" },
   ];
 }
 // what a leftover case is read for: on every raw project of every call (what the model wrote, before the rules), and
@@ -369,6 +375,11 @@ function leftRead(u, id, calls, v) {
     r.counts = { "raw projects naming the person's tool in build_with": raw.filter(p => ((p.build_with || {}).examples || []).some(n => Q.norm(n) === t)).length,
       "kept projects naming it as the person's own": kept.filter(p => p.build_with.tools.some(x => Q.norm(x.name) === t && x.own)).length,
       "kept projects naming a kit example with a price mark": kept.filter(p => p.build_with.tools.some(x => priced.has(Q.norm(x.name)))).length };
+    if (u.input.plain_tools) {
+      const other = raw.map(p => ({ p, names: Q.productsNamed(Q.projectText(p), KIT).filter(n => !Q.typedIn(u.input.adjust.ask, n)) })).filter(x => x.names.length);
+      r.counts["raw projects whose text names a product other than the person's tool"] = other.length;
+      for (const x of other) r.hits.push(`names ${x.names.join(", ")}: "${x.p.title}"`);
+    }
   }
   return r;
 }

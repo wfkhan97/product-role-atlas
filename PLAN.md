@@ -6394,9 +6394,18 @@ Taken during the build:
   (`Quests.PLAIN`, "Tools you already have") lives in `web/quests.js`, not the kit file (the kit draws the tool chips
   and needs a link and a date per example). The starter prompt is then the opening note of the document. A project
   that names a product (the kit's examples and a fixed list, as written) is dropped; a product off the list passes.
-  Left: such a person who adjusts with a product's name will most likely get a failed rewrite.
-- **Nothing about a company beyond the request's facts** (`OPEN_COMPANY_FACTS_ENABLED`): the rule rides in `<target>`
-  and replaces "what is widely known", which invited the Spotify sentence. `PROMPT` (the cached prefix) is unchanged.
+  Such a person who adjusts with a product's name (both this switch and `OPEN_ADJUST_TOOL_ENABLED` on, 2026-12-08)
+  gets that tool for that one project: one more line in `<adjust>` makes it the one exception to `<plain_tools>`,
+  built with it under the plain kind and named as they wrote it; the check lets through a name whose words sit, whole,
+  in their sentence, and still drops any other product. Any switch off, a write, or another person: the bytes of before.
+- **Recent company facts only from the request** (`OPEN_COMPANY_FACTS_ENABLED`, narrowed 2026-12-08 on the owner's
+  words: general knowledge is fine; no recent event, number or launch unless the request's facts hold it): the rule
+  rides in `<target>`. What is widely and durably known about a company (what it makes, who it serves, how it works)
+  may be used; no recent event, news, launch, figure, number, date or plan unless `<company_facts>`, `<jobs>` or
+  `<posting>` gives it. The n 0 sentence is the same on and off ("what is widely known about the company's products
+  and business"). The first version (2026-12-07) allowed nothing beyond the request's facts. `PROMPT` (the cached
+  prefix) is unchanged. Eight requests written off and on (four well-known companies, two with lookup facts, two
+  with none) were read for the owner's call on the flag; the reading is in the PR.
 - **A tool named in an adjust is the person's own** (`OPEN_ADJUST_TOOL_ENABLED`): "PowerPoint" stays "PowerPoint".
 - **The rewrite's wait is the thread's message** (`REWRITE_THREAD_WAIT_ENABLED`), with "See my projects" beside "Try
   again" on a failure (not asked for; it is the way back to the cards held).
