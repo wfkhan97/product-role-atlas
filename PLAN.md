@@ -6738,8 +6738,8 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
 
 ## The company directory in the boxes (`feat/directory-wiring`, 2026-12-08)
 
-The directory of 2026-12-07 wired into every box where a person types a company, and `COMPANY_DIRECTORY_ENABLED`
-turned on (the owner: "every company box (chat's companies step, Who to meet, Ask's company word, Find jobs)";
+The directory of 2026-12-07 wired into every box where a person types a company, behind `COMPANY_DIRECTORY_ENABLED`,
+which stays off here and flips in its own one-line PR (the owner: "every company box (chat's companies step, Who to meet, Ask's company word, Find jobs)";
 "every company box keeps free typing"; "show the hint beside same-named companies").
 
 - **One box.** The companies step's type-ahead of 2026-12-07 moved out of `intake_chat.js` into `web/cobox.js`
@@ -6756,34 +6756,54 @@ turned on (the owner: "every company box (chat's companies step, Who to meet, As
   Escape closes the list and keeps the text; Tab closes it and moves on.
 - **Same names.** The rows the directory marks with a hint (Glow, Eon, Mosaic, First Bancorp) show it beside the name,
   and the screen's own row takes its directory twin's hint. A pick keeps the jobs file's spelling for a row with
-  postings (what every lookup of postings keys on) and "Name (hint)" for a same-named row with none, so its namesake's
-  postings are never read for it (the chat sends it with n 0, "I will research this one"). The chat keeps those
-  strings beside the thread (`hn` in `open.thread`); the writer and the target get the name (`CoBox.nameOf` in
-  `chatBuild`); a chip says the name, and the hint only when two picked companies read the same. Who to meet keeps
-  "First Bancorp (FBNC)" as typed text (`web/network.js` unchanged): its searches use those words.
+  postings (what every lookup of postings keys on) and "Name (hint)" for a same-named row with none. That kept string
+  is the company everywhere it is stored: the thread, the tree (`held.company`, `held.companies`, `held.target`, and
+  `held.hinted`, the kept strings that carry a hint), the addresses (Who to meet's `target=`); every lookup of postings
+  uses it, so the namesake's postings are never read for it (the card's postings, home, Who to meet, the thread made
+  again from the tree, Ask's goal). It turns into words in two places only: what is shown (`CoBox.label`: the name, the
+  hint only where two companies would read the same) and what the writer reads (`CoBox.sendTarget` in `writeOpen`:
+  one same-named company is sent as its name, "Glow"; two that read the same are sent as "Glow" and "Glow
+  (glowing.com)", or "First Bancorp (FBP)" and "First Bancorp (FBNC)", which `web/api/open.js` already takes as two
+  companies; the writer's request and validation are unchanged). Who to meet's box and note keep the hint; its
+  searches and talking points use the name over the role's postings without the namesake's (`web/network.js`
+  unchanged). Ask sends the goal's company by its words and reads the router's word back as the company kept.
 - **Find jobs** had no box for a company (a facet list of the top twenty): a box over the filters sets the Company
   filter. A company with no posting here gives the screen's empty state with its chip; a typed name takes the file's
-  spelling when the postings on screen or the directory's rows with postings hold it, so "netflix" is Netflix. The
-  box asks the search worker nothing of its own (a second query made the page's own draw stale). With the box the rail
-  lists eighteen companies before "More", not twenty, so the rail keeps its height and More filters stays in view at 390.
-- **Ask.** The router already names any company a sentence names (`web/api/ask.js` unchanged). `Ask.resolve` takes the
-  directory's index and, when the jobs file names no such company, `directoryOf` keeps a whole match only (a name, an
-  other name, a ticker; never a word's start): the file's spelling when the file names the row's company ("AAPL" is
-  Apple), else the row's name. Before, such a word went into the search words. The eval passes the directory too
-  (`--reuse`: 65/65 screens, 64/65 slots, as before).
+  spelling when the name is typed whole (any case: `CoBox.spell`, over every company an answer of the page named, then
+  the directory's rows with postings, a name or an other name whole), so "NETFLIX" is Netflix and "netfl" stays as
+  typed; a name already in the filter in another case takes the file's spelling once an answer holds it. The box asks
+  the search worker nothing of its own (a second query made the page's own draw stale), and has a visible label. With
+  the box the rail lists seventeen companies before "More", not twenty, so More filters stays in view at 390.
+- **Ask.** The router already names any company a sentence names (`web/api/ask.js` unchanged). When the jobs file names
+  no such company, the directory is loaded and `Ask.directoryOf` keeps a whole match only: a row's name in any case;
+  an other name of three characters or more with the same marks ("Facebook" is Meta; "fintech" is not "fin.tech"); a
+  ticker typed in capitals, three letters or more ("AAPL" is Apple; "MS", "IT" are not). A common English word
+  (`COMMON`, beside the code) in lower case is no company, and capitalised it is only a row's own name ("Target",
+  "Remote"; "Shop" is not Shopify). The file's spelling when the file names the row's company, else the row's name.
+  Before, such a word went into the search words. The eval passes the directory too (`--reuse`: 65/65 screens, 64/65
+  slots, as before).
 - **Loading.** `data/companies.json` is 221 KB (67 KB gzipped), 4,673 rows; indexing it takes about 23 ms and a search
   under 1.2 ms a keystroke (node, this laptop). It loads on a company box's first focus (and when Ask reads a
   company), never at page load; typing goes on while it loads; a failed load leaves each box as before and the next
   focus asks again.
 - **"I will research this one"** is right for a directory company: the role has no posting there in reach, so the
   writer looks it up. The directory does not change the line.
-- **Off** (`COMPANY_DIRECTORY_ENABLED` false): every box as before and the file never fetched; each box has a spec of
-  its off state. The chat's and the sidebar's lists stay behind `COMPANY_TYPEAHEAD_ENABLED` as before.
+- **Off** (`COMPANY_DIRECTORY_ENABLED` false, as this branch ships): every box as before and the file never fetched;
+  each box has a spec of its off state, and the specs set the flag on for themselves. The chat's and the sidebar's
+  lists stay behind `COMPANY_TYPEAHEAD_ENABLED` as before.
+- **After the review of 2026-12-08** (each with a test that failed before it): the target dropped when both same-named
+  companies were picked (two equal names after the mapping to names); the bare name read the namesake's postings on
+  the card, home, Who to meet, the remade thread and Ask; a picked name with a comma split in the chat ("Clayton,
+  Dubilier & Rice"); Who to meet's searches carried the hint; Pick's list drawn again when the directory landed kept
+  the mark's index, not its row; the writing line missed a same-named company sent with n 0; Ask made companies of
+  "IT", "NOW", "key", "remote", "fintech"; Find jobs' Enter on "meta platforms" never matched "Meta Platforms"; the
+  box's `aria-controls` named a list not yet made; Ask waited for the directory when the jobs file had the company.
 
 Checks: `npm test`, `node evals/copy.mjs --baseline` (zero offenders), `node evals/ask.mjs --baseline --reuse`;
 `tests/ui/directory_wiring.spec.mjs` and the specs the change touches (`uat_leftovers`, `room_findings`, `network`,
 `jobs_worker`, `front_ask`, `front_jobs`, `jobs`, `keyboard`), each alone. The chat's list stays behind
 `COMPANY_TYPEAHEAD_ENABLED` (its off spec holds the plain box), so the directory adds to it and never draws one.
+
 ## The company rule uses the request's facts (`fix/company-facts-use`, 2026-12-08)
 
 - **Decision** (the owner): `OPEN_COMPANY_FACTS_ENABLED` stays on, its rule reworded. What `<company_facts>`, `<jobs>`
