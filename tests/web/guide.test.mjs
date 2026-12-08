@@ -27,9 +27,15 @@ test("STEPS: every row's screen is in SCREENS, ids are unique per screen, two to
     assert.ok(Array.isArray(r.target) && r.target.length >= 1, `${r.screen}.${r.id} has a target`);
     (per[r.screen] ||= []).push(r.id);
   }
+  // the rows a screen can show in one state of EXPLORE_ROLES_ENABLED (2026-12-08: with it on the role page's controls
+  // are others, so its rows and the four of before exclude each other); a row with no `when` counts in both
+  const live = (r, on) => !r.when || [false, true].some(resume => r.when({ resume, config: { ...ON, EXPLORE_ROLES_ENABLED: on } }));
   for (const [s, list] of Object.entries(per)) {
     assert.equal(new Set(list).size, list.length, `${s}: ids unique`);
-    assert.ok(list.length >= 2 && list.length <= 5, `${s}: ${list.length} rows`);
+    for (const on of [false, true]) {
+      const n = G.STEPS.filter(r => r.screen === s && live(r, on)).length;
+      assert.ok(n >= 2 && n <= 5, `${s} (EXPLORE_ROLES_ENABLED ${on}): ${n} rows`);
+    }
   }
   assert.deepEqual(Object.keys(per).sort(), Object.keys(G.SCREENS).sort(), "every screen has rows");
   assert.ok(!per.door && !G.SCREENS.door, "the door has no step: its own copy is the guide there");
@@ -40,6 +46,19 @@ test("one run shows two to four steps per screen (rows that exclude each other c
     const most = Math.max(G.stepsFor(s, { resume: false, config: ON }, all).length, G.stepsFor(s, { resume: true, config: ON }, all).length);
     assert.ok(most >= 2 && most <= 4, `${s}: at most ${most}`);
   }
+});
+
+test("EXPLORE_ROLES_ENABLED: the role page's tips are its own (where you stand, the lists, the actions), the four of before off", () => {
+  const X = { ...ON, EXPLORE_ROLES_ENABLED: true };
+  assert.deepEqual(ids(G.stepsFor("role", { resume: true, config: X }, all)), ["stand", "lists", "act"]);
+  assert.deepEqual(ids(G.stepsFor("role", { resume: false, config: X }, all)), ["lists", "act"]);
+  assert.deepEqual(ids(G.stepsFor("role", { resume: true, config: ON }, all)), ["level", "areas", "railFit"], "off: the steps of before");
+  // Explore roles: the box, the roles close to the résumé; the fields' cards when their fold is open; the skill map keeps its own
+  const page = sel => ["#er-ask", "#er-closest", ".fcards"].includes(sel);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: X }, page)), ["cards", "ask", "closest"]);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, page)), ["cards", "ask"]);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, sel => sel === ".seg.views" || sel === "#sm-find")), ["views", "find"]);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: ON }, all)), ["views", "cards", "find"], "off: the steps of before");
 });
 
 test("every row has Copy.guide.steps[screen][id] with a title and a body, and no copy entry lacks a row", () => {

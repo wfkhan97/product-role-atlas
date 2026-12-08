@@ -47,6 +47,8 @@
     course: { version: 1 }, play: { version: 1, ready: "#gm-body" }, professor: { version: 1 }, event: { version: 1 },
   };
   const resume = c => !!(c && c.resume), noResume = c => !(c && c.resume);
+  // Explore roles, redesigned (CONFIG.EXPLORE_ROLES_ENABLED, 2026-12-08): the role page's controls are others with it on
+  const explore = c => !!(c && c.config && c.config.EXPLORE_ROLES_ENABLED), before = c => !explore(c);
   const STEPS = [
     { screen: "home", id: "verbs", target: ["#main .verbs"] },
     { screen: "home", id: "you", target: ["#main section.home-you:has(.opts)"] },   // the questions only, never the summary
@@ -65,10 +67,14 @@
     { screen: "skills", id: "search", target: ["#lf-q"] },
     { screen: "skills", id: "resume", target: ["#lf-side"], when: noResume },
     { screen: "skills", id: "resumeFit", target: ["#lf-side"], when: resume },
-    { screen: "role", id: "level", target: [".filters .seg"] },
-    { screen: "role", id: "areas", target: ["details.areabox"] },
-    { screen: "role", id: "rail", target: ["#rail-drop", ".rail-tab"], when: noResume },
-    { screen: "role", id: "railFit", target: ["#aside.rail .lead-rail", ".rail-tab"], when: resume },
+    { screen: "role", id: "level", target: [".filters .seg"], when: before },
+    { screen: "role", id: "areas", target: ["details.areabox"], when: before },
+    { screen: "role", id: "rail", target: ["#rail-drop", ".rail-tab"], when: c => before(c) && noResume(c) },
+    { screen: "role", id: "railFit", target: ["#aside.rail .lead-rail", ".rail-tab"], when: c => before(c) && resume(c) },
+    // the role page with EXPLORE_ROLES_ENABLED (2026-12-08): none of the four targets above is on it, these are only there
+    { screen: "role", id: "stand", target: ["#er-stand"], when: c => explore(c) && resume(c) },
+    { screen: "role", id: "lists", target: ["#er-lists"], when: explore },
+    { screen: "role", id: "act", target: ["#er-act"], when: explore },
     { screen: "fit", id: "level", target: ["#fit-level"] },
     { screen: "fit", id: "counts", target: [".fitcols"] },
     { screen: "fit", id: "links", target: [".fitcols .plinks-row"] },
@@ -76,6 +82,10 @@
     { screen: "explore", id: "views", target: [".seg.views"] },
     { screen: "explore", id: "cards", target: [".fcards"] },
     { screen: "explore", id: "find", target: ["#sm-find"] },
+    // Explore roles with EXPLORE_ROLES_ENABLED (2026-12-08): the role box and the roles close to the résumé; "cards" above
+    // finds the fields there when their fold is open (no goal, no résumé), and the skill map (?view=map) keeps its two
+    { screen: "explore", id: "ask", target: ["#er-ask"], when: explore },
+    { screen: "explore", id: "closest", target: ["#er-closest"], when: c => explore(c) && resume(c) },
     { screen: "field", id: "roles", target: [".field-split .list"] },
     { screen: "field", id: "chart", target: ["#chart"] },
     { screen: "field", id: "heart", target: [".field-split .list .heart"] },
