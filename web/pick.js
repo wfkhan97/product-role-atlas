@@ -19,7 +19,8 @@
    web/cobox.js); a row whose label the list already shows is left out unless its hint tells it apart (`withMore`).
    Such a row is taken only when the person marks it with the arrows or presses it, and is taken as a free text
    (opts.free.pick(text)): Enter with nothing marked, "the one option" and "the label typed in full" read the list's
-   own rows alone, as before. handle.refresh() draws an open list again (the directory landed).
+   own rows alone, as before. handle.refresh() draws an open list again (the directory landed), the marked row kept
+   marked where it now stands (`remark`), or none marked when it is gone.
    Styles: `.pick` in style.css. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -90,6 +91,12 @@
       out.push({ value: null, label: String(m.label), hint: m.hint || "", text: String(m.text), free: true, more: true });
     }
     return out;
+  }
+  // the marked row after the list was drawn again (refresh: the directory landed): the same row's new place, else -1, so
+  // Enter never takes a row the person did not mark (a free row is the same by its text, a listed one by its value)
+  function remark(was, shown) {
+    if (!was) return -1;
+    return (shown || []).findIndex(o => o === was || (!!o.free === !!was.free && !!o.more === !!was.more && (o.free ? o.text === was.text && o.label === was.label : o.value === was.value)));
   }
   const MAX = 60;
   let mounts = 0;
@@ -167,7 +174,7 @@
     const onDoc = e => { if (!el.contains(e.target)) hide(); };
     document.addEventListener("mousedown", onDoc);
     input.value = labelOf(value); draw();
-    return { get: () => value, set(v) { value = byValue(v) ? v : ""; input.value = labelOf(value); draw(); }, focus() { input.focus({ preventScroll: true }); }, refresh() { if (open) draw(); }, input, destroy() { document.removeEventListener("mousedown", onDoc); el.innerHTML = ""; el.classList.remove("pick"); } };
+    return { get: () => value, set(v) { value = byValue(v) ? v : ""; input.value = labelOf(value); draw(); }, focus() { input.focus({ preventScroll: true }); }, refresh() { if (!open) return; const was = active >= 0 ? shown[active] : null; draw(); if (was) { active = remark(was, shown); draw(); } }, input, destroy() { document.removeEventListener("mousedown", onDoc); el.innerHTML = ""; el.classList.remove("pick"); } };
   }
-  return { filter, distinct, closest, freeText, withMore, mount, norm };
+  return { filter, distinct, closest, freeText, withMore, remark, mount, norm };
 });

@@ -173,3 +173,95 @@ test("lazy: the page never asks for the directory at load; app.js asks only thro
   assert.match(app, /load: \(\) => dirOn\(\) \? Companies\.load\(u => Atlas\.fetchJson\(u\)\)/);
   assert.doesNotMatch(fs.readFileSync(path.join(web, "index.html"), "utf8"), /companies\.json/);
 });
+
+// ---------- the review of 2026-12-08 ----------
+const { OpenFlow } = require(path.join(web, "app.js"));
+const T = require(path.join(web, "intake_thread.js"));
+
+test("both same-named companies picked: the target keeps both, and the writer reads two distinct names (finding 1)", () => {
+  for (const [a, b, hn] of [["Glow", "Glow (glowing.com)", ["Glow (glowing.com)"]], ["First Bancorp (FBP)", "First Bancorp (FBNC)", ["First Bancorp (FBP)", "First Bancorp (FBNC)"]], ["Eon", "EON (endeavornetworks.com)", ["EON (endeavornetworks.com)"]]]) {
+    const held = { company: a, n: 2, companies: [{ company: a, n: 2 }, { company: b, n: 0 }] };
+    const ok = OpenFlow.targetOk(held);
+    assert.ok(ok, `${a} + ${b}: the target as kept is valid`);
+    const sent = CoBox.sendTarget(ok, hn);
+    assert.ok(OpenFlow.targetOk(sent), `${a} + ${b}: the target as sent is valid, never dropped`);
+    assert.equal(sent.companies.length, 2);
+    assert.notEqual(sent.companies[0].company.toLowerCase(), sent.companies[1].company.toLowerCase());
+    // the mapping of before (each to its bare name) made two equal names, which targetOk refuses
+    assert.equal(OpenFlow.targetOk({ ...held, company: CoBox.nameOf(a, hn), companies: held.companies.map(c => ({ ...c, company: CoBox.nameOf(c.company, hn) })) }), null);
+  }
+  // one same-named company alone: the writer reads its name; a company of no directory is sent as it is
+  assert.deepEqual(CoBox.sendTarget({ company: "Glow (glowing.com)", n: 0 }, ["Glow (glowing.com)"]), { company: "Glow", n: 0 });
+  const plain = { company: "Netflix", n: 1, companies: [{ company: "Netflix", n: 1 }, { company: "Spotify" }] };
+  assert.equal(JSON.stringify(CoBox.sendTarget(plain, [])), JSON.stringify(plain), "the same bytes as before");
+  assert.match(fs.readFileSync(path.join(web, "app.js"), "utf8"), /const sent = target && window\.CoBox \? CoBox\.sendTarget\(target, hintedKept\(\)\) : target;\n\s*if \(sent\) body\.target = sent;/, "writeOpen sends the words");
+});
+
+test("a picked company is one name, never split: a comma or an 'and' in a directory row's name (finding 3)", () => {
+  const ROLES = [{ id: "product.pm", label: "Product Manager", field: "product" }];
+  const at = split => T.answer(T.create({ roles: ROLES, companySplit: split }), "role", "product.pm");
+  for (const n of ["Clayton, Dubilier & Rice", "Flagstar Bank, National Association", "Alight, Inc. / Delaware", "Johnson and Johnson"]) {
+    assert.deepEqual(IntakeChat.pickCompany(at(true), n, true).answers.companies, [n], n);
+    assert.deepEqual(IntakeChat.pickCompany(at(false), n, false).answers.companies, [n], `${n}, the split off`);
+  }
+  assert.ok(T.add(at(true), "companies", "Clayton, Dubilier & Rice").answers.companies.length > 1, "typed, the same words are split as before");
+  assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /set\(pickCompany\(s, it\.keep, !!D\.flags\(\)\.split\)\);/, "the chat's pick goes through pickCompany");
+});
+
+test("the chat's writing line: a same-named company sent with n 0 is counted as looked up, by its name (finding 7)", () => {
+  const cos = ["Glow (glowing.com)", "Spotify"], tg = { company: cos[0], n: 0, companies: [{ company: cos[0], n: 0 }, { company: "Spotify", n: 2 }] };
+  assert.deepEqual(IntakeChat.sentNone(cos, tg), ["Glow (glowing.com)"]);
+  // before: the target held the bare name, so the kept string was not found as sent with none
+  assert.deepEqual(IntakeChat.sentNone(cos, { company: "Glow", n: 0, companies: [{ company: "Glow", n: 0 }, { company: "Spotify", n: 2 }] }), []);
+  const lab = c => CoBox.label(c, cos, ["Glow (glowing.com)"]);
+  const line = IntakeChat.companyText(cos.map(lab), IntakeChat.sentNone(cos, tg).map(lab), { lookup: true });
+  assert.match(line, /Looked up Glow on the web/); assert.doesNotMatch(line, /glowing\.com/);
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.doesNotMatch(app, /held\.company = nm\(|company: nm\(/, "the tree keeps the kept string, never the bare name");
+});
+
+test("Pick.remark: after the list is drawn again the marked row keeps its mark, or none is marked (finding 6)", () => {
+  const near = { value: "acme", label: "Acme" }, free = { value: null, label: "Use “trader joes”", free: true, text: "trader joes" };
+  const dirRow = { value: null, label: "Trader Joe's Co", free: true, more: true, text: "Trader Joe's Co" };
+  assert.equal(Pick.remark({ ...near }, [free, dirRow, { ...near }]), 2, "the closest row marked stays marked where it moved");
+  assert.equal(Pick.remark({ ...dirRow }, [free, { ...near }]), -1, "a marked row that is gone: none marked");
+  assert.equal(Pick.remark(null, [free]), -1);
+  assert.match(fs.readFileSync(path.join(web, "pick.js"), "utf8"), /refresh\(\) \{ if \(!open\) return; const was = active >= 0 \? shown\[active\] : null; draw\(\); if \(was\) \{ active = remark\(was, shown\); draw\(\); \} \}/);
+});
+
+test("Ask.directoryOf: common words, short tickers and marks are no company; names and capitalised own names are (finding 8)", () => {
+  const cos = JSON.parse(fs.readFileSync(path.join(web, "data", "jobs_open.json"), "utf8")).companies.map(c => c.name);
+  const want = { IT: null, NOW: null, ON: null, ALL: null, key: null, Fun: null, MS: null, Shop: null, remote: null, agency: null, fintech: null, target: null,
+    Target: "Target", Remote: "Remote", AAPL: "Apple", Facebook: "Meta Platforms", Gartner: "Gartner", ServiceNow: "ServiceNow", "Morgan Stanley": "Morgan Stanley", "book of the month": null, "trader joes": null };
+  for (const [w, v] of Object.entries(want)) assert.equal(Ask.directoryOf(w, ix, cos), v, w);
+});
+
+test("Ask: the goal's same-named company named by its words resolves to the company kept, never its namesake (finding 2d)", () => {
+  const goalCompany = { kept: "Glow (glowing.com)", name: "Glow" };
+  for (const w of ["Glow", "glow", "Glow (glowing.com)"]) assert.equal(Ask.resolve({ screen: "people", slots: { company: w } }, { roles: [], companies: ["Glow"], goalCompany }).company, "Glow (glowing.com)", w);
+  assert.equal(Ask.resolve({ screen: "people", slots: { company: "Glow" } }, { roles: [], companies: ["Glow"] }).company, "Glow", "no such goal: the jobs file's Glow, as before");
+  assert.equal(Ask.resolve({ screen: "jobs", slots: { company: "Spotify" } }, { roles: [], companies: ["Spotify"], goalCompany }).company, "Spotify");
+});
+
+test("CoBox.spell: the file's spelling of a whole name typed in any case, never a part, never a hinted company (finding 9)", () => {
+  const names = ["Meta Platforms", "Glow", "Netflix"];
+  assert.equal(CoBox.spell("meta platforms", names), "Meta Platforms");
+  assert.equal(CoBox.spell("NETFLIX", names), "Netflix");
+  assert.equal(CoBox.spell("glow", names), "Glow");
+  assert.equal(CoBox.spell("meta", names), null, "a part of a name is no name");
+  assert.equal(CoBox.spell("Glow (glowing.com)", names), null, "the other Glow is never the file's Glow");
+  assert.equal(CoBox.spell("trader joes", names), null);
+});
+
+test("attach: the box points at a listbox that exists, hidden, before anything is typed (finding 10)", () => {
+  const { doc, input } = fakeDom();
+  CoBox.attach(input, { list: "x-list" });
+  assert.ok(doc.getElementById("x-list"), "the list exists");
+  assert.equal(doc.getElementById("x-list").hidden, true);
+  assert.equal(input.attrs["aria-controls"], "x-list");
+});
+
+test("Ask asks for the directory only when the jobs file names no such company (finding 10)", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /let resolved = Ask\.resolve\(res\.answer, ctx\);\n\s*if \(slots\.company && !resolved\.company && dirOn\(\)\) \{ const dir = await directory\.load\(\)/);
+});
