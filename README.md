@@ -254,7 +254,7 @@ the check passes on its base branch (`evals/editorial_ci.sh`); a failure the bas
 | `refresh-product.yml` | Monday 05:17 | `REFRESH_PRODUCT_SCHEDULE=on` |
 | `refresh-tech.yml` | Tuesday 06:17 | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
-| `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; always a draft pull request unless `REFRESH_DIRECTORY_AUTO_MERGE=on`; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
+| `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; merges its own pull request when its checks pass and `REFRESH_DIRECTORY_AUTO_MERGE=on` (it is; owner, 2026-12-08), else a draft; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
 | `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
 
 By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board

@@ -4,7 +4,9 @@
   (`feat/…`, `fix/…`, `data/…`, `chore/…`) and lands through a pull request.
 - Open the PR with the GitHub CLI (`gh`, from Homebrew). Merge only when the
   user says so. The one standing exception (owner, 2026-11-01): a refresh workflow merges its own `data/` PR when
-  the pipeline evals and the blocking checks pass in the job; a failing refresh stays a draft for the user. The
+  the pipeline evals and the blocking checks pass in the job; a failing refresh stays a draft for the user. The monthly
+  directory refresh (`refresh-directory.yml`; owner, 2026-12-08) merges its own `data/directory-` PR on the same terms:
+  its checks pass in the job and a source was read. The
   editorial checks (owner, 2026-11-29: `evals/run_taxonomy.py`, `evals/run_classes.mjs`) are reported in the PR and
   never hold it: when one fails the PR's title says "editorial checks to fix", CI on `main` fails on it (the refresh starts
   that run), and the fix (the carrier, the field entry, the expectation file) is the next thing done. Other pull requests

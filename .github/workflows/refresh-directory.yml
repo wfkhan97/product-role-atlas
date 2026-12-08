@@ -6,9 +6,10 @@
 # owner dropped (Accel, Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins, Benchmark), are skipped, not
 # failed. The SEC read is about 2,600 requests at two a second, so about 25 minutes; each firm's page is one request.
 #
-# MERGING: the pull request is always a DRAFT for now (the owner has not decided whether this job may merge its own
-# pull request). The merge path below is written but off: it runs only when the repository variable
-# REFRESH_DIRECTORY_AUTO_MERGE is exactly "on" and the checks passed. Default (unset): draft, merged by a person.
+# MERGING (owner, 2026-12-08): the job merges its own pull request when the repository variable
+# REFRESH_DIRECTORY_AUTO_MERGE is exactly "on" (it is), the checks passed in the job and at least one source was read.
+# Otherwise (a failed check, every source failed, or the variable off or unset) the pull request is a draft for the
+# owner.
 #
 # A source whose read failed (a firm's site that refuses a datacenter address, a page that changed shape, an SEC
 # error) is a failed read: no miss is counted, the body says so, and the job goes on. Three failed reads in a row for
@@ -125,7 +126,7 @@ jobs:
           {
             echo "Company directory refresh of $DATE by the refresh-directory workflow: [the run]($RUN_URL)."
             echo
-            echo "A draft for the owner: this job does not merge its own pull request unless the repository variable REFRESH_DIRECTORY_AUTO_MERGE is \"on\" (it is not, by default)."
+            echo "Opened by the job, and merged by it when its checks pass and a source was read (owner, 2026-12-08; the repository variable REFRESH_DIRECTORY_AUTO_MERGE set to anything but \"on\" turns that off); otherwise a draft for the owner."
             echo
             cat summary/table.md
             echo
@@ -161,7 +162,7 @@ jobs:
           title="Company directory refresh of $DATE"
           if [ "$CHECKS_OK" != success ]; then title="$title (checks failed: do not merge)"; fi
           if [ "$ALL_FAILED" = yes ]; then title="$title (every source's read failed)"; fi
-          # the merge path, off unless REFRESH_DIRECTORY_AUTO_MERGE is exactly "on" and the checks passed and a source was read
+          # the merge path (owner, 2026-12-08): REFRESH_DIRECTORY_AUTO_MERGE is exactly "on", the checks passed and a source was read
           if [ "$AUTO_MERGE" = on ] && [ "$CHECKS_OK" = success ] && [ "$ALL_FAILED" != yes ]; then
             url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
             echo "$url"

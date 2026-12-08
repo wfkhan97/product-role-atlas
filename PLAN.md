@@ -6544,8 +6544,10 @@ after `jobs_open`, so the postings flags follow the jobs file.
 the check holds both as lookups that expect no match.
 
 **Owner's answers of 2026-12-08, applied.**
-- *The monthly job opens a draft for its first three reads*; `REFRESH_DIRECTORY_AUTO_MERGE` stays unset until the
-  owner decides after them.
+- *The monthly job may merge its own pull request* when its checks pass and a source was read (the owner's first
+  answer was a draft for three reads; later the same day: "you can auto-merge"). `REFRESH_DIRECTORY_AUTO_MERGE` is
+  "on"; a failed check or a read in which every source failed stays a draft. The request rate stays 2 a second,
+  Barclays Bank stays apart from Barclays, and Bullish stays at its rank (owner, 2026-12-08).
 - *Foreign filers.* The frames serve no `ifrs-full` figure, so `read sec` reads the submissions record of every listed
   company with neither figure (about 1,500) and, for those with a 20-F or 40-F that are not excluded, their own
   `companyfacts` (`parse_companyfacts_revenue`: the latest full fiscal year, IFRS `Revenue` first, converted with
@@ -6633,9 +6635,9 @@ them, phone and desktop).
 
 ## Later
 
-- **Company directory** (2026-12-08): the owner sets the Actions secret `SEC_USER_AGENT` and the variable
-  `REFRESH_DIRECTORY_SCHEDULE` to "on" after the merge, and decides `REFRESH_DIRECTORY_AUTO_MERGE` after three
-  monthly reads; the workflow has not run on GitHub yet. The registry's Genesis entry still carries Genesis Global's
+- **Company directory** (2026-12-08): the Actions secret `SEC_USER_AGENT` and the variables
+  `REFRESH_DIRECTORY_SCHEDULE` and `REFRESH_DIRECTORY_AUTO_MERGE` are set ("on"); the workflow has not run on GitHub
+  yet, so read the first monthly run and its pull request (first Thursday of January 2027). The registry's Genesis entry still carries Genesis Global's
   description, funds and the other name "Genesis Therapeutics" (its board is Genesis AI's), and Coast's description is
   the other Coast's: a fix for the startup probe. Sequoia's list is never re-read. The screens, then the flag.
 - `tests/ui/guide.spec.mjs` :189 (two tests), :197 and :249 on desktop fail three times of three alone, "the hole
