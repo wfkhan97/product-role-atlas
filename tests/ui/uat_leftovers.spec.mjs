@@ -155,7 +155,7 @@ test("These don't suit me: the wait is the thread's writing message with its ste
   await expect(titles(page)).toHaveText(SET2.map(p => p.title));
   await expect(page.locator("#pj-rw")).toHaveCount(0);
   expect(page.asked.length).toBe(2);
-  expect(page.asked[1].feedback).toContain("Less writing and more data");
+  expect(page.asked[1].focus).toContain("Less writing and more data");   // OPEN_FOCUS_ENABLED: the reason rides in focus
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
@@ -190,7 +190,7 @@ test("the rewrite's failure: the first write's 429 line in the thread, Try again
   await rw.locator("button", { hasText: L.writing.retry }).click();
   await expect(titles(page)).toHaveText(SET2.map(p => p.title));
   expect(page.asked.length).toBe(4);
-  expect(page.asked[3].feedback).toContain("Fewer slides");
+  expect(page.asked[3].focus).toContain("Fewer slides");
 });
 
 test("the rewrite's failure as the first write's: a 500 says the writer failed", async ({ visitor }) => {
