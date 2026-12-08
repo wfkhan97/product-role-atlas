@@ -149,6 +149,29 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   the probe finds each active company's Greenhouse, Lever or Ashby board and writes `data/raw/registry_startups.json`.
 - `data/raw/registry_*.json`, `pipeline/merge_registry.py` → `data/registry.json` — per-company ATS configs merged
   (hand-verified over agents over auto) with tier, industry and sector. One job board is one employer.
+- `pipeline/company_directory.py`, `data/raw/directory/<source>.json` — the company directory: companies with or
+  without postings, for the company boxes. Scripted and pruned sources: the SEC (`read sec`: exchange-listed filers
+  ranked by public float from the XBRL frames, by revenue where a filer states none or files a float at the wrong
+  scale; a foreign 20-F or 40-F filer the frames give no figure is ranked by the revenue of its own companyfacts,
+  converted; the first 2,000 kept, a company leaves below rank 2,300) and the a16z, Index Ventures and Khosla Ventures portfolio pages (`read <fund>`, names and websites
+  only, exits left out). Sequoia's list was read once by hand (`import sequoia <file>`) and is never pruned
+  (`pruned: false`). Accel, Founders Fund, Lightspeed, General Catalyst, Kleiner Perkins and Benchmark are not
+  sources. A reader runs only when its record under `directory_sources` in `data/raw/build_sources.json` carries the
+  date read, the terms note and `fetch: script`. Each raw file keeps every company ever seen with `first_seen`,
+  `last_seen` and `missed`; two ok reads in a row without a company make it inactive, a read under 70% of the largest
+  of the last three is a failed read, and nothing is deleted. `read all` reads every scripted source and goes on past
+  a failure; `summary` gives the monthly pull request's per-source table. `merge_registry` attaches a `directory` block
+  to the registry's entries and adds the new companies with `ats: "unsupported"`, so no scraper reads them; names
+  join by key, website, a former or inverted SEC name or a hand line, never across two websites or two CIKs.
+  `publish` writes `web/data/companies.json` from the registry, the MBA employers and the open jobs file (unchanged
+  when only the date would change); the three weekly refreshes rerun it for the postings flags. Hand files:
+  `company_aliases.json` (names people type), `company_merges.json` (one company or two), `company_websites.json` (the website of a fund record whose
+  source gives none, so it joins the right company of that name), `company_names.json`
+  (display names), `sic_sectors.json` (SIC code to sector), `fx_approx.json` (rough rates, for ranking foreign filers
+  only), `sec_set_aside.json` (filers whose size figure is a filing error). `.github/workflows/refresh-directory.yml`
+  runs it monthly.
+  `pipeline/directory_publish_safe.sh` is the weekly refreshes' publish: a failure puts the committed
+  `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's summary.
 - `pipeline/adapters/` — one module per ATS (26: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
   SmartRecruiters, SuccessFactors, iCIMS, Avature, Jibe, Radancy, Paradox, Amazon, Apple, Google, Meta, McKinsey,
   KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others); `common.py` holds the session, the retry loop
@@ -458,6 +481,11 @@ and evals run the code the site runs.
   each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
   files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
   model, no network.
+- `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`, off: no
+  screen reads it yet). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
+  gives at most eight companies whose name or other name matches the text from the start of a word, a ticker only as
+  the whole text, the companies with open postings first; `opts.open` (the live jobs file's employers) replaces the
+  file's flag. Pure, loads in node.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
   `shareStep`) send, and of `/api/open` and `/api/quests`. `cleanAnswers` (`{ tech, tools, own_tools, try_new, places,

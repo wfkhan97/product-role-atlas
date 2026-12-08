@@ -1,0 +1,110 @@
+{
+ "_doc": "What a person types in a company box and the company it must find among the first eight (evals/run_directory.py, part lookups; the browser's search mirrored in pipeline/company_directory.web_search). A value is the expected name, or {\"is\": name}, {\"not\": name} (a wrong merge that must not come back), {\"contains\": text}. `after_sec` (the foreign filers included since the read of 2026-12-08: Toyota, TSMC, Novo Nordisk, SAP, ASML) needs the SEC list and is skipped until data/raw/directory/sec_company_tickers_exchange.json exists. Labels: checked against data/registry.json and the alias file on 2026-12-07. `none`: what a person may type that the directory does not hold; the search must return nothing, and every company box keeps free typing for it.",
+ "lookups": {
+  "google": "Alphabet",
+  "youtube": "Alphabet",
+  "facebook": "Meta Platforms",
+  "instagram": "Meta Platforms",
+  "whatsapp": "Meta Platforms",
+  "aws": "Amazon",
+  "whole foods": "Amazon",
+  "linkedin": "Microsoft",
+  "github": "Microsoft",
+  "jp morgan": "JPMorgan Chase",
+  "jpmorgan": "JPMorgan Chase",
+  "chase": "JPMorgan Chase",
+  "bofa": "Bank of America",
+  "goldman": "Goldman Sachs Group",
+  "bcg": "Boston Consulting Group",
+  "mckinsey": "McKinsey & Company",
+  "pwc": "PwC",
+  "ernst & young": "EY",
+  "a16z": "Andreessen Horowitz",
+  "att": "AT&T",
+  "p&g": "Procter & Gamble",
+  "j&j": "Johnson & Johnson",
+  "the walt disney company": "Walt Disney",
+  "disney": "Walt Disney",
+  "chatgpt": "OpenAI",
+  "stripe": "Stripe",
+  "anthropic": "Anthropic",
+  "uber": "Uber Technologies",
+  "the vanguard group": "Vanguard",
+  "the carlyle group": "Carlyle",
+  "solana": {
+   "not": "Anchorage"
+  },
+  "maven": {
+   "is": "Maven Clinic"
+  },
+  "apollo graphql": {
+   "not": "Apollo.io"
+  },
+  "method security": {
+   "not": "Method"
+  },
+  "genesis ai": {
+   "not": "Genesis"
+  },
+  "mosaic": "Mosaic",
+  "synchrony financial": "Synchrony",
+  "sofi technologies": "SoFi",
+  "pindrop": "Pindrop Security",
+  "maven clinic": "Maven Clinic",
+  "apollo.io": "Apollo.io"
+ },
+ "after_sec": {
+  "nvda": "Nvidia",
+  "aapl": "Apple",
+  "alibaba": {
+   "contains": "Alibaba"
+  },
+  "shopify": {
+   "contains": "Shopify"
+  },
+  "syf": "Synchrony",
+  "bam": {
+   "is": "Brookfield Asset Management"
+  },
+  "toyota": {
+   "is": "Toyota"
+  },
+  "tsm": {
+   "is": "TSMC"
+  },
+  "novo nordisk": {
+   "contains": "Novo Nordisk"
+  },
+  "asml": {
+   "is": "ASML"
+  },
+  "sap": {
+   "is": "SAP"
+  },
+  "tsmc": {
+   "is": "TSMC"
+  },
+  "taiwan semiconductor": {
+   "is": "TSMC"
+  },
+  "spotify": {
+   "is": "Spotify"
+  },
+  "spot": {
+   "is": "Spotify"
+  },
+  "hsbc": {
+   "is": "HSBC"
+  },
+  "novartis": {
+   "is": "Novartis"
+  },
+  "deutsche bank": {
+   "is": "Deutsche Bank"
+  }
+ },
+ "none": {
+  "book of the month": "a private company no source holds",
+  "trader joes": "a private company no source holds"
+ }
+}

@@ -1,0 +1,11 @@
+{"cik": 900002, "entityName": "FIXTURE AUDIO SA (invented: a 20-F filer reporting US GAAP-style tags in euros, and an old year in a currency with no rate)",
+ "facts": {
+  "ifrs-full": {"Revenue": {"units": {"XAU": [
+    {"start": "2025-01-01", "end": "2025-12-31", "val": 99, "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-01"}
+  ]}}},
+  "us-gaap": {"Revenues": {"units": {"EUR": [
+    {"start": "2024-01-01", "end": "2024-12-31", "val": 15000000000, "fy": 2024, "fp": "FY", "form": "20-F", "filed": "2025-02-01"},
+    {"start": "2025-01-01", "end": "2025-12-31", "val": 17000000000, "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2026-02-01"}
+   ]}}}
+ }
+}
