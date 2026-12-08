@@ -149,12 +149,13 @@ test("B: under What should be different, one line; a short reason sends nothing,
   await expect(box).not.toHaveAttribute("aria-invalid", "true");
   await page.click("#pj-rewrite");
   await expect.poll(() => page.asked.length).toBe(1);
-  expect(page.asked[0].feedback).toBe("Less text.");
+  // OPEN_FOCUS_ENABLED (2026-12-08): the reason rides in focus, not in feedback
+  expect(page.asked[0].focus).toBe("Less text."); expect(page.asked[0].feedback).toBe("");
   expect(page.asked[0].avoid).toEqual(SET1.map(p => p.title));
   // the write failed: Try again sends the kept reason, with no new check
   await page.locator("#open-retry").click();
   await expect.poll(() => page.asked.length).toBe(2);
-  expect(page.asked[1].feedback).toBe("Less text.");
+  expect(page.asked[1].focus).toBe("Less text.");
   await expect(cards(page).first().locator("h2")).toHaveText(SET2[0].title);
   expect(others(page)).toEqual([]);
 });

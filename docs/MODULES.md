@@ -578,6 +578,20 @@ and evals run the code the site runs.
   `current`; non-modal beside the page, modal at 640 px and under (`NARROW`: a scrim, Tab kept inside by the pure
   `nextFocus`); Escape (from the page too, `pageEscape`, unless another dialog took it), the × and the scrim close it
   and the focus goes back to the opener. One panel at a time.
+- `sketch.js` — `Sketch` (`PROJECT_SKETCH_ENABLED`): one fixed drawing per kind of project (`KINDS`, every one of
+  `Quests.ARTIFACTS`), boxes and bars in the tokens. `card(kind)` the small one on a card (decoration, `aria-hidden`,
+  no words); `side(kind)` the larger one in the Explore panel, the kind's standard sections drawn in it
+  (`Copy.map.open.projects.sketch.sections`), one `role="img"` named with every section (`labelOf`), and a caption. No
+  model; the writer is unchanged.
+- The flags of 2026-12-08 (the room's findings) in these modules: `intake_thread.js` `wordCut` (`RESUME_CUT_WORD_ENABLED`,
+  `deps.resumeWord`), `splitCompanies`, `add`'s list of names with `state.note` and `unsplit` (`COMPANY_SPLIT_ENABLED`,
+  `deps.companySplit`), `amend` (a ready thread with some answers replaced, still ready: the answers' sidebar);
+  `intake_chat.js` `typedCompanies` (a name the role's postings hold whole is never split), `readingHtml`
+  (`RESUME_READ_LINE_ENABLED`: GradBuddy's line while a résumé is read) and the controller's `replace`; `app.js`
+  `Routes.OpenFlow.wordCut`, `focusShort`, `answersDiff`/`answersWrite` (`ANSWERS_SIDEBAR_ENABLED`) and `answersSide`
+  (the sidebar), `focusOn` (`OPEN_FOCUS_ENABLED`: `held.focus`, the "Focus:" tag, `focus` in every write's body),
+  `cardAdjustOn` (`CARD_ADJUST_ENABLED`: "Make adjustments"); `quests.js` `noAnswerIsNo`
+  (`OPEN_TOOLS_NO_ANSWER_ENABLED`) and `focusBlock` (the writer's first block), both read by `api/open.js`.
 - `shot.js` — `Shot`, the browser's half of the screenshot reader (behind `EXTRAS_IMAGE_ENABLED` with
   `OPEN_EXTRAS_ENABLED`: `app.js` `extrasImageOn`): `isImage` (PNG, JPEG, WebP by type or name), `fit` and `scale`
   (a canvas no larger than `SIDE` 1,568 px, over white, a JPEG at `QUALITY` 0.85, as base64; once more at

@@ -392,6 +392,52 @@ window.CONFIG = {
   // (a 4xx that is not 401, 422 or 429, or 503 not_configured) says what to change in place of Try again, which could
   // never work, and counts as open_refused_<code>. Off: the request and the screens as before. No migration, no key.
   RESUME_CUT_ENABLED: true,
+  // The room's findings (2026-12-08, feat/room-findings; PLAN.md "The room's findings"). Each off is the screen or the
+  // request of main at ba7c40f; none needs a migration or a key. The writer's two are read by web/api/open.js too.
+  //   RESUME_CUT_WORD_ENABLED      with RESUME_CUT_ENABLED, a resume over the cap is cut at the end of its last whole
+  //                                word (Routes.OpenFlow.wordCut; the thread the same); off, at the 40,000th character
+  RESUME_CUT_WORD_ENABLED: true,
+  //   COMPANY_SPLIT_ENABLED        several companies typed in one entry of the chat's companies step ("Microsoft, Spotify
+  //                                and Book of the Month") become one chip each, split on commas, semicolons and "and",
+  //                                up to the step's three, with one line under the chips; a name split on "and" alone can
+  //                                be kept whole; a name the role's postings hold whole is never split. Off, one chip
+  COMPANY_SPLIT_ENABLED: true,
+  //   RESUME_READ_LINE_ENABLED     while a resume is read in the chat (a file, a screenshot, a paste: 10 to 20 seconds),
+  //                                GradBuddy says so in a line at the foot of the thread, gone when the read ends, read
+  //                                or not. Off, the dimmed controls alone, as before
+  RESUME_READ_LINE_ENABLED: true,
+  //   OPEN_TOOLS_NO_ANSWER_ENABLED a person who picked tools and left "Open to trying a new tool?" unanswered gets
+  //                                projects built with the tools they picked: no answer means no (web/api/open.js reads
+  //                                this line; Quests.noAnswerIsNo). Off, an unanswered question, as before
+  OPEN_TOOLS_NO_ANSWER_ENABLED: true,
+  //   OPEN_FOCUS_ENABLED           the reason typed under "These don't suit me" is the person's focus: kept on the tree,
+  //                                shown as a tag over the cards ("Focus: …"), sent as `focus` with every later write and
+  //                                adjust until changed or cleared in the answers' sidebar, and the first block of the
+  //                                writer's request (web/api/open.js reads this line; Quests.focusBlock); the reason box
+  //                                starts empty after a rewrite. Off, the reason rides in <feedback> once, as before
+  OPEN_FOCUS_ENABLED: true,
+  //   OPEN_COMPANY_NAMED_ENABLED   with a target company, every project names it (or one of them) in its title or its
+  //                                one-line description; naming it states nothing about it, so the facts rule still
+  //                                holds (web/api/open.js reads this line; Quests COMPANY_NAMED_RULE in <target>). Off,
+  //                                <target> as before
+  OPEN_COMPANY_NAMED_ENABLED: true,
+  //   ANSWERS_SIDEBAR_ENABLED      with CHAT_INTAKE_ENABLED and RIGHT_SIDEBAR_ENABLED, once projects exist, "Change" (over
+  //                                the cards, on the menu's "Your goal", under the cards) opens every answer in the right
+  //                                sidebar, each editable in place; × and Escape close it with nothing changed; "Update
+  //                                my projects" writes one new set only when an answer that needs one changed (the set
+  //                                before stays under "Previously generated"); where to show the work applies at once.
+  //                                #/map/find/<step> and a link naming another role open the sidebar then. Off, "Change"
+  //                                reopens the chat on that step, and its answer writes at once, as before
+  ANSWERS_SIDEBAR_ENABLED: true,
+  //   CARD_ADJUST_ENABLED          with OPEN_ADJUST_ENABLED, "Make adjustments" beside "Explore" on every card of the
+  //                                latest set: the same panel, the box first with the cursor in it (the Room-explore
+  //                                mock's label). Off, the box at the panel's foot under "Adjust this project", as before
+  CARD_ADJUST_ENABLED: true,
+  //   PROJECT_SKETCH_ENABLED       a sketch of the finished project: one fixed drawing per kind of project (web/sketch.js),
+  //                                small on each card with the kind's words beside the level, larger in the panel under
+  //                                "What it could look like" with that kind's standard sections; no model, the writer
+  //                                unchanged. Off, no drawing
+  PROJECT_SKETCH_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).

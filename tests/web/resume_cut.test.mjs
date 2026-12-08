@@ -87,7 +87,7 @@ test("the funnel's ids: open_refused_<code>, each one a cta the events table and
 
 test("the off path: the request as before (sentText the text as kept), the error read only for a 429, no refusal, no line", () => {
   assert.match(app, /const resumeCutOn = \(\) => cfgOn\("RESUME_CUT_ENABLED"\);/);
-  assert.match(app, /const sentText = text => resumeCutOn\(\) \? Routes\.OpenFlow\.cutResume\(text\)\.text : text;/, "off: the text as kept");
+  assert.match(app, /const sentText = text => resumeCutOn\(\) \? Routes\.OpenFlow\.cutResume\(text, cutWord\(\)\)\.text : text;/, "off: the text as kept");
   assert.match(app, /const resumeCutHtml = r => \{\n\s*if \(!resumeCutOn\(\) \|\| !r\) return "";/, "off: no line");
   const oe = fnSrc("async function openError(", "function writeOpen(");
   assert.match(oe, /const j = r\.status === 429 \|\| resumeCutOn\(\) \?/, "off: only the 429's answer is read, as before");
@@ -99,8 +99,8 @@ test("the off path: the request as before (sentText the text as kept), the error
   assert.match(app, /const sent = sentText\(r\.text\);\n\s*const list = await Infer\.read\(sent,/, "/api/infer");
   assert.doesNotMatch(app, /text: state\.resume\.text[,\s}]/, "no request sends the resume uncut");
   // the thread and its chat: the flag rides in the deps
-  assert.match(app, /resumeCut: resumeCutOn\(\) \}\)[,;]/);
-  assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /resumeCut: !!D\.flags\(\)\.resumeCut \}\);/);
+  assert.match(app, /resumeCut: resumeCutOn\(\), resumeWord: cfgOn\("RESUME_CUT_WORD_ENABLED"\)/);
+  assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /resumeCut: !!D\.flags\(\)\.resumeCut, resumeWord: !!D\.flags\(\)\.resumeWord \}\);/);
   // a refusal is the only new kind of failure: chatWhy, the wait, the projects and the old flow's note read it, and only
   // why "failed" offers Try again on the projects and the old flow (as before)
   assert.match(app, /const chatWhy = held => held\.why === "refused" \? "refused_" \+ Routes\.OpenFlow\.refusedKind\(held\.whyCode\)/);
