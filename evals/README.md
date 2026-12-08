@@ -20,8 +20,8 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `evals/editorial_ci.sh <command>` | Wraps an editorial check (the taxonomy and class evals) in CI: on `main` the command's exit code stands; on a pull request a failure holds it only when the same command passes on the base branch | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
 | `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 75 fixed cases (51, one with two sample jobs per résumé, three with more about the person, three target cases asked twice, the run-through cases of 2026-12-06, and three leftover cases of 2026-12-07: plain tools, a company with no facts, a tool named in an adjust; `--only leftover` asks those alone): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
-| `node evals/quests_judged.mjs` | "Is a written project good?": the writer's request over résumés in a fixed order, three cases each, judged by a second model on six rubric lines, plus 60 rewrites; `--baseline` writes `quests_judged_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse`; `store pull caches`, `store pull evals` |
-| `node evals/quests_company.mjs` | The company rule: what the writer says about a target company with no job there (n 0), `OPEN_COMPANY_FACTS_ENABLED` off and on, eight companies, five asks a side; statements sorted (a)/(b)/(c), counts and no verdict; `--baseline` writes `quests_company_baseline.md` | | `ANTHROPIC_API_KEY` and `--writer-root`, or `--reuse` |
+| `node evals/quests_judged.mjs` | "Is a written project good?": the writer's request over résumés in a fixed order, three cases each, judged by a second model on six rubric lines, plus 60 rewrites (again on another checkout's writer with the reason as the focus, `--writer-root`); `--baseline` writes `quests_judged_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse`; `store pull caches`, `store pull evals` |
+| `node evals/quests_company.mjs` | The company rule: what the writer says about a target company with no job there (n 0), `OPEN_COMPANY_FACTS_ENABLED` off, on, and on with the rule reworded, eight companies, five asks an arm; statements sorted (a)/(b)/(c), counts and no verdict; `--baseline` writes `quests_company_baseline.md` | | `ANTHROPIC_API_KEY` and `--writer-root`, or `--reuse` |
 | `node evals/ask.mjs` | Ask GradBuddy's router (`/api/ask`, then `web/ask.js` resolve) over the 65 labeled sentences of `ask_sentences.json`: the screen, every slot, the 10 `none` sentences, latency, tokens; `--baseline` writes `ask_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse` |
 | `node evals/shot.mjs` | The screenshot reader (`/api/shot`) over the seven images of `shots/` and the labels of `shot_cases.json`: phrases present, none for the picture, the order in the image copied and not obeyed; characters, tokens, ms, cost; `--baseline` writes `shot_baseline.md`; `--max-spend` (default $0.50) | | `ANTHROPIC_API_KEY`, or `--reuse` |
 | `node evals/lines_judged.mjs` | A model reader on 50 generated sentences → `lines_judged.md` | | `OPENROUTER_API_KEY` |
@@ -727,7 +727,17 @@ kinds of failure with two examples each, and the cost; it names résumés by id 
 node evals/quests_judged.mjs --reuse --baseline   # saved answers only: no network, no key
 node evals/quests_judged.mjs --max-spend 10       # asks for what has no saved answer (ANTHROPIC_API_KEY)
 node evals/quests_judged.mjs --order              # print the stratified order and stop
+node evals/quests_judged.mjs --writer-root <checkout> --max-spend 14   # the focus arm on that checkout's writer
 ```
+
+**The focus arm.** `--writer-root <checkout>` writes the 60 rewrites again on that checkout's writer, sent as the site
+sends a reason with `OPEN_FOCUS_ENABLED` on (`sentFocus`: spaces made one, trimmed, at most 600 characters): the
+reason as `focus`, `feedback` empty, `avoid` the first set's titles, the map as before, and that checkout's writer
+switches. It refuses a checkout with uncommitted changes under `web/` or without the focus switch on. The report adds a
+section that sets each reason's counts beside the first arm's, and for reasons 2 and 4 counts what each partial or
+failing project misses (the tool, the test with real users, the kind of thing built; one Sonnet call a project). The
+arm differs from the first in the writer as well as the focus. Without `--writer-root`, the arm is read from its saved
+answers (`focus/`, `misses/`); the baseline's focus section was written on `27ae588`.
 
 The baseline covers every usable résumé of the order (313 with the evals store pulled). `--limit` (the first n of the
 order), `--only` (a résumé id's words), `--concurrency` (résumés in flight, default 6) and `--reasons` (the first n
@@ -735,7 +745,8 @@ reasons) narrow a run; a résumé with no saved answer is listed as missing.
 No call starts after 2026-12-09 18:00 New York (`DEADLINE_MS`: the credits end). The external samples need
 `evals/node_modules` (`npm ci` in `evals/`); the run stops rather than skip them. Saved answers sit in
 `data/experiments/quests_judged/` (a pipeline cache, never swept; `store pull caches`): `writes/` (each with the map it
-was sent and its body's hash), `judgements/`, `clusters/`, `plans/` and `index.json` (case to write). A write whose
+was sent and its body's hash), `judgements/`, `clusters/`, `plans/`, `focus/`, `misses/` and `index.json` (case to
+write). A write whose
 request has drifted (the tree or the atlas files changed) is read through its case and judged against its saved map,
 and the report counts those writes and gives the pass rates before and after the change for the roles involved. A write costs about $0.12 and a judgement about $0.025:
 touching the project writer means a rerun when there is budget.
@@ -743,7 +754,7 @@ touching the project writer means a rerun when there is budget.
 ## The company rule (`evals/quests_company.mjs`)
 
 What a written project says about a target company with no job there (n 0), with the switch
-`OPEN_COMPANY_FACTS_ENABLED` off and on. Eight requests, one per company (well-known: Spotify, Stripe, Duolingo,
+`OPEN_COMPANY_FACTS_ENABLED` off and on, and on with the rule reworded. Eight requests, one per company (well-known: Spotify, Stripe, Duolingo,
 Airbnb; with lookup facts: Glossier, Strava; with none: Book of the Month, Trader Joe's), share one made-up résumé and
 the builder's answers; off and on differ only by the rule's sentence. Each company and arm is asked `--asks` times (5),
 the asks keyed apart outside the body, through the writer's own request (Opus 5.5). Claude Sonnet 5.5, never shown the
@@ -757,15 +768,21 @@ test, and lists every (c) statement with its check; it gives no verdict.
 ```bash
 node evals/quests_company.mjs --reuse --baseline                         # saved answers only: no network, no key, no writer
 node evals/quests_company.mjs --writer-root <checkout> --max-spend 4     # asks for what has no saved answer (ANTHROPIC_API_KEY)
+node evals/quests_company.mjs --writer-root <checkout> --arms reworded   # the third arm, on another writer's rule
 ```
 
 `--writer-root` loads the writer (`web/quests.js`, `web/api/quests.js`, `web/api/open.js`, the kit, the standards, the
-atlas) from another checkout, for a switch `main` does not hold yet; it defaults to this checkout and refuses a writer
-root with uncommitted writer files. The baseline was written with `feat/uat-leftovers` at `ea557d9`. `--only`,
-`--concurrency` (default 4), `--cap` (default $18, over every saved answer), `--no-classify`. No call after 2026-12-09
-18:00 New York. Saved answers sit in `data/experiments/quests_company/` (a pipeline cache, never swept; `store pull
-caches`): `writes/` (each with its usage, body hash, writer commit and validation, so `--reuse` needs no writer),
-`statements/`, `checks.json`, `hand_read.json`, `body_diff.json`.
+atlas) from another checkout, for a switch or a wording this checkout does not hold; it defaults to this checkout and
+refuses a writer root with uncommitted writer files. `--arms` names the arms a run writes (`ARM_INFO`): `off,on` (the
+default: the switch off and on) or `reworded` (the switch on, written on another checkout's rule). The off and on arms
+were written at `ea557d9` (`feat/uat-leftovers`, before the switch reached `main`), the reworded arm at `91998bf`
+(`fix/company-facts-use`). Each writer's request bodies are saved whole, off and on, under
+`bodies/<commit>/<company>.<off|on>.json`, and the report diffs them line by line: which lines one arm's body drops and
+the other adds. With three arms, the report's Fisher tests are pairwise. `--only`, `--concurrency` (default 4), `--cap`
+(default $18, over every saved answer), `--no-classify`, `--list-c`. No call after 2026-12-09 18:00 New York. Saved
+answers sit in `data/experiments/quests_company/` (a pipeline cache, never swept; `store pull caches`): `writes/`
+(each with its usage, body hash, writer commit and validation, so `--reuse` needs no writer), `statements/`,
+`bodies/`, `checks.json`, `hand_read.json`.
 
 ## Ask GradBuddy's router (`evals/ask.mjs`)
 

@@ -6638,8 +6638,8 @@ them, phone and desktop).
 The tech set is on (`TECH_ENABLED`), and `CLAUDE.md` asks for a tech counterpart of every eval the product roles
 have. This thread listed each eval against its counterpart, built what a checkout without the raw tech backlog can
 build, and spent model credits that end on 2026-12-09 (no call starts after 18:00 New York) on a judged eval of the
-project writer, a measure of the company rule and two model-written files. Spent in all: $167.17 from the recorded
-usage (the tech evals $0.97, the judged eval $141.13, the company rule $10.32, the skill sentences $2.64, the example
+project writer, a measure of the company rule and two model-written files. Spent in all: $182.23 from the recorded
+usage (the tech evals $0.97, the judged eval $150.63, the company rule $15.88, the skill sentences $2.64, the example
 projects $12.11), and at most about $5.90 more if the calls that failed or were cut off were billed. The owner raised
 the thread's cap from $130 to $200 on 2026-12-08.
 
@@ -6755,14 +6755,44 @@ Four questions for the owner, each a choice:
    artifact type, or leave it.
 4. A second answer profile (`own_tools`, no code) over part of the set, or stop.
 
+### The rewrites again, on the writer of PR 327 with the reason as the focus
+
+The same 60 rewrites (ten résumés, six reasons) on the writer of PR 327 at commit `27ae588` (`--writer-root`), sent as
+the site sends a reason with `OPEN_FOCUS_ENABLED` on: the reason as `focus` (the writer's first block), `feedback`
+empty, `avoid` the first set's titles, the map unchanged (the focus is browser state; the tree build does not read
+it). That checkout's writer switches are on too, so this arm differs from the first in the writer as well as the
+focus. 60 of 60 writes, 180 projects kept, every set judged.
+
+Follows the reason, first arm against the focus arm (`quests_judged_baseline.md`, pass, partial, fail):
+
+| # | reason | follows (set) | follows (projects) |
+|---|---|---|---|
+| 1 | LLM inference | 10, 0, 0 / 10, 0, 0 of 10 | 27, 3, 0 / 29, 1, 0 of 30 |
+| 2 | Claude Code prototype tested with real users | 2, 8, 0 / 4, 6, 0 of 10 | 10, 16, 4 / 16, 11, 3 of 30 |
+| 3 | forward deployed engineering | 8, 2, 0 / 8, 2, 0 of 10 | 18, 12, 0 / 20, 10, 0 of 30 |
+| 4 | end-to-end ownership, vibe-coded | 1, 9, 0 / 3, 7, 0 of 10 | 15, 5, 9 of 29 / 13, 12, 5 of 30 |
+| 5 | AI in a regulated enterprise | 5, 5, 0 / 6, 4, 0 of 10 | 14, 16, 0 / 14, 16, 0 of 30 |
+| 6 | something fun, a start-up seed | 3, 7, 0 / 1, 9, 0 of 10 | 15, 13, 2 / 13, 15, 2 of 30 |
+
+For reasons 2 and 4, one Sonnet call per partial or failing project names the part of the reason it misses (a project
+may miss more than one):
+- Reason 2: the first arm 20 projects (the tool 9, real users 16, the kind built 5, more than one 9); the focus arm 14
+  (tool 3, users 10, kind 2, more than one 2, none of the three 1).
+- Reason 4: the first arm 14 (tool 9, users 14, kind 11, more than one 11); the focus arm 17 (tool 6, users 17, kind 11,
+  more than one 11).
+
+A hand read of all 65 rows agrees with 57. $9.50. The writer is not changed by this thread.
+
 ### The company rule, measured (`evals/quests_company.mjs`)
 
 The owner asked, as part of the judged eval, what the writer says about a target company with no job there, with
-`OPEN_COMPANY_FACTS_ENABLED` off and on. Counts only, no verdict on the flag.
+`OPEN_COMPANY_FACTS_ENABLED` off and on, then on with the rule reworded. Counts only, no verdict on the flag or its
+wording.
 - **Design.** Eight companies at n 0 (well-known: Spotify, Stripe, Duolingo, Airbnb; with lookup facts: Glossier,
   Strava; with none: Book of the Month, Trader Joe's), one made-up résumé and the builder's answers, the flag off and on,
-  five asks each: 80 writes. The flag is not on `main`, so the writes used the writer of `feat/uat-leftovers` at commit
-  `ea557d9` (`--writer-root`). Off and on differ only by the rule's one sentence, and the sixteen bodies are byte for
+  five asks each: 80 writes. The flag was not yet on `main` when they were written, so they used the writer of
+  `feat/uat-leftovers` at commit `ea557d9` (`--writer-root`); the UAT leftovers have since merged into `main` and into
+  this branch (2026-12-08). Off and on differ only by the rule's one sentence, and the sixteen bodies are byte for
   byte those of the earlier one-write-a-side read.
 - **Statements.** Claude Sonnet 5.5, blind to the arm, lists each statement a kept project makes about the company and
   sorts it: (a) in the request's company facts, (b) widely and durably known, (c) a recent event, number, launch or plan
@@ -6773,7 +6803,20 @@ The owner asked, as part of the judged eval, what the writer says about a target
   (b) 113 / 104, (c) 11 / 9; (c) true, false, cannot tell 8, 1, 2 / 5, 0, 4; writes with at least one (c) 9 of 40
   (95% interval 12% to 38%) / 7 of 40 (9% to 32%), Fisher's p 0.78; writes with a false statement 1 of 40 / 0 of 40.
   With five asks a side, a per-company difference is readable only at 0 of 5 against 4 or more.
-- $10.32.
+- **A third arm: on, with the rule reworded** (`fix/company-facts-use` at `91998bf`): the rule now says to use the
+  given facts freely and by name, and keeps the limit on what the request does not give. 40 more writes. The on bodies
+  at `ea557d9` and `91998bf` differ only in the rule sentence, and the off bodies are the same bytes, so the third
+  column is a wording change alone. Same classifier, blind to the arm.
+- **Counts, three arms** (off / on / on reworded): writes where every project names the company 23, 26, 29 of 40;
+  projects naming it 95, 95, 106 of 120; statements (a) 21 / 4 / 24, (b) 113 / 104 / 118, (c) 11 / 9 / 2; (c) true,
+  false, cannot tell 8, 1, 2 / 5, 0, 4 / 1, 0, 1; writes with at least one (c) 9, 7, 2 of 40 (the reworded arm's
+  interval 1% to 17%); writes with a false statement 1, 0, 0 of 40. Fisher's p for writes with a (c): off against on
+  0.781, off against reworded 0.048, on against reworded 0.154. The baseline notes that three pairwise tests are three
+  chances for one to fall under 0.05 by chance.
+- A hand read of 13 reworded writes agrees with 53 of 58 statements. Two it missed are "Strava wants …" plans, a kind
+  of sentence counted (c) in the other two arms, so the reworded arm's (c) count may be low by one or two in Strava's
+  writes.
+- $10.32 for the first two arms, $5.56 for the third.
 
 ### One plain sentence per skill (`web/data/skill_sentences.json`)
 
@@ -7059,8 +7102,8 @@ One line per item; the section that explains it is named where it helps.
 - The next tech refresh changes 23 stored tech postings and moves 4 MBA postings (ISSO consultants) into the tech set
   under the title rules of 2026-12-08: read the refresh's diff for them.
 - `npm run test:ui` for the tree change of 2026-12-08 (`web/apprentice.js` reads each AI skill on its own, on every
-  role set; `web/atlas.js` `readPosting` takes the set): not run in that thread, because another thread's
-  Playwright run was active all afternoon. Run it alone before the pull request merges.
+  role set; `web/atlas.js` `readPosting` takes the set): the leftovers thread runs it on this branch and posts the
+  result on PR 329 (owner, 2026-12-08); failures are fixed from that comment.
 - The fit screen's pasted posting reads a tech posting with the MBA reader (`web/app.js`, `Atlas.readPosting(t.text)`).
   The one-line patch, `Atlas.readPosting(t.text, { set })` with the screen's role set, waits for the thread that owns
   `app.js`, then `npm run test:ui`.
@@ -7130,12 +7173,14 @@ One line per item; the section that explains it is named where it helps.
     checked on the eval's rewrite rows, or leave it.
   - A second answer profile (`own_tools`, no code) over part of the set, or stop.
 - The company rule's measure, three method questions ("The company rule, measured", 2026-12-08):
-  - Fold in the earlier sixteen writes (their request bodies are these, byte for byte) after classifying them with the
-    same prompt (about $0.30), or keep them apart.
-  - More asks (ten a side) for the four companies that produce kind (c) at all (Spotify, Duolingo, Strava, Trader
-    Joe's: 80 writes, about $10), or stop at five.
+  - Fold in the earlier sixteen writes (their request bodies are the off and on arms', byte for byte) after
+    classifying them with the same prompt (about $0.30), or keep them apart.
+  - More asks for the four companies that produce kind (c) at all (Spotify, Duolingo, Strava, Trader Joe's), ten a
+    side, or stop at five.
   - Two calibration lines for the sentences counted in some writes and not others ("<company> has an app with public
-    reviews" as (b), "<company> wants …" as (c)), then reclassify all 80 (about $1.40) before any rerun.
+    reviews" as (b), "<company> wants …" as (c)), then reclassify every arm's writes before any rerun. The "wants"
+    line matters more now: the reworded arm has 2 kind (c) statements, and its uncounted "Strava wants" plans could
+    move that by one or two.
 - A person reads `web/data/skill_sentences.json` (333 sentences) and `web/data/example_projects.json` (76 projects, 16
   on a synthesized résumé) and sets `reviewed` to the date, before any screen reads either; the three skills left out
   of the sentences (`re_tools`, `risk_mgmt`, `technology_strategy`) are written by hand, each with the checker's reason
