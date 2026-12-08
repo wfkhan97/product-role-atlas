@@ -67,6 +67,18 @@
   const sentNone = (cos, tg) => (cos || []).filter(c => ((tg && (tg.companies || [tg])) || []).some(x => x && norm(x.company) === norm(c) && x.n === 0));
   // the jobs file's own spelling of a typed company, when one matches it word for word
   const spelled = (name, counts) => { const k = counts && Object.keys(counts).find(x => norm(x) === norm(name)); return k || name; };
+  // what one typed entry of the companies step adds (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): the jobs file's company it
+  // names whole ("&" read as "and"), else each name IntakeThread.splitCompanies finds in it, each spelled as the file does;
+  // off, the entry as one name, as before
+  const amp = s => norm(String(s || "").replace(/&/g, " and "));
+  function typedCompanies(text, counts, on) {
+    const v = String(text == null ? "" : text).trim();
+    if (!on) return [spelled(v, counts)];
+    const whole = counts && Object.keys(counts).find(x => amp(x) === amp(v));
+    if (whole) return [whole];
+    const xs = T.splitCompanies(v).map(n => spelled(n, counts));
+    return xs.length ? xs : [v];
+  }
   // the company row of the writing steps (null: the row's own words, every company named). With the lookup on, the
   // companies with postings ("Looked at …") then the ones looked up ("Looked up … on the web"). `polish`
   // (CONFIG.UAT_POLISH_ENABLED, 2026-12-07): with the lookup off, a company sent with none (`res`) is not said to have
@@ -165,6 +177,9 @@
     if (href) return UI.btn(o.label, { kind: o.kind === "primary" ? "primary" : undefined, href, attrs: a.newTab ? { target: "_blank", rel: "noopener" } : {} });
     return UI.btn(o.label, { kind: o.kind === "primary" ? "primary" : undefined, attrs: { "data-a": reg(ctx, a), disabled: !!o.disabled || !ctx.live } });
   }
+  // the line while a resume is read (CONFIG.RESUME_READ_LINE_ENABLED): GradBuddy's message with the turning ring (a
+  // decoration) and the words; the log it joins is the live region, so a screen reader hears it once
+  const readingHtml = text => UI.bubble(`<p class="ic-reading">${UI.spinner()}<span>${esc(text)}</span></p>`, { id: "ic-reading" });
   function itemHtml(it, ctx) {
     const L = C();
     if (it.kind === "note") return `<p class="ic-note-line small muted">${esc(it.lines.map(l => l.text).join(" "))}</p>`;
@@ -185,7 +200,7 @@
   function create(deps) {
     const D = deps;
     let s = null, at = null, co = null, jobs = [], root = null, running = false, recAsked = null, lastCur = null;
-    const ui = { rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false, ta: { items: [], active: -1 } };
+    const ui = { reading: "", rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false, ta: { items: [], active: -1 } };
     // a reload or a closed tab aborts the write in flight: that is no failure to keep (the next page writes again)
     let leaving = false;
     if (typeof addEventListener === "function") {
@@ -196,7 +211,7 @@
     let life = 0;
     // resumeCut (CONFIG.RESUME_CUT_ENABLED): the thread says when the resume or more about you is cut, and a refused write
     // says what to change (IntakeThread's view)
-    const tdeps = () => ({ roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut });
+    const tdeps = () => ({ companySplit: !!D.flags().split, roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut, resumeWord: !!D.flags().resumeWord });
     const save = () => D.store({ ...T.serialize(s), at, co, jobs });
     const load = () => {
       const raw = D.stored();
@@ -319,6 +334,9 @@
         return { key: ks[i], html };
       });
       if (s.phase === "intake" && s.explore.way === "resume" && s.status.resume && Array.isArray(s.explore.recs) && !s.explore.recs.length && !s.status.role) want.push({ key: "none:role:1", html: `<p class="muted ic-none">${esc(L.notsure.none)}</p>` });
+      // the resume being read (CONFIG.RESUME_READ_LINE_ENABLED, 2026-12-08): GradBuddy's line at the foot of the thread for
+      // as long as the read lasts (a file, a screenshot or a paste: it can take 10 to 20 seconds), gone when it ends
+      if (ui.reading && D.flags().readLine) want.push({ key: "reading:resume:1", html: readingHtml(ui.reading) });
       const have = new Map([...log.children].map(n => [n.dataset.key, n]));
       let prev = null;
       for (const w of want) {
@@ -413,13 +431,13 @@
       if (cur === "resume") {
         const bad = T.validate("resume", v);
         if (bad) { set(T.send(s, v)); return; }
-        ui.busy = true; draw();
+        ui.busy = true; ui.reading = C().resume.readingPaste; draw();
         const ok = await D.takeTyped(v.trim()).catch(e => { console.error(e); return false; });
-        ui.busy = false;
+        ui.busy = false; ui.reading = "";
         set(ok ? T.send(s, v) : T.send(s, ""));
         return;
       }
-      if (cur === "companies") { set(T.send(s, spelled(v.trim(), counts()))); return; }
+      if (cur === "companies") { const xs = typedCompanies(v, counts(), !!D.flags().split); set(xs.length > 1 ? T.add(s, "companies", { names: xs, whole: v }) : T.send(s, xs[0])); return; }
       set(T.send(s, v));
     }
     function button() {
@@ -429,7 +447,14 @@
       ui.syncBox = true;
       if (a.fn === "answer") {
         // a name typed and not yet added goes in first (Next with "Harvey" in the box adds Harvey, then goes on)
-        if (text.trim()) { const t = T.send(s, c.step === "companies" ? spelled(text.trim(), counts()) : text); if (t.error) { set(t); return; } s = t; }
+        if (text.trim()) {
+          const xs = c.step === "companies" ? typedCompanies(text, counts(), !!D.flags().split) : null;
+          const t = xs && xs.length > 1 ? T.add(s, "companies", { names: xs, whole: text }) : T.send(s, xs ? xs[0] : text);
+          if (t.error) { set(t); return; }
+          // a split entry stays on the step, so its line can be read (Next again goes on)
+          if (t.note) { set(t); return; }
+          s = t;
+        }
         set(T.answer(s, c.step));
         return;
       }
@@ -465,7 +490,8 @@
     async function resumeFile(f) {
       const L = C();
       if (!f || ui.busy) return;
-      ui.busy = true; ui.rstatus = fill(L.resume.reading, { name: f.name }); draw();
+      // one live line while it reads: the thread's (RESUME_READ_LINE_ENABLED), else the one under the button, as before
+      ui.busy = true; ui.reading = fill(L.resume.reading, { name: f.name }); ui.rstatus = D.flags().readLine ? "" : ui.reading; draw();
       let text = "", kind = "file";
       try {
         if (D.isImage(f)) {
@@ -474,11 +500,11 @@
           if (r.line) throw Object.assign(new Error("shot"), { line: fill(r.line, { name: f.name }) });
           text = r.text;
         } else text = String(await D.readFile(f) || "").replace(/\u0000/g, "").trim();
-      } catch (e) { ui.busy = false; ui.rstatus = e.line || fill(L.resume.cantRead, { name: f.name }); draw(); return; }
+      } catch (e) { ui.busy = false; ui.reading = ""; ui.rstatus = e.line || fill(L.resume.cantRead, { name: f.name }); draw(); return; }
       const bad = T.validate("resume", text, kind);
-      if (bad) { ui.busy = false; ui.rstatus = ""; set(T.answer(s, "resume", { kind, name: f.name, text })); return; }
+      if (bad) { ui.busy = false; ui.reading = ""; ui.rstatus = ""; set(T.answer(s, "resume", { kind, name: f.name, text })); return; }
       const ok = await D.takeResume({ text, name: f.name, words: text.split(/\s+/).filter(Boolean).length }).catch(e => { console.error(e); return false; });
-      ui.busy = false; ui.rstatus = ok ? "" : fill(L.resume.cantRead, { name: f.name });
+      ui.busy = false; ui.reading = ""; ui.rstatus = ok ? "" : fill(L.resume.cantRead, { name: f.name });
       if (ok) set(T.answer(s, "resume", { kind, name: f.name, text })); else draw();
     }
     async function extrasFiles(list, replace) {
@@ -615,9 +641,14 @@
       mount,
       state: () => { if (!s) load(); else s = again(s); return s; },
       ready: () => { if (!s) load(); return s.phase === "ready"; },
+      // a ready thread whose answers changed outside the chat (the answers' sidebar, IntakeThread.amend): kept as given
+      replace: next => { if (!next || next.phase !== "ready") return false; s = next; save(); return true; },
+      // a kept thread that is not ready while projects exist (the answers' sidebar): the thread made from them (app.js
+      // chatSeed) in its place, when it reads as ready; nothing runs, nothing is written
+      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; save(); return true; },
       forget: () => { life++; s = null; at = null; co = null; jobs = []; running = false; recAsked = null; },
     };
   }
 
-  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
+  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, readingHtml, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
 });
