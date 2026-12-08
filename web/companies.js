@@ -3,8 +3,10 @@
    node by tests/web/companies.test.mjs. A company box asks it on the first keystroke (load), then per keystroke
    (search); data/companies.json is written by the pipeline and is the contract:
      { generated, kinds: [word], sectors: [word], sources: [{ id, name, url, date_read }],
-       companies: [[name, otherNames, tickers, kindIndex, sectorIndex | -1, [sourceIndex], postings 0|1, jobsName?]] }
-   in priority order (array order is the last tie-break).
+       companies: [[name, otherNames, tickers, kindIndex, sectorIndex | -1, [sourceIndex], postings 0|1, jobsName?, hint?]] }
+   in priority order (array order is the last tie-break). jobsName (index 7) is the jobs files' spelling when it differs,
+   else absent or 0; hint (index 8) tells apart rows whose bare names collide (a domain such as "glow.io", or a ticker),
+   present only on those rows. The hint is not searched.
 
    norm(s)   lower case, diacritics off, "&" and "+" the word "and", "." and apostrophes deleted, any other run that is
              not a letter or a digit one space, trimmed: "AT&T" is "at and t", "Procter & Gamble" "procter and gamble".
@@ -13,7 +15,7 @@
              lilly and company" is "eli lilly". The Python side mirrors norm, bare, LEGAL.
    index(data)               -> the index: each name and other name normalised, as it is and bare, once
    search(index, text, opts) -> at most eight companies { name, others, tickers, kind, sector, sources, postings,
-                                jobsName }. The typed text is tried as norm(text) and as bare(norm(text)). Order:
+                                jobsName, hint (or null) }. The typed text is tried as norm(text) and as bare(norm(text)). Order:
      (a) whole matches, whatever the postings: a form of the text equals a form of the name, of an other name, or a
          ticker (normalised); among them with postings first, then name > other name > ticker, then array order;
      (b) the rest, with postings first; within each group the text
@@ -74,7 +76,7 @@
       const tickers = Array.isArray(r[2]) ? r[2].map(String) : [];
       const jobsName = r[7] ? String(r[7]) : name;
       return {
-        i, name, others, tickers, jobsName,
+        i, name, others, tickers, jobsName, hint: r[8] ? String(r[8]) : null,
         kind: kinds[r[3]] != null ? kinds[r[3]] : null,
         sector: r[4] != null && r[4] >= 0 && sectors[r[4]] != null ? sectors[r[4]] : null,
         sources: (Array.isArray(r[5]) ? r[5] : []).map(k => sources[k]).filter(Boolean)
@@ -96,7 +98,7 @@
   }
 
   const result = r => ({ name: r.name, others: r.others.slice(), tickers: r.tickers.slice(), kind: r.kind, sector: r.sector,
-    sources: r.sources.map(s => ({ ...s })), postings: r.postings, jobsName: r.jobsName });
+    sources: r.sources.map(s => ({ ...s })), postings: r.postings, jobsName: r.jobsName, hint: r.hint });
 
   // The query forms: the text normalised and bare, each with what the tests need.
   function queries(text) {

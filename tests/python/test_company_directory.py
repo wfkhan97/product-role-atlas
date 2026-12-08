@@ -977,3 +977,19 @@ def test_of_two_rows_of_one_name_the_postings_go_to_the_one_whose_board_we_read(
     for order in (reg, reg[::-1]):
         rows, table, _ = cd.build(copy.deepcopy(order), {}, ["Glow"], SOURCES, {}, {}, SECTORS)
         assert sorted((r[6], [table[i]["id"] for i in r[5]]) for r in rows) == [(0, ["fund_a16z"]), (1, ["fund_portfolio_legacy"])]
+
+
+def test_rows_of_one_name_carry_a_hint_and_no_other_row_does():
+    reg = [{"company": "Glow", "group": "startup", "ats": "ashby", "config": {}, "sector": "Technology", "funds": ["sequoia"], "website": "https://glow.io"},
+           {"company": "Glow", "group": "startup", "ats": "unsupported", "config": {}, "sector": "Startup (unclassified)",
+            "directory": {"sources": ["fund_a16z"], "active": True, "website": "https://www.glowing.com/"}},
+           {"company": "EON", "group": "startup", "ats": "unsupported", "config": {}, "sector": "Startup (unclassified)",
+            "directory": {"sources": ["fund_a16z"], "active": True, "website": "https://endeavornetworks.com/"}},
+           {"company": "Eon", "group": "public", "ats": "unsupported", "config": {}, "sector": "Technology",
+            "directory": {"sources": ["sec_company_tickers_exchange"], "active": True, "tickers": ["EONX"], "rank": 9}},
+           {"company": "Alone", "group": "startup", "ats": "ashby", "config": {}, "sector": "Technology", "funds": ["a16z"], "website": "https://alone.io"}]
+    rows, _, report = cd.build(reg, {}, ["Glow"], SOURCES, {}, {}, SECTORS)
+    got = sorted((r[0], r[6], r[7:]) for r in rows)
+    assert got == [("Alone", 0, []), ("EON", 0, [0, "endeavornetworks.com"]), ("Eon", 0, [0, "EONX"]),
+                   ("Glow", 0, [0, "glowing.com"]), ("Glow", 1, [0, "glow.io"])], "a domain, else the main ticker; 0 where there is no jobs name"
+    assert report["same_name_without_hint"] == []

@@ -61,14 +61,15 @@ def structure(doc, sectors):
     ns, nk, nsec = len(doc["sources"]), len(doc["kinds"]), len(doc["sectors"])
     bad = []
     for r in doc["companies"]:
-        ok = (len(r) in (7, 8) and isinstance(r[0], str) and r[0].strip() == r[0] and r[0]
+        ok = (len(r) in (7, 8, 9) and isinstance(r[0], str) and r[0].strip() == r[0] and r[0]
               and isinstance(r[1], list) and all(isinstance(x, str) and x for x in r[1])
               and isinstance(r[2], list) and all(isinstance(x, str) and x for x in r[2])
               and isinstance(r[3], int) and 0 <= r[3] < nk
               and isinstance(r[4], int) and -1 <= r[4] < nsec
               and isinstance(r[5], list) and all(isinstance(i, int) and 0 <= i < ns for i in r[5])
               and r[6] in (0, 1)
-              and (len(r) == 7 or (r[6] == 1 and isinstance(r[7], str) and r[7] != r[0])))
+              and (len(r) == 7 or (r[6] == 1 and isinstance(r[7], str) and r[7] != r[0]) or (len(r) == 9 and r[7] == 0))
+              and (len(r) < 9 or (isinstance(r[8], str) and 0 < len(r[8]) <= 40)))   # the hint of a same-named row
         if not ok:
             bad.append(r[:1])
     check("structure", not bad, f"{len(bad)} rows malformed or with an index out of range: {bad[:5]}")
@@ -123,6 +124,19 @@ def names(doc, merges, reg, aliases):
     bad = [r[0] for r in rows if len(r[0].strip()) < 2 or re.search(r"&[a-z]+;|&#\d+;", r[0])
            or re.search(r"\b(NASDAQ|NYSE)\s*:", r[0])]
     check("names", not bad, f"{len(bad)} published names empty, one character, with an HTML entity or ticker text: {bad[:8]}")
+    # rows a person cannot tell apart by name (the name as the browser compares it): each carries a hint, no two alike,
+    # and no other row carries one
+    shown = collections.defaultdict(list)
+    for r in rows:
+        shown[cd.web_bare(cd.web_norm(r[0]))].append(r)
+    twins = [g for g in shown.values() if len(g) > 1]
+    no_hint = sorted({r[0] for g in twins for r in g if len(r) < 9 or not r[8]})
+    check("names", not no_hint, f"{len(no_hint)} rows share their name with another and have no hint: {no_hint[:8]}")
+    alike = sorted(g[0][0] for g in twins if len({r[8] for r in g if len(r) > 8}) < len([r for r in g if len(r) > 8]))
+    check("names", not alike, f"{len(alike)} same-named rows carry the same hint: {alike[:8]}")
+    stray = sorted(r[0] for g in shown.values() if len(g) == 1 for r in g if len(r) > 8)
+    check("names", not stray, f"{len(stray)} rows carry a hint and share their name with no row: {stray[:8]}")
+    names.twins = sorted(" / ".join(f"{r[0]} ({r[8] if len(r) > 8 else 'no hint'})" for r in g) for g in twins)
     names.caps = sorted(r[0] for r in rows if re.fullmatch(r"[A-Z0-9&.\- ]{6,}", r[0]) and len(re.sub(r"[^A-Z]", "", r[0])) > 5)
     names.punct = sorted(r[0] for r in rows if re.search(r"[,;:.\-]$", r[0]) and not r[0].endswith((".ai", ".io", ".com")))
     out(f"  {totals[('names', 'pass')]} pass, {totals[('names', 'fail')]} fail")
@@ -191,7 +205,7 @@ def jobs(doc, employers):
     held = {}
     for r in rows:
         if r[6] == 1:
-            held[r[7] if len(r) > 7 else r[0]] = r[0]
+            held[r[7] if len(r) > 7 and r[7] else r[0]] = r[0]   # 0 there: a hint and no jobs name
     missing = sorted(set(employers) - set(held))
     check("jobs", not missing, f"{len(missing)} employers with open postings are not in the directory with postings 1: {missing[:8]}")
     extra = sorted(set(held) - set(employers))
@@ -255,6 +269,7 @@ def report(doc, n, publish_report, attach_report):
     listed("Registry entries whose own website differs from an attached record's (should be none)", ar.get("attached_website_conflicts", []))
     listed("Companies reached only through `pipeline/company_aliases.json` (a brand, not a source; check each)", ar.get("alias_matches", []))
     listed("SEC names matched by the inverted personal name (check each)", ar.get("rotation_matches", []))
+    listed("Rows of one name, told apart by the hint the screens show beside the name", getattr(names, "twins", []))
     listed("New SEC rows whose name begins, or sits inside, an existing entry's (settle before publishing)", ar.get("sec_near_names", []))
     listed("Published names in capitals, six letters or more (fix in `pipeline/company_names.json` if wrong)", getattr(names, "caps", []))
     listed("Published names ending in punctuation", getattr(names, "punct", []))

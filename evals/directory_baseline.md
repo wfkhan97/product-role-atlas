@@ -6,7 +6,7 @@ A change that lowers a count has removed companies or names; say why in the comm
 
 ## Size
 
-4417 companies, 202359 bytes (198 KB); 1544 with postings, 2873 without; 1911 other names, 2239 tickers.
+4417 companies, 202462 bytes (198 KB); 1544 with postings, 2873 without; 1911 other names, 2239 tickers.
 
 ## By kind
 
@@ -130,6 +130,11 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   - Berkley W R -> W.R. Berkley
   - Price T Rowe Group -> T. Rowe Price
   - Hunt J B Transport Services -> J.B. Hunt Transport Services
+- Rows of one name, told apart by the hint the screens show beside the name: 4:
+  - Eon (eon.io) / EON (endeavornetworks.com)
+  - First Bancorp (FBP) / First Bancorp (FBNC)
+  - Glow (glow.io) / Glow (glowing.com)
+  - Mosaic (MOS) / Mosaic (mosaic.us)
 - New SEC rows whose name begins, or sits inside, an existing entry's (settle before publishing): 0.
 - Published names in capitals, six letters or more (fix in `pipeline/company_names.json` if wrong): 15:
   - AMETEK
@@ -7601,7 +7606,7 @@ Read by a person once; no miss is ever counted, so a company that left the list 
   4 pass, 0 fail
 
 == names
-  5 pass, 0 fail
+  8 pass, 0 fail
 
 == lookups
   not yet found (IFRS filers, no size source yet): toyota, tsm, novo nordisk, asml, sap
@@ -7616,5 +7621,5 @@ Read by a person once; no miss is ever counted, so a company that left the list 
 == size
   1 pass, 0 fail
 
-TOTAL: 88 pass, 0 fail
+TOTAL: 91 pass, 0 fail
 ```

@@ -1462,7 +1462,8 @@ def build(reg, mba, jobs, sources, aliases, merges, sectors):
         rows.append({"name": e["company"], "others": others, "tickers": list(d.get("tickers") or []),
                      "sector": e.get("sector"), "sources": src, "fortune": e.get("rank") if g.startswith("fortune") else None,
                      "sec_rank": d.get("rank") if live else None, "funds": bool(e.get("funds")), "jobs": None,
-                     "held": bool(live) or not d.get("sources"), "scraped": e.get("ats") not in (None, "unsupported")})
+                     "held": bool(live) or not d.get("sources"), "scraped": e.get("ats") not in (None, "unsupported"),
+                     "domain": entry_domain(e) or domain(d.get("website"))})
     # two rows of one name (two companies named Glow): the postings belong to the one whose job board we read
     by_name = {}
     for r in rows:
@@ -1488,7 +1489,8 @@ def build(reg, mba, jobs, sources, aliases, merges, sectors):
                 r["others"].append(n)
             continue
         r = {"name": n, "others": [], "tickers": [], "sector": MBA_SECTOR.get(m.get("category")),
-             "sources": [LEGACY_SOURCES["mba"]], "fortune": None, "sec_rank": None, "funds": False, "jobs": None, "held": True}
+             "sources": [LEGACY_SOURCES["mba"]], "fortune": None, "sec_rank": None, "funds": False, "jobs": None, "held": True,
+             "domain": domain(m.get("website"))}
         rows.append(r)
         by_name[n] = r
         by_key[key(n)].append(r)
@@ -1609,6 +1611,23 @@ def build(reg, mba, jobs, sources, aliases, merges, sectors):
         if r["jobs"] is not None and r["jobs"] != r["name"]:
             row.append(r["jobs"])
         out.append(row)
+    # rows a person cannot tell apart by name ("Glow" twice, "Eon" and "EON") carry a hint at index 8: the website's
+    # domain, else the main ticker. Only those rows, so the file stays small; index 7 is 0 when there is no jobs name.
+    shown = collections.defaultdict(list)
+    for i, r in enumerate(rows):
+        shown[web_bare(web_norm(r["name"]))].append(i)
+    report["same_name_without_hint"] = []
+    for group in shown.values():
+        if len(group) < 2:
+            continue
+        for i in group:
+            hint = rows[i].get("domain") or (rows[i]["tickers"][0] if rows[i]["tickers"] else None)
+            if not hint:
+                report["same_name_without_hint"].append(rows[i]["name"])
+                continue
+            out[i] += [0] * (8 - len(out[i])) + [hint]
+    report["same_name_groups"] = sorted(" / ".join(f"{rows[i]['name']} ({out[i][8] if len(out[i]) > 8 else 'no hint'})" for i in g)
+                                        for g in shown.values() if len(g) > 1)
     table = [{"id": s, "name": (sources.get(s) or {}).get("title") or s, "url": (sources.get(s) or {}).get("url"),
               "date_read": (sources.get(s) or {}).get("date_read")} for s in used]
     report["different_pairs"] = sorted(" / ".join(sorted(p)) for p in different)
