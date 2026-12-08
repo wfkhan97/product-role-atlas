@@ -446,6 +446,11 @@ def sec_ident(c):
 
 
 def check_date(doc, date):
+    """A read is dated after the last one. The one exception (2026-12-08): the day of a failed last read may be read
+    again, since a failed read changed no company (a network error at company 1,239 of 1,486 must not cost a day)."""
+    last = doc["reads"][-1] if doc["reads"] else None
+    if last and last["status"] == "failed" and date == last["date"] == max(r["date"] for r in doc["reads"]):
+        return
     if doc["reads"] and date <= max(r["date"] for r in doc["reads"]):
         raise ValueError(f"{doc['source']}: a read on {date} is not after the last read ({max(r['date'] for r in doc['reads'])})")
 
@@ -457,6 +462,8 @@ def record_failed(doc, date, folder=None):
         check_date(doc, date)
     except ValueError:
         return
+    if doc["reads"] and doc["reads"][-1] == {"date": date, "status": "failed", "n": 0}:
+        return   # a retry of a failed day that failed again: one record
     doc["reads"].append({"date": date, "status": "failed", "n": 0})
     save_raw(doc, folder)
 
@@ -501,6 +508,9 @@ def apply_read(doc, date, found, ident, pruned=True):
 
 # ---------------------------------------------------------------- fetching
 
+RETRIES, RETRY_WAIT = 3, 20   # a transient fetch error: three more tries, 20, 40 and 60 seconds apart
+
+
 class Fetcher:
     """GET with a declared User-Agent, a pause between requests and a day's cache: a cached answer is never fetched
     again, a 404 included (kept as an empty .404 marker). With `backoff` (the SEC), a 403 or 429 stops the run for
@@ -522,13 +532,25 @@ class Fetcher:
         if os.path.exists(p + ".404"):
             return None
         import requests
+        tries = 0
         while True:
             wait = self.pause - (time.time() - self.last)
             if wait > 0:
                 time.sleep(wait)
             self.last = time.time()
             self.requests += 1
-            r = requests.get(url, headers={"User-Agent": self.ua, "Accept-Encoding": "gzip, deflate"}, timeout=60)
+            try:
+                r = requests.get(url, headers={"User-Agent": self.ua, "Accept-Encoding": "gzip, deflate"}, timeout=60)
+                transient = r.status_code >= 500
+            except (requests.ConnectionError, requests.Timeout) as e:
+                r, transient = e, True
+            if transient and tries < RETRIES:   # a dropped connection or a 5xx: wait and ask again, RETRIES times
+                tries += 1
+                logger.warning("%s: %s; try %d of %d in %d s", url, getattr(r, "status_code", type(r).__name__), tries, RETRIES, RETRY_WAIT * tries)
+                time.sleep(RETRY_WAIT * tries)
+                continue
+            if isinstance(r, Exception):
+                raise r
             if r.status_code in (403, 429) and self.backoff and not self.refused:
                 self.refused += 1
                 logger.warning("%s answered %d: waiting %d s, then one request a second", url, r.status_code, BACKOFF)
@@ -616,6 +638,11 @@ def parse_submission(payload):
 
 FACTS_REVENUE_TAGS = (("ifrs-full", "Revenue"), ("ifrs-full", "RevenueFromContractsWithCustomers"),
                       ("us-gaap", "Revenues"), ("us-gaap", "RevenueFromContractWithCustomerExcludingAssessedTax"))
+# read only when none of the above gives a figure: a filer that tags its sales by kind (Sanofi) and the banks, whose
+# interest income stands in for revenue (HSBC); for the rank only
+FACTS_FALLBACK_TAGS = (("ifrs-full", "RevenueFromSaleOfGoods"), ("us-gaap", "RevenueFromContractWithCustomerIncludingAssessedTax"),
+                       ("ifrs-full", "InterestRevenueCalculatedUsingEffectiveInterestMethod"), ("ifrs-full", "RevenueFromInterest"),
+                       ("us-gaap", "InterestAndDividendIncomeOperating"))
 ANNUAL_FORMS = FOREIGN_FORMS | {"10-K", "10-K/A"}
 
 
@@ -628,24 +655,27 @@ def parse_companyfacts_revenue(payload, fx, date, missing=None):
     facts = (payload or {}).get("facts") or {}
     floor = (datetime.date.fromisoformat(date) - datetime.timedelta(days=730)).isoformat()
     best = None
-    for order, (taxonomy, tag) in enumerate(FACTS_REVENUE_TAGS):
-        units = ((facts.get(taxonomy) or {}).get(tag) or {}).get("units") or {}
-        for unit, rows in units.items():
-            rate = 1.0 if unit == "USD" else fx.get(unit)
-            for r in rows:
-                start, end, val = r.get("start"), r.get("end"), r.get("val")
-                if not (start and end and val and val > 0) or r.get("form") not in ANNUAL_FORMS or r.get("fp") not in (None, "FY"):
-                    continue
-                days = (datetime.date.fromisoformat(end) - datetime.date.fromisoformat(start)).days
-                if not 300 <= days <= 400 or not floor <= end <= date:
-                    continue
-                if rate is None:
-                    if missing is not None:
-                        missing.add(unit)
-                    continue
-                cand = (end, -order, r.get("filed") or "", val * rate, unit)
-                if best is None or cand[:3] > best[:3]:
-                    best = cand
+    for tags in (FACTS_REVENUE_TAGS, FACTS_FALLBACK_TAGS):
+        if best is not None:
+            break
+        for order, (taxonomy, tag) in enumerate(tags):
+            units = ((facts.get(taxonomy) or {}).get(tag) or {}).get("units") or {}
+            for unit, rows in units.items():
+                rate = 1.0 if unit == "USD" else fx.get(unit)
+                for r in rows:
+                    start, end, val = r.get("start"), r.get("end"), r.get("val")
+                    if not (start and end and val and val > 0) or r.get("form") not in ANNUAL_FORMS or r.get("fp") not in (None, "FY"):
+                        continue
+                    days = (datetime.date.fromisoformat(end) - datetime.date.fromisoformat(start)).days
+                    if not 300 <= days <= 400 or not floor <= end <= date:
+                        continue
+                    if rate is None:
+                        if missing is not None:
+                            missing.add(unit)
+                        continue
+                    cand = (end, -order, r.get("filed") or "", val * rate, unit)
+                    if best is None or cand[:3] > best[:3]:
+                        best = cand
     return (best[3], best[4], best[0]) if best else None
 
 

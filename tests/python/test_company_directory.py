@@ -79,10 +79,55 @@ def test_a_read_dated_at_or_before_the_last_read_is_refused_whatever_its_status(
     with pytest.raises(ValueError):
         cd.apply_read(doc, "2026-01-01", names("Acme"), cd.fund_ident)
     cd.apply_read(doc, "2026-02-01", [], cd.fund_ident)          # failed
-    for d in ("2026-02-01", "2026-01-15"):
-        with pytest.raises(ValueError):
-            cd.apply_read(doc, d, names("Acme"), cd.fund_ident)
+    with pytest.raises(ValueError):
+        cd.apply_read(doc, "2026-01-15", names("Acme"), cd.fund_ident)
     assert cd.apply_read(doc, "2026-02-02", names("Acme"), cd.fund_ident) == "ok"
+
+
+def test_the_day_of_a_failed_last_read_may_be_read_again_and_only_that_day(tmp_path):
+    doc = fresh()
+    cd.apply_read(doc, "2026-01-01", names("Acme", "Bolt"), cd.fund_ident)
+    cd.record_failed(doc, "2026-02-01", str(tmp_path))
+    cd.record_failed(doc, "2026-02-01", str(tmp_path))            # the retry failed too: one record
+    assert [r["status"] for r in doc["reads"]] == ["ok", "failed"]
+    with pytest.raises(ValueError):
+        cd.apply_read(doc, "2026-01-01", names("Acme"), cd.fund_ident)
+    assert cd.apply_read(doc, "2026-02-01", names("Acme", "Bolt"), cd.fund_ident) == "ok"
+    assert [(r["date"], r["status"]) for r in doc["reads"]] == [("2026-01-01", "ok"), ("2026-02-01", "failed"), ("2026-02-01", "ok")]
+    with pytest.raises(ValueError):
+        cd.apply_read(doc, "2026-02-01", names("Acme"), cd.fund_ident)   # the day was read: not again
+
+
+def test_a_dropped_connection_or_a_5xx_is_asked_again_and_a_fourth_failure_raises(monkeypatch, tmp_path):
+    import requests
+    calls = []
+
+    class R:
+        def __init__(self, code): self.status_code, self.text = code, '{"ok": 1}'
+        def raise_for_status(self):
+            if self.status_code >= 400: raise requests.HTTPError(str(self.status_code))
+
+    def get(url, **kw):
+        calls.append(url)
+        step = script.pop(0)
+        if isinstance(step, Exception): raise step
+        return R(step)
+    monkeypatch.setattr(requests, "get", get)
+    monkeypatch.setattr(cd.time, "sleep", lambda s: None)
+    script = [requests.ConnectionError("reset"), 503, 200]
+    f = cd.Fetcher("ua", 0, str(tmp_path))
+    assert f.get_json("https://x.test/a.json") == {"ok": 1} and len(calls) == 3
+    script = [requests.Timeout("slow")] * 4
+    with pytest.raises(requests.Timeout):
+        f.get_json("https://x.test/b.json")
+    assert len(calls) == 7 and not list(tmp_path.glob("*b.json*")), "nothing is cached for an answer that never came"
+
+
+def test_fallback_revenue_tags_are_read_only_when_no_revenue_tag_gives_a_figure():
+    def facts(**tags):
+        return {"facts": {"ifrs-full": {t: {"units": {"USD": [{"start": "2025-01-01", "end": "2025-12-31", "val": v, "fp": "FY", "form": "20-F", "filed": "2026-03-01"}]}} for t, v in tags.items()}}}
+    assert cd.parse_companyfacts_revenue(facts(RevenueFromInterest=90), {}, "2026-12-08")[0] == 90
+    assert cd.parse_companyfacts_revenue(facts(RevenueFromInterest=90, Revenue=40), {}, "2026-12-08")[0] == 40
 
 
 def test_the_70_percent_rule_compares_with_the_largest_of_the_last_three_ok_reads():
