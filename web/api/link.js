@@ -34,6 +34,8 @@
    with the service role before the read), under link/:
      link/ip/<hash>.json   { date, n }   one network address: LINK_IP_CAP reads a day (default 300: a room behind one)
      link/day.json         { date, n }   everyone: LINK_DAILY_CAP reads a day (default 2,000)
+   With LINK_HARDENING_ENABLED those two are a hint only and the gate is a claimed slot per read,
+     link/slot/ip/<hash>/<day>/<k>, link/slot/day/<day>/<k>   (countClaimed, below), and each hop has its own timer.
    The log line holds the outcome, the reason, the time, the redirect count and the text's length; never the address,
    its host or a word of the page. */
 "use strict";
@@ -48,7 +50,9 @@ const { sameOrigin, send } = require("./infer.js");
 
 const WEB = path.join(__dirname, "..");
 const BUCKET = "maps";
-const LIMITS = { body: 4096, url: 2048, text: 6000, title: 200, html: 300000, bytes: 1000000, timeoutMs: 8000, redirects: 3, minWords: 40 };
+// hopMs (LINK_HARDENING_ENABLED): half the whole read, so one stalled hop cannot hold the read to its end and a
+// one-hop page keeps half the read for its body; four hops of 2 s would refuse a slow first byte that reads today
+const LIMITS = { body: 4096, url: 2048, text: 6000, title: 200, html: 300000, bytes: 1000000, timeoutMs: 8000, hopMs: 4000, redirects: 3, minWords: 40, claimTries: 64 };
 const REASONS = ["bad_url", "blocked", "dns", "timeout", "network", "status", "redirects", "not_html", "encoding", "too_little_text"];
 const num = (v, d) => { const n = +v; return Number.isInteger(n) && n >= 0 ? n : d; };
 const caps = (env = process.env) => ({ ip: num(env.LINK_IP_CAP, 300), day: num(env.LINK_DAILY_CAP, 2000) });
@@ -57,6 +61,9 @@ const hash = s => crypto.createHash("sha256").update(String(s)).digest("hex").sl
 
 function enabled(file = path.join(WEB, "config.js")) {
   try { return /^\s*LINK_READER_ENABLED:\s*true\b/m.test(fs.readFileSync(file, "utf8")); } catch { return false; }
+}
+function hardeningEnabled(file = path.join(WEB, "config.js")) {
+  try { return /^\s*LINK_HARDENING_ENABLED:\s*true\b/m.test(fs.readFileSync(file, "utf8")); } catch { return false; }
 }
 function siteConfig(file = path.join(WEB, "config.js")) {
   const t = fs.readFileSync(file, "utf8"), val = k => (t.match(new RegExp(`${k}:\\s*"([^"]+)"`)) || [])[1] || "";
@@ -258,22 +265,52 @@ function htmlToText(html) {
 const wordCount = s => (String(s).match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) || []).length;
 
 // ---------- the read ----------
+// Hardened (2026-12-07, LINK_HARDENING_ENABLED; off, as before): each hop has its own timer, LIMITS.hopMs, beside the
+// LIMITS.timeoutMs of the whole read. A hop is the name lookup, the connection and the response's headers; the timer
+// stops when the headers arrive (the last hop's body is under the whole read's timer, which now also bounds the name
+// lookup and the body read even when the transport ignores its signal). Every hop still gets every check.
+// A promise raced against a signal: the promise's value, or `aborted` once the signal fires.
+function until(promise, signal, aborted) {
+  if (signal.aborted) { promise.catch(() => {}); return Promise.resolve(aborted); }
+  let off;
+  const stop = new Promise(res => { off = () => res(aborted); signal.addEventListener("abort", off, { once: true }); });
+  return Promise.race([promise, stop]).finally(() => signal.removeEventListener("abort", off));
+}
+// the hop's signal: fires at its own timer or with the whole read's
+function hopSignal(whole, ms) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms), on = () => c.abort();
+  if (whole.aborted) c.abort(); else whole.addEventListener("abort", on, { once: true });
+  return { signal: c.signal, headers: () => clearTimeout(t), done: () => { clearTimeout(t); whole.removeEventListener("abort", on); } };
+}
+const TIMED_OUT = Symbol("timeout");
+
 // { ok: true, title, text, cut, redirects } or { ok: false, reason, redirects }. deps: lookup (dns), transport, signal.
-async function read(raw, { lookup, transport: send_ = transport, timeoutMs = LIMITS.timeoutMs, signal } = {}) {
+async function read(raw, { lookup, transport: send_ = transport, timeoutMs = LIMITS.timeoutMs, hopMs = LIMITS.hopMs, hardened = false, signal } = {}) {
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
   const onAbort = () => ctl.abort();
   if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener("abort", onAbort, { once: true }); }
-  let redirects = 0;
+  let redirects = 0, hop = null;
   try {
     let next = raw;
     for (;;) {
+      if (hop) hop.done();
+      hop = hardened ? hopSignal(ctl.signal, hopMs) : null;
       const c = checkUrl(next); if (c.error) return { ...fail(c.error), redirects };
-      let target = c.ip ? { address: c.ip, family: parseIPv4(c.ip) ? 4 : 6 } : await resolveChecked(c.url.hostname.replace(/\.$/, ""), lookup);
+      const resolving = c.ip ? null : resolveChecked(c.url.hostname.replace(/\.$/, ""), lookup);
+      let target = c.ip ? { address: c.ip, family: parseIPv4(c.ip) ? 4 : 6 } : hop ? await until(resolving, hop.signal, { error: "timeout" }) : await resolving;
       if (target.error) return { ...fail(target.error), redirects };
-      if (ctl.signal.aborted) return { ...fail("timeout"), redirects };
+      if (ctl.signal.aborted || (hop && hop.signal.aborted)) return { ...fail("timeout"), redirects };
       let r;
-      try { r = await send_(c.url, { ...target, signal: ctl.signal }); }
-      catch (e) { return { ...fail(ctl.signal.aborted || (e && e.name === "AbortError") ? "timeout" : "network"), redirects }; }
+      try {
+        if (hop) {
+          const p = send_(c.url, { ...target, signal: hop.signal });
+          r = await until(p, hop.signal, TIMED_OUT);
+          // a transport that answers after its hop timed out: its body is never read
+          if (r === TIMED_OUT) { p.then(x => x && x.stream && x.stream.destroy && x.stream.destroy(), () => {}); return { ...fail("timeout"), redirects }; }
+        } else r = await send_(c.url, { ...target, signal: ctl.signal });
+      }
+      catch (e) { return { ...fail(ctl.signal.aborted || (hop && hop.signal.aborted) || (e && e.name === "AbortError") ? "timeout" : "network"), redirects }; }
+      if (hop) hop.headers();
       if ([301, 302, 303, 307, 308].includes(r.status)) {
         if (r.stream && r.stream.destroy) r.stream.destroy();
         const loc = r.headers && r.headers.location;
@@ -285,7 +322,9 @@ async function read(raw, { lookup, transport: send_ = transport, timeoutMs = LIM
       const type = String((r.headers || {})["content-type"] || "").toLowerCase();
       const kind = /^\s*text\/html\b/.test(type) ? "html" : /^\s*text\/plain\b/.test(type) ? "plain" : null;
       if (!kind) { if (r.stream && r.stream.destroy) r.stream.destroy(); return { ...fail("not_html"), redirects }; }
-      const b = await readCapped(r.stream, (r.headers || {})["content-encoding"]);
+      const reading = readCapped(r.stream, (r.headers || {})["content-encoding"]);
+      const b = hop ? await until(reading, ctl.signal, TIMED_OUT) : await reading;
+      if (b === TIMED_OUT) { if (r.stream && r.stream.destroy) r.stream.destroy(); return { ...fail("timeout"), redirects }; }
       if (ctl.signal.aborted) return { ...fail("timeout"), redirects };
       if (b.error) return { ...fail(b.error), redirects };
       const body = decode(b.body, type);
@@ -293,7 +332,7 @@ async function read(raw, { lookup, transport: send_ = transport, timeoutMs = LIM
       if (wordCount(page.text) < LIMITS.minWords) return { ...fail("too_little_text"), redirects };
       return { ok: true, title: page.title, text: page.text, cut: page.cut, redirects };
     }
-  } finally { clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAbort); }
+  } finally { if (hop) hop.done(); clearTimeout(timer); if (signal) signal.removeEventListener("abort", onAbort); }
 }
 
 // ---------- the body and the counts (service role, link/) ----------
@@ -327,6 +366,46 @@ async function count(ip, day, cap, io) {
   await Promise.all(names.map(([, n], i) => writeCount(n, { date: day, n: dayCount(held[i], day) + 1 }, io)));
   return { limited: null };
 }
+// The caps by claim (2026-12-07, LINK_HARDENING_ENABLED; off, count above: read then write, so two reads at once can
+// both read n and both write n + 1). Object storage has no increment, but it refuses to create an object that exists
+// (an upload without x-upsert), and that refusal is atomic per name. So the k-th read of a day in a scope claims the
+// slot link/slot/<scope>/<day>/<k>: the one request whose create succeeds owns k, and a read is let through only when
+// it owns a k at or under the cap. The count objects of before stay, as a hint of where to start (the highest k a
+// claimer wrote), never as the gate: a stale or lost hint costs a refused create per slot behind it, not a wrong count.
+// Both scopes are claimed at once; at a cap's edge a request refused by one scope may hold a slot of the other (the
+// count errs high, never past the cap).
+const slotName = (count, day, k) => `slot/${count.replace(/\.json$/, "")}/${day}/${k}`;
+// "won", "taken", or a throw (the read is refused as upstream, as a storage error is today)
+async function createSlot(name, { fetchImpl = fetch, cfg, key, signal } = {}) {
+  const r = await fetchImpl(`${cfg.url}/storage/v1/object/${BUCKET}/link/${name}`, { method: "POST", signal, headers: { ...serviceHeaders(key), "content-type": "application/json" }, body: "{}" });
+  if (r.ok) return "won";
+  if (r.status === 409) return "taken";
+  if (r.status === 400) {
+    let j = null; try { j = await r.json(); } catch { /* not JSON */ }
+    if (j && (String(j.statusCode) === "409" || /duplicate|already exists/i.test(`${j.error || ""} ${j.message || ""}`))) return "taken";
+  }
+  throw Object.assign(new Error(`storage ${r.status}`), { status: r.status });
+}
+// the k this request owns, or null when every slot up to the cap is taken
+async function claim(count, hint, day, capN, io) {
+  for (let k = dayCount(hint, day) + 1, tries = 0; k <= capN; k++) {
+    if (++tries > LIMITS.claimTries) throw Object.assign(new Error("storage contention"), { status: 503 });
+    if (await createSlot(slotName(count, day, k), io) === "won") return k;
+  }
+  return null;
+}
+async function countClaimed(ip, day, cap, io) {
+  const names = scopes(ip);
+  const held = await Promise.all(names.map(([, n]) => readCount(n, io)));
+  const full = names.findIndex(([scope], i) => dayCount(held[i], day) >= cap[scope]);
+  if (full >= 0) return { limited: names[full][0] };
+  const got = await Promise.all(names.map(([scope, n], i) => claim(n, held[i], day, cap[scope], io)));
+  const over = names.findIndex((_, i) => got[i] == null);
+  if (over >= 0) return { limited: names[over][0] };
+  // the hints: best effort (the slots are the count; a lost hint costs a refused create later, never a wrong answer)
+  await Promise.all(names.map(([, n], i) => writeCount(n, { date: day, n: got[i] }, io).catch(() => false)));
+  return { limited: null };
+}
 async function probeStorage({ fetchImpl = fetch, cfg, key, signal } = {}) {
   if (!key) return null;
   try { const r = await fetchImpl(`${cfg.url}/storage/v1/bucket/${BUCKET}`, { headers: serviceHeaders(key), signal }); return r.ok; }
@@ -338,6 +417,7 @@ async function handler(req, res, deps = {}) {
   const fetchImpl = deps.fetchImpl || fetch, cfg = deps.cfg || siteConfig();
   const key = deps.key != null ? deps.key : process.env.CATALOG_SERVICE_ROLE_KEY || "";
   const on = deps.enabled != null ? deps.enabled : enabled(), cap = deps.caps || caps();
+  const hardened = deps.hardening != null ? !!deps.hardening : hardeningEnabled();
   if (req.method === "GET") {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
     try { return send(res, 200, { ok: true, enabled: on, storage: await probeStorage({ fetchImpl, cfg, key, signal: ctl.signal }) }); } finally { clearTimeout(t); }
@@ -352,16 +432,16 @@ async function handler(req, res, deps = {}) {
   const t0 = Date.now();
   try {
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
-    let c; try { c = await count(ipOf(req), today(), cap, { fetchImpl, cfg, key, signal: ctl.signal }); } finally { clearTimeout(t); }
+    let c; try { c = await (hardened ? countClaimed : count)(ipOf(req), deps.day || today(), cap, { fetchImpl, cfg, key, signal: ctl.signal }); } finally { clearTimeout(t); }
     if (c.limited) return send(res, 429, { ok: false, reason: "rate_limited", scope: c.limited });
   } catch (e) {
     console.error("link count failed:", e.name === "AbortError" ? "timeout" : e.status || "error");
     return send(res, 502, { ok: false, reason: "upstream" });
   }
-  const out = await read(raw.url, { lookup: deps.lookup, transport: deps.transport, timeoutMs: deps.timeoutMs });
+  const out = await read(raw.url, { lookup: deps.lookup, transport: deps.transport, timeoutMs: deps.timeoutMs, ...(hardened ? { hardened, hopMs: deps.hopMs } : {}) });
   console.log(logLine(out, Date.now() - t0));
   return send(res, 200, out.ok ? { ok: true, title: out.title, text: out.text, cut: !!out.cut } : { ok: false, reason: out.reason });
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, REASONS, caps, enabled, parseIPv4, parseIPv6, publicV4, publicV6, publicAddress, checkUrl, resolveChecked, transport, readCapped, decode, entities, tidy, htmlToText, wordCount, read, readBody, readCount, writeCount, ipOf, count, logLine, handler });
+Object.assign(module.exports, { LIMITS, REASONS, caps, enabled, hardeningEnabled, parseIPv4, parseIPv6, publicV4, publicV6, publicAddress, checkUrl, resolveChecked, transport, readCapped, decode, entities, tidy, htmlToText, wordCount, read, readBody, readCount, writeCount, ipOf, count, slotName, createSlot, claim, countClaimed, until, logLine, handler });

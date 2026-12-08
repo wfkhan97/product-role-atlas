@@ -99,7 +99,7 @@ test("the off path: the request as before (sentText the text as kept), the error
   assert.match(app, /const sent = sentText\(r\.text\);\n\s*const list = await Infer\.read\(sent,/, "/api/infer");
   assert.doesNotMatch(app, /text: state\.resume\.text[,\s}]/, "no request sends the resume uncut");
   // the thread and its chat: the flag rides in the deps
-  assert.match(app, /resumeCut: resumeCutOn\(\) \}\),/);
+  assert.match(app, /resumeCut: resumeCutOn\(\) \}\)[,;]/);
   assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /resumeCut: !!D\.flags\(\)\.resumeCut \}\);/);
   // a refusal is the only new kind of failure: chatWhy, the wait, the projects and the old flow's note read it, and only
   // why "failed" offers Try again on the projects and the old flow (as before)

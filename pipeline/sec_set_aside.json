@@ -1,0 +1,4 @@
+{
+ "_doc": "SEC filers whose size figure is a filing error the scale-error rule cannot see (pipeline/company_directory.py, read_sec): their float and revenue are not used, so they are ranked only if another figure places them. Key: CIK; value: why, with the date a person looked.",
+ "1809616": "Universe Pharmaceuticals: the 2025 frames give $17.9B of revenue in USD for a company whose filings report tens of millions; ranked 246th on that figure (2026-12-08)"
+}

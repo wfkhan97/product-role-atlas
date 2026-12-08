@@ -19,7 +19,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 | `node evals/run_classes.mjs` | The class picker's matching on the test résumés | yes | |
 | `evals/editorial_ci.sh <command>` | Wraps an editorial check (the taxonomy and class evals) in CI: on `main` the command's exit code stands; on a pull request a failure holds it only when the same command passes on the base branch | yes | |
 | `node evals/infer.mjs` | The model read over the whole résumé set | | `ANTHROPIC_API_KEY` or `--url`; `store pull evals` |
-| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 72 fixed cases (51, one with two sample jobs per résumé, three with more about the person, three target cases asked twice, and the run-through cases of 2026-12-06): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
+| `node evals/quests.mjs` | The project writer (`/api/open`, `/api/quests`) over 75 fixed cases (51, one with two sample jobs per résumé, three with more about the person, three target cases asked twice, the run-through cases of 2026-12-06, and three leftover cases of 2026-12-07: plain tools, a company with no facts, a tool named in an adjust; `--only leftover` asks those alone): validity per rule, drops, levels, shares, tokens, cost per person; `--baseline` writes `quests_baseline.md` | | `ANTHROPIC_API_KEY`, or `--url` with `QUESTS_TOKEN` |
 | `node evals/quests_judged.mjs` | "Is a written project good?": the writer's request over résumés in a fixed order, three cases each, judged by a second model on six rubric lines, plus 60 rewrites; `--baseline` writes `quests_judged_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse`; `store pull caches`, `store pull evals` |
 | `node evals/quests_company.mjs` | The company rule: what the writer says about a target company with no job there (n 0), `OPEN_COMPANY_FACTS_ENABLED` off and on, eight companies, five asks a side; statements sorted (a)/(b)/(c), counts and no verdict; `--baseline` writes `quests_company_baseline.md` | | `ANTHROPIC_API_KEY` and `--writer-root`, or `--reuse` |
 | `node evals/ask.mjs` | Ask GradBuddy's router (`/api/ask`, then `web/ask.js` resolve) over the 65 labeled sentences of `ask_sentences.json`: the screen, every slot, the 10 `none` sentences, latency, tokens; `--baseline` writes `ask_baseline.md` | | `ANTHROPIC_API_KEY`, or `--reuse` |
@@ -352,6 +352,42 @@ runs `pipeline.standards verify --only <id>` and rewrites the baseline. `verify`
 **What this eval does not show.** Whether a summary is true to its page (each was read once, by one reader, and 38
 were seen in a search result only), and whether a generated quest matches what a role's loops ask for. The second is
 "Evals to build", item 10.
+
+## The company directory
+
+`web/data/companies.json` is what the company boxes suggest: every registry company and MBA employer, and the
+companies of the directory's sources (`pipeline/company_directory.py`, `data/raw/directory/`: the SEC, a16z, Index and
+Khosla read by script each month; Sequoia read once by hand). The eval checks the published file with no model and no
+network:
+
+```bash
+.venv/bin/python -m pipeline.company_directory publish   # rewrite the file first
+.venv/bin/python evals/run_directory.py                  # all parts; exit 1 when a check fails
+.venv/bin/python evals/run_directory.py --baseline       # also rewrite directory_baseline.md (commit it with the change)
+```
+
+| part | what it guards |
+|---|---|
+| structure | The file's keys; `kinds` and `sectors` as the module and `pipeline/sectors.json` give them; every row `[name, otherNames, tickers, kind, sector or -1, [sources], postings, jobsName?]` with every index in range; a jobsName only on a row with postings and only when it differs from the name. |
+| names | No two rows share a name key unless kept apart on purpose (a `different` line in `pipeline/company_merges.json`, two websites, two CIKs); every other name (compared as the browser does, `web_norm`) and every ticker resolves to one company; every name of `pipeline/company_aliases.json` is on its company's row or found from its name; no published name is empty, one character, an HTML entity or ticker text. Rows of one name as the browser compares it (two Glows; Eon and EON) each carry a hint, no two alike, and no other row carries one. |
+| lookups | `evals/directory_lookups.json`: what a person types finds the company among the first eight, by the browser's search mirrored in Python (`web_search`); a `not` entry is a wrong merge that must not come back; a `none` entry ("book of the month") must find nothing: the directory does not hold every company, and every company box keeps free typing. `after_sec` runs once the SEC's raw file exists and holds the foreign filers too (Toyota, TSMC, SAP). |
+| sources | Every row has a source; every source has a `directory_sources` record in `data/raw/build_sources.json` with `date_read`, `terms_note` and `fetch`; every raw file has a record and its bookkeeping fields. |
+| jobs | Every employer in `web/data/jobs_open.json` `companies` is a row with postings 1 (under its name or its jobsName), and no other row has postings. |
+| size | The file is under 450 KB. |
+
+The baseline also reports, without failing: counts by kind, source and sector; each source read once and never
+pruned (`pruned: false`: Sequoia) with its date and its age in days, since nothing refreshes it until a person reads
+it again; other names and tickers dropped because two companies claim them, or as redundant; the review lists for
+`company_merges.json` (companies that match two entries, kept apart for their websites, one-word fund names, new SEC
+rows whose name begins or sits inside an existing one, inverted SEC names, matches through the alias file); names in
+capitals; inactive companies in the raw files.
+
+**When a check fails.** A name two companies claim is settled in `company_aliases.json` (an other name) or
+`company_merges.json` (one company or two); a missing employer means the publish is older than `jobs_open.json`; a
+display name is fixed in `pipeline/company_names.json`.
+
+**What this eval does not show.** Whether a source's companies are real and current (the bookkeeping only counts
+reads), whether a hand alias is right, or whether a SIC code's sector fits the company.
 
 ## Taxonomy evals
 

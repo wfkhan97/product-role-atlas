@@ -1,0 +1,16 @@
+{"cik": 900001, "entityName": "FIXTURE MOTOR CORP (invented: the shape of a 20-F filer's companyfacts, IFRS in yen)",
+ "facts": {
+  "dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [{"end": "2026-03-31", "val": 1000, "fy": 2026, "fp": "FY", "form": "20-F", "filed": "2026-06-20"}]}}},
+  "ifrs-full": {
+   "Revenue": {"label": "Revenue", "units": {"JPY": [
+    {"start": "2024-04-01", "end": "2025-03-31", "val": 48000000000000, "accn": "a1", "fy": 2025, "fp": "FY", "form": "20-F", "filed": "2025-06-20"},
+    {"start": "2025-04-01", "end": "2026-03-31", "val": 50000000000000, "accn": "a2", "fy": 2026, "fp": "FY", "form": "20-F", "filed": "2026-06-20"},
+    {"start": "2025-04-01", "end": "2025-09-30", "val": 24000000000000, "accn": "a3", "fy": 2026, "fp": "H1", "form": "6-K", "filed": "2025-11-10"},
+    {"start": "2026-04-01", "end": "2026-09-30", "val": 26000000000000, "accn": "a4", "fy": 2027, "fp": "H1", "form": "6-K", "filed": "2026-11-10"}
+   ]}},
+   "RevenueFromContractsWithCustomers": {"label": "Revenue from contracts with customers", "units": {"JPY": [
+    {"start": "2025-04-01", "end": "2026-03-31", "val": 45000000000000, "accn": "a2", "fy": 2026, "fp": "FY", "form": "20-F", "filed": "2026-06-20"}
+   ]}}
+  }
+ }
+}

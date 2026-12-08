@@ -109,12 +109,20 @@ function enabled(file = path.join(WEB, "config.js")) {
 //   OPEN_ADJUST_ENABLED       mode "adjust" (rewrite one card) is served; off, 404 off
 //   COMPANY_LOOKUP_ENABLED    a target company with n 0 gets a web lookup (web/api/company.js); off, none
 //   OPEN_ROLE_LABEL_ENABLED   role_label (the person's own name for the role) is read; off, dropped
-const FLAG_NAMES = { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED" };
+// and of 2026-12-07, each a switch the writer's request reads (Quests.personBlock, Quests.checkProject):
+//   OPEN_PLAIN_TOOLS_ENABLED    a person who tapped no kind, typed no tool and is not open to a new one gets the plain
+//                               kind alone (a browser, a document, a spreadsheet, pen and paper); off, any kind
+//   OPEN_COMPANY_FACTS_ENABLED  a company named in <target> carries the rule: nothing about it beyond the request's facts
+//   OPEN_ADJUST_TOOL_ENABLED    a tool named in an adjust's sentence is kept as the person wrote it
+const FLAG_NAMES = { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED",
+  plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED" };
 function flags(file = path.join(WEB, "config.js")) {
   let t = ""; try { t = fs.readFileSync(file, "utf8"); } catch { t = ""; }
   return Object.fromEntries(Object.entries(FLAG_NAMES).map(([k, name]) => [k, new RegExp(`^\\s*${name}:\\s*true\\b`, "m").test(t)]));
 }
-const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false });
+const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false });
+// the writer's switches of 2026-12-07 as the request's input carries them: only those on, so all off adds no key
+const writerSwitches = fl => ({ ...(fl.plain ? { plain_tools: true } : {}), ...(fl.companyFacts ? { company_facts_only: true } : {}), ...(fl.adjustTool ? { adjust_tool: true } : {}) });
 
 // ---------- the request ----------
 // the answers of the open flow's steps, cleaned as /api/quests cleans them; `tech` alone from an older page
@@ -273,7 +281,7 @@ async function handler(req, res, deps = {}) {
         console.log(JSON.stringify({ fn: "company", ...lk.stats, kept: facts.length }));
       }
     }
-    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), ...(input.role_label ? { role_label: input.role_label } : {}), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
+    const writeIn = { map: built.map, resume: input.text, extras: input.extras, answers: input.answers, feedback: input.feedback, avoid: input.avoid, jobs: input.jobs, posting: input.posting, ...(input.target ? { target: input.target } : {}), ...(facts.length ? { facts } : {}), ...(input.role_label ? { role_label: input.role_label } : {}), ...writerSwitches(fl), kit, standards: deps.standards !== undefined ? deps.standards : QuestsApi.standards() };
     if (adjust) {
       // one card: no "none of these" parts (the other cards' titles ride in <adjust>), the same caps and refund
       const one = await QuestsApi.rewriteOne({ ...writeIn, feedback: "", avoid: [], adjust }, { apiKey, fetchImpl, signal: ctl.signal, call: deps.call });
@@ -293,4 +301,4 @@ async function handler(req, res, deps = {}) {
 }
 
 module.exports = handler;
-Object.assign(module.exports, { LIMITS, FLAG_NAMES, refuse, flags, caps, userCap, enabled, answersOf, checkInput, targetOf, companiesOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });
+Object.assign(module.exports, { LIMITS, FLAG_NAMES, refuse, OFF, writerSwitches, flags, caps, userCap, enabled, answersOf, checkInput, targetOf, companiesOf, ipOf, hash, scopes, readCount, writeCount, count, refund, handler });
