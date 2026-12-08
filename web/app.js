@@ -3024,6 +3024,7 @@
     const was = { ...copy(t0.answers), focus: focusOn() ? held.focus || "" : "" }, d = copy(was);
     if (presetRole && presetRole !== (d.role || {}).id && (chatRoles || []).some(r => r.id === presetRole)) d.role = { id: presetRole };
     const ui = { open: new Set(at ? [at] : []), co: "", tool: "", msg: "", line: {}, busy: false };
+    const maxCos = cfgOn("OPEN_COMPANIES_ENABLED") ? TH.LIMITS.companies : 1;   // as the chat's step takes them
     const roles = chatRoles || [];
     const roleName = r => r ? r.label || ((roles.find(x => x.id === r.id) || {}).name || (roles.find(x => x.id === r.id) || {}).label || r.id) : "";
     const toolLabel = id => (TH.TOOLS.find(x => x[0] === id) || [])[1] || id;
@@ -3048,7 +3049,7 @@
         return `<label class="sr-only" for="ans-role-sel">${esc(AN.roleAria)}</label><select id="ans-role-sel">${[...by.entries()].map(([f, rs]) => `<optgroup label="${esc(f)}">${rs.map(r => `<option value="${esc(r.id)}"${(d.role || {}).id === r.id ? " selected" : ""}>${esc(r.name || r.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
       }
       if (k === "companies") return `${d.companies.length ? `<div class="chips">${d.companies.map(c => UI.chip(c, { on: true, remove: fill(IN.companies.remove, { company: c }), attrs: { "data-rm-co": c } })).join("")}</div>` : ""}
-        ${d.companies.length < TH.LIMITS.companies ? `<div class="ans-add"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: TH.LIMITS.companies }))}</p>`}${line("companies")}`;
+        ${d.companies.length < maxCos ? `<div class="ans-add"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}`;
       if (k === "resume") return `<p>${UI.btn(IN.resume.choose, { id: "ans-res-pick" })}</p><input type="file" id="ans-res-file" accept=".pdf,.docx,.txt,.md" hidden tabindex="-1">${line("resume")}`;
       if (k === "extras") return `<label class="field"><span class="field-label">${esc(AN.notes)}</span><textarea id="ans-x-notes" maxlength="${TH.LIMITS.notes}">${esc(d.extras.notes)}</textarea></label>
         ${d.extras.items.length ? `<ul class="ic-list">${d.extras.items.map(i => `<li class="ic-item"><span>${esc(i.name || i.url)}</span>${UI.close(fill(IN.extras.removeAria, { name: i.name || i.url }), { cls: "ic-x", attrs: { "data-rm-x": String(i.id) } })}</li>`).join("")}</ul>` : ""}
@@ -3084,11 +3085,11 @@
       const v = ui.co.trim(); if (!v) return;
       const xs = cfgOn("COMPANY_SPLIT_ENABLED") ? IntakeChat.typedCompanies(v, null, true) : [v];
       const fresh = xs.filter((c, i) => !d.companies.some(x => nw(x) === nw(c)) && xs.findIndex(y => nw(y) === nw(c)) === i);
-      const room = TH.LIMITS.companies - d.companies.length, take = fresh.slice(0, room), left = fresh.slice(room);
+      const room = maxCos - d.companies.length, take = fresh.slice(0, room), left = fresh.slice(room);
       d.companies.push(...take.map(c => c.slice(0, TH.LIMITS.company))); ui.co = "";
       const C = IN.companies;
-      ui.line.companies = !fresh.length ? fill(C.dupe, { company: v }) : left.length ? fill(C.over, { names: join(left) }) : xs.length === 2 ? C.splitTwo : xs.length === 3 ? C.splitThree : "";
-      paint("ans-co-in");
+      ui.line.companies = !fresh.length ? fill(C.dupe, { company: v }) : left.length ? fill(maxCos === 1 ? C.overOne : C.over, { names: join(left) }) : xs.length === 2 ? C.splitTwo : xs.length === 3 ? C.splitThree : "";
+      paint(d.companies.length < maxCos ? "ans-co-in" : "ans-companies-btn");
     };
     async function readFiles(files) {
       const out = [];
