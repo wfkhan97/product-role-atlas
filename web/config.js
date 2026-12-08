@@ -344,6 +344,13 @@ window.CONFIG = {
   LINK_READER_ENABLED: true,
   OPEN_ROLE_LABEL_ENABLED: true,
   COMPANY_LOOKUP_ENABLED: true,
+  // A long resume and a refused write (2026-12-08, fix/resume-cut; the workshop of 2026-12-07 saw 31 failure screens in
+  // a row, every one refused before any write): on, every request that carries the resume text (/api/open, /api/tree,
+  // /api/quests, /api/infer) sends at most the functions' cap (web/api/tree.js LIMITS.text, 40,000 characters), and the
+  // screens say so in one line where the resume shows (how many of its words were read); a write the function refuses
+  // (a 4xx that is not 401, 422 or 429, or 503 not_configured) says what to change in place of Try again, which could
+  // never work, and counts as open_refused_<code>. Off: the request and the screens as before. No migration, no key.
+  RESUME_CUT_ENABLED: true,
   // The Tally forms (web/doors.js, v19 B7; per kind and per theme since 2026-11-01): `door` is the form at #/, each
   // `intake_<surface>` the box of that surface, with its own line. A Tally theme is a per-form setting, so every kind
   // has a LIGHT and a DARK copy; the site embeds the one matching its theme and swaps when the theme changes (app.js).
