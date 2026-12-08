@@ -121,6 +121,37 @@ follows (set): the judge's verdict on the whole set; follows (projects): per pro
 | 5 | AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance guardrails, audit logs, staff adoption, and measured ROI. | 10 | 50% / 50% / 0% (10) | 47% / 53% / 0% (30) | 100% / 0% / 0% (10) | 0 of 30 | 57% (30) | 60% (30) | 53% (30) | 43% (30) | 67% (30) | 100% (30) |
 | 6 | i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there | 10 | 30% / 70% / 0% (10) | 50% / 43% / 7% (30) | 60% / 40% / 0% (10) | 0 of 30 | 60% (30) | 67% (30) | 83% (30) | 63% (30) | 63% (30) | 100% (30) |
 
+## Rewrites on the writer of 27ae588, the reason sent as the focus
+
+The same ten résumés, own-role first sets (their kept titles as the old titles), six reasons, builder's answers, judge, rubric and rewrite questions as the rewrites above. The writer: commit 27ae5881d7f6ff915722a125db90c494bf7d6510 (web/quests.js, web/api/quests.js, web/api/open.js and the map, kit and standards of that checkout), its request built as /api/open builds it, with that checkout's writer switches (plain_tools, company_facts_only, adjust_tool, company_named). Sent as the site sends a reason typed under "These don't suit me" with OPEN_FOCUS_ENABLED on: the reason in `focus` (spaces made one, at most 600 characters; the writer's first block, <focus>), `feedback` empty, `avoid` the titles on screen; the map as before (the focus is kept in the browser, not on the map). The rows "feedback" repeat the rewrites above: the earlier writer, the reason in <feedback>. Counts: pass, partial, fail of n.
+
+| # | reason | arm | sets | follows (set) | follows (projects) | avoids old | title repeats |
+|---|---|---|---|---|---|---|---|
+| 1 | im targeting llm inference roles, not ci/cd | feedback | 10 | 10 pass, 0 partial, 0 fail of 10 | 27 pass, 3 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 1 |  | focus | 10 | 10 pass, 0 partial, 0 fail of 10 | 29 pass, 1 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 2 | Projects where I build a working AI product prototype with Claude Code and test it with real users, not decks or essays. | feedback | 10 | 2 pass, 8 partial, 0 fail of 10 | 10 pass, 16 partial, 4 fail of 30 | 5 pass, 5 partial, 0 fail of 10 | 0 of 30 |
+| 2 |  | focus | 10 | 4 pass, 6 partial, 0 fail of 10 | 16 pass, 11 partial, 3 fail of 30 | 6 pass, 4 partial, 0 fail of 10 | 0 of 30 |
+| 3 | something more related to forward deployed engineering (FDE) | feedback | 10 | 8 pass, 2 partial, 0 fail of 10 | 18 pass, 12 partial, 0 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
+| 3 |  | focus | 10 | 8 pass, 2 partial, 0 fail of 10 | 20 pass, 10 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 4 | I want to practice more end-to-end ownership in vibe coded products | feedback | 10 | 1 pass, 9 partial, 0 fail of 10 | 15 pass, 5 partial, 9 fail of 29 | 7 pass, 3 partial, 0 fail of 10 | 0 of 29 |
+| 4 |  | focus | 10 | 3 pass, 7 partial, 0 fail of 10 | 13 pass, 12 partial, 5 fail of 30 | 5 pass, 5 partial, 0 fail of 10 | 0 of 30 |
+| 5 | AI deployment projects inside a regulated enterprise like a bank or hospital, covering compliance guardrails, audit logs, staff adoption, and measured ROI. | feedback | 10 | 5 pass, 5 partial, 0 fail of 10 | 14 pass, 16 partial, 0 fail of 30 | 10 pass, 0 partial, 0 fail of 10 | 0 of 30 |
+| 5 |  | focus | 10 | 6 pass, 4 partial, 0 fail of 10 | 14 pass, 16 partial, 0 fail of 30 | 9 pass, 1 partial, 0 fail of 10 | 0 of 30 |
+| 6 | i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there | feedback | 10 | 3 pass, 7 partial, 0 fail of 10 | 15 pass, 13 partial, 2 fail of 30 | 6 pass, 4 partial, 0 fail of 10 | 0 of 30 |
+| 6 |  | focus | 10 | 1 pass, 9 partial, 0 fail of 10 | 13 pass, 15 partial, 2 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
+
+For reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one claude-sonnet-5-5 call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part.
+
+| # | arm | projects partial or fail | classified | tool | real users | kind built | more than one | none of the three |
+|---|---|---|---|---|---|---|---|---|
+| 2 | feedback | 20 | 20 | 9 | 16 | 5 | 9 | 0 |
+| 2 | focus | 14 | 14 | 3 | 10 | 2 | 2 | 1 |
+| 4 | feedback | 14 | 14 | 9 | 14 | 11 | 11 | 0 |
+| 4 | focus | 17 | 17 | 6 | 17 | 11 | 11 | 0 |
+
+- focus writes: 60 of 60; kept sets without a judgement: 0; projects kept 180; drops by rule: none
+- cost from the recorded usage: writes $7.76, judgements $1.52, miss classification $0.23
+
 ## What the code rules dropped (web/quests.js validate)
 
 - projects asked 2997, kept 2979; writes with nothing kept after the retry: 0; writes missing: 0; kept sets without a judgement: 0

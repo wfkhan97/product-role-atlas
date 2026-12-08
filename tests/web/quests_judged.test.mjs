@@ -3,7 +3,7 @@
 // that keeps résumé words out of the baseline. Importing the eval runs nothing: its main only runs as a script.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { foreignQuotes, stratifiedOrder, roundRobin, beforeDeadline, assertBeforeDeadline, DEADLINE_MS, dollars, RATES, pickBy, shinglesOf, redact, REASONS } from "../../evals/quests_judged.mjs";
+import { foreignQuotes, stratifiedOrder, roundRobin, beforeDeadline, assertBeforeDeadline, DEADLINE_MS, dollars, RATES, pickBy, shinglesOf, redact, REASONS, sentFocus, countCell, missTally, MISS_REASONS, MISS_PARTS, MISS_SCHEMA } from "../../evals/quests_judged.mjs";
 
 const items = [
   { id: "ext/b_mba_2", source: "external", field: "mba", role: "fpa" },
@@ -68,4 +68,24 @@ test("the six rewrite reasons are the owner's strings, typos included", () => {
 test("a quotation in a judge's reason that the project does not hold is replaced", () => {
   const project = JSON.stringify({ title: "A churn dashboard", ship: "A dashboard of public churn signals." });
   assert.equal(foreignQuotes('It says "public churn signals" but cites "Written & verbal communication".', project), 'It says "public churn signals" but cites "[not the project\'s words]".');
+});
+
+test("the focus is the reason as the browser sends it: spaces made one, trimmed, at most 600 characters", () => {
+  assert.equal(sentFocus("  im targeting   llm inference\nroles, not ci/cd "), "im targeting llm inference roles, not ci/cd");
+  assert.equal(sentFocus("x".repeat(700)).length, 600);
+  assert.equal(sentFocus(REASONS[5]), REASONS[5], "the owner's reasons go as typed, typos included");
+  assert.equal(sentFocus(""), "");
+});
+
+test("counts read as pass, partial, fail of n; none is a dash", () => {
+  assert.equal(countCell({ pass: 2, partial: 7, fail: 1 }), "2 pass, 7 partial, 1 fail of 10");
+  assert.equal(countCell({ pass: 0, partial: 0, fail: 0 }), "–");
+  assert.equal(countCell(null), "–");
+});
+
+test("misses are counted per part, a project may miss several, and one missing none is counted apart", () => {
+  const m = (tool, real_users, kind_built) => ({ tool: { missed: tool, why: "" }, real_users: { missed: real_users, why: "" }, kind_built: { missed: kind_built, why: "" } });
+  assert.deepEqual(missTally([m(true, true, false), m(false, true, false), m(false, false, false)]), { n: 3, several: 1, none: 1, tool: 1, real_users: 2, kind_built: 0 });
+  assert.deepEqual(MISS_REASONS.map(i => REASONS[i].slice(0, 20)), ["Projects where I bui", "I want to practice m"], "reasons 2 and 4");
+  assert.deepEqual(MISS_SCHEMA.required, MISS_PARTS);
 });

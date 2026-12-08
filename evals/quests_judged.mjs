@@ -166,6 +166,29 @@ function judgeSchema(rewrite) {
   return { type: "object", properties: props, required: Object.keys(props), additionalProperties: false };
 }
 
+// The focus arm (2026-12-08): the same rewrites on another writer (--writer-root, a checkout of it), the reason sent as
+// the site sends it with OPEN_FOCUS_ENABLED on. sentFocus is the browser's (web/app.js rewrite on 27ae588): the press's
+// reason, spaces made one, trimmed, at most the feedback's 600 characters, rides in `focus`; `feedback` goes empty.
+export const sentFocus = (reason, cap = 600) => String(reason || "").replace(/\s+/g, " ").trim().slice(0, cap);
+// For reasons 2 and 4, what a project whose follows_reason is partial or fail misses, by part.
+export const MISS_REASONS = [1, 3];
+export const MISS_PARTS = ["tool", "real_users", "kind_built"];
+export const MISS_PROMPT = `A person asked an AI writer for portfolio projects and gave a reason (in <reason>). A reviewer judged that the project in <project> follows the reason only in part, or not at all, and said why (in <review>). Say which parts of the reason the project misses. The parts:
+- tool: the tool the reason asks to build with (for "Claude Code": Claude Code or another AI coding agent; for "vibe coded": built by prompting an AI coding agent or app builder). Missed when the project builds with something else (a deck tool, a research tool, a spreadsheet, a no-code automation), or names no such tool.
+- real_users: testing with real users, people other than the builder who use the thing and whose use is recorded. Missed when there is no such test, or the only test is the builder's own check, planted cases or a single reviewer reading it. Mark it only when the reason asks for real users or end-to-end ownership of a product, which includes putting it in front of users.
+- kind_built: the kind of thing the reason asks for (a working AI product or prototype people can use, not a deck, essay, brief, analysis or static mockup; for end-to-end ownership, a whole product taken from idea to something live and used, not one piece of it). Missed when the project ships another kind of thing.
+For each part give missed (true or false) and one sentence quoting the project. Judge only from the project and the review. Answer with JSON only, in the schema given.`;
+const PART_SCHEMA = { type: "object", properties: { missed: { type: "boolean" }, why: { type: "string" } }, required: ["missed", "why"], additionalProperties: false };
+export const MISS_SCHEMA = { type: "object", properties: Object.fromEntries(MISS_PARTS.map(p => [p, PART_SCHEMA])), required: MISS_PARTS, additionalProperties: false };
+// counts of a verdict tally as "p pass, q partial, r fail of n"
+export const countCell = c => { if (!c) return "–"; const n = c.pass + c.partial + c.fail; return n ? `${c.pass} pass, ${c.partial} partial, ${c.fail} fail of ${n}` : "–"; };
+// misses by part over the projects classified: { n, tool, real_users, kind_built, several, none }
+export function missTally(rows) {
+  const t = { n: 0, several: 0, none: 0, ...Object.fromEntries(MISS_PARTS.map(p => [p, 0])) };
+  for (const r of rows) { t.n++; const m = MISS_PARTS.filter(p => r[p] && r[p].missed); for (const p of m) t[p]++; if (m.length > 1) t.several++; if (!m.length) t.none++; }
+  return t;
+}
+
 const CLUSTER_PROMPT = `You group short labels that a reviewer gave to problems in portfolio projects. Put every label into exactly one of at most twelve groups. Name each group in two to five plain words, general enough to hold its labels, and say in one sentence what it covers. Group by the kind of problem, not by the rubric line. Every label in <labels> appears in exactly one group, copied exactly. Answer with JSON only, in the schema given.`;
 const CLUSTER_SCHEMA = { type: "object", properties: { groups: { type: "array", items: { type: "object", properties: { name: { type: "string" }, covers: { type: "string" }, labels: { type: "array", items: { type: "string" } } }, required: ["name", "covers", "labels"], additionalProperties: false } } }, required: ["groups"], additionalProperties: false };
 
@@ -187,6 +210,8 @@ async function main() {
   const reuse = args.includes("--reuse"), baseline = args.includes("--baseline"), only = arg("--only", null);
   const limit = Number(arg("--limit", Infinity)), concurrency = Math.max(1, Number(arg("--concurrency", 6))), maxSpend = Number(arg("--max-spend", Infinity));
   const reasons = REASONS.slice(0, Math.max(0, Math.min(REASONS.length, Number(arg("--reasons", REASONS.length)))));
+  // --writer-root <checkout>: the focus arm's writer (asked only with it; read from the saved answers without it)
+  const writerRoot = args.includes("--writer-root") ? path.resolve(arg("--writer-root", root)) : null;
   const key = reuse ? null : process.env.ANTHROPIC_API_KEY || null;
   if (!reuse && !key) console.error("no ANTHROPIC_API_KEY in the environment: only saved answers are read (as --reuse)");
   if (!reuse && key && !beforeDeadline()) console.error("past the deadline: no model call; saved answers only");
@@ -260,8 +285,8 @@ async function main() {
 
   // ----- money and the clock -----
   let spent = 0, inFlight = 0, stopped = 0;
-  const asked = { write: 0, judge: 0, cluster: 0 }, spentBy = { write: 0, judge: 0, cluster: 0 };
-  const RESERVE = { write: 0.45, judge: 0.12, cluster: 0.2 };   // two Opus calls at most a write; generous for the judge
+  const asked = { write: 0, judge: 0, cluster: 0, miss: 0 }, spentBy = { write: 0, judge: 0, cluster: 0, miss: 0 };
+  const RESERVE = { write: 0.45, judge: 0.12, cluster: 0.2, miss: 0.05 };   // two Opus calls at most a write; generous for the judge
   function reserve(kind) {
     if (reuse || !key || !beforeDeadline() || spent + inFlight + RESERVE[kind] > maxSpend) { if (!reuse && key) stopped++; return false; }
     inFlight += RESERVE[kind]; return true;
@@ -375,7 +400,7 @@ async function main() {
       plan = { id: it.id, own: it.role, diff: was ? was.split(" · ")[2] : differentOf(it.id, it.role), company: co0.company, kind: co0.kind }; saveJ(planFile, plan);
     }
     const own = plan.own, diff = plan.diff, co = { company: plan.company, kind: plan.kind };
-    const out = { idx, id: it.id, field: it.field, group: IX.roles[own].group, own, diff, company: co.company, companyKind: co.kind, shingles: shinglesOf(text), cases: {}, rewrites: {} };
+    const out = { idx, id: it.id, field: it.field, group: IX.roles[own].group, own, diff, company: co.company, companyKind: co.kind, shingles: shinglesOf(text), text, cases: {}, rewrites: {} };
     const tc = await targetCase(co.company, own);
     const specs = { own: { role: own, extra: {} }, different: { role: diff, extra: {} }, company: { role: own, extra: { ...(tc.jobs.length ? { jobs: tc.jobs } : {}), posting: tc.posting, target: tc.target } } };
     async function one(kind, role, extra, ask, rewrite) {
@@ -413,6 +438,120 @@ async function main() {
   }));
 
   saveIndex();
+
+  // ----- the focus arm: the ten résumés' rewrites again on --writer-root, the reason sent as `focus` -----
+  const FDIR = path.join(DIR, "focus"), FWDIR = path.join(FDIR, "writes"), FJDIR = path.join(FDIR, "judgements"), MDIR = path.join(DIR, "misses");
+  const focusByCase = new Map(), focusJudgeByWrite = new Map();
+  for (const { k, r } of listJ(FWDIR)) if (!focusByCase.has(r.case) || r.at < focusByCase.get(r.case).r.at) focusByCase.set(r.case, { k, r });
+  for (const { r } of listJ(FJDIR)) if (!focusJudgeByWrite.has(r.write) || r.at < focusJudgeByWrite.get(r.write).at) focusJudgeByWrite.set(r.write, r);
+  let W = null;
+  if (writerRoot && !reuse) {
+    const { execFileSync } = await import("child_process");
+    const wq = require(path.join(writerRoot, "web/quests.js")), wapi = require(path.join(writerRoot, "web/api/quests.js")), wopen = require(path.join(writerRoot, "web/api/open.js"));
+    const wApp = require(path.join(writerRoot, "web/apprentice.js")), wMatch = require(path.join(writerRoot, "web/match.js")), wEv = require(path.join(writerRoot, "web/evidence_text.js"));
+    const wAtlas = require(path.join(writerRoot, "web/atlas.js"))({ load: u => new Promise(r => r(JSON.parse(fs.readFileSync(path.join(writerRoot, "web", u), "utf8")))), Matcher: wMatch, config: () => ({ TECH_ENABLED: true }) });
+    const wKit = JSON.parse(fs.readFileSync(path.join(writerRoot, "web/data/build_kit.json"), "utf8"));
+    const commit = execFileSync("git", ["-C", writerRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const dirty = execFileSync("git", ["-C", writerRoot, "status", "--short", "--", "web"], { encoding: "utf8" }).trim();
+    if (dirty) { console.error(`the writer at ${writerRoot} has uncommitted changes under web/:\n${dirty}\nstop: the measurement names a commit`); process.exit(1); }
+    const fl = wopen.flags(path.join(writerRoot, "web/config.js"));
+    if (!fl.focus || !wq.focusBlock) { console.error(`the writer at ${writerRoot} has no OPEN_FOCUS_ENABLED on: nothing to measure`); process.exit(1); }
+    W = { wq, wapi, wopen, wApp, wMatch, wEv, wAtlas, wKit, commit, fl, standards: wapi.standards() };
+  }
+  async function focusOne(r, i, avoid) {
+    const caseId = `${r.id} · focus ${i + 1} · ${r.own}`;
+    const saved = focusByCase.get(caseId);
+    if (!W) return saved || null;
+    // the browser's body for "Write three new ones" with a reason (web/app.js rewrite and the write body on the writer's
+    // commit), cleaned by /api/open checkInput with the writer's switches, then /api/open's writeIn; the map is /api/tree's
+    const body = { text: r.text, roles: [r.own], posting: "", answers: ANSWERS, feedback: "", avoid, focus: sentFocus(REASONS[i], W.wq.LIMITS.feedback) };
+    const inp = W.wopen.checkInput(body, W.wKit, "eval@example.invalid", W.fl);
+    if (inp.error) throw new Error(`checkInput ${inp.error}`);
+    await W.wAtlas.role(r.own);
+    const g = await W.wApp.ground({ A: W.wAtlas, Matcher: W.wMatch, EvidenceText: W.wEv }, { profile: inp.text, roles: inp.roles, posting: inp.posting, today: "2026-11-11" });
+    const map = W.wApp.selfServeMap(g, { date: "2026-11-11" }).map;
+    const writeIn = { map, resume: inp.text, extras: inp.extras, answers: inp.answers, feedback: inp.feedback, avoid: inp.avoid, jobs: inp.jobs, posting: inp.posting, ...(inp.focus ? { focus: inp.focus } : {}), ...W.wopen.writerSwitches(W.fl), kit: W.wKit, standards: W.standards };
+    const reqBody = W.wapi.body(writeIn), bodySha = sha(JSON.stringify(reqBody));
+    const k = sha(JSON.stringify(["focus", W.commit, reqBody, { case: caseId }])).slice(0, 24), file = path.join(FWDIR, k + ".json");
+    let rec = readJ(file);
+    if (rec) return { k, r: rec };
+    if (saved) { drift.write++; return saved; }
+    if (!reserve("write")) return null;
+    const calls = [];
+    const call = async (x, o) => { const y = await W.wapi.callModel(x, { ...o, fetchImpl: patientFetch }); calls.push({ answer: y.answer, stop: y.stop, usage: y.usage, model: y.model }); return y; };
+    let err = null, outW = null;
+    try { outW = await W.wapi.write(writeIn, { apiKey: key, call }); } catch (e) { err = e; }
+    settle("write", calls.reduce((s2, c) => s2 + dollars(c.usage, c.model), 0));
+    if (!calls.length) { console.log(`- ${caseId}: write failed (${err && (err.status || err.message)})`); return null; }
+    // what the site would show (the writer's own validation), kept with the answer so --reuse needs no writer
+    let kept = outW ? outW.projects : [], dropped = outW ? outW.dropped : [];
+    if (!outW) { const ctx = { kit: W.wKit, answers: inp.answers, map, tree: W.wq.treeOf(map), resume: inp.text, posting: null, avoid: inp.avoid }; for (const c of calls) { const v = W.wq.validate(c.answer, ctx); kept = v.projects; dropped = v.dropped; if (kept.length) break; } }
+    const tree = W.wq.treeOf(map), names = Object.fromEntries(tree.skills.map(s2 => [s2.id, s2.name]));
+    rec = { case: caseId, arm: "focus", writer: W.commit, at: new Date().toISOString(), sent: { focus: inp.focus || "", feedback: inp.feedback, avoid: inp.avoid, switches: W.wopen.writerSwitches(W.fl) }, body: bodySha, map, skill_names: names, field: tree.field, calls, kept, dropped, ...(err ? { partial: String(err.status || err.message) } : {}) };
+    saveJ(file, rec); focusByCase.set(caseId, { k, r: rec }); asked.write++;
+    return { k, r: rec };
+  }
+  async function focusJudge(r, i, w, avoid) {
+    if (!w.r.kept.length) return null;
+    const have = focusJudgeByWrite.get(w.k);
+    if (have || !W) return have || null;
+    const system = `${JUDGE_PROMPT}\n\n${REWRITE_RUBRIC}`, schema = judgeSchema(true);
+    const tree = { field: w.r.field, skills: Object.entries(w.r.skill_names).map(([id, name]) => ({ id, name })) };
+    const msg = judgeMessage({ role: roleInfo(r.own), input: { answers: ANSWERS }, text: r.text, tree, projects: w.r.kept, rewrite: { feedback: REASONS[i], avoid } });
+    const k = sha(JSON.stringify([JUDGE_MODEL, system, schema, "focus", w.k])).slice(0, 24), file = path.join(FJDIR, k + ".json");
+    if (!reserve("judge")) return null;
+    try {
+      const x = await callJudge(system, msg, schema);
+      settle("judge", dollars(x.usage, x.model));
+      const rec = { case: w.r.case, write: w.k, prompt: sha(system), judge_model: JUDGE_MODEL, at: new Date().toISOString(), ...x };
+      saveJ(file, rec); focusJudgeByWrite.set(w.k, rec); asked.judge++; return rec;
+    } catch (e) { settle("judge", 0); console.log(`- ${w.r.case}: judge failed (${e.status || e.message})`); return null; }
+  }
+  // which part a partial or failing project misses (reasons 2 and 4, both arms); keyed by arm, write and project
+  const projectView = p => ({ level: p.level, title: p.title, ship: p.ship, artifact: p.artifact, steps: p.steps, starter_prompt: p.prompt, build_with: { kind: p.build_with.kind, tools: (p.build_with.tools || []).map(t => t.name) }, live_on: p.live_on && p.live_on.place, brief: p.brief || null, done_when: p.done_when || [] });
+  async function missOf(arm, writeKey, n, p, reason, L) {
+    const k = sha(JSON.stringify([JUDGE_MODEL, MISS_PROMPT, MISS_SCHEMA, arm, writeKey, n, p.title])).slice(0, 24), file = path.join(MDIR, k + ".json");
+    let rec = readJ(file);
+    if (rec || !W || !reserve("miss")) return rec;
+    const user = `<reason>\n${reason}\n</reason>\n<project>\n${JSON.stringify(projectView(p), null, 1)}\n</project>\n<review>\nverdict: ${L.verdict}\n${L.reason}\n</review>`;
+    try {
+      const x = await callJudge(MISS_PROMPT, user, MISS_SCHEMA);
+      settle("miss", dollars(x.usage, x.model));
+      rec = { arm, write: writeKey, n, title: p.title, verdict: L.verdict, at: new Date().toISOString(), ...x }; saveJ(file, rec); asked.miss++; return rec;
+    } catch (e) { settle("miss", 0); console.log(`- miss ${arm} ${p.title}: failed (${e.status || e.message})`); return null; }
+  }
+  const focusRows = [];   // { r, i, old: the rewrite above, neu: { w, judged, judge }, misses: { old, neu } }
+  {
+    const jobs = [];
+    for (const r of results.filter(Boolean).filter(x => REWRITE_IDS.includes(x.id) && x.cases.own && x.cases.own.rec)) {
+      const first = r.cases.own.v.projects.length ? r.cases.own.v.projects : ((r.cases.own.rec.calls[0].answer || {}).projects || []);
+      const avoid = first.map(p => p.title).filter(Boolean);
+      for (const [i] of REASONS.entries()) jobs.push({ r, i, avoid });
+    }
+    let nx = 0;
+    await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, async () => {
+      while (nx < jobs.length) {
+        const { r, i, avoid } = jobs[nx++];
+        try {
+          const w = await focusOne(r, i, avoid), j = w ? await focusJudge(r, i, w, avoid) : null;
+          const row = { r, i, old: r.rewrites[i], neu: w ? { w, judged: j && j.answer ? j : null, judge: j } : null, misses: { old: [], neu: [] } };
+          if (MISS_REASONS.includes(i)) for (const arm of ["old", "neu"]) {
+            const projs = arm === "old" ? (row.old && row.old.judged ? row.old.v.projects : []) : (row.neu && row.neu.judged ? row.neu.w.r.kept : []);
+            const ans = arm === "old" ? (row.old && row.old.judged ? row.old.judged.answer.projects : []) : (row.neu && row.neu.judged ? row.neu.judged.answer.projects : []);
+            const wk = arm === "old" ? row.old && row.old.write : row.neu && row.neu.w.k;
+            for (const [n, p] of projs.entries()) {
+              const L = ans[n] && ans[n].lines.follows_reason; if (!L || L.verdict === "pass") continue;
+              const m = await missOf(arm === "old" ? "feedback" : "focus", wk, n, p, REASONS[i], L);
+              row.misses[arm].push({ title: p.title, verdict: L.verdict, rec: m });
+            }
+          }
+          focusRows.push(row);
+        } catch (e) { if (e.deadline) console.log(`- focus: ${e.message}`); else console.log(`- focus ${r.id} ${i + 1}: failed (${e.stack || e.message})`); }
+      }
+    }));
+    focusRows.sort((a, b) => a.r.idx - b.r.idx || a.i - b.i);
+  }
+
   // ----- the tallies -----
   const R = results.filter(Boolean);
   const blank = () => ({ pass: 0, partial: 0, fail: 0 });
@@ -454,6 +593,38 @@ async function main() {
       if (res && res.v) { x.kept += res.v.projects.length; const old = new Set((Q.cleanAsk({ avoid: (r.cases.own.v.projects.length ? r.cases.own.v.projects : (r.cases.own.rec.calls[0].answer || {}).projects || []).map(p => p.title) }).avoid).map(Q.norm)); x.titleRepeat += res.v.projects.filter(p => old.has(Q.norm(p.title))).length; }
       if (res && res.judged) { x.sets++; x.set[res.judged.answer.follows_reason_set.verdict]++; x.avoids[res.judged.answer.avoids_old.verdict]++; }
     }
+  }
+
+  // ----- the focus arm's section -----
+  function focusSection(out) {
+    const writers = [...new Set(focusRows.filter(x => x.neu).map(x => x.neu.w.r.writer))].sort();
+    out(`\n## Rewrites on the writer of ${writers.length ? writers.map(c => c.slice(0, 7)).join(", ") : "27ae588"}, the reason sent as the focus\n`);
+    if (!focusRows.some(x => x.neu)) { out(`No saved answers: \`node evals/quests_judged.mjs --writer-root <a checkout of the writer>\` asks for them.\n`); return; }
+    const ex = focusRows.find(x => x.neu).neu.w.r.sent;
+    out(`The same ten résumés, own-role first sets (their kept titles as the old titles), six reasons, builder's answers, judge, rubric and rewrite questions as the rewrites above. The writer: commit ${writers.join(", ")} (web/quests.js, web/api/quests.js, web/api/open.js and the map, kit and standards of that checkout), its request built as /api/open builds it, with that checkout's writer switches (${Object.keys(ex.switches).join(", ") || "none"}). Sent as the site sends a reason typed under "These don't suit me" with OPEN_FOCUS_ENABLED on: the reason in \`focus\` (spaces made one, at most 600 characters; the writer's first block, <focus>), \`feedback\` empty, \`avoid\` the titles on screen; the map as before (the focus is kept in the browser, not on the map). The rows "feedback" repeat the rewrites above: the earlier writer, the reason in <feedback>. Counts: pass, partial, fail of n.\n`);
+    const blankT = () => ({ set: blank(), proj: blank(), avoids: blank(), rep: 0, kept: 0, sets: 0 });
+    const T = REASONS.map(() => ({ old: blankT(), neu: blankT() }));
+    for (const row of focusRows) {
+      const first = row.r.cases.own.v.projects.length ? row.r.cases.own.v.projects : (row.r.cases.own.rec.calls[0].answer || {}).projects || [];
+      const old = new Set(Q.cleanAsk({ avoid: first.map(p => p.title) }).avoid.map(Q.norm)), t = T[row.i];
+      if (row.old && row.old.v) { t.old.kept += row.old.v.projects.length; t.old.rep += row.old.v.projects.filter(p => old.has(Q.norm(p.title))).length; }
+      if (row.old && row.old.judged) { const a = row.old.judged.answer; t.old.sets++; t.old.set[a.follows_reason_set.verdict]++; t.old.avoids[a.avoids_old.verdict]++; for (const p of a.projects) if (p.lines.follows_reason) t.old.proj[p.lines.follows_reason.verdict]++; }
+      if (row.neu) { t.neu.kept += row.neu.w.r.kept.length; t.neu.rep += row.neu.w.r.kept.filter(p => old.has(Q.norm(p.title))).length; }
+      if (row.neu && row.neu.judged) { const a = row.neu.judged.answer; t.neu.sets++; t.neu.set[a.follows_reason_set.verdict]++; t.neu.avoids[a.avoids_old.verdict]++; for (const p of a.projects) if (p.lines.follows_reason) t.neu.proj[p.lines.follows_reason.verdict]++; }
+    }
+    out(`| # | reason | arm | sets | follows (set) | follows (projects) | avoids old | title repeats |\n|---|---|---|---|---|---|---|---|`);
+    REASONS.forEach((reason, i) => { for (const [arm, name] of [["old", "feedback"], ["neu", "focus"]]) { const x = T[i][arm]; out(`| ${i + 1} | ${arm === "old" ? reason : ""} | ${name} | ${x.sets} | ${countCell(x.set)} | ${countCell(x.proj)} | ${countCell(x.avoids)} | ${x.rep} of ${x.kept} |`); } });
+    out(`\nFor reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one ${JUDGE_MODEL} call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part.\n`);
+    out(`| # | arm | projects partial or fail | classified | tool | real users | kind built | more than one | none of the three |\n|---|---|---|---|---|---|---|---|---|`);
+    for (const i of MISS_REASONS) for (const [arm, name] of [["old", "feedback"], ["neu", "focus"]]) {
+      const rows = focusRows.filter(x => x.i === i).flatMap(x => x.misses[arm]), t = missTally(rows.filter(m => m.rec && m.rec.answer).map(m => m.rec.answer));
+      out(`| ${i + 1} | ${name} | ${rows.length} | ${t.n} | ${t.tool} | ${t.real_users} | ${t.kind_built} | ${t.several} | ${t.none} |`);
+    }
+    const missing = focusRows.filter(x => !x.neu).length, unjudged = focusRows.filter(x => x.neu && x.neu.w.r.kept.length && !x.neu.judged).length;
+    out(`\n- focus writes: ${focusRows.filter(x => x.neu).length} of ${focusRows.length}${missing ? ` (${missing} missing)` : ""}; kept sets without a judgement: ${unjudged}; projects kept ${focusRows.reduce((s2, x) => s2 + (x.neu ? x.neu.w.r.kept.length : 0), 0)}; drops by rule: ${(() => { const c = {}; for (const x of focusRows) if (x.neu) for (const d of x.neu.w.r.dropped) for (const rule of d.rules) c[rule] = (c[rule] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k2, n]) => `${k2} ${n}`).join(", ") || "none"; })()}`);
+    const fu = { w: 0, j: 0, m: 0 };
+    for (const x of focusRows) { if (x.neu) { fu.w += x.neu.w.r.calls.reduce((s2, c) => s2 + dollars(c.usage, c.model), 0); if (x.neu.judge) fu.j += dollars(x.neu.judge.usage, x.neu.judge.model); } for (const arm of ["old", "neu"]) for (const m of x.misses[arm]) if (m.rec) fu.m += dollars(m.rec.usage, m.rec.model); }
+    out(`- cost from the recorded usage: writes $${fu.w.toFixed(2)}, judgements $${fu.j.toFixed(2)}, miss classification $${fu.m.toFixed(2)}`);
   }
 
   // ----- the kinds of failure: the judge's labels grouped by one model call (saved), else each label its own kind -----
@@ -505,6 +676,7 @@ async function main() {
   out(`\n## Rewrites per reason (${R.filter(r => REWRITE_IDS.includes(r.id)).length} résumés of ${REWRITE_IDS.length}: ${REWRITE_IDS.join(", ")})\n\nfollows (set): the judge's verdict on the whole set; follows (projects): per project; avoids old: the set against the first set's titles; title repeats: kept projects whose title is an old one (code). Then the six lines' pass rates over the rewritten projects.\n`);
   out(`| # | reason | sets | follows (set) | follows (projects) | avoids old | title repeats | ${LINES.join(" | ")} |\n|---|---|---|---|---|---|---|${LINES.map(() => "---").join("|")}|`);
   REASONS.forEach((reason, i) => { const x = rw[i]; out(`| ${i + 1} | ${reason} | ${x.sets} | ${cell(x.set)} | ${cell(x.proj)} | ${cell(x.avoids)} | ${x.titleRepeat} of ${x.kept} | ${LINES.map(l => passCell(x.lines[l])).join(" | ")} |`); });
+  focusSection(out);
   out(`\n## What the code rules dropped (web/quests.js validate)\n\n- projects asked ${counts.asked}, kept ${counts.kept}; writes with nothing kept after the retry: ${counts.zeroKept}; writes missing: ${counts.missingWrite}; kept sets without a judgement: ${counts.missingJudge}`);
   out(`- answers read through the case because the request drifted under them (the atlas files changed): ${drift.write} writes, ${drift.judge} judgements`);
   out(`- drops by rule: ${Object.entries(counts.ruleFails).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([k, n]) => `${k} ${n}`).join(", ") || "none"}`);
@@ -540,7 +712,7 @@ async function main() {
     `- the maps under the writes: ${counts.exactW} writes were sent the request this checkout rebuilds today, byte for byte (after the 2026-12-08 tree change, web/apprentice.js rowsOf and web/atlas.js readPosting); ${counts.driftW} were sent an earlier one and are read through their case (${counts.driftMapped} of them with the map they were sent, the rest against today's map)${counts.driftW ? `; on the ${driftRoles.size} roles with an earlier write, pass rate before / after per line: ${LINES.map(l => { const sum = w => { const c = blank(); for (const ro of driftRoles) { const x = (tally[`role:${ro}|${w}`] || {})[l]; if (x) for (const v of ["pass", "partial", "fail"]) c[v] += x[v]; } return c; }; const b = sum("before"), a = sum("after"), n = c => c.pass + c.partial + c.fail; return `${l} ${pct(b.pass, n(b))} (${n(b)}) / ${pct(a.pass, n(a))} (${n(a)})`; }).join(", ")}` : ": no score split to make"}`, ``];
   const report = head.join("\n") + "\n" + lines.join("\n") + "\n";
   console.log("\n" + report);
-  console.log(`RUN: asked ${asked.write} writes ($${spentBy.write.toFixed(2)}), ${asked.judge} judgements ($${spentBy.judge.toFixed(2)}), ${asked.cluster} clusterings ($${spentBy.cluster.toFixed(2)}); spent $${spent.toFixed(2)}${stopped ? `; ${stopped} calls not started (ceiling, deadline)` : ""}`);
+  console.log(`RUN: asked ${asked.write} writes ($${spentBy.write.toFixed(2)}), ${asked.judge} judgements ($${spentBy.judge.toFixed(2)}), ${asked.cluster} clusterings ($${spentBy.cluster.toFixed(2)}), ${asked.miss} miss classifications ($${spentBy.miss.toFixed(2)}); spent $${spent.toFixed(2)}${stopped ? `; ${stopped} calls not started (ceiling, deadline)` : ""}`);
   if (baseline) {
     if (!R.length) { console.error("no résumé was read: the baseline is not written"); process.exit(1); }
     fs.writeFileSync(path.join(here, "quests_judged_baseline.md"), report);
