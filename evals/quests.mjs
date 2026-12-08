@@ -144,6 +144,9 @@ const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", tr
 //                    the role the reason names or the Product Manager. Each has its own check (ROOM_FOCUS: `follows`, a
 //                    pattern a project that follows the reason matches, `kinds`, the artifacts it asks for, `against`,
 //                    what it says it does not want); counted on the kept projects, every title listed for a reader.
+//   company named    OPEN_COMPANY_NAMED_ENABLED with OPEN_COMPANY_FACTS_ENABLED: Airbnb, Data Analyst, n 0, no posting
+//                    and no facts (with the facts rule alone three Airbnb projects came back naming no company).
+//                    Fails: a raw project whose title and ship both lack the company.
 const ROOM_TOOLS = { tech: "ai_tools", tools: {}, own_tools: "Claude, Canva", try_new: null, places: ["linkedin"], own_places: "", portfolio: { host: null, note: "" } };
 const ROOM_FOCUS = [
   { n: 1, role: "tech.software_engineer", text: "im targeting llm inference roles, not ci/cd", follows: /\binferenc|\bserving\b|latenc|throughput|\btokens?\b|batch|quantiz|kv[- ]?cache|\bLLMs?\b|model server/i, against: /\bci\s*\/\s*cd\b|continuous (?:integration|delivery|deployment)/i },
@@ -372,6 +375,9 @@ async function roomCases(text) {
   const avoid = adjustCards(await mapFor(text, UAT.role, "")).map(c => c.title);
   return [
     { room: "tools", kind: "tools no answer", role: UAT.role, prof: { answers: Q.noAnswerIsNo(ROOM_TOOLS) }, jobs: [], posting: "", input: {}, picked: ROOM_TOOLS.own_tools.split(",").map(x => x.trim()) },
+    // the company named (OPEN_COMPANY_NAMED_ENABLED, with the facts rule on as shipped): Airbnb, Data Analyst, no
+    // posting and no facts; a project whose title and ship both lack the company fails
+    { room: "named", kind: "company named", role: "data_analyst", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Airbnb", n: 0 }, company_facts_only: true, company_named: true }, company: "Airbnb" },
     ...ROOM_FOCUS.map(f => ({ room: "focus", kind: `focus ${f.n}`, role: f.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid, focus: f.text }, focus: f })),
   ];
 }
@@ -386,6 +392,11 @@ function roomRead(u, id, calls, v) {
     const other = raw.filter(p => ((p.build_with || {}).examples || []).some(n => !mine(n)));
     r.counts = { "raw projects naming a tool they did not pick": other.length, "kept projects built only with the tools they picked": kept.filter(p => p.build_with.tools.length && p.build_with.tools.every(t => mine(t.name))).length };
     for (const p of other) r.hits.push(`tools ${JSON.stringify((p.build_with || {}).examples)}: "${p.title}"`);
+  } else if (u.room === "named") {
+    const named = p => new RegExp(`\\b${u.company}\\b`, "i").test(`${(p || {}).title || ""} ${(p || {}).ship || ""}`);
+    const rawMiss = raw.filter(p => !named(p)), keptMiss = kept.filter(p => !named(p));
+    r.counts = { [`raw projects whose title and ship both lack ${u.company} (fails)`]: rawMiss.length, [`kept projects naming ${u.company} in the title or ship`]: `${kept.length - keptMiss.length} of ${kept.length}` };
+    for (const p of rawMiss) r.hits.push(`fails: "${p.title}"`);
   } else {
     const f = u.focus, text = p => JSON.stringify({ t: p.title, s: p.ship, st: p.steps, b: p.brief, w: p.why_role, d: p.done_when });
     const follows = kept.filter(p => f.follows.test(text(p)) && (!f.kinds || f.kinds.includes(p.artifact)));

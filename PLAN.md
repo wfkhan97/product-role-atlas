@@ -6515,7 +6515,7 @@ them, phone and desktop).
 ## The room's findings (`feat/room-findings`, 2026-12-08)
 
 Part 2 of the owner's queue after the room of 2026-12-07 (items 1 to 4 and 6, and his additions 7 to 9; item 5 went to
-Part 2B). Eight flags in `web/config.js`, all on; each off is the screen or the request of `main` at `ba7c40f`; none
+Part 2B), then the owner's addition A. Nine flags in `web/config.js`, all on; each off is the screen or the request of `main` at `ba7c40f`; none
 needs a migration or a key. The mocks are `room-2026-12-07-mocks` (Room-projects, Room-explore, Room-kinds,
 Room-answers); where a mock and the words differ, the mock was followed.
 
@@ -6554,12 +6554,22 @@ Room-answers); where a mock and the words differ, the mock was followed.
 - **The cut at a whole word** (`RESUME_CUT_WORD_ENABLED`): `wordCut`, in the browser's requests and the thread's text.
 - **No answer means no** (`OPEN_TOOLS_NO_ANSWER_ENABLED`, `/api/open`): tools picked and "Open to trying a new tool?"
   unanswered is a "no" (`Quests.noAnswerIsNo`), so the strict rule and its check hold the projects to those tools.
+- **The target company named in every project** (`OPEN_COMPANY_NAMED_ENABLED`, `/api/open`; the owner, 2026-12-08: with
+  the facts rule on, three Airbnb projects came back naming no company): one line last in `<target>`, "name the company
+  (one of them) in every title or ship line; naming it states nothing about it", so it does not collide with
+  `COMPANY_FACTS_RULE`. Its own flag, as a change of behaviour; off, and with no company, the bytes of before. Eval case:
+  Airbnb, Data Analyst, n 0, no facts: 3 of 3 name it ($0.11). Not added as a rule of `validate`: the eval checks it.
+- **Not built, the PDF place** (the owner's addition B, "only if cheap"): a person who picked "A PDF I can send" has
+  `places: []` and `own_places` set, and the writer falls back to LinkedIn because a project's `live_on.place` must be
+  a kit place and the kit has no PDF. The fix is a PDF place in `web/data/build_kit.json`; the kit is the request's
+  cached prefix, so every saved answer of the writer eval goes stale and the whole set must be asked again (84 cases,
+  about $9 at Opus 5.5's prices), past this branch's cap.
 
 Checks: `npm test` (1,155 tests, 1 skipped, none failing; `tests/web/room_findings.test.mjs` new); `node evals/copy.mjs
 --baseline` (zero offenders); `node evals/quests.mjs --only room` asked the seven new cases live once ($0.79): the tools
 case 3 of 3 kept with the person's own tools and no raw project naming another; the six reasons followed by 3, 3, 3,
 2 (one a deck about a launched product, outside the reason's artifacts), 3 and 3 of 3 kept projects; then `--baseline
---reuse`, 83 of 83 (the 76 before unchanged). Specs that asserted the reason in `feedback` now assert it in `focus`
+--reuse`, 83 of 83 (the 76 before unchanged); with addition A's case, 84 of 84. Specs that asserted the reason in `feedback` now assert it in `focus`
 (`harsh_session`, `open_rewrite_log`, `uat_leftovers`), and `resume_cut.spec.mjs` cuts at a whole word as shipped.
 
 ## Later
@@ -6572,6 +6582,14 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
     PowerPoint instead.") shows to a plain-tools person; an adjust makes the three before it a set, so "Previously
     generated · 1 set" follows the first adjust. Each a choice for the owner.
   - The sidebar's résumé takes a file only (no paste, no screenshot), and its more about you no link or screenshot.
+  - A PDF place in the kit for "A PDF I can send" (above: it needs the whole writer eval asked again).
+- `jobs_worker.spec.mjs` :220 on a phone passed 1 of 6 alone on `main` `ba7c40f` (line 226 reads `.jobs-page .lead`
+  role="status" after the grey layout has gone): a spec to fix, not a flaky one. `door.spec.mjs` :54 on a phone passed
+  2 of 3 alone; `classes.spec.mjs` :153 on a phone failed in the whole run and passed 3 of 3 alone (2026-12-08,
+  whole-suite read alone, load 2 to 4).
+- `open_rewrite_log.spec.mjs` :99 on a phone compares the page's text across three writes, and the line "Latest ·
+  written today at <time>" differs when a minute turns between them: failed twice in a row with this branch and 1 of 3
+  alone (2026-12-08, `feat/room-findings`). The spec should leave the time line out of its comparison.
 - `tests/ui/guide.spec.mjs` :189 (two tests), :197 and :249 on desktop fail three times of three alone, "the hole
   sits on <sel>": the hole draws about 15px left of the level control. They fail the same way on `main` (595d302), so
   the fault is the base's; the cause is not found (a late layout shift is a guess) (2026-12-08, `feat/uat-leftovers`).

@@ -196,6 +196,24 @@ test("item 4, the focus: the first block of the person's material; absent or emp
   assert.match(fs.readFileSync(path.join(web, "api", "open.js"), "utf8"), /\.\.\.\(input\.focus \? \{ focus: input\.focus \} : \{\}\), \.\.\.writerSwitches\(fl\)/);
 });
 
+// ---------- the owner's addition A: the target company named in every project (OPEN_COMPANY_NAMED_ENABLED) ----------
+test("the company named: on, <target> ends on the rule (one company or several), which says naming states nothing; off, the bytes of before", () => {
+  assert.ok(flagOn("OPEN_COMPANY_NAMED_ENABLED"));
+  assert.equal(OpenApi.FLAG_NAMES.companyNamed, "OPEN_COMPANY_NAMED_ENABLED");
+  assert.deepEqual(OpenApi.writerSwitches({ companyNamed: true }), { company_named: true });
+  assert.deepEqual(OpenApi.writerSwitches({}), {});
+  const base = { map: MAP, resume: "r", answers: {}, kit: KIT, company_facts_only: true };
+  for (const target of [{ company: "Airbnb", n: 0 }, { company: "Adobe", n: 2, companies: [{ company: "Adobe", n: 2 }, { company: "Spotify", n: 0 }] }]) {
+    const off = Q.personBlock({ ...base, target }), on = Q.personBlock({ ...base, target, company_named: true });
+    assert.notEqual(on, off);
+    const many = !!target.companies;
+    const rule = `# Name ${many ? "one of these companies" : "the company"} in every project's "title" or its "ship" line. Naming a company, or setting a project at it, states nothing about it: it never breaks the rule on facts about a company above.`;
+    assert.equal(on, off.replace("\n</target>", `\n${rule}\n</target>`), "one line more, last in <target>");
+    assert.match(off, /State no recent event/, "the facts rule stands beside it");
+  }
+  assert.equal(Q.personBlock({ ...base, company_named: true }), Q.personBlock(base), "no company: no rule");
+});
+
 test("off: the entry is one chip, as before", () => {
   const s = T.add(atCompanies({}), "companies", "Microsoft, Spotify and Book of the Month");
   assert.deepEqual(s.answers.companies, ["Microsoft, Spotify and Book of the Month"]); assert.ok(!s.note);

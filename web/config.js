@@ -411,6 +411,11 @@ window.CONFIG = {
   //                                writer's request (web/api/open.js reads this line; Quests.focusBlock); the reason box
   //                                starts empty after a rewrite. Off, the reason rides in <feedback> once, as before
   OPEN_FOCUS_ENABLED: true,
+  //   OPEN_COMPANY_NAMED_ENABLED   with a target company, every project names it (or one of them) in its title or its
+  //                                one-line description; naming it states nothing about it, so the facts rule still
+  //                                holds (web/api/open.js reads this line; Quests COMPANY_NAMED_RULE in <target>). Off,
+  //                                <target> as before
+  OPEN_COMPANY_NAMED_ENABLED: true,
   //   ANSWERS_SIDEBAR_ENABLED      with CHAT_INTAKE_ENABLED and RIGHT_SIDEBAR_ENABLED, once projects exist, "Change" (over
   //                                the cards, on the menu's "Your goal", under the cards) opens every answer in the right
   //                                sidebar, each editable in place; × and Escape close it with nothing changed; "Update

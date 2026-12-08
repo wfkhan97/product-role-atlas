@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-08: 83 of 83 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-08: 84 of 84 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -51,6 +51,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 83 of 83 cases, mod
 - grad_student_new · product.pm · leftover adjust tool: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · leftover plain adjust: 1 asked, 1 kept; stop end_turn
 - grad_student_new · product.pm · room tools no answer: 3 asked, 3 kept; stop end_turn
+- grad_student_new · data_analyst · room company named: 3 asked, 3 kept; stop end_turn
 - grad_student_new · tech.software_engineer · room focus 1: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus 2: 3 asked, 3 kept; stop end_turn
 - grad_student_new · tech.software_engineer · room focus 3: 3 asked, 3 kept; stop end_turn
@@ -87,7 +88,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 83 of 83 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (243 projects asked, 242 kept)
+## Validity per rule (246 projects asked, 245 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -122,7 +123,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 83 of 83 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 161 beginner, 81 intermediate; with a share: 242 of 242
+- levels: 163 beginner, 82 intermediate; with a share: 245 of 245
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -336,6 +337,20 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 83 of 83 cases, mod
   - ships: A Claude assistant that turns raw interview notes into tagged pain points, shown on two interviews.
   - build with: research: Claude (own), Canva (own)
 
+### grad_student_new · data_analyst · room company named
+- 3 projects in the raw answers, 3 kept
+- raw projects whose title and ship both lack Airbnb (fails): 0
+- kept projects naming Airbnb in the title or ship: 3 of 3
+- **Airbnb booking metric tree with sourced definitions** (sourced_list)
+  - ships: A metric tree for Airbnb bookings where every metric and guardrail names its public source.
+  - build with: research: Gemini Notebook
+- **Airbnb listings dashboard for one city** (live_page)
+  - ships: A live dashboard of one city's Airbnb listings showing prices, room types, reviews and availability.
+  - build with: dashboards: Hex
+- **Airbnb listings pipeline with SQL models and scheduled refresh** (automation)
+  - ships: A GitHub repo that rebuilds modeled Airbnb listing tables and publishes SQL answers on a schedule.
+  - build with: coding_agents: Cursor
+
 ### grad_student_new · tech.software_engineer · room focus 1
 - the reason: "im targeting llm inference roles, not ci/cd"
 - 3 projects in the raw answers, 3 kept
@@ -423,7 +438,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 83 of 83 cases, mod
   - build with: coding_agents: Cursor, GitHub Copilot
 
 ## Drops and cost
-- cases read: 83 of 83; asked this run: 0
-- projects dropped: 1 of 243 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 185836 in, 427575 out, 378455 cache read, 29490 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $9.52 in all, $0.115 per person (one write)
+- cases read: 84 of 84; asked this run: 0
+- projects dropped: 1 of 246 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 188229 in, 432770 out, 383370 cache read, 29490 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $9.63 in all, $0.115 per person (one write)
