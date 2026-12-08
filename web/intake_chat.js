@@ -437,7 +437,7 @@
         set(ok ? T.send(s, v) : T.send(s, ""));
         return;
       }
-      if (cur === "companies") { const xs = typedCompanies(v, counts(), !!D.flags().split); set(xs.length > 1 ? T.add(s, "companies", xs) : T.send(s, xs[0])); return; }
+      if (cur === "companies") { const xs = typedCompanies(v, counts(), !!D.flags().split); set(xs.length > 1 ? T.add(s, "companies", { names: xs, whole: v }) : T.send(s, xs[0])); return; }
       set(T.send(s, v));
     }
     function button() {
@@ -449,7 +449,7 @@
         // a name typed and not yet added goes in first (Next with "Harvey" in the box adds Harvey, then goes on)
         if (text.trim()) {
           const xs = c.step === "companies" ? typedCompanies(text, counts(), !!D.flags().split) : null;
-          const t = xs && xs.length > 1 ? T.add(s, "companies", xs) : T.send(s, xs ? xs[0] : text);
+          const t = xs && xs.length > 1 ? T.add(s, "companies", { names: xs, whole: text }) : T.send(s, xs ? xs[0] : text);
           if (t.error) { set(t); return; }
           // a split entry stays on the step, so its line can be read (Next again goes on)
           if (t.note) { set(t); return; }
@@ -490,7 +490,8 @@
     async function resumeFile(f) {
       const L = C();
       if (!f || ui.busy) return;
-      ui.busy = true; ui.rstatus = fill(L.resume.reading, { name: f.name }); ui.reading = ui.rstatus; draw();
+      // one live line while it reads: the thread's (RESUME_READ_LINE_ENABLED), else the one under the button, as before
+      ui.busy = true; ui.reading = fill(L.resume.reading, { name: f.name }); ui.rstatus = D.flags().readLine ? "" : ui.reading; draw();
       let text = "", kind = "file";
       try {
         if (D.isImage(f)) {
@@ -642,6 +643,9 @@
       ready: () => { if (!s) load(); return s.phase === "ready"; },
       // a ready thread whose answers changed outside the chat (the answers' sidebar, IntakeThread.amend): kept as given
       replace: next => { if (!next || next.phase !== "ready") return false; s = next; save(); return true; },
+      // a kept thread that is not ready while projects exist (the answers' sidebar): the thread made from them (app.js
+      // chatSeed) in its place, when it reads as ready; nothing runs, nothing is written
+      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; save(); return true; },
       forget: () => { life++; s = null; at = null; co = null; jobs = []; running = false; recAsked = null; },
     };
   }

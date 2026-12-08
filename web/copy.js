@@ -1343,6 +1343,7 @@
         extrasOn: "More about you added",
         // the person's focus over the cards (CONFIG.OPEN_FOCUS_ENABLED, 2026-12-08; the owner's Room-projects mock)
         focusTag: "Focus: {focus}",
+        focusRemove: "Remove focus",
         // one line under the goal when the target changed what the projects aim at (CONFIG.OPEN_TARGET_ENABLED,
         // 2026-12-05; the owner's draft): the company had no open job in reach, or a job the person picked was above
         // Senior. `a` is "a" or "an" for the role.
@@ -1624,7 +1625,9 @@
       // projects", and nothing when nothing changed; where to show the work applies at once
       answers: {
         title: "Your answers",
-        close: "Close without changing anything",
+        close: "Close",
+        // a job a link carried in, which the next set is written for (with the press)
+        job: "The job you opened goes into your new set when you update your projects.",
         change: "Change",
         replace: "Replace",
         clear: "Remove",

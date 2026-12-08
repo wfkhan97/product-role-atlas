@@ -115,7 +115,7 @@ test("free typing is taken as typed; a name split on \"and\" alone can be kept w
   s = T.act(s, link.act);
   assert.deepEqual(s.answers.companies, ["Barnes and Noble"]); assert.ok(!s.note);
   s = T.add(atCompanies({ companySplit: true }), "companies", "Stripe, Amex");
-  assert.ok(!coBot(s).controls.some(c => c.type === "link"), "a comma split offers no such link");
+  assert.equal(coBot(s).controls.find(c => c.type === "link").label, "Keep \"Stripe, Amex\" as one name", "a comma split offers the way back too (review 2)");
 });
 
 test("the chat: a company the role's postings hold whole is never split (\"&\" read as \"and\"); each part spelled as the file does", () => {
@@ -136,7 +136,7 @@ test("RESUME_READ_LINE_ENABLED is on; the line is GradBuddy's, with words beside
   assert.match(src, /if \(ui\.reading && D\.flags\(\)\.readLine\) want\.push\(\{ key: "reading:resume:1", html: readingHtml\(ui\.reading\) \}\);/, "off: no line");
   const rf = src.slice(src.indexOf("async function resumeFile("), src.indexOf("async function extrasFiles("));
   assert.equal((rf.match(/ui\.reading = "";/g) || []).length, 3, "cleared when the file fails, when it is too short, and when the read ends");
-  assert.match(rf, /ui\.reading = ui\.rstatus; draw\(\);/);
+  assert.match(rf, /ui\.reading = fill\(L\.resume\.reading, \{ name: f\.name \}\); ui\.rstatus = D\.flags\(\)\.readLine \? "" : ui\.reading; draw\(\);/, "one live line while it reads (review 10c)");
   const sd = src.slice(src.indexOf("async function send("), src.indexOf("function button("));
   assert.match(sd, /ui\.reading = C\(\)\.resume\.readingPaste; draw\(\);[\s\S]*ui\.busy = false; ui\.reading = "";/);
   assert.equal(require(path.join(web, "copy.js")).map.front.intake.resume.readingPaste, "Reading your resume…");
@@ -194,6 +194,97 @@ test("item 4, the focus: the first block of the person's material; absent or emp
   assert.ok(!("focus" in OpenApi.checkInput(openBody({ focus: "   " }), KIT, null, { focus: true })));
   // the writer gets it for a write and for an adjust (writeIn), after the other keys
   assert.match(fs.readFileSync(path.join(web, "api", "open.js"), "utf8"), /\.\.\.\(input\.focus \? \{ focus: input\.focus \} : \{\}\), \.\.\.writerSwitches\(fl\)/);
+});
+
+// ---------- the review of 2026-12-08 ----------
+test("review 1: a split never loses text; \"Johnson and Johnson\" stays one name, in the thread and the chat", () => {
+  assert.deepEqual(T.splitCompanies("Johnson and Johnson"), ["Johnson and Johnson"]);
+  assert.deepEqual(T.splitCompanies("Johnson and Johnson, Pfizer"), ["Johnson and Johnson", "Pfizer"]);
+  assert.deepEqual(T.splitCompanies("Stripe and Amex"), ["Stripe", "Amex"]);
+  assert.deepEqual(C.typedCompanies("Johnson and Johnson", null, true), ["Johnson and Johnson"]);
+  const s = T.add(atCompanies({ companySplit: true }), "companies", "Johnson and Johnson");
+  assert.deepEqual(s.answers.companies, ["Johnson and Johnson"]); assert.ok(!s.note);
+});
+
+test("review 2: the chat's own path (typedCompanies, then add with the entry) offers \"Keep … as one name\" for every split, and it works", () => {
+  for (const [typed, chips] of [["Barnes and Noble", ["Barnes", "Noble"]], ["Bed, Bath and Beyond", ["Bed", "Bath", "Beyond"]], ["Ernst and Young", ["Ernst", "Young"]]]) {
+    const xs = C.typedCompanies(typed, { Microsoft: 3 }, true);
+    let s = T.add(atCompanies({ companySplit: true }), "companies", { names: xs, whole: typed });   // as intake_chat.js send() and button() call it
+    assert.deepEqual(s.answers.companies, chips, typed);
+    const link = coBot(s).controls.find(c => c.type === "link");
+    assert.equal(link.label, `Keep "${typed}" as one name`, typed);
+    s = T.act(s, link.act);
+    assert.deepEqual(s.answers.companies, [typed], typed);
+  }
+  const src = fs.readFileSync(path.join(web, "intake_chat.js"), "utf8");
+  assert.equal((src.match(/T\.add\(s, "companies", \{ names: xs, whole: (v|text) \}\)/g) || []).length, 2, "send() and button() pass the entry");
+  // the sidebar: the chat's rule over the role's companies the chat read, and its own way back
+  const side = src.length && app.slice(app.indexOf("const addCompany = () => {"), app.indexOf("async function readFiles("));
+  assert.match(side, /IntakeChat\.typedCompanies\(v, co, true\)/);
+  assert.match(side, /ui\.undo = xs\.length > 1 && take\.length && v\.length <= TH\.LIMITS\.company \? \{ whole: v, parts: take \} : null;/);
+  assert.match(app, /b\.id === "ans-co-keep" && ui\.undo/);
+});
+
+test("review 9: wordCut never ends inside a surrogate pair (both copies)", () => {
+  for (const f of [T.wordCut, OpenFlow.wordCut]) {
+    assert.equal(f("😀😀😀", 3), "😀"); assert.equal(f("😀😀😀", 4), "😀😀"); assert.equal(f("ab😀c d", 3), "ab");
+    assert.ok(!/[\uD800-\uDBFF]$/.test(f("x".repeat(5) + "😀".repeat(5), 8)));
+  }
+});
+
+test("review 3: readiness is the projects existing and a thread made from them, never the kept thread's phase alone", () => {
+  const a = src("const answersSeed = () => {", "function answersGo(");
+  assert.match(a, /const k = chatKept\(\); if \(k && k\.phase === "ready"\) return k;\n\s*const sd = chatSeed\(\); if \(!sd \|\| sd\.phase !== "ready"\) return null;/);
+  assert.match(a, /const answersReady = \(\) => \{ const h = openTree\(\); return answersOn\(\) && !openWriting && !openAdjusting && !!h && \(h\.cards \|\| \[\]\)\.length > 0 && !!answersSeed\(\); \};/);
+  assert.doesNotMatch(a, /\(chatKept\(\) \|\| \{\}\)\.phase === "ready"; \};/, "the old rule is gone");
+  assert.match(app, /if \(\(chatKept\(\) \|\| \{\}\)\.phase !== "ready"\) \{ const sd = answersSeed\(\); if \(!sd \|\| !chat\(\)\.adopt\(sd\)\) return false; \}/, "the sidebar adopts the made thread: nothing is written");
+  assert.match(fs.readFileSync(path.join(web, "intake_chat.js"), "utf8"), /adopt: raw => \{ const t = T\.create\(tdeps\(\), raw\); if \(t\.phase !== "ready"\) return false;/);
+});
+
+test("review 4 and 5: Update checks first, keeps what was held, commits the answers once the write runs, and puts all back on a failure, a refusal or a throw", () => {
+  const up = src("async function update() {", "    paint();\n    sideShift(true);");
+  const i = k => { const n = up.indexOf(k); assert.ok(n >= 0, k); return n; };
+  assert.ok(i("TH.amend(tb, answers)") < i("takeResume("), "the answers (the resume with them) are checked before the resume is kept");
+  assert.ok(i("const keep = { thread: TH.serialize(tb), resume: state.resume, tree: store.get(OPEN_KEY)") < i("takeResume("));
+  assert.ok(i("chatBuild(t1") < i("chat().replace(t1);"), "the answers are kept only once the build gave a tree");
+  assert.match(up, /if \(!h\) \{ back\(\); return; \}/, "a build that throws: back");
+  assert.match(up, /h\.seen = \[\.\.\.new Set\(\[\.\.\.\(\(old && old\.seen\) \|\| \[\]\), \.\.\.\(\(old && old\.cards\) \|\| \[\]\)\.map\(c => c\.title\)\]\)\]/, "the titles seen go on");
+  assert.match(up, /const p = writeOpen\(h, \{ feedback: "", avoid: h\.seen \}\);/);
+  assert.match(up, /if \(openTree\(\) === h\) back\(\{ why: h\.why, scope: h\.whyScope \|\| null, code: h\.whyCode \|\| null \}\);/, "a failed or refused write: back");
+  const back = up.slice(up.indexOf("const back = (why) => {"), up.indexOf("// a new resume is the resume on file"));
+  for (const k of ["openHeld = old;", "store.set(OPEN_KEY, keep.tree);", "state.resume = keep.resume;", "chat().adopt(keep.thread);", "answersFail = why || { why: \"failed\" };"]) assert.ok(back.includes(k), k);
+  // the line over the cards: the failure's own words (a refusal its own), the way back to the sidebar, no Try again
+  const fl = src("const ansFailHtml = () =>", "const whyHtml = () =>");
+  assert.match(fl, /f\.why === "refused" \? refusedLine\(f\.code\)/); assert.match(fl, /data-answers=""/); assert.doesNotMatch(fl, /retry/);
+});
+
+test("review 6: the résumé row says new only for another résumé's text", () => {
+  assert.match(app, /\(!was\.resume \|\| d\.resume\.text !== was\.resume\.text\) && d\.resume\.name \? fill\(AN\.resumeNew/);
+});
+
+test("review 7: the focus is ranked below the rules that outrank it, and no focus is the bytes of before", () => {
+  const b = Q.focusBlock("VP of Product strategy projects");
+  assert.match(b, /Follow it wherever every rule in this request allows/);
+  assert.match(b, /These outrank it wherever they conflict: <target> \(its level and its rule on facts about a company\), <plain_tools>, every rule on facts about the world, and the person's sentence in <adjust> for the project it changes\./);
+  assert.doesNotMatch(b, /Follow it first/);
+  const input = { map: MAP, resume: "r", answers: {}, kit: KIT };
+  assert.equal(JSON.stringify(Q.request({ ...input, focus: "" })), JSON.stringify(Q.request(input)));
+});
+
+test("review 8: a link's job goes into the write the press starts; nothing opens later over a write", () => {
+  const os = src("async function openScreen()", "// ---------- the intake as one thread");
+  assert.match(os, /const jobs = !sub && \/\^\[pmt\]\\d\{1,9\}\$\/\.test\(R0\.query\.job \|\| ""\) \? \[R0\.query\.job\] : \[\];/);
+  assert.match(os, /answersPending = !busy && \(sub === "find" \|\| R0\.query\.role !== cur\.id \|\| jobs\.length\) \?/);
+  assert.match(app, /const carried = \[\.\.\.\(\(old && old\.jobs\) \|\| \[\]\)\.filter\(j => j\.picked\)\.map\(j => j\.id\), \.\.\.jobsIn\]\.slice\(0, 3\);/);
+  assert.match(app, /if \(!changed\.length && !jobsIn\.length\) \{/, "a job alone is a change the press writes");
+  assert.equal((app.match(/if \(answersPending && \(writing\(\) \|\| openAdjusting\)\) answersPending = null;/g) || []).length, 2);
+});
+
+test("review 10b: the focus tag has its own × with a name in words, which writes nothing", () => {
+  assert.match(app, /<button type="button" class="fd-focus-x" data-focus-off aria-label="\$\{esc\(H\.focusRemove\)\}">×<\/button>/);
+  const h = src("const b = e.target && e.target.closest ? e.target.closest(\"[data-focus-off]\")", "async function answersSide(");
+  assert.match(h, /delete h\.focus; openKeep\(h\);/); assert.doesNotMatch(h, /writeOpen|fetch/);
+  assert.equal(require(path.join(web, "copy.js")).map.front.home.focusRemove, "Remove focus");
 });
 
 // ---------- the owner's addition A: the target company named in every project (OPEN_COMPANY_NAMED_ENABLED) ----------
@@ -342,15 +433,17 @@ test("no write unless \"Update my projects\" is pressed and an answer that needs
   const side = src("async function answersSide(", "// ---------- the open form");
   // nothing is written while editing: the only write paths are update() (one chatBuild, then the projects page's one write)
   assert.equal((side.match(/chatBuild\(/g) || []).length, 1);
-  assert.doesNotMatch(side, /writeOpen\(|adjustOpen\(|fetch\(/, "the sidebar never posts by itself");
+  assert.doesNotMatch(side, /adjustOpen\(|fetch\(/, "the sidebar never posts by itself");
+  assert.equal((side.match(/writeOpen\(/g) || []).length, 1, "one write, in update()");
+  assert.ok(side.indexOf("writeOpen(") > side.indexOf("async function update() {"), "and only there");
   const up = side.slice(side.indexOf("async function update() {"));
-  assert.match(up, /if \(ui\.busy \|\| openWriting\) return;\n\s*const changed = OF\.answersWrite\(OF\.answersDiff\(was, d\)\);\n\s*if \(!changed\.length\) \{[^\n]*AN\.nothing[^\n]*return; \}/, "nothing changed: a line, no write");
+  assert.match(up, /if \(ui\.busy \|\| openWriting\) return;\n\s*const changed = OF\.answersWrite\(OF\.answersDiff\(was, d\)\);\n\s*if \(!changed\.length && !jobsIn\.length\) \{[^\n]*AN\.nothing[^\n]*return; \}/, "nothing changed: a line, no write");
   assert.match(side, /el\.querySelector\("#ans-update"\)|b\.id === "ans-update"\) \{ update\(\); return; \}/, "update() runs on the button alone");
   assert.match(side, /UI\.btn\(AN\.close, \{ id: "ans-close", attrs: \{ "data-sidebar-close": true \} \}\)/, "Close without changing anything closes as × and Escape do");
   assert.match(side, /async function shareNow\(v\)[\s\S]*TH\.amend\(chat\(\)\.state\(\), \{ share: v \}\)[\s\S]*was\.share = v;/, "where to share applies at once, and is then no change");
   // today's ways into the chat, with projects ready, open the sidebar instead
-  assert.match(src("async function openScreen()", "// ---------- the intake as one thread"), /if \(answersReady\(\) && \(sub === "find" \|\| \(!sub && R0\.query\.role\)\)\) \{/);
-  assert.match(app, /if \(sub === "find" \|\| R0\.query\.role !== cur\.id\) answersPending =/, "a link naming the role held opens nothing");
+  assert.match(src("async function openScreen()", "// ---------- the intake as one thread"), /if \(projectsHeld && \(sub === "find" \|\| \(!sub && R0\.query\.role\)\)\) \{/);
+  assert.match(app, /const projectsHeld = answersOn\(\) && !!held && \(held\.cards \|\| \[\]\)\.length > 0 && !!answersSeed\(\);/, "during a write too: home, nothing written");
   for (const id of ["fd-side-goal-change", "${id}-change"]) assert.ok(app.includes(`id="${id}"\${answersOn() ? \` data-answers=""\` : ""}>`), id);
   assert.match(app, /<a href="#\/map\/find\/roles"\$\{answersOn\(\) \? ` data-answers=""` : ""\}>\$\{esc\(P\.change\)\}<\/a>/);
 });
@@ -359,6 +452,6 @@ test("the sidebar's words: the Room-answers mock's, no line about what is kept o
   const AN = require(path.join(web, "copy.js")).map.front.answers;
   assert.equal(AN.title, "Your answers"); assert.equal(AN.update, "Update my projects");
   assert.equal(AN.updateLead, "I write three new ones. Today's three move to Previously generated.");
-  assert.equal(AN.close, "Close without changing anything");
+  assert.equal(AN.close, "Close", "true once where to share was applied (review 10a)");
   for (const t of Object.values(AN).flatMap(v => typeof v === "string" ? [v] : Object.values(v))) assert.doesNotMatch(t, /\b(stored|saved in|browser|minutes?|hours?|seconds?)\b/i, t);
 });

@@ -369,7 +369,7 @@
       const k = t.slice(0, max);
       if (/\s/.test(t[max])) return k.trimEnd();
       const at = k.search(/\s\S*$/);
-      return at > 0 ? k.slice(0, at).trimEnd() : k;
+      return at > 0 ? k.slice(0, at).trimEnd() : /[\uD800-\uDBFF]$/.test(k) ? k.slice(0, -1) : k;   // never half a surrogate pair
     },
     // A write the function refuses (2026-12-08, CONFIG.RESUME_CUT_ENABLED): a 4xx that is not 401 (the sign-in), 422 (the
     // writer's checks: Try again can work) or 429 (a limit), or 503 not_configured. Its code (web/api/open.js) names one
@@ -2026,7 +2026,8 @@
     const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : polishOn() && Array.isArray(held.companies) && held.companies.length ? held.companies.slice() : [held.company || ""];
     const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos, job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     // the person's focus (OPEN_FOCUS_ENABLED): its own chip, named "Focus:" in words (its edge is a second cue, never the only one)
-    const focus = focusOn() && held.focus ? `<span class="fd-chip fd-chip-focus" id="${id}-focus">${esc(fill(H.focusTag, { focus: Routes.OpenFlow.focusShort(held.focus) }))}</span>` : "";
+    // its own × (a name in words), which removes the focus with no write: the next write simply goes without it
+    const focus = focusOn() && held.focus ? `<span class="fd-chip fd-chip-focus" id="${id}-focus">${esc(fill(H.focusTag, { focus: Routes.OpenFlow.focusShort(held.focus) }))}<button type="button" class="fd-focus-x" data-focus-off aria-label="${esc(H.focusRemove)}">×</button></span>` : "";
     // "Change" opens the answers' sidebar where it can (ANSWERS_SIDEBAR_ENABLED, answersGo); the address stays for the rest
     return `<p class="fd-goal" id="${id}" role="group" aria-label="${esc(H.goalAria)}">${chips.map(c => `<span class="fd-chip"${c === job ? ` id="${id}-job"` : ""}>${esc(c)}</span>`).join("")}${focus}<a href="#/map/find/roles" id="${id}-change"${answersOn() ? ` data-answers=""` : ""}>${esc(H.change)}</a></p>`;
   }
@@ -2658,6 +2659,7 @@
         if (openExtrasOn()) held.extras = !!extras;   // whether these cards were written with more about the person (home's chip)
         openKeep(held);
         keepSet(held, true);   // and this write is the newest set
+        answersFail = null;   // a set written: an earlier failed Update's line goes (ANSWERS_SIDEBAR_ENABLED)
         // the menu's goal draws from the tree kept: drawn again here, so "More about you added" shows when the write
         // arrives, not at the next screen (2026-12-05; the other chips do not change with a write)
         if (openExtrasOn()) sideGoal();
@@ -2754,10 +2756,15 @@
     // the intake as one thread (CONFIG.CHAT_INTAKE_ENABLED): every address today's questions answer to opens it
     const form = h => chatIntakeOn() ? chatScreen() : openForm(h);
     // with projects ready and the answers' sidebar on (ANSWERS_SIDEBAR_ENABLED), today's addresses into the thread (a
-    // step, a link naming another role) open the sidebar over the cards instead, so no answer starts a write by itself
-    if (answersReady() && (sub === "find" || (!sub && R0.query.role))) {
-      const cur = ((chatKept() || {}).answers || {}).role || {};
-      if (sub === "find" || R0.query.role !== cur.id) answersPending = { step: sub === "find" ? IntakeChat.STEP_OF[R0.parts[2]] || null : null, role: R0.query.role || null };
+    // step, a link naming another role, a job's "A project for this job") open the sidebar over the cards instead, so no
+    // answer starts a write by itself; a job the link carries goes into the write the press starts (before, the chat kept
+    // it for its next write). While a write or an adjust runs: home, and nothing opens later unasked
+    const projectsHeld = answersOn() && !!held && (held.cards || []).length > 0 && !!answersSeed();
+    if (projectsHeld && (sub === "find" || (!sub && R0.query.role))) {
+      const cur = ((chatKept() || {}).answers || {}).role || (held.map && held.map.role) || {};
+      const jobs = !sub && /^[pmt]\d{1,9}$/.test(R0.query.job || "") ? [R0.query.job] : [];
+      const busy = !!openWriting || !!openAdjusting;
+      answersPending = !busy && (sub === "find" || R0.query.role !== cur.id || jobs.length) ? { step: sub === "find" ? IntakeChat.STEP_OF[R0.parts[2]] || null : null, role: R0.query.role || null, jobs } : null;
       history.replaceState(null, "", location.pathname + location.search + "#/home"); route(); return;
     }
     if (sub === "find") { await form(held); return; }
@@ -2997,12 +3004,25 @@
   // picked again is no change). Where to show the work needs no write: it applies at once (the thread's answer and the
   // tree's places). Today's addresses into the thread (#/map/find/<step>, a link naming a role) come here once projects
   // are ready, so no answer in the chat starts a write either.
-  let answersPending = null;   // { step, role } for the projects page to open once drawn (answersGo from another screen)
-  const answersReady = () => { const h = openTree(); return answersOn() && !!h && (h.cards || []).length > 0 && (chatKept() || {}).phase === "ready"; };
-  function answersGo(opener, step, role) {
+  let answersPending = null;   // { step, role, jobs } for the projects page to open once drawn (answersGo from another screen)
+  let answersFail = null;      // a failed or refused Update ({ why, scope, code }): one line over the cards held, until the next open
+  // The thread the sidebar edits: the one kept when it is ready, else one made from the projects held (chatSeed): a tree
+  // made by the questions of before, a second browser (open.thread is this browser's only), or a thread left in the
+  // chat mid-change. Readiness is the projects existing, never the kept thread's phase alone, so "Change" never falls
+  // through to the chat, where an answer writes at once. null when no ready thread can be made (no resume here).
+  const answersSeed = () => {
+    const k = chatKept(); if (k && k.phase === "ready") return k;
+    const sd = chatSeed(); if (!sd || sd.phase !== "ready") return null;
+    // a tree with no email of its own takes the one this browser kept at the door (the email the write was sent with)
+    const e = (sd.answers.email || (doorKept() || {}).email || "").trim();
+    if (e && !sd.answers.email) { sd.answers.email = e; sd.status.email = "done"; }
+    return IntakeThread.restore(sd, {}).phase === "ready" ? sd : null;
+  };
+  const answersReady = () => { const h = openTree(); return answersOn() && !openWriting && !openAdjusting && !!h && (h.cards || []).length > 0 && !!answersSeed(); };
+  function answersGo(opener, step, role, jobs) {
     const R = Routes.parseRoute(location.hash);
-    if (R.name === "home" && main.querySelector(".pj")) { answersSide(opener, step, role); return; }
-    answersPending = { step: step || null, role: role || null };
+    if (R.name === "home" && main.querySelector(".pj")) { answersSide(opener, step, role, jobs); return; }
+    answersPending = { step: step || null, role: role || null, jobs: jobs || [] };
     toHash("#/home"); route();
   }
   // a click on any [data-answers] (the goal's Change, the menu's, "Change my answers") opens the sidebar while it can;
@@ -3012,9 +3032,21 @@
     if (!a || !answersReady() || e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey) return;
     e.preventDefault(); answersGo(a, a.dataset.answers || null);
   });
-  async function answersSide(opener, at, presetRole) {
+  // the focus tag's × (OPEN_FOCUS_ENABLED): the focus goes from the tree, nothing is written; the page draws again
+  document.addEventListener("click", e => {
+    const b = e.target && e.target.closest ? e.target.closest("[data-focus-off]") : null;
+    if (!b || !focusOn()) return;
+    const h = openTree(); if (!h || !h.focus) return;
+    delete h.focus; openKeep(h);
+    route();
+    setTimeout(() => { const c = document.querySelector("#fd-goal-change"); if (c) c.focus(); }, 0);
+  });
+  async function answersSide(opener, at, presetRole, presetJobs) {
     if (!answersReady()) return false;
     await chatRolesLoad().catch(e => console.error(e));
+    answersFail = null;
+    // a thread that is not ready (see answersSeed) gives way to one made from the projects held: nothing is written
+    if ((chatKept() || {}).phase !== "ready") { const sd = answersSeed(); if (!sd || !chat().adopt(sd)) return false; }
     const held = openTree(), t0 = chat().state();
     if (!held || !t0 || t0.phase !== "ready") return false;
     const AN = Copy.map.front.answers, IN = Copy.map.front.intake, TH = IntakeThread, OF = Routes.OpenFlow;
@@ -3023,7 +3055,10 @@
     // the answers as they stand (`was`) and the draft edited here (`d`); share moves both at once
     const was = { ...copy(t0.answers), focus: focusOn() ? held.focus || "" : "" }, d = copy(was);
     if (presetRole && presetRole !== (d.role || {}).id && (chatRoles || []).some(r => r.id === presetRole)) d.role = { id: presetRole };
-    const ui = { open: new Set(at ? [at] : []), co: "", tool: "", msg: "", line: {}, busy: false };
+    const ui = { open: new Set(at ? [at] : []), co: "", tool: "", msg: "", line: {}, busy: false, undo: null, applied: false };
+    // a job a link carried in (#/map?role=…&job=…, as the chat kept it before): it goes into the new set with the press
+    const held0 = (held.jobs || []).filter(j => j.picked).map(j => j.id);
+    const jobsIn = (presetJobs || []).filter(id => /^[pmt]\d{1,9}$/.test(id) && !held0.includes(id)).slice(0, 3);
     const maxCos = cfgOn("OPEN_COMPANIES_ENABLED") ? TH.LIMITS.companies : 1;   // as the chat's step takes them
     const roles = chatRoles || [];
     const roleName = r => r ? r.label || ((roles.find(x => x.id === r.id) || {}).name || (roles.find(x => x.id === r.id) || {}).label || r.id) : "";
@@ -3032,7 +3067,7 @@
     const value = k => {
       if (k === "role") return roleName(d.role);
       if (k === "companies") return d.companies.length ? d.companies.join(", ") : none;
-      if (k === "resume") return d.resume ? (d.resume.kind === "paste" ? IN.resume.pasted : d.resume !== was.resume && d.resume.name ? fill(AN.resumeNew, { name: d.resume.name }) : d.resume.name || IN.resume.pasted) : none;
+      if (k === "resume") return d.resume ? (d.resume.kind === "paste" ? IN.resume.pasted : (!was.resume || d.resume.text !== was.resume.text) && d.resume.name ? fill(AN.resumeNew, { name: d.resume.name }) : d.resume.name || IN.resume.pasted) : none;
       if (k === "extras") { const xs = d.extras.items.filter(i => i.kind !== "link" || i.status === "read").map(i => i.name || i.url); if (d.extras.notes.trim()) xs.push(IN.extras.notes); return xs.length ? xs.join(", ") : none; }
       if (k === "code") return d.code ? IN.code.options[d.code] : none;
       if (k === "tools") { const names = [...d.tools.picked.map(toolLabel), ...d.tools.own], tn = d.tools.try_new; if (!names.length) return tn === true ? IN.tools.meYesOnly : tn === false ? IN.tools.meNoOnly : none; return tn === true ? fill(IN.tools.meYes, { names: names.join(", ") }) : tn === false ? fill(IN.tools.meNo, { names: names.join(", ") }) : names.join(", "); }
@@ -3049,7 +3084,7 @@
         return `<label class="sr-only" for="ans-role-sel">${esc(AN.roleAria)}</label><select id="ans-role-sel">${[...by.entries()].map(([f, rs]) => `<optgroup label="${esc(f)}">${rs.map(r => `<option value="${esc(r.id)}"${(d.role || {}).id === r.id ? " selected" : ""}>${esc(r.name || r.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
       }
       if (k === "companies") return `${d.companies.length ? `<div class="chips">${d.companies.map(c => UI.chip(c, { on: true, remove: fill(IN.companies.remove, { company: c }), attrs: { "data-rm-co": c } })).join("")}</div>` : ""}
-        ${d.companies.length < maxCos ? `<div class="ans-add"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}`;
+        ${d.companies.length < maxCos ? `<div class="ans-add"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}${ui.undo ? `<p>${UI.linkBtn(fill(IN.companies.keepOne, { text: ui.undo.whole }), { id: "ans-co-keep" })}</p>` : ""}`;
       if (k === "resume") return `<p>${UI.btn(IN.resume.choose, { id: "ans-res-pick" })}</p><input type="file" id="ans-res-file" accept=".pdf,.docx,.txt,.md" hidden tabindex="-1">${line("resume")}`;
       if (k === "extras") return `<label class="field"><span class="field-label">${esc(AN.notes)}</span><textarea id="ans-x-notes" maxlength="${TH.LIMITS.notes}">${esc(d.extras.notes)}</textarea></label>
         ${d.extras.items.length ? `<ul class="ic-list">${d.extras.items.map(i => `<li class="ic-item"><span>${esc(i.name || i.url)}</span>${UI.close(fill(IN.extras.removeAria, { name: i.name || i.url }), { cls: "ic-x", attrs: { "data-rm-x": String(i.id) } })}</li>`).join("")}</ul>` : ""}
@@ -3069,7 +3104,7 @@
       return `<div class="ans-row" id="ans-${k}"><div class="ans-head"><div><p class="small muted" id="ans-${k}-l">${esc(AN.labels[k])}</p><p class="ans-value" id="ans-${k}-v">${esc(value(k))}</p></div><span class="ans-btns">${clear}${UI.btn(btn, { size: "sm", id: `ans-${k}-btn`, attrs: { "aria-expanded": String(open), "aria-controls": `ans-${k}-ed`, "aria-label": fill(AN.changeAria, { what: AN.labels[k] }).replace(AN.change, btn), "data-open": k } })}</span></div>
         <div class="ans-edit" id="ans-${k}-ed" role="group" aria-labelledby="ans-${k}-l"${open ? "" : " hidden"}>${open ? editor(k) : ""}</div></div>`;
     };
-    const foot = () => `<div class="ans-foot">${UI.btn(ui.busy ? AN.updating : AN.update, { kind: "primary", id: "ans-update", attrs: { "aria-describedby": "ans-lead ans-msg", ...(ui.busy ? { "aria-busy": "true", disabled: true } : {}) } })}<p class="small muted" id="ans-lead">${esc(AN.updateLead)}</p><p class="small" id="ans-msg" role="status">${esc(ui.msg)}</p>${UI.btn(AN.close, { id: "ans-close", attrs: { "data-sidebar-close": true } })}</div>`;
+    const foot = () => `<div class="ans-foot">${jobsIn.length ? `<p class="small" id="ans-job">${esc(AN.job)}</p>` : ""}${UI.btn(ui.busy ? AN.updating : AN.update, { kind: "primary", id: "ans-update", attrs: { "aria-describedby": "ans-lead ans-msg", ...(ui.busy ? { "aria-busy": "true", disabled: true } : {}) } })}<p class="small muted" id="ans-lead">${esc(AN.updateLead)}</p><p class="small" id="ans-msg" role="status">${esc(ui.msg)}</p>${UI.btn(AN.close, { id: "ans-close", attrs: { "data-sidebar-close": true } })}</div>`;
     const el = sideMount("pj-answers", UI.sidebar({ id: "pj-answers", title: AN.title, body: `<div id="ans-rows"></div>`, foot: `<div id="ans-foot"></div>`, closeLabel: AN.close }));
     const rows = el.querySelector("#ans-rows"), footEl = el.querySelector("#ans-foot");
     // drawn again on every change: the focus goes back to the control that had it (by id, else its row's button)
@@ -3082,13 +3117,17 @@
     }
     const setLine = (k, text) => { ui.line[k] = text; const p = el.querySelector(`#ans-${k}-line`); if (p) p.textContent = text; };
     const addCompany = () => {
-      const v = ui.co.trim(); if (!v) return;
-      const xs = cfgOn("COMPANY_SPLIT_ENABLED") ? IntakeChat.typedCompanies(v, null, true) : [v];
+      const v = ui.co.replace(/\s+/g, " ").trim(); if (!v) return;
+      // the chat's rule (IntakeChat.typedCompanies over the role's companies the chat read, when it read them): a name the
+      // postings hold whole is never split, and every split can be put back as one name (ans-co-keep)
+      const k = chatKept(), co = k && k.co && typeof k.co === "object" ? Object.fromEntries(Object.entries(k.co).filter(([x]) => !x.startsWith("__"))) : null;
+      const xs = cfgOn("COMPANY_SPLIT_ENABLED") ? IntakeChat.typedCompanies(v, co, true) : [v];
       const fresh = xs.filter((c, i) => !d.companies.some(x => nw(x) === nw(c)) && xs.findIndex(y => nw(y) === nw(c)) === i);
-      const room = maxCos - d.companies.length, take = fresh.slice(0, room), left = fresh.slice(room);
-      d.companies.push(...take.map(c => c.slice(0, TH.LIMITS.company))); ui.co = "";
+      const room = maxCos - d.companies.length, take = fresh.slice(0, room).map(c => c.slice(0, TH.LIMITS.company)), left = fresh.slice(room);
+      d.companies.push(...take); ui.co = "";
+      ui.undo = xs.length > 1 && take.length && v.length <= TH.LIMITS.company ? { whole: v, parts: take } : null;
       const C = IN.companies;
-      ui.line.companies = !fresh.length ? fill(C.dupe, { company: v }) : left.length ? fill(maxCos === 1 ? C.overOne : C.over, { names: join(left) }) : xs.length === 2 ? C.splitTwo : xs.length === 3 ? C.splitThree : "";
+      ui.line.companies = !fresh.length ? fill(C.dupe, { company: v }) : left.length ? fill(maxCos === 1 ? C.overOne : C.over, { names: join(left) }) : xs.length === 2 ? C.splitTwo : xs.length >= 3 ? C.splitThree : "";
       paint(d.companies.length < maxCos ? "ans-co-in" : "ans-companies-btn");
     };
     async function readFiles(files) {
@@ -3103,7 +3142,8 @@
       const b = e.target.closest("button"); if (!b || ui.busy) return;
       if (b.dataset.open) { const k = b.dataset.open; if (ui.open.has(k)) ui.open.delete(k); else ui.open.add(k); paint(b.id); if (ui.open.has(k)) { const f = el.querySelector(`#ans-${k}-ed select, #ans-${k}-ed input:not([type="file"]):not([type="radio"]), #ans-${k}-ed textarea, #ans-${k}-ed input[type="radio"]:checked, #ans-${k}-ed input[type="radio"], #ans-${k}-ed button`); if (f && k !== "resume") f.focus(); } return; }
       if (b.id === "ans-co-add") { addCompany(); return; }
-      if (b.dataset.rmCo != null) { d.companies = d.companies.filter(c => c !== b.dataset.rmCo); ui.line.companies = ""; paint("ans-co-in"); return; }
+      if (b.dataset.rmCo != null) { d.companies = d.companies.filter(c => c !== b.dataset.rmCo); ui.line.companies = ""; ui.undo = null; paint("ans-co-in"); return; }
+      if (b.id === "ans-co-keep" && ui.undo) { const u = ui.undo; d.companies = d.companies.filter(c => !u.parts.some(p => nw(p) === nw(c))); if (!d.companies.some(c => nw(c) === nw(u.whole)) && d.companies.length < maxCos) d.companies.push(u.whole); ui.undo = null; ui.line.companies = ""; paint("ans-companies-btn"); return; }
       if (b.dataset.tool) { const id = b.dataset.tool; d.tools.picked = d.tools.picked.includes(id) ? d.tools.picked.filter(x => x !== id) : TH.TOOLS.map(x => x[0]).filter(x => x === id || d.tools.picked.includes(x)); paint(b.id || null); const again = el.querySelector(`[data-tool="${CSS.escape(id)}"]`); if (again) again.focus(); return; }
       if (b.dataset.rmTool != null) { d.tools.own = d.tools.own.filter(x => x !== b.dataset.rmTool); paint("ans-tool-in"); return; }
       if (b.id === "ans-tool-add") { const v = ui.tool.replace(/\s+/g, " ").trim().slice(0, TH.LIMITS.tool); const chip = TH.TOOLS.find(([, l]) => nw(l) === nw(v)); if (chip) { if (!d.tools.picked.includes(chip[0])) d.tools.picked.push(chip[0]); } else if (v && !d.tools.own.some(o => nw(o) === nw(v))) d.tools.own.push(v); ui.tool = ""; paint("ans-tool-in"); return; }
@@ -3170,37 +3210,54 @@
       paint();
     }
     // "Update my projects": the answers that changed and need a new set, or a line and no write
+    // "Update my projects": the answers that changed and need a new set, or a line and no write. Every answer is checked
+    // before anything is kept (the resume too); what this browser held is saved first, and a write that fails or is
+    // refused, or a build that throws, puts it all back: the three before stay the current set with the answers they were
+    // written for, one line says the update did not go through, and the sidebar opens again from "Change"
     async function update() {
       if (ui.busy || openWriting) return;
       const changed = OF.answersWrite(OF.answersDiff(was, d));
-      if (!changed.length) { ui.msg = ""; paint("ans-update"); requestAnimationFrame(() => { const m = el.querySelector("#ans-msg"); if (m) m.textContent = AN.nothing; ui.msg = AN.nothing; }); return; }
+      if (!changed.length && !jobsIn.length) { ui.msg = ""; paint("ans-update"); requestAnimationFrame(() => { const m = el.querySelector("#ans-msg"); if (m) m.textContent = AN.nothing; ui.msg = AN.nothing; }); return; }
       const answers = {}; for (const k of changed) if (k !== "focus") answers[k] = copy(d[k]);
+      // an answer the thread does not take (amend gives the same thread back): nothing is kept, nothing is written
+      const tb = chat().state(), t1 = Object.keys(answers).length ? TH.amend(tb, answers) : tb;
+      if (Object.keys(answers).length && t1 === tb) { ui.msg = Copy.map.open.projects.failed; paint("ans-update"); return; }
       ui.busy = true; ui.msg = AN.updating; paint("ans-update");
-      // a new resume is the resume on file from here, read as the chat reads one
+      const old = openTree(); keepSet(old);   // the set on screen is kept, if not yet, under "Previously generated"
+      const keep = { thread: TH.serialize(tb), resume: state.resume, tree: store.get(OPEN_KEY), flow: store.get(OPEN_FLOW_KEY), extras: store.get(OPEN_EXTRAS_KEY), items: store.get(OPEN_EXTRAS_ITEMS_KEY) };
+      const back = (why) => {
+        openHeld = old; store.set(OPEN_KEY, keep.tree); store.set(OPEN_FLOW_KEY, keep.flow); store.set(OPEN_EXTRAS_KEY, keep.extras); store.set(OPEN_EXTRAS_ITEMS_KEY, keep.items);
+        if (state.resume !== keep.resume) { state.resume = keep.resume; store.set("resume", keep.resume); state.match = null; state.rough = null; state.fit = null; if (keep.resume) Atlas.useInferred(keep.resume.text, keep.resume.inferred || []); }
+        chat().adopt(keep.thread);
+        answersFail = why || { why: "failed" };
+        toHash("#/home"); route();
+      };
+      // a new resume is the resume on file for the write, read as the chat reads one (put back if the update fails)
       if (answers.resume) {
         const ok = await takeResume({ text: answers.resume.text, name: answers.resume.name, words: wordsOf(answers.resume.text) }).catch(e => { console.error(e); return false; });
-        if (!ok) { ui.busy = false; ui.msg = fill(IN.resume.cantRead, { name: answers.resume.name }); paint("ans-update"); return; }
+        if (!ok) { if (state.resume !== keep.resume) { state.resume = keep.resume; store.set("resume", keep.resume); } ui.busy = false; ui.msg = fill(IN.resume.cantRead, { name: answers.resume.name }); paint("ans-update"); return; }
       }
-      // an answer the thread does not take (amend gives the same thread back): nothing is written
-      const tb = chat().state(), t1 = Object.keys(answers).length ? TH.amend(tb, answers) : tb;
-      if (Object.keys(answers).length && t1 === tb) { ui.busy = false; ui.msg = Copy.map.open.projects.failed; paint("ans-update"); return; }
-      chat().replace(t1);
-      const old = openTree(); keepSet(old);   // the set on screen is kept, if not yet, under "Previously generated"
-      const carried = ((old && old.jobs) || []).filter(j => j.picked).map(j => j.id);
+      const carried = [...((old && old.jobs) || []).filter(j => j.picked).map(j => j.id), ...jobsIn].slice(0, 3);
       if (window.Capture) Capture.cta("answers_update", "click");
       Sidebar.close({ back: false }); sideShift(false);
       let h = null;
       try { h = await chatBuild(t1, { at: Date.now(), jobs: carried, stage: () => { } }); } catch (e) { console.error(e); }
-      if (!h) { toHash("#/home"); route(); return; }
-      if (focusOn()) { const f = d.focus.replace(/\s+/g, " ").trim().slice(0, Quests.LIMITS.feedback); if (f) h.focus = f; else delete h.focus; openKeep(h); }
-      // the new set's titles into the thread once written (Ask's setup chat reads them)
-      const followReady = () => { const p = openWriting; if (p) p.then(r => { const hh = openTree(); if (r === "ok" && hh === h) chat().replace(TH.amend(chat().state(), null, { cards: (hh.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null })); }); };
+      if (!h) { back(); return; }
+      // the titles already seen go on (so the new set repeats none), and the focus as the sidebar left it
+      h.seen = [...new Set([...((old && old.seen) || []), ...((old && old.cards) || []).map(c => c.title)])].slice(-Quests.LIMITS.avoid);
+      if (focusOn()) { const f = d.focus.replace(/\s+/g, " ").trim().slice(0, Quests.LIMITS.feedback); if (f) h.focus = f; else delete h.focus; }
+      openKeep(h);
+      chat().replace(t1);   // the answers are kept once the write is under way, and put back if it does not go through
+      const p = writeOpen(h, { feedback: "", avoid: h.seen });   // the titles seen, avoided
       toHash("#/home"); route();
-      setTimeout(followReady, 0);
+      const r = await p;
+      if (r === "ok" && openTree() === h) { chat().replace(TH.amend(chat().state(), null, { cards: (h.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null })); return; }
+      if (openTree() === h) back({ why: h.why, scope: h.whyScope || null, code: h.whyCode || null });
     }
     paint();
     sideShift(true);
     if (window.Capture) Capture.cta("answers_open", "click");
+    el.dataset.hash = location.hash;
     Sidebar.open(el, opener, { onClose: () => { sideShift(false); } });
     if (at) { const f = el.querySelector(`#ans-${at}-ed select, #ans-${at}-ed input:not([type="file"]), #ans-${at}-ed textarea, #ans-${at}-btn`); if (f) f.focus(); }
     return true;
@@ -3280,7 +3337,9 @@
   // beside the page (wider than 640 px) the panel sits over the right edge: the page makes room while it is open
   const sideShift = on => document.body.classList.toggle("side-open", !!on);
   // a move to another address closes the panel without taking the focus back (the page it opened from is gone)
-  window.addEventListener("hashchange", () => { const c = window.Sidebar && Sidebar.current(); if (c && (c.id === "ex-side" || c.id === "pj-side" || c.id === "pj-answers")) Sidebar.close({ back: false }); });
+  // (the answers' sidebar opened by an address into the chat, #/map/find/<step>, is opened at the address it was replaced
+  // with: that navigation's own late hashchange, which lands where it opened, does not close it)
+  window.addEventListener("hashchange", () => { const c = window.Sidebar && Sidebar.current(); if (c && c.id === "pj-answers" && c.dataset.hash === location.hash) return; if (c && (c.id === "ex-side" || c.id === "pj-side" || c.id === "pj-answers")) Sidebar.close({ back: false }); });
   // the door's "See the steps" (a click anywhere in #main: the shelf is drawn after the door's own wiring)
   main.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-ex-steps]"); if (b && sidebarOn()) { e.preventDefault(); if (window.Capture) Capture.cta("front_example_steps", "click"); exampleSide(+b.dataset.exSteps, b); } });
   async function openForm(held) {
@@ -4053,7 +4112,11 @@
     const front = frontDoorOn();
     const writing = () => !!openWriting;
     const cardsNow = () => !openQuestsOn() ? [] : shownSet() ? shownSet().cards : held.cards || [];
-    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
+    // a failed or refused "Update my projects" (answersFail): one line over the set held, with the way back to the
+    // sidebar; no Try again here (a write only from the sidebar's press)
+    const ansFailHtml = () => { const f = answersFail; if (!f || !answersOn()) return ""; const t = f.why === "refused" ? refusedLine(f.code) : f.why === "limited" ? (f.scope === "ip" ? P.limitedIp : f.scope === "day" ? P.limitedDay : P.limited) : P.failed;
+      return `<p class="pj-why" id="ans-fail" role="status">${esc(t)} <a href="#/map/find/roles" data-answers="">${esc(P.change)}</a></p>`; };
+    const whyHtml = () => !held.why ? "" :`<p class="pj-why" id="open-why" role="status">${esc(held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     // Forget them with the front door asks once (2026-12-05), as Forget on About you does (fdForgetAsk): the first
     // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
     // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
@@ -4083,6 +4146,7 @@
         ${n > 1 ? `<div class="pj-ctl"><button type="button" class="btn pj-arrow" id="pj-prev" aria-label="${esc(P.prev)}">←</button><span class="pj-dots">${Array.from({ length: n }, (_, i) => `<button type="button" class="pj-dot" data-dot="${i}" aria-label="${esc(fill(P.dotAria, { n: i + 1 }))}"${i === ui.at ? ` aria-current="true"` : ""}></button>`).join("")}</span><button type="button" class="btn pj-arrow" id="pj-next" aria-label="${esc(P.next)}">→</button></div>` : ""}</div>`;
     const draw = async () => {
       if (!here()) return;
+      if (answersPending && (writing() || openAdjusting)) answersPending = null;   // a write under way: nothing opens later unasked
       // a redraw while the Explore panel is open: the panel stays and its card says so again (ui.open, drawn in
       // lightCard); a panel closed meanwhile leaves no card marked
       if (ui.open && !(window.Sidebar && Sidebar.current() && Sidebar.current().id === "pj-side")) { ui.open = null; sideShift(false); }
@@ -4108,7 +4172,7 @@
       else if (cards.length) {
         // the front door: two cards from a write whose checks dropped one say so, over the cards (owner, 2026-12-04)
         const two = front && cards.length === 2 && held.dropped > 0 ? `<p class="fd-two" id="fd-two">${esc(Copy.map.front.home.two)}</p>` : "";
-        body = `<p class="lead">${esc(side ? P.leadSide : fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${setsOn() ? setLine(earlier) : ""}${earlier ? "" : two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${earlier ? "" : whyHtml()}
+        body = `<p class="lead">${esc(side ? P.leadSide : fill(front ? Copy.map.front.home.lead : P.lead, { role }))}</p>${setsOn() ? setLine(earlier) : ""}${earlier ? "" : two}${carousel(cards.map((c, i) => card(c, i, cards.length)).join(""), cards.length)}${earlier ? "" : whyHtml() + ansFailHtml()}
           ${front && !earlier && !chatIntakeOn() ? `<p class="fd-tune"><a href="#/map/find/tools" id="fd-tune">${esc(Copy.map.front.tune.link)}</a> <span class="small muted">${esc(Copy.map.front.tune.lead)}</span></p>` : ""}
           ${earlier ? "" : `<section class="pj-none" id="pj-none">${ui.none ? `<label class="tr-lab" for="pj-fb">${esc(P.noneTitle)}</label><textarea id="pj-fb" maxlength="${Quests.LIMITS.feedback}" placeholder="${esc(P.noneHint)}"${front ? ` aria-describedby="pj-fb-lead"${ui.short ? ` aria-invalid="true"` : ""}` : ""}>${esc(ui.feedback)}</textarea>
             ${front ? `<p class="small fd-reason${ui.short ? " fd-need-err" : " muted"}" id="pj-fb-lead" role="status">${esc(Copy.map.front.home.reason)}</p>` : ""}
@@ -4129,7 +4193,8 @@
       main.firstElementChild.classList.add("pj-page");
       wire();
       // the answers' sidebar asked for from another screen or address (answersGo): opened over the cards now drawn
-      if (answersPending && home && cards.length && !writing() && answersReady()) { const p = answersPending; answersPending = null; answersSide($("#fd-goal-change"), p.step, p.role); return; }
+      if (answersPending && (writing() || openAdjusting)) answersPending = null;   // never opened later, unasked, over a write
+      if (answersPending && home && cards.length && answersReady()) { const p = answersPending; answersPending = null; answersSide($("#fd-goal-change"), p.step, p.role, p.jobs); return; }
       // the focus left on the page's body (See my projects, a redraw): the heading, as the other screens do
       if (!document.activeElement || document.activeElement === document.body) { const h = main.querySelector(".pj h1"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
     };

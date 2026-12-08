@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected, setFlags, axe } from "./fixtures.mjs";
+import { test, expect, unexpected, setFlags, axe, HELD_TREE } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), FD = Copy.map.front, L = FD.intake, AN = FD.answers, P = Copy.map.open.projects;
@@ -39,8 +39,8 @@ const resumeFile = { name: "resume.txt", mimeType: "text/plain", buffer: Buffer.
 
 // web/config.js as shipped; `flags` over it in the page; page.asked: every /api/open body. `infer`: a promise /api/infer
 // waits on (the resume's read), else it answers 503 at once
-async function open(visitor, info, { answer = (b, n) => ok(n === 1 ? SET1 : SET2), flags = null, infer = null } = {}) {
-  const page = await visitor.open({ storage: { "door.where": "" }, intake: false, shipped: true });
+async function open(visitor, info, { answer = (b, n) => ok(n === 1 ? SET1 : SET2), flags = null, infer = null, storage = {}, hash = "#/map" } = {}) {
+  const page = await visitor.open({ storage: { "door.where": "", ...storage }, intake: false, shipped: true });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
   page.asked = [];
   const ctx = page.context();
@@ -54,7 +54,7 @@ async function open(visitor, info, { answer = (b, n) => ok(n === 1 ? SET1 : SET2
     return r.fulfill({ status: a.status || 200, contentType: "application/json", body: JSON.stringify(a.body || {}) }).catch(() => { });
   });
   await ctx.route(/\.supabase\.co\//, r => r.fulfill({ status: r.request().method() === "POST" ? 201 : 200, contentType: "application/json", body: r.request().method() === "POST" ? "" : "[]" }));
-  await page.goto("/#/map");
+  await page.goto("/" + hash);
   await page.locator("#main h1").first().waitFor({ state: "attached" });
   return page;
 }
@@ -309,7 +309,7 @@ test("These don't suit me: the reason is the focus tag over the cards and is sen
   await page.click("#pj-rewrite");
   await expect(titles(page)).toHaveText(SET2.map(p => p.title));
   expect(page.asked[1].focus).toBe("consumer onboarding");
-  await expect(page.locator("#fd-goal-focus")).toHaveText(Copy.fill(FD.home.focusTag, { focus: "consumer onboarding" }));
+  await expect(page.locator("#fd-goal-focus")).toContainText(Copy.fill(FD.home.focusTag, { focus: "consumer onboarding" }));
   await page.click("#pj-none-open");
   await expect(page.locator("#pj-fb")).toHaveValue("");
   // the next write carries it again: an adjust
@@ -334,4 +334,104 @@ test("the flags off: no sketch, no Make adjustments, the reason in feedback once
   expect(page.asked[1].feedback).toBe("consumer onboarding");
   expect("focus" in page.asked[1]).toBe(false);
   await expect(page.locator("#fd-goal-focus")).toHaveCount(0);
+});
+
+// ---------- the review of 2026-12-08 ----------
+const RESUME = JSON.stringify({ text: TEXT, name: "resume.txt", words: TEXT.split(/\s+/).length });
+const treeWithEmail = () => JSON.stringify({ ...JSON.parse(HELD_TREE), email: EMAIL });
+const heldTitles = () => JSON.parse(HELD_TREE).cards.map(c => c.title);
+
+test("review 2: in the real chat, \"Barnes and Noble\" splits with \"Keep … as one name\", which puts it back whole; \"Johnson and Johnson\" never splits", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await chip(page, "Product Marketing Manager").click();
+  await box(page).fill("Barnes and Noble"); await box(page).press("Enter");
+  const bot = page.locator("#ic-log .msg.bot", { has: page.locator(".msg-title", { hasText: L.companies.q }) });
+  await expect(bot.locator(".chip-pick")).toHaveCount(2);
+  const keepOne = bot.locator("button", { hasText: Copy.fill(L.companies.keepOne, { text: "Barnes and Noble" }) });
+  await expect(keepOne).toBeVisible();
+  await keepOne.click();
+  await expect(bot.locator(".chip-pick")).toHaveCount(1);
+  await expect(bot.locator(".chip-pick")).toContainText("Barnes and Noble");
+  await bot.locator(".chip-x").click();
+  await box(page).fill("Johnson and Johnson"); await box(page).press("Enter");
+  await expect(bot.locator(".chip-pick")).toHaveCount(1);
+  await expect(bot.locator(".chip-pick")).toContainText(/Johnson (and|&) Johnson/);   // the postings' own spelling when they hold it
+});
+
+// review 3: projects held with no ready thread kept: a tree from the questions of before, or a second browser (the
+// same storage: open.thread is this browser's only and never synced)
+test("review 3, projects with no thread kept (the questions of before, a second browser): Change opens the sidebar; nothing is written without the press", async ({ visitor }, info) => {
+  const page = await open(visitor, info, { storage: { "open.tree": treeWithEmail(), resume: RESUME }, hash: "#/home", answer: () => ok(SET2) });
+  await expect(titles(page)).toHaveText(heldTitles());
+  await page.locator("#fd-goal-change").click();
+  await expect(side(page)).toBeVisible();
+  await expect(side(page).locator("#ans-role-v")).toHaveText("Product Marketing Manager");
+  await page.keyboard.press("Escape");
+  await expect(side(page)).toBeHidden();
+  await page.evaluate(() => { location.hash = "#/map/find/roles"; });
+  await expect(side(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(page.asked.length, "no write").toBe(0);
+  await side(page).locator("#ans-code-btn").click();
+  await side(page).locator(`input[name="ans-code"][value="write_code"]`).check();
+  await side(page).locator("#ans-update").click();
+  await expect(titles(page)).toHaveText(SET2.map(p => p.title));
+  expect(page.asked.length, "one write, on the press").toBe(1);
+  expect(page.asked[0].answers.tech).toBe("write_code");
+});
+
+test("review 3, a thread left mid-change in the chat: Change opens the sidebar, and nothing is written", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await toProjects(page);
+  await page.evaluate(() => { const t = JSON.parse(localStorage.getItem("open.thread")); Object.assign(t, { phase: "intake", changing: "role", before: { step: "role", answer: t.answers.role, status: "done" }, ready: null, writing: null }); localStorage.setItem("open.thread", JSON.stringify(t)); history.replaceState(null, "", "#/home"); });
+  await page.reload();
+  await expect(titles(page)).toHaveText(SET1.map(p => p.title));
+  await page.locator("#fd-goal-change").click();
+  await expect(side(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(page.asked.length, "only the first write").toBe(1);
+  expect((await kept(page, "open.thread")).phase).toBe("ready");
+});
+
+// review 4: a failed or refused Update leaves the set, the answers and the way back as they were
+for (const [kind, reply, words] of [["a 500", { status: 500, body: {} }, P.failed], ["a refusal (400)", { status: 400, body: { error: "text_too_short" } }, FD.refused.short]]) {
+  test(`review 4, ${kind} after Update: the three before stay with their answers, one line says so, Change opens the sidebar again`, async ({ visitor }, info) => {
+    const page = await open(visitor, info, { answer: (b, n) => n === 1 ? ok(SET1) : reply });
+    await toProjects(page);
+    const before = await kept(page, "open.thread");
+    await change(page);
+    await side(page).locator("#ans-companies-btn").click();
+    await side(page).locator("#ans-co-in").fill("Spotify"); await side(page).locator("#ans-co-in").press("Enter");
+    await side(page).locator("#ans-update").click();
+    await expect(page.locator("#ans-fail")).toContainText(words);
+    await expect(titles(page)).toHaveText(SET1.map(p => p.title));
+    expect(page.asked.length).toBe(2);
+    expect((await kept(page, "open.thread")).answers).toEqual(before.answers);
+    expect((await kept(page, "open.tree")).cards.map(c => c.title)).toEqual(SET1.map(p => p.title));
+    await expect(page.locator("#ans-fail button")).toHaveCount(0);
+    await page.locator("#ans-fail a").click();
+    await expect(side(page)).toBeVisible();
+    await expect(side(page).locator("#ans-companies-v")).toHaveText("Adobe");
+    await page.waitForTimeout(400);
+    expect(page.asked.length, "nothing more without the press").toBe(2);
+  });
+}
+
+test("review 10b: the focus tag's × removes the focus and writes nothing", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await toProjects(page);
+  await page.click("#pj-none-open"); await page.fill("#pj-fb", "consumer onboarding"); await page.click("#pj-rewrite");
+  await expect(titles(page)).toHaveText(SET2.map(p => p.title));
+  await page.locator(`#fd-goal-focus button[aria-label="${FD.home.focusRemove}"]`).click();
+  await expect(page.locator("#fd-goal-focus")).toHaveCount(0);
+  await page.waitForTimeout(400);
+  expect(page.asked.length).toBe(2);
+  expect((await kept(page, "open.tree")).focus).toBeUndefined();
+});
+
+test("review 6: the résumé row does not say new for the résumé on file", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await toProjects(page);
+  await change(page);
+  await expect(side(page).locator("#ans-resume-v")).toHaveText("resume.txt");
 });

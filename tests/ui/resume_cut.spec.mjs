@@ -20,7 +20,7 @@ const MAX = require("../../web/api/tree.js").LIMITS.text;
 const words = t => { const x = t.trim(); return x ? x.split(/\s+/).length : 0; };
 // with RESUME_CUT_WORD_ENABLED on as shipped (2026-12-08) the cut ends at a whole word: the thread's own rule
 // (Routes.OpenFlow.wordCut, which tests/web/room_findings.test.mjs holds; written out here as app.js does not load)
-const wordCut = (t, max) => { if (t.length <= max) return t; const k = t.slice(0, max); if (/\s/.test(t[max])) return k.trimEnd(); const at = k.search(/\s\S*$/); return at > 0 ? k.slice(0, at).trimEnd() : k; };
+const wordCut = (t, max) => { if (t.length <= max) return t; const k = t.slice(0, max); if (/\s/.test(t[max])) return k.trimEnd(); const at = k.search(/\s\S*$/); return at > 0 ? k.slice(0, at).trimEnd() : /[\uD800-\uDBFF]$/.test(k) ? k.slice(0, -1) : k; };
 const OpenFlow = { MAX_TEXT: MAX, cutResume: t => { const full = t.replace(/\u0000/g, "").trim(), kept = wordCut(full, MAX); return { cut: full.length > MAX, text: full.length > MAX ? kept : t, words: words(kept), totalWords: words(full) }; } };
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "").trim();

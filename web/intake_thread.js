@@ -188,15 +188,23 @@
     const k = t.slice(0, max);
     if (/\s/.test(t[max])) return k.trimEnd();
     const at = k.search(/\s\S*$/);
-    return at > 0 ? k.slice(0, at).trimEnd() : k;
+    return at > 0 ? k.slice(0, at).trimEnd() : /[\uD800-\uDBFF]$/.test(k) ? k.slice(0, -1) : k;   // never half a surrogate pair
   }
   // several companies typed in one entry (CONFIG.COMPANY_SPLIT_ENABLED, 2026-12-08): the names between commas, semicolons
   // and the word "and" ("Microsoft, Spotify and Book of the Month" is three; "A, B, and C" too), each trimmed, empty ones
   // and repeats (case and punctuation aside) out. Words with none of those ("book of the month", "trader joes") are one.
+  // A name split on "and" whose parts are the same name, or that leaves a part empty ("Johnson and Johnson"), stays whole:
+  // the split never loses text. Every split entry can be put back as one name (add's note: `whole`, unsplit).
   function splitCompanies(text) {
     const t = String(text == null ? "" : text).replace(/\s+/g, " ").trim();
     if (!t) return [];
-    const parts = t.split(/\s*[,;]+\s*(?:and\s+)?|\s+and\s+/i).map(x => x.trim()).filter(Boolean);
+    const parts = [];
+    t.split(/\s*[,;]+\s*/).forEach((seg, i) => {
+      const s = (i ? seg.replace(/^and\s+/i, "") : seg).trim(); if (!s) return;
+      const xs = s.split(/\s+and\s+/i).map(x => x.trim());
+      const lose = xs.length > 1 && (xs.some(x => !x) || xs.some((x, j) => xs.findIndex(y => norm(y) === norm(x)) !== j));
+      parts.push(...(lose ? [s] : xs.filter(Boolean)));
+    });
     return parts.filter((x, i) => parts.findIndex(y => norm(y) === norm(x)) === i);
   }
   // the resume text kept: the cap, at a whole word with deps.resumeWord
@@ -381,10 +389,13 @@
     if (s.phase !== "intake" || step !== currentStep(s)) return fail(s, step, "thread.notNow");
     const t = clone(s);
     // several companies in one entry (deps.companySplit): each name added in turn, up to the step's cap, and one line
-    // under the chips (t.note) saying what was done; a list (the caller's own split, each name spelled) is taken as it is
+    // under the chips (t.note) saying what was done, with the way back to the entry as one name; a list ({ names, whole }:
+    // the caller's own split, each name spelled, and the entry as typed) is taken as it is
     if (step === "companies" && depsOf(s).companySplit) {
       delete t.note;
-      const names = Array.isArray(x) ? x.map(n => str(n).replace(/\s+/g, " ").trim()).filter(Boolean) : splitCompanies(x);
+      const given = isObj(x) && Array.isArray(x.names) ? x : Array.isArray(x) ? { names: x } : null;
+      const names = given ? given.names.map(n => str(n).replace(/\s+/g, " ").trim()).filter(Boolean) : splitCompanies(x);
+      const entry = (given ? str(given.whole) : str(x)).replace(/\s+/g, " ").trim();
       if (names.length > 1) {
         for (const n of names) { const bad = validate("companies", n); if (bad) return fail(s, step, bad.key, bad.vars); }
         const fresh = names.filter((n, i) => !t.answers.companies.some(c => norm(c) === norm(n)) && names.findIndex(m => norm(m) === norm(n)) === i);
@@ -393,10 +404,10 @@
         if (room <= 0) return fail(s, step, "companies.full", { max: maxCos(s) });
         const take = fresh.slice(0, room), left = fresh.slice(room);
         t.answers.companies.push(...take); delete t.drafts.companies; t.error = null;
-        const whole = typeof x === "string" && !/[,;]/.test(x) ? x.replace(/\s+/g, " ").trim() : "";
-        t.note = left.length ? { step, key: maxCos(s) === 1 ? "companies.overOne" : "companies.over", vars: { names: andList(left) } }
-          : take.length === names.length && names.length <= 3 ? { step, key: names.length === 2 ? "companies.splitTwo" : "companies.splitThree", ...(whole ? { whole, parts: take } : {}) } : null;
-        if (!t.note) delete t.note;
+        // every split offers its way back: the entry as typed, as one name, in place of the names it gave
+        const back = entry && entry.length <= LIMITS.company ? { whole: entry, parts: take } : {};
+        t.note = left.length ? { step, key: maxCos(s) === 1 ? "companies.overOne" : "companies.over", vars: { names: andList(left) }, ...back }
+          : { step, key: names.length === 2 ? "companies.splitTwo" : "companies.splitThree", ...back };
         return t;
       }
       x = names[0] || "";

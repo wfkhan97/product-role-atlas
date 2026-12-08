@@ -6680,6 +6680,26 @@ Room-answers); where a mock and the words differ, the mock was followed.
   (one of them) in every title or ship line; naming it states nothing about it", so it does not collide with
   `COMPANY_FACTS_RULE`. Its own flag, as a change of behaviour; off, and with no company, the bytes of before. Eval case:
   Airbnb, Data Analyst, n 0, no facts: 3 of 3 name it ($0.11). Not added as a rule of `validate`: the eval checks it.
+- **After the review of 2026-12-08** (each with a test that failed before it):
+  - A split never loses text ("Johnson and Johnson" stays one name), and every split, in the chat and the sidebar,
+    offers "Keep "<entry>" as one name" (the chat passes the entry with its names; before, the link never showed).
+  - Readiness is the projects existing and a thread made from them (`answersSeed`: the kept thread when ready, else
+    `chatSeed`, adopted with nothing written), so a tree from the questions of before, a second browser and a thread left
+    mid-change in the chat all open the sidebar, never the chat that writes on an answer.
+  - "Update my projects" checks every answer before keeping anything, keeps what this browser held, and commits the
+    answers only once the build gave a tree and the write starts; a failed or refused write, or a throw, puts it all
+    back (the three before, their answers, the résumé) with one line over the cards and the way back to the sidebar, no
+    Try again. The titles seen go on to the new tree and are avoided.
+  - The focus block no longer claims to come first: <target>, <plain_tools>, the facts rules and an adjust's sentence
+    outrank it. Asked again live ($0.89): the six reasons 3, 2, 3, 2, 3, 3 of 3 (reason 2: a third project whose
+    words the check misses); a focus asking for VP projects gives none above Senior; an adjust's "make it about
+    marketing" wins on its card.
+  - A link's job (`#/map?role=…&job=…`) goes into the write the press starts, with a line in the sidebar; while a write
+    or an adjust runs, such an address goes home and nothing opens later. The sidebar opened by an address into the
+    chat stayed open only a moment (that navigation's late hashchange closed it): it now stays.
+  - `wordCut` never ends inside a surrogate pair; the résumé row says new only for another text; the sidebar's button is
+    "Close"; the focus tag has its own × (no write); one live line while a résumé is read (the claim of two did not
+    reproduce: the line under the button is never drawn while the controls are busy; it is now empty too).
 - **Not built, the PDF place** (the owner's addition B, "only if cheap"): a person who picked "A PDF I can send" has
   `places: []` and `own_places` set, and the writer falls back to LinkedIn because a project's `live_on.place` must be
   a kit place and the kit has no PDF. The fix is a PDF place in `web/data/build_kit.json`; the kit is the request's
@@ -6690,14 +6710,14 @@ Checks: `npm test` (1,155 tests, 1 skipped, none failing; `tests/web/room_findin
 --baseline` (zero offenders); `node evals/quests.mjs --only room` asked the seven new cases live once ($0.79): the tools
 case 3 of 3 kept with the person's own tools and no raw project naming another; the six reasons followed by 3, 3, 3,
 2 (one a deck about a launched product, outside the reason's artifacts), 3 and 3 of 3 kept projects; then `--baseline
---reuse`, 83 of 83 (the 76 before unchanged); with addition A's case, 84 of 84. Specs that asserted the reason in `feedback` now assert it in `focus`
+--reuse`, 83 of 83 (the 76 before unchanged); with addition A's case, 84 of 84; with the review's two focus cases, 86 of 86. Specs that asserted the reason in `feedback` now assert it in `focus`
 (`harsh_session`, `open_rewrite_log`, `uat_leftovers`), and `resume_cut.spec.mjs` cuts at a whole word as shipped.
 
 ## Later
 
 - From the room's findings (2026-12-08, `feat/room-findings`), not built:
-  - A failed write after "Update my projects" shows the failure screen of a first write (Try again writes with the new
-    answers); the set before is reachable under "Previously generated" only once a set is written.
+  - With no résumé in this browser (or no email anywhere) no ready thread can be made from the projects, so "Change"
+    still goes to the chat, where an answer writes at once (a second browser whose résumé is not here).
   - A plain-tools person who picked "A PDF I can send" still gets LinkedIn in every Done when (`own_places: "A PDF I
     can send"`, `places: []`, so the writer's default place); Adjust's placeholder ("I don't have Canva. Use
     PowerPoint instead.") shows to a plain-tools person; an adjust makes the three before it a set, so "Previously

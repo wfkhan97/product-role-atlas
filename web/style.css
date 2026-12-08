@@ -1915,6 +1915,8 @@ h2.sp-ask:focus { outline: none; }
 .fd-chip { display: inline-flex; align-items: center; padding: var(--space-1) var(--space-2-5); border-radius: var(--radius-full); background: var(--muted); color: var(--foreground); font-size: var(--text-sm); }
 /* the person's focus (OPEN_FOCUS_ENABLED): "Focus:" in its words, the edge a second cue */
 .fd-chip-focus { box-shadow: inset 0 0 0 1px var(--primary); color: var(--heading-foreground); }
+.fd-chip-focus { gap: var(--space-1); padding-right: var(--space-1); }
+.fd-chip-focus .fd-focus-x { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; border: 0; background: none; color: inherit; cursor: pointer; border-radius: var(--radius-full); }
 .fd-goal a { font-size: var(--text-sm); }
 /* the target's one line under the goal (2026-12-05, CONFIG.OPEN_TARGET_ENABLED): pulled up to the chips it explains */
 .fd-target { margin: calc(-1 * var(--space-2)) 0 var(--space-4); }
