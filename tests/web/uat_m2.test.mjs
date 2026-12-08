@@ -218,7 +218,7 @@ test("OPEN_ADJUST_ENABLED: on on this branch; with it, the block in the Explore 
   const ao = fn("function adjustOpen(held, index, ask)", "let setShown");
   assert.match(ao, /const body = \{ \.\.\.openBody\(held, null\), mode: "adjust", adjust: \{ cards, index, ask: String\(ask \|\| ""\)\.slice\(0, Quests\.LIMITS\.adjustAsk\) \} \};/);
   assert.match(ao, /setTimeout\(\(\) => stop\.abort\(\), OPEN_WRITE_MS\)/, "the write's timeout");
-  assert.match(ao, /r\.status === 401 && accountsOn\(\)/); assert.match(ao, /limited: r\.status === 429/);
+  assert.match(ao, /r\.status === 401 && accountsOn\(\)/); assert.match(ao, /if \(!r\.ok\) throw await openError\(r, "adjust"\)/); assert.match(fn("async function openError(", "function writeOpen("), /limited: r\.status === 429/, "the write's 429, shared (openError, 2026-12-08)");
   assert.match(ao, /Quests\.cardOf\(j\.project, m, \{ kit, date: todayIso\(\), model: j\.model, taken: setsOn\(\) \? Quests\.takenIds\(held, setsHeld\(\)\) : null \}\)/, "its id apart from every card held or in a set");
   assert.match(ao, /held\.cards = cards\.map\(\(c, k\) => k === index \? card : c\)/, "only that card");
   assert.ok(ao.indexOf("keepSet(held);") < ao.indexOf("held.cards = cards.map") && ao.indexOf("keepSet(held, true);") > ao.indexOf("held.cards = cards.map"), "the set before is kept");

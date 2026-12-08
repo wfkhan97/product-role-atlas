@@ -1231,6 +1231,9 @@
         // the steps while the typed lines are read (in place of the file reader's "Reading your file")
         reading: "Reading what you wrote",
         none: "Add your resume or write two lines to go on.",
+        // a resume over the writer's cap (CONFIG.RESUME_CUT_ENABLED, 2026-12-08): under its answer in the thread and under
+        // "<name> is on file" on the forms; {read} and {total} are words
+        cut: "Your resume is long, so I read the first {read} of its {total} words.",
       },
       // more about you, under the resume on question 2 (CONFIG.OPEN_EXTRAS_ENABLED, 2026-12-05; draft copy for the
       // owner): the box, its count, and the button that copies `prompt` for the person's own AI assistant. The prompt
@@ -1301,6 +1304,16 @@
         limitedIp: "This network has reached today's limit on new projects, so try another connection.",
         limitedDay: "We reached today's limit on new projects for everyone, so come back tomorrow.",
         retry: "Try again",
+      },
+      // a write the function refused (CONFIG.RESUME_CUT_ENABLED, 2026-12-08; app.js Routes.OpenFlow.refusal): one line
+      // per kind of code, in place of `wait.failed` and Try again (the same request is refused again). `other`: a code
+      // the person cannot mend by an answer (the page or the site), so a reload is the thing to try.
+      refused: {
+        short: "Your resume is too short for me to write from. Change it and add a few more lines.",
+        long: "What you sent is too long for me to take. Remove a file from more about you, or use a shorter resume.",
+        email: "That email address does not work for me. Change it, and I write your projects.",
+        role: "I do not know the role you picked. Change the role, and I write your projects.",
+        other: "I turned this request down before writing anything. Reload the page, and I try once more.",
       },
       tune: {
         link: "Tune these projects",

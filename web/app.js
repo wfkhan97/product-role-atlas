@@ -318,6 +318,36 @@
     MIN_TEXT: 80,
     // the characters typed lines still lack to reach MIN_TEXT (0 when they reach it)
     typedShort: text => Math.max(0, OpenFlow.MIN_TEXT - String(text == null ? "" : text).trim().length),
+    // A long resume (2026-12-08, CONFIG.RESUME_CUT_ENABLED): MAX_TEXT is the functions' cap on the resume text, in
+    // characters after the NULs go and the ends are trimmed (web/api/tree.js LIMITS.text, which /api/open applies
+    // through Tree.checkInput; /api/quests and /api/infer hold the same number; tests/web/resume_cut.test.mjs holds them
+    // equal). cutResume: the text a request sends ({ text }, the text as given when it is within the cap, so a request
+    // under it is the same bytes as before) and what was read when it was cut ({ cut, words, totalWords, chars, total }:
+    // the words and characters read and in all, for the one line the screens show)
+    MAX_TEXT: 40000,
+    cutResume(text) {
+      const given = String(text == null ? "" : text), full = given.replace(/\u0000/g, "").trim();
+      if (full.length <= OpenFlow.MAX_TEXT) return { text: given, cut: false };
+      const kept = full.slice(0, OpenFlow.MAX_TEXT), words = t => { const x = t.trim(); return x ? x.split(/\s+/).length : 0; };
+      return { text: kept, cut: true, chars: kept.trim().length, total: full.length, words: words(kept), totalWords: words(full) };
+    },
+    // A write the function refuses (2026-12-08, CONFIG.RESUME_CUT_ENABLED): a 4xx that is not 401 (the sign-in), 422 (the
+    // writer's checks: Try again can work) or 429 (a limit), or 503 not_configured. Its code (web/api/open.js) names one
+    // of five lines (Copy.map.front.refused): short, long, email, role, other. A code the table lacks counts as "other"
+    // (a 413 with none, the host's own, as body_too_large). refusal(status, error): null, or { code, kind }.
+    REFUSED: { text_required: "short", text_too_short: "short", text_too_long: "long", body_too_large: "long", email_required: "email",
+      roles_required: "role", unknown_role: "role", too_many_roles: "role", dup_role: "role", mixed_fields: "role",
+      bad_jobs: "other", bad_adjust: "other", adjust_ask_required: "other", bad_json: "other", cross_origin: "other", off: "other",
+      method_not_allowed: "other", not_configured: "other", other: "other" },
+    refusal(status, error) {
+      const st = +status, e = typeof error === "string" ? error : "";
+      if (!((st >= 400 && st < 500 && ![401, 422, 429].includes(st)) || (st === 503 && e === "not_configured"))) return null;
+      const code = Object.hasOwn(OpenFlow.REFUSED, e) ? e : st === 413 ? "body_too_large" : "other";
+      return { code, kind: OpenFlow.REFUSED[code] };
+    },
+    refusedKind: code => Object.hasOwn(OpenFlow.REFUSED, code) ? OpenFlow.REFUSED[code] : "other",
+    // the funnel's id of a refusal (Capture.cta, at most 32 characters: "open_refused_" and the longest code fit)
+    refusedCta: code => "open_refused_" + (Object.hasOwn(OpenFlow.REFUSED, code) ? code : "other"),
     // "None of these" with the front door (2026-12-05, Harsh's session): a new set needs a reason of MIN_REASON
     // characters after trimming; reasonShort is what the box still lacks (0 when it is enough)
     MIN_REASON: 10,
@@ -507,7 +537,9 @@
       if (t.pick != null && !(t.cards || []).some(c => c.id === t.pick) && !inSets(t.pick)) { reset.push("pick"); t.pick = null; }
       if (t.mine != null && !obj(t.mine)) { reset.push("mine"); t.mine = {}; }
       if (t.seen != null && !(Array.isArray(t.seen) && t.seen.every(isStr))) { reset.push("seen"); t.seen = []; }
-      if (t.why != null && !["limited", "failed"].includes(t.why)) { reset.push("why"); t.why = null; }
+      if (t.why != null && !["limited", "failed", "refused"].includes(t.why)) { reset.push("why"); t.why = null; }
+      // a refusal's code (2026-12-08): one of OpenFlow.REFUSED's, with why "refused" alone; else gone without a word
+      if (t.whyCode != null && !(t.why === "refused" && Object.hasOwn(OpenFlow.REFUSED, t.whyCode))) delete t.whyCode;
       if (t.asked != null && !isStr(t.asked)) { reset.push("asked"); t.asked = null; }
       // the count of projects the last write dropped (2026-12-04): a count, else gone without a word (not an answer)
       if (t.dropped != null && !(Number.isInteger(t.dropped) && t.dropped >= 0 && t.dropped <= 3)) delete t.dropped;
@@ -2375,6 +2407,18 @@
   // setup chat in Ask's panel (askThread). The writer's switches (OPEN_COMPANIES_ENABLED, LINK_READER_ENABLED,
   // OPEN_ROLE_LABEL_ENABLED, COMPANY_LOOKUP_ENABLED) are read by web/api/open.js too. Off: every screen as before.
   const cfgOn = k => !!(window.CONFIG || {})[k];
+  // A long resume and a refused write (CONFIG.RESUME_CUT_ENABLED, 2026-12-08; Routes.OpenFlow.cutResume and refusal):
+  // sentText is the resume text a request sends (cut to the functions' cap with the flag on; as kept, off), and
+  // resumeCutHtml the one line under "<name> is on file" when it was cut (none off, or within the cap)
+  const resumeCutOn = () => cfgOn("RESUME_CUT_ENABLED");
+  const sentText = text => resumeCutOn() ? Routes.OpenFlow.cutResume(text).text : text;
+  const resumeCutHtml = r => {
+    if (!resumeCutOn() || !r) return "";
+    const c = Routes.OpenFlow.cutResume(r.text);
+    return c.cut ? `<p class="small muted" id="resume-cut">${esc(fill(Copy.map.front.resume.cut, { read: fmt(c.words), total: fmt(c.totalWords) }))}</p>` : "";
+  };
+  // the one line of a refused write (Copy.map.front.refused, by the code's kind)
+  const refusedLine = code => Copy.map.front.refused[Routes.OpenFlow.refusedKind(code)];
   const chatDoorOn = () => frontDoorOn() && cfgOn("FRONT_DOOR_CHAT_ENABLED");
   const chatIntakeOn = () => frontDoorOn() && cfgOn("CHAT_INTAKE_ENABLED") && !!(window.IntakeChat && window.IntakeThread);
   // the level words on screen: "Quick win" and "Stretch" with UAT_COPY_ENABLED, else the plain words of 2026-11-29
@@ -2482,7 +2526,8 @@
   const OPEN_WRITE_MS = 155000;
   // the body of a write to /api/open, in the order of before (an adjust adds its mode and its cards after it)
   function openBody(held, ask) {
-    const body = { email: held.email, text: state.resume.text, roles: held.roles || [held.map.role.id], posting: held.posting || "", answers: heldAnswers(held) };
+    // the resume text cut to the function's cap with RESUME_CUT_ENABLED (sentText; within the cap, the same bytes)
+    const body = { email: held.email, text: sentText(state.resume.text), roles: held.roles || [held.map.role.id], posting: held.posting || "", answers: heldAnswers(held) };
     // the sample jobs the tree was built for (2026-12-02): title, company and role, so a project can speak to them
     const roles = body.roles, jobs = (held.jobs || []).filter(j => j.title && roles.includes(j.role)).slice(0, 3).map(j => ({ title: j.title, company: j.company, role: j.role }));
     if (jobs.length) body.jobs = jobs;
@@ -2503,10 +2548,17 @@
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && typeof held.role_label === "string" && held.role_label.trim()) body.role_label = held.role_label.trim().slice(0, 80);
     return body;
   }
+  // the error of an answer that is not OK: `limited` with the 429's scope, as before; with RESUME_CUT_ENABLED, `refused`
+  // ({ code, kind }: Routes.OpenFlow.refusal) for a request the function refused, which Try again could never mend
+  async function openError(r, what) {
+    const j = r.status === 429 || resumeCutOn() ? (await r.json().catch(() => ({}))) || {} : {};
+    const refused = resumeCutOn() ? Routes.OpenFlow.refusal(r.status, j.error) : null;
+    return Object.assign(new Error(`${what} ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? j.scope || null : null, ...(refused ? { refused } : {}) });
+  }
   function writeOpen(held, ask) {
     return openWriting ||= (async () => {
       const cta = ask ? "open_none" : "open_quests";
-      held.asked = todayIso(); held.why = null; held.ask = ask ? { feedback: ask.feedback || "" } : null; openKeep(held);
+      held.asked = todayIso(); held.why = null; delete held.whyCode; held.ask = ask ? { feedback: ask.feedback || "" } : null; openKeep(held);
       openStage = { sent: false, arrived: false };
       if (window.Capture) Capture.cta(cta, "click");
       try {
@@ -2529,7 +2581,7 @@
         // a token GoTrue no longer takes: this browser's session goes (its copy stays the account's cache) and the
         // sign-in comes back here
         if (r.status === 401 && accountsOn()) { await Auth.signOut(); setTimeout(() => toHash(Gate.signinHash(location.hash)), 0); }
-        if (!r.ok) throw Object.assign(new Error(`open ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
+        if (!r.ok) throw await openError(r, "open");
         const j = await r.json(), cards = [];
         let m = { ...held.map, cards: [], worlds: [] };
         const taken = setsOn() ? Quests.takenIds(held, setsHeld()) : null;   // ids no card held or in a set has (PROJECT_SETS_ENABLED)
@@ -2549,9 +2601,12 @@
         if (window.Capture) Capture.cta(cta, "done");
         return "ok";
       } catch (e) {
-        console.error(e); held.why = e.limited ? "limited" : "failed"; held.whyScope = e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null; openKeep(held);
-        // the funnel (2026-12-05, the front door only): one count per failed write, by kind; never the scope or the text
-        if (frontDoorOn() && window.Capture) Capture.cta(held.why === "limited" ? "open_fail_limit" : held.whyScope === "timeout" ? "open_fail_timeout" : "open_fail_other", "shown");
+        console.error(e); held.why = e.limited ? "limited" : e.refused ? "refused" : "failed"; held.whyScope = e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null;
+        if (e.refused) held.whyCode = e.refused.code;
+        openKeep(held);
+        // the funnel (2026-12-05, the front door only): one count per failed write, by kind; never the scope or the text.
+        // A refusal (RESUME_CUT_ENABLED) counts by its code alone (open_refused_<code>); open_fail_other stays a real failure
+        if (frontDoorOn() && window.Capture) Capture.cta(e.refused ? Routes.OpenFlow.refusedCta(e.refused.code) : held.why === "limited" ? "open_fail_limit" : held.whyScope === "timeout" ? "open_fail_timeout" : "open_fail_other", "shown");
         return held.why;
       }
     })().finally(() => { openWriting = null; });
@@ -2575,7 +2630,7 @@
         try { [r, kit] = await Promise.all([fetch("api/open", { method: "POST", headers, body: JSON.stringify(body), signal: stop.signal }), buildKit()]); }
         finally { clearTimeout(timer); }
         if (r.status === 401 && accountsOn()) { await Auth.signOut(); setTimeout(() => toHash(Gate.signinHash(location.hash)), 0); }
-        if (!r.ok) throw Object.assign(new Error(`adjust ${r.status}`), { limited: r.status === 429, scope: r.status === 429 ? ((await r.json().catch(() => ({}))) || {}).scope || null : null });
+        if (!r.ok) throw await openError(r, "adjust");
         const j = await r.json();
         if (!j || !j.ok || !j.project) throw new Error("adjust: no project");
         // the cards changed under it (a write, another adjust, Forget): the answer is dropped
@@ -2590,8 +2645,8 @@
         return { ok: true, card };
       } catch (e) {
         console.error(e);
-        if (frontDoorOn() && window.Capture) Capture.cta(e.limited ? "open_fail_limit" : e.name === "AbortError" ? "open_fail_timeout" : "open_fail_other", "shown");
-        return { ok: false, why: e.limited ? "limited" : "failed", scope: e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null };
+        if (frontDoorOn() && window.Capture) Capture.cta(e.refused ? Routes.OpenFlow.refusedCta(e.refused.code) : e.limited ? "open_fail_limit" : e.name === "AbortError" ? "open_fail_timeout" : "open_fail_other", "shown");
+        return { ok: false, why: e.limited ? "limited" : e.refused ? "refused" : "failed", scope: e.limited ? e.scope || null : e.name === "AbortError" ? "timeout" : null, ...(e.refused ? { code: e.refused.code } : {}) };
       }
     })().finally(() => { openAdjusting = null; });
   }
@@ -2608,6 +2663,8 @@
     if (!openHeld) {
       const m = Routes.OpenFlow.migrateTree(store.get(OPEN_KEY), setsOn() ? store.get(OPEN_SETS_KEY) : null);
       if (m.reset.length) { openResetNote = true; store.set(OPEN_KEY, m.tree); }
+      // a refusal no answer can mend (its line says to reload the page): this page load forgets it, so the write goes again
+      if (m.tree && m.tree.why === "refused" && Routes.OpenFlow.refusedKind(m.tree.whyCode) === "other") { m.tree.why = null; delete m.tree.whyCode; m.tree.asked = null; store.set(OPEN_KEY, m.tree); }
       openHeld = m.tree;
     }
     const h = openHeld;
@@ -2702,7 +2759,8 @@
     const all = await q(""), as = await q("associate"), mid = await q("mid");
     return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
   }
-  const chatWhy = held => held.why === "limited" ? (held.whyScope === "ip" ? "limitedIp" : held.whyScope === "day" ? "limitedDay" : "limited") : held.whyScope === "timeout" ? "timeout" : "failed";
+  // a refusal (RESUME_CUT_ENABLED): the thread's refused_<kind>, which says what to change and offers no Try again
+  const chatWhy = held => held.why === "refused" ? "refused_" + Routes.OpenFlow.refusedKind(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? "limitedIp" : held.whyScope === "day" ? "limitedDay" : "limited") : held.whyScope === "timeout" ? "timeout" : "failed";
   async function chatShot(f) {
     const X = Copy.map.front.extras, r = await Shot.read(f);
     if (r.ok && r.none) return { line: X.empty };
@@ -2735,7 +2793,7 @@
     held: () => openTree(),
     hrefs: t => { const id = (t.answers.role || {}).id || ""; return { browseRoles: "#/jobs?" + Jobs.stateQuery({ role: id }, "newest"), whoToMeet: Routes.FrontMenu.people(id, t.answers.companies[0] || ""), seeProjects: Routes.OpenFlow.listHref(true) }; },
     hold: on => chatSetHold(on && Routes.parseRoute(location.hash).name === "map"),
-    flags: () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn() }),
+    flags: () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), resumeCut: resumeCutOn() }),
     stored: () => chatKept(), store: v => store.set(CHAT_KEY, v), seed: () => chatSeed(),
   });
   async function chatScreen() {
@@ -3247,7 +3305,7 @@
     // ---------- b. the résumé ----------
     function resumeHtml() {
       const R = O.resume, T = Copy.map.tree, r = state.resume;
-      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(T.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>` : resumeForm();
+      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(T.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>${resumeCutHtml(r)}` : resumeForm();
       return frame({ steps, step: "resume", err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}` });
     }
     function wireResume() {
@@ -3335,7 +3393,7 @@
     const typedLine = () => { const R = FD.resume, n = OF.typedShort(fdTyped); return !fdTyped.trim() ? fill(R.min, { n: OF.MIN_TEXT }) : n === 1 ? R.shortOne : n ? fill(R.short, { n }) : R.enough; };
     function fdResumeHtml() {
       const R = FD.resume, T = Copy.map.tree, r = state.resume;
-      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(T.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>`
+      const zone = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(T.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(T.change)}</button></p>${resumeCutHtml(r)}`
         : `${resumeForm()}<div class="fd-typed"><label class="tr-lab" for="fd-typed">${esc(R.typed)}</label><textarea id="fd-typed" class="sp-text" rows="3" maxlength="4000" aria-describedby="fd-typed-n" placeholder="${esc(R.typedHint)}">${esc(fdTyped)}</textarea><p class="small muted fd-need" id="fd-typed-n" aria-live="polite">${esc(typedLine())}</p></div>`;
       return frame({ steps, step: "resume", of, err: errHtml(), inner: `${head("resume")}${ask(R.title, R.lead)}${zone}${openExtrasOn() ? extrasHtml() : ""}` });
     }
@@ -3639,7 +3697,8 @@
   // the caller), with a way back to the answers.
   function waitPage(o) {
     const W = Copy.map.front.wait;
-    if (o.fail) return `<div class="fd-wait" id="fd-wait"><h1>${esc(Copy.map.open.projects.heading)}</h1><p class="fd-fail" id="fd-fail" role="alert">${esc(o.fail)}</p><p class="fd-go"><button type="button" class="btn primary lg" id="fd-retry">${esc(W.retry)}</button></p><p class="small muted"><a href="#/map/find/roles">${esc(Copy.map.open.projects.change)}</a></p></div>`;
+    // `refused` (RESUME_CUT_ENABLED): the line says what to change, and no Try again (the same request is refused again)
+    if (o.fail) return `<div class="fd-wait" id="fd-wait"><h1>${esc(Copy.map.open.projects.heading)}</h1><p class="fd-fail" id="fd-fail" role="alert">${esc(o.fail)}</p>${o.refused ? "" : `<p class="fd-go"><button type="button" class="btn primary lg" id="fd-retry">${esc(W.retry)}</button></p>`}<p class="small muted"><a href="#/map/find/roles">${esc(Copy.map.open.projects.change)}</a></p></div>`;
     const line = (text, st) => `<li class="fd-line ${st}"><span class="pm" aria-hidden="true">${st === "done" ? "✓" : st === "next" ? "·" : ""}</span><span class="fd-what">${esc(text)}</span><b class="fd-st">${esc(W[st])}</b></li>`;
     const g = o.grounded ? "done" : "now", sn = o.sent ? "done" : o.grounded ? "now" : "next", a = o.arrived ? "done" : o.sent ? "now" : "next";
     // `job` (2026-12-05): the words home's chip says for the jobs the person carried in or picked, on a line of its own
@@ -3648,7 +3707,7 @@
       <section class="fd-facts" id="fd-facts"></section></div>`;
   }
   // the one sentence a failed write gets: which limit ran out (the function's 429 names it), a timeout, or a failure
-  const frontWhy = held => { const W = Copy.map.front.wait; return held.why === "limited" ? (held.whyScope === "ip" ? W.limitedIp : held.whyScope === "day" ? W.limitedDay : W.limited) : held.whyScope === "timeout" ? W.timeout : W.failed; };
+  const frontWhy = held => { const W = Copy.map.front.wait; return held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? W.limitedIp : held.whyScope === "day" ? W.limitedDay : W.limited) : held.whyScope === "timeout" ? W.timeout : W.failed; };
   const factsByRole = new Map();   // role id -> its facts (Routes.OpenFlow.roleFacts), a promise while read, null when none
   function fillFacts(roleId, role) {
     if (!roleId) return;
@@ -3695,7 +3754,7 @@
     const front = frontDoorOn();
     const writing = () => !!openWriting;
     const cardsNow = () => !openQuestsOn() ? [] : shownSet() ? shownSet().cards : held.cards || [];
-    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
+    const whyHtml = () => !held.why ? "" : `<p class="pj-why" id="open-why" role="status">${esc(held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? (held.whyScope === "ip" ? P.limitedIp : held.whyScope === "day" ? P.limitedDay : P.limited) : P.failed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(P.retry)}</button>` : ""}</p>`;
     // Forget them with the front door asks once (2026-12-05), as Forget on About you does (fdForgetAsk): the first
     // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
     // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
@@ -3729,7 +3788,7 @@
       // the front door: the wait while writing, and a failed first write as one sentence and Try again
       if (front && (writing() || (!cards.length && held.why))) {
         const roleId = (held.roles || [])[0] || held.map.role.id;
-        page(writing() ? waitPage({ roleId, role, grounded: true, sent: openStage.sent, arrived: openStage.arrived, job: Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs)) }) : waitPage({ fail: frontWhy(held) }));
+        page(writing() ? waitPage({ roleId, role, grounded: true, sent: openStage.sent, arrived: openStage.arrived, job: Routes.OpenFlow.jobsLine(Routes.OpenFlow.pickedJobs(held.jobs)) }) : waitPage({ fail: frontWhy(held), refused: held.why === "refused" }));
         main.firstElementChild.classList.add("pj-page");
         if (writing()) fillFacts(roleId, role);
         const rt = $("#fd-retry"); if (rt) rt.onclick = () => held.ask ? rewrite({ feedback: held.ask.feedback || "" }) : first();
@@ -3838,7 +3897,7 @@
         return;
       }
       go.disabled = false; go.textContent = A.button; go.removeAttribute("aria-busy");
-      if (out) out.textContent = r.why === "limited" ? (r.scope === "ip" ? P.limitedIp : r.scope === "day" ? P.limitedDay : P.limited) : P.failed;
+      if (out) out.textContent = r.why === "refused" ? refusedLine(r.code) : r.why === "limited" ? (r.scope === "ip" ? P.limitedIp : r.scope === "day" ? P.limitedDay : P.limited) : P.failed;
     }
     // the row's place: the card nearest the row's left edge sets the dots; the buttons scroll by one card
     function wireRow() {
@@ -4117,7 +4176,7 @@
         if (r === "ok") { if (Routes.parseRoute(location.hash).name === "map" && openHeld === held) route(); return; }
         if ($("#open-next") !== el) return;
       }
-      if (held.why) note = `<p class="small muted" id="open-why">${esc(held.why === "limited" ? O.questsLimited : O.questsFailed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(O.retry)}</button>` : ""}</p>`;
+      if (held.why) note = `<p class="small muted" id="open-why">${esc(held.why === "refused" ? refusedLine(held.whyCode) : held.why === "limited" ? O.questsLimited : O.questsFailed)}${held.why === "failed" && state.resume ? ` <button type="button" class="linkish link" id="open-retry">${esc(O.retry)}</button>` : ""}</p>`;
     }
     let standards = null;
     standards = await standardsFile();
@@ -4148,7 +4207,7 @@
     const draw = () => {
       const r = state.resume;
       const f = F.find(x => x.id === s.field);
-      const resume = r && !s.change ? `<p class="small muted">${esc(onFileLine(T.onFile, r))} <button type="button" class="linkish link" id="tr-change">${esc(T.change)}</button></p>`
+      const resume = r && !s.change ? `<p class="small muted">${esc(onFileLine(T.onFile, r))} <button type="button" class="linkish link" id="tr-change">${esc(T.change)}</button></p>${resumeCutHtml(r)}`
         : resumeForm();
       const roles = f ? `<label class="tr-lab">${esc(T.role)}<select id="tr-role"><option value="">${esc(T.pickRole)}</option>${f.roles.map(x => `<option value="${esc(x.id)}"${s.role === x.id ? " selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
         ${s.role ? `<fieldset class="tr-also"><legend>${esc(T.also)}</legend>${f.roles.filter(x => x.id !== s.role).map(x => `<label><input type="checkbox" value="${esc(x.id)}"${s.also.includes(x.id) ? " checked" : ""}${!s.also.includes(x.id) && s.also.length >= 3 ? " disabled" : ""}> ${esc(x.label)}</label>`).join("")}</fieldset>` : ""}` : "";
@@ -4176,7 +4235,7 @@
       if (window.Capture) Capture.cta("tree", "click");
       const btn = $("#tr-build"), outEl = $("#tr-out");
       btn.disabled = true; outEl.textContent = T.building;
-      const body = { text: state.resume.text, roles: [s.role, ...s.also], posting: ($("#tr-posting") || {}).value || "", campus: (campusGate().campus || {}).label || undefined };
+      const body = { text: sentText(state.resume.text), roles: [s.role, ...s.also], posting: ($("#tr-posting") || {}).value || "", campus: (campusGate().campus || {}).label || undefined };
       let r;
       try { r = await fetch("api/tree", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${sess.access_token}` }, body: JSON.stringify(body) }); }
       catch (e) { console.error(e); r = null; }
@@ -4380,7 +4439,7 @@
     function bringHtml() {
       const B = S.bring, r = state.resume, first = flow.roles[0] ? roleOf(flow.roles[0]) : null;
       const band = s.band && s.bandFor === (r ? r.text.length + ":" + flow.roles[0] : null) ? `<p class="sp-band">${fill(esc(B.band), { band: `<b>${esc(s.band)}</b>`, role: esc(first ? first.label : "") })}</p>` : "";
-      const resume = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(B.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(B.replace)}</button></p>`
+      const resume = r && !s.change ? `<p class="sp-file"><span>${esc(onFileLine(B.onFile, r))}</span> <button type="button" class="linkish link" id="sp-change">${esc(B.replace)}</button></p>${resumeCutHtml(r)}`
         : resumeForm();
       const ex = extrasClip();
       const extras = `<section class="sp-more"><h2>${esc(B.more)}</h2><p class="small muted">${esc(B.moreLead)}</p>
@@ -4461,7 +4520,7 @@
       const same = map && mapRoles(map).join(",") === flow.roles.join(",");
       if (!map || (!fixed && !same)) {
         s.msg = P.building; draw();
-        const r = await post("api/tree", sess, { text: state.resume.text, roles: flow.roles, campus: (campusGate().campus || {}).label || undefined });
+        const r = await post("api/tree", sess, { text: sentText(state.resume.text), roles: flow.roles, campus: (campusGate().campus || {}).label || undefined });
         if (!here()) return;
         if (!r || !r.ok) { s.busy = false; s.msg = r && r.status === 409 ? P.byHand : r && r.status === 401 ? P.signedOut : P.failed; draw(); return; }
         mapHeld = null;
@@ -4470,7 +4529,7 @@
         if (!map) { s.busy = false; s.msg = P.failed; draw(); return; }
       }
       s.msg = P.writing; draw();
-      const r = await post("api/quests", sess, { mode: "write", text: state.resume.text, extras: extrasClip().text, answers: Routes.OpenFlow.answers(flow, kit, fieldNow()) });
+      const r = await post("api/quests", sess, { mode: "write", text: sentText(state.resume.text), extras: extrasClip().text, answers: Routes.OpenFlow.answers(flow, kit, fieldNow()) });
       let j = null; try { j = r ? await r.json() : null; } catch { j = null; }
       if (!here()) return;
       s.busy = false;
@@ -5633,10 +5692,13 @@
     // with the tech set on, the read may also name its own skills ("all"), and what its patterns found is found too
     const all = !!(window.CONFIG || {}).TECH_ENABLED && !!rg.shownT;
     const set = all ? "all" : "both";
-    const list = await Infer.read(r.text, all ? [...new Set([...rg.shown, ...rg.shownT])] : [...rg.shown], set);
+    // the text as /api/infer takes it (sentText: cut to its cap with RESUME_CUT_ENABLED; a longer one is refused there,
+    // and the read comes back empty); every line the read quotes is in the first part, so it stands on the whole text
+    const sent = sentText(r.text);
+    const list = await Infer.read(sent, all ? [...new Set([...rg.shown, ...rg.shownT])] : [...rg.shown], set);
     if (state.resume !== r) return false;
     // Infer keeps an answer only when the route gave one, under the set it was asked for (an empty answer too)
-    r.inferred = list; r.aiRead = list.length > 0 || !!Infer.cached(r.text, set);
+    r.inferred = list; r.aiRead = list.length > 0 || !!Infer.cached(sent, set);
     store.set("resume", r); Atlas.useInferred(r.text, list);
     if (!list.length) return false;
     state.rough = null; state.match = null; state.fit = null; matchCache.clear(); for (const k of Object.keys(gapsCache)) delete gapsCache[k];

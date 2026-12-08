@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-06: 72 of 72 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-08: 72 of 72 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -113,7 +113,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 72 of 72 cases, mod
 ## The kept projects
 - levels: 141 beginner, 72 intermediate; with a share: 213 of 213
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
-- more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 6; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
+- more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
 
 ## The target cases, to read
@@ -239,7 +239,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-06: 72 of 72 cases, mod
   - why_role: PMs must bring a clear, evidence-backed case to leaders who can say no. A short deck with stated trade-offs shows that.
 
 ## Drops and cost
-- cases read: 72 of 72; asked this run: 0
+- cases read: 72 of 72; asked this run: 10, $1.11 spent on those calls
 - projects dropped: 1 of 214 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 157823 in, 383252 out, 329305 cache read, 24575 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $8.49 in all, $0.118 per person (one write)
+- tokens: 157387 in, 378661 out, 329305 cache read, 24575 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $8.39 in all, $0.117 per person (one write)
