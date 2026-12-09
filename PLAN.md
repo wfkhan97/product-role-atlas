@@ -7263,6 +7263,21 @@ The owner's words for the demo recording, two wording changes on `feat/demo-line
     generated · 1 set" follows the first adjust. Each a choice for the owner.
   - The sidebar's résumé takes a file only (no paste, no screenshot), and its more about you no link or screenshot.
   - A PDF place in the kit for "A PDF I can send" (above: it needs the whole writer eval asked again).
+- From the preview walk of 2026-12-08 (the three parts, five paid writes; the rule that nothing is written without the
+  button held), not fixed that night:
+  - The projects page says "<company> has no open <role> job at your level today, so I aimed these at what <company>
+    builds" when none of the three projects names the company (Glow, a directory pick with no postings) or one does
+    (Spotify); the same page and Who to meet's questions ("your 9 open Product Manager roles") disagree about Spotify.
+  - With two same-named companies picked, the writer's projects say only "Glow" (the writer's request is unchanged by
+    design); the first chip in the open flow shows "Glow" for the hinted pick, the sidebar shows the hint.
+  - Who to meet: the faculty rows mix two formats (title and skills covered, or a course code alone); "More companies
+    hiring <role>s" says it counts the role's postings while each row lists roles across the field.
+  - Explore roles: the résumé part of a skill's sidebar quotes the first 200 characters of a one-paragraph résumé; some
+    posting quotes do not name the skill and some skills have none; a résumé added on Explore is asked for again in
+    the projects flow; per-level counts add up to more than the role's total; the crumb is cut at 375 px.
+  - Small: the answers sidebar's "Change" on Companies does not focus the box; the Ask box keeps the last question;
+    Find jobs' company facet counts do not follow a company filter; the sidebar's Escape handler assumes an element
+    target (`d.closest`).
 - `jobs_track.spec.mjs` :197 fails on `main` (2026-12-08, three times alone at `723dc66`, phone and desktop, both variants):
   every one of the 6,607 product rows in `web/data/jobs_open.json` has a null `firstSeen` (the MBA and tech rows have
   one), and the product refresh of 2026-12-08 put 144 product postings dated 12-07 at the top of Newest, so the first
