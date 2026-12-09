@@ -36,6 +36,25 @@
   // a heading), at least six words, not shouted. The story cards rewrite one of these.
   const WORK_KINDS = new Set(["bullet", "summary", "other"]);
   const isWorkLine = l => WORK_KINDS.has(l.kind) && l.text.split(/\s+/).length >= 6 && l.text.replace(/[^A-Za-z]/g, "").length > 0 && l.text !== l.text.toUpperCase();
+  // The matcher's rows, with one row per skill of the AI group. The matcher scores the group (AI / machine learning,
+  // generative AI and LLMs, AI tools) as one slot, "AI literacy", whose row carries the id the résumé shows best; the
+  // other ids the role asks for have no row of their own. A tree node is one skill, so each of them gets its own read
+  // from the résumé's evidence, by the matcher's rule (a line of work: evidenced, or said in another field's words;
+  // a mention: named, not shown; the model read: inferred; nothing: a gap). Without this, a role whose top ask is
+  // generative AI (ML / AI Engineer, 83% of postings) read it as a gap on a résumé full of LLM work (2026-12-08).
+  function rowsOf(fit) {
+    const rows = fit.rows || [], slot = rows.find(r => r.slot === "__ai");
+    if (!slot) return rows;
+    const extra = [];
+    for (const id of fit.ai || []) {
+      if (rows.some(r => r.id === id)) continue;
+      const e = (fit.evidence || {})[id], strength = e ? e.strength : 0;
+      const status = strength >= 2 ? (e.transfer ? "transferable" : "evidenced") : e && e.inferred ? "inferred" : strength === 1 ? "thin" : "gap";
+      const lines = e ? e.lines.slice().sort((a, b) => b.strength - a.strength).slice(0, 2) : [];
+      extra.push({ id, slot: "__ai", tier: slot.tier, status, lines, throughName: null });
+    }
+    return [...rows, ...extra];
+  }
 
   // ---------- the grounding ----------
   // The role (the first of the class), its core and common skills with what each means in this field, the tracks (the
@@ -93,7 +112,7 @@
     const { M, bands, group } = await A.matcher(R);
     const fit = M.match(profileText, { jobs: R.jobs, familyJobs: R.jobs, label: R.role.label }, { ladder: R.role.ladder });
     const band = Matcher.bandOf(fit.overall, bands, group);
-    const readRows = fit.rows.filter(r => skillById[r.id] && (r.tier === "core" || r.tier === "common")).map(r => ({
+    const readRows = rowsOf(fit).filter(r => skillById[r.id] && (r.tier === "core" || r.tier === "common")).map(r => ({
       id: r.id, label: skillById[r.id].label, tier: r.tier, share: skillById[r.id].share, status: r.status, atlas_words: WORDS[r.status] || r.status, state: STATE[r.status] || "must build",
       through: r.throughName || null, lines: (r.lines || []).slice(0, 3).map(l => l.text), work_lines: (r.lines || []).filter(isWorkLine).slice(0, 3).map(l => l.text),
     }));
@@ -106,7 +125,9 @@
     };
 
     // ---------- the posting, read as the pipeline reads one ----------
-    const postingRead = await A.readPosting(postingText);
+    // with the role's own set: a tech posting is read with the tech taxonomy and wordings (its own skills), as the
+    // pipeline reads it; the MBA reader would miss them and fire the product wordings the tech set replaces
+    const postingRead = await A.readPosting(postingText, { set: R.set });
     const postingSkills = [...postingRead.found].filter(id => R.skillById[id]).map(id => ({ id, label: R.skillById[id].name, asked_by_role: !!skillById[id] }));
     const postingNames = new Set(postingSkills.map(s => s.id));
 
@@ -129,7 +150,7 @@
         bandR = Matcher.bandOf(fitR.overall, mm.bands, mm.group);
       }
       const reads = {};
-      for (const r of fitR.rows) reads[r.id] = { state: STATE[r.status] || "must build", status: r.status, line: (r.lines || [])[0] ? r.lines[0].text : null, through: r.throughName || null };
+      for (const r of rowsOf(fitR)) reads[r.id] = { state: STATE[r.status] || "must build", status: r.status, line: (r.lines || [])[0] ? r.lines[0].text : null, through: r.throughName || null };
       const row = s => ({ id: s.id, name: s.name, kind: s.kind, area: s.cluster, share: +s.share.toFixed(3), grows: s.grows });
       classRoles.push({ id: RR.role.id, label: RR.role.label, first: RR === R, postings_n: RR.jobs.length, companies_n: RR.role.nCompanies, band: bandR, band_label: BAND_LABEL[bandR] || "no bands for this field",
         core: tierOf(g.rows[0]).map(row), common: tierOf(g.rows[1]).map(row), reads });

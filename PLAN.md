@@ -6633,6 +6633,235 @@ to the model is unchanged and the baseline is not rewritten; `npx playwright tes
 open_projects` (174 passed, 2 skipped; load 6.9 at the start, 8.5 at the end; `tests/ui/resume_cut.spec.mjs` new, 8 of
 them, phone and desktop).
 
+## The tech set's evals, a judged project eval, skill sentences and example projects (`feat/tech-evals-and-credits`, 2026-12-08)
+
+The tech set is on (`TECH_ENABLED`), and `CLAUDE.md` asks for a tech counterpart of every eval the product roles
+have. This thread listed each eval against its counterpart, built what a checkout without the raw tech backlog can
+build, and spent model credits that end on 2026-12-09 (no call starts after 18:00 New York) on a judged eval of the
+project writer, a measure of the company rule and two model-written files. Spent in all: $194.25 from the recorded
+usage (the tech evals $0.97, the judged eval $160.63, the company rule $17.90, the skill sentences $2.64, the example
+projects $12.11), and at most about $5.90 more if the calls that failed or were cut off were billed. The owner raised
+the thread's cap from $130 to $200 and then $203 on 2026-12-08; PR 333's writer eval took $0.42 more.
+
+### The tech set's evals
+
+**Map grounding for tech maps** ("Evals to build", item 12). `tests/web/apprentice_tech.test.mjs` runs on a new
+fixture, `tests/fixtures/apprentice/de-tech/`: the hand-written sample `evals/resumes_tech/analyst_to_data_engineer.txt`
+(fictional) against Garner Health's "Data Engineer II" from `evals/golden_tech.json` (real), on the class Data Engineer
++ ML / AI Engineer, with `grounding.json` frozen on 2026-12-08. It holds the live grounding to the MBA test's rules and
+to the tech taxonomy, and puts the map the open flow builds through `check.mjs`, which fails only on the ten parts the
+owner writes. It found two defects in the tech maps the site builds; both are fixed, and both tests fail without the
+fixes.
+- **The AI group on the tree.** The matcher scores AI / ML, generative AI and AI tools as one slot, whose row carries
+  the id the résumé shows best. The tree's other AI ids had no row and fell to "must build". ML / AI Engineer's top
+  core ask is generative AI, so the ML master's sample (a fine-tuned LLM, RAG, evals) was told to build it.
+  `web/apprentice.js` `rowsOf` now reads each AI id from the résumé's own evidence, by the matcher's rule. The slot is
+  the matcher's in every role set, so the fix applies to MBA and product trees as well.
+- **The posting read.** `Atlas.readPosting` read every posting with the MBA taxonomy, so a tech posting on a tech map
+  missed the tech-only skills. It takes `{ set: "tech" }` and reads with the tech reader, as `readCourse` already did;
+  `web/apprentice.js` passes the role's set. Without the option it reads as before.
+- `pipeline/apprentice/check.mjs` knew only the MBA and product sets. It reads `taxonomy_tech.json` for a
+  `tech.<family>` role and checks the family against `graph_tech.json`.
+
+The fit screen's pasted posting still reads a tech posting with the MBA reader: another thread owns `web/app.js`
+(Later).
+
+**Title rules** (`pipeline/roles_tech.py`). 81 probe titles were drawn from the stored postings of the three sets
+(`drawn: "probe"` in `evals/titles_tech.json`) and labelled by two model readers from a written spec that never showed
+the rules. 51 count (both sure and agreed); 30 are `sure: false`, every ISSO and ISSM row among them. The rules answer
+the counted rows:
+- "attack" is a security word ("Staff Attack Engineer, AI/LLM" was ML);
+- the ISSO forms are security, and the "officer" exclusion spares them; a bare "Security Officer" and facility and
+  program security officers stay out;
+- two fields joined with security ("Security & Infrastructure Engineer") are security for an engineer, architect or
+  developer only. A first try that let joined analysts and managers through pulled 26 MBA titles in and was taken back;
+- a controls or control-systems designer is not a designer;
+- power engineering and SoC design words are hardware.
+
+The two résumé-title gaps (an information systems security officer, a control-systems designer) are closed. On the
+fresh sample, role right rises from 97.7% to 98.3%, precision from 96.4% to 97.1% and recall from 97.8% to 98.5%
+(`pipeline_baseline_tech.md`). Nothing was re-extracted: the raw tech backlog is not on this machine, so, as with the
+bare-title rule, the stored data changes at the next refresh. Then 23 stored tech postings change role and 4 MBA
+postings (ISSO consultants) enter the tech set. `web/data/roles_tech.json` keeps the committed build's counts, date
+and employers.
+
+**C10 for the 48 tech-only skills.** `pipeline/experiments/skill_audit.py --provider anthropic` asks the Decisions
+API's questions word for word of Claude Haiku 5.5 (effort low, structured output), with the same sampling (seed 7,
+ten tagged and ten untagged postings per skill): 888 requests, $0.21. In `evals/extraction_audit_tech.md` the model
+accepts 333 of 480 tagged samples (69%) and finds the skill in 30 of 480 untagged ones (6%). Lowest: privacy law 2 of
+10, LLM frameworks and Ruby 3 of 10. It does not compare with the MBA audit's 82% and 30%: another reader, and the
+Decisions API returns a probability where Haiku states one. Each row is a flag to read, not a measure. C11
+(definitions, depth, the ladders' redraft, `depth_publish`, `run_depth`) is not started.
+
+**The model read, rerun.** `node evals/infer.mjs --set all --baseline`, direct to the API: the tighter patterns of
+2026-11-07 changed every cache key, so every résumé was asked again (the 8 samples and 376 published résumés). 3.3
+skills inferred per résumé, 53 bands up, none down, and the four must-be-zero counts are zero. 344 of the 559 files of
+`external_sources.json` were present, so by `CLAUDE.md` the baseline is a draft. A first try at the route's 22 s limit
+lost 102 of 111 answers to the clock while the machine's load average was near 100. `INFER_TIMEOUT_MS` lets a direct
+run wait longer; at 90 s the model took a median 9.5 s and 2 of 384 answers passed 22 s, so the route's limit holds on
+a quiet machine. The answers are in the caches store. `infer_baseline.md` (`"both"`) was not rerun.
+
+**Bands, still blocked.** Data and AI has 5 samples and design 8, of the 10 a group needs. Legal has 30, but half score
+below the group's own bottom line, because counsel's core asks come out as regulated industries and risk management.
+That fix is in the taxonomy, with a tech re-extraction this checkout cannot run. The calibration was rerun after the
+title rules, as the chain asks: in range from 28% (was 22%; interval 22% to 30%), reads like the role from 54% (52%),
+software's related background from 14% (13%). The in-range move comes from the title rules: one more résumé (the
+ISSO's) now reads as having held its role, and the same run on the committed rules gives 22%.
+
+### The judged project eval (`evals/quests_judged.mjs`)
+
+`evals/quests.mjs` holds the writer to the rules in code; nothing said whether a kept project is any good ("Evals to
+build", item 10).
+- **Three cases a résumé**, each through the writer's own request (`web/api/quests.js`, validated by `web/quests.js`)
+  with the builder profile: the résumé's own role, a role of another group, and the own role with a target company
+  that has postings in reach.
+- **Six rubric lines**, judged per kept project by Claude Sonnet 5.5: fits the person, fits the role, specific, uses the
+  person's tools, a weekend's work, no invented company fact. Strict JSON; the rubric is printed in the baseline.
+- **The rewrite reasons**: the six the workshop typed (LLM inference, a Claude Code prototype tested with real users,
+  forward deployed engineering, end-to-end ownership in vibe-coded products, AI in a regulated enterprise, something fun
+  that could seed a start-up), kept word for word, typos included. Each rewrites the own set of ten résumés (the seven
+  tech samples and three PM samples) with its titles avoided, judged on whether it follows the reason and avoids the old
+  titles.
+- **A fixed stratified order**: the checkout samples first, then the external samples round-robin over fields and
+  roles, so a bigger `--limit` extends the same set; the different role and the company are pinned per résumé
+  (`plans/`).
+- **Each write is stored with the map it was sent**, so a later change to the tree rejudges a saved write against its
+  own map, and the report gives the pass rates before and after the change for the roles involved. All 999 writes
+  were sent the request this checkout rebuilds after the tree fix above, so there is no split to make today.
+
+Findings on every usable résumé in the store, 313 (8 and 7 checkout samples, 298 external; MBA 242, product 51, tech
+20): 939 sets and 60 rewrites, 2,979 projects kept of 2,997, all judged; $141.13 of credits.
+- Outright fails are near zero; what is not a pass is a partial. Pass rates by case (own / different / company):
+  fits the person 72% / 66% / 62%; fits the role 72% / 74% / 73%; specific 36% / 30% / 38% (the writer leaves the
+  subject to the person on purpose); uses the person's tools 42% / 44% / 43% (kit tools of kinds the person did not
+  tap); a weekend's work 66% / 65% / 66%; no invented company fact 99% / 99% / 93%.
+- Invented company facts on the company case: 93% pass, 4% partial, 3% fail. By field the line passes 95% for MBA
+  résumés, 92% for product and 81% for tech.
+- Rewrites follow a named domain (LLM inference 10 of 10 sets, forward deployed engineering 8 of 10, the regulated
+  enterprise 5 of 10) and fall short on a named tool or artifact (the Claude Code prototype tested with users 2 of 10,
+  vibe-coded ownership 1 of 10, something fun that seeds a start-up 3 of 10): Lovable instead of Claude Code, decks,
+  no user test.
+- The ten most common kinds of failure, counted per project line: new or ignored tools 1,691; unnamed subject or
+  source 1,494; level or skill stretch 712; depends on outside people 566; adjacent role or work 503; scope too big for
+  the time 454; generic or invented inputs 453; weak background link 198; partial role coverage 147; analysis only,
+  not doing 121.
+
+Four questions for the owner, each a choice:
+1. "specific" measures the writer's deliberate "pick one X": keep the line, let an explicit "pick one X from source Y"
+   pass, or have the writer name a subject.
+2. "uses_tools" marks a free kit tool of an untapped kind partial for a person open to new tools: keep it strict, pass
+   it, or have the writer prefer the tapped kinds.
+3. Rewrites that name a tool and real users get partials: a `<feedback>` instruction to honour a named tool and
+   artifact type, or leave it.
+4. A second answer profile (`own_tools`, no code) over part of the set, or stop.
+
+### The rewrites again, on the writer of PR 327 with the reason as the focus
+
+The same 60 rewrites (ten résumés, six reasons) on the writer of PR 327 at commit `27ae588` (`--writer-root`), sent as
+the site sends a reason with `OPEN_FOCUS_ENABLED` on: the reason as `focus` (the writer's first block), `feedback`
+empty, `avoid` the first set's titles, the map unchanged (the focus is browser state; the tree build does not read
+it). That checkout's writer switches are on too, so this arm differs from the first in the writer as well as the
+focus. 60 of 60 writes, 180 projects kept, every set judged.
+
+Follows the reason, first arm against the focus arm (`quests_judged_baseline.md`, pass, partial, fail):
+
+| # | reason | follows (set) | follows (projects) |
+|---|---|---|---|
+| 1 | LLM inference | 10, 0, 0 / 10, 0, 0 of 10 | 27, 3, 0 / 29, 1, 0 of 30 |
+| 2 | Claude Code prototype tested with real users | 2, 8, 0 / 4, 6, 0 of 10 | 10, 16, 4 / 16, 11, 3 of 30 |
+| 3 | forward deployed engineering | 8, 2, 0 / 8, 2, 0 of 10 | 18, 12, 0 / 20, 10, 0 of 30 |
+| 4 | end-to-end ownership, vibe-coded | 1, 9, 0 / 3, 7, 0 of 10 | 15, 5, 9 of 29 / 13, 12, 5 of 30 |
+| 5 | AI in a regulated enterprise | 5, 5, 0 / 6, 4, 0 of 10 | 14, 16, 0 / 14, 16, 0 of 30 |
+| 6 | something fun, a start-up seed | 3, 7, 0 / 1, 9, 0 of 10 | 15, 13, 2 / 13, 15, 2 of 30 |
+
+For reasons 2 and 4, one Sonnet call per partial or failing project names the part of the reason it misses (a project
+may miss more than one):
+- Reason 2: the first arm 20 projects (the tool 9, real users 16, the kind built 5, more than one 9); the focus arm 14
+  (tool 3, users 10, kind 2, more than one 2, none of the three 1).
+- Reason 4: the first arm 14 (tool 9, users 14, kind 11, more than one 11); the focus arm 17 (tool 6, users 17, kind 11,
+  more than one 11).
+
+A hand read of all 65 rows agrees with 57. $9.50. The writer is not changed by this thread.
+
+### The rewrites a third time, with the parts rule (`OPEN_FOCUS_PARTS_ENABLED`, PR 333)
+
+The owner asked for one writer switch, shipped off, and its numbers beside the two arms (2026-12-08). The switch is on
+`feat/focus-reason-parts` (PR 333): with a focus, one more line says that a tool, a test with real people or a kind of
+thing the words name applies to every project, and that a project that cannot meet one says so in `why_person`.
+Measured at `d6a4cc4` with the switch on, same ten résumés, six reasons and judge; the request differs from the focus
+arm's by that line alone. $10.00 (the owner raised the cap to $203 for reason 6's judgements and PR 333's writer eval).
+- **Follows (set)**, focus arm then parts arm, of 10: reason 1 10, 10; reason 2 4, 9; reason 3 8, 7; reason 4 3, 8;
+  reason 5 6, 7; reason 6 1, 4.
+- **Rubric lines over the six reasons**, projects passing (of 180, 179): uses tools 108, 119; weekend 116, 100; fits
+  role 125, 112; fits person 124, 127; specific 107, 107.
+- **What reasons 2 and 4 still miss** (the model's classification of the partial and failing projects): no project
+  misses the tool (0 of 11, 0 of 14); reason 4's lack real users (13 of 14) and then the kind of thing built (7 of
+  14). A hand read agrees on the tool and the users and is stricter on the kind (a CLI or a one-page app as "a
+  product"): 11 of 25 rows agree there.
+- **No project declared a part it could not meet.** Nine `why_person` sentences with a negation were read; none is a
+  declaration.
+
+### The company rule, measured (`evals/quests_company.mjs`)
+
+The owner asked, as part of the judged eval, what the writer says about a target company with no job there, with
+`OPEN_COMPANY_FACTS_ENABLED` off and on, then on with the rule reworded. Counts only, no verdict on the flag or its
+wording.
+- **Design.** Eight companies at n 0 (well-known: Spotify, Stripe, Duolingo, Airbnb; with lookup facts: Glossier,
+  Strava; with none: Book of the Month, Trader Joe's), one made-up résumé and the builder's answers, the flag off and on,
+  five asks each: 80 writes. The flag was not yet on `main` when they were written, so they used the writer of
+  `feat/uat-leftovers` at commit `ea557d9` (`--writer-root`); the UAT leftovers have since merged into `main` and into
+  this branch (2026-12-08). Off and on differ only by the rule's one sentence, and the sixteen bodies are byte for
+  byte those of the earlier one-write-a-side read.
+- **Statements.** Claude Sonnet 5.5, blind to the arm, lists each statement a kept project makes about the company and
+  sorts it: (a) in the request's company facts, (b) widely and durably known, (c) a recent event, number, launch or plan
+  the request does not give. A hand read of 24 writes agrees with 79 of 84 statements (the 79 it counted, and 5 it left
+  out). Every (c) statement was checked by web search: true, false or cannot tell, with the source and the date read.
+- **Counts** (`evals/quests_company_baseline.md`, off / on): projects kept 120 of 120 a side; writes where
+  every project names the company 23 of 40 / 26 of 40; projects naming it 95 of 120 on both; statements (a) 21 / 4,
+  (b) 113 / 104, (c) 11 / 9; (c) true, false, cannot tell 8, 1, 2 / 5, 0, 4; writes with at least one (c) 9 of 40
+  (95% interval 12% to 38%) / 7 of 40 (9% to 32%), Fisher's p 0.78; writes with a false statement 1 of 40 / 0 of 40.
+  With five asks a side, a per-company difference is readable only at 0 of 5 against 4 or more.
+- **A third arm: on, with the rule reworded** (`fix/company-facts-use` at `91998bf`): the rule now says to use the
+  given facts freely and by name, and keeps the limit on what the request does not give. 40 more writes. The on bodies
+  at `ea557d9` and `91998bf` differ only in the rule sentence, and the off bodies are the same bytes, so the third
+  column is a wording change alone. Same classifier, blind to the arm.
+- **Counts, three arms** (off / on / on reworded): writes where every project names the company 23, 26, 29 of 40;
+  projects naming it 95, 95, 106 of 120; statements (a) 21 / 4 / 24, (b) 113 / 104 / 118, (c) 11 / 9 / 2; (c) true,
+  false, cannot tell 8, 1, 2 / 5, 0, 4 / 1, 0, 1; writes with at least one (c) 9, 7, 2 of 40 (the reworded arm's
+  interval 1% to 17%); writes with a false statement 1, 0, 0 of 40. Fisher's p for writes with a (c): off against on
+  0.781, off against reworded 0.048, on against reworded 0.154. The baseline notes that three pairwise tests are three
+  chances for one to fall under 0.05 by chance.
+- A hand read of 13 reworded writes agrees with 53 of 58 statements. Two it missed are "Strava wants …" plans, a kind
+  of sentence counted (c) in the other two arms, so the reworded arm's (c) count may be low by one or two in Strava's
+  writes.
+- $10.32 for the first two arms, $5.56 for the third.
+- **The classifier's second prompt** (owner, 2026-12-08: two calibration lines, then reclassify). The lines count a
+  pointer to a company's public reviews as (b) and a "<company> wants ..." aim the request did not give as (c). All 120
+  writes were classified again and the baseline now reads this version; the counts above are the first prompt's. 75 of
+  120 writes changed. Off / on / on reworded: (a) 24 / 6 / 21, (b) 135 / 120 / 139, (c) 28 / 23 / 10; (c) true, false,
+  cannot tell 16, 1, 11 / 8, 0, 15 / 2, 0, 8; writes with at least one (c) 17, 15, 9 of 40; writes with a false
+  statement 1, 0, 0. Fisher's p: off against on 0.820, off against reworded 0.094, on against reworded 0.222. Most new
+  (c) statements are aims (13 of 28, 19 of 23, 9 of 10), many of them the project's own scenario sentence, and most
+  are "cannot tell" on the web check. A reread of 33 changed writes agrees with 166 of 182 changes. $2.02.
+
+### One plain sentence per skill (`web/data/skill_sentences.json`)
+
+`pipeline/skill_sentences.py` writes, for every skill of the three published taxonomies (336 ids), one sentence of at
+most 20 words from the skill's evidence entry and field readings. Claude Sonnet 5.5 writes; code checks the form;
+Claude Opus 5.5, another model, checks it is faithful to the entry and plain; a failing sentence is rewritten once.
+The ten skills that run left out had one more rewrite, checked as strictly. 333 have a sentence; `re_tools`,
+`risk_mgmt` and `technology_strategy` are left out with the reason. $2.64. Model-written, `reviewed: null`, and
+nothing reads it: a person reads it before a screen shows it.
+
+### One example project per role (`web/data/example_projects.json`)
+
+`pipeline/example_projects.mjs` sends the writer's own request (Opus 5.5, the builder profile) for a typical résumé of
+each role: a sample of the role's field where one exists (60 roles), else one synthesized from the role's atlas data
+(16). The first validated beginner project is kept, with three to six section names from one Sonnet call; no résumé
+text and no why line in the file. A role whose newest write used a sample keeps that sample, so a fuller evals pull does
+not rewrite it. 76 of 76 roles. $12.11. Model-written, `reviewed: null`, and nothing reads it; it is not the example
+shelf (`web/data/project_examples.json`).
+
 ## The tips' cut-out follows a layout change (`fix/guide-hole-follows`, 2026-12-08)
 
 Four desktop tests of `tests/ui/guide.spec.mjs` (role with and without a résumé, fit, course: "the hole sits on" the
@@ -7281,14 +7510,27 @@ One line per item; the section that explains it is named where it helps.
 - Retire GradBuddy's `apprentice/` folder and skill, or leave a pointer: superseded by `pipeline/apprentice/`.
 
 **The tech role set** ("A third role set")
-- Bands for data and AI, design and legal: ten or more samples each (résumé-site samples downloaded by hand, more
-  school guides), and counsel's asks fixed in the taxonomy first (legal practice, not compliance), then
+- Bands for data and AI (5 samples of 10), design (8 of 10) and legal: more samples (the owner's word on the four
+  `ask` entries of `external_sources.json`, three data and AI, one design, which reach 9 at most with every fetch;
+  résumé-site samples downloaded by hand), and counsel's asks fixed in the taxonomy first (a tech wording for public sector and risk management, so
+  "regulated industries" boilerplate stops reading as core; then a tech re-extraction with the backlog), then
   `calibrate.mjs --roles tech`.
-- The résumé-title gaps left by "The tech set's last pieces before the switch": an information systems security
-  officer (the posting rules leave out every "officer") and a control-systems designer (the designer rule takes
-  "system designer"); both are posting-rule changes, made with labelled rows in `titles_tech.json`.
-- The fresh title sample's misses (two security titles worded as "automation" and "attack" engineers, an AI power
-  engineer read as ML) wait for new labelled rows.
+- The fresh title sample's two misses left: BVNK's "Security Operations & Risk Automation Engineer" (four words
+  between the security word and the job; a wider gap took in GRC and business titles, so one more labelled round on
+  titles of that shape first) and Snowflake's "Software Engineer, Cortex AI Search Infrastructure", read as ML.
+- The next tech refresh changes 23 stored tech postings and moves 4 MBA postings (ISSO consultants) into the tech set
+  under the title rules of 2026-12-08: read the refresh's diff for them.
+- `npm run test:ui` for the tree change of 2026-12-08 (`web/apprentice.js` reads each AI skill on its own, on every
+  role set; `web/atlas.js` `readPosting` takes the set): the leftovers thread runs it on this branch and posts the
+  result on PR 329 (owner, 2026-12-08); failures are fixed from that comment.
+- The fit screen's pasted posting reads a tech posting with the MBA reader (`web/app.js`, `Atlas.readPosting(t.text)`).
+  The one-line patch, `Atlas.readPosting(t.text, { set })` with the screen's role set, waits for the thread that owns
+  `app.js`, then `npm run test:ui`.
+- The tech counterparts still missing ("Evals to build", item 13): `adaptive.mjs` and `posting.mjs` over the tech roles
+  and the tech golden postings, `rough_fit.mjs` for the tech roles, and depth (after C11).
+- `web/apprentice.js` `STATE` has no entry for the matcher's `inferred` status, so an inferred skill reads "must build"
+  on a tree, and no test holds the mapping. It predates 2026-12-08; the open flow passes no model read to the grounding
+  today.
 - The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
   reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
   Systems, Privacy in the Digital Age), then `run_classes --baseline`.
@@ -7305,10 +7547,9 @@ One line per item; the section that explains it is named where it helps.
   editorial step's lines. A web unit test failed in the MBA refreshes of 2026-11-06 and 2026-11-23 and was never
   named (the output was cut); the next blocked refresh names its failing check.
 - The model read (`/api/infer`, set `"all"`, "The model read for the tech set"): `pivot_phd_hci`'s `real_gaps`
-  `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats); push
-  `data/experiments/infer/` to the caches store so `--reuse` works on another checkout.
-- Its checklist items C10 and C11 for the 48 tech-only skills: `skill_audit --roles tech`, then definitions and
-  depth. First-round ladder drafts are in the caches store
+  `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats).
+- C11 for the 48 tech-only skills: definitions and depth. C10 is `evals/extraction_audit_tech.md`: read its lowest
+  rows by hand first (privacy law, LLM frameworks, Ruby), or ask a second reader, before acting on a row. First-round ladder drafts are in the caches store
   (`data/experiments/postings_read/ladders/run_tech.json`; 93 of 229 rungs across both sets pass the critic). Left:
   the redraft round and the swap test, then `pipeline.depth_publish` and the depth eval ("A model read of the
   backlog").
@@ -7339,11 +7580,33 @@ One line per item; the section that explains it is named where it helps.
 - What is left of the apprentice map's judgment half, self-serve (the project cards are written by `/api/quests` and
   `/api/open`): the company research from a model, every quote checked by `check` before the map is written;
   missions that cover a whole class's gaps (R16); the layout eval (`evals/README.md`, "Evals to build").
-- Is a written project good: a judged sample of projects for fit to the person and the role, and of grounded against
-  ungrounded ones (the standards index grounds the roles with a list; a role in `no_list` gets none)
-  (`evals/README.md`, "Evals to build", 10).
-- A map-grounding eval for tech maps: `CLAUDE.md` asks for an eval counterpart per role set, and the open flow
-  grounds tech roles with none ("Evals to build", 12).
+- Grounded against ungrounded projects: whether a project shows what the role's `shows` list asks for (the standards
+  index grounds the roles with a list; a role in `no_list` gets none) (`evals/README.md`, "Evals to build", 10). Fit to
+  the person and the role is judged by `evals/quests_judged.mjs`.
+- The judged project eval's four questions for the owner ("The tech set's evals, a judged project eval…", 2026-12-08),
+  each a choice:
+  - "specific": keep the line, pass an explicit "pick one X from source Y", or have the writer name a subject.
+  - "uses_tools": keep it strict, pass a free kit tool for a person open to new tools, or have the writer prefer the
+    tapped kinds (a `quests.mjs` baseline).
+  - Rewrites that name a tool and real users: a `<feedback>` instruction to honour a named tool and artifact type,
+    checked on the eval's rewrite rows, or leave it.
+  - A second answer profile (`own_tools`, no code) over part of the set, or stop.
+- The company rule's measure, three method questions ("The company rule, measured", 2026-12-08):
+  - Fold in the earlier sixteen writes (their request bodies are the off and on arms', byte for byte) after
+    classifying them with the same prompt (about $0.30), or keep them apart.
+  - More asks for the four companies that produce kind (c) at all (Spotify, Duolingo, Strava, Trader Joe's), ten a
+    side, or stop at five.
+  - Two calibration lines for the sentences counted in some writes and not others ("<company> has an app with public
+    reviews" as (b), "<company> wants …" as (c)), then reclassify every arm's writes before any rerun. The "wants"
+    line matters more now: the reworded arm has 2 kind (c) statements, and its uncounted "Strava wants" plans could
+    move that by one or two.
+- A person reads `web/data/skill_sentences.json` (333 sentences) and `web/data/example_projects.json` (76 projects, 16
+  on a synthesized résumé) and sets `reviewed` to the date, before any screen reads either; the three skills left out
+  of the sentences (`re_tools`, `risk_mgmt`, `technology_strategy`) are written by hand, each with the checker's reason
+  in the file.
+- The answers behind `evals/quests_baseline.md` are not in the caches store: a pull brings 186 files under
+  `data/experiments/quests/`, none of which match `main`'s requests. Push `data/experiments/quests/` from the checkout
+  that ran the baseline.
 - A real back-and-forth on a project (a chat after the pick); today "These don't suit me" and "Adjust this project"
   are the only turns (the free-form agent is under "From the run-through").
 - A side project on a map the owner wrote is lost at the owner's next republish (`map_publish` writes the file
@@ -7371,9 +7634,9 @@ One line per item; the section that explains it is named where it helps.
   pull, `role_corpus`, then `role_coverage --roles mba`; the local corpus is of 2026-11-07);
   `evals/extraction_audit_mba.md` and `evals/extraction_baseline.md` (the cached model answers in the caches store,
   then `skill_audit --roles mba --reuse` and `decisions_audit --reuse`); `evals/depth_baseline_mba.md` (`run_depth`
-  has 67 failures: `depth_publish` on a `data/` branch); both `evals/infer_baseline*.md` (drafts: 344 of the 559
-  external files, a preview deploy; the saved answers no longer match the request, so a whole-set run against
-  production, which is paid).
+  has 67 failures: `depth_publish` on a `data/` branch); `evals/infer_baseline.md` (`"both"`: a draft of 344 of the
+  559 external files through a preview deploy; the saved answers no longer match the request, so a whole-set run,
+  which is paid); `evals/infer_baseline_tech.md` (rerun direct on 2026-12-08, still a draft: 344 of 559 files).
 - The three calibrations were not rerun on purpose. On the 376 résumés now on disk (the tech files as "other
   field") the MBA "in range" band would start at 55% (49% today), the product "related background" band at 30%
   (33%), and nine MBA group floors would fall by 1 to 4 points: a change the fit screen shows, for the owner to
@@ -7383,8 +7646,8 @@ One line per item; the section that explains it is named where it helps.
   reports it as a missing bucket. Put the right key (or `SUPABASE_URL`) in `.env`, and make `get` tell a refused key
   from a missing bucket. The Actions secrets are a separate copy and work: a one-employer dry run on 2026-11-28 (run 46195294267) pulled
   the backlog and pushed its log.
-- Caches that exist only in worktree folders on the owner's machine (`infer` answers, corpora, extract caches,
-  `postings_read`, `quests`): push them to the caches store before those folders are deleted.
+- Caches that exist only in worktree folders on the owner's machine (corpora, extract caches, `postings_read`,
+  `quests`): push them to the caches store before those folders are deleted.
 - The model read of the backlog is a cache no stage reads ("A model read of the backlog"). Uses for the data thread
   to decide, each with its eval chain: the `required` or `nice` split and the quotes in `extract` (higher recall
   than the patterns); the sponsorship reader checked against the 95 open US postings it calls a yes and the model a

@@ -372,11 +372,15 @@
   // only, over the text with the boilerplate cut), split by kind like a syllabus (courseSplit), with the sub-skills it
   // names. Returns { found, teaches, named, other, subs, hits, lines }. The posting never leaves the browser; it is one
   // document, so the band stays the role's.
-  async function readPosting(text) {
-    const ix = await index(); await roughFit("");   // builds the reader
-    const r = roughM.tagPosting(text);
+  // opts.set "tech": read with the tech set's taxonomy and wordings, as the pipeline reads a tech posting (as readCourse
+  // does); needs the tech index (CONFIG.TECH_ENABLED), else it reads nothing. Any other set: the MBA reader, as before.
+  async function readPosting(text, opts = {}) {
+    const ix = await index(); await roughFit("");   // builds the readers
+    const tech = opts.set === "tech";
+    if (tech && !roughT) return { found: new Set(), teaches: new Set(), named: new Set(), other: new Set(), subs: new Set(), hits: {}, lines: 0 };
+    const r = (tech ? roughT : roughM).tagPosting(text);
     const found = new Set(Object.keys(r.found));
-    return { found, ...courseSplit(found, ix.skillById), subs: r.subs, hits: r.found, lines: r.lines };
+    return { found, ...courseSplit(found, tech ? ix.techSkillById : ix.skillById), subs: r.subs, hits: r.found, lines: r.lines };
   }
   // the skills generic to the role set: asked by most postings of at least half of the 50 roles (measured, not listed)
   async function genericSkills() {

@@ -130,3 +130,23 @@ def test_bare_rule_is_exported_for_the_javascript_readers():
     assert E["bare_titles"]["software_industries"] == sorted(R.SOFTWARE_INDUSTRIES)
     assert {f["id"] for f in E["families"] if f["bare"]} == set(R.BARE)
     assert R.software_employer(None) and not R.software_employer("Bio + Health") and R.software_employer("Fintech;Growth")
+
+
+@pytest.mark.parametrize("title,role", [
+    # the probe rows of 2026-12-08 (evals/titles_tech.json, drawn "probe"): an information systems security officer is a
+    # security job; a facility's or a programme's security officer, a compliance officer and a bare "Security Officer" are not
+    ("ISSO Consultant", "security_engineer"), ("Corporate Information Systems Security Officer", "security_engineer"),
+    ("Chief Information Security Officer", "security_engineer"), ("Security Officer", None),
+    ("Security Operations Lead & Assistant Facility Security Officer (AFSO)", None), ("Senior Compliance Officer", None),
+    # attack engineers at an offensive-security company are security, not ML
+    ("Staff Attack Engineer, AI/LLM", "security_engineer"), ("Senior AI Engineer, External Attack", "security_engineer"),
+    # two fields joined: an engineer or architect is ours, a joined manager stays with the MBA set
+    ("Senior Security & Infrastructure Engineer", "security_engineer"), ("Lead ServiceNow Security and Data Protection Engineer", "security_engineer"),
+    ("Cybersecurity Compliance and Risk Manager", None),
+    # controls designers, power engineers and chip (SoC) engineers build hardware; software in the title keeps it software
+    ("Control System Designer, Data Centers - Remote (U.S.)", None), ("Sr Power Engineer, Annapurna Labs, AI Power Team", None),
+    ("Senior SoC Power Modeling Engineer", None), ("SOC/IP Integration Engineer (eInfochips Inc)", None),
+    ("Embedded Software Engineer - Power Systems", "software_engineer"), ("SOC Analyst", "security_engineer"),
+])
+def test_probe_titles(title, role):
+    assert R.family(title) == role

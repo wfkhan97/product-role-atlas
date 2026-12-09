@@ -432,8 +432,7 @@
   {
    "title": "Corporate Information Systems Security Officer",
    "family": "security_engineer",
-   "from_sample": true,
-   "known_gap": "the posting rules leave out every 'officer' (guards, loss prevention); an information systems security officer belongs in pipeline/roles_tech.py with labelled posting rows"
+   "from_sample": true
   },
   {
    "title": "Penetration Tester",
@@ -563,8 +562,7 @@
    "title": "Control System Designer",
    "line": "MKK Control Systems | founder | Tehran | Iran",
    "family": null,
-   "from_sample": true,
-   "known_gap": "the designer rule takes 'system designer'; a control-systems exclusion belongs in pipeline/roles_tech.py with labelled posting rows"
+   "from_sample": true
   },
   {
    "title": "Architectural Intern",

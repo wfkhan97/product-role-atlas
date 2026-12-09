@@ -51,7 +51,9 @@ pipeline/apprentice/
 data/apprentice/students/   gitignored; one folder per real student
 .claude/skills/apprentice-map/SKILL.md   the procedure Claude Code follows for /apprentice-map <slug>
 tests/web/apprentice.test.mjs            the intake reader, assemble's pure part, the check on the fixture and six broken copies
+tests/web/apprentice_tech.test.mjs       the tech set: the grounding of a tech class, the AI group per skill, the open flow's map through the check
 tests/fixtures/apprentice/pmm-nyc/       the tests' frozen map: a fictional person against a real posting; no script reads it
+tests/fixtures/apprentice/de-tech/       the tech test's frozen grounding: a fictional data analyst against a real Data Engineer posting
 ```
 
 Every script runs from the repo root (`node pipeline/apprentice/<script>.mjs <slug>`) and takes a slug. A slug
@@ -89,7 +91,8 @@ no company research). A map the site built carries `student.self_serve`; the fun
 build card, so a map written here stays the owner's.
 
 - **The class:** `roles:` in the intake, one to four atlas role ids of one field (`ground.mjs` refuses a role of
-  another field). The first is the map's role. A lone `role:` is a class of one.
+  another field). The first is the map's role. A lone `role:` is a class of one. A role is an MBA id,
+  `product.<family>` or `tech.<family>`; a tech class is read with the tech set's taxonomy and matcher.
 - **The first role:** id, label, number of postings and employers, the share at startups, large companies and firms,
   and the skills that set it apart.
 - **The skills:** every core skill (asked by half or more of the postings) and common skill (a quarter or more): id,
@@ -98,12 +101,13 @@ build card, so a map written here stays the owner's.
   screen uses, four to six of them.
 - **The person's read:** the atlas matcher on `profile.md`, the way the fit page runs it on a résumé; the band (New to
   the field, Relevant foundation, Qualified for the role, Strong match; never a score) and each core and common skill
-  in the atlas's four states: *shows* (evidenced, or shown through a way of working), *shows in other words*
+  in the atlas's four states (each skill of the matcher's AI group, which the score counts as one slot, read on its
+  own): *shows* (evidenced, or shown through a way of working), *shows in other words*
   (transferable), *must evidence better* (named, not shown; presumed from a role held), *must build* (a gap). Each
   row keeps the lines that showed it and, apart, its `work_lines`: bullets, the summary and the profile's prose of six
   words or more (never a course, a degree, a skills list, a title or a heading). The skills carry `shown_by`, the slots
   of `pipeline/evidence.json` (artefacts, verbs, measures, counterparts). The story cards read both.
-- **The posting**, read as the pipeline reads one: which skills it names (`posting.names`).
+- **The posting**, read as the pipeline reads one, with the role's own set: which skills it names (`posting.names`).
 - **The classes:** every class in the Spring 2027 Cornell Tech roster (`config.json`, `catalogPath`) that the atlas
   course reader says covers one of the person's gap skills: code, title, instructors, eligibility, the gaps covered
   and the relevance band; plus the student's own current and planned course codes resolved to titles. A campus of
@@ -185,7 +189,9 @@ It prints one line per failure and exits 1 on any; a note does not fail. It fail
   `profile.md`, or the word "mission"; it is held to none of the build-card rules below;
 - a world list other than 1, 2, 3 (and the Reach when it has a card); a mission that is not a card of that level; a
   `clear` above the world's missions;
-- a tree, read or posting id that is not in the role set's taxonomy; more than eight marked gaps, or one off the tree;
+- a role that is not an atlas role (a `tech.<family>` role: not a role of `graph_tech.json`);
+- a tree, read or posting id that is not in the role set's taxonomy (MBA, product, or tech for a `tech.` role); more
+  than eight marked gaps, or one off the tree;
 - a card missing any of the three why lines, or whose quotes do not occur in `posting.md` or `profile.md`;
 - a sentence of more than 20 words in a why line, or a percentage in one (the quotes and the `ship` text are exempt);
 - an `atlas_skills` id not in the taxonomy (a skill off the tree, outside "How you work" and "more", prints a note);
@@ -196,7 +202,10 @@ It prints one line per failure and exits 1 on any; a note does not fail. It fail
 
 `node pipeline/apprentice/check.mjs <slug> <map file>` checks another map file against the folder's posting, profile
 and research. It exists for checking a draft by hand, never for a real map. The tests import `checkMap` and
-`assembleMap` instead (`tests/web/apprentice.test.mjs`).
+`assembleMap` instead (`tests/web/apprentice.test.mjs`; `tests/web/apprentice_tech.test.mjs` puts the open flow's
+map of the `de-tech` grounding through `checkMap`, which fails there only on the ten parts the owner writes: the
+company, the gap sentence, the slug, the name on the page, the posting URL, the three levels' build cards and the
+worlds).
 
 ## The page: `render.mjs` and `template.html`
 
@@ -226,8 +235,8 @@ again" then fails until the owner's map is taken down. The reverse never happens
 
 ## Rules
 
-- **Student data never in the repo**: `data/apprentice/` is gitignored; never `git add -f` it. The tests' fixture
-  (`tests/fixtures/apprentice/pmm-nyc/`) is a fictional person.
+- **Student data never in the repo**: `data/apprentice/` is gitignored; never `git add -f` it. The tests' fixtures
+  (`tests/fixtures/apprentice/pmm-nyc/`, `de-tech/`) are fictional people.
 - **Never fabricate.** Every fact about a company carries a URL and the date it was read; a number without a source is
   left out; "not found" is written down as such. The person's real name is not on the page, and a source title names
   a show or a publication, not a person.
@@ -241,7 +250,7 @@ again" then fails until the owner's map is taken down. The reverse never happens
 ## Verify
 
 ```
-node --check pipeline/apprentice/*.mjs && node --test tests/web/apprentice.test.mjs
+node --check pipeline/apprentice/*.mjs && node --test tests/web/apprentice.test.mjs tests/web/apprentice_tech.test.mjs
 node pipeline/apprentice/check.mjs <slug>             # a student's folder under data/apprentice/students/
 git status --porcelain --ignored data/apprentice/     # only "!!" lines: ignored, never tracked
 ```
