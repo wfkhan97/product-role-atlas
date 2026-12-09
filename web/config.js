@@ -159,14 +159,14 @@ window.CONFIG = {
   // venture-backed and other companies, those we hold postings for first), which web/companies.js loads on the first
   // focus of a company box, never at page load. Off: the boxes suggest as before, from the companies we hold
   // postings for, and the file is never fetched. Needs no migration and no key; the flip is its own one-line PR.
-  COMPANY_DIRECTORY_ENABLED: false,
+  COMPANY_DIRECTORY_ENABLED: true,
   // Who to meet, redesigned (2026-12-08, the owner's Part 2B; web/meet.js): on, #/network starts from the goal ("You are
   // aiming for <role>. Who do you want to reach?", the goal's companies and a box for another), three cards (a hiring
   // manager, someone in the role now, a recruiter) each with "Find them on LinkedIn" and "What to say" in the right
   // sidebar, the alum and faculty cards under today's rule, and the companies hiring the role folded. Every search and
   // talking point is web/network.js's, unchanged. Off: the five tabs and the prep card, as before. Needs no migration
   // and no key; the flip is its own one-line PR.
-  MEET_REDESIGN_ENABLED: false,
+  MEET_REDESIGN_ENABLED: true,
   // Jobs first (2026-12-02; PLAN.md, "Jobs first, behind its flag"): on, a posting has its own page, #/job/<id>?key=…,
   // with its facts, Your fit (the job's skills first), A project (the open flow carrying the job) and Who to meet at
   // its company; Browse jobs' cards and panel link to it, and the role page shows the same three blocks for the role.
