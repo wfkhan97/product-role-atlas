@@ -1,4 +1,4 @@
-// OPEN_FOCUS_PARTS_ENABLED (2026-12-08, shipped off): with a focus, the <focus> block carries one more line
+// OPEN_FOCUS_PARTS_ENABLED (2026-12-08): with a focus, the <focus> block carries one more line
 // (Quests.FOCUS_PARTS_LINE): a tool, a test with real people or a kind of thing to build that the person's words name
 // applies to every project, and a project that cannot meet one says so in a "why_person" sentence. Off, or on with no
 // focus, the request is the bytes of before; /api/open reads the line from web/config.js and passes `focus_parts`.
@@ -42,12 +42,12 @@ test("the answer needs no new field: why_person is in the schema and required, a
   assert.deepEqual(Object.keys(item.properties).filter(k => /part|cannot|miss/.test(k)), [], "no new key");
 });
 
-test("the flag: named for /api/open, off in OFF, off in web/config.js, and passed as the writer switch focus_parts", () => {
+test("the flag: named for /api/open, off in OFF, on in web/config.js, and passed as the writer switch focus_parts", () => {
   assert.equal(OpenApi.FLAG_NAMES.focusParts, "OPEN_FOCUS_PARTS_ENABLED");
   assert.equal(OpenApi.OFF.focusParts, false);
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*OPEN_FOCUS_PARTS_ENABLED: false,/m, "shipped off");
-  assert.equal(OpenApi.flags(path.join(web, "config.js")).focusParts, false);
+  assert.match(cfg, /^\s*OPEN_FOCUS_PARTS_ENABLED: true,/m, "on since the flip");
+  assert.equal(OpenApi.flags(path.join(web, "config.js")).focusParts, true);
   assert.deepEqual(OpenApi.writerSwitches({ ...OpenApi.OFF, focusParts: true }), { focus_parts: true });
   assert.deepEqual(OpenApi.writerSwitches(OpenApi.OFF), {}, "off adds no key");
 });

@@ -594,7 +594,7 @@ and evals run the code the site runs.
   `cardAdjustOn` (`CARD_ADJUST_ENABLED`: "Make adjustments"); `quests.js` `noAnswerIsNo`
   (`OPEN_TOOLS_NO_ANSWER_ENABLED`) and `focusBlock` (the writer's first block), both read by `api/open.js`;
   `focusBlock(focus, { parts })` adds `FOCUS_PARTS_LINE` with the writer switch `focus_parts` (`OPEN_FOCUS_PARTS_ENABLED`,
-  off): a named tool, test with real people or kind of thing applies to every project, a project that cannot meet one
+  on): a named tool, test with real people or kind of thing applies to every project, a project that cannot meet one
   says so in `why_person`.
 - `shot.js` — `Shot`, the browser's half of the screenshot reader (behind `EXTRAS_IMAGE_ENABLED` with
   `OPEN_EXTRAS_ENABLED`: `app.js` `extrasImageOn`): `isImage` (PNG, JPEG, WebP by type or name), `fit` and `scale`
