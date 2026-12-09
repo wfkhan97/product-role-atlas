@@ -1204,7 +1204,7 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .meet-cos { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .meet-cos .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
 .meet-cos .chip[aria-pressed="true"]::before, .meet-cos .chip-pick.on::before, .meet-sector .chip[aria-pressed="true"]::before { content: "\2713"; margin-right: var(--space-1-5); }   /* the company on: a check and the weight, never the colour alone */
-.meet-box { flex: 1 1 200px; max-width: 280px; min-width: 0; } .meet-box .pick { width: 100%; }
+.meet-cos .meet-box.pick { flex: 1 1 200px; max-width: 280px; min-width: min(16rem, 100%); }
 .meet-from { margin: 0; } .meet-from .linkish { min-height: 44px; }
 .meet-role { margin-top: 0; }
 .meet-head { display: flex; flex-direction: column; gap: var(--space-1-5); }

@@ -5539,9 +5539,13 @@
     if (!here()) return;
     const q = Routes.parseRoute(location.hash).query, roleOk = id => !!(id && ix.roles[id]);
     let chosen = chosenRole(); if (chosen && !roleOk(chosen)) chosen = Atlas.productKey(chosen);
+    // the redesign: the goal this browser holds (its role and companies); with it, the screen starts from the goal and
+    // the About you questions below are not asked
+    const meet = meetOn(), goal = meet && openOn() ? Meet.goalOf(openTree(), { polish: polishOn() }) : null;
+    const goalRole = goal && goal.role ? (roleOk(goal.role) ? goal.role : Atlas.productKey(goal.role)) : null;
     // the gate: nothing to go on, so the About you questions come first, right here; when they are done, this screen
     // again, for the role the answers point to
-    if (!nwGateDone && !roleOk(q.role) && !roleOk(chosen) && !state.resume && !youAnsweredHere() && window.AtlasUI && typeof AtlasUI.youInline === "function") {
+    if (!nwGateDone && !roleOk(q.role) && !roleOk(chosen) && !roleOk(goalRole) && !state.resume && !youAnsweredHere() && window.AtlasUI && typeof AtlasUI.youInline === "function") {
       nwGateDone = true;
       page(`<p class="eyebrow">${esc(C.crumb)}</p><h1>${esc(C.heading)}</h1><p class="lead">${esc(C.gateLead)}</p><div id="nw-you" class="nw-you"></div>`);
       AtlasUI.youInline($("#nw-you"), { onDone: () => { if (here()) networkScreen(); } });
@@ -5559,9 +5563,7 @@
       if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
     }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
-    // the redesign: the goal this browser holds (its role and companies), and the company on for the employer cards; an
-    // address that names a professor (type=faculty) keeps them for the faculty sidebar
-    const meet = meetOn(), goal = meet && openOn() ? Meet.goalOf(openTree(), { polish: polishOn() }) : null;
+    // the redesign: an address that names a professor (type=faculty) keeps them for the faculty sidebar
     if (meet && s.type === "faculty") { s.prof = s.key; s.key = null; s.type = types[0].id; }
     // the company asked for (the address's, Ask's "Go there", or the goal's on a bare address) is kept, never swapped
     // for another (the owner, 2026-12-05). Off the Company list (no open posting of the role there) it stays in the box
@@ -5767,10 +5769,10 @@
       const fieldG = ix.groups.find(g => g.id === role.group);
       const more = Meet.moreHtml({ role: role.label, employers: K.employers, jobsHref: Network.jobsHref(K), event: fieldG ? { href: `#/field/${encodeURIComponent(fieldG.id)}/event`, label: fill(C.eventPrep, { field: fieldG.label }) } : null, open: !!s.moreOpen });
       page(`${Meet.reachHtml({ role: role.label, isGoal, from: goal && goal.companies.length ? "goal" : "top", chips: ch.chips, roleOpen: !!s.roleOpen })}${sectorHtml}
-        ${Meet.cardsHtml({ co: s.key, note, cards, closer })}${more}<div class="fit-wait">${applyBox("network", { always: true, role_id: role.id })}</div>`);
+        ${Meet.cardsHtml({ co: s.key, note, cards, closer })}${more}`);
+      // (no events box here: the mocks have none, and its form carries a line on what is kept, which is About's alone)
       main.firstElementChild.classList.add("wide", "nw-page", "meet-page");
       // ---- the wiring ----
-      wireWait(main, redraw);
       const md = $("#meet-more"); if (md) md.ontoggle = () => { s.moreOpen = md.open; };
       const putCo = (co, focus) => { ++useTok; s.key = co; s.sector = null; s.focusNext = focus || "co"; redraw(); };
       main.querySelectorAll("[data-co]").forEach(b => b.onclick = () => { if (b.dataset.co === s.key) return; putCo(b.dataset.co); });
