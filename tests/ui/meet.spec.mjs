@@ -24,7 +24,7 @@ const PICKED = JSON.parse(HELD_TREE).cards[0].title;
 async function open(visitor, info, { email = GENERAL_EMAIL, flags = null, hash = "#/network", held = tree() } = {}) {
   const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1", "guide.seen": JSON.stringify({ network: 9, home: 9 }), ...(held ? { "open.tree": held } : {}) }, intake: false, shipped: true });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
-  if (flags) await setFlags(page.context(), flags);
+  await setFlags(page.context(), { MEET_REDESIGN_ENABLED: true, ...flags });   // off as shipped (its flip is its own PR): on here
   await page.context().route("**/api/**", r => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }).catch(() => { }));
   await page.goto("/" + hash);
   return page;
@@ -87,6 +87,9 @@ test("What to say: the sidebar holds the search, Lead with and the picked projec
   await page.keyboard.press("Enter");
   const side = page.locator("#nw-say");
   await expect(side).toBeVisible();
+  // the card's button says where it opened (the mock), in words
+  await expect(say).toHaveText(M.openRight);
+  await expect(say).toHaveAttribute("aria-expanded", "true");
   await expect(side.locator(".sidebar-title")).toHaveText(M.title);
   await expect(side.locator(".sidebar-eyebrow")).toHaveText(`${N.types.hm.label} · ${COS[0]}`);
   const href = await cards(page).first().locator("a.meet-find").getAttribute("href");
@@ -113,6 +116,7 @@ test("What to say: the sidebar holds the search, Lead with and the picked projec
   await page.keyboard.press("Escape");
   await expect(side).toBeHidden();
   await expect(say).toBeFocused();
+  await expect(say).toHaveText(M.say);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
@@ -124,9 +128,10 @@ test("a company with no postings, typed in the box: kept as typed, one small lin
   await expect(page.locator("#nw-target li[role=option]").first()).toHaveText(Copy.fill(N.companyUse, { text: "book of the month" }));
   await input.press("Enter");
   await expect(page.locator("#main h1")).toHaveText(Copy.fill(M.heading, { company: "book of the month" }));
-  const kept = page.locator("#meet-reach .chip-pick");
+  const kept = page.locator("#meet-reach .meet-kept");
   await expect(kept).toContainText("book of the month");
-  await expect(kept.locator(".chip-x")).toHaveAttribute("aria-label", Copy.fill(M.removeCo, { company: "book of the month" }));
+  await expect(kept.locator("[data-co]")).toHaveAttribute("aria-pressed", "true");
+  await expect(kept.locator("[data-co-remove]")).toHaveAttribute("aria-label", Copy.fill(M.removeCo, { company: "book of the month" }));
   await expect(page.locator("#nw-note")).toHaveText(Copy.fill(M.noPostings, { company: "book of the month", role: "Product Marketing Manager" }));
   await expect(cards(page)).toHaveCount(3);
   await expect(cards(page).first().locator(".meet-searches")).toContainText("Searches: book of the month");
@@ -139,7 +144,7 @@ test("a company with no postings, typed in the box: kept as typed, one small lin
   expect(await noSideways(page)).toBe(true);
   await axeBoth(page, "meet: no postings");
   // the × gives the box back, the first goal company on
-  await kept.locator(".chip-x").click();
+  await kept.locator("[data-co-remove]").click();
   await expect(page.locator("#nw-target input")).toBeFocused();
   await expect(page.locator("#main h1")).toHaveText(Copy.fill(M.heading, { company: COS[0] }));
   expect(unexpected(page.consoleErrors)).toEqual([]);
@@ -159,6 +164,12 @@ test("a Cornell address: the alum and faculty cards under the three, each one ta
   await expect(side).toBeVisible();
   const profs = side.locator("[data-prof]");
   await expect(profs.first()).toHaveAttribute("aria-pressed", "true");
+  // today's rows: each with its count line; eight, the rest folded under "n more professors"
+  await expect(side.locator(".meet-profs").first().locator("[data-prof]")).toHaveCount(8);
+  await expect(side.locator(".meet-profs .r .n").first()).not.toBeEmpty();
+  const more = side.locator(".meet-profs-more summary");
+  await expect(more).toHaveText(/^\d+ more professors$/);
+  await expect(side.locator(".nw-prof a")).toHaveAttribute("href", /^#\/professor\//);
   if (await profs.count() > 1) {
     await profs.nth(1).click();
     await expect(side.locator("[data-prof]").nth(1)).toHaveAttribute("aria-pressed", "true");
@@ -221,9 +232,9 @@ for (const dir of [true, false]) test(`another company, COMPANY_DIRECTORY_ENABLE
     await expect.poll(() => more.count(), { timeout: 15_000 }).toBeGreaterThan(0);
     expect(page.dirAsked).toBe(1);
     await more.first().dispatchEvent("mousedown");
-    await expect(page.locator("#meet-reach .chip-pick")).toHaveCount(1);
+    await expect(page.locator("#meet-reach .meet-kept")).toHaveCount(1);
     await expect(page.locator("#main h1")).toHaveText(/^Three people worth meeting at /);
-    await page.locator("#meet-reach .chip-pick .chip-x").click();
+    await page.locator("#meet-reach [data-co-remove]").click();
     await expect(page.locator("#nw-target input")).toBeFocused();
   } else {
     await page.waitForTimeout(800);
@@ -233,7 +244,68 @@ for (const dir of [true, false]) test(`another company, COMPANY_DIRECTORY_ENABLE
   }
   await page.locator("#nw-target input").pressSequentially("trader joes");
   await page.locator("#nw-target input").press("Enter");
-  await expect(page.locator("#meet-reach .chip-pick")).toContainText("trader joes");
+  await expect(page.locator("#meet-reach .meet-kept")).toContainText("trader joes");
   await expect(page.locator("#main h1")).toHaveText(Copy.fill(M.heading, { company: "trader joes" }));
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+// the company has open postings of other roles only: the line names the role (Network.companyNote's distinction)
+test("a company with open postings in other roles only: \"I hold no open <role> postings for <company>\"", async ({ visitor }, info) => {
+  const page = await open(visitor, info, { hash: "#/network?role=data_analyst&type=hm&target=Netflix" });
+  await page.locator("#meet-cards").waitFor();
+  await expect(page.locator("#nw-note")).toHaveText(Copy.fill(M.noPostingsRole, { company: "Netflix", role: "Data or Business Analyst" }));
+  await expect(page.locator("#meet-reach .meet-kept [data-co]")).toHaveText("Netflix");
+});
+
+// the events box (intake_network) at the foot, after the companies fold
+test("the events box sits at the foot, after the companies fold", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await page.locator("#meet-cards").waitFor();
+  await page.locator("#main .meet-wait .wait.apply").first().waitFor({ state: "attached" });
+  expect(await page.evaluate(() => !!(document.querySelector("#meet-more").compareDocumentPosition(document.querySelector(".meet-wait")) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+});
+
+// a pick in the full list far below: the chip of that company on, focused and in view
+test("a company pressed in the folded list is on; its chip has the focus and is in view", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await page.locator("#meet-cards").waitFor();
+  await page.locator("#meet-more summary").click();
+  const row = page.locator("#meet-more [data-co-pick]").nth(6);
+  const name = await row.getAttribute("data-co-pick");
+  await row.scrollIntoViewIfNeeded(); await row.click();
+  const chip = page.locator("#meet-reach [data-co]", { hasText: name });
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(chip).toBeFocused();
+  await expect(chip).toBeInViewport();
+});
+
+// the side menu's Who to meet carries the goal's company (feat/front-door): on the redesign, its chip on
+test("the side menu's Who to meet opens on the goal's company, its chip on", async ({ visitor }, info) => {
+  test.skip(info.project.name !== "desktop", "the side menu is open at 1440");
+  const page = await open(visitor, info, { hash: "#/home" });
+  await page.click('#fd-side a[data-side="network"]');
+  await page.locator("#meet-cards").waitFor();
+  await expect(page.locator("#meet-reach [data-co]", { hasText: COS[0] })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#meet-reach .msg-title")).toHaveText(/^You are aiming for /);
+});
+
+// a same-named directory pick (feat/directory-wiring): the key keeps the hint, the words and the searches do not
+test("a hinted directory pick: kept as its own company, its chip and the heading in plain words, no hint in any search", async ({ visitor }, info) => {
+  const page = await open(visitor, info, { flags: { COMPANY_DIRECTORY_ENABLED: true } });
+  await page.locator("#meet-cards").waitFor();
+  const input = page.locator("#nw-target input");
+  await input.click(); await input.pressSequentially("first bancorp");
+  const row = page.locator("#nw-target li.pick-more", { hasText: "FBNC" });
+  await expect(row).toHaveCount(1, { timeout: 15_000 });
+  await row.dispatchEvent("mousedown");
+  const kept = page.locator("#meet-reach .meet-kept [data-co]");
+  await expect(kept).toHaveAttribute("data-co", /FBNC/);
+  await expect(kept).not.toContainText("(");
+  await expect(page.locator("#main h1")).not.toContainText("(");
+  for (const a of await page.locator("#main a.meet-find").all()) expect(decodeURIComponent(await a.getAttribute("href"))).not.toContain("FBNC");
+  await page.locator("#meet-cards [data-say]").first().click();
+  for (const a of await page.locator("#nw-say a[href^='https://www.linkedin.com']").all()) expect(decodeURIComponent(await a.getAttribute("href"))).not.toContain("FBNC");
+  await expect(page.locator("#nw-say ol.meet-qs")).not.toContainText("FBNC");
+  await expect(page.locator("#nw-note")).toHaveText(Copy.fill(M.noPostings, { company: "First Bancorp", role: "Product Marketing Manager" }));
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });

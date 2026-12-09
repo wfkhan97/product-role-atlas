@@ -8,7 +8,7 @@
 //   - Start over asks first, and Keep changes nothing
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 // with the front door About you is the goal with Change and Forget: no wizard, no summary (front_home.spec.mjs)
 const NO_WIZARD = "the front door's About you is the goal with Change and Forget, not the wizard (front_home.spec.mjs)";
@@ -154,4 +154,27 @@ test("Start over asks first; Keep changes nothing; Start over then forgets", asy
   await so.click();
   await page.locator("#so-yes").click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("resume") || "null"))).toBeNull();
+});
+
+// Who to meet redesigned (MEET_REDESIGN_ENABLED, off as shipped: set on in the page): the link is in What to say's
+// sidebar; the address it comes back to holds the role, the type and the company, and the cards are drawn again
+test("MEET_REDESIGN_ENABLED on: \"Add your résumé\" in What to say comes back to the same role, type and company with the cards drawn", async ({ visitor }) => {
+  const start = "#/network?role=product.pm&type=recruiter";
+  const page = await visitor.open({ storage: { "door.email": CAMPUS_EMAIL, "door.where": "", "door.seen": "1" } });
+  await setFlags(page.context(), { MEET_REDESIGN_ENABLED: true });
+  await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
+  await page.goto("/" + start);
+  await page.locator("#main #meet-cards [data-card=recruiter] [data-say]").click();
+  const link = page.locator("#nw-say a[data-resume-link]");
+  await link.waitFor();
+  const before = await hashOf(page);
+  await link.click();
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=2&next=/);
+  await giveResume(page);
+  await expect.poll(() => hashOf(page)).toBe(before);
+  expect(before.startsWith(start)).toBe(true);
+  await expect(page.locator("#main #meet-cards")).toBeVisible();
+  await page.locator("#main #meet-cards [data-card=recruiter] [data-say]").click();
+  await expect(page.locator("#nw-say ol.meet-qs li")).toHaveCount(3);
+  await expect(page.locator("#nw-say a[data-resume-link]")).toHaveCount(0);   // the résumé is on file now
 });

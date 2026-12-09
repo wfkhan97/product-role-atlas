@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, axe, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, axe, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const RESUME_TEXT = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "evals", "resumes", "grad_student_new.txt"), "utf8");
 const RESUME = JSON.stringify({ text: RESUME_TEXT, name: "grad_student_new.txt", words: RESUME_TEXT.split(/\s+/).filter(Boolean).length });
@@ -309,4 +309,37 @@ for (const theme of ["light", "dark"]) {
       expect(v.map(x => `${x.id}: ${x.nodes.map(n => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
     });
   }
+}
+
+// ---------- Who to meet redesigned (MEET_REDESIGN_ENABLED, off as shipped: set on in the page) ----------
+// the companies are toggle buttons, "Change the role" opens the Role box; What to say's Escape: meet.spec.mjs
+async function meetVisit(visitor, { email = GENERAL_EMAIL, theme = null, hash }) {
+  const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1", "guide.seen": GUIDE_SEEN, ...(theme ? { theme } : {}) } });
+  await setFlags(page.context(), { MEET_REDESIGN_ENABLED: true });
+  await page.goto("/" + hash);
+  return page;
+}
+test("MEET_REDESIGN_ENABLED on: a company chip pressed by keyboard puts it on and keeps focus on it; Change the role opens the Role box with the focus in it", async ({ visitor }, info) => {
+  desktopOnly(info);
+  const page = await meetVisit(visitor, { hash: "#/network?role=product.pm" });
+  const chips = page.locator("#main #meet-reach [data-co]");
+  await chips.nth(1).waitFor();
+  const name = (await chips.nth(1).textContent()).trim();
+  await chips.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main #meet-reach [data-co]").nth(1)).toHaveAttribute("aria-pressed", "true");
+  expect(await active(page)).toMatchObject({ key: { co: name } });
+  await page.locator("#meet-change-role").focus();
+  await page.keyboard.press("Enter");
+  expect(await activeIs(page, "#main #nw-role input"), "focus in the Role box").toBe(true);
+});
+for (const theme of ["light", "dark"]) {
+  test(`MEET_REDESIGN_ENABLED on, axe, ${theme}: Who to meet has no ${RULES.join(", ")} violation`, async ({ visitor }, info) => {
+    test.skip(info.project.name !== "desktop", "axe: the desktop project");
+    const page = await meetVisit(visitor, { email: CAMPUS_EMAIL, theme, hash: "#/network?role=product.pm" });
+    await page.locator("#main #meet-cards").waitFor();
+    await page.waitForTimeout(300);
+    const v = (await axe(page, `${theme} meet`)).filter(x => RULES.includes(x.id)).map(x => ({ ...x, nodes: x.nodes.filter(n => n.target.length === 1) })).filter(x => x.nodes.length);
+    expect(v.map(x => `${x.id}: ${x.nodes.map(n => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
+  });
 }
