@@ -6638,10 +6638,10 @@ them, phone and desktop).
 The tech set is on (`TECH_ENABLED`), and `CLAUDE.md` asks for a tech counterpart of every eval the product roles
 have. This thread listed each eval against its counterpart, built what a checkout without the raw tech backlog can
 build, and spent model credits that end on 2026-12-09 (no call starts after 18:00 New York) on a judged eval of the
-project writer, a measure of the company rule and two model-written files. Spent in all: $193.98 from the recorded
-usage (the tech evals $0.97, the judged eval $160.36, the company rule $17.90, the skill sentences $2.64, the example
+project writer, a measure of the company rule and two model-written files. Spent in all: $194.25 from the recorded
+usage (the tech evals $0.97, the judged eval $160.63, the company rule $17.90, the skill sentences $2.64, the example
 projects $12.11), and at most about $5.90 more if the calls that failed or were cut off were billed. The owner raised
-the thread's cap from $130 to $200 on 2026-12-08.
+the thread's cap from $130 to $200 and then $203 on 2026-12-08; PR 333's writer eval took $0.42 more.
 
 ### The tech set's evals
 
@@ -6786,22 +6786,20 @@ A hand read of all 65 rows agrees with 57. $9.50. The writer is not changed by t
 ### The rewrites a third time, with the parts rule (`OPEN_FOCUS_PARTS_ENABLED`, PR 333)
 
 The owner asked for one writer switch, shipped off, and its numbers beside the two arms (2026-12-08). The switch is on
-`feat/focus-reason-parts` (PR 333, a draft; the owner flips it): with a focus, one more line says that a tool, a test
-with real people or a kind of thing the words name applies to every project, and that a project that cannot meet one
-says so in `why_person`. Measured at `d6a4cc4` with the switch on, same ten résumés, six reasons and judge; the request
-differs from the focus arm's by that line alone. $9.73.
-- **Judged: reasons 1 to 5.** Reason 6's ten sets are written and not judged: the thread's cap was reached.
+`feat/focus-reason-parts` (PR 333): with a focus, one more line says that a tool, a test with real people or a kind of
+thing the words name applies to every project, and that a project that cannot meet one says so in `why_person`.
+Measured at `d6a4cc4` with the switch on, same ten résumés, six reasons and judge; the request differs from the focus
+arm's by that line alone. $10.00 (the owner raised the cap to $203 for reason 6's judgements and PR 333's writer eval).
 - **Follows (set)**, focus arm then parts arm, of 10: reason 1 10, 10; reason 2 4, 9; reason 3 8, 7; reason 4 3, 8;
-  reason 5 6, 7.
-- **Rubric lines over reasons 1 to 5**, projects passing of 150: uses tools 90, 105; weekend 96, 81; fits role 106,
-  99; fits person 102, 107; specific 86, 85.
+  reason 5 6, 7; reason 6 1, 4.
+- **Rubric lines over the six reasons**, projects passing (of 180, 179): uses tools 108, 119; weekend 116, 100; fits
+  role 125, 112; fits person 124, 127; specific 107, 107.
 - **What reasons 2 and 4 still miss** (the model's classification of the partial and failing projects): no project
   misses the tool (0 of 11, 0 of 14); reason 4's lack real users (13 of 14) and then the kind of thing built (7 of
   14). A hand read agrees on the tool and the users and is stricter on the kind (a CLI or a one-page app as "a
   product"): 11 of 25 rows agree there.
 - **No project declared a part it could not meet.** Nine `why_person` sentences with a negation were read; none is a
   declaration.
-- Owed, by a paid run: reason 6's ten judgements; on PR 333, a `quests.mjs` case with the switch on.
 
 ### The company rule, measured (`evals/quests_company.mjs`)
 

@@ -733,7 +733,8 @@ node evals/quests_judged.mjs --writer-root <checkout> --max-spend 14   # the foc
 `--writer-root <checkout> --arm focus|parts` writes the ten résumés' rewrites on another writer, as the site sends
 them (`focus`; `parts` adds `OPEN_FOCUS_PARTS_ENABLED`), saved apart under `data/experiments/quests_judged/<arm>/`;
 `--kinds write,judge,miss`, `--judge-reasons` and `--judge-reserve` order the spend; `--diff-root <the other writer>`
-saves one case's request diff (`parts/body_diff.json`). A reason written and not judged is named under the table.
+saves one case's request diff (`parts/body_diff.json`). A reason written and not judged
+is named under the table.
 
 **The focus arm.** `--writer-root <checkout>` writes the 60 rewrites again on that checkout's writer, sent as the site
 sends a reason with `OPEN_FOCUS_ENABLED` on (`sentFocus`: spaces made one, trimmed, at most 600 characters): the

@@ -1,6 +1,6 @@
 # "Is a written project good?" judged eval baseline
 
-Written by `node evals/quests_judged.mjs --baseline` on 2026-12-08. Do not edit by hand.
+Written by `node evals/quests_judged.mjs --baseline` on 2026-12-09. Do not edit by hand.
 
 - résumés: 313 (8 of evals/resumes/, 7 of evals/resumes_tech/, 298 of evals/resumes/external/, where 344 files were present and 110 skipped as packet, template, unreadable or short), the first 313 of the stratified order; by field: mba 242, product 51, tech 20
 - sets judged: company 313, different 313, own 313, rewrite 1 10, rewrite 2 10, rewrite 3 10, rewrite 4 10, rewrite 5 10, rewrite 6 10
@@ -154,20 +154,18 @@ Counts: pass, partial, fail of n.
 | 5 |  | focus + parts rule | 10 | 7 pass, 3 partial, 0 fail of 10 | 14 pass, 16 partial, 0 fail of 30 | 10 pass, 0 partial, 0 fail of 10 | 0 of 30 |
 | 6 | i want something for fun, and intersting to do and built where i wpuld be able to get a start up from there | feedback | 10 | 3 pass, 7 partial, 0 fail of 10 | 15 pass, 13 partial, 2 fail of 30 | 6 pass, 4 partial, 0 fail of 10 | 0 of 30 |
 | 6 |  | focus | 10 | 1 pass, 9 partial, 0 fail of 10 | 13 pass, 15 partial, 2 fail of 30 | 8 pass, 2 partial, 0 fail of 10 | 0 of 30 |
-| 6 |  | focus + parts rule | 0 | – | – | – | 0 of 29 |
+| 6 |  | focus + parts rule | 10 | 4 pass, 6 partial, 0 fail of 10 | 16 pass, 13 partial, 0 fail of 29 | 6 pass, 4 partial, 0 fail of 10 | 0 of 29 |
 
-Not judged, because the budget for this arm ran out: focus + parts rule, reason 6: 10 sets written, none judged. Its rows above are empty for that reason, and it is left out of the comparisons below.
-
-The six rubric lines over the rewritten projects, per arm (pass, partial, fail of n), over the reasons judged in every arm: 1, 2, 3, 4, 5:
+The six rubric lines over the rewritten projects, per arm (pass, partial, fail of n), over the reasons judged in every arm: 1, 2, 3, 4, 5, 6:
 
 | line | feedback | focus | focus + parts rule |
 |---|---|---|---|
-| fits_person | 101 pass, 48 partial, 0 fail of 149 | 102 pass, 48 partial, 0 fail of 150 | 107 pass, 43 partial, 0 fail of 150 |
-| fits_role | 106 pass, 43 partial, 0 fail of 149 | 106 pass, 42 partial, 2 fail of 150 | 99 pass, 51 partial, 0 fail of 150 |
-| specific | 84 pass, 65 partial, 0 fail of 149 | 86 pass, 64 partial, 0 fail of 150 | 85 pass, 65 partial, 0 fail of 150 |
-| uses_tools | 89 pass, 60 partial, 0 fail of 149 | 90 pass, 60 partial, 0 fail of 150 | 105 pass, 45 partial, 0 fail of 150 |
-| weekend | 98 pass, 51 partial, 0 fail of 149 | 96 pass, 53 partial, 1 fail of 150 | 81 pass, 67 partial, 2 fail of 150 |
-| no_invented_company_facts | 149 pass, 0 partial, 0 fail of 149 | 150 pass, 0 partial, 0 fail of 150 | 150 pass, 0 partial, 0 fail of 150 |
+| fits_person | 119 pass, 60 partial, 0 fail of 179 | 124 pass, 56 partial, 0 fail of 180 | 127 pass, 52 partial, 0 fail of 179 |
+| fits_role | 126 pass, 50 partial, 3 fail of 179 | 125 pass, 52 partial, 3 fail of 180 | 112 pass, 66 partial, 1 fail of 179 |
+| specific | 109 pass, 70 partial, 0 fail of 179 | 107 pass, 73 partial, 0 fail of 180 | 107 pass, 72 partial, 0 fail of 179 |
+| uses_tools | 108 pass, 71 partial, 0 fail of 179 | 108 pass, 72 partial, 0 fail of 180 | 119 pass, 60 partial, 0 fail of 179 |
+| weekend | 117 pass, 61 partial, 1 fail of 179 | 116 pass, 63 partial, 1 fail of 180 | 100 pass, 77 partial, 2 fail of 179 |
+| no_invented_company_facts | 179 pass, 0 partial, 0 fail of 179 | 180 pass, 0 partial, 0 fail of 180 | 179 pass, 0 partial, 0 fail of 179 |
 
 For reasons 2 and 4, each project whose follows_reason is partial or fail, by the part of the reason it misses (one claude-sonnet-5-5 call a project, given the reason, the project and the judge's reason; saved under data/experiments/quests_judged/misses/). A project may miss more than one part; "classified" below "partial or fail" means calls not made.
 
@@ -201,9 +199,9 @@ The parts arm's "says so", candidates: every why_person sentence of a kept proje
 - reason 4, tech/ml_masters_paper, "Live tracker of new RAG evaluation papers": "This builds API skills your résumé does not yet show." (follows_reason partial, weekend pass)
 - reason 3, tech/security_career_changer, "Threat model for a vendor agent in customer AWS": "You list AWS basics but have not yet shown cloud work; this puts it on view." (follows_reason partial, weekend pass)
 
-- writes per arm: focus 60 of 60, focus + parts rule 60 of 60; kept sets without a judgement: focus 0, focus + parts rule 10; drops by rule: focus none; focus + parts rule no_duration 1
+- writes per arm: focus 60 of 60, focus + parts rule 60 of 60; kept sets without a judgement: focus 0, focus + parts rule 0; drops by rule: focus none; focus + parts rule no_duration 1
 - focus, cost from the recorded usage: writes $7.76, judgements $1.52, miss classification $0.11
-- focus + parts rule, cost from the recorded usage: writes $8.35, judgements $1.29, miss classification $0.09
+- focus + parts rule, cost from the recorded usage: writes $8.35, judgements $1.56, miss classification $0.09
 
 ## What the code rules dropped (web/quests.js validate)
 
