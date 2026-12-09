@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -298,4 +298,19 @@ test("the role page's \"How you work\" count stays inside its row", async ({ vis
   await sum.waitFor();
   const [n, s] = await Promise.all([sum.locator(".n").boundingBox(), sum.boundingBox()]);
   expect(n.x + n.width).toBeLessThanOrEqual(s.x + s.width + 0.5);
+});
+
+// Who to meet redesigned (MEET_REDESIGN_ENABLED, off as shipped: set on in the page) keeps the events box at its foot
+test("MEET_REDESIGN_ENABLED on: the intake box on Who to meet sits at the foot, after the companies fold, each line once", async ({ visitor }) => {
+  const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", resume: RESUME } });
+  await setFlags(page.context(), { MEET_REDESIGN_ENABLED: true });
+  await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
+  await page.goto(`/#/network?role=${ROLE}`);
+  const box = page.locator("#main .meet-wait .wait.apply").first();
+  await box.waitFor({ state: "attached" });
+  expect(await page.evaluate(() => { const m = document.querySelector("#meet-more"), w = document.querySelector(".meet-wait"); return !!(m && w && m.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING); }), "after the fold").toBe(true);
+  await page.waitForTimeout(500);
+  const own = await text(box);
+  expect(own).not.toMatch(/coming soon/i);
+  for (const l of Object.values(await page.evaluate(() => window.Copy.intake.line))) expect(own.split(l).length - 1, l).toBeLessThanOrEqual(1);
 });

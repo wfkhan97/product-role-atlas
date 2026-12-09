@@ -448,3 +448,24 @@ test("game board: options wrap whole words, the checkbox stays clear of them, th
   expect(split, "words broken across lines").toEqual([]);
   expect(await page.evaluate(() => { const b = document.querySelector(".gm-title b"); return b.getBoundingClientRect().right <= document.querySelector(".gm-title").getBoundingClientRect().right + 0.5; }), "the game's name shows whole").toBe(true);
 });
+
+// ---------- Who to meet redesigned (MEET_REDESIGN_ENABLED, off as shipped: set on in the page) ----------
+const MEET_ON = { MEET_REDESIGN_ENABLED: true };
+test("MEET_REDESIGN_ENABLED on: #/network is no wider than the phone, and the three cards start within one screen of the top", async ({ visitor }) => {
+  const page = await general(visitor);
+  await setFlags(page.context(), MEET_ON); await page.reload(); await waitForScreen(page, "home");
+  await gotoHash(page, "#/network?role=product.pm");
+  await page.locator("#main #meet-cards").waitFor();
+  await page.waitForTimeout(400);
+  expect(await scrollWidth(page)).toBe(W);
+  expect((await box(page, "#meet-cards")).y, "the cards' top").toBeLessThan(H);
+});
+test("MEET_REDESIGN_ENABLED on: the faculty sidebar as a Cornell visitor is no wider than the phone", async ({ visitor }) => {
+  const page = await visitor.campus();
+  await setFlags(page.context(), MEET_ON); await page.reload(); await waitForScreen(page, "home");
+  await gotoHash(page, "#/network?role=product.pm");
+  await page.locator("#main [data-card=faculty] [data-say]").click();
+  await page.locator("#nw-say [data-prof]").first().waitFor();
+  await page.waitForTimeout(400);
+  expect(await scrollWidth(page)).toBe(W);
+});

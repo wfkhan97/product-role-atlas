@@ -1197,6 +1197,50 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .pcard p.small { margin: 0; }
 .pcard .acts-row { margin: 8px 0 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 900px) { .nw { grid-template-columns: minmax(0, 1fr); gap: 24px; } .nw-side { position: static; max-height: none; overflow: visible; } }
+/* Who to meet, redesigned (MEET_REDESIGN_ENABLED, web/meet.js; the owner's mocks Meet, Meet-say, Meet-nopostings) */
+.meet-page { display: flex; flex-direction: column; gap: var(--space-6); max-width: 1000px; margin: 0 auto; }
+.main > .page.nw-page.meet-page { max-width: 1000px; }
+.meet-page > :where(h1, h2, p, div, section, details) { margin: 0; }
+.meet-cos { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.meet-cos .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.meet-cos .chip[aria-pressed="true"]::before, .meet-cos .chip-pick.on::before, .meet-sector .chip[aria-pressed="true"]::before { content: "\2713"; margin-right: var(--space-1-5); }   /* the company on: a check and the weight, never the colour alone */
+.meet-cos .meet-box.pick { flex: 1 1 200px; max-width: 280px; min-width: min(16rem, 100%); }
+.meet-from { margin: 0; } .meet-from .linkish { min-height: 44px; }
+.meet-role { margin-top: 0; }
+.meet-head { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.meet-h { font-size: var(--text-2xl); margin: 0; }
+.meet-note { margin: 0; }
+.meet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--space-4); }
+.meet-grid-small { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.meet-card { display: flex; flex-direction: column; gap: var(--space-2-5); min-width: 0; padding: var(--space-5); }
+.meet-card h3 { margin: 0; font-size: var(--text-lg); } .meet-card p { margin: 0; }
+.meet-acts { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-1-5); align-items: stretch; }
+.meet-acts .linkish { min-height: 44px; text-align: left; align-self: flex-start; }
+.meet-small { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.meet-small > div:first-child { flex: 1 1 200px; min-width: 0; }
+.meet-small h3 { font-size: var(--text-md); }
+.meet-small .meet-acts { margin-top: 0; }
+.meet-closer { display: flex; flex-direction: column; gap: var(--space-3); } .meet-closer h2 { margin: 0; font-size: var(--text-lg); }
+.meet-more > summary, .meet-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--primary); }
+.meet-more > p { margin: 0 0 var(--space-2); }
+.meet-emps button.r { cursor: pointer; font: inherit; }
+.sidebar .meet-fold > summary { min-height: 44px; }
+.sidebar .meet-fold > p, .sidebar .meet-fold ul { margin: var(--space-1-5) 0 0; }
+.sidebar ol.meet-qs { padding-left: 20px; display: grid; gap: var(--space-2); }
+/* the professors as today's faculty tab listed them: the name a toggle, its count and its line under it (one column) */
+.sidebar .meet-profs .r { grid-template-columns: minmax(0, 1fr); }
+.sidebar .meet-profs .r .n { grid-column: 1; grid-row: 2; white-space: normal; align-self: start; }
+.sidebar .meet-profs .r .m { grid-row: 3; }
+.sidebar .meet-prof-b { min-height: 44px; text-align: left; font-weight: var(--weight-medium); }
+.sidebar .meet-prof-b[aria-pressed="true"]::before { content: "\2713"; margin-right: var(--space-1-5); }
+/* the company kept (typed, carried in or a directory pick): its chip pressed, its own × beside it */
+.meet-kept { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; }
+.meet-kept .meet-x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; font-size: var(--text-lg); cursor: pointer; }
+.meet-kept .meet-x:hover { background: var(--muted); }
+.meet-wait { margin-top: 0; }
+.sidebar .acts-row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.sidebar .meet-outs li { padding: var(--space-1-5) 0; }
+.sidebar .nw-prof a, .sidebar .meet-outs a { color: var(--primary); }
 /* the apprentice map's entry (the build plan's B2): the slot line on the launcher, the sign-in, the map as plain text */
 /* the self-serve tree form on #/map (step 4) */
 .tr-form { max-width: 560px; } .tr-form h2 { margin-top: 20px; }
@@ -2254,6 +2298,20 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ic-co-opt { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
 .ic-co-opt:hover, .ic-co-opt.active { background: var(--muted); }
 .ic-co-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* CoBox (web/cobox.js, COMPANY_DIRECTORY_ENABLED): every company box's list. Under the box (the chat's opens above it,
+   .ic-co-list); the marked option has an outline as well as its tint, and a same-named company's hint is words */
+.cobox { position: relative; }
+.cobox > .cobox-list:not(.ic-co-list) { position: absolute; left: 0; right: 0; top: calc(100% + var(--space-1)); z-index: 5; list-style: none; margin: 0; padding: var(--space-1); max-height: min(50vh, 360px); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-pop); }
+.cobox-list[hidden] { display: none; }
+.cobox-opt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
+.cobox-opt:hover, .cobox-opt.active { background: var(--muted); }
+.cobox-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cobox-hint { color: var(--muted-foreground); font-size: var(--text-sm); font-family: var(--font-mono); }
+.jco { margin: var(--space-1) 0 var(--space-2); }
+.jco-lab { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-1); }
+/* the rail scrolls on its own at desktop (.jrail): the list sits in the flow under the box, never clipped by it */
+.jco > .cobox-list:not(.ic-co-list) { position: static; margin-top: var(--space-1); box-shadow: none; }
+.jco input { width: 100%; min-width: 0; min-height: 44px; }
 .ic-err { color: var(--warning); }
 .ic-chips, .ic-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .ic-chip { min-height: 44px; }

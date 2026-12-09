@@ -746,6 +746,9 @@
     dead: "No posting matches this with the other filters on",
     facets: { field: "Field", role: "Role", level: "Level", entry: "Entry", years: "Years of experience", sector: "Industry", group: "Employer type", sponsor: "Visa sponsorship", company: "Company", work: "Work" },
     remoteFacet: "Remote", noclearFacet: "No security clearance",
+    // the company box over the filters (COMPANY_DIRECTORY_ENABLED): Enter keeps the name as typed, a suggestion is taken
+    // only when picked; a company with no posting here gives the empty state
+    coBox: { label: "Find a company", placeholder: "Type a company name", listAria: "Company suggestions" },
     // the sponsorship facet's two values, and the chip over the list for each: "open" keeps every posting that does
     // not say it will not sponsor
     sponsor: { yes: "Says it sponsors", open: "Doesn't rule it out" },
@@ -1066,6 +1069,64 @@
         },
       },
     },
+    // Who to meet, redesigned (2026-12-08, the owner's Part 2B and its mocks Meet, Meet-say, Meet-nopostings;
+    // CONFIG.MEET_REDESIGN_ENABLED, web/meet.js). The searches, the labels and the talking points stay network.js's.
+    meet: {
+      aiming: "You are aiming for {role}. Who do you want to reach?",
+      // a role the address or the Role box names that is not the goal's (or no goal held)
+      looking: "You are looking at {role}. Who do you want to reach?",
+      fromGoal: "These are the companies in your goal.",
+      fromTop: "These companies have the most open {role} postings.",
+      cosAria: "The company",
+      changeRole: "Change the role",
+      another: "Another company",
+      removeCo: "Remove {company}",
+      heading: "Three people worth meeting at {company}",
+      headingNone: "Three people worth meeting",
+      // the company has no open posting of the role: none at all in what we hold (noPostings, the owner's words), or
+      // postings in other roles only (noPostingsRole), as Network.companyNote tells the two apart
+      noPostings: "I hold no open postings for {company}. The searches work the same, and the questions are about the {role} role in general.",
+      noPostingsRole: "I hold no open {role} postings for {company}. The searches work the same, and the questions are about the role in general.",
+      // one line on why each person is worth meeting (the mock's words)
+      why: {
+        hm: "Decides who gets an interview. Ask what they look for in a new hire.",
+        inrole: "Does the job today. Ask what the first year is like.",
+        recruiter: "Knows which roles are open and when. Ask how hiring works there.",
+      },
+      find: "Find them on LinkedIn",
+      searches: "Searches: {what}",
+      say: "What to say",
+      closer: "Closer to home",
+      alumLine: "Went to your school and works as {aRole} at {company}.",
+      alumLineAny: "Went to your school and works as {aRole}.",
+      findAlumni: "Find alumni",
+      facultyLine: "Teaches what {role} postings ask for most.",
+      seeWho: "See who",
+      // the faculty card's line when it cannot say what they teach: the roster did not load, or no professor shown
+      // teaches what the role's postings ask for most
+      noRoster: "The campus roster did not load. Reload the page to try again.",
+      noProfs: "No professor on the roster this term teaches what {role} postings ask for most.",
+      moreProfs: "{n} more professors",
+      moreCos: "More companies hiring {roles}",
+      moreCosFor: "More companies hiring for {role}",
+      moreLine: "The full list, with how many open {role} postings each has.",
+      nOpen: "{n} open postings", nOpenOne: "1 open posting",
+      // the card's "What to say" while its sidebar is open (the mock)
+      openRight: "Open on the right",
+      // the sidebar
+      title: "What to say",
+      close: "Close",
+      project: "Or lead with the project you built: {title}.",
+      copy: "Copy the talking points",
+      titles: "Titles to look for",
+      where: "Where this comes from",
+      morePlaces: "More places to look",
+      fromCo: "{company}'s {n} open {role} postings{withResume}. I name no person; you run the search.",
+      fromCoOne: "{company}'s one open {role} posting{withResume}. I name no person; you run the search.",
+      fromRole: "The open {role} postings I hold{withResume}. I name no person; you run the search.",
+      fromRoster: "The classes on your campus roster this term{withResume}. I name no person outside the roster.",
+      andResume: " and your résumé",
+    },
   };
 
   // ---------- the class picker (#/classes) and the professor card (#/professor/<slug>) ----------
@@ -1307,6 +1368,8 @@
         lead: "With a company, I read its own open postings first.",
         hint: "Type a company name",
         listAria: "Companies with open postings in this role",
+        // the list's name once the company directory adds companies with no postings here (COMPANY_DIRECTORY_ENABLED)
+        listAriaAll: "Company suggestions",
         loading: "Loading the companies…",
         none: "No company with open postings in this role matches that.",
         failed: "The companies did not load. You can go on without one.",
@@ -2448,6 +2511,10 @@
         types: { title: "Pick who to meet", body: "Each tab is one kind of person, like a recruiter or a hiring manager. The advice changes with your pick." },
         prep: { title: "Your prep card", body: "This card says where to find them and what to ask. It uses the role and the person you picked." },
         copy: { title: "Copy the approach", body: "Copy puts the ask and the questions on your clipboard. Paste them into a note or a message." },
+        // the redesign (MEET_REDESIGN_ENABLED)
+        reach: { title: "Pick the company", body: "Pick the company you want to reach. Each chip is one company, and the cards below follow it." },
+        cards: { title: "Three people to meet", body: "Each card opens a LinkedIn search. The line under the button says what it searches." },
+        say: { title: "What to say", body: "This opens what to lead with, the ask and three questions. Copy them for your notes." },
       },
       you: {
         opts: { title: "Pick the closest answer", body: "Your answers sort the fields and set your level. You can change them on this page later." },

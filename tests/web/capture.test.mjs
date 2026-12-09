@@ -270,11 +270,14 @@ test("level_set: nothing leaves while LEVEL_EVENT_ENABLED is off; on, the level 
   assert.match(cfg, /^\s*LEVEL_EVENT_ENABLED: false,/m, "off until the migration is applied");
 });
 
-// ---------- the company directory (2026-12-07): behind COMPANY_DIRECTORY_ENABLED until the screens are wired ----------
+// ---------- the company directory (2026-12-07): wired (web/cobox.js), behind COMPANY_DIRECTORY_ENABLED until its one-line flip ----------
 test("COMPANY_DIRECTORY_ENABLED is off: the company boxes suggest as before until its one-line flip", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*COMPANY_DIRECTORY_ENABLED: false,/m, "off until the screens read web/companies.js");
-  assert.match(cfg, /The company directory \(2026-12-07; web\/companies\.js\)[^]*?Needs no migration and no key[^]*?\n\s*COMPANY_DIRECTORY_ENABLED: false,/, "the comment over the flag says what it turns on and that it needs no migration");
+  assert.match(cfg, /^\s*COMPANY_DIRECTORY_ENABLED: false,/m, "off until its one-line flip");
+  assert.match(cfg, /The company directory \(2026-12-07; web\/companies\.js\)[^]*?Needs no migration and no key; the flip is its own one-line PR\.\n\s*COMPANY_DIRECTORY_ENABLED: false,/, "the comment over the flag says what it turns on, that it needs no migration and that the flip is its own PR");
+  const html = fs.readFileSync(path.join(web, "index.html"), "utf8"), at = f => html.indexOf(`<script src="${f}"></script>`);
+  assert.ok(at("companies.js") > 0 && at("companies.js") < at("cobox.js") && at("cobox.js") < at("intake_chat.js") && at("cobox.js") < at("app.js"), "the directory and the box load before the screens");
+  assert.doesNotMatch(html, /companies\.json/, "the page never asks for the directory at load");
 });
 
 // ---------- the focus's parts (2026-12-08): OPEN_FOCUS_PARTS_ENABLED is on (the owner's flip, from the eval) ----------
