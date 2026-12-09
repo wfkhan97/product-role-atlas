@@ -162,6 +162,15 @@ test("the question: the goal's role, or the role looked at; the line under the c
   assert.ok(!kept.includes('id="nw-target"'), "a kept company replaces the box, its × gives it back");
   assert.ok(kept.includes('aria-label="Remove trader joes"') && kept.includes('id="nw-role"'));
 });
+test("Where this comes from: the company's open postings of the role, else the role's; the résumé only when one was read", () => {
+  assert.equal(Meet.source("hm", K, "Acme"), "Acme's 2 open FP&A Manager postings. I name no person; you run the search.");
+  assert.equal(Meet.source("hm", K, "Globex"), "Globex's 2 open FP&A Manager postings. I name no person; you run the search.");
+  assert.equal(Meet.source("hm", K, "Hooli"), "Hooli's one open FP&A Manager posting. I name no person; you run the search.");
+  assert.equal(Meet.source("hm", K, "Book of the Month"), "The open FP&A Manager postings I hold. I name no person; you run the search.");
+  const read = N.ctx(IX, R, null, { core: 0.5, shown: ["a"] });
+  assert.equal(Meet.source("recruiter", read, "Acme"), "Acme's 2 open FP&A Manager postings and your résumé. I name no person; you run the search.");
+  assert.equal(Meet.source("faculty", KC, null), "The classes on your campus roster this term. I name no person outside the roster.");
+});
 test("no time estimate, no line on what is kept or sent, in the redesign's words", () => {
   const all = JSON.stringify(M);
   assert.ok(!/\b(minute|hour|day|week)s?\b/i.test(all), "no duration");

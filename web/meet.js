@@ -99,10 +99,10 @@
   // "Where this comes from": the company's open postings of the role and the résumé when one was read; a company
   // with none, the role's postings in general; faculty, the campus roster
   function source(type, K, co) {
-    const resume = K.read ? M.andResume : "", R = K.role.label;
-    if (type === "faculty") return fill(M.fromRoster, { resume });
+    const withResume = K.read ? M.andResume : "", R = K.role.label;
+    if (type === "faculty") return fill(M.fromRoster, { withResume });
     const P = co ? Network.companyOf(K, co) : null;
-    return P && P.n ? fill(P.n === 1 ? M.fromCoOne : M.fromCo, { company: co, n: fmt(P.n), role: R, resume }) : fill(M.fromRole, { role: R, resume });
+    return P && P.n ? fill(P.n === 1 ? M.fromCoOne : M.fromCo, { company: co, n: fmt(P.n), role: R, withResume }) : fill(M.fromRole, { role: R, withResume });
   }
   // "Titles to look for": Network.who's level rows (each level's word and its titles), and its lead line (the hiring
   // manager's "look one level up" when no senior posting is open)
