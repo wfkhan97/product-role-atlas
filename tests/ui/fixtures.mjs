@@ -71,7 +71,7 @@ export const frontConfig = text => FRONT_MODE === "file" ? text : FRONT_FLAGS.re
 // Milestone 3 of 2026-12-06 (the door of the Main mock, the intake as one thread, Ask's setup chat): served off to every
 // spec, whatever the file holds, so the specs of the three questions and the old door keep testing what the flags' off
 // state draws; the specs of the shipped flow (uat_dec6, uat_m2, uat_m3) open with `shipped` and get the file as it is
-export const M3_FLAGS = ["FRONT_DOOR_CHAT_ENABLED", "CHAT_INTAKE_ENABLED", "ASK_THREAD_ENABLED"];
+export const M3_FLAGS = ["FRONT_DOOR_CHAT_ENABLED", "CHAT_INTAKE_ENABLED", "ASK_THREAD_ENABLED", "MEET_REDESIGN_ENABLED"];
 const m3Off = text => M3_FLAGS.reduce((t, k) => t.replace(new RegExp(`^(\\s*)${k}:\\s*(true|false),`, "m"), "$1" + k + ": false,"), text);
 // `shipped` (2026-12-06, the workshop of 2026-12-07): web/config.js served exactly as the file holds it, every flag as it
 // ships (the specs of the flow the students use: uat_dec6, uat_m2, uat_m3), with only ACCOUNTS_ENABLED held off as above
