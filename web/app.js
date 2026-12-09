@@ -5835,7 +5835,7 @@
       // a chip by its key, case aside (a goal company kept in another case is still its chip); in view after a press in
       // the list far below
       const chipOf = k => [...main.querySelectorAll("[data-co]")].find(b => b.dataset.co.toLowerCase() === String(k || "").toLowerCase()) || null;
-      if (next === "co") { const b = chipOf(s.key); focusOn(b); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest" }); }
+      if (next === "co") { const b = chipOf(s.key); focusOn(b); if (b && b.scrollIntoView) setTimeout(() => { if (b.isConnected) b.scrollIntoView({ block: "nearest" }); }, 0); }   // after keepScroll puts the page back
       else if (next === "target") { if (targetPick) targetPick.focus(); else focusOn(main.querySelector("[data-co-remove]")); }
       else if (next === "sector") focusOn(main.querySelector(`[data-sector-co="${CSS.escape(s.key || "")}"]`) || (targetPick && targetPick.input));
       else if (next === "role" && rolePick) rolePick.focus();

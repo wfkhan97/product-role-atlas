@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const TEXT = fs.readFileSync(path.join(ROOT, "evals", "resumes", "grad_student_new.txt"), "utf8");
@@ -20,9 +20,8 @@ const RESUME = JSON.stringify({ text: TEXT, name: "grad_student_new.txt", words:
 const SYLLABUS = "PM 610 Product Management. Topics: product strategy, roadmapping, prioritization and trade-offs, market and competitive analysis, A/B testing and experimentation, SQL for product analytics, user research and customer interviews, writing product requirements.";
 const ROLE = "product.pm";
 
-async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#/home", flags = null } = {}) {
+async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#/home" } = {}) {
   const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1", ...(resume ? { resume: RESUME } : {}) } });
-  if (flags) await setFlags(page.context(), flags);
   await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
   await page.goto("/#/home");
   await waitForScreen(page, "home");
@@ -214,16 +213,10 @@ test("the role page: its posting count opens Browse jobs on the role; its block 
 });
 
 // ---------- the intake boxes (B-18, C-17) ----------
-// the fit screen's box went on 2026-12-02 (above); Networking keeps its events box on today's screen
-// (MEET_REDESIGN_ENABLED off); the redesign has none (its mocks have none)
-test("the intake box: none on Who to meet redesigned", async ({ visitor }) => {
-  const page = await visit(visitor, { resume: true, hash: `#/network?role=${ROLE}` });
-  await page.locator("#main #meet-cards").waitFor();
-  await expect(page.locator("#main .fit-wait")).toHaveCount(0);
-});
-for (const [where, hash] of [["Networking (MEET_REDESIGN_ENABLED off)", `#/network?role=${ROLE}`]]) {
+// the fit screen's box went on 2026-12-02 (above); Networking keeps its events box
+for (const [where, hash] of [["Networking", `#/network?role=${ROLE}`]]) {
   test(`the intake box on ${where} says each line once and never "coming soon"`, async ({ visitor }) => {
-    const page = await visit(visitor, { resume: true, hash, flags: { MEET_REDESIGN_ENABLED: false } });
+    const page = await visit(visitor, { resume: true, hash });
     const box = page.locator("#main .fit-wait .wait.apply").first();
     await box.waitFor({ state: "attached" });
     await page.waitForTimeout(500);

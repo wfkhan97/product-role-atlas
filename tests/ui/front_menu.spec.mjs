@@ -228,9 +228,8 @@ test("desktop, after the intake: no locks, Your projects marked on home, the goa
   expect(await noSideScroll(page)).toBe(true);
   await shot(page, "desktop-open-after-intake");
   await page.click('#fd-side a[data-side="network"]');
-  // Who to meet redesigned (MEET_REDESIGN_ENABLED): the goal's company is the chip pressed
-  await page.locator("#main #meet-cards").waitFor({ timeout: 30_000 });
-  await expect(page.locator("#main #meet-reach [data-co]", { hasText: company })).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
+  await expect(page.locator("#main #nw-target input")).toHaveValue(company);
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 

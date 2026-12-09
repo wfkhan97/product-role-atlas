@@ -38,8 +38,6 @@ async function general(visitor, { resume = false } = {}) {
   await waitForScreen(page, "home");
   return page;
 }
-// today's Who to meet (tabs and prep card), kept as a case with the redesign off in the page
-const OLD_MEET = { MEET_REDESIGN_ENABLED: false };
 const box = (page, sel) => page.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.x, y: b.y + scrollY, right: b.right, bottom: b.bottom + scrollY, w: b.width, h: b.height }; }, sel);
 const scrollWidth = page => page.evaluate(() => document.documentElement.scrollWidth);
 const inside = b => b && b.x >= -0.5 && b.right <= W + 0.5;
@@ -54,7 +52,7 @@ const ROUTES = [
   ["#/field/marketing", "#main .field-split .list a.r"],
   ["#/field/product", "#main .field-split .list a.r"],
   ["#/role/product.pm", "#main .areabox"],
-  ["#/network?role=product.pm", "#main #meet-cards"],   // Who to meet redesigned (MEET_REDESIGN_ENABLED)
+  ["#/network?role=product.pm", "#main #nw-prep"],
   ["#/you", "#main h1"],
   ["#/about", "#main h1"],
   ["#/play/know-the-role?role=product.pm", "#main .gm-head"],
@@ -119,19 +117,9 @@ test("overflow: #/you as the summary, every question answered and a résumé, is
   await page.waitForTimeout(400);
   expect(await scrollWidth(page)).toBe(W);
 });
-// the Faculty tab (cluster 3's verifier, 2026-11-06): each professor row's count line did not wrap, 600 px wide; with
-// Who to meet redesigned (MEET_REDESIGN_ENABLED) the professors are in the faculty card's sidebar
-test("overflow: #/network's Faculty on campus sidebar as a Cornell visitor is no wider than the phone", async ({ visitor }) => {
+// the Faculty tab (cluster 3's verifier, 2026-11-06): each professor row's count line did not wrap, 600 px wide
+test("overflow: #/network's Faculty on campus tab as a Cornell visitor is no wider than the phone", async ({ visitor }) => {
   const page = await visitor.campus();
-  await gotoHash(page, "#/network?role=product.pm");
-  await page.locator("#main [data-card=faculty] [data-say]").click();
-  await page.locator("#nw-say [data-prof]").first().waitFor();
-  await page.waitForTimeout(400);
-  expect(await scrollWidth(page)).toBe(W);
-});
-test("overflow, MEET_REDESIGN_ENABLED off: #/network's Faculty on campus tab as a Cornell visitor is no wider than the phone", async ({ visitor }) => {
-  const page = await visitor.campus();
-  await setFlags(page.context(), OLD_MEET); await page.reload(); await waitForScreen(page, "home");
   await gotoHash(page, "#/network?role=product.pm&type=faculty");
   await page.locator("#main .nw-emps a.r").first().waitFor();
   await page.waitForTimeout(400);
@@ -170,15 +158,8 @@ test("role page: the rail tab and the Filters drawer open inside the screen, and
 // ---------- what a person came for, within one screen ----------
 // One screen: the phone's height, 844 px. The prep card and the first posting are what the screen is for, so the top
 // of each must show without a scroll.
-test("networking: the three cards start within one screen of the top", async ({ visitor }) => {
+test("networking: the prep card starts within one screen of the top", async ({ visitor }) => {
   const page = await general(visitor);
-  await gotoHash(page, "#/network?role=product.pm");
-  await page.locator("#meet-cards").waitFor();
-  expect((await box(page, "#meet-cards")).y, "the cards' top").toBeLessThan(H);
-});
-test("networking, MEET_REDESIGN_ENABLED off: the prep card starts within one screen of the top", async ({ visitor }) => {
-  const page = await general(visitor);
-  await setFlags(page.context(), OLD_MEET); await page.reload(); await waitForScreen(page, "home");
   await gotoHash(page, "#/network?role=product.pm");
   await page.locator("#nw-prep").waitFor();
   const prep = await box(page, "#nw-prep"), who = await box(page, ".nw-main .nw-sec");
@@ -244,9 +225,8 @@ test("launcher: Tab reaches the résumé box before the search and the field til
   await page.locator("#lf-side .lf-step").first().waitFor();
   expect(await tabFirst(page, "#lf-side", ".lf-main", { from: ".lf-lead .lf-map" })).toBe("a");
 });
-test("networking, MEET_REDESIGN_ENABLED off: Tab reaches the prep card before Who to look for", async ({ visitor }) => {
+test("networking: Tab reaches the prep card before Who to look for", async ({ visitor }) => {
   const page = await general(visitor);
-  await setFlags(page.context(), OLD_MEET); await page.reload(); await waitForScreen(page, "home");
   await gotoHash(page, "#/network?role=product.pm");
   await page.locator("#nw-prep").waitFor();
   expect(await tabFirst(page, ".nw-side", ".nw-main", { from: '.nw-tabs [aria-selected="true"]' })).toBe("a");
