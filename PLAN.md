@@ -7355,6 +7355,13 @@ The owner's words for the demo recording, two wording changes on `feat/demo-line
     next session: the owner decides after reading the exit forms.
 - **From the run-through (UAT 2026-12-06), not built**:
   - The free-form agent and live progress in the writing message: planned, the owner chooses ("UAT leftovers").
+  - Plans the owner asked for on 2026-12-08, to write and not build (the queue after the room; nothing drafted yet):
+    the writer adds a short outline per project (three to six section names) so the sketch shows that project's own
+    sections; a more robust GradBuddy chat as five abilities (it understands loose answers; any answer can change at
+    any time; it follows a reason and remembers it; it answers questions about its own work from what it holds; it
+    acts on a request by proposing the change, applied on a tap), the last two as a back-and-forth beside the
+    projects, not in Ask; live progress in the writing message; the private return link (item 3 above).
+  - `SKILL_MEANING_ENABLED` can flip (a one-line PR): `web/data/skill_sentences.json` is on `main` since PR 329.
   - After "UAT leftovers" merges: a sweep of the link reader's slot objects (`link/slot/`), or the Postgres function
     that replaces them; a plain-tools person's adjust that names a product.
   - An account-pulled tree drops a pick from an earlier project set (sets stay in the browser; accounts are off).
