@@ -126,15 +126,19 @@ function enabled(file = path.join(WEB, "config.js")) {
 //                                 goes first in the writer's request (Quests.focusBlock); off, or none, dropped
 //   OPEN_COMPANY_NAMED_ENABLED    with a target company, <target> ends on the rule that every project names it (or one
 //                                 of them) in its title or ship line, which states nothing about it; off, as before
+// and of 2026-12-08 (the focus's parts, shipped off):
+//   OPEN_FOCUS_PARTS_ENABLED      with a focus, its block carries one more line (Quests.FOCUS_PARTS_LINE): a tool, a test
+//                                 with real people or a kind of thing the words name applies to every project, and a
+//                                 project that cannot meet one says so in "why_person"; off, or no focus, as before
 const FLAG_NAMES = { companies: "OPEN_COMPANIES_ENABLED", adjust: "OPEN_ADJUST_ENABLED", lookup: "COMPANY_LOOKUP_ENABLED", roleLabel: "OPEN_ROLE_LABEL_ENABLED",
-  plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED", toolsNo: "OPEN_TOOLS_NO_ANSWER_ENABLED", focus: "OPEN_FOCUS_ENABLED", companyNamed: "OPEN_COMPANY_NAMED_ENABLED" };
+  plain: "OPEN_PLAIN_TOOLS_ENABLED", companyFacts: "OPEN_COMPANY_FACTS_ENABLED", adjustTool: "OPEN_ADJUST_TOOL_ENABLED", toolsNo: "OPEN_TOOLS_NO_ANSWER_ENABLED", focus: "OPEN_FOCUS_ENABLED", companyNamed: "OPEN_COMPANY_NAMED_ENABLED", focusParts: "OPEN_FOCUS_PARTS_ENABLED" };
 function flags(file = path.join(WEB, "config.js")) {
   let t = ""; try { t = fs.readFileSync(file, "utf8"); } catch { t = ""; }
   return Object.fromEntries(Object.entries(FLAG_NAMES).map(([k, name]) => [k, new RegExp(`^\\s*${name}:\\s*true\\b`, "m").test(t)]));
 }
-const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false, toolsNo: false, focus: false, companyNamed: false });
+const OFF = Object.freeze({ companies: false, adjust: false, lookup: false, roleLabel: false, plain: false, companyFacts: false, adjustTool: false, toolsNo: false, focus: false, companyNamed: false, focusParts: false });
 // the writer's switches of 2026-12-07 as the request's input carries them: only those on, so all off adds no key
-const writerSwitches = fl => ({ ...(fl.plain ? { plain_tools: true } : {}), ...(fl.companyFacts ? { company_facts_only: true } : {}), ...(fl.adjustTool ? { adjust_tool: true } : {}), ...(fl.companyNamed ? { company_named: true } : {}) });
+const writerSwitches = fl => ({ ...(fl.plain ? { plain_tools: true } : {}), ...(fl.companyFacts ? { company_facts_only: true } : {}), ...(fl.adjustTool ? { adjust_tool: true } : {}), ...(fl.companyNamed ? { company_named: true } : {}), ...(fl.focusParts ? { focus_parts: true } : {}) });
 
 // ---------- the request ----------
 // the answers of the open flow's steps, cleaned as /api/quests cleans them; `tech` alone from an older page
