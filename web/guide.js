@@ -79,13 +79,13 @@
     { screen: "fit", id: "counts", target: [".fitcols"] },
     { screen: "fit", id: "links", target: [".fitcols .plinks-row"] },
     { screen: "fit", id: "posting", target: [".posting-box"] },
+    // Explore roles with EXPLORE_ROLES_ENABLED (2026-12-08): the role box first, then the roles close to the résumé;
+    // "cards" finds the fields there when their fold is open (no goal, no close roles); the skill map keeps its two
+    { screen: "explore", id: "ask", target: ["#er-ask"], when: explore },
+    { screen: "explore", id: "closest", target: ["#er-closest"], when: c => explore(c) && resume(c) },
     { screen: "explore", id: "views", target: [".seg.views"] },
     { screen: "explore", id: "cards", target: [".fcards"] },
     { screen: "explore", id: "find", target: ["#sm-find"] },
-    // Explore roles with EXPLORE_ROLES_ENABLED (2026-12-08): the role box and the roles close to the résumé; "cards" above
-    // finds the fields there when their fold is open (no goal, no résumé), and the skill map (?view=map) keeps its two
-    { screen: "explore", id: "ask", target: ["#er-ask"], when: explore },
-    { screen: "explore", id: "closest", target: ["#er-closest"], when: c => explore(c) && resume(c) },
     { screen: "field", id: "roles", target: [".field-split .list"] },
     { screen: "field", id: "chart", target: ["#chart"] },
     { screen: "field", id: "heart", target: [".field-split .list .heart"] },

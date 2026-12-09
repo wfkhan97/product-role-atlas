@@ -55,8 +55,8 @@ test("EXPLORE_ROLES_ENABLED: the role page's tips are its own (where you stand, 
   assert.deepEqual(ids(G.stepsFor("role", { resume: true, config: ON }, all)), ["level", "areas", "railFit"], "off: the steps of before");
   // Explore roles: the box, the roles close to the résumé; the fields' cards when their fold is open; the skill map keeps its own
   const page = sel => ["#er-ask", "#er-closest", ".fcards"].includes(sel);
-  assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: X }, page)), ["cards", "ask", "closest"]);
-  assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, page)), ["cards", "ask"]);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: X }, page)), ["ask", "closest", "cards"], "the box first");
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, page)), ["ask", "cards"]);
   assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, sel => sel === ".seg.views" || sel === "#sm-find")), ["views", "find"]);
   assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: ON }, all)), ["views", "cards", "find"], "off: the steps of before");
 });

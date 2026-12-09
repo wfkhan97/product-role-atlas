@@ -446,8 +446,10 @@ window.CONFIG = {
   // five at most each), "Get three projects for this role" with the class, Who to meet and open jobs, and everything
   // the postings ask for folded; a skill opens the right sidebar. The matcher is untouched: the same fit, arranged.
   // A tech role's lists wait on ROLE_SKILLS_PANEL_ENABLED as its field's chart does. #/explore?field= and ?view=map
-  // still open the skill map. Off: the screens of main at 20efdc3. No migration, no key.
-  EXPLORE_ROLES_ENABLED: true,
+  // still open the skill map. Off: the screens of main at 20efdc3. No migration, no key. OFF until the owner's word: the
+  // flip is its own one-line PR (this line, its unit test, README's row, the guide's two screen versions, and the specs'
+  // served-off list in tests/ui/fixtures.mjs; PLAN.md "Explore roles, redesigned")
+  EXPLORE_ROLES_ENABLED: false,
   //   SKILL_MEANING_ENABLED        with EXPLORE_ROLES_ENABLED, the skill's sidebar reads web/data/skill_sentences.json
   //                                (one plain sentence per skill, branch feat/tech-evals-and-credits) and shows "What it
   //                                means". OFF until that file is on main: asking for a file that is not there prints a
