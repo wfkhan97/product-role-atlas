@@ -208,10 +208,10 @@ test("no time estimate, no line on what is kept or sent, in the redesign's words
 
 // ---------- the flag ----------
 // off until its own one-line PR flips it (CLAUDE.md: a feature ships behind its flag and flips in a one-line PR)
-test("MEET_REDESIGN_ENABLED is off, its comment says what it turns on, that it needs no migration and that the flip is its own PR; meet.js loads after network.js and before app.js", () => {
+test("MEET_REDESIGN_ENABLED is on, its comment says what it turns on, that it needs no migration and that the flip is its own PR; meet.js loads after network.js and before app.js", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*MEET_REDESIGN_ENABLED: false,/m);
-  assert.match(cfg, /Who to meet, redesigned \(2026-12-08[^]*?Off: the five tabs and the prep card, as before\. Needs no migration\s*\/\/\s*and no key; the flip is its own one-line PR\.\n\s*MEET_REDESIGN_ENABLED: false,/);
+  assert.match(cfg, /^\s*MEET_REDESIGN_ENABLED: true,/m);
+  assert.match(cfg, /Who to meet, redesigned \(2026-12-08[^]*?Off: the five tabs and the prep card, as before\. Needs no migration\s*\/\/\s*and no key; the flip is its own one-line PR\.\n\s*MEET_REDESIGN_ENABLED: true,/);
   const html = fs.readFileSync(path.join(web, "index.html"), "utf8"), at = f => html.indexOf(`<script src="${f}"></script>`);
   assert.ok(at("network.js") > 0 && at("network.js") < at("meet.js") && at("meet.js") < at("app.js"));
   // off, the screen is today's: app.js draws the redesign only behind meetOn()
