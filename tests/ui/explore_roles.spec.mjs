@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
-import { test, expect, setFlags, axe, GENERAL_EMAIL } from "./fixtures.mjs";
+import { test, expect, setFlags, axe, GENERAL_EMAIL, HELD_TREE } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -112,7 +112,8 @@ test("a product résumé on Product Manager: one sentence in the band's words, t
   await expect(page.locator(".role-head button.heart-save")).toBeVisible();
   await expect(page.locator(".er-more a[href='#/play/know-the-role?role=product.pm']")).toBeVisible();
   await expect(page.locator(".er-more a[href='#/role/product.pm/course']")).toBeVisible();
-  await expect(page.locator(".er-more a[href='#/role/product.pm/fit']")).toBeVisible();
+  // the fit screen's link: not while the front door's gate holds it (no intake finished here; the next test has one)
+  await expect(page.locator(".er-more a[href='#/role/product.pm/fit']")).toHaveCount(0);
   // the fold open: every skill with its list's mark and word
   await page.locator("#er-all > summary").click();
   await expect(page.locator("#er-all .er-state").first()).toBeVisible();
@@ -245,6 +246,16 @@ test("the guide's tips on the new role page (front door off, so a tip opens by i
     await card.locator('[data-g="next"]').click();
   }
   await expect(card).toHaveCount(0);
+});
+
+test("the fit screen's link once the intake is done (the gate open); never on a tech role whose lists wait", async ({ visitor }, info) => {
+  const page = await open(visitor, info, { hash: "#/role/product.pm", resume: PRODUCT, storage: { "open.tree": HELD_TREE } });
+  await rolePage(page);
+  await expect(page.locator(".er-more a[href='#/role/product.pm/fit']")).toBeVisible();
+  await page.goto("/#/role/tech.software_engineer");
+  await rolePage(page, false);
+  await expect(page.locator(".er-more a[href$='/fit']")).toHaveCount(0);
+  await expect(page.locator(".er-more a[href$='/course']")).toBeVisible();
 });
 
 test("the flag off: Explore roles and the role page as before", async ({ visitor }, info) => {
