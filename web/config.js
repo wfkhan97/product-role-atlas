@@ -422,6 +422,12 @@ window.CONFIG = {
   //                                holds (web/api/open.js reads this line; Quests COMPANY_NAMED_RULE in <target>). Off,
   //                                <target> as before
   OPEN_COMPANY_NAMED_ENABLED: true,
+  //   OPEN_FOCUS_PARTS_ENABLED     with a focus, one more line in it: where the person's words name a tool to build with,
+  //                                a test with real people or a kind of thing to build, each applies to every project,
+  //                                and a project that cannot meet one says so in its "why_person" (the card's "Why
+  //                                you"), which one and why not (web/api/open.js reads this line; Quests.FOCUS_PARTS_LINE).
+  //                                Off, or no focus, the request as before
+  OPEN_FOCUS_PARTS_ENABLED: true,
   //   ANSWERS_SIDEBAR_ENABLED      with CHAT_INTAKE_ENABLED and RIGHT_SIDEBAR_ENABLED, once projects exist, "Change" (over
   //                                the cards, on the menu's "Your goal", under the cards) opens every answer in the right
   //                                sidebar, each editable in place; × and Escape close it with nothing changed; "Update
