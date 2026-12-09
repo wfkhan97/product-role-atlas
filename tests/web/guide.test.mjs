@@ -27,9 +27,15 @@ test("STEPS: every row's screen is in SCREENS, ids are unique per screen, two to
     assert.ok(Array.isArray(r.target) && r.target.length >= 1, `${r.screen}.${r.id} has a target`);
     (per[r.screen] ||= []).push(r.id);
   }
+  // the rows of one screen as a run can find them: Who to meet's two screens (MEET_REDESIGN_ENABLED on or off) have
+  // rows that exclude each other, so each state counts on its own
+  const rowsIn = (s, config) => G.STEPS.filter(r => r.screen === s && (!r.when || r.when({ config }) || r.when({ config, resume: true })));
   for (const [s, list] of Object.entries(per)) {
     assert.equal(new Set(list).size, list.length, `${s}: ids unique`);
-    assert.ok(list.length >= 2 && list.length <= 5, `${s}: ${list.length} rows`);
+    for (const config of [{ MEET_REDESIGN_ENABLED: true }, { MEET_REDESIGN_ENABLED: false }]) {
+      const n = rowsIn(s, config).length;
+      assert.ok(n >= 2 && n <= 5, `${s}: ${n} rows`);
+    }
   }
   assert.deepEqual(Object.keys(per).sort(), Object.keys(G.SCREENS).sort(), "every screen has rows");
   assert.ok(!per.door && !G.SCREENS.door, "the door has no step: its own copy is the guide there");
@@ -63,14 +69,14 @@ test("the guide's copy: no sentence over 20 words, no passive, no stoplist word;
   }
 });
 
-test("SCREENS: every key is a route name parseRoute returns; fit waits for .fitcols and network for #nw-prep; versions are integers of 1 or more", () => {
+test("SCREENS: every key is a route name parseRoute returns; fit waits for .fitcols and network for #nw-prep or the redesign's #meet-cards; versions are integers of 1 or more", () => {
   const hashOf = { door: "#/", fit: "#/role/x/fit", role: "#/role/x", field: "#/field/x", course: "#/role/x/course", event: "#/field/x/event", play: "#/play/x", professor: "#/professor/x" };
   for (const [s, v] of Object.entries(G.SCREENS)) {
     assert.equal(Routes.parseRoute(hashOf[s] || `#/${s}`).name, s, s);
     assert.ok(Number.isInteger(v.version) && v.version >= 1, `${s} version`);
   }
   assert.equal(G.SCREENS.fit.ready, ".fitcols");
-  assert.equal(G.SCREENS.network.ready, "#nw-prep");
+  assert.equal(G.SCREENS.network.ready, "#nw-prep, #meet-cards");
 });
 
 test("KEY is guide.seen and PHONE_MAX is the style sheet's phone breakpoint", () => {

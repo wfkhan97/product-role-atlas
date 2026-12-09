@@ -2398,6 +2398,10 @@
         types: { title: "Pick who to meet", body: "Each tab is one kind of person, like a recruiter or a hiring manager. The advice changes with your pick." },
         prep: { title: "Your prep card", body: "This card says where to find them and what to ask. It uses the role and the person you picked." },
         copy: { title: "Copy the approach", body: "Copy puts the ask and the questions on your clipboard. Paste them into a note or a message." },
+        // the redesign (MEET_REDESIGN_ENABLED)
+        reach: { title: "Pick the company", body: "The chips are the companies in your goal. Type another one in the box." },
+        cards: { title: "Three people to meet", body: "Each card opens a LinkedIn search. The line under the button says what it searches." },
+        say: { title: "What to say", body: "This opens what to lead with, the ask and three questions. Copy them for your notes." },
       },
       you: {
         opts: { title: "Pick the closest answer", body: "Your answers sort the fields and set your level. You can change them on this page later." },
