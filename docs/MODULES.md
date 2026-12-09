@@ -499,7 +499,8 @@ and evals run the code the site runs.
   goal chips read them); `choices({ goal, employers, key })` the chips (the goal's companies, else the three employers
   with the most open postings) and the company on, a company asked for kept as one more chip; `cards(K, target)` the
   three cards, each `Network.where`'s first row as its button and the rest for the sidebar; `closer(K, target, types)`
-  the alum and faculty cards under `Network.types`; `noPostings`, `projectLine`, `paste` (the Copy text with the
+  the alum and faculty cards under `Network.types` (`facultyState`: the faculty line true in each case; `profRows`:
+  today's faculty rows); `noPostings` (the two lines), `projectLine`, `paste` (the Copy text with the
   project line), `moreLabel`, `source`, `titles` (`Network.who`'s rows); `reachHtml`, `cardsHtml`, `moreHtml`,
   `sideHtml` the markup (`UI` chips, bubble, buttons; the sidebar is `UI.sidebar`). `app.js` `networkScreen` draws
   with it (`drawMeet`) and wires the controls. Pure, loads in node.
