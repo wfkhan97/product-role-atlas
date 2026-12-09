@@ -27,7 +27,7 @@ test("config.js: the three screens' flags on, the four writer switches on, each 
   for (const k of ["OPEN_COMPANIES_ENABLED", "LINK_READER_ENABLED", "OPEN_ROLE_LABEL_ENABLED", "COMPANY_LOOKUP_ENABLED"]) assert.match(cfg, new RegExp(`^\\s*${k}: true,`, "m"), k);
   // web/api/open.js reads the same lines (FLAG_NAMES): with them true (and the adjust), it reads every new field
   const Open = require(path.join(web, "api", "open.js"));
-  assert.deepEqual(Open.flags(path.join(web, "config.js")), { companies: true, adjust: true, lookup: true, roleLabel: true, plain: true, companyFacts: true, adjustTool: true, toolsNo: true, focus: true, companyNamed: true, focusParts: false });   // the focus's parts ship off (2026-12-08)
+  assert.deepEqual(Open.flags(path.join(web, "config.js")), { companies: true, adjust: true, lookup: true, roleLabel: true, plain: true, companyFacts: true, adjustTool: true, toolsNo: true, focus: true, companyNamed: true, focusParts: true });   // the focus's parts: on since the owner's flip (2026-12-08)
   assert.ok(html.indexOf(`src="intake_thread.js"`) < html.indexOf(`src="intake_chat.js"`) && html.indexOf(`src="intake_chat.js"`) < html.indexOf(`src="app.js"`), "the engine, the chat, then app.js");
 });
 

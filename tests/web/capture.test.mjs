@@ -277,10 +277,10 @@ test("COMPANY_DIRECTORY_ENABLED is off: the company boxes suggest as before unti
   assert.match(cfg, /The company directory \(2026-12-07; web\/companies\.js\)[^]*?Needs no migration and no key[^]*?\n\s*COMPANY_DIRECTORY_ENABLED: false,/, "the comment over the flag says what it turns on and that it needs no migration");
 });
 
-// ---------- the focus's parts (2026-12-08): OPEN_FOCUS_PARTS_ENABLED ships off until the owner reads the eval ----------
-test("OPEN_FOCUS_PARTS_ENABLED is off: the writer's <focus> block is the one of before until its one-line flip", () => {
+// ---------- the focus's parts (2026-12-08): OPEN_FOCUS_PARTS_ENABLED is on (the owner's flip, from the eval) ----------
+test("OPEN_FOCUS_PARTS_ENABLED is on: with a focus, the writer's <focus> block carries the parts line", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*OPEN_FOCUS_PARTS_ENABLED: false,/m, "off until the owner flips it from the numbers");
+  assert.match(cfg, /^\s*OPEN_FOCUS_PARTS_ENABLED: true,/m, "on since the owner's flip");
 });
 
 // ---------- the Ask log (2026-12-05): behind ASK_LOG_ENABLED until pipeline/sql/2026-12-05_ask_log.sql is applied ----------

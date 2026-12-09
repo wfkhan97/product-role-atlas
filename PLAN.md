@@ -6770,6 +6770,8 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
   two "target vp" cases, left without an answer when the product refresh changed the picked posting they carry, were
   asked again; the new case "focus 2 parts" is reason 2 with the switch on: 3 of 3 kept, each naming Claude Code and a
   test with real people. No request changed with the switch off.
+- **On** (`feat/focus-parts-on`, the owner's flip, 2026-12-08): `OPEN_FOCUS_PARTS_ENABLED: true`; `capture.test.mjs`,
+  `focus_parts.test.mjs` and `uat_m3.test.mjs` hold it on.
 
 ## Later
 
