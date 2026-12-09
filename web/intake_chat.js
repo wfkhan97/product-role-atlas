@@ -79,6 +79,9 @@
     const xs = T.splitCompanies(v).map(n => spelled(n, counts));
     return xs.length ? xs : [v];
   }
+  // a company picked from a list (CoBox): one name as kept, never split ("Clayton, Dubilier & Rice" is one company); the
+  // split, when on, takes a list of one as it is
+  const pickCompany = (t, keep, split) => split ? T.add(t, "companies", { names: [keep], whole: keep }) : T.send(t, keep);
   // the company row of the writing steps (null: the row's own words, every company named). With the lookup on, the
   // companies with postings ("Looked at …") then the ones looked up ("Looked up … on the web"). `polish`
   // (CONFIG.UAT_POLISH_ENABLED, 2026-12-07): with the lookup off, a company sent with none (`res`) is not said to have
@@ -329,7 +332,8 @@
       // once the tree is grounded, the companies it sends with n 0 (the ones the server looks up), else the counts' guess
       const h = s.phase !== "intake" && D.held ? D.held() : null, tg = h && at && h.threadAt === at && h.target ? h.target : null;
       const res = tg ? sentNone(s.answers.companies, tg) : research(s.answers.companies, cnt);
-      const writing = { failed: !!(s.writing && s.writing.fail), companyText: companyText(s.answers.companies, res, D.flags()) };
+      // each company by its chip's words (a same-named one by its name, with the hint only where two read the same)
+      const writing = { failed: !!(s.writing && s.writing.fail), companyText: companyText(s.answers.companies.map(coLabel), res.map(coLabel), D.flags()) };
       const hrefs = D.hrefs(s);
       acts = [];
       const ks = keys(v.items), want = v.items.map((it, i) => {
@@ -412,7 +416,7 @@
       const q = root.querySelector("#ic-q"); if (q) q.value = "";
       ui.syncBox = true;
       if (CoBox.hinted(it) && !hn.includes(it.keep)) hn = [...hn, it.keep].slice(-12);
-      set(T.send(s, it.keep));
+      set(pickCompany(s, it.keep, !!D.flags().split));
       const b = root.querySelector("#ic-q"); if (b && !b.hidden) b.focus({ preventScroll: true });
     }
     // after an answer: the box when it takes the next answer, else the next question's first control
@@ -633,7 +637,7 @@
       replace: next => { if (!next || next.phase !== "ready") return false; s = next; save(); return true; },
       // a kept thread that is not ready while projects exist (the answers' sidebar): the thread made from them (app.js
       // chatSeed) in its place, when it reads as ready; nothing runs, nothing is written
-      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; save(); return true; },
+      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; hn = raw && Array.isArray(raw.hn) ? raw.hn.filter(x => typeof x === "string").slice(0, 12) : []; save(); return true; },
       forget: () => { life++; s = null; at = null; co = null; jobs = []; hn = []; running = false; recAsked = null; },
       // the kept strings that carry a directory hint (see hn), and one more from the answers' sidebar
       hinted: () => hn.slice(),
@@ -641,5 +645,5 @@
     };
   }
 
-  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, readingHtml, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
+  return { create, pickCompany, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, readingHtml, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
 });

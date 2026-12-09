@@ -29,6 +29,8 @@
      CoBox.hinted(item)                      true when the kept string carries the hint ("Name (hint)")
      CoBox.nameOf(kept, hinted)              the name a kept string stands for (`hinted`: the screen's "Name (hint)" list)
      CoBox.label(kept, all, hinted)          a chip's words: the name, or the kept string where two names clash
+     CoBox.spell(text, names)                the name of names the text is, whole (any case), else null
+     CoBox.sendTarget(target, hinted)        the target with each company by the words the writer reads (label)
      CoBox.key(s)                            a company's name as one key (Companies.bare(Companies.norm(s)))
      CoBox.attach(input, opts)               the browser half: the box as a combobox; returns { update, close, destroy, items }
        opts: list (the listbox's id), optId (an option's id prefix; default `${list}-o`), listCls, optCls (classes of
@@ -52,6 +54,21 @@
     return (all || []).some(x => x !== k && key(nameOf(x, list)) === key(n)) ? String(k) : n;
   }
 
+  // the spelling in names of the company typed whole (CoBox.key: case, marks, a leading "the" and trailing legal words
+  // aside), else null: never a part of a name, never a same-named company kept with its hint ("Glow (glowing.com)")
+  function spell(text, names) {
+    const k = key(text); if (!k) return null;
+    return (names || []).find(n => key(n) === k) || null;
+  }
+  // the target as the writer reads it (writeOpen): each company by its words (label: the name, or the kept string where
+  // two companies sent would read the same), so a same-named pair stays two and the target is never dropped; a copy
+  function sendTarget(t, list) {
+    if (!t || typeof t !== "object") return t;
+    const all = (Array.isArray(t.companies) && t.companies.length ? t.companies : [t]).map(c => c.company);
+    const out = { ...t, company: label(t.company, all, list) };
+    if (Array.isArray(t.companies)) out.companies = t.companies.map(c => ({ ...c, company: label(c.company, all, list) }));
+    return out;
+  }
   function suggest(o) {
     const opt = o || {}, max = Math.max(0, Math.min(MAX, opt.max == null ? MAX : Number(opt.max) || 0));
     const text = String(opt.text == null ? "" : opt.text);
@@ -102,6 +119,7 @@
       return lb;
     };
     input.setAttribute("role", "combobox"); input.setAttribute("aria-autocomplete", "list");
+    list();   // the listbox exists (hidden) before the box points at it
     input.setAttribute("aria-controls", lid); input.setAttribute("aria-expanded", "false");
     function render() {
       const l = list();
@@ -157,5 +175,5 @@
     return api;
   }
 
-  return { MAX, suggest, keepOf, hinted, nameOf, label, key, attach };
+  return { MAX, suggest, spell, sendTarget, keepOf, hinted, nameOf, label, key, attach };
 });

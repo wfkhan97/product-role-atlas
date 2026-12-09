@@ -1921,6 +1921,15 @@
     index: () => dirOn() ? dirIx : null,
     load: () => dirOn() ? Companies.load(u => Atlas.fetchJson(u)).then(ix => (dirIx = ix)) : Promise.resolve(null),
   };
+  // A same-named directory company with no postings is kept everywhere as "Name (hint)" (CoBox.keepOf): the thread,
+  // the tree (held.company, held.companies, held.target), the addresses; every lookup of postings uses that string, so
+  // the namesake's postings are never read for it. The kept strings that carry a hint: picked in this page, the chat's
+  // (open.thread hn) and the tree's (held.hinted). coName: the name (Who to meet's searches); coShown: a chip's words
+  // and what the writer reads, the name unless two companies of `all` would read the same, then the kept strings.
+  const dirPicked = new Set();
+  const hintedKept = () => [...new Set([...dirPicked, ...(((chatKept() || {}).hn) || []), ...(((openTree() || {}).hinted) || [])])];
+  const coName = k => window.CoBox ? CoBox.nameOf(k, hintedKept()) : k;
+  const coShown = (k, all) => window.CoBox ? CoBox.label(k, all || [k], hintedKept()) : k;
   const askCompanies = () => askCosP ||= jobsData().then(J => J.search.query(Jobs.sampleQuery("", ""))).then(a => (a && a.companies) || {}).catch(e => { askCosP = null; throw e; });
   // the goal's role id: the first role of the goal this browser holds
   const askGoalId = () => { const held = openTree(); return held ? (held.roles || [])[0] || (held.map && held.map.role && held.map.role.id) || "" : ""; };
@@ -1928,7 +1937,7 @@
   async function askCtx() {
     const held = openTree(); if (!held) return {};
     const ix = await Atlas.index(), id = askGoalId();
-    return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: held.company || "" };
+    return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: coShown(held.company || "") };
   }
   // the goal's role id goes to the resolution too: a role word that matches several roles is the goal's when it is one
   async function askRead(text) {
@@ -1937,8 +1946,13 @@
     const slots = res.answer.slots || {};
     // a company named: the jobs file's companies, and the company directory (COMPANY_DIRECTORY_ENABLED) for one the
     // file does not name; a directory that fails to load leaves the file alone, as before
-    const [roles, companies, dir] = await Promise.all([askRoles(), slots.company ? askCompanies().catch(() => ({})) : {}, slots.company && dirOn() ? directory.load().catch(() => null) : null]);
-    return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies, goal: askGoalId(), ...(dir ? { directory: dir } : {}) }) };
+    // the directory is asked only when the jobs file names no such company
+    const [roles, companies] = await Promise.all([askRoles(), slots.company ? askCompanies().catch(() => ({})) : {}]);
+    const held = openTree(), gc = held && held.company && coName(held.company) !== held.company ? { kept: held.company, name: coName(held.company) } : null;
+    const ctx = { roles, companies, goal: askGoalId(), ...(gc ? { goalCompany: gc } : {}) };
+    let resolved = Ask.resolve(res.answer, ctx);
+    if (slots.company && !resolved.company && dirOn()) { const dir = await directory.load().catch(() => null); if (dir) resolved = Ask.resolve(res.answer, { ...ctx, directory: dir }); }
+    return { ok: true, resolved };
   }
   const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
   // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, each
@@ -2035,7 +2049,7 @@
     // pasted into the thread is a resume on file, as a file is (the two typed lines are the questions of before)
     // with OPEN_TARGET_ENABLED off no target names them: UAT_POLISH_ENABLED reads the tree's own list (held.companies)
     const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : polishOn() && Array.isArray(held.companies) && held.companies.length ? held.companies.slice() : [held.company || ""];
-    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos, job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos.map(c => coShown(c, cos)), job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     // the person's focus (OPEN_FOCUS_ENABLED): its own chip, named "Focus:" in words (its edge is a second cue, never the only one)
     // its own × (a name in words), which removes the focus with no write: the next write simply goes without it
     const focus = focusOn() && held.focus ? `<span class="fd-chip fd-chip-focus" id="${id}-focus">${esc(fill(H.focusTag, { focus: Routes.OpenFlow.focusShort(held.focus) }))}<button type="button" class="fd-focus-x" data-focus-off aria-label="${esc(H.focusRemove)}">×</button></span>` : "";
@@ -2047,13 +2061,13 @@
   function frontTarget(held) {
     const k = openTargetOn() ? Routes.OpenFlow.targetLine(held.target) : null; if (!k) return "";
     const H = Copy.map.front.home, role = held.map.role.label || "";
-    const text = k === "above" ? fill(H.targetAbove, { a: /^[aeiou]/i.test(role) ? "an" : "a", role }) : fill(H.targetNone, { company: held.target.company.trim(), role });
+    const text = k === "above" ? fill(H.targetAbove, { a: /^[aeiou]/i.test(role) ? "an" : "a", role }) : fill(H.targetNone, { company: coShown(held.target.company.trim()), role });
     return `<p class="fd-target small muted" id="fd-target">${esc(text)}</p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
   // hiring managers at the company, when there is one)
   function frontOnward(held) {
-    const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = held.company || "";
+    const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = coShown(held.company || "");
     const jobs = "#/jobs?" + Jobs.stateQuery({ role: roleId, sort: "fit" }, "newest");
     const people = peopleHref(held);
     return `<section class="fd-next" aria-label="${esc(H.nextAria)}"><div class="fd-next-item"><h2>${esc(H.jobs.title)}</h2><p class="small muted">${esc(fill(H.jobs.line, { role }))}</p><a href="${esc(jobs)}" id="fd-jobs">${esc(H.jobs.link)}</a></div>
@@ -2613,7 +2627,10 @@
     // without one is the same bytes as before
     const target = openTargetOn() ? Routes.OpenFlow.targetOk(held.target) : null;
     if (target && target.companies && !cfgOn("OPEN_COMPANIES_ENABLED")) delete target.companies;   // off: one company, as before
-    if (target) body.target = target;
+    // a same-named directory company: its name, or "Name (hint)" when two companies sent would read the same (coShown);
+    // web/api/open.js takes either as a company. Every other company is sent as kept, as before
+    const sent = target && window.CoBox ? CoBox.sendTarget(target, hintedKept()) : target;
+    if (sent) body.target = sent;
     // the person's own words for a role the atlas lacks (OPEN_ROLE_LABEL_ENABLED, 2026-12-06): kept on the tree, so a
     // rewrite sends it again; off, or none, the request is the same bytes as before
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && typeof held.role_label === "string" && held.role_label.trim()) body.role_label = held.role_label.trim().slice(0, 80);
@@ -2835,7 +2852,7 @@
       answers: { role: { id: (held.roles || [])[0] || held.map.role.id, ...(held.role_label ? { label: held.role_label } : {}) }, companies: cos, resume: r ? { kind: OF.typedResume(r) ? "paste" : "file", name: r.name || "", text: r.text } : null,
         extras: { notes: extrasTyped(), items: items.map((x, i) => ({ id: i + 1, kind: "file", name: x.name, text: x.text })) }, code: tech, tools: { picked, own, try_new: a.try_new === true || a.try_new === false ? a.try_new : null }, share, email: held.email || "" },
       status: { role: "done", companies: cos.length ? "done" : "skipped", ...(r ? { resume: "done" } : {}), extras: extrasHeld() ? "done" : "skipped", ...(tech ? { code: "done" } : {}), tools: picked.length || own.length ? "done" : "skipped", share: share ? "done" : "skipped", ...(held.email ? { email: "done" } : {}) },
-      ready: { cards: (held.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null }, seq: items.length };
+      ready: { cards: (held.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null }, seq: items.length, ...(Array.isArray(held.hinted) && held.hinted.length ? { hn: held.hinted.slice() } : {}) };
   }
   // every company with an open posting in the role, each with its postings at a level in reach (Jobs.REACH: the Level
   // filter's "associate" and "mid", which holds senior), 0 when all are above: the count chatBuild's n reads, so "I will
@@ -2920,10 +2937,9 @@
     // one name per company as targetOk reads them ("Google" and "Google." are one), so the target is never dropped
     const key = c => String(c || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();   // OpenFlow.targetOk's normWords
     const cos = A.companies.filter((c, i, xs) => xs.findIndex(x => key(x) === key(c)) === i).slice(0, cfgOn("OPEN_COMPANIES_ENABLED") ? 3 : 1);
-    // a same-named directory company with no postings is kept as "Name (hint)" (CoBox.keepOf) so no posting of its
-    // namesake is read for it; the writer and the target get its name (nm). Every other company is its own name.
-    const hn = (chatKept() || {}).hn || [], nm = c => window.CoBox ? CoBox.nameOf(c, hn) : c;
-    const flow = OF.clean({ ...IntakeThread.flow(t), jobs: carried || [], ...(cos.length ? { company: nm(cos[0]) } : {}) });
+    // a same-named directory company with no postings stays "Name (hint)" here and on the tree (see hintedKept): no
+    // posting of its namesake is read for it, and two same-named companies stay two; writeOpen sends the words (coShown)
+    const flow = OF.clean({ ...IntakeThread.flow(t), jobs: carried || [], ...(cos.length ? { company: cos[0] } : {}) });
     if (signed) flow.email = sess.email;
     store.set(OPEN_FLOW_KEY, { ...flow, v: OF.VERSION });
     // more about you where every write reads it (writeOpen's extrasJoin): the notes, then each item with text
@@ -2975,13 +2991,14 @@
     const keep = { tech: flow.tech, tools: { ...flow.tools }, own_tools: flow.own_tools, try_new: flow.try_new, places: flow.places, own_places: flow.own_places, portfolio: { ...flow.portfolio } };
     const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, picked: own.has(p.id) }));
     const held = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: OF.answers(flow, kit, field), cards: null, mine: {}, asked: null, why: null, pick: null, seen: [], threadAt: at };
-    if (cos.length) held.company = nm(cos[0]);
+    if (cos.length) held.company = cos[0];
+    { const hk = hintedKept(), hs = cos.filter(c => hk.includes(c)); if (hs.length) held.hinted = hs; }
     // every company, for the goal's chips when no target names them (UAT_POLISH_ENABLED; off, the first alone as before)
-    if (polishOn() && cos.length > 1) held.companies = cos.map(nm);
+    if (polishOn() && cos.length > 1) held.companies = cos.slice();
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && A.role.label) held.role_label = A.role.label;
     if (aim) {
       const nOf = c => { const p = per[c]; if (!p) return undefined; const n = picks.filter(x => x.row.company === c && Jobs.inReach(x.row, { picked: own.has(x.id) }) && !bare.has(x.id)).length; return n > 0 || (!p.inPool && !p.more) ? Math.min(3, n) : undefined; };
-      const one = c => { const n = nOf(c); return { company: nm(c), ...(n !== undefined ? { n } : {}) }; };
+      const one = c => { const n = nOf(c); return { company: c, ...(n !== undefined ? { n } : {}) }; };
       const co = cos[0] || (above.find(p => p.row.company) || { row: {} }).row.company || "";
       if (co) held.target = { ...one(co), ...(above.length ? { above: true } : {}), ...(cos.length > 1 ? { companies: cos.map(one) } : {}) };
     }
@@ -3079,7 +3096,7 @@
     const toolLabel = id => (TH.TOOLS.find(x => x[0] === id) || [])[1] || id;
     const none = IN.thread.none;
     // a company's words: its name, with the directory's hint only where two read the same (CoBox.label)
-    const coLabel = c => window.CoBox ? CoBox.label(c, d.companies, chat().hinted()) : c;
+    const coLabel = c => window.CoBox ? CoBox.label(c, d.companies, hintedKept()) : c;
     const value = k => {
       if (k === "role") return roleName(d.role);
       if (k === "companies") return d.companies.length ? d.companies.map(coLabel).join(", ") : none;
@@ -3143,7 +3160,7 @@
         onPick: it => {
           ui.co = ""; ui.undo = null;
           if (d.companies.some(x => CoBox.key(x) === CoBox.key(it.keep))) ui.line.companies = fill(IN.companies.dupe, { company: it.name });
-          else if (d.companies.length < maxCos) { d.companies.push(it.keep.slice(0, TH.LIMITS.company)); ui.line.companies = ""; if (CoBox.hinted(it)) chat().hint(it.keep); }
+          else if (d.companies.length < maxCos) { d.companies.push(it.keep.slice(0, TH.LIMITS.company)); ui.line.companies = ""; if (CoBox.hinted(it)) { dirPicked.add(it.keep); chat().hint(it.keep); } }
           paint(d.companies.length < maxCos ? "ans-co-in" : "ans-companies-btn");
         },
       });
@@ -4418,7 +4435,7 @@
     const kinds = ((kit || {}).kinds || []), used = [...Object.keys(a.tools || {}).filter(k => (a.tools || {})[k] === "use").map(k => (kinds.find(x => x.id === k) || {}).label).filter(Boolean), ...Quests.ownTools(a)];
     const shows = (((held.map || {}).read || {}).brings || []).map(b => b && b.name).filter(Boolean).slice(0, 8);
     const cos = ((held.target || {}).companies || []).map(x => x && typeof x === "object" ? x.company : x).filter(Boolean);
-    return { company: cos.length ? cos.join(", ") : held.company || "", tools: (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean),
+    return { company: cos.length ? cos.map(c => coShown(c, cos)).join(", ") : coShown(held.company || ""), tools: (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean),
       background: { tech: techId ? Copy.map.flow.tech.options[techId] || "" : "", tools: [...new Set(used)].slice(0, 8), skills: shows } };
   }
   let partShown = null;   // "<id>/<part>" last drawn: a move between parts puts the focus on the heading
@@ -5652,7 +5669,11 @@
       const target = kept1 ? kept1.row : people.length ? people.find(t => t.key === s.key).row : null;
       if (s.key) kept[s.type === "faculty" ? "prof" : "co"] = s.key;
       writeHash();
-      const W = Network.who(s.type, K), outs = Network.where(s.type, K, target), S = Network.say(s.type, K, target);
+      // a same-named directory company kept as "Name (hint)": the searches and the talking points use its name, over the
+      // role's postings without its namesake's (no posting of its own is read); the box and the note keep the hint
+      const hk = target && s.type !== "faculty" && coName(target.company) !== target.company, tx = hk ? { ...target, company: coName(target.company) } : target;
+      const Kx = hk ? { ...K, postings: K.postings.filter(p => p.company !== tx.company), employers: K.employers.filter(e => e.company !== tx.company) } : K;
+      const W = Network.who(s.type, K), outs = Network.where(s.type, Kx, tx), S = Network.say(s.type, Kx, tx);
       // the types are tabs (usability pass 2026-11-06, the Networking tabs): one Tab stop (the type chosen), the arrow
       // keys, Home and End move and choose; the page under them is the tab panel
       const tabs = `<div class="tabs nw-tabs" role="tablist" aria-label="${esc(C.typesAria)}">${types.map(t => `<button type="button" role="tab" id="nw-tab-${esc(t.id)}" aria-controls="nw-panel" tabindex="${t.id === s.type ? 0 : -1}" class="${t.id === s.type ? "on" : ""}" aria-selected="${t.id === s.type}" data-type="${esc(t.id)}">${esc(t.label)}</button>`).join("")}</div>`;
@@ -5709,7 +5730,7 @@
       // the company directory's rows after the box's own (COMPANY_DIRECTORY_ENABLED, web/cobox.js): taken only when
       // marked or pressed, kept as a typed company is (useCompany: the company stays the company, never swapped)
       const listed = faculty ? [] : targets.filter(t => !t.group).map(t => t.label);
-      const companyMore = !faculty && dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: listed }).map(x => ({ label: x.name, hint: x.hint || "", text: x.keep })) : null;
+      const companyMore = !faculty && dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: listed }).map(x => { if (CoBox.hinted(x)) dirPicked.add(x.keep); return { label: x.name, hint: x.hint || "", text: x.keep }; }) : null;
       const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp, free: companyFree, ...(companyMore ? { more: companyMore } : {}) } : {}), onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
       if (targetPick && companyMore) targetPick.input.addEventListener("focus", () => { directory.load().then(() => { if (targetPick.input.isConnected) targetPick.refresh(); }, () => { }); }, { once: true });
@@ -6580,7 +6601,7 @@
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
         <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p>${front ? `<label class="jskills"><input type="checkbox" id="jskills"${skillsOn ? " checked" : ""}> ${esc(FJ.showSkills)}</label>` : ""}<label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
-        <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1">${dirOn() ? `<div class="jco cobox" id="jco"><label class="sr-only" for="jco-q">${esc(JB.coBox.label)}</label><input type="text" id="jco-q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(JB.coBox.placeholder)}"></div>` : ""}<div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
+        <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1">${dirOn() ? `<div class="jco cobox" id="jco"><label class="jco-lab" for="jco-q">${esc(JB.coBox.label)}</label><input type="text" id="jco-q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(JB.coBox.placeholder)}"></div>` : ""}<div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
     const form = $("#jsearch"), railEl = $("#jrail");
@@ -6592,7 +6613,8 @@
       const ids = r.skills, N = 6, sorted = have ? [...ids].sort((a, b) => (have.has(D.skill_ids[b]) ? 1 : 0) - (have.has(D.skill_ids[a]) ? 1 : 0)) : ids;
       return `<div class="tags jtags">${sorted.slice(0, N).map(tagOf).join("")}${ids.length > N ? `<span class="tag thin">${esc(fill(JB.moreSkills, { n: ids.length - N }))}</span>` : ""}</div>`;
     };
-    let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
+    let fits = null, dupes = {}, last = null, moreCompanies = false;
+    const seenCos = new Set();   // every company an answer of this page named (the company box's Enter spells from it)   // last: the answer the page shows
     // the visa flag (strict: what the posting says, nothing when it says nothing) and the ways onward for a posting's
     // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
     // a click sends (Capture.cta, wired once on the document)
@@ -6709,7 +6731,7 @@
     // the front door (spec 3.8): Level and Company open, the rest behind "More filters", Field open inside it
     // the companies the rail lists before "More": twenty, or eighteen with the company box over the rail (the box finds
     // any company, and the rail keeps its height, so More filters stays where it was at 390)
-    const TOP_COS = dirOn() ? 18 : 20;
+    const TOP_COS = dirOn() ? 17 : 20;
     const openedFor = () => ({ field: true, role: false, level: front, entry: false, years: false, sector: false, group: false, sponsor: false, company: front, work: false });
     const opened = openedFor();
     railEl.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.group) opened[d.dataset.group] = d.open; }, true);
@@ -6854,6 +6876,11 @@
       // the rows held: this page's, the open posting's, and one a person opened while this answer was on its way
       const kept = s.open ? byId.get(s.open) : null;
       byId.clear(); for (const r of pg.rows) byId.set(r.id, r); if (ans.open) byId.set(ans.open.id, ans.open); if (kept && !byId.has(kept.id)) byId.set(kept.id, kept);
+      // the Company filter compares names exactly (web/jobs.js): a name typed in another case (or from an address) takes
+      // the file's spelling once an answer holds that company whole (CoBox.spell), and is asked again; never a part of a
+      // name, never a same-named company kept with its hint. Every company an answer named is kept for the box's Enter
+      for (const n of Object.keys(ans.companies || {})) seenCos.add(n);
+      { const fix = s.company && !(ans.companies || {})[s.company] ? CoBox.spell(s.company, Object.keys(ans.companies || {})) : null; if (fix && fix !== s.company) { s.company = fix; draw(); return; } }
       last = ans; dupes = ans.dupes; fits = ans.fits ? new Map(Object.entries(ans.fits)) : null; s.page = pg.page;
       if (ans.keys) for (const [id, k] of Object.entries(ans.keys)) keyById.set(id, k);
       paintCount();
@@ -6946,9 +6973,11 @@
       coIn.addEventListener("keydown", e => {
         if (e.key !== "Enter" || e.isComposing) return;
         e.preventDefault();
-        const t = coIn.value.trim(), k = CoBox.key(t), ix = directory.index();
-        const own = !t ? null : Object.keys((last && last.companies) || {}).find(n => CoBox.key(n) === k)
-          || (ix ? (Companies.search(ix, t, { limit: 8 }).find(r => r.postings && !r.hint && (CoBox.key(r.name) === k || CoBox.key(r.jobsName) === k)) || {}).jobsName : null);
+        const t = coIn.value.trim(), k = CoBox.key(t), ix = directory.index(), low = t.toLowerCase();
+        // the file's spelling of the whole name typed (any case), from every company an answer named, else from the
+        // directory's rows with postings (a name or an other name typed whole, never a same-named row); else as typed
+        const own = !t ? null : CoBox.spell(t, [...seenCos])
+          || (ix ? (Companies.search(ix, t, { limit: 8 }).find(r => r.postings && !r.hint && (CoBox.key(r.name) === k || CoBox.key(r.jobsName) === k || r.others.some(o => o.toLowerCase() === low))) || {}).jobsName : null);
         setCompany(own || t);
       });
     }
