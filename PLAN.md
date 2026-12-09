@@ -6766,10 +6766,10 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
   most) and the card shows as "Why you": no new field, no screen change. Off, or on with no focus, the request is the
   bytes of before (`tests/web/focus_parts.test.mjs`); `capture.test.mjs` holds the flag off.
 - **Built on** `main` at 21d0364 (with `feat/room-findings` #327, `fix/company-facts-use` #330 and the product refresh
-  of 2026-12-08 #331). `node evals/quests.mjs --reuse` here reads 85 of 87 cases with no request changed by the switch
-  (off); the two left, "grad_student_new · product.pm · target vp" and its second ask, are owed a paid run since the
-  product refresh changed the picked posting they carry (main's state too), so `evals/quests_baseline.md` stays as
-  main has it. A paid case for the switch on is owed.
+  of 2026-12-08 #331). `node evals/quests.mjs --baseline` (2026-12-08, $0.42 for three writes): 88 of 88 cases. The
+  two "target vp" cases, left without an answer when the product refresh changed the picked posting they carry, were
+  asked again; the new case "focus 2 parts" is reason 2 with the switch on: 3 of 3 kept, each naming Claude Code and a
+  test with real people. No request changed with the switch off.
 
 ## Later
 

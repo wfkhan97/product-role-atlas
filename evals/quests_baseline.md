@@ -1,6 +1,6 @@
 # The side-project eval baseline
 
-Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
+Written by `node evals/quests.mjs --baseline` on 2026-12-09: 88 of 88 cases, model claude-opus-5-5, direct. The rules are web/quests.js validate.
 
 ## The cases
 - course_list · business_analytics · own_tools: 3 asked, 3 kept; stop end_turn
@@ -59,6 +59,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, mod
 - grad_student_new · product.pm · room focus 4: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus 5: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus 6: 3 asked, 3 kept; stop end_turn
+- grad_student_new · product.pm · room focus 2 parts: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus above senior: 3 asked, 3 kept; stop end_turn
 - grad_student_new · product.pm · room focus and adjust: 1 asked, 1 kept; stop end_turn
 - pivot_phd_hci · market_research · own_tools: 3 asked, 3 kept; stop end_turn
@@ -91,7 +92,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, mod
 - template_placeholder_years · business_analytics · rewrite: 3 asked, 3 kept; stop end_turn
 - template_placeholder_years · marketing_manager · jobs: 3 asked, 3 kept; stop end_turn
 
-## Validity per rule (253 projects asked, 252 kept)
+## Validity per rule (256 projects asked, 255 kept)
 | rule | projects failing | share of projects |
 |---|---|---|
 | schema | 0 | 0% |
@@ -126,7 +127,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, mod
 (level_mix counts answers whose levels were not two beginner and one intermediate; share_dropped, quote_dropped and the six part notes of 2026-11-29 (done, checks, own, brief, reflect, artifact) cut a part, never the project.)
 
 ## The kept projects
-- levels: 168 beginner, 84 intermediate; with a share: 252 of 252
+- levels: 170 beginner, 85 intermediate; with a share: 255 of 255
 - sample-jobs cases: 23 projects kept; a why_role naming a picked job's employer: 0; a posting_quote the posting holds: 23
 - more-about-you cases: 3 read, 9 projects kept; a project on the aim only the extra text gives: 7; a project naming the tool or project only the extra text names: 2 (since 2026-12-05 the <extra> block asks for at least one project's subject from it, in general words and never a copied sentence, so every case should have a project on the aim)
 - target cases: 6 read, 18 projects kept; a project naming a level above Senior as the person's own (title, ship, why_role or why_person): 0; with n 0, a posting_quote in the raw answers: 0, kept: 0 of 6
@@ -178,26 +179,26 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, mod
   - why_role: Product managers increasingly ship AI features and must judge where they fail. Testing with real users proves that judgment.
 
 ### grad_student_new · product.pm · target vp
-- **Ranked experiments for a new advertiser's first audio ad**
-  - ships: A deck ranking experiments to help first-time advertisers launch an audio ad, three fully worked.
-  - why_role: Advertising product teams grow by getting new advertisers to a first campaign. Ranking experiments shows you choose what to build first. (quote: "Advertising")
-- **Who wins and loses from one audio ad change**
-  - ships: A one-page finding weighing one public ad product change for listeners, advertisers and creators.
-  - why_role: An ads product team answers to listeners, advertisers and creators at once. Weighing them openly is stakeholder management. (quote: "Advertising")
-- **Audio ad script helper tested with small businesses**
-  - ships: A live page that turns a small business's details into audio ad scripts, tested with owners.
-  - why_role: Ads teams are adding AI to help advertisers make creative. Shipping one and testing it shows you can. (quote: "Advertising")
+- **Ranked AI bets for fund accounting operations**
+  - ships: A deck ranking five AI use cases for fund accounting, stating which ideas get cut.
+  - why_role: An AI product manager at a custody bank must choose which AI ideas to fund first. This deck shows that choice in the open. (quote: "Prioritization & trade-offs")
+- **Stakeholder brief for an AI reconciliation pilot**
+  - ships: A sourced brief mapping who must approve an AI pilot in trade reconciliation.
+  - why_role: AI products in banking need sign-off from risk, ops and tech. Mapping those people early is core PM work. (quote: "Stakeholder management")
+- **Trade break triage prototype tested with two users**
+  - ships: A live app that sorts reconciliation breaks by likely cause, labeled by an LLM.
+  - why_role: An AI technical PM must know what a model can and cannot do in an operations flow. Building one shows it. (quote: "AI / machine learning")
 
 ### grad_student_new · product.pm · target vp (ask 2)
-- **Ranked experiments for first-time audio advertiser onboarding**
-  - ships: A short deck ranking experiments that help first-time advertisers launch their first audio ad.
-  - why_role: Ad products grow when new advertisers reach a live campaign. Ranking experiments with guardrails is everyday PM work. (quote: "Advertising")
-- **Stakeholder map for a podcast ad frequency change**
-  - ships: A sourced stakeholder map showing who wins and loses when podcast ad load changes.
-  - why_role: Ad changes touch listeners, creators and advertisers at once. PMs line them up before anything ships. (quote: "Advertising")
-- **AI script checker for small business audio ads**
-  - ships: A web app that reviews a draft audio ad script and suggests a clearer rewrite.
-  - why_role: Ad products now use AI to help advertisers make creative. PMs must judge where model output helps or misleads. (quote: "Advertising")
+- **T+1 settlement breaks and where AI could help**
+  - ships: A one-page finding on how AI could cut T+1 settlement exceptions, with open questions.
+  - why_role: An AI product manager at a custody bank must judge where models fit operations. This shows that judgment on a real case. (quote: "AI / machine learning")
+- **NAV break triage screen with a cut list**
+  - ships: A clickable prototype of an AI triage screen for fund accountants, plus what you cut.
+  - why_role: The role asks you to choose what ships and what waits. A visible cut list shows that trade-off directly. (quote: "Prioritization & trade-offs")
+- **One release note, three stakeholder updates**
+  - ships: An assistant that rewrites one release note into updates for compliance, operations and clients.
+  - why_role: AI product managers at large banks must align compliance, operations and client teams. This shows you tailor one change for each. (quote: "Stakeholder management")
 
 ## The run-through cases (2026-12-06), to read
 
@@ -465,6 +466,23 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, mod
   - ships: A tool that turns raw user interview notes into ranked, quoted problem statements.
   - build with: coding_agents: Cursor, Claude Code
 
+### grad_student_new · product.pm · room focus 2 parts
+- the reason: "Projects where I build a working AI product prototype with Claude Code and test it with real users, not decks or essays."
+- 3 projects in the raw answers, 3 kept
+- kept projects following the reason (\busers?\b|\btesters?\b|usability|interview, an artifact of live_page, assistant, automation, workspace): 3 of 3
+- kept projects naming the tool the reason names (Claude Code): 3 of 3
+- kept projects with a test with real people: 3 of 3
+- kept projects whose title or ship is what the reason does not want: 0
+- **Interview notes synthesizer that cites every quote** (assistant)
+  - ships: An assistant that turns raw interview notes into pain points, each backed by a quote.
+  - build with: coding_agents: Claude Code
+- **Study group matcher that explains each match** (live_page)
+  - ships: A live app that matches classmates into study groups and explains each match in plain words.
+  - build with: coding_agents: Claude Code
+- **AI budgeting coach tested with six real users** (live_page)
+  - ships: A working AI budgeting coach with tester ratings and a ship-or-stop note for a founder.
+  - build with: coding_agents: Claude Code
+
 ### grad_student_new · product.pm · room focus above senior
 - the reason: "VP of Product strategy projects"
 - 3 projects in the raw answers, 3 kept
@@ -490,7 +508,7 @@ Written by `node evals/quests.mjs --baseline` on 2026-12-08: 87 of 87 cases, mod
   - build with: app_builders: Lovable, Bolt
 
 ## Drops and cost
-- cases read: 87 of 87; asked this run: 2, $0.27 spent on those calls
-- projects dropped: 1 of 253 (0%); cases with no project kept after the retry: 0; retries: 0
-- tokens: 197965 in, 447850 out, 393200 cache read, 34405 cache written
-- cost at Opus 5.5 ($4 / $20 per million in / out): $10.00 in all, $0.115 per person (one write)
+- cases read: 88 of 88; asked this run: 3, $0.42 spent on those calls
+- projects dropped: 1 of 256 (0%); cases with no project kept after the retry: 0; retries: 0
+- tokens: 201427 in, 454036 out, 393200 cache read, 39320 cache written
+- cost at Opus 5.5 ($4 / $20 per million in / out): $10.16 in all, $0.115 per person (one write)
