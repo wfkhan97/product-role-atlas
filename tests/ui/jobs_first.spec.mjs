@@ -59,7 +59,7 @@ test("the top bar holds three items; home keeps the Projects and Who to meet car
   await expect.poll(() => barKeys(general)).toEqual(["jobs", "skills"]);
   // the routes still work, and the bar marks no section for them
   await gotoHash(general, "#/network?role=product.pm");
-  await general.locator("#nw-prep").waitFor({ timeout: 60_000 });
+  await general.locator("#meet-cards").waitFor({ timeout: 60_000 });
   await expect(general.locator("#verbs a.toplink.on")).toHaveCount(0);
   expect(await fitsWidth(general)).toBe(true);
 });
@@ -111,7 +111,7 @@ test("card → the job's own page → its fit, a project and who to meet; the pa
   await gotoHash(page, href);
   await expect(page.locator("#main h1.job-t")).toHaveText(row.title);
   await people.locator("[data-next-people]").click();
-  await page.locator("#nw-prep").waitFor({ timeout: 60_000 });
+  await page.locator("#meet-cards").waitFor({ timeout: 60_000 });
   await expect.poll(() => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"))).toBe(row.company);
   expect(await fitsWidth(page)).toBe(true);
 });

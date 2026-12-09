@@ -208,7 +208,7 @@ test("a gated address before the intake shows the gate naming it; after the thre
   if (process.env.FD_SHOTS) await page.screenshot({ path: path.join(process.env.FD_SHOTS, `home-gated-return-${test.info().project.name}.png`), fullPage: true });
   await axeBoth(page, "front home after a gated return");
   await back.click();
-  await page.locator("#nw-role").waitFor({ timeout: 30_000 });
+  await page.locator("#meet-cards").waitFor({ timeout: 30_000 });   // Who to meet redesigned (MEET_REDESIGN_ENABLED)
   expect(await page.evaluate(() => sessionStorage.getItem("front.next")), "used once").toBeNull();
   // home again: the cards, no line
   await page.evaluate(() => { location.hash = "#/home"; });
@@ -267,16 +267,16 @@ test("home after the intake: the goal as chips, the three cards, Jobs that fit y
   await page.evaluate(() => { location.hash = "#/"; });
   await expect.poll(() => hashOf(page)).toBe("#/home");
   await page.evaluate(() => { location.hash = "#/network?role=pmm"; });
-  await page.locator("#nw-role").waitFor({ timeout: 30_000 });
+  await page.locator("#meet-cards").waitFor({ timeout: 30_000 });
   await expect(page.locator("#fd-gate")).toHaveCount(0);
   // a bare #/network opens on the goal's company, as the menu's link does (Cowork, 2026-12-05: it opened on Amazon);
-  // an address that names a tab keeps its own default
+  // an address that names a tab keeps its own default; redesigned (MEET_REDESIGN_ENABLED), the goal's company is the chip on
   await page.evaluate(() => { location.hash = "#/home"; });
   await page.locator("#pj-row").waitFor({ timeout: 30_000 });
   await page.evaluate(() => { location.hash = "#/network"; });
-  await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
-  await expect(page.locator("#main #nw-target input")).toHaveValue(company);
-  await expect(page.locator('#main .nw-tabs [data-type="hm"]')).toHaveAttribute("aria-selected", "true");
+  await page.locator("#main #meet-cards").waitFor({ timeout: 30_000 });
+  await expect(page.locator("#main #meet-reach [data-co]", { hasText: company })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#main #meet-reach .msg-title")).toHaveText(/^You are aiming for /);
   await expect.poll(() => hashOf(page)).toBe("#/network?" + new URLSearchParams({ role: "pmm", type: "hm", target: company }));
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
@@ -352,11 +352,12 @@ for (const [what, email, campus] of [["a campus address opens Classes and the al
       await expect(page.locator(".home-bounce")).toContainText("Classes is for");
     }
     await page.evaluate(() => { location.hash = "#/network?role=pmm"; });
-    await page.locator("#main #nw-prep").waitFor({ timeout: 30_000 });
-    const tab = id => page.locator(`#main .nw-tabs [data-type="${id}"]`);
-    await expect(tab("hm")).toHaveCount(1);
-    await expect(tab("alum")).toHaveCount(campus ? 1 : 0);
-    await expect(tab("faculty")).toHaveCount(campus ? 1 : 0);
+    // Who to meet redesigned (MEET_REDESIGN_ENABLED): the cards, the alum's and faculty's for a campus address only
+    await page.locator("#main #meet-cards").waitFor({ timeout: 30_000 });
+    const card = id => page.locator(`#main [data-card="${id}"]`);
+    await expect(card("hm")).toHaveCount(1);
+    await expect(card("alum")).toHaveCount(campus ? 1 : 0);
+    await expect(card("faculty")).toHaveCount(campus ? 1 : 0);
     expect(unexpected(page.consoleErrors)).toEqual([]);
   });
 }

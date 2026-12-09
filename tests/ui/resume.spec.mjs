@@ -8,7 +8,7 @@
 //   - Start over asks first, and Keep changes nothing
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 // with the front door About you is the goal with Change and Forget: no wizard, no summary (front_home.spec.mjs)
 const NO_WIZARD = "the front door's About you is the goal with Change and Forget, not the wizard (front_home.spec.mjs)";
@@ -17,8 +17,9 @@ const FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..",
 // the body web/api/infer.js sends on a 200: { inferred: [{ id, line, why }], model, ms }
 const ANSWER = JSON.stringify({ inferred: [], model: "stub", ms: 1 });
 
-async function visit(visitor, { email = GENERAL_EMAIL, storage = {}, hash = "#/home", infer = 503 } = {}) {
+async function visit(visitor, { email = GENERAL_EMAIL, storage = {}, hash = "#/home", infer = 503, flags = null } = {}) {
   const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1", ...storage } });
+  if (flags) await setFlags(page.context(), flags);
   page.inferCalls = 0;
   await page.route(/\/api\/infer$/, route => { page.inferCalls++; return infer === 200 ? route.fulfill({ status: 200, contentType: "application/json", body: ANSWER }) : route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }); });
   await page.goto("/#/home");
@@ -57,9 +58,28 @@ test("Find jobs: the rail note's link carries the search too", async ({ visitor 
   expect(decodeURIComponent((await hashOf(page)).split("next=")[1])).toMatch(/^#\/jobs\?q=analyst&entry=mba/);
 });
 
-test("Networking: \"Add your résumé\" on the prep card comes back to the same role and type with the card drawn", async ({ visitor }) => {
+// Who to meet redesigned (MEET_REDESIGN_ENABLED): the link is in What to say's sidebar; the address it comes back to
+// holds the role, the type and the company, and the cards are drawn again
+test("Networking: \"Add your résumé\" in What to say comes back to the same role, type and company with the cards drawn", async ({ visitor }) => {
   const start = "#/network?role=product.pm&type=recruiter";
   const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: start });
+  await page.locator("#main #meet-cards [data-card=recruiter] [data-say]").click();
+  const link = page.locator("#nw-say a[data-resume-link]");
+  await link.waitFor();
+  const before = await hashOf(page);
+  await link.click();
+  await expect.poll(() => hashOf(page)).toMatch(/^#\/you\?step=2&next=/);
+  await giveResume(page);
+  await expect.poll(() => hashOf(page)).toBe(before);
+  expect(before.startsWith(start)).toBe(true);
+  await expect(page.locator("#main #meet-cards")).toBeVisible();
+  await page.locator("#main #meet-cards [data-card=recruiter] [data-say]").click();
+  await expect(page.locator("#nw-say ol.meet-qs li")).toHaveCount(3);
+  await expect(page.locator("#nw-say a[data-resume-link]")).toHaveCount(0);   // the résumé is on file now
+});
+test("Networking, MEET_REDESIGN_ENABLED off: \"Add your résumé\" on the prep card comes back to the same role and type with the card drawn", async ({ visitor }) => {
+  const start = "#/network?role=product.pm&type=recruiter";
+  const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: start, flags: { MEET_REDESIGN_ENABLED: false } });
   const link = page.locator("#nw-prep a[data-resume-link]");
   await link.waitFor();
   const before = await hashOf(page);

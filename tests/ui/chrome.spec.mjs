@@ -246,7 +246,7 @@ test("About counts the verbs this visitor has, and names alumni only for a campu
 // nothing; with the flag off the five sections are back and Who to meet is marked (the crumbs move the mark)
 for (const [state, flags, mark] of [["on", null, null], ["off", { JOBS_FIRST_ENABLED: false }, Copy.common.bar.network]]) {
   test(`the current mark: a professor opened from Networking marks ${mark ? "Networking" : "no item"} (Jobs first ${state})`, async ({ visitor }) => {
-    const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/network?role=product.pm&type=faculty", flags });
+    const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/network?role=product.pm&type=faculty", flags: { MEET_REDESIGN_ENABLED: false, ...flags } });   // today's Faculty tab (the redesign: meet.spec.mjs)
     const skip = page.locator("#main button", { hasText: "Skip for now" });
     await expect(skip.or(page.locator("#main a.r[href^='#/professor/']").first())).toBeVisible({ timeout: 20_000 });
     if (await skip.isVisible()) await skip.click();

@@ -142,7 +142,7 @@ test("a posting's panel leads onward: the job's own page, the fit for its role, 
   // a press goes there and tells the funnel which link, with the role
   await next.nth(3).click();
   await expect.poll(() => page.evaluate(() => location.hash)).toMatch(/^#\/network\?role=/);
-  await page.locator("#main #nw-prep").waitFor();
+  await page.locator("#main #meet-cards").waitFor();
   await expect.poll(() => page.rows.filter(r => r.name === "cta_click" && r.cta === "job_people").map(r => r.role_id)).toEqual([row.role]);
   await expect.poll(() => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("target"))).toBe(row.company);
 });

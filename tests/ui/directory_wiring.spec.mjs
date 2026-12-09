@@ -217,7 +217,7 @@ async function network(visitor, info, flags) {
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1" } });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
   page.dirAsked = 0; page.on("request", r => { if (/\/data\/companies\.json/.test(r.url())) page.dirAsked++; });
-  if (flags) await setFlags(page.context(), flags);
+  await setFlags(page.context(), { MEET_REDESIGN_ENABLED: false, ...flags });   // today's box; the redesign's is meet.spec.mjs's
   await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
   await page.goto("/#/home"); await waitForScreen(page, "home");
   await gotoHash(page, "#/network?role=product.pm&type=hm");

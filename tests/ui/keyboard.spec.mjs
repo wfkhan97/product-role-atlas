@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, expect, gotoHash, waitForScreen, axe, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, axe, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const RESUME_TEXT = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "evals", "resumes", "grad_student_new.txt"), "utf8");
 const RESUME = JSON.stringify({ text: RESUME_TEXT, name: "grad_student_new.txt", words: RESUME_TEXT.split(/\s+/).filter(Boolean).length });
@@ -20,9 +20,10 @@ const desktopOnly = info => test.skip(info.project.name !== "desktop", "keyboard
 // a visitor past the door (gmail or campus), with a résumé kept or not, in a theme ("light", "dark") or the device's
 // every guide screen read as seen, so the guide's card never takes focus or Esc in a keyboard test (tests/ui/guide.spec.mjs covers the guide)
 const GUIDE_SEEN = JSON.stringify(Object.fromEntries(["home", "classes", "jobs", "skills", "role", "fit", "explore", "field", "network", "you", "about", "course", "play", "professor", "event"].map(k => [k, 99])));
-async function visit(visitor, { email = GENERAL_EMAIL, resume = false, theme = null, hash = "#/home" } = {}) {
+async function visit(visitor, { email = GENERAL_EMAIL, resume = false, theme = null, hash = "#/home", flags = null } = {}) {
   const storage = { "door.email": email, "door.where": "", "door.seen": "1", "guide.seen": GUIDE_SEEN, ...(resume ? { resume: RESUME } : {}), ...(theme ? { theme } : {}) };
   const page = await visitor.open({ storage });
+  if (flags) await setFlags(page.context(), flags);
   await page.goto("/#/home");
   await waitForScreen(page, "home");
   if (hash !== "#/home") await gotoHash(page, hash);
@@ -129,9 +130,26 @@ test("launcher: Enter on a field tile moves focus to its first role; Back to all
 });
 
 // ---------- Networking: the person types and the Company box ----------
-test("Networking: the types are tabs: one Tab stop, Enter keeps focus, the arrows, Home and End move and select", async ({ visitor }, info) => {
+// Who to meet redesigned (MEET_REDESIGN_ENABLED, on in the file): the companies are buttons, What to say opens the
+// sidebar (Escape and the focus back: meet.spec.mjs); today's tabs and Company box are kept as cases with it off
+const OLD_MEET = { MEET_REDESIGN_ENABLED: false };
+test("Networking: a company chip pressed by keyboard puts it on and keeps focus on it; Change the role opens the Role box with the focus in it", async ({ visitor }, info) => {
   desktopOnly(info);
-  const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/network?role=product.pm" });
+  const page = await visit(visitor, { hash: "#/network?role=product.pm" });
+  const chips = page.locator("#main #meet-reach [data-co]");
+  await chips.nth(1).waitFor();
+  const name = (await chips.nth(1).textContent()).trim();
+  await chips.nth(1).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main #meet-reach [data-co]").nth(1)).toHaveAttribute("aria-pressed", "true");
+  expect(await active(page)).toMatchObject({ key: { co: name } });
+  await page.locator("#meet-change-role").focus();
+  await page.keyboard.press("Enter");
+  expect(await activeIs(page, "#main #nw-role input"), "focus in the Role box").toBe(true);
+});
+test("Networking, MEET_REDESIGN_ENABLED off: the types are tabs: one Tab stop, Enter keeps focus, the arrows, Home and End move and select", async ({ visitor }, info) => {
+  desktopOnly(info);
+  const page = await visit(visitor, { email: CAMPUS_EMAIL, hash: "#/network?role=product.pm", flags: OLD_MEET });
   const tabs = page.locator("#main .nw-tabs [role=tab]");
   await tabs.first().waitFor();
   const n = await tabs.count();
@@ -162,9 +180,9 @@ test("Networking: the types are tabs: one Tab stop, Enter keeps focus, the arrow
   await expect.poll(selected).toBe(ids[0]);
   expect(await active(page)).toMatchObject({ key: { type: ids[0] } });
 });
-test("Networking: a company chosen in the Company box by keyboard keeps focus in the box", async ({ visitor }, info) => {
+test("Networking, MEET_REDESIGN_ENABLED off: a company chosen in the Company box by keyboard keeps focus in the box", async ({ visitor }, info) => {
   desktopOnly(info);
-  const page = await visit(visitor, { hash: "#/network?role=product.pm" });
+  const page = await visit(visitor, { hash: "#/network?role=product.pm", flags: OLD_MEET });
   const box = page.locator("#main #nw-target input");
   await box.waitFor();
   const before = await box.inputValue();
@@ -287,8 +305,9 @@ const RULES = ["link-in-text-block", "label-content-name-mismatch", "color-contr
 const SCREENS = [
   ["Find jobs", "#/jobs", "#main .jcard", {}],
   ["the launcher", "#/skills", "#lf-body [data-field]", {}],
-  ["Networking", "#/network?role=product.pm", "#main .nw-tabs", { email: CAMPUS_EMAIL }],
-  ["Networking, faculty", "#/network?role=product.pm&type=faculty", "#main .nw-tabs", { email: CAMPUS_EMAIL }],
+  ["Networking", "#/network?role=product.pm", "#main #meet-cards", { email: CAMPUS_EMAIL }],
+  ["Networking, today's tabs", "#/network?role=product.pm", "#main .nw-tabs", { email: CAMPUS_EMAIL, flags: { MEET_REDESIGN_ENABLED: false } }],
+  ["Networking, today's faculty tab", "#/network?role=product.pm&type=faculty", "#main .nw-tabs", { email: CAMPUS_EMAIL, flags: { MEET_REDESIGN_ENABLED: false } }],
   ["the role page", "#/role/pm", "#main .role-head .heart", {}],
   ["the fit screen", "#/role/pm/fit", "#main #drop", {}],
   ["a field page", "#/field/marketing", "#main .field-split .list a.r", {}],
