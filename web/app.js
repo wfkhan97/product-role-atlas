@@ -7400,7 +7400,7 @@
       UI.btn(EP.jobs, { href: Network.jobsHref({ role }, window.Levels ? Levels.wordOfStep(state.level) : null), attrs: { "data-onward": "role_jobs", "data-role": role.id } }),
     ].join("");
     // the old page's other ways onward, one tap away: the game, the course check, the fit screen
-    const M = EP.more, more = [[`#/play/${PRACTISE}?role=${encodeURIComponent(role.id)}`, M.game], [`#/role/${encodeURIComponent(role.id)}/course`, M.course], [`#/role/${encodeURIComponent(role.id)}/fit`, M.fit]];
+    const M = EP.more, more = [[`#/play/${PRACTISE}?role=${encodeURIComponent(role.id)}`, M.game], [`#/role/${encodeURIComponent(role.id)}/course`, M.course], ...(listsOk && !(frontDoorOn() && Routes.FrontGate.shut(`#/role/${encodeURIComponent(role.id)}/fit`, frontDone())) ? [[`#/role/${encodeURIComponent(role.id)}/fit`, M.fit]] : [])];
     const act = `<section class="surface er-act" id="er-act" aria-labelledby="er-act-h"><h2 id="er-act-h">${esc(EP.buildHeading)}</h2><p class="muted">${lead}</p><div class="er-acts">${acts}</div>
       <h3 class="er-more-h">${esc(M.heading)}</h3><ul class="er-more">${more.map(([h, t]) => `<li><a href="${esc(h)}">${esc(t)}</a></li>`).join("")}</ul></section>`;
     // everything the postings ask for, folded: every area, the credentials and the industries, each skill with its share

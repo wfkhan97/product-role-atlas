@@ -68,14 +68,12 @@ const ROWS = [
 ];
 const GENERIC = new Set(["stake"]);
 
-test("lists: craft skills only, by share, five at most each; behaviours, generic skills and the overflow go to `more`", () => {
+test("lists: craft first, by share, five at most each; the overflow goes to `more`", () => {
   const L = Explore.lists(ROWS, { skillById: byId, generic: GENERIC });
-  assert.deepEqual(L.show.map(x => x.id), ["roadmap", "strategy", "metrics", "prd", "launch"], "the five shown with the highest share, by share");
-  for (const k of Explore.KINDS) { assert.ok(L[k].length <= 5, k); assert.ok(L[k].every(x => x.craft && x.kind === k)); }
-  assert.deepEqual(L.build.map(x => x.id), ["__ai", "pricing"], "AI literacy (the matcher's slot) is craft; one row per skill");
-  assert.deepEqual(L.close.map(x => x.id), [], "a behaviour shown through a carrier is not in the lists");
+  assert.deepEqual(L.show.map(x => x.id), ["roadmap", "strategy", "metrics", "prd", "launch"], "the five craft skills with the highest share, by share");
+  for (const k of Explore.KINDS) { assert.ok(L[k].length <= 5, k); assert.ok(L[k].every(x => x.kind === k)); }
   const more = L.more.map(x => x.id).sort();
-  assert.deepEqual(more, ["comms", "research", "sql", "stake"].sort(), "the sixth and seventh shown, the behaviour and the generic skill wait in `more`");
+  assert.deepEqual(more, ["research", "sql"], "the sixth and seventh shown wait in `more`");
   assert.ok(!more.includes("fintech") && !more.includes("x_diff"), "the industry slot and the differentiators are out");
   assert.equal(Explore.lists(ROWS, { skillById: byId, generic: GENERIC, cap: 2 }).show.length, 2);
 });
@@ -122,15 +120,18 @@ async function fitOn(id, file) {
 }
 
 for (const [id, file] of [["product.pm", "grad_student_new.txt"], ["management_consultant", "experienced_with_coursework.txt"], ["tech.software_engineer", "experienced_with_coursework.txt"]]) {
-  test(`a real fit (${id}, ${file}): three lists of craft skills, five at most, each a row the matcher gave with that status`, async () => {
+  test(`a real fit (${id}, ${file}): three lists, craft first, five at most, each a row the matcher gave with that status`, async () => {
     const generic = await atlas.genericSkills();
     const f = await fitOn(id, file);
     const L = Explore.lists(f.r.rows, { skillById: f.R.skillById, generic });
     let n = 0;
+    for (const k of Explore.KINDS) {
+      const c = L[k].map(x => Explore.isCraft(f.R.skillById, x.id, generic));
+      assert.ok(c.every((v, i) => i === 0 || v <= c[i - 1]), `${k}: craft skills before the others`);
+    }
     for (const k of Explore.KINDS) for (const x of L[k]) {
       n++;
       assert.ok(L[k].length <= 5);
-      assert.ok(Explore.isCraft(f.R.skillById, x.id, generic), `${x.id} is craft`);
       const rows = f.r.rows.filter(y => y.id === x.id);
       assert.ok(rows.some(y => Explore.STATE_OF[y.status] === k && y.tier !== "diff"), `${x.id} sits in ${k} as the matcher says`);
     }
@@ -368,4 +369,40 @@ test("the copy: no percentage and no duration in the new screens' words", () => 
   const all = JSON.stringify([Copy.explore.start, Copy.explore.page, Copy.explore.skill]);
   assert.ok(!/%/.test(all));
   assert.ok(!/\b(minutes?|hours?|days?|weeks?|months?)\b/i.test(all));
+});
+
+// ---------- the preview walk of 2026-12-08 ----------
+test("lists: craft first, then the other skills of that status; the AI slot with no skill of its own is not drawn", () => {
+  const L = Explore.lists(ROWS, { skillById: byId, generic: GENERIC });
+  assert.deepEqual(L.close.map(x => x.id), ["comms"], "a way of working shown through a skill fills an empty list");
+  assert.deepEqual(L.build.map(x => x.id), ["pricing", "stake"], "craft first, then the generic skill");
+  assert.ok(!L.build.some(x => x.id === "__ai"), "no AI literacy row: the fold has no such skill");
+  assert.deepEqual(L.show.map(x => x.id), ["roadmap", "strategy", "metrics", "prd", "launch"], "five craft fill the list; the rest wait");
+});
+
+test("over every fit of three roles, eight résumés and five views: a list is empty only when no skill has its status, and every listed skill is in the fold under its name and status", async () => {
+  const generic = await atlas.genericSkills(), files = fs.readdirSync(path.join(root, "evals", "resumes")).filter(f => f.endsWith(".txt"));
+  let fits = 0;
+  for (const id of ["product.pm", "management_consultant", "tech.software_engineer"]) {
+    const R = await atlas.role(id), { M } = await atlas.matcher(R);
+    for (const file of files) for (const lvl of ["all", ...atlas.STEPS]) {
+      const slice = lvl === "all" ? R.jobs : R.jobs.filter(j => atlas.stepOf(j) === lvl); if (!slice.length) continue;
+      const r = M.match(resume(file), { jobs: slice, familyJobs: R.jobs, label: R.role.label }, { ladder: R.role.ladder });
+      const L = Explore.lists(r.rows, { skillById: R.skillById, generic }); fits++;
+      const fold = new Map(atlas.areas(R, slice).areas.flatMap(a => a.skills).map(s => [s.id, s.name]));
+      for (const k of Explore.KINDS) {
+        const any = r.rows.some(x => x.tier !== "diff" && x.slot !== "__domain" && R.skillById[x.id] && Explore.STATE_OF[x.status] === k);
+        if (!L[k].length) assert.ok(!any, `${id} ${file} ${lvl}: ${k} empty while a skill has that status`);
+        for (const x of L[k]) {
+          assert.equal(fold.get(x.id), x.name, `${id} ${file} ${lvl}: ${x.name} is in the fold under that name`);
+          assert.equal(Explore.stateOf(Explore.rowFor(r, x.id, R.skillById[x.id]).status), k, `${x.name}: the fold marks it ${k}`);
+        }
+      }
+    }
+  }
+  assert.ok(fits >= 100);
+}, { timeout: 240_000 });
+
+test("the fit screen's link shows only where the front door's gate opens it, and never on a tech role whose lists wait", () => {
+  assert.match(app, /\.\.\.\(listsOk && !\(frontDoorOn\(\) && Routes\.FrontGate\.shut\(`#\/role\/\$\{encodeURIComponent\(role\.id\)\}\/fit`, frontDone\(\)\)\) \? \[\[`#\/role\/\$\{encodeURIComponent\(role\.id\)\}\/fit`, M\.fit\]\] : \[\]\)/);
 });

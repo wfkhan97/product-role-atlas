@@ -50,8 +50,8 @@
   // (review of 2026-12-08: thin and presumed are not shown, as the sidebar says and as the fit's gap rule counts them,
   // so they are To build; You are close is a skill the résumé shows another way)
   const STATE_OF = { evidenced: "show", transferable: "close", through: "close", inferred: "close", thin: "build", presumed: "build", gap: "build" };
-  const SMALL = 10;   // a share in words needs this many postings; under it, the count itself
   const KINDS = ["show", "close", "build"];
+  const SMALL = 10;   // a share in words needs this many postings; under it, the count itself
   const stateOf = status => STATE_OF[status] || null;
   // the AI slot (the matcher's "__ai", AI literacy) with no skill of its own is craft: a technical ask
   const isCraft = (byId, id, generic) => id === "__ai" || Network.askable({ skillById: byId || {} }, id, generic instanceof Set ? generic : new Set(generic || []));
@@ -61,14 +61,19 @@
   // o.countOf(id, share): the postings of the view that ask for it (for a small view's count)
   function lists(rows, o = {}) {
     const n = o.cap || CAP, byId = o.skillById || {}, generic = o.generic instanceof Set ? o.generic : new Set(o.generic || []), countOf = o.countOf || (() => null);
-    const out = { show: [], close: [], build: [], more: [] }, seen = new Set();
-    const keep = (rows || []).filter(x => x && x.tier !== "diff" && x.slot !== "__domain" && STATE_OF[x.status]).slice().sort((a, b) => (b.w || 0) - (a.w || 0));
+    const out = { show: [], close: [], build: [], more: [] }, seen = new Set(), rest = { show: [], close: [], build: [] };
+    // a row is drawn only as a skill of the role (the fold's name and row): the AI slot with no skill of its own ("AI
+    // literacy") and the industry slot are not skills the fold lists
+    const keep = (rows || []).filter(x => x && x.tier !== "diff" && x.slot !== "__domain" && byId[x.id] && STATE_OF[x.status]).slice().sort((a, b) => (b.w || 0) - (a.w || 0));
     for (const x of keep) {
       if (seen.has(x.id)) continue; seen.add(x.id);
       const kind = STATE_OF[x.status], craft = isCraft(byId, x.id, generic);
-      const item = { id: x.id, slot: x.slot, name: (byId[x.id] && byId[x.id].name) || x.name || x.slotName || x.id, kind, status: x.status, share: x.w || 0, count: countOf(x.id, x.w || 0), craft };
-      if (craft && out[kind].length < n) out[kind].push(item); else out.more.push(item);
+      const item = { id: x.id, slot: x.slot, name: byId[x.id].name || x.name || x.id, kind, status: x.status, share: x.w || 0, count: countOf(x.id, x.w || 0), craft };
+      (craft ? out[kind] : rest[kind]).push(item);
     }
+    // craft first, then the other skills of that status (ways of working, the generic ones) by share, five at most: a
+    // list is empty only when no skill of the fold has its status
+    for (const k of KINDS) { const all = [...out[k], ...rest[k]]; out[k] = all.slice(0, n); out.more.push(...all.slice(n)); }
     return out;
   }
   // skills: the role's skills (R.skills), shareOf(id): the share in the view (Atlas.shares(slice).share)
