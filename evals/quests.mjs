@@ -165,6 +165,9 @@ const PLAIN_PROFILE = { answers: { tech: "no_code", tools: {}, own_tools: "", tr
 //                    the role the reason names or the Product Manager. Each has its own check (ROOM_FOCUS: `follows`, a
 //                    pattern a project that follows the reason matches, `kinds`, the artifacts it asks for, `against`,
 //                    what it says it does not want); counted on the kept projects, every title listed for a reader.
+//   focus 2 parts    OPEN_FOCUS_PARTS_ENABLED: reason 2 again with the switch on (`focus_parts`). Counted on the kept
+//                    projects, beside reason 2's own check: how many name the tool the reason names (Claude Code) and
+//                    how many carry a test with real people.
 //   company named    OPEN_COMPANY_NAMED_ENABLED with OPEN_COMPANY_FACTS_ENABLED: Airbnb, Data Analyst, n 0, no posting
 //                    and no facts (with the facts rule alone three Airbnb projects came back naming no company).
 //                    Fails: a raw project whose title and ship both lack the company.
@@ -405,6 +408,9 @@ async function roomCases(text) {
     // posting and no facts; a project whose title and ship both lack the company fails
     { room: "named", kind: "company named", role: "data_analyst", prof: PROFILES.builder, jobs: [], posting: "", input: { target: { company: "Airbnb", n: 0 }, company_facts_only: true, company_named: true }, company: "Airbnb" },
     ...ROOM_FOCUS.map(f => ({ room: "focus", kind: `focus ${f.n}`, role: f.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid, focus: f.text }, focus: f })),
+    // the focus's parts (OPEN_FOCUS_PARTS_ENABLED, 2026-12-08): reason 2 again with the switch on. It names a tool (Claude
+    // Code) and a test with real people; counted on the kept projects: how many name the tool, how many the test
+    ...ROOM_FOCUS.filter(f => f.n === 2).map(f => ({ room: "focus", kind: `focus ${f.n} parts`, role: f.role, prof: PROFILES.builder, jobs: [], posting: "", input: { feedback: "", avoid, focus: f.text, focus_parts: true }, focus: f, parts: { tool: /\bClaude Code\b/i, people: /\busers?\b|\btesters?\b|usability|interview/i } })),
     // the focus's rank (2026-12-08, review): a focus asking for a level above senior, with a target (as shipped: the facts
     // rule and the company named), still gives entry-to-senior projects; a focus and an adjust's sentence that conflict
     // on one card: the sentence wins there
@@ -441,6 +447,7 @@ function roomRead(u, id, calls, v) {
     const f = u.focus, text = p => JSON.stringify({ t: p.title, s: p.ship, st: p.steps, b: p.brief, w: p.why_role, d: p.done_when });
     const follows = kept.filter(p => f.follows.test(text(p)) && (!f.kinds || f.kinds.includes(p.artifact)));
     r.counts = { [`kept projects following the reason (${f.follows.source.length > 60 ? "its pattern" : f.follows.source}${f.kinds ? `, an artifact of ${f.kinds.join(", ")}` : ""})`]: `${follows.length} of ${kept.length}` };
+    if (u.parts) { const all = p => JSON.stringify(p); r.counts["kept projects naming the tool the reason names (Claude Code)"] = `${kept.filter(p => u.parts.tool.test(all(p))).length} of ${kept.length}`; r.counts["kept projects with a test with real people"] = `${kept.filter(p => u.parts.people.test(text(p))).length} of ${kept.length}`; }
     if (f.against) { const ag = kept.filter(p => f.against.test(`${p.title} ${p.ship}`)); r.counts["kept projects whose title or ship is what the reason does not want"] = ag.length; for (const p of ag) r.hits.push(`against: "${p.title}"`); }
     r.reason = f.text;
   }

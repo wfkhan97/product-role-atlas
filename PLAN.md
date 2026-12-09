@@ -6751,6 +6751,26 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
   its own); no statement read as recent and not in the request in either. The Spotify case (no facts) was asked
   again: no product on the list, no recent claim.
 
+## The focus's parts (`feat/focus-reason-parts`, 2026-12-08)
+
+- **Decision** (the owner): one writer switch, `OPEN_FOCUS_PARTS_ENABLED`, shipped off; the owner flips it from the
+  numbers. With a focus, the `<focus>` block carries one more line: where the person's words name a tool to build with,
+  a test with real people, or a kind of thing to build, each applies to every project (not to one of the three), and a
+  project that cannot meet one says so in one of its `why_person` sentences, which one and why not.
+- **Why**: the judged rewrites on `feat/tech-evals-and-credits` (`evals/quests_judged_baseline.md`, "Rewrites on the
+  writer of 27ae588, the reason sent as the focus"): with the reason as the focus, a reason naming a tool, a test with
+  real users and a kind of thing (reasons 2 and 4) was followed by the whole set in 4 and 3 sets of 10; most partial or
+  failing projects missed the test with real users, then the kind of thing built.
+- **How**: the rule is an instruction to the model, conditional in its own words; no code reads the person's words for
+  tools or tests. "Says so" lives in `why_person`, which the schema already requires, validate keeps (two sentences at
+  most) and the card shows as "Why you": no new field, no screen change. Off, or on with no focus, the request is the
+  bytes of before (`tests/web/focus_parts.test.mjs`); `capture.test.mjs` holds the flag off.
+- **Built on** `main` at 21d0364 (with `feat/room-findings` #327, `fix/company-facts-use` #330 and the product refresh
+  of 2026-12-08 #331). `node evals/quests.mjs --baseline` (2026-12-08, $0.42 for three writes): 88 of 88 cases. The
+  two "target vp" cases, left without an answer when the product refresh changed the picked posting they carry, were
+  asked again; the new case "focus 2 parts" is reason 2 with the switch on: 3 of 3 kept, each naming Claude Code and a
+  test with real people. No request changed with the switch off.
+
 ## Later
 
 - `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
