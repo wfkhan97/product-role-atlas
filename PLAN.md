@@ -6902,6 +6902,25 @@ cases with the flag set on (`phone`, `keyboard`, `fit`, `resume`, `guide`), each
 - **On** (`feat/focus-parts-on`, the owner's flip, 2026-12-08): `OPEN_FOCUS_PARTS_ENABLED: true`; `capture.test.mjs`,
   `focus_parts.test.mjs` and `uat_m3.test.mjs` hold it on.
 
+## Demo lines: "Who asks for this" and the project in "What to say" (2026-12-08)
+
+The owner's words for the demo recording, two wording changes on `feat/demo-lines` (built on `feat/who-to-meet`).
+- **"Who asks for this"** (a project's Start part, `PROJECT_ASKS_ENABLED`): the line under the heading is now "This
+  project helps you build skills that will make you more competitive for {role} roles." The count line ("n of m … postings
+  … employers") left the card: the owner wants the card to say what the project is for, not a number. The sectors, the
+  open postings and the method line under them stay as they were. No flag: a wording change. The role reads as a common
+  noun through `Copy.roleNoun`: each word lower case unless it is all capitals or has a capital inside (FP&A, AI, SDR,
+  iOS), and a trailing "role(s)" goes so "roles" never doubles; `copy.test.mjs` runs it over every role label of the
+  three sets.
+- **"What to say" with a picked project** (Who to meet redesigned, behind `MEET_REDESIGN_ENABLED`, no new flag): "Lead
+  with" names the project first ("The project you built: {title}.") and the résumé line second, and "The ask" names
+  it: "I built {title}. Could I have 20 minutes to hear what you think of it?" (the owner's words for the hiring
+  manager); the in-role, recruiter and alum cards take the same shape with their own time (the recruiter's 15
+  minutes), with or without a company. Faculty keeps its ask. The copied text carries the same lines in the same order.
+  The project lines go to the person who can judge the work; with no project the screen and the copied text are
+  network.js's, byte for byte. `web/network.js` is unchanged: `web/meet.js` (`projectLine`, `projectAsk`, `paste`)
+  composes the lines; the asks live beside today's in `Copy.network.approach.asksProject`.
+
 ## Later
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar

@@ -8,7 +8,7 @@
    loaded, faculty on campus (Network.types: today's rule). The full list of companies hiring the role is folded last.
    Every search, label and talking point is what web/network.js builds (ctx, who, where, say): this file arranges them
    and adds four lines of its own (the why of each card, the line under the chips, the no-postings line and, with a
-   picked project, "Or lead with the project you built"). It drafts no message and names no person but the roster's.
+   picked project, its line first under Lead with and The ask naming it). It drafts no message and names no person but the roster's.
    The pure part (every function but Meet.onHashClose) loads in node for tests/web/meet.test.mjs; app.js networkScreen
    draws with it and wires the controls. Copy: web/copy.js Copy.network.meet. */
 (function (root, factory) {
@@ -96,13 +96,23 @@
   // o.known false (no posting of ours names it, app.js learnCompany) is "I hold no open postings for <company>"; else
   // our postings name it in another role (or a closed one) and the line names the role (as Network.companyNote does)
   const noPostings = (K, co, o) => co && !Network.listedOf(K, co) ? fill((o || {}).known === false ? M.noPostings : M.noPostingsRole, { company: co, role: K.role.label }) : null;
-  // "Or lead with the project you built: <title>." with a picked project; "" without one
-  const projectLine = title => { const t = String(title || "").trim(); return t ? fill(M.project, { title: t.replace(/[.\s]+$/, "") }) : ""; };
-  // the Copy button's text: network.js say()'s pasteText, the project line after "Lead with: …" when there is one
-  function paste(text, line) {
+  // a picked project's title as these lines use it: trimmed, its own closing period gone (the template adds one)
+  const plainTitle = title => String(title || "").trim().replace(/[.\s]+$/, "");
+  // "The project you built: <title>." with a picked project, first under Lead with; "" without one
+  const projectLine = title => { const t = plainTitle(title); return t ? fill(M.project, { title: t }) : ""; };
+  // The ask with a picked project (owner, 2026-12-08): "I built <title>. Could I have <the card's time> to hear what you
+  // think of it?", with or without a company. Null for faculty (its ask stays today's), for no project and for a type
+  // with no such ask: say()'s ask stands. (K and target are kept in the call for the screen's one shape.)
+  function projectAsk(type, K, target, title) {
+    const t = plainTitle(title), A = AP.asksProject;
+    return t && A[type] ? fill(A[type], { title: t }) : null;
+  }
+  // the Copy button's text: network.js say()'s pasteText; with a picked project, its line first after "Lead with: "
+  // (the résumé line second) and The ask's line replaced by `ask` when there is one. No project: say()'s, byte for byte
+  function paste(text, line, ask) {
     if (!line) return text;
-    const head = `${AP.leadWith}: `;
-    return String(text).split("\n").map(l => l.startsWith(head) ? `${l} ${line}` : l).join("\n");
+    const head = `${AP.leadWith}: `, askHead = `${AP.ask}: `;
+    return String(text).split("\n").map(l => l.startsWith(head) ? `${head}${line} ${l.slice(head.length)}` : ask && l.startsWith(askHead) ? `${askHead}${ask}` : l).join("\n");
   }
   // "More companies hiring Product Managers" only for a label that is plainly a person's title: its last word one of
   // PEOPLE, no " or ", " and " or "/" in it. Every other label ("Corporate Development", "Account Executive or SDR",
@@ -179,7 +189,7 @@
       ${rows ? `<div class="list dense meet-emps">${rows}</div>` : ""}<p class="nw-more"><a href="${esc(v.jobsHref)}">${esc(C.moreJobs)}</a></p>${v.event ? `<p class="nw-more nw-event"><a href="${esc(v.event.href)}">${esc(v.event.label)}</a></p>` : ""}</details>`;
   }
   // the sidebar's body for one type. v: { type, card (the card's search and rest, null for faculty), S (say()),
-  // titles, source, project (the line or ""), addResume (HTML or ""), profs (faculty: profRows), prof (the slug on),
+  // titles, source, project (the line or ""), ask (projectAsk, or null: say()'s), addResume (HTML or ""), profs (faculty: profRows), prof (the slug on),
   // faculty ({ ok, line }: facultyState) }
   function sideHtml(v) {
     const find = v.card && v.card.search ? findHtml(v.card.search, v.card.linkedin, "btn primary meet-find", v.type === "alum" ? M.findAlumni : M.find) : "";
@@ -194,8 +204,9 @@
         ? `<h3>${esc(C.professor)}</h3>${v.faculty && !v.faculty.ok ? `<p class="small muted">${esc(v.faculty.line)}</p>` : ""}<div class="list dense meet-profs" role="group" aria-label="${esc(C.professor)}">${first.map(row).join("")}</div>${rest.length ? `<details class="meet-fold meet-profs-more"><summary>${esc(fill(M.moreProfs, { n: fmt(rest.length) }))}</summary><div class="list dense meet-profs">${rest.map(row).join("")}</div></details>` : ""}${profOn ? `<p class="nw-prof"><a href="#/professor/${encodeURIComponent(profOn.slug)}">${esc(profOn.name)} →</a></p>` : ""}`
         : `<p class="small muted">${esc(v.faculty ? v.faculty.line : M.noRoster)}</p>`;
     }
-    const talk = v.type === "faculty" && !profOn ? "" : `<h3>${esc(AP.leadWith)}</h3><p>${esc(v.S.leadWith)}${v.addResume || ""}</p>${v.project ? `<p class="muted meet-project">${esc(v.project)}</p>` : ""}
-      <h3>${esc(AP.ask)}</h3><p>${esc(v.S.ask)}</p>
+    // with a picked project its line comes first under Lead with and v.ask (projectAsk) is The ask; without, as before
+    const talk = v.type === "faculty" && !profOn ? "" : `<h3>${esc(AP.leadWith)}</h3>${v.project ? `<p class="meet-project">${esc(v.project)}</p>` : ""}<p>${esc(v.S.leadWith)}${v.addResume || ""}</p>
+      <h3>${esc(AP.ask)}</h3><p>${esc(v.project && v.ask ? v.ask : v.S.ask)}</p>
       <h3>${esc(AP.questions)}</h3><ol class="qs meet-qs">${v.S.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ol>
       <p class="acts-row">${UI.btn(M.copy, { id: "nw-copy" })}<span class="small muted" id="nw-copied" aria-live="polite"></span></p>`;
     const titlesHtml = v.titles && (v.titles.lead || v.titles.rows.length) ? `<details class="meet-fold"><summary>${esc(M.titles)}</summary>${v.titles.lead ? `<p class="small">${esc(v.titles.lead)}</p>` : ""}${v.titles.rows.length ? `<ul class="plain meet-titles">${v.titles.rows.map(r => `<li><b>${esc(r.label)}</b> · ${esc(r.titles.join(" · "))}</li>`).join("")}</ul>` : ""}</details>` : "";
@@ -212,5 +223,5 @@
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") onHashClose(window);
 
-  return { MAIN, CLOSER, PROFS_SHOWN, goalOf, choices, cards, closer, facultyState, profRows, isLinkedIn, personTitle, question, fromLine, heading, noPostings, projectLine, paste, moreLabel, source, titles, reachHtml, cardsHtml, moreHtml, sideHtml, sideEyebrow };
+  return { MAIN, CLOSER, PROFS_SHOWN, goalOf, choices, cards, closer, facultyState, profRows, isLinkedIn, personTitle, question, fromLine, heading, noPostings, projectLine, projectAsk, paste, moreLabel, source, titles, reachHtml, cardsHtml, moreHtml, sideHtml, sideEyebrow };
 });
