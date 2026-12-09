@@ -150,7 +150,7 @@
   function reachHtml(v) {
     const chips = v.chips.map(c => {
       const t = UI.chip(c.label || c.name, { pressed: c.on, attrs: { "data-co": c.name } });
-      return c.kept ? `<span class="meet-kept">${t}${UI.close(fill(M.removeCo, { company: c.label || c.name }), { cls: "chip-x meet-x", attrs: { "data-co-remove": c.name } })}</span>` : t;
+      return c.kept ? `<span class="meet-kept">${t}${UI.close(fill(M.removeCo, { company: c.label || c.name }), { cls: "meet-x", attrs: { "data-co-remove": c.name } })}</span>` : t;
     }).join("");
     const box = v.chips.some(c => c.kept) ? "" : `<div class="meet-box" id="nw-target"></div>`;
     const role = v.roleOpen ? `<div class="dlabel nw-role meet-role"><span>${esc(C.role)}</span><div id="nw-role"></div></div>` : "";
