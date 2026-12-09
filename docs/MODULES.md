@@ -494,6 +494,15 @@ and evals run the code the site runs.
   `nameOf` and `label` give the name to send and to show. `attach(input, opts)` makes the box a combobox: the
   directory loads on its first focus, a suggestion is taken only when marked or pressed, Enter with nothing marked
   is the screen's (the text as typed). Pure but `attach`, loads in node.
+- `meet.js` — `Meet`, Who to meet redesigned (`MEET_REDESIGN_ENABLED`): the arrangement of what `network.js` builds,
+  never a search or a talking point of its own. `goalOf(held, { polish })` the goal's role and companies (as home's
+  goal chips read them); `choices({ goal, employers, key })` the chips (the goal's companies, else the three employers
+  with the most open postings) and the company on, a company asked for kept as one more chip; `cards(K, target)` the
+  three cards, each `Network.where`'s first row as its button and the rest for the sidebar; `closer(K, target, types)`
+  the alum and faculty cards under `Network.types`; `noPostings`, `projectLine`, `paste` (the Copy text with the
+  project line), `moreLabel`, `source`, `titles` (`Network.who`'s rows); `reachHtml`, `cardsHtml`, `moreHtml`,
+  `sideHtml` the markup (`UI` chips, bubble, buttons; the sidebar is `UI.sidebar`). `app.js` `networkScreen` draws
+  with it (`drawMeet`) and wires the controls. Pure, loads in node.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
   `shareStep`) send, and of `/api/open` and `/api/quests`. `cleanAnswers` (`{ tech, tools, own_tools, try_new, places,

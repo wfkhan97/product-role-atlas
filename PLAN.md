@@ -6799,7 +6799,58 @@ Checks: `npm test`, `node evals/copy.mjs --baseline` (zero offenders), `node eva
   its own); no statement read as recent and not in the request in either. The Spotify case (no facts) was asked
   again: no product on the list, no recent claim.
 
+## Who to meet, redesigned (`feat/who-to-meet`, 2026-12-08)
+
+The owner's Part 2B (it replaced Part 2's wording fix for Who to meet): the screen started from the market (a goal of
+Stripe, Amex and PayPal opened on Amazon and Capital One), the LinkedIn search testers liked was one small link, and
+everything showed at once. Mocks `meet-2026-12-08-mocks` (Meet, Meet-say, Meet-nopostings); where the mock and the
+words differ the mock was followed, except the owner's placeholder labels (the searches' labels and the questions are
+`web/network.js`'s). Behind `MEET_REDESIGN_ENABLED` (on); off, the five tabs and the prep card. Built on
+`feat/directory-wiring`.
+
+- **Arrangement only.** `web/network.js` and its tests are unchanged; `web/meet.js` arranges `ctx`, `who`, `where` and
+  `say`. Each card's button is the first row `where` builds for that type, its line "Searches: <that row's label>"; the
+  other rows (the recruiter's postings and Handshake, the alum's second search) are in the sidebar under "More places
+  to look"; "Titles to look for" is `who`'s level rows; the full list of employers is folded. Nothing drafted.
+- **The goal.** The question names the goal's role; the chips are the goal's companies as home's goal chips read them,
+  the first on. With no goal companies, the three employers with the most open postings. A role the address names
+  that is not the goal's reads "You are looking at <role>". A goal held passes the About you questions (the role is
+  known); with no goal and nothing else, the questions come first as before.
+- **A company asked for stays.** The address's, Ask's, a typed one or a directory pick is one more chip, last, with
+  its × (Meet-nopostings); the box comes back when it is removed. A company with no open posting of the role gets the
+  same cards and one line ("I hold no open postings for …"); `say` reads it with no postings, as before. A sector
+  typed in the box narrows to its companies as before (the sector's chips under the question).
+- **The box for another company** is today's Company box (`pick.js` with the employers, the sectors, "Use …" and,
+  with `COMPANY_DIRECTORY_ENABLED`, the directory's rows through `opts.more`), placeholder "Another company"; it calls
+  the screen's `useCompany` unchanged.
+- **"Change the role"** is a link that opens today's Role box in place, the focus in it; a role picked closes it.
+- **The alum and faculty cards** follow `Network.types` (the alum for an address with a campus flag, faculty when its
+  roster is loaded). The alum's button is the school-filtered search at the company; faculty's "See who" opens the
+  sidebar with the professors as chips (the first pressed), each one's talking points in place, and its card link.
+  Choices beyond the mock: the alum card has "What to say" too (its talking points were a tab); the faculty line says
+  "Teaches what <role> postings ask for most" (the roster is read against the role, not the company, so the mock's
+  "<company>'s postings" was not true).
+- **The sidebar** is `UI.sidebar` with `Sidebar.open` (modal at 640 px and under, Escape and × give the focus back to
+  "What to say"); a change of company closes it; a move to another address closes it (`meet.js`). Copy gives
+  `say`'s text with the project line after "Lead with:". "Where this comes from" says what was read (the company's
+  open postings, the résumé when read) and that no person is named.
+- **The picked project** (`held.pick`, its card's title) adds "Or lead with the project you built: <title>." under
+  Lead with; none picked, no line.
+- **Not on the redesign:** the events box (the mocks have none, and its form carries a line on what is kept, which is
+  About's alone); "Who to look for" as a section (its parts are in the sidebar and the fold).
+- **The guide**: three rows for the redesign (`reach`, `cards`, `say`) and the four of before, each set behind the flag
+  (`when`); network's version 2 shows the new tips once. With the front door on the guide does not run.
+
+Checks: `npm test`; `node evals/copy.mjs --baseline` (zero offenders); `tests/ui/meet.spec.mjs` new; the specs that
+opened `#/network` either assert the redesign or keep today's assertions with the flag off in the page (`network`,
+`directory_wiring`'s Who to meet, `keyboard`, `phone`, `chrome`, `classes`, `resume`, `fit`, `guide`), each alone.
+
 ## Later
+
+- Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: the mock's "Open on the right" in place of the
+  card's "What to say" while its sidebar is open; a professor's crumb back from the faculty sidebar (`classes.spec`'s
+  crumb case runs with the redesign off); the events box has no place on the redesign (the owner's call whether it
+  returns); the long list of employers under "More companies hiring …" is every employer, unpaged.
 
 - `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
   `page.goto` (the page's `load` never came) in one whole-file run with two workers, and passed three times each
