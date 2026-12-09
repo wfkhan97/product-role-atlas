@@ -15,6 +15,12 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
+  // a role's label as a common noun inside a sentence ("for {role} roles"): each word lower case except one with a
+  // capital after its first letter or no lower-case letter at all (FP&A, AI, ML / UX, SDR, M&A, iOS stay as written);
+  // a trailing "role" or "roles" goes, so the template's own "roles" never doubles. tests/web/copy.test.mjs runs it
+  // over every role label of the three sets.
+  const roleNoun = label => String(label || "").trim().replace(/\s+roles?$/i, "").split(/(\s+)/)
+    .map(w => /^\s+$/.test(w) || !/[a-z]/.test(w) || /.[A-Z]/.test(w) ? w : w.toLowerCase()).join("");
 
   // What we keep, what we do not keep and what stays in the browser is said on the About page alone (owner,
   // 2026-12-05: about.privacy*); no other screen carries a privacy line. With the front door there is no exception: the
@@ -1012,6 +1018,15 @@
         alum: "Could I have 20 minutes to hear how you got from your school to {role}?",
         faculty: "Could I have 15 minutes to ask whether {code} covers {skill}?",
       },
+      // The ask with a project picked (Who to meet redesigned, web/meet.js projectAsk; owner, 2026-12-08, for the demo):
+      // "I built {title}." then the hiring manager's question (the owner's words), the same on each card with the card's
+      // own time; no company in it. Faculty keeps its ask above.
+      asksProject: {
+        hm: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+        inrole: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+        recruiter: "I built {title}. Could I have 15 minutes to hear what you think of it?",
+        alum: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+      },
       // three question shapes per type; network.js picks the first whose data is there and fits in 20 words
       q: {
         hm: {
@@ -1116,7 +1131,9 @@
       // the sidebar
       title: "What to say",
       close: "Close",
-      project: "Or lead with the project you built: {title}.",
+      // with a picked project (2026-12-08, the owner's demo): the project first under Lead with, the résumé line second;
+      // The ask names it (approach.asksProject). Without a project the lines are network.js's.
+      project: "The project you built: {title}.",
       copy: "Copy the talking points",
       titles: "Titles to look for",
       where: "Where this comes from",
@@ -2055,7 +2072,9 @@
         need: "What you need",
         // "Who asks for this" (CONFIG.PROJECT_ASKS_ENABLED, 2026-11-29): the count, the sectors, the method, open postings
         asks: "Who asks for this",
-        asksLine: "{n} of {m} {role} postings name a skill this project builds. They come from {employers} employers.",
+        // the line under the heading (owner, 2026-12-08, for the demo): {role} is Copy.roleNoun of the role's label; the
+        // count line left the card, the method line under it stays as it was
+        asksLine: "This project helps you build skills that will make you more competitive for {role} roles.",
         asksMethod: "Counted in the {role} postings in the atlas, open and closed. A posting counts when it names one of the skills above.",
         asksLive: "Open now",
         asksAt: "{title} at {company}",
@@ -2591,5 +2610,5 @@
     walk(table);
     return table;
   }
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts, withFront };
+  return { fill, roleNoun, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts, withFront };
 });

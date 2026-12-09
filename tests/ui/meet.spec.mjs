@@ -95,7 +95,11 @@ test("What to say: the sidebar holds the search, Lead with and the picked projec
   const href = await cards(page).first().locator("a.meet-find").getAttribute("href");
   await expect(side.locator("a.meet-find")).toHaveAttribute("href", href);
   await expect(side.locator("h3")).toContainText([N.approach.leadWith, N.approach.ask, N.approach.questions]);
+  // with a project picked (owner, 2026-12-08): the project first under Lead with, the résumé line second; The ask names it
   await expect(side.locator(".meet-project")).toHaveText(Copy.fill(M.project, { title: PICKED.replace(/[.\s]+$/, "") }));
+  await expect(side.locator("h3").first().locator("+ p")).toHaveClass("meet-project");
+  await expect(side.locator(".meet-project + p")).toContainText(/\S/);
+  await expect(side.locator(`h3:text-is("${N.approach.ask}") + p`)).toHaveText(Copy.fill(N.approach.asksProject.hm, { title: PICKED.replace(/[.\s]+$/, "") }));
   await expect(side.locator("ol.meet-qs li")).toHaveCount(3);
   await expect(side.locator("details summary")).toContainText([M.titles, M.where]);
   await expect(side.locator("details").first()).not.toHaveAttribute("open", "");
@@ -108,7 +112,8 @@ test("What to say: the sidebar holds the search, Lead with and the picked projec
   if (text != null) {
     expect(text.split("\n")[0]).toBe(`${N.types.hm.label} · ${COS[0]} · Product Marketing Manager`);
     expect(text).toContain(`${N.approach.leadWith}: `);
-    expect(text).toContain(Copy.fill(M.project, { title: PICKED.replace(/[.\s]+$/, "") }));
+    expect(text).toContain(`${N.approach.leadWith}: ${Copy.fill(M.project, { title: PICKED.replace(/[.\s]+$/, "") })} `);
+    expect(text).toContain(`${N.approach.ask}: ${Copy.fill(N.approach.asksProject.hm, { title: PICKED.replace(/[.\s]+$/, "") })}`);
     expect(text).toMatch(/\n1\. .+\n2\. .+\n3\. .+$/);
   }
   // Escape closes it and the focus is back on its button

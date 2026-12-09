@@ -4563,7 +4563,7 @@
       // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
       if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
         const el = $("#pj-asks"), A = Quests.whoAsks(R.jobs, c.atlas_skills); if (A && frontDoorOn()) A.live = Routes.OpenFlow.asksLive(R.jobs, c.atlas_skills, held.company, 3, openTargetOn() ? r => Jobs.inReach(r) : null); if (!el || !A || el.closest(".pj-one").dataset.card !== c.id) return;
-        el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { n: fmt(A.n), m: fmt(A.total), role, employers: fmt(A.employers) }))}</p>
+        el.innerHTML = `<h2>${esc(K.asks)}</h2><p>${esc(fill(K.asksLine, { role: Copy.roleNoun(role) }))}</p>
           ${A.sectors.length ? `<p class="pj-skills">${A.sectors.map(s => `<span class="chip">${esc(s.name)}</span>`).join(" ")}</p>` : ""}
           ${A.live.length ? `<h3>${esc(K.asksLive)}</h3><ul class="pj-others">${A.live.map(j => `<li><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(fill(K.asksAt, { title: j.title, company: j.company }))}</a></li>`).join("")}</ul>` : ""}
           <p class="small muted">${esc(fill(K.asksMethod, { role }))}</p>`;
@@ -5761,7 +5761,7 @@
     const MT = C.meet;
     const sayOpen = () => { const c = window.Sidebar && Sidebar.current(); return c && c.id === "nw-say" ? c : null; };
     const sayClose = () => { if (sayOpen()) Sidebar.close({ back: false }); };
-    // the project picked on the projects page, for "Or lead with the project you built"
+    // the project picked on the projects page, first under Lead with and in The ask
     const pickedTitle = () => { const held = openOn() ? openTree() : null, c = held && held.pick ? cardById(held, held.pick) : null; return c && c.title ? c.title : ""; };
     const drawMeet = () => {
       picks.forEach(p => p.destroy()); picks = [];
@@ -5859,11 +5859,13 @@
           const t = s.prof ? Network.targetsOf("faculty", K).find(x => x.key === s.prof) : null;
           sayTarget = t ? t.row : null; who = t ? t.label : "";
         }
-        const KK = type === "faculty" ? K : Kx, S = Network.say(type, KK, sayTarget), project = Meet.projectLine(pickedTitle());
+        const KK = type === "faculty" ? K : Kx, S = Network.say(type, KK, sayTarget), title = pickedTitle(), project = Meet.projectLine(title);
+        // with a picked project The ask names it, at the company say() read (a same-named pick by its plain name)
+        const ask = project ? Meet.projectAsk(type, KK, sayTarget, title) : null;
         const card = cards.find(c => c.id === type) || closer.find(c => c.id === type && c.search) || null;
         const addResume = state.resume ? "" : ` <a href="${esc(resumeHref())}" data-resume-link>${esc(C.approach.addResume)}</a> ${esc(C.approach.addResumeAfter)}`;
-        const html = Meet.sideHtml({ type, card, S, titles: type === "faculty" ? null : Meet.titles(type, Kx), source: Meet.source(type, Kx, plain), project, addResume, profs, prof: s.prof, faculty: type === "faculty" ? Meet.facultyState(K, rosterFailed) : null });
-        return { html, who, text: Meet.paste(S.pasteText, project) };
+        const html = Meet.sideHtml({ type, card, S, titles: type === "faculty" ? null : Meet.titles(type, Kx), source: Meet.source(type, Kx, plain), project, ask, addResume, profs, prof: s.prof, faculty: type === "faculty" ? Meet.facultyState(K, rosterFailed) : null });
+        return { html, who, text: Meet.paste(S.pasteText, project, ask) };
       }
       function wireSay(el, type, S0) {
         const ok = el.querySelector("#nw-copied"), copy = el.querySelector("#nw-copy");
