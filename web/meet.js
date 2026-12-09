@@ -98,14 +98,16 @@
   const noPostings = (K, co, o) => co && !Network.listedOf(K, co) ? fill((o || {}).known === false ? M.noPostings : M.noPostingsRole, { company: co, role: K.role.label }) : null;
   // a picked project's title as these lines use it: trimmed, its own closing period gone (the template adds one)
   const plainTitle = title => String(title || "").trim().replace(/[.\s]+$/, "");
+  // the title goes in quotation marks (owner, 2026-12-08); a title that ends in ? or ! takes no second mark after them
+  const quoted = line => line.replace(/([?!])"\./, '$1"');
   // "The project you built: <title>." with a picked project, first under Lead with; "" without one
-  const projectLine = title => { const t = plainTitle(title); return t ? fill(M.project, { title: t }) : ""; };
+  const projectLine = title => { const t = plainTitle(title); return t ? quoted(fill(M.project, { title: t })) : ""; };
   // The ask with a picked project (owner, 2026-12-08): "I built <title>. Could I have <the card's time> to hear what you
   // think of it?", with or without a company. Null for faculty (its ask stays today's), for no project and for a type
   // with no such ask: say()'s ask stands. (K and target are kept in the call for the screen's one shape.)
   function projectAsk(type, K, target, title) {
     const t = plainTitle(title), A = AP.asksProject;
-    return t && A[type] ? fill(A[type], { title: t }) : null;
+    return t && A[type] ? quoted(fill(A[type], { title: t })) : null;
   }
   // the Copy button's text: network.js say()'s pasteText; with a picked project, its line first after "Lead with: "
   // (the résumé line second) and The ask's line replaced by `ask` when there is one. No project: say()'s, byte for byte

@@ -1019,13 +1019,13 @@
         faculty: "Could I have 15 minutes to ask whether {code} covers {skill}?",
       },
       // The ask with a project picked (Who to meet redesigned, web/meet.js projectAsk; owner, 2026-12-08, for the demo):
-      // "I built {title}." then the hiring manager's question (the owner's words), the same on each card with the card's
+      // "I built "{title}"." then the hiring manager's question (the owner's words), the same on each card with the card's
       // own time; no company in it. Faculty keeps its ask above.
       asksProject: {
-        hm: "I built {title}. Could I have 20 minutes to hear what you think of it?",
-        inrole: "I built {title}. Could I have 20 minutes to hear what you think of it?",
-        recruiter: "I built {title}. Could I have 15 minutes to hear what you think of it?",
-        alum: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+        hm: "I built \"{title}\". Could I have 20 minutes to hear what you think of it?",
+        inrole: "I built \"{title}\". Could I have 20 minutes to hear what you think of it?",
+        recruiter: "I built \"{title}\". Could I have 15 minutes to hear what you think of it?",
+        alum: "I built \"{title}\". Could I have 20 minutes to hear what you think of it?",
       },
       // three question shapes per type; network.js picks the first whose data is there and fits in 20 words
       q: {
@@ -1133,7 +1133,7 @@
       close: "Close",
       // with a picked project (2026-12-08, the owner's demo): the project first under Lead with, the résumé line second;
       // The ask names it (approach.asksProject). Without a project the lines are network.js's.
-      project: "The project you built: {title}.",
+      project: "The project you built: \"{title}\".",
       copy: "Copy the talking points",
       titles: "Titles to look for",
       where: "Where this comes from",
