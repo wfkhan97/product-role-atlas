@@ -16,8 +16,8 @@ const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
 const EP = Copy.explore.page, ES = Copy.explore.skill;
 
 // ---------- the flag ----------
-test("EXPLORE_ROLES_ENABLED ships off (the flip is its own PR); SKILL_MEANING_ENABLED off (its file is not on main); ROLE_SKILLS_PANEL_ENABLED off", () => {
-  assert.match(cfg, /\n  EXPLORE_ROLES_ENABLED: false,/);
+test("EXPLORE_ROLES_ENABLED is on; SKILL_MEANING_ENABLED off (its file is not on main); ROLE_SKILLS_PANEL_ENABLED off", () => {
+  assert.match(cfg, /\n  EXPLORE_ROLES_ENABLED: true,/);
   assert.match(cfg, /\n  SKILL_MEANING_ENABLED: false,/);
   assert.match(cfg, /\n  ROLE_SKILLS_PANEL_ENABLED: false,/);
   assert.equal(Explore.on({ EXPLORE_ROLES_ENABLED: true }), true);

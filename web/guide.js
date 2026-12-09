@@ -42,7 +42,7 @@
   const SCREENS = {
     // jobs 2: the quick filters (2026-11-08); classes 2: the band tip names the sort, field 2: the tap on a phone (2026-11-08)
     home: { version: 1 }, classes: { version: 2 }, jobs: { version: 2 }, skills: { version: 1 },
-    role: { version: 1 }, fit: { version: 1, ready: ".fitcols" }, explore: { version: 1 }, field: { version: 2 },
+    role: { version: 2 }, fit: { version: 1, ready: ".fitcols" }, explore: { version: 2 }, field: { version: 2 },
     network: { version: 1, ready: "#nw-prep" }, you: { version: 1 }, about: { version: 1 },
     course: { version: 1 }, play: { version: 1, ready: "#gm-body" }, professor: { version: 1 }, event: { version: 1 },
   };
