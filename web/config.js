@@ -159,7 +159,7 @@ window.CONFIG = {
   // venture-backed and other companies, those we hold postings for first), which web/companies.js loads on the first
   // focus of a company box, never at page load. Off: the boxes suggest as before, from the companies we hold
   // postings for, and the file is never fetched. Needs no migration and no key; the flip is its own one-line PR.
-  COMPANY_DIRECTORY_ENABLED: false,
+  COMPANY_DIRECTORY_ENABLED: true,
   // Jobs first (2026-12-02; PLAN.md, "Jobs first, behind its flag"): on, a posting has its own page, #/job/<id>?key=…,
   // with its facts, Your fit (the job's skills first), A project (the open flow carrying the job) and Who to meet at
   // its company; Browse jobs' cards and panel link to it, and the role page shows the same three blocks for the role.
