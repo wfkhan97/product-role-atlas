@@ -27,14 +27,14 @@ test("STEPS: every row's screen is in SCREENS, ids are unique per screen, two to
     assert.ok(Array.isArray(r.target) && r.target.length >= 1, `${r.screen}.${r.id} has a target`);
     (per[r.screen] ||= []).push(r.id);
   }
-  // the rows a screen can show in one state of EXPLORE_ROLES_ENABLED (2026-12-08: with it on the role page's controls
-  // are others, so its rows and the four of before exclude each other); a row with no `when` counts in both
-  const live = (r, on) => !r.when || [false, true].some(resume => r.when({ resume, config: { ...ON, EXPLORE_ROLES_ENABLED: on } }));
+  // the rows of one screen as a run can find them, in each state of the two flags whose rows exclude each other
+  // (MEET_REDESIGN_ENABLED, EXPLORE_ROLES_ENABLED); a row with no `when` counts in every state
+  const live = (r, config) => !r.when || [false, true].some(resume => r.when({ resume, config }));
   for (const [s, list] of Object.entries(per)) {
     assert.equal(new Set(list).size, list.length, `${s}: ids unique`);
-    for (const on of [false, true]) {
-      const n = G.STEPS.filter(r => r.screen === s && live(r, on)).length;
-      assert.ok(n >= 2 && n <= 5, `${s} (EXPLORE_ROLES_ENABLED ${on}): ${n} rows`);
+    for (const config of [[0, 0], [0, 1], [1, 0], [1, 1]].map(([m, e]) => ({ ...ON, MEET_REDESIGN_ENABLED: !!m, EXPLORE_ROLES_ENABLED: !!e }))) {
+      const n = G.STEPS.filter(r => r.screen === s && live(r, config)).length;
+      assert.ok(n >= 2 && n <= 5, `${s}: ${n} rows`);
     }
   }
   assert.deepEqual(Object.keys(per).sort(), Object.keys(G.SCREENS).sort(), "every screen has rows");
@@ -82,14 +82,14 @@ test("the guide's copy: no sentence over 20 words, no passive, no stoplist word;
   }
 });
 
-test("SCREENS: every key is a route name parseRoute returns; fit waits for .fitcols and network for #nw-prep; versions are integers of 1 or more", () => {
+test("SCREENS: every key is a route name parseRoute returns; fit waits for .fitcols and network for #nw-prep or the redesign's #meet-cards; versions are integers of 1 or more", () => {
   const hashOf = { door: "#/", fit: "#/role/x/fit", role: "#/role/x", field: "#/field/x", course: "#/role/x/course", event: "#/field/x/event", play: "#/play/x", professor: "#/professor/x" };
   for (const [s, v] of Object.entries(G.SCREENS)) {
     assert.equal(Routes.parseRoute(hashOf[s] || `#/${s}`).name, s, s);
     assert.ok(Number.isInteger(v.version) && v.version >= 1, `${s} version`);
   }
   assert.equal(G.SCREENS.fit.ready, ".fitcols");
-  assert.equal(G.SCREENS.network.ready, "#nw-prep");
+  assert.equal(G.SCREENS.network.ready, "#nw-prep, #meet-cards");
 });
 
 test("KEY is guide.seen and PHONE_MAX is the style sheet's phone breakpoint", () => {

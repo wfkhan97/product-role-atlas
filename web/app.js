@@ -1912,6 +1912,24 @@
   // Browse jobs reads it once on arrival and shows the note of what Ask set (spec 3.8). A reload has none.
   let askLanding = null;
   const askRoles = () => askRolesP ||= Promise.all([Atlas.index(), Atlas.product().catch(() => null)]).then(([ix]) => roleIndex(treeRoles(ix, true), ix)).catch(e => { askRolesP = null; throw e; });
+  // The company directory (CONFIG.COMPANY_DIRECTORY_ENABLED, web/companies.js, web/cobox.js): data/companies.json, asked
+  // on the first focus of a company box (or when Ask reads a company), never at page load; Companies.load keeps one
+  // promise and forgets a failed one. Off, or while it loads, or when it failed: null, and every box is as before.
+  const dirOn = () => cfgOn("COMPANY_DIRECTORY_ENABLED") && !!window.Companies && !!window.CoBox;
+  let dirIx = null;
+  const directory = {
+    index: () => dirOn() ? dirIx : null,
+    load: () => dirOn() ? Companies.load(u => Atlas.fetchJson(u)).then(ix => (dirIx = ix)) : Promise.resolve(null),
+  };
+  // A same-named directory company with no postings is kept everywhere as "Name (hint)" (CoBox.keepOf): the thread,
+  // the tree (held.company, held.companies, held.target), the addresses; every lookup of postings uses that string, so
+  // the namesake's postings are never read for it. The kept strings that carry a hint: picked in this page, the chat's
+  // (open.thread hn) and the tree's (held.hinted). coName: the name (Who to meet's searches); coShown: a chip's words
+  // and what the writer reads, the name unless two companies of `all` would read the same, then the kept strings.
+  const dirPicked = new Set();
+  const hintedKept = () => [...new Set([...dirPicked, ...(((chatKept() || {}).hn) || []), ...(((openTree() || {}).hinted) || [])])];
+  const coName = k => window.CoBox ? CoBox.nameOf(k, hintedKept()) : k;
+  const coShown = (k, all) => window.CoBox ? CoBox.label(k, all || [k], hintedKept()) : k;
   const askCompanies = () => askCosP ||= jobsData().then(J => J.search.query(Jobs.sampleQuery("", ""))).then(a => (a && a.companies) || {}).catch(e => { askCosP = null; throw e; });
   // the goal's role id: the first role of the goal this browser holds
   const askGoalId = () => { const held = openTree(); return held ? (held.roles || [])[0] || (held.map && held.map.role && held.map.role.id) || "" : ""; };
@@ -1919,15 +1937,22 @@
   async function askCtx() {
     const held = openTree(); if (!held) return {};
     const ix = await Atlas.index(), id = askGoalId();
-    return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: held.company || "" };
+    return { role: id && ix.roles[id] ? ix.roles[id].label : "", company: coShown(held.company || "") };
   }
   // the goal's role id goes to the resolution too: a role word that matches several roles is the goal's when it is one
   async function askRead(text) {
     const res = await AskPanel.request(text, await askCtx().catch(() => ({})));
     if (!res.ok) return res;
     const slots = res.answer.slots || {};
+    // a company named: the jobs file's companies, and the company directory (COMPANY_DIRECTORY_ENABLED) for one the
+    // file does not name; a directory that fails to load leaves the file alone, as before
+    // the directory is asked only when the jobs file names no such company
     const [roles, companies] = await Promise.all([askRoles(), slots.company ? askCompanies().catch(() => ({})) : {}]);
-    return { ok: true, resolved: Ask.resolve(res.answer, { roles, companies, goal: askGoalId() }) };
+    const held = openTree(), gc = held && held.company && coName(held.company) !== held.company ? { kept: held.company, name: coName(held.company) } : null;
+    const ctx = { roles, companies, goal: askGoalId(), ...(gc ? { goalCompany: gc } : {}) };
+    let resolved = Ask.resolve(res.answer, ctx);
+    if (slots.company && !resolved.company && dirOn()) { const dir = await directory.load().catch(() => null); if (dir) resolved = Ask.resolve(res.answer, { ...ctx, directory: dir }); }
+    return { ok: true, resolved };
   }
   const askEvent = (step, r) => { if (window.Capture && r) Capture.ask(step, r.screen, Ask.slotNames(r)); };
   // The Ask log (2026-12-05, CONFIG.ASK_LOG_ENABLED; web/capture.js askLog): on, and with capture able to write, each
@@ -2024,7 +2049,7 @@
     // pasted into the thread is a resume on file, as a file is (the two typed lines are the questions of before)
     // with OPEN_TARGET_ENABLED off no target names them: UAT_POLISH_ENABLED reads the tree's own list (held.companies)
     const cos = held.target && Array.isArray(held.target.companies) && held.target.companies.length ? held.target.companies.map(c => c.company) : polishOn() && Array.isArray(held.companies) && held.companies.length ? held.companies.slice() : [held.company || ""];
-    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos, job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
+    const chips = [(cfgOn("OPEN_ROLE_LABEL_ENABLED") && held.role_label) || held.map.role.label || "", ...cos.map(c => coShown(c, cos)), job, state.resume ? (Routes.OpenFlow.typedResume(state.resume) && !chatIntakeOn() ? H.typedOn : H.resumeOn) : "", openExtrasOn() && held.extras === true ? H.extrasOn : "", tech ? Copy.map.flow.tech.options[tech] || "" : ""].filter(Boolean);
     // the person's focus (OPEN_FOCUS_ENABLED): its own chip, named "Focus:" in words (its edge is a second cue, never the only one)
     // its own × (a name in words), which removes the focus with no write: the next write simply goes without it
     const focus = focusOn() && held.focus ? `<span class="fd-chip fd-chip-focus" id="${id}-focus">${esc(fill(H.focusTag, { focus: Routes.OpenFlow.focusShort(held.focus) }))}<button type="button" class="fd-focus-x" data-focus-off aria-label="${esc(H.focusRemove)}">×</button></span>` : "";
@@ -2036,13 +2061,13 @@
   function frontTarget(held) {
     const k = openTargetOn() ? Routes.OpenFlow.targetLine(held.target) : null; if (!k) return "";
     const H = Copy.map.front.home, role = held.map.role.label || "";
-    const text = k === "above" ? fill(H.targetAbove, { a: /^[aeiou]/i.test(role) ? "an" : "a", role }) : fill(H.targetNone, { company: held.target.company.trim(), role });
+    const text = k === "above" ? fill(H.targetAbove, { a: /^[aeiou]/i.test(role) ? "an" : "a", role }) : fill(H.targetNone, { company: coShown(held.target.company.trim()), role });
     return `<p class="fd-target small muted" id="fd-target">${esc(text)}</p>`;
   }
   // home's two ways onward under the cards: Browse jobs on the role with the Fit sort, and Who to meet on the role (the
   // hiring managers at the company, when there is one)
   function frontOnward(held) {
-    const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = held.company || "";
+    const H = Copy.map.front.home, roleId = (held.roles || [])[0] || held.map.role.id, role = held.map.role.label || "", co = coShown(held.company || "");
     const jobs = "#/jobs?" + Jobs.stateQuery({ role: roleId, sort: "fit" }, "newest");
     const people = peopleHref(held);
     return `<section class="fd-next" aria-label="${esc(H.nextAria)}"><div class="fd-next-item"><h2>${esc(H.jobs.title)}</h2><p class="small muted">${esc(fill(H.jobs.line, { role }))}</p><a href="${esc(jobs)}" id="fd-jobs">${esc(H.jobs.link)}</a></div>
@@ -2602,7 +2627,10 @@
     // without one is the same bytes as before
     const target = openTargetOn() ? Routes.OpenFlow.targetOk(held.target) : null;
     if (target && target.companies && !cfgOn("OPEN_COMPANIES_ENABLED")) delete target.companies;   // off: one company, as before
-    if (target) body.target = target;
+    // a same-named directory company: its name, or "Name (hint)" when two companies sent would read the same (coShown);
+    // web/api/open.js takes either as a company. Every other company is sent as kept, as before
+    const sent = target && window.CoBox ? CoBox.sendTarget(target, hintedKept()) : target;
+    if (sent) body.target = sent;
     // the person's own words for a role the atlas lacks (OPEN_ROLE_LABEL_ENABLED, 2026-12-06): kept on the tree, so a
     // rewrite sends it again; off, or none, the request is the same bytes as before
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && typeof held.role_label === "string" && held.role_label.trim()) body.role_label = held.role_label.trim().slice(0, 80);
@@ -2824,7 +2852,7 @@
       answers: { role: { id: (held.roles || [])[0] || held.map.role.id, ...(held.role_label ? { label: held.role_label } : {}) }, companies: cos, resume: r ? { kind: OF.typedResume(r) ? "paste" : "file", name: r.name || "", text: r.text } : null,
         extras: { notes: extrasTyped(), items: items.map((x, i) => ({ id: i + 1, kind: "file", name: x.name, text: x.text })) }, code: tech, tools: { picked, own, try_new: a.try_new === true || a.try_new === false ? a.try_new : null }, share, email: held.email || "" },
       status: { role: "done", companies: cos.length ? "done" : "skipped", ...(r ? { resume: "done" } : {}), extras: extrasHeld() ? "done" : "skipped", ...(tech ? { code: "done" } : {}), tools: picked.length || own.length ? "done" : "skipped", share: share ? "done" : "skipped", ...(held.email ? { email: "done" } : {}) },
-      ready: { cards: (held.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null }, seq: items.length };
+      ready: { cards: (held.cards || []).map(c => ({ title: c.title, level: c.project_level })), seconds: null }, seq: items.length, ...(Array.isArray(held.hinted) && held.hinted.length ? { hn: held.hinted.slice() } : {}) };
   }
   // every company with an open posting in the role, each with its postings at a level in reach (Jobs.REACH: the Level
   // filter's "associate" and "mid", which holds senior), 0 when all are above: the count chatBuild's n reads, so "I will
@@ -2837,7 +2865,7 @@
     return Object.fromEntries(Object.keys(all).map(k => [k, (as[k] || 0) + (mid[k] || 0)]));
   }
   // the thread's switches (intake_chat.js reads them; `polish`: UAT_POLISH_ENABLED, `typeahead`: COMPANY_TYPEAHEAD_ENABLED)
-  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn(), resumeWord: cfgOn("RESUME_CUT_WORD_ENABLED"), split: cfgOn("COMPANY_SPLIT_ENABLED"), readLine: cfgOn("RESUME_READ_LINE_ENABLED") });
+  const chatFlags = () => ({ companies: cfgOn("OPEN_COMPANIES_ENABLED"), link: cfgOn("LINK_READER_ENABLED"), roleLabel: cfgOn("OPEN_ROLE_LABEL_ENABLED"), lookup: cfgOn("COMPANY_LOOKUP_ENABLED"), shots: extrasImageOn(), polish: polishOn(), typeahead: cfgOn("COMPANY_TYPEAHEAD_ENABLED"), resumeCut: resumeCutOn(), resumeWord: cfgOn("RESUME_CUT_WORD_ENABLED"), split: cfgOn("COMPANY_SPLIT_ENABLED"), readLine: cfgOn("RESUME_READ_LINE_ENABLED"), directory: dirOn() });
   // The rewrite's wait (CONFIG.REWRITE_THREAD_WAIT_ENABLED, 2026-12-07, with the thread): the wait after "These don't
   // suit me" is the thread's writing message with its steps (IntakeChat.writingHtml over IntakeThread.rewriting), as the
   // first write shows it; a failure says the first write's line (chatWhy) with its Try again. Off, or no thread kept
@@ -2875,7 +2903,7 @@
     shotAccept: () => (window.Shot && Shot.ACCEPT) || "image/png,image/jpeg,image/webp",
     takeResume: r => takeResume(r), takeTyped: t => takeTyped(t), readLink: chatLink,
     copyPrompt: async () => { const X = Copy.map.front.extras; if (window.Capture) Capture.cta("extras_prompt", "click"); const out = document.createElement("span"); const ok = await copyText(X.prompt, out, { copied: Copy.map.front.intake.extras.copied, stay: true }); return { ok, line: out.textContent }; },
-    companyCounts: id => reachCounts(id),
+    companyCounts: id => reachCounts(id), directory,
     build: (t, o) => chatBuild(t, o), write: held => writeOpen(held), why: chatWhy,
     facts: id => id ? Atlas.role(id).then(R => Routes.OpenFlow.roleFacts(R)).catch(() => null) : null,
     held: () => openTree(),
@@ -2909,6 +2937,8 @@
     // one name per company as targetOk reads them ("Google" and "Google." are one), so the target is never dropped
     const key = c => String(c || "").toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();   // OpenFlow.targetOk's normWords
     const cos = A.companies.filter((c, i, xs) => xs.findIndex(x => key(x) === key(c)) === i).slice(0, cfgOn("OPEN_COMPANIES_ENABLED") ? 3 : 1);
+    // a same-named directory company with no postings stays "Name (hint)" here and on the tree (see hintedKept): no
+    // posting of its namesake is read for it, and two same-named companies stay two; writeOpen sends the words (coShown)
     const flow = OF.clean({ ...IntakeThread.flow(t), jobs: carried || [], ...(cos.length ? { company: cos[0] } : {}) });
     if (signed) flow.email = sess.email;
     store.set(OPEN_FLOW_KEY, { ...flow, v: OF.VERSION });
@@ -2962,6 +2992,7 @@
     const jobs = picks.map(p => ({ id: p.id, title: p.row.title || "", company: p.row.company || "", role: p.role, picked: own.has(p.id) }));
     const held = { email, map, roles: [...flow.roles], posting, pasted, jobs, flow: keep, answers: OF.answers(flow, kit, field), cards: null, mine: {}, asked: null, why: null, pick: null, seen: [], threadAt: at };
     if (cos.length) held.company = cos[0];
+    { const hk = hintedKept(), hs = cos.filter(c => hk.includes(c)); if (hs.length) held.hinted = hs; }
     // every company, for the goal's chips when no target names them (UAT_POLISH_ENABLED; off, the first alone as before)
     if (polishOn() && cos.length > 1) held.companies = cos.slice();
     if (cfgOn("OPEN_ROLE_LABEL_ENABLED") && A.role.label) held.role_label = A.role.label;
@@ -3064,9 +3095,11 @@
     const roleName = r => r ? r.label || ((roles.find(x => x.id === r.id) || {}).name || (roles.find(x => x.id === r.id) || {}).label || r.id) : "";
     const toolLabel = id => (TH.TOOLS.find(x => x[0] === id) || [])[1] || id;
     const none = IN.thread.none;
+    // a company's words: its name, with the directory's hint only where two read the same (CoBox.label)
+    const coLabel = c => window.CoBox ? CoBox.label(c, d.companies, hintedKept()) : c;
     const value = k => {
       if (k === "role") return roleName(d.role);
-      if (k === "companies") return d.companies.length ? d.companies.join(", ") : none;
+      if (k === "companies") return d.companies.length ? d.companies.map(coLabel).join(", ") : none;
       if (k === "resume") return d.resume ? (d.resume.kind === "paste" ? IN.resume.pasted : (!was.resume || d.resume.text !== was.resume.text) && d.resume.name ? fill(AN.resumeNew, { name: d.resume.name }) : d.resume.name || IN.resume.pasted) : none;
       if (k === "extras") { const xs = d.extras.items.filter(i => i.kind !== "link" || i.status === "read").map(i => i.name || i.url); if (d.extras.notes.trim()) xs.push(IN.extras.notes); return xs.length ? xs.join(", ") : none; }
       if (k === "code") return d.code ? IN.code.options[d.code] : none;
@@ -3083,8 +3116,8 @@
         const by = new Map(); for (const r of roles) { const f = r.fieldLabel || r.field || ""; if (!by.has(f)) by.set(f, []); by.get(f).push(r); }
         return `<label class="sr-only" for="ans-role-sel">${esc(AN.roleAria)}</label><select id="ans-role-sel">${[...by.entries()].map(([f, rs]) => `<optgroup label="${esc(f)}">${rs.map(r => `<option value="${esc(r.id)}"${(d.role || {}).id === r.id ? " selected" : ""}>${esc(r.name || r.label)}</option>`).join("")}</optgroup>`).join("")}</select>`;
       }
-      if (k === "companies") return `${d.companies.length ? `<div class="chips">${d.companies.map(c => UI.chip(c, { on: true, remove: fill(IN.companies.remove, { company: c }), attrs: { "data-rm-co": c } })).join("")}</div>` : ""}
-        ${d.companies.length < maxCos ? `<div class="ans-add"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}${ui.undo ? `<p>${UI.linkBtn(fill(IN.companies.keepOne, { text: ui.undo.whole }), { id: "ans-co-keep" })}</p>` : ""}`;
+      if (k === "companies") return `${d.companies.length ? `<div class="chips">${d.companies.map(c => UI.chip(coLabel(c), { on: true, remove: fill(IN.companies.remove, { company: c }), attrs: { "data-rm-co": c } })).join("")}</div>` : ""}
+        ${d.companies.length < maxCos ? `<div class="ans-add${dirOn() && cfgOn("COMPANY_TYPEAHEAD_ENABLED") ? " cobox" : ""}"><label class="sr-only" for="ans-co-in">${esc(AN.addCompany)}</label><input type="text" id="ans-co-in" maxlength="${TH.LIMITS.company}" placeholder="${esc(AN.addCompany)}" value="${esc(ui.co)}" autocomplete="off">${UI.btn(AN.add, { id: "ans-co-add" })}</div>` : `<p class="small muted">${esc(fill(IN.companies.full, { max: maxCos }))}</p>`}${line("companies")}${ui.undo ? `<p>${UI.linkBtn(fill(IN.companies.keepOne, { text: ui.undo.whole }), { id: "ans-co-keep" })}</p>` : ""}`;
       if (k === "resume") return `<p>${UI.btn(IN.resume.choose, { id: "ans-res-pick" })}</p><input type="file" id="ans-res-file" accept=".pdf,.docx,.txt,.md" hidden tabindex="-1">${line("resume")}`;
       if (k === "extras") return `<label class="field"><span class="field-label">${esc(AN.notes)}</span><textarea id="ans-x-notes" maxlength="${TH.LIMITS.notes}">${esc(d.extras.notes)}</textarea></label>
         ${d.extras.items.length ? `<ul class="ic-list">${d.extras.items.map(i => `<li class="ic-item"><span>${esc(i.name || i.url)}</span>${UI.close(fill(IN.extras.removeAria, { name: i.name || i.url }), { cls: "ic-x", attrs: { "data-rm-x": String(i.id) } })}</li>`).join("")}</ul>` : ""}
@@ -3111,9 +3144,26 @@
     function paint(keep) {
       const a = document.activeElement, id = keep || (a && el.contains(a) ? a.id : null), pos = a && typeof a.selectionStart === "number" ? a.selectionStart : null;
       const radioName = a && a.type === "radio" ? a.name : null, radioVal = radioName ? a.value : null;
-      rows.innerHTML = KEYS.map(row).join(""); footEl.innerHTML = foot();
+      rows.innerHTML = KEYS.map(row).join(""); footEl.innerHTML = foot(); wireCoBox();
       let f = radioName ? el.querySelector(`input[name="${radioName}"][value="${CSS.escape(radioVal)}"]`) : id ? el.querySelector("#" + CSS.escape(id)) : null;
       if (f) { f.focus({ preventScroll: true }); if (pos != null && typeof f.setSelectionRange === "function" && f.type !== "file") try { f.setSelectionRange(pos, pos); } catch { } }
+    }
+    // the add box's type-ahead (COMPANY_DIRECTORY_ENABLED, web/cobox.js): the chat's, over the role's companies the chat
+    // read, then the directory; a pick is one name as kept (never split), Enter with nothing marked adds the text as typed
+    function wireCoBox() {
+      const i = el.querySelector("#ans-co-in"); if (!i || !dirOn() || !cfgOn("COMPANY_TYPEAHEAD_ENABLED")) return;
+      const k = chatKept(), co = k && k.co && typeof k.co === "object" ? Object.fromEntries(Object.entries(k.co).filter(([x]) => !x.startsWith("__"))) : null;
+      CoBox.attach(i, {
+        list: "ans-co-list", label: Copy.map.front.company.listAriaAll,
+        local: text => IntakeChat.companyMatches(co, text, d.companies),
+        picked: () => d.companies, index: directory.index, load: directory.load, busy: () => ui.busy,
+        onPick: it => {
+          ui.co = ""; ui.undo = null;
+          if (d.companies.some(x => CoBox.key(x) === CoBox.key(it.keep))) ui.line.companies = fill(IN.companies.dupe, { company: it.name });
+          else if (d.companies.length < maxCos) { d.companies.push(it.keep.slice(0, TH.LIMITS.company)); ui.line.companies = ""; if (CoBox.hinted(it)) { dirPicked.add(it.keep); chat().hint(it.keep); } }
+          paint(d.companies.length < maxCos ? "ans-co-in" : "ans-companies-btn");
+        },
+      });
     }
     const setLine = (k, text) => { ui.line[k] = text; const p = el.querySelector(`#ans-${k}-line`); if (p) p.textContent = text; };
     const addCompany = () => {
@@ -4385,7 +4435,7 @@
     const kinds = ((kit || {}).kinds || []), used = [...Object.keys(a.tools || {}).filter(k => (a.tools || {})[k] === "use").map(k => (kinds.find(x => x.id === k) || {}).label).filter(Boolean), ...Quests.ownTools(a)];
     const shows = (((held.map || {}).read || {}).brings || []).map(b => b && b.name).filter(Boolean).slice(0, 8);
     const cos = ((held.target || {}).companies || []).map(x => x && typeof x === "object" ? x.company : x).filter(Boolean);
-    return { company: cos.length ? cos.join(", ") : held.company || "", tools: (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean),
+    return { company: cos.length ? cos.map(c => coShown(c, cos)).join(", ") : coShown(held.company || ""), tools: (c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)).filter(Boolean),
       background: { tech: techId ? Copy.map.flow.tech.options[techId] || "" : "", tools: [...new Set(used)].slice(0, 8), skills: shows } };
   }
   let partShown = null;   // "<id>/<part>" last drawn: a move between parts puts the focus on the heading
@@ -5494,6 +5544,9 @@
   // the evidence sentences of some skills ({ id: groups }), for the hiring manager's posting question; a skill whose
   // sentences fail to load has none (the product set carries its own; the MBA set reads one cached file)
   const evidenceOf = (R, ids) => Promise.all(ids.map(id => R.evidence(id).then(e => [id, e || {}], () => [id, {}]))).then(Object.fromEntries);
+  // Who to meet, redesigned (CONFIG.MEET_REDESIGN_ENABLED, web/meet.js; the owner's Part 2B of 2026-12-08): the same
+  // context, searches and talking points, drawn from the goal with three cards and the right sidebar (drawMeet below)
+  const meetOn = () => cfgOn("MEET_REDESIGN_ENABLED") && !!window.Meet;
   async function networkScreen() {
     const C = Network.COPY, AP = C.approach;
     crumbs([[CM.home, "#/home"], [C.crumb, null]]); showAside(null);
@@ -5503,9 +5556,13 @@
     if (!here()) return;
     const q = Routes.parseRoute(location.hash).query, roleOk = id => !!(id && ix.roles[id]);
     let chosen = chosenRole(); if (chosen && !roleOk(chosen)) chosen = Atlas.productKey(chosen);
+    // the redesign: the goal this browser holds (its role and companies); with it, the screen starts from the goal and
+    // the About you questions below are not asked
+    const meet = meetOn(), goal = meet && openOn() ? Meet.goalOf(openTree(), { polish: polishOn() }) : null;
+    const goalRole = goal && goal.role ? (roleOk(goal.role) ? goal.role : Atlas.productKey(goal.role)) : null;
     // the gate: nothing to go on, so the About you questions come first, right here; when they are done, this screen
     // again, for the role the answers point to
-    if (!nwGateDone && !roleOk(q.role) && !roleOk(chosen) && !state.resume && !youAnsweredHere() && window.AtlasUI && typeof AtlasUI.youInline === "function") {
+    if (!nwGateDone && !roleOk(q.role) && !roleOk(chosen) && !roleOk(goalRole) && !state.resume && !youAnsweredHere() && window.AtlasUI && typeof AtlasUI.youInline === "function") {
       nwGateDone = true;
       page(`<p class="eyebrow">${esc(C.crumb)}</p><h1>${esc(C.heading)}</h1><p class="lead">${esc(C.gateLead)}</p><div id="nw-you" class="nw-you"></div>`);
       AtlasUI.youInline($("#nw-you"), { onDone: () => { if (here()) networkScreen(); } });
@@ -5523,6 +5580,8 @@
       if (hq && hq.target && hq.role === s.role && types.some(t => t.id === hq.type)) { s.type = hq.type; s.key = hq.target; }
     }
     if (!types.some(t => t.id === s.type)) s.type = types[0].id;
+    // the redesign: an address that names a professor (type=faculty) keeps them for the faculty sidebar
+    if (meet && s.type === "faculty") { s.prof = s.key; s.key = null; s.type = types[0].id; }
     // the company asked for (the address's, Ask's "Go there", or the goal's on a bare address) is kept, never swapped
     // for another (the owner, 2026-12-05). Off the Company list (no open posting of the role there) it stays in the box
     // as one more option, the searches use its name, the talking points are the role's in general, and one line under
@@ -5582,6 +5641,7 @@
     };
     let X = null, picks = [];
     const draw = () => {
+      if (meet) return drawMeet();
       picks.forEach(p => p.destroy()); picks = [];   // a Pick listens on the document; the old ones go with the old page
       const { R, K, rosterFailed } = X, role = R.role, type = Network.typeOf(s.type);
       // a sector (2026-12-02): typed in the Company box, it narrows the companies to its own; one the role has no
@@ -5609,7 +5669,11 @@
       const target = kept1 ? kept1.row : people.length ? people.find(t => t.key === s.key).row : null;
       if (s.key) kept[s.type === "faculty" ? "prof" : "co"] = s.key;
       writeHash();
-      const W = Network.who(s.type, K), outs = Network.where(s.type, K, target), S = Network.say(s.type, K, target);
+      // a same-named directory company kept as "Name (hint)": the searches and the talking points use its name, over the
+      // role's postings without its namesake's (no posting of its own is read); the box and the note keep the hint
+      const hk = target && s.type !== "faculty" && coName(target.company) !== target.company, tx = hk ? { ...target, company: coName(target.company) } : target;
+      const Kx = hk ? { ...K, postings: K.postings.filter(p => p.company !== tx.company), employers: K.employers.filter(e => e.company !== tx.company) } : K;
+      const W = Network.who(s.type, K), outs = Network.where(s.type, Kx, tx), S = Network.say(s.type, Kx, tx);
       // the types are tabs (usability pass 2026-11-06, the Networking tabs): one Tab stop (the type chosen), the arrow
       // keys, Home and End move and choose; the page under them is the tab panel
       const tabs = `<div class="tabs nw-tabs" role="tablist" aria-label="${esc(C.typesAria)}">${types.map(t => `<button type="button" role="tab" id="nw-tab-${esc(t.id)}" aria-controls="nw-panel" tabindex="${t.id === s.type ? 0 : -1}" class="${t.id === s.type ? "on" : ""}" aria-selected="${t.id === s.type}" data-type="${esc(t.id)}">${esc(t.label)}</button>`).join("")}</div>`;
@@ -5663,8 +5727,13 @@
       const companyHelp = faculty ? null : { closest: 3, lead: C.companyClosest, notes: [C.companySectors] };
       // a company the box does not hold can be typed and kept (Use "Trader Joes"); professors stay a closed list
       const companyFree = faculty ? null : { label: text => fill(C.companyUse, { text }), max: 80, pick: useCompany };
-      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp, free: companyFree } : {}), onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
+      // the company directory's rows after the box's own (COMPANY_DIRECTORY_ENABLED, web/cobox.js): taken only when
+      // marked or pressed, kept as a typed company is (useCompany: the company stays the company, never swapped)
+      const listed = faculty ? [] : targets.filter(t => !t.group).map(t => t.label);
+      const companyMore = !faculty && dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: listed }).map(x => { if (CoBox.hinted(x)) dirPicked.add(x.keep); return { label: x.name, hint: x.hint || "", text: x.keep }; }) : null;
+      const targetPick = targets.length ? Pick.mount($("#nw-target"), { options: targets.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: s.key, placeholder: faculty ? C.professorPlaceholder : C.companyPlaceholder, label: faculty ? C.professor : C.company, ...(companyHelp ? { noMatch: C.companyNoMatch, help: companyHelp, free: companyFree, ...(companyMore ? { more: companyMore } : {}) } : {}), onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else s.key = v; s.focusNext = "target"; setTimeout(redraw, 0); } }) : null;
       if (targetPick) picks.push(targetPick);
+      if (targetPick && companyMore) targetPick.input.addEventListener("focus", () => { directory.load().then(() => { if (targetPick.input.isConnected) targetPick.refresh(); }, () => { }); }, { once: true });
       main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
       const allCos = main.querySelector("[data-sector-all]");
       if (allCos) allCos.onclick = () => { s.sector = null; s.focusNext = "target"; redraw(); };
@@ -5686,6 +5755,133 @@
       const said = m => { ok.textContent = m; setTimeout(() => { if (ok.isConnected) ok.textContent = ""; }, 2000); };
       const byHand = () => { const ta = document.createElement("textarea"); ta.value = S.pasteText; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand("copy"); } catch { } ta.remove(); said(done ? AP.copied : AP.copyFailed); };
       $("#nw-copy").onclick = () => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(S.pasteText).then(() => said(AP.copied), byHand); else byHand(); };
+    };
+    // ---- the redesign (MEET_REDESIGN_ENABLED): the question and the chips, three cards, the alum and faculty cards
+    // under today's rule (types), the companies hiring the role folded, "What to say" in the right sidebar ----
+    const MT = C.meet;
+    const sayOpen = () => { const c = window.Sidebar && Sidebar.current(); return c && c.id === "nw-say" ? c : null; };
+    const sayClose = () => { if (sayOpen()) Sidebar.close({ back: false }); };
+    // the project picked on the projects page, for "Or lead with the project you built"
+    const pickedTitle = () => { const held = openOn() ? openTree() : null, c = held && held.pick ? cardById(held, held.pick) : null; return c && c.title ? c.title : ""; };
+    const drawMeet = () => {
+      picks.forEach(p => p.destroy()); picks = [];
+      sayClose();
+      const { R, K, rosterFailed } = X, role = R.role;
+      const isGoal = !!(goal && goal.role && (goal.role === role.id || Atlas.productKey(goal.role) === role.id));
+      // a sector typed in the box narrows the companies to its own, as before: its first company until another is picked
+      const sectors = Network.sectorsOf(K), sector = sectors.find(x => x.id === s.sector) || null;
+      if (!sector) s.sector = null;
+      if (sector && !s.key) s.key = sector.companies[0] || null;
+      // the same company in another case is that company, as the list or our postings write it (as before)
+      const spell = co => { if (!co) return co; const was = known[String(co).toLowerCase()]; return Network.listedOf(K, co) || (typeof was === "string" ? was : co); };
+      s.key = spell(s.key);
+      const ch = Meet.choices({ goal: goal ? goal.companies : [], employers: K.employers, key: s.key });
+      s.key = spell(ch.on);
+      if (s.key) kept.co = s.key;
+      writeHash();
+      // a same-named directory company kept as "Name (hint)" (as the screen of before, feat/directory-wiring): the
+      // searches, the talking points and the titles use its name over the role's postings without its namesake's (no
+      // posting of its own is read); the chips and the heading show CoBox.label's words, never the key in parentheses
+      const names = ch.chips.map(c => c.name), shown = k => coShown(k, names);
+      const hk = !!s.key && coName(s.key) !== s.key, plain = hk ? coName(s.key) : s.key;
+      const tx = plain ? { company: plain } : null;
+      const Kx = hk ? { ...K, postings: K.postings.filter(p => p.company !== plain), employers: K.employers.filter(e => e.company !== plain) } : K;
+      for (const c of ch.chips) c.label = shown(c.name);
+      const listed = plain ? Network.listedOf(Kx, plain) : null;
+      const note = sector && listed && !sector.companies.includes(listed) ? Network.companyNote(Kx, plain, { sector })
+        : Meet.noPostings(Kx, plain, { known: hk ? false : known[String(s.key || "").toLowerCase()] });
+      const cards = Meet.cards(Kx, tx), closer = Meet.closer(Kx, tx, types.map(t => t.id), rosterFailed);
+      const SHOWN_COS = 8;
+      const sectorHtml = sector ? `<div class="nw-sector meet-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
+        <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => UI.chip(co, { pressed: co === s.key, attrs: { "data-sector-co": co } })).join("")}</div>
+        <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}${UI.linkBtn(C.sectorAll, { attrs: { "data-sector-all": true } })}</p></div>` : "";
+      const fieldG = ix.groups.find(g => g.id === role.group);
+      const more = Meet.moreHtml({ role: role.label, employers: K.employers, jobsHref: Network.jobsHref(K), event: fieldG ? { href: `#/field/${encodeURIComponent(fieldG.id)}/event`, label: fill(C.eventPrep, { field: fieldG.label }) } : null, open: !!s.moreOpen });
+      // the events box at the foot, after the fold, as today's screen has it under its list (intake_network)
+      page(`${Meet.reachHtml({ role: role.label, isGoal, from: goal && goal.companies.length ? "goal" : "top", chips: ch.chips, roleOpen: !!s.roleOpen })}${sectorHtml}
+        ${Meet.cardsHtml({ co: s.key ? shown(s.key) : null, note, cards, closer })}${more}<div class="fit-wait meet-wait">${applyBox("network", { always: true, role_id: role.id })}</div>`);
+      main.firstElementChild.classList.add("wide", "nw-page", "meet-page");
+      // ---- the wiring ----
+      wireWait(main, redraw);
+      const md = $("#meet-more"); if (md) md.ontoggle = () => { s.moreOpen = md.open; };
+      const putCo = (co, focus) => { ++useTok; s.key = co; s.sector = null; s.focusNext = focus || "co"; redraw(); };
+      main.querySelectorAll("[data-co]").forEach(b => b.onclick = () => { if (b.dataset.co.toLowerCase() === String(s.key || "").toLowerCase()) return; putCo(b.dataset.co); });
+      main.querySelectorAll("[data-co-pick]").forEach(b => b.onclick = () => putCo(b.dataset.coPick));
+      const rm = main.querySelector("[data-co-remove]"); if (rm) rm.onclick = () => { ++useTok; s.key = null; s.sector = null; s.focusNext = "target"; redraw(); };
+      main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
+      const allCos = main.querySelector("[data-sector-all]"); if (allCos) allCos.onclick = () => { s.sector = null; s.key = null; s.focusNext = "target"; redraw(); };
+      $("#meet-change-role").onclick = () => { s.roleOpen = !s.roleOpen; s.focusNext = s.roleOpen ? "role" : "change"; redraw(); };
+      let rolePick = null;
+      if (s.roleOpen) {
+        rolePick = Pick.mount($("#nw-role"), { options: roleOptions, value: role.id, placeholder: C.rolePlaceholder, label: C.role, noMatch: C.roleNoMatch, help: roleHelp, onChange: v => { if (roleOk(v) && v !== s.role) { s.role = v; s.key = null; s.sector = null; s.roleOpen = false; kept.co = kept.prof = null; s.prof = null; s.focusNext = "change"; reload(); } } });
+        picks.push(rolePick);
+      }
+      // another company: the employers and the sectors as before, "Use …" for a name in no list, the directory's rows after
+      // the box's own (COMPANY_DIRECTORY_ENABLED, web/cobox.js); a typed or picked company stays the company
+      const box = $("#nw-target"); let targetPick = null;
+      if (box) {
+        const opts = Network.targetsOf("hm", K, s.sector);
+        const own = opts.filter(t => !t.group).map(t => t.label);
+        const companyMore = dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: own }).map(x => { if (CoBox.hinted(x)) dirPicked.add(x.keep); return { label: x.name, hint: x.hint || "", text: x.keep }; }) : null;
+        targetPick = Pick.mount(box, { options: opts.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: null, placeholder: MT.another, label: MT.another, noMatch: C.companyNoMatch, help: { closest: 3, lead: C.companyClosest, notes: [C.companySectors] }, free: { label: text => fill(C.companyUse, { text }), max: 80, pick: useCompany }, ...(companyMore ? { more: companyMore } : {}),
+          onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else { s.key = v; s.sector = null; } s.focusNext = "target"; setTimeout(redraw, 0); } });
+        picks.push(targetPick);
+        if (companyMore) targetPick.input.addEventListener("focus", () => { directory.load().then(() => { if (targetPick.input.isConnected) targetPick.refresh(); }, () => { }); }, { once: true });
+      }
+      main.querySelectorAll("[data-say]").forEach(b => b.onclick = () => openSay(b.dataset.say, b));
+      // focus after the draw: the control the person used, drawn anew
+      const next = s.focusNext; s.focusNext = null;
+      const focusOn = el => { if (el) el.focus({ preventScroll: true }); };
+      // a chip by its key, case aside (a goal company kept in another case is still its chip); in view after a press in
+      // the list far below
+      const chipOf = k => [...main.querySelectorAll("[data-co]")].find(b => b.dataset.co.toLowerCase() === String(k || "").toLowerCase()) || null;
+      if (next === "co") { const b = chipOf(s.key); focusOn(b); if (b && b.scrollIntoView) setTimeout(() => { if (b.isConnected) b.scrollIntoView({ block: "nearest" }); }, 0); }   // after keepScroll puts the page back
+      else if (next === "target") { if (targetPick) targetPick.focus(); else focusOn(main.querySelector("[data-co-remove]")); }
+      else if (next === "sector") focusOn(main.querySelector(`[data-sector-co="${CSS.escape(s.key || "")}"]`) || (targetPick && targetPick.input));
+      else if (next === "role" && rolePick) rolePick.focus();
+      else if (next === "change") focusOn($("#meet-change-role"));
+      // "What to say": the right sidebar for one type, with the company on (or the professor picked, for faculty)
+      // while its sidebar is open the card's button reads "Open on the right" (the mock; words, not colour), back on close
+      function openSay(type, opener) {
+        const S0 = sayBody(type);
+        const el = sideMount("nw-say", UI.sidebar({ id: "nw-say", title: MT.title, eyebrow: Meet.sideEyebrow(type, S0.who), body: S0.html, closeLabel: MT.close }));
+        wireSay(el, type, S0);
+        s.say = type; sideShift(true);
+        const words = opener.textContent; opener.textContent = MT.openRight;
+        Sidebar.open(el, opener, { onClose: () => { if (s.say === type) s.say = null; sideShift(false); if (opener.isConnected) opener.textContent = words; } });
+      }
+      function sayBody(type) {
+        let profs = [], who = s.key ? shown(s.key) : "", sayTarget = tx;
+        if (type === "faculty") {
+          // today's faculty tab's rows and order (Network.who), the professor on the first until another is pressed
+          profs = Meet.profRows(K);
+          if (!profs.some(p => p.slug === s.prof)) s.prof = profs.length ? profs[0].slug : null;
+          const t = s.prof ? Network.targetsOf("faculty", K).find(x => x.key === s.prof) : null;
+          sayTarget = t ? t.row : null; who = t ? t.label : "";
+        }
+        const KK = type === "faculty" ? K : Kx, S = Network.say(type, KK, sayTarget), project = Meet.projectLine(pickedTitle());
+        const card = cards.find(c => c.id === type) || closer.find(c => c.id === type && c.search) || null;
+        const addResume = state.resume ? "" : ` <a href="${esc(resumeHref())}" data-resume-link>${esc(C.approach.addResume)}</a> ${esc(C.approach.addResumeAfter)}`;
+        const html = Meet.sideHtml({ type, card, S, titles: type === "faculty" ? null : Meet.titles(type, Kx), source: Meet.source(type, Kx, plain), project, addResume, profs, prof: s.prof, faculty: type === "faculty" ? Meet.facultyState(K, rosterFailed) : null });
+        return { html, who, text: Meet.paste(S.pasteText, project) };
+      }
+      function wireSay(el, type, S0) {
+        const ok = el.querySelector("#nw-copied"), copy = el.querySelector("#nw-copy");
+        if (copy) {
+          const said = m => { ok.textContent = m; setTimeout(() => { if (ok.isConnected) ok.textContent = ""; }, 2000); };
+          const byHand = () => { const ta = document.createElement("textarea"); ta.value = S0.text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); let done = false; try { done = document.execCommand("copy"); } catch { } ta.remove(); said(done ? C.approach.copied : C.approach.copyFailed); };
+          copy.onclick = () => { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(S0.text).then(() => said(C.approach.copied), byHand); else byHand(); };
+        }
+        // a professor picked in the faculty sidebar: its talking points in place, the focus on the professor pressed
+        el.querySelectorAll("[data-prof]").forEach(b => b.onclick = () => {
+          s.prof = b.dataset.prof; kept.prof = s.prof;
+          const S1 = sayBody(type);
+          el.querySelector(".sidebar-body").innerHTML = S1.html;
+          const eb = el.querySelector(".sidebar-eyebrow"); if (eb) eb.innerHTML = Meet.sideEyebrow(type, S1.who);
+          wireSay(el, type, S1);
+          const pb = el.querySelector(`[data-prof="${CSS.escape(s.prof)}"]`); if (pb) pb.focus();
+        });
+      }
     };
     const redraw = () => keepScroll(draw);
     const reload = () => load().then(r => { if (r && here()) { X = r; redraw(); } }).catch(fail);
@@ -6418,7 +6614,7 @@
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
         <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p>${front ? `<label class="jskills"><input type="checkbox" id="jskills"${skillsOn ? " checked" : ""}> ${esc(FJ.showSkills)}</label>` : ""}<label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
-        <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1"><div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
+        <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1">${dirOn() ? `<div class="jco cobox" id="jco"><label class="jco-lab" for="jco-q">${esc(JB.coBox.label)}</label><input type="text" id="jco-q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(JB.coBox.placeholder)}"></div>` : ""}<div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
     const form = $("#jsearch"), railEl = $("#jrail");
@@ -6430,7 +6626,8 @@
       const ids = r.skills, N = 6, sorted = have ? [...ids].sort((a, b) => (have.has(D.skill_ids[b]) ? 1 : 0) - (have.has(D.skill_ids[a]) ? 1 : 0)) : ids;
       return `<div class="tags jtags">${sorted.slice(0, N).map(tagOf).join("")}${ids.length > N ? `<span class="tag thin">${esc(fill(JB.moreSkills, { n: ids.length - N }))}</span>` : ""}</div>`;
     };
-    let fits = null, dupes = {}, last = null, moreCompanies = false;   // last: the answer the page shows
+    let fits = null, dupes = {}, last = null, moreCompanies = false;
+    const seenCos = new Set();   // every company an answer of this page named (the company box's Enter spells from it)   // last: the answer the page shows
     // the visa flag (strict: what the posting says, nothing when it says nothing) and the ways onward for a posting's
     // role (the audit of 2026-12-02, findings 1 and 2; Jobs.visaFlag, Jobs.onward). data-onward names the call to action
     // a click sends (Capture.cta, wired once on the document)
@@ -6545,6 +6742,9 @@
     // role page's preset role opens one; the chips over the list show what is on). A person's own open and close are
     // kept until "Clear filters", which sets these defaults again.
     // the front door (spec 3.8): Level and Company open, the rest behind "More filters", Field open inside it
+    // the companies the rail lists before "More": twenty, or eighteen with the company box over the rail (the box finds
+    // any company, and the rail keeps its height, so More filters stays where it was at 390)
+    const TOP_COS = dirOn() ? 17 : 20;
     const openedFor = () => ({ field: true, role: false, level: front, entry: false, years: false, sector: false, group: false, sponsor: false, company: front, work: false });
     const opened = openedFor();
     railEl.addEventListener("toggle", e => { const d = e.target; if (d.dataset && d.dataset.group) opened[d.dataset.group] = d.open; }, true);
@@ -6563,7 +6763,7 @@
       // the companies over the rows the other filters keep (ans.companies): the twenty with the most postings, then all
       const cm = ans.companies;
       const all = Object.entries(cm).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-      const top = all.slice(0, 20); if (s.company && cm[s.company] && !top.some(([n]) => n === s.company)) top.push([s.company, cm[s.company]]);
+      const top = all.slice(0, TOP_COS); if (s.company && cm[s.company] && !top.some(([n]) => n === s.company)) top.push([s.company, cm[s.company]]);
       const shown = moreCompanies ? all : top;
       const more = all.length > shown.length ? `<button type="button" class="frow more" data-more-companies="1">${esc(JB.more)}<span class="n">${fmt(all.length)}</span></button>` : "";
       const work = `<details data-group="work"${opened.work ? " open" : ""}><summary>${esc(JB.facets.work)}</summary>${facetRow("remote", true, JB.remoteFacet, count("remote")[true], s.remote)}${facetRow("noclear", true, JB.noclearFacet, count("noclear")[true], s.noclear)}</details>`;
@@ -6653,7 +6853,7 @@
       if (d.page) return { sel: `[data-page="${CSS.escape(d.page)}"]:not([disabled])`, near: "#jpager [data-page]:not([disabled])" };
       if (d.clear) return { sel: "#jsearch input[name=q]" };
       if (d.moreFilters) return { sel: "[data-more-filters]" };
-      if (d.moreCompanies) return { sel: 'details[data-group="company"] > button.frow:nth-of-type(21)', near: 'details[data-group="company"] > summary' };
+      if (d.moreCompanies) return { sel: `details[data-group="company"] > button.frow:nth-of-type(${TOP_COS + 1})`, near: 'details[data-group="company"] > summary' };
       if (el.tagName === "SUMMARY" && el.parentElement.dataset.group) return { sel: `details[data-group="${CSS.escape(el.parentElement.dataset.group)}"] > summary` };
       return null;
     };
@@ -6689,6 +6889,11 @@
       // the rows held: this page's, the open posting's, and one a person opened while this answer was on its way
       const kept = s.open ? byId.get(s.open) : null;
       byId.clear(); for (const r of pg.rows) byId.set(r.id, r); if (ans.open) byId.set(ans.open.id, ans.open); if (kept && !byId.has(kept.id)) byId.set(kept.id, kept);
+      // the Company filter compares names exactly (web/jobs.js): a name typed in another case (or from an address) takes
+      // the file's spelling once an answer holds that company whole (CoBox.spell), and is asked again; never a part of a
+      // name, never a same-named company kept with its hint. Every company an answer named is kept for the box's Enter
+      for (const n of Object.keys(ans.companies || {})) seenCos.add(n);
+      { const fix = s.company && !(ans.companies || {})[s.company] ? CoBox.spell(s.company, Object.keys(ans.companies || {})) : null; if (fix && fix !== s.company) { s.company = fix; draw(); return; } }
       last = ans; dupes = ans.dupes; fits = ans.fits ? new Map(Object.entries(ans.fits)) : null; s.page = pg.page;
       if (ans.keys) for (const [id, k] of Object.entries(ans.keys)) keyById.set(id, k);
       paintCount();
@@ -6762,6 +6967,32 @@
         <ul class="ask-chips" aria-labelledby="jasknote-h">${set.map(t => `<li class="ask-chip">${esc(t)}</li>`).join("")}</ul>
         <p class="jask-acts m-0"><button type="button" class="linkish link" data-ask-change="1">${esc(FJ.askChange)}</button><button type="button" class="linkish link" data-ask-clear="1">${esc(FJ.askClear)}</button></p></div>`;
       else askNote = null;
+    }
+    // the company box over the filters (COMPANY_DIRECTORY_ENABLED, web/cobox.js): the companies of the postings the
+    // other filters keep first, then the directory's. A pick sets the Company filter to what it keeps (the file's own
+    // spelling for a company with postings); Enter with nothing marked sets it to the name as typed (the file's
+    // spelling when the postings on screen or the directory's rows with postings hold that name). A company with no
+    // posting here gives the empty state, never another. No query of its own: the search worker serves the page alone.
+    const coIn = $("#jco-q");
+    if (coIn) {
+      const setCompany = v => { const n = String(v || "").replace(/\s+/g, " ").trim(); if (!n) return; askNoteOff(); s.company = n; coIn.value = ""; change(); };
+      CoBox.attach(coIn, {
+        list: "jco-list", label: JB.coBox.listAria,
+        local: text => last ? IntakeChat.companyMatches(last.companies || {}, text, s.company ? [s.company] : []) : [],
+        picked: () => s.company ? [s.company] : [], index: directory.index,
+        load: directory.load,
+        onPick: it => setCompany(it.keep),
+      });
+      coIn.addEventListener("keydown", e => {
+        if (e.key !== "Enter" || e.isComposing) return;
+        e.preventDefault();
+        const t = coIn.value.trim(), k = CoBox.key(t), ix = directory.index(), low = t.toLowerCase();
+        // the file's spelling of the whole name typed (any case), from every company an answer named, else from the
+        // directory's rows with postings (a name or an other name typed whole, never a same-named row); else as typed
+        const own = !t ? null : CoBox.spell(t, [...seenCos])
+          || (ix ? (Companies.search(ix, t, { limit: 8 }).find(r => r.postings && !r.hint && (CoBox.key(r.name) === k || CoBox.key(r.jobsName) === k || r.others.some(o => o.toLowerCase() === low))) || {}).jobsName : null);
+        setCompany(own || t);
+      });
     }
     await draw();   // the screen is drawn when its first answer is: route() starts the guide's tips after this
   }

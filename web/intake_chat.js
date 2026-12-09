@@ -30,9 +30,9 @@
      IntakeChat.research(cos, counts)   the companies with no open posting in the role
      IntakeChat.itemHtml(item, ctx)     one message's HTML (pure) */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./intake_thread.js"), require("./ui.js"), require("./copy.js"));
-  else root.IntakeChat = factory(root.IntakeThread, root.UI, root.Copy);
-})(typeof self !== "undefined" ? self : this, function (T, UI, Copy) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./intake_thread.js"), require("./ui.js"), require("./copy.js"), require("./cobox.js"));
+  else root.IntakeChat = factory(root.IntakeThread, root.UI, root.Copy, root.CoBox);
+})(typeof self !== "undefined" ? self : this, function (T, UI, Copy, CoBox) {
   "use strict";
   const esc = UI.esc, fill = Copy.fill;
   const C = () => Copy.map.front.intake;
@@ -79,6 +79,9 @@
     const xs = T.splitCompanies(v).map(n => spelled(n, counts));
     return xs.length ? xs : [v];
   }
+  // a company picked from a list (CoBox): one name as kept, never split ("Clayton, Dubilier & Rice" is one company); the
+  // split, when on, takes a list of one as it is
+  const pickCompany = (t, keep, split) => split ? T.add(t, "companies", { names: [keep], whole: keep }) : T.send(t, keep);
   // the company row of the writing steps (null: the row's own words, every company named). With the lookup on, the
   // companies with postings ("Looked at …") then the ones looked up ("Looked up … on the web"). `polish`
   // (CONFIG.UAT_POLISH_ENABLED, 2026-12-07): with the lookup off, a company sent with none (`res`) is not said to have
@@ -132,7 +135,9 @@
       if (o.remove) {
         const note = cos && ctx.flags.lookup && research([o.label], ctx.counts).length ? `<span class="ic-note small">${esc(L.companies.research)}</span>` : "";
         // the research note on its own line under the name at a phone's width (UAT_POLISH_ENABLED: .chip-research)
-        return `<span class="chip on chip-pick${note && ctx.flags.polish ? " chip-research" : ""}">${esc(o.label)}${note}<button type="button" class="chip-x" aria-label="${esc(o.remove)}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}>×</button></span>`;
+        // a company's chip says its name, with the directory's hint only where two picked names read the same (CoBox.label)
+        const shown = cos && ctx.coLabel ? ctx.coLabel(o.label) : o.label;
+        return `<span class="chip on chip-pick${note && ctx.flags.polish ? " chip-research" : ""}">${esc(shown)}${note}<button type="button" class="chip-x" aria-label="${esc(o.remove)}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}>×</button></span>`;
       }
       return `<button type="button" class="chip ic-chip${o.on ? " on" : ""}" aria-pressed="${o.on ? "true" : "false"}" data-a="${reg(ctx, o.act)}"${dis(ctx.live)}><span class="ic-mark" aria-hidden="true">✓</span>${esc(o.label)}</button>`;
     }).join("")}</div>`;
@@ -199,8 +204,8 @@
   // ---------- the browser: the controller ----------
   function create(deps) {
     const D = deps;
-    let s = null, at = null, co = null, jobs = [], root = null, running = false, recAsked = null, lastCur = null;
-    const ui = { reading: "", rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false, ta: { items: [], active: -1 } };
+    let s = null, at = null, co = null, jobs = [], hn = [], root = null, running = false, recAsked = null, lastCur = null;
+    const ui = { reading: "", rstatus: "", xstatus: "", linkOpen: false, promptShown: false, copied: "", busy: false, syncBox: false };
     // a reload or a closed tab aborts the write in flight: that is no failure to keep (the next page writes again)
     let leaving = false;
     if (typeof addEventListener === "function") {
@@ -212,13 +217,17 @@
     // resumeCut (CONFIG.RESUME_CUT_ENABLED): the thread says when the resume or more about you is cut, and a refused write
     // says what to change (IntakeThread's view)
     const tdeps = () => ({ companySplit: !!D.flags().split, roles: D.roles(), search: D.search, fields: undefined, email: D.email(), maxCompanies: D.flags().companies ? 3 : 1, polish: !!D.flags().polish, resumeCut: !!D.flags().resumeCut, resumeWord: !!D.flags().resumeWord });
-    const save = () => D.store({ ...T.serialize(s), at, co, jobs });
+    // hn: the kept strings of same-named directory companies with no postings ("Glow (glowing.com)", CoBox.keepOf), so
+    // their name alone is sent and their chip says the name (CONFIG.COMPANY_DIRECTORY_ENABLED; empty otherwise)
+    const save = () => D.store({ ...T.serialize(s), at, co, jobs, ...(hn.length ? { hn } : {}) });
     const load = () => {
       const raw = D.stored();
       s = T.create(tdeps(), raw || D.seed() || undefined);
       at = raw && Number.isFinite(raw.at) ? raw.at : null; co = raw && raw.co && typeof raw.co === "object" ? raw.co : null;
       jobs = raw && Array.isArray(raw.jobs) ? raw.jobs.filter(x => typeof x === "string").slice(0, 3) : [];
+      hn = raw && Array.isArray(raw.hn) ? raw.hn.filter(x => typeof x === "string").slice(0, 12) : [];
     };
+    const coLabel = k => CoBox.label(k, s.answers.companies, hn);
     const set = next => { s = next; save(); draw(); kick(); };
     // the thread in memory read again with today's deps; a link whose read is still on its way in this page stays
     // "reading" (restore turns a stored "reading" into "failed": after a reload no read comes back)
@@ -323,11 +332,12 @@
       // once the tree is grounded, the companies it sends with n 0 (the ones the server looks up), else the counts' guess
       const h = s.phase !== "intake" && D.held ? D.held() : null, tg = h && at && h.threadAt === at && h.target ? h.target : null;
       const res = tg ? sentNone(s.answers.companies, tg) : research(s.answers.companies, cnt);
-      const writing = { failed: !!(s.writing && s.writing.fail), companyText: companyText(s.answers.companies, res, D.flags()) };
+      // each company by its chip's words (a same-named one by its name, with the hint only where two read the same)
+      const writing = { failed: !!(s.writing && s.writing.fail), companyText: companyText(s.answers.companies.map(coLabel), res.map(coLabel), D.flags()) };
       const hrefs = D.hrefs(s);
       acts = [];
       const ks = keys(v.items), want = v.items.map((it, i) => {
-        const ctx = { live: live(it) && !ui.busy, acts, flags: D.flags(), counts: cnt, ui, writing, hrefs, drafts: s.drafts };
+        const ctx = { live: live(it) && !ui.busy, acts, flags: D.flags(), counts: cnt, ui, writing, hrefs, drafts: s.drafts, coLabel };
         let html = itemHtml(it, ctx);
         // the recommender found no role: one line, and the common roles and the box stay open
         if (it.kind === "module" && it.module === "waiting" && s.explore.recs && !s.explore.recs.length) html = `<p class="muted">${esc(L.notsure.none)}</p>`;
@@ -377,40 +387,36 @@
       const b = f.querySelector("#ic-send"); b.textContent = c.button ? c.button.label : ""; b.hidden = !c.button; b.disabled = ui.busy;
       // the box full (the companies at their cap) hides it: the focus it had goes to Next
       if (q.hidden && had && !b.hidden) b.focus({ preventScroll: true });
-      if (!q.value.trim()) ui.ta = { items: [], active: -1 };
       drawTa();
     }
-    // ---------- the companies' type-ahead (COMPANY_TYPEAHEAD_ENABLED): the box as a combobox over a listbox ----------
+    // ---------- the companies' type-ahead: CoBox over the box (COMPANY_TYPEAHEAD_ENABLED: the role's companies with
+    // postings; COMPANY_DIRECTORY_ENABLED: then the company directory) ----------
     // ↓ ↑ move the mark, Enter adds the marked company (with none marked, Enter adds the typed name as before), Escape
     // closes the list, Tab leaves it; a press on an option adds it. A typed name not in the list is taken as before.
+    // the directory adds to the type-ahead and never draws one by itself: COMPANY_TYPEAHEAD_ENABLED off is the plain box
     const taOn = () => !!D.flags().typeahead && !!s && s.phase === "intake" && T.current(s) === "companies";
-    function taUpdate(text) {
-      const items = taOn() ? companyMatches(counts(), text, s.answers.companies) : [];
-      ui.ta = { items, active: -1 }; drawTa();
-    }
+    const dir = () => D.flags().directory && D.directory ? D.directory : null;
     function drawTa() {
       if (!root) return;
       const q = root.querySelector("#ic-q"), row = root.querySelector("#ic-form .composer-row"); if (!q || !row) return;
-      let lb = root.querySelector("#ic-co-list");
-      if (!taOn() || q.dataset.step !== "companies" || q.hidden) {
-        if (lb) lb.remove();
-        for (const a of ["role", "aria-autocomplete", "aria-expanded", "aria-controls", "aria-activedescendant"]) q.removeAttribute(a);
-        return;
-      }
-      if (!lb) { lb = document.createElement("ul"); lb.id = "ic-co-list"; lb.className = "ic-co-list"; lb.setAttribute("role", "listbox"); lb.setAttribute("aria-label", Copy.map.front.company.listAria); row.appendChild(lb); }
-      const xs = ui.ta.items, at = ui.ta.active;
-      lb.innerHTML = xs.map((name, i) => `<li role="option" id="ic-co-o${i}" class="ic-co-opt${i === at ? " active" : ""}" aria-selected="${i === at}" data-co="${esc(name)}">${esc(name)}</li>`).join("");
-      lb.hidden = !xs.length;
-      q.setAttribute("role", "combobox"); q.setAttribute("aria-autocomplete", "list"); q.setAttribute("aria-controls", "ic-co-list");
-      q.setAttribute("aria-expanded", String(xs.length > 0));
-      if (xs.length && at >= 0) { q.setAttribute("aria-activedescendant", "ic-co-o" + at); const o = lb.querySelector(".active"); if (o && o.scrollIntoView) o.scrollIntoView({ block: "nearest" }); }
-      else q.removeAttribute("aria-activedescendant");
+      if (!taOn() || q.dataset.step !== "companies" || q.hidden) { if (q._cobox) q._cobox.destroy(); const lb = root.querySelector("#ic-co-list"); if (lb) lb.remove(); return; }
+      if (q._cobox) { if (!q.value.trim()) q._cobox.close(); return; }
+      CoBox.attach(q, {
+        list: "ic-co-list", optId: "ic-co-o", listCls: "ic-co-list", optCls: "ic-co-opt", label: D.flags().directory ? Copy.map.front.company.listAriaAll : Copy.map.front.company.listAria, mount: row,
+        local: text => companyMatches(counts(), text, s.answers.companies),
+        picked: () => s.answers.companies,
+        index: () => { const d = dir(); return d ? d.index() : null; },
+        load: () => { const d = dir(); return d ? d.load() : null; },
+        busy: () => ui.busy,
+        onPick: it => taPick(it),
+      });
     }
-    const taClose = () => { if (ui.ta.items.length || ui.ta.active >= 0) { ui.ta = { items: [], active: -1 }; drawTa(); } };
-    function taPick(name) {
-      ui.ta = { items: [], active: -1 };
+    // a pick is added as kept (CoBox.keepOf), never split; the box empties and keeps the focus
+    function taPick(it) {
       const q = root.querySelector("#ic-q"); if (q) q.value = "";
-      send(name);
+      ui.syncBox = true;
+      if (CoBox.hinted(it) && !hn.includes(it.keep)) hn = [...hn, it.keep].slice(-12);
+      set(pickCompany(s, it.keep, !!D.flags().split));
       const b = root.querySelector("#ic-q"); if (b && !b.hidden) b.focus({ preventScroll: true });
     }
     // after an answer: the box when it takes the next answer, else the next question's first control
@@ -557,7 +563,6 @@
         const t = e.target;
         if (t.id === "ic-q" || t.dataset.draft) {
           s = T.draft(s, t.value); save();
-          if (t.id === "ic-q") taUpdate(t.value);
           if (t.dataset.draft) { const q = root.querySelector("#ic-q"); if (q && T.current(s) === t.dataset.draft && q !== t) q.value = t.value; }
           else { const p = root.querySelector(`[data-draft="${T.current(s)}"]`); if (p) p.value = t.value; }
           const err = root.querySelector("#ic-err"); if (err && !err.hidden && !s.error) { err.hidden = true; err.textContent = ""; t.removeAttribute("aria-invalid"); }
@@ -566,16 +571,6 @@
       root.querySelector("#ic-form").addEventListener("submit", e => { e.preventDefault(); if (!ui.busy) button(); });
       root.addEventListener("submit", e => { if (e.target.dataset.form === "link") { e.preventDefault(); const i = root.querySelector("#ic-link-q"); if (i && i.value.trim()) addLink(i.value.trim()); } });
       root.addEventListener("keydown", e => {
-        // the companies' type-ahead first: its keys while its list is open
-        if (e.target.id === "ic-q" && taOn() && !e.isComposing) {
-          const n = ui.ta.items.length;
-          if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !n && e.target.value.trim()) taUpdate(e.target.value);
-          const m = ui.ta.items.length;
-          if (m && (e.key === "ArrowDown" || e.key === "ArrowUp")) { e.preventDefault(); const a = ui.ta.active; ui.ta.active = e.key === "ArrowDown" ? (a + 1) % m : a <= 0 ? m - 1 : a - 1; drawTa(); return; }
-          if (m && e.key === "Enter" && ui.ta.active >= 0 && !ui.busy) { e.preventDefault(); taPick(ui.ta.items[ui.ta.active]); return; }
-          if (m && e.key === "Escape") { e.preventDefault(); taClose(); return; }
-          if (e.key === "Tab") taClose();
-        }
         // Enter answers in the box (Shift+Enter is a new line in a long answer); Escape leaves the text where it is
         if (e.target.id === "ic-q" && e.key === "Enter" && !e.shiftKey && !e.isComposing) {
           e.preventDefault(); if (ui.busy) return;
@@ -590,9 +585,6 @@
       fs.onchange = () => { const l = [...fs.files]; fs.value = ""; extrasFiles(l, fs.dataset.for ? +fs.dataset.for : null); };
       root.addEventListener("dragover", e => { if (e.target.closest("[data-drop]")) { e.preventDefault(); e.target.closest("[data-drop]").classList.add("over"); } });
       root.addEventListener("dragleave", e => { const d = e.target.closest("[data-drop]"); if (d) d.classList.remove("over"); });
-      root.addEventListener("mousedown", e => { if (e.target.closest("#ic-co-list")) e.preventDefault(); });   // the box keeps the focus
-      root.addEventListener("click", e => { const o = e.target.closest("#ic-co-list [data-co]"); if (o && !ui.busy) taPick(o.dataset.co); });
-      root.addEventListener("focusout", e => { if (e.target.id === "ic-q" && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("#ic-co-list"))) taClose(); });
       root.addEventListener("drop", e => { const d = e.target.closest("[data-drop]"); if (!d) return; e.preventDefault(); d.classList.remove("over"); if (T.current(s) === "resume") resumeFile(e.dataTransfer.files[0]); });
     }
 
@@ -645,10 +637,13 @@
       replace: next => { if (!next || next.phase !== "ready") return false; s = next; save(); return true; },
       // a kept thread that is not ready while projects exist (the answers' sidebar): the thread made from them (app.js
       // chatSeed) in its place, when it reads as ready; nothing runs, nothing is written
-      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; save(); return true; },
-      forget: () => { life++; s = null; at = null; co = null; jobs = []; running = false; recAsked = null; },
+      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; hn = raw && Array.isArray(raw.hn) ? raw.hn.filter(x => typeof x === "string").slice(0, 12) : []; save(); return true; },
+      forget: () => { life++; s = null; at = null; co = null; jobs = []; hn = []; running = false; recAsked = null; },
+      // the kept strings that carry a directory hint (see hn), and one more from the answers' sidebar
+      hinted: () => hn.slice(),
+      hint: k => { if (typeof k === "string" && k && !hn.includes(k)) { hn = [...hn, k].slice(-12); if (s) save(); } },
     };
   }
 
-  return { create, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, readingHtml, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
+  return { create, pickCompany, STEP_OF, keys, reopen, setup, research, sentNone, spelled, typedCompanies, readingHtml, companyMatches, companyText, writingHtml, itemHtml, controlHtml };
 });
