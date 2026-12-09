@@ -6819,6 +6819,28 @@ Checks: `npm test`, `node evals/copy.mjs --baseline` (zero offenders), `node eva
   its own); no statement read as recent and not in the request in either. The Spotify case (no facts) was asked
   again: no product on the list, no recent claim.
 
+## The focus's parts (`feat/focus-reason-parts`, 2026-12-08)
+
+- **Decision** (the owner): one writer switch, `OPEN_FOCUS_PARTS_ENABLED`, shipped off; the owner flips it from the
+  numbers. With a focus, the `<focus>` block carries one more line: where the person's words name a tool to build with,
+  a test with real people, or a kind of thing to build, each applies to every project (not to one of the three), and a
+  project that cannot meet one says so in one of its `why_person` sentences, which one and why not.
+- **Why**: the judged rewrites on `feat/tech-evals-and-credits` (`evals/quests_judged_baseline.md`, "Rewrites on the
+  writer of 27ae588, the reason sent as the focus"): with the reason as the focus, a reason naming a tool, a test with
+  real users and a kind of thing (reasons 2 and 4) was followed by the whole set in 4 and 3 sets of 10; most partial or
+  failing projects missed the test with real users, then the kind of thing built.
+- **How**: the rule is an instruction to the model, conditional in its own words; no code reads the person's words for
+  tools or tests. "Says so" lives in `why_person`, which the schema already requires, validate keeps (two sentences at
+  most) and the card shows as "Why you": no new field, no screen change. Off, or on with no focus, the request is the
+  bytes of before (`tests/web/focus_parts.test.mjs`); `capture.test.mjs` holds the flag off.
+- **Built on** `main` at 21d0364 (with `feat/room-findings` #327, `fix/company-facts-use` #330 and the product refresh
+  of 2026-12-08 #331). `node evals/quests.mjs --baseline` (2026-12-08, $0.42 for three writes): 88 of 88 cases. The
+  two "target vp" cases, left without an answer when the product refresh changed the picked posting they carry, were
+  asked again; the new case "focus 2 parts" is reason 2 with the switch on: 3 of 3 kept, each naming Claude Code and a
+  test with real people. No request changed with the switch off.
+- **On** (`feat/focus-parts-on`, the owner's flip, 2026-12-08): `OPEN_FOCUS_PARTS_ENABLED: true`; `capture.test.mjs`,
+  `focus_parts.test.mjs` and `uat_m3.test.mjs` hold it on.
+
 ## Later
 
 - `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
@@ -6847,6 +6869,12 @@ Checks: `npm test`, `node evals/copy.mjs --baseline` (zero offenders), `node eva
     generated · 1 set" follows the first adjust. Each a choice for the owner.
   - The sidebar's résumé takes a file only (no paste, no screenshot), and its more about you no link or screenshot.
   - A PDF place in the kit for "A PDF I can send" (above: it needs the whole writer eval asked again).
+- `jobs_track.spec.mjs` :197 fails on `main` (2026-12-08, three times alone at `723dc66`, phone and desktop, both variants):
+  every one of the 6,607 product rows in `web/data/jobs_open.json` has a null `firstSeen` (the MBA and tech rows have
+  one), and the product refresh of 2026-12-08 put 144 product postings dated 12-07 at the top of Newest, so the first
+  page has no New card. The same gap is in the file before the refresh. `JOBS_TRACK_ENABLED` is off in production, so
+  no one sees it. Likely cause: `pipeline/extract.py` writes `first_seen` only for the backlog role sets. A spec to
+  fix with the data, not a flaky one; it blocks no merge.
 - `jobs_worker.spec.mjs` :220 on a phone passed 1 of 6 alone on `main` `ba7c40f` (line 226 reads `.jobs-page .lead`
   role="status" after the grey layout has gone): a spec to fix, not a flaky one. `door.spec.mjs` :54 on a phone passed
   2 of 3 alone; `classes.spec.mjs` :153 on a phone failed in the whole run and passed 3 of 3 alone (2026-12-08,

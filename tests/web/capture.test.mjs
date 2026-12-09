@@ -280,6 +280,12 @@ test("COMPANY_DIRECTORY_ENABLED is on: the company boxes suggest from the direct
   assert.doesNotMatch(html, /companies\.json/, "the page never asks for the directory at load");
 });
 
+// ---------- the focus's parts (2026-12-08): OPEN_FOCUS_PARTS_ENABLED is on (the owner's flip, from the eval) ----------
+test("OPEN_FOCUS_PARTS_ENABLED is on: with a focus, the writer's <focus> block carries the parts line", () => {
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*OPEN_FOCUS_PARTS_ENABLED: true,/m, "on since the owner's flip");
+});
+
 // ---------- the Ask log (2026-12-05): behind ASK_LOG_ENABLED until pipeline/sql/2026-12-05_ask_log.sql is applied ----------
 const LOG_CFG = { ...CFG, ASK_LOG_ENABLED: true };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
