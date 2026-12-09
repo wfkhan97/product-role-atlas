@@ -329,8 +329,9 @@ test("both same-named companies: the target sent keeps both, by two distinct nam
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
+// its Who to meet is today's screen (MEET_REDESIGN_ENABLED held off here); the redesign's hinted pick is meet.spec.mjs's
 test("one same-named company: the writer reads its name; home, Who to meet and Ask keep it apart from its namesake", async ({ visitor }, info) => {
-  const page = await open(visitor, info, { ask: { screen: "people", slots: { company: "Glow" } } });
+  const page = await open(visitor, info, { flags: { ...ON, MEET_REDESIGN_ENABLED: false }, ask: { screen: "people", slots: { company: "Glow" } } });
   await toCompanies(page);
   await box(page).pressSequentially("glow");
   const { pair } = await pairShown(opts(page), "Glow");
