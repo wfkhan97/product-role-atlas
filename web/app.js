@@ -5779,24 +5779,33 @@
       s.key = spell(ch.on);
       if (s.key) kept.co = s.key;
       writeHash();
-      const target = s.key ? { company: s.key } : null;
-      const listed = s.key ? Network.listedOf(K, s.key) : null;
-      const note = sector && listed && !sector.companies.includes(listed) ? Network.companyNote(K, s.key, { sector }) : Meet.noPostings(K, s.key);
-      const cards = Meet.cards(K, target), closer = Meet.closer(K, target, types.map(t => t.id));
+      // a same-named directory company kept as "Name (hint)" (as the screen of before, feat/directory-wiring): the
+      // searches, the talking points and the titles use its name over the role's postings without its namesake's (no
+      // posting of its own is read); the chips and the heading show CoBox.label's words, never the key in parentheses
+      const names = ch.chips.map(c => c.name), shown = k => coShown(k, names);
+      const hk = !!s.key && coName(s.key) !== s.key, plain = hk ? coName(s.key) : s.key;
+      const tx = plain ? { company: plain } : null;
+      const Kx = hk ? { ...K, postings: K.postings.filter(p => p.company !== plain), employers: K.employers.filter(e => e.company !== plain) } : K;
+      for (const c of ch.chips) c.label = shown(c.name);
+      const listed = plain ? Network.listedOf(Kx, plain) : null;
+      const note = sector && listed && !sector.companies.includes(listed) ? Network.companyNote(Kx, plain, { sector })
+        : Meet.noPostings(Kx, plain, { known: hk ? false : known[String(s.key || "").toLowerCase()] });
+      const cards = Meet.cards(Kx, tx), closer = Meet.closer(Kx, tx, types.map(t => t.id), rosterFailed);
       const SHOWN_COS = 8;
       const sectorHtml = sector ? `<div class="nw-sector meet-sector" id="nw-sector" role="group" aria-label="${esc(sector.label)}"><p class="small">${esc(fill(sector.n === 1 ? C.sectorLineOne : C.sectorLine, { sector: sector.label, n: fmt(sector.n), role: role.label }))}</p>
         <div class="nw-sector-cos">${sector.companies.slice(0, SHOWN_COS).map(co => UI.chip(co, { pressed: co === s.key, attrs: { "data-sector-co": co } })).join("")}</div>
         <p class="small">${sector.n > SHOWN_COS ? `${esc(fill(C.sectorMore, { n: fmt(sector.n - SHOWN_COS) }))} ` : ""}${UI.linkBtn(C.sectorAll, { attrs: { "data-sector-all": true } })}</p></div>` : "";
       const fieldG = ix.groups.find(g => g.id === role.group);
       const more = Meet.moreHtml({ role: role.label, employers: K.employers, jobsHref: Network.jobsHref(K), event: fieldG ? { href: `#/field/${encodeURIComponent(fieldG.id)}/event`, label: fill(C.eventPrep, { field: fieldG.label }) } : null, open: !!s.moreOpen });
+      // the events box at the foot, after the fold, as today's screen has it under its list (intake_network)
       page(`${Meet.reachHtml({ role: role.label, isGoal, from: goal && goal.companies.length ? "goal" : "top", chips: ch.chips, roleOpen: !!s.roleOpen })}${sectorHtml}
-        ${Meet.cardsHtml({ co: s.key, note, cards, closer })}${more}`);
-      // (no events box here: the mocks have none, and its form carries a line on what is kept, which is About's alone)
+        ${Meet.cardsHtml({ co: s.key ? shown(s.key) : null, note, cards, closer })}${more}<div class="fit-wait meet-wait">${applyBox("network", { always: true, role_id: role.id })}</div>`);
       main.firstElementChild.classList.add("wide", "nw-page", "meet-page");
       // ---- the wiring ----
+      wireWait(main, redraw);
       const md = $("#meet-more"); if (md) md.ontoggle = () => { s.moreOpen = md.open; };
       const putCo = (co, focus) => { ++useTok; s.key = co; s.sector = null; s.focusNext = focus || "co"; redraw(); };
-      main.querySelectorAll("[data-co]").forEach(b => b.onclick = () => { if (b.dataset.co === s.key) return; putCo(b.dataset.co); });
+      main.querySelectorAll("[data-co]").forEach(b => b.onclick = () => { if (b.dataset.co.toLowerCase() === String(s.key || "").toLowerCase()) return; putCo(b.dataset.co); });
       main.querySelectorAll("[data-co-pick]").forEach(b => b.onclick = () => putCo(b.dataset.coPick));
       const rm = main.querySelector("[data-co-remove]"); if (rm) rm.onclick = () => { ++useTok; s.key = null; s.sector = null; s.focusNext = "target"; redraw(); };
       main.querySelectorAll("[data-sector-co]").forEach(b => b.onclick = () => { s.key = b.dataset.sectorCo; s.focusNext = "sector"; redraw(); });
@@ -5813,7 +5822,7 @@
       if (box) {
         const opts = Network.targetsOf("hm", K, s.sector);
         const own = opts.filter(t => !t.group).map(t => t.label);
-        const companyMore = dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: own }).map(x => ({ label: x.name, hint: x.hint || "", text: x.keep })) : null;
+        const companyMore = dirOn() ? text => CoBox.suggest({ text, index: directory.index(), exclude: own }).map(x => { if (CoBox.hinted(x)) dirPicked.add(x.keep); return { label: x.name, hint: x.hint || "", text: x.keep }; }) : null;
         targetPick = Pick.mount(box, { options: opts.map(t => ({ value: t.key, label: t.label, hint: t.hint, ...(t.group ? { group: true, alias: t.alias } : {}) })), value: null, placeholder: MT.another, label: MT.another, noMatch: C.companyNoMatch, help: { closest: 3, lead: C.companyClosest, notes: [C.companySectors] }, free: { label: text => fill(C.companyUse, { text }), max: 80, pick: useCompany }, ...(companyMore ? { more: companyMore } : {}),
           onChange: v => { if (!v) return; ++useTok; const sec = Network.sectorOfKey(v); if (sec) { s.sector = sec; s.key = null; } else { s.key = v; s.sector = null; } s.focusNext = "target"; setTimeout(redraw, 0); } });
         picks.push(targetPick);
@@ -5823,33 +5832,37 @@
       // focus after the draw: the control the person used, drawn anew
       const next = s.focusNext; s.focusNext = null;
       const focusOn = el => { if (el) el.focus({ preventScroll: true }); };
-      if (next === "co") focusOn(main.querySelector(`[data-co="${CSS.escape(s.key || "")}"]`) || main.querySelector("[data-co-remove]"));
+      // a chip by its key, case aside (a goal company kept in another case is still its chip); in view after a press in
+      // the list far below
+      const chipOf = k => [...main.querySelectorAll("[data-co]")].find(b => b.dataset.co.toLowerCase() === String(k || "").toLowerCase()) || null;
+      if (next === "co") { const b = chipOf(s.key); focusOn(b); if (b && b.scrollIntoView) b.scrollIntoView({ block: "nearest" }); }
       else if (next === "target") { if (targetPick) targetPick.focus(); else focusOn(main.querySelector("[data-co-remove]")); }
       else if (next === "sector") focusOn(main.querySelector(`[data-sector-co="${CSS.escape(s.key || "")}"]`) || (targetPick && targetPick.input));
       else if (next === "role" && rolePick) rolePick.focus();
       else if (next === "change") focusOn($("#meet-change-role"));
       // "What to say": the right sidebar for one type, with the company on (or the professor picked, for faculty)
+      // while its sidebar is open the card's button reads "Open on the right" (the mock; words, not colour), back on close
       function openSay(type, opener) {
         const S0 = sayBody(type);
         const el = sideMount("nw-say", UI.sidebar({ id: "nw-say", title: MT.title, eyebrow: Meet.sideEyebrow(type, S0.who), body: S0.html, closeLabel: MT.close }));
         wireSay(el, type, S0);
         s.say = type; sideShift(true);
-        Sidebar.open(el, opener, { onClose: () => { if (s.say === type) s.say = null; sideShift(false); } });
+        const words = opener.textContent; opener.textContent = MT.openRight;
+        Sidebar.open(el, opener, { onClose: () => { if (s.say === type) s.say = null; sideShift(false); if (opener.isConnected) opener.textContent = words; } });
       }
       function sayBody(type) {
-        let profs = [], prof = null, who = s.key || "", sayTarget = target;
+        let profs = [], who = s.key ? shown(s.key) : "", sayTarget = tx;
         if (type === "faculty") {
-          profs = Network.targetsOf("faculty", K).map(t => t.row);
-          prof = profs.find(p => p.slug === s.prof) || profs[0] || null;
-          if (prof) s.prof = prof.slug;
-          who = prof ? prof.name : ""; sayTarget = prof;
+          // today's faculty tab's rows and order (Network.who), the professor on the first until another is pressed
+          profs = Meet.profRows(K);
+          if (!profs.some(p => p.slug === s.prof)) s.prof = profs.length ? profs[0].slug : null;
+          const t = s.prof ? Network.targetsOf("faculty", K).find(x => x.key === s.prof) : null;
+          sayTarget = t ? t.row : null; who = t ? t.label : "";
         }
-        const S = Network.say(type, K, sayTarget), project = Meet.projectLine(pickedTitle());
+        const KK = type === "faculty" ? K : Kx, S = Network.say(type, KK, sayTarget), project = Meet.projectLine(pickedTitle());
         const card = cards.find(c => c.id === type) || closer.find(c => c.id === type && c.search) || null;
         const addResume = state.resume ? "" : ` <a href="${esc(resumeHref())}" data-resume-link>${esc(C.approach.addResume)}</a> ${esc(C.approach.addResumeAfter)}`;
-        const profRows = profs.map(p => ({ slug: p.slug, name: p.name, on: !!prof && p.slug === prof.slug }));
-        const profOn = prof ? { slug: prof.slug, name: prof.name, line: (Network.who("faculty", K).profs || []).find(p => p.slug === prof.slug)?.line || "" } : null;
-        const html = Meet.sideHtml({ type, card, S, titles: type === "faculty" ? null : Meet.titles(type, K), source: Meet.source(type, K, s.key), project, addResume, profs: profRows, prof: profOn, rosterFailed });
+        const html = Meet.sideHtml({ type, card, S, titles: type === "faculty" ? null : Meet.titles(type, Kx), source: Meet.source(type, Kx, plain), project, addResume, profs, prof: s.prof, faculty: type === "faculty" ? Meet.facultyState(K, rosterFailed) : null });
         return { html, who, text: Meet.paste(S.pasteText, project) };
       }
       function wireSay(el, type, S0) {

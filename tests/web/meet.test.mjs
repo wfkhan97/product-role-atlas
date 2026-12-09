@@ -115,12 +115,15 @@ test("closer: no card with no campus flag; the alum for a flag; faculty only whe
   assert.deepEqual([alum.search, ...alum.rest].sort((a, b) => a.href.localeCompare(b.href)), outs.slice().sort((a, b) => a.href.localeCompare(b.href)), "every alum search kept");
   assert.equal(alum.line, Copy.fill(M.alumLine, { aRole: "an FP&A Manager", company: "Acme" }));
   assert.equal(both[1].search, null, "faculty: no search; the professors are the roster's");
+  assert.equal(both[1].line, Copy.fill(M.facultyLine, { role: "FP&A Manager" }), "a professor shown teaches an ask: the line says so");
   assert.ok(!/Pat Example/.test(Meet.cardsHtml({ co: "Acme", note: null, cards: Meet.cards(KC, t), closer: both })), "no person named on the page");
 });
 
 // ---------- the lines ----------
-test("the no-postings line: a company not on the employers' list; none for a listed one (case aside) or none", () => {
-  assert.equal(Meet.noPostings(K, "Book of the Month"), Copy.fill(M.noPostings, { company: "Book of the Month", role: "FP&A Manager" }));
+test("the no-postings line: none of ours names the company (the owner's words), or ours name it in another role only (the role named); none for a listed one (case aside) or none", () => {
+  assert.equal(Meet.noPostings(K, "Book of the Month", { known: false }), "I hold no open postings for Book of the Month. The searches work the same, and the questions are about the FP&A Manager role in general.");
+  assert.equal(Meet.noPostings(K, "Netflix", { known: "Netflix" }), "I hold no open FP&A Manager postings for Netflix. The searches work the same, and the questions are about the role in general.");
+  assert.equal(Meet.noPostings(K, "Netflix"), Copy.fill(M.noPostingsRole, { company: "Netflix", role: "FP&A Manager" }), "not known to be absent: the line names the role, as companyNote's noOpen");
   assert.equal(Meet.noPostings(K, "Acme"), null);
   assert.equal(Meet.noPostings(K, "acme"), null);
   assert.equal(Meet.noPostings(K, null), null);
@@ -150,6 +153,28 @@ test("the folded list: every employer hiring the role, a button each, closed unl
   assert.equal(Meet.moreLabel("Product Manager"), "More companies hiring Product Managers");
   assert.equal(Meet.moreLabel("Treasury"), "More companies hiring for Treasury");
   assert.equal(Meet.moreLabel("Software Engineer"), "More companies hiring Software Engineers");
+  assert.ok(html.includes(">2 open postings<") && html.includes(">1 open posting<"), "the count says what it counts");
+  assert.ok(html.includes("how many open FP&amp;A Manager postings each has"));
+});
+// the plural is guessed for no label: every role label of the three sets, the person's title plural, any other "for"
+test("More companies hiring: over every role label of the product, MBA and tech sets, a plural only for a plain title of a person", () => {
+  const labels = new Set();
+  for (const g of ["graph.json", "graph_mba.json", "graph_tech.json"]) {
+    const j = JSON.parse(fs.readFileSync(path.join(web, "data", g), "utf8")), rs = j.roles || {};
+    for (const r of Array.isArray(rs) ? rs : Object.values(rs)) { if (r.label) labels.add(r.label); if (r.label0) labels.add(r.label0); }
+  }
+  assert.ok(labels.size > 50, `${labels.size} labels`);
+  const PEOPLE = /^(.* )?(Manager|Engineer|Analyst|Designer|Scientist|Associate|Consultant|Developer|Specialist|Lead|Director|Researcher|Recruiter|Executive|Officer|Strategist|Architect|Accountant|Controller|Banker|Planner|Partner|Coordinator|Administrator)$/;
+  const wrong = [];
+  for (const l of labels) {
+    const plural = !/\s(or|and)\s|\//i.test(l) && PEOPLE.test(l);
+    const want = plural ? `More companies hiring ${l}s` : `More companies hiring for ${l}`;
+    if (Meet.moreLabel(l) !== want) wrong.push(`${l} → ${Meet.moreLabel(l)}`);
+    if (/(ments|nts|SDRs|ESGs|ings)$/.test(Meet.moreLabel(l)) && !plural) wrong.push(`${l} → ${Meet.moreLabel(l)}`);
+  }
+  assert.deepEqual(wrong, []);
+  for (const l of ["Corporate Development", "Business Development", "Real Estate Development", "Organizational Development", "Investment Management", "Procurement", "Account Executive or SDR", "Data or Business Analyst", "Product / UX Designer", "In-house Counsel", "Chief of Staff"]) assert.equal(Meet.moreLabel(l), `More companies hiring for ${l}`);
+  for (const l of ["Product Manager", "Data Scientist", "Recruiter", "Management Consultant", "UX Researcher"]) assert.equal(Meet.moreLabel(l), `More companies hiring ${l}s`);
 });
 test("the question: the goal's role, or the role looked at; the line under the chips", () => {
   assert.equal(Meet.question("Product Manager", true), "You are aiming for Product Manager. Who do you want to reach?");
@@ -161,6 +186,10 @@ test("the question: the goal's role, or the role looked at; the line under the c
   const kept = Meet.reachHtml({ role: "Product Manager", isGoal: true, from: "goal", chips: Meet.choices({ goal: ["Stripe"], key: "trader joes" }).chips, roleOpen: true });
   assert.ok(!kept.includes('id="nw-target"'), "a kept company replaces the box, its × gives it back");
   assert.ok(kept.includes('aria-label="Remove trader joes"') && kept.includes('id="nw-role"'));
+  assert.match(kept, /<button[^>]*class="chip on"[^>]*aria-pressed="true"[^>]*data-co="trader joes"[^>]*>trader joes<\/button>/, "the kept chip is a pressed toggle, as a goal chip on");
+  // the words shown are the chip's label (CoBox.label's), the key stays in data-co
+  const hinted = Meet.reachHtml({ role: "x", isGoal: false, from: "top", chips: [{ name: "First Bancorp (FBNC)", label: "First Bancorp", on: true, kept: true }], roleOpen: false });
+  assert.match(hinted, /data-co="First Bancorp \(FBNC\)"[^>]*>First Bancorp<\/button>/);
 });
 test("Where this comes from: the company's open postings of the role, else the role's; the résumé only when one was read", () => {
   assert.equal(Meet.source("hm", K, "Acme"), "Acme's 2 open FP&A Manager postings. I name no person; you run the search.");
@@ -178,14 +207,79 @@ test("no time estimate, no line on what is kept or sent, in the redesign's words
 });
 
 // ---------- the flag ----------
-test("MEET_REDESIGN_ENABLED is on, its comment says what it turns on and that it needs no migration; meet.js loads after network.js and before app.js", () => {
+// off until its own one-line PR flips it (CLAUDE.md: a feature ships behind its flag and flips in a one-line PR)
+test("MEET_REDESIGN_ENABLED is off, its comment says what it turns on, that it needs no migration and that the flip is its own PR; meet.js loads after network.js and before app.js", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*MEET_REDESIGN_ENABLED: true,/m);
-  assert.match(cfg, /Who to meet, redesigned \(2026-12-08[^]*?Off: the five tabs and the prep card, as before\. Needs no migration\s*\/\/\s*and no key\.\n\s*MEET_REDESIGN_ENABLED: true,/);
+  assert.match(cfg, /^\s*MEET_REDESIGN_ENABLED: false,/m);
+  assert.match(cfg, /Who to meet, redesigned \(2026-12-08[^]*?Off: the five tabs and the prep card, as before\. Needs no migration\s*\/\/\s*and no key; the flip is its own one-line PR\.\n\s*MEET_REDESIGN_ENABLED: false,/);
   const html = fs.readFileSync(path.join(web, "index.html"), "utf8"), at = f => html.indexOf(`<script src="${f}"></script>`);
   assert.ok(at("network.js") > 0 && at("network.js") < at("meet.js") && at("meet.js") < at("app.js"));
   // off, the screen is today's: app.js draws the redesign only behind meetOn()
   const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
   assert.match(app, /const meetOn = \(\) => cfgOn\("MEET_REDESIGN_ENABLED"\) && !!window\.Meet;/);
   assert.match(app, /const draw = \(\) => \{\n\s*if \(meet\) return drawMeet\(\);/);
+});
+
+// ---------- the review of 2026-12-08 ----------
+// a role with no open posting and no company: where("recruiter")'s first row is Handshake, never "Find them on LinkedIn"
+test("a card whose first place is not LinkedIn shows that place's own label; hm and in-role show noWhere", () => {
+  const empty = N.ctx(IX, { ...R, jobs: [] }, null, { core: 0.5 });
+  const cs = Meet.cards(empty, null);
+  assert.deepEqual(cs.map(c => [c.id, !!c.search, c.linkedin]), [["hm", false, false], ["inrole", false, false], ["recruiter", true, false]]);
+  assert.equal(cs[2].search.label, Copy.network.whereLines.handshake);
+  const html = Meet.cardsHtml({ co: null, note: null, cards: cs, closer: [] });
+  const rec = html.slice(html.indexOf('data-card="recruiter"'));
+  assert.ok(!rec.includes(M.find), "no LinkedIn words on a Handshake link");
+  assert.match(rec, /href="https:\/\/app\.joinhandshake\.com\/"[^>]*>Handshake<\/a>/);
+  assert.ok(!rec.includes("Searches:"));
+  assert.equal((html.match(new RegExp(Copy.network.noWhere, "g")) || []).length, 2);
+  const side = Meet.sideHtml({ type: "recruiter", card: cs[2], S: N.say("recruiter", empty, null), titles: null, source: "", project: "", addResume: "", profs: [] });
+  assert.ok(!side.includes(M.find) && side.includes(">Handshake</a>"));
+});
+// the faculty sidebar: today's rows (Network.who("faculty")) in today's order, eight then "n more", each with its count,
+// its line and what it covers, and the old Professor box's hint when it says more
+test("faculty: today's professor rows, in today's order, eight then the rest folded; the faculty line only when the roster says something true", () => {
+  const many = Array.from({ length: 11 }, (_, i) => ({ slug: `p${i}`, name: `Prof ${String.fromCharCode(75 - i)}`, title: "Professor", codes: [`TEST ${i}`], gaps: i % 2 ? [{ id: "b", name: "Budgeting & planning" }] : [] }));
+  const KM = N.ctx(IX, R, null, { core: 0.5, flag: "cornell", roster: true, profs: many });
+  const rows = Meet.profRows(KM), W = N.who("faculty", KM).profs;
+  assert.deepEqual(rows.map(r => r.slug), W.map(p => p.slug), "today's order");
+  const taught = rows.find(r => r.slug === "p1");
+  assert.equal(taught.n, Copy.fill(Copy.network.teachesOf, { n: 1, m: KM.asks.length }));
+  assert.match(taught.m, /^Professor · teaches budgeting & planning$/);
+  const html = Meet.sideHtml({ type: "faculty", card: null, S: N.say("faculty", KM, null), titles: null, source: "", project: "", addResume: "", profs: rows, prof: rows[0].slug, faculty: Meet.facultyState(KM, false) });
+  const top = html.slice(0, html.indexOf("meet-profs-more"));
+  assert.equal((top.match(/data-prof=/g) || []).length, Meet.PROFS_SHOWN);
+  assert.ok(html.includes(`<summary>${Copy.fill(M.moreProfs, { n: 3 })}</summary>`));
+  assert.equal((html.match(/data-prof=/g) || []).length, 11, "every professor one tap away");
+  assert.match(html, new RegExp(`data-prof="${rows[0].slug}" aria-pressed="true"`), "the first professor on");
+  assert.ok(html.includes(Copy.fill(Copy.network.teachesOf, { n: 1, m: KM.asks.length })));
+  assert.ok(html.includes(`href="#/professor/${rows[0].slug}"`), "the card of the professor on");
+  // the line: what is true in each case
+  assert.equal(Meet.facultyState(KM, false).ok, true);
+  assert.deepEqual(Meet.facultyState(KM, true), { ok: false, line: M.noRoster });
+  const none = N.ctx(IX, R, null, { core: 0.5, flag: "cornell", roster: true, profs: [many[0]] });
+  assert.deepEqual(Meet.facultyState(none, false), { ok: false, line: Copy.fill(M.noProfs, { role: "FP&A Manager" }) });
+  assert.equal(Meet.closer(none, null, ["faculty"], false)[0].line, Copy.fill(M.noProfs, { role: "FP&A Manager" }));
+  assert.equal(Meet.closer(KM, null, ["faculty"], true)[0].line, M.noRoster);
+});
+// the card's "What to say" while its sidebar is open (app.js openSay): the words of the mock
+test("the open card's words: \"Open on the right\" while the sidebar is open, restored on close", () => {
+  assert.equal(M.openRight, "Open on the right");
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.match(app, /const words = opener\.textContent; opener\.textContent = MT\.openRight;/);
+  assert.match(app, /if \(opener\.isConnected\) opener\.textContent = words;/);
+});
+// a same-named directory pick (feat/directory-wiring): the searches and the talking points use the plain name over
+// the role's postings without the namesake's; the key keeps the hint (app.js drawMeet: hk, tx, Kx)
+test("a hinted pick: drawMeet reads Kx and tx for every where, say, who and source, and shows CoBox.label's words", () => {
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8"), d = app.slice(app.indexOf("const drawMeet = () =>"), app.indexOf("const redraw = () => keepScroll(draw);"));
+  assert.match(d, /const hk = !!s\.key && coName\(s\.key\) !== s\.key, plain = hk \? coName\(s\.key\) : s\.key;/);
+  assert.match(d, /const Kx = hk \? \{ \.\.\.K, postings: K\.postings\.filter\(p => p\.company !== plain\), employers: K\.employers\.filter\(e => e\.company !== plain\) \} : K;/);
+  assert.match(d, /Meet\.cards\(Kx, tx\)/); assert.match(d, /Meet\.closer\(Kx, tx,/);
+  assert.match(d, /Network\.say\(type, KK, sayTarget\)/); assert.match(d, /Meet\.titles\(type, Kx\)/); assert.match(d, /Meet\.source\(type, Kx, plain\)/);
+  assert.ok(!/Network\.(where|say|who)\(\w+, K,/.test(d.replace(/Network\.who\("faculty", K\)/g, "")), "no employer search or talking point reads K with the key");
+  // with Kx and the plain name, the searches never carry the hint
+  const Kh = { ...K, postings: K.postings.filter(p => p.company !== "Acme"), employers: K.employers.filter(e => e.company !== "Acme") };
+  for (const c of Meet.cards(Kh, { company: "Acme" })) for (const o of [c.search, ...c.rest].filter(Boolean)) assert.ok(!/ACME/.test(decodeURIComponent(o.href)), o.href);
+  assert.equal(N.say("hm", Kh, { company: "Acme" }).questions[0].includes("Your"), false, "no posting of the namesake read");
 });

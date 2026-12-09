@@ -986,7 +986,10 @@
       removeCo: "Remove {company}",
       heading: "Three people worth meeting at {company}",
       headingNone: "Three people worth meeting",
+      // the company has no open posting of the role: none at all in what we hold (noPostings, the owner's words), or
+      // postings in other roles only (noPostingsRole), as Network.companyNote tells the two apart
       noPostings: "I hold no open postings for {company}. The searches work the same, and the questions are about the {role} role in general.",
+      noPostingsRole: "I hold no open {role} postings for {company}. The searches work the same, and the questions are about the role in general.",
       // one line on why each person is worth meeting (the mock's words)
       why: {
         hm: "Decides who gets an interview. Ask what they look for in a new hire.",
@@ -1002,11 +1005,17 @@
       findAlumni: "Find alumni",
       facultyLine: "Teaches what {role} postings ask for most.",
       seeWho: "See who",
-      noProfs: "No professor on the roster teaches these skills this term.",
+      // the faculty card's line when it cannot say what they teach: the roster did not load, or no professor shown
+      // teaches what the role's postings ask for most
+      noRoster: "The campus roster did not load. Reload the page to try again.",
+      noProfs: "No professor on the roster this term teaches what {role} postings ask for most.",
+      moreProfs: "{n} more professors",
       moreCos: "More companies hiring {roles}",
       moreCosFor: "More companies hiring for {role}",
-      moreLine: "The full list, with how many roles each has open.",
-      nOpen: "{n} open",
+      moreLine: "The full list, with how many open {role} postings each has.",
+      nOpen: "{n} open postings", nOpenOne: "1 open posting",
+      // the card's "What to say" while its sidebar is open (the mock)
+      openRight: "Open on the right",
       // the sidebar
       title: "What to say",
       close: "Close",
@@ -2399,7 +2408,7 @@
         prep: { title: "Your prep card", body: "This card says where to find them and what to ask. It uses the role and the person you picked." },
         copy: { title: "Copy the approach", body: "Copy puts the ask and the questions on your clipboard. Paste them into a note or a message." },
         // the redesign (MEET_REDESIGN_ENABLED)
-        reach: { title: "Pick the company", body: "The chips are the companies in your goal. Type another one in the box." },
+        reach: { title: "Pick the company", body: "Pick the company you want to reach. Each chip is one company, and the cards below follow it." },
         cards: { title: "Three people to meet", body: "Each card opens a LinkedIn search. The line under the button says what it searches." },
         say: { title: "What to say", body: "This opens what to lead with, the ask and three questions. Copy them for your notes." },
       },

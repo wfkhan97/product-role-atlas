@@ -56,25 +56,35 @@
   }
 
   // ---------- the cards ----------
+  // a row of Network.where that opens LinkedIn: only such a row is a "Find them on LinkedIn" button
+  const isLinkedIn = o => !!o && /^https:\/\/www\.linkedin\.com\//.test(o.href);
   // the three main cards for the company on (target: { company } or null): the type's label, the why, the first search
   // network.js builds for it (the button; its label is what the button searches) and the rest of its "where" rows
-  // (the recruiter's postings and Handshake: in the sidebar, one tap away)
+  // (the recruiter's postings and Handshake: in the sidebar, one tap away). A first row that is not a LinkedIn search
+  // (the recruiter's Handshake, for a role with no open posting and no company) is the button under its own label.
   function cards(K, target) {
     return MAIN.map(id => {
-      const outs = Network.where(id, K, target);
-      return { id, label: C.types[id].label, why: M.why[id], search: outs[0] || null, rest: outs.slice(1) };
+      const outs = Network.where(id, K, target), first = outs[0] || null;
+      return { id, label: C.types[id].label, why: M.why[id], search: first, linkedin: isLinkedIn(first), rest: outs.slice(1) };
     });
+  }
+  // the faculty card's line: what the roster gives (types: the card shows under today's rule). The line that says what
+  // they teach only when the roster loaded and a professor shown teaches one of the role's asks; else what is true
+  function facultyState(K, rosterFailed) {
+    if (rosterFailed) return { ok: false, line: M.noRoster };
+    const profs = Network.who("faculty", K).profs || [];
+    return profs.some(p => (p.asks || []).length || (p.covers || []).length) ? { ok: true, line: fill(M.facultyLine, { role: K.role.label }) } : { ok: false, line: fill(M.noProfs, { role: K.role.label }) };
   }
   // the smaller cards the address opens (types: Network.types(flag, roster) ids): the alum (its search at the company
   // when there is one, else the school's), faculty on campus (no search: the professors are on the roster)
-  function closer(K, target, types) {
+  function closer(K, target, types, rosterFailed) {
     const ids = new Set(types || []), co = target && target.company ? target.company : null, R = K.role.label;
     const out = [];
     if (ids.has("alum")) {
       const outs = Network.where("alum", K, target), at = co ? outs[1] || outs[0] : outs[0];
-      out.push({ id: "alum", label: C.types.alum.label, line: co ? fill(M.alumLine, { aRole: Network.an(R), company: co }) : fill(M.alumLineAny, { aRole: Network.an(R) }), button: M.findAlumni, search: at || null, rest: outs.filter(x => x !== at) });
+      out.push({ id: "alum", label: C.types.alum.label, line: co ? fill(M.alumLine, { aRole: Network.an(R), company: co }) : fill(M.alumLineAny, { aRole: Network.an(R) }), button: M.findAlumni, search: at || null, linkedin: isLinkedIn(at), rest: outs.filter(x => x !== at) });
     }
-    if (ids.has("faculty")) out.push({ id: "faculty", label: C.types.faculty.label, line: fill(M.facultyLine, { role: R }), button: M.seeWho, search: null, rest: [] });
+    if (ids.has("faculty")) out.push({ id: "faculty", label: C.types.faculty.label, line: facultyState(K, rosterFailed).line, button: M.seeWho, search: null, rest: [] });
     return out;
   }
 
@@ -82,8 +92,10 @@
   const question = (role, isGoal) => fill(isGoal ? M.aiming : M.looking, { role });
   const fromLine = (from, role) => from === "goal" ? M.fromGoal : fill(M.fromTop, { role });
   const heading = co => co ? fill(M.heading, { company: co }) : M.headingNone;
-  // the one small line under the heading for a company with no open posting of the role (not on the employers' list)
-  const noPostings = (K, co) => co && !Network.listedOf(K, co) ? fill(M.noPostings, { company: co, role: K.role.label }) : null;
+  // the one small line under the heading for a company with no open posting of the role (not on the employers' list):
+  // o.known false (no posting of ours names it, app.js learnCompany) is "I hold no open postings for <company>"; else
+  // our postings name it in another role (or a closed one) and the line names the role (as Network.companyNote does)
+  const noPostings = (K, co, o) => co && !Network.listedOf(K, co) ? fill((o || {}).known === false ? M.noPostings : M.noPostingsRole, { company: co, role: K.role.label }) : null;
   // "Or lead with the project you built: <title>." with a picked project; "" without one
   const projectLine = title => { const t = String(title || "").trim(); return t ? fill(M.project, { title: t.replace(/[.\s]+$/, "") }) : ""; };
   // the Copy button's text: network.js say()'s pasteText, the project line after "Lead with: …" when there is one
@@ -92,10 +104,12 @@
     const head = `${AP.leadWith}: `;
     return String(text).split("\n").map(l => l.startsWith(head) ? `${l} ${line}` : l).join("\n");
   }
-  // "More companies hiring Product Managers": a role named for a person takes an s; a function ("Treasury",
-  // "Corporate Development") reads "hiring for Treasury"
-  const PERSON = /(er|or|ist|ant|ent|ian|ive|ect|ate|ner|ive|lead|partner|associate|banker|recruiter|sdr|bdr)$/i;
-  const moreLabel = role => { const r = String(role || "").trim(); return PERSON.test(r) && !/s$/i.test(r) ? fill(M.moreCos, { roles: r + "s" }) : fill(M.moreCosFor, { role: r }); };
+  // "More companies hiring Product Managers" only for a label that is plainly a person's title: its last word one of
+  // PEOPLE, no " or ", " and " or "/" in it. Every other label ("Corporate Development", "Account Executive or SDR",
+  // "Treasury") reads "hiring for <role>". tests/web/meet.test.mjs runs the rule over every role label of the three sets.
+  const PEOPLE = new Set(["manager", "engineer", "analyst", "designer", "scientist", "associate", "consultant", "developer", "specialist", "lead", "director", "researcher", "recruiter", "executive", "officer", "strategist", "architect", "accountant", "controller", "banker", "planner", "partner", "coordinator", "administrator"]);
+  const personTitle = role => { const r = String(role || "").trim(); if (!r || /\s(or|and)\s|\//i.test(r)) return false; const w = r.split(/\s+/).pop(); return /^[A-Z][a-z]+$/.test(w) && PEOPLE.has(w.toLowerCase()); };
+  const moreLabel = role => { const r = String(role || "").trim(); return personTitle(r) ? fill(M.moreCos, { roles: r + "s" }) : fill(M.moreCosFor, { role: r }); };
   // "Where this comes from": the company's open postings of the role and the résumé when one was read; a company
   // with none, the role's postings in general; faculty, the campus roster
   function source(type, K, co) {
@@ -110,52 +124,77 @@
     const W = Network.who(type, K);
     return { lead: W.lead || "", rows: (W.levels || []).map(l => ({ label: l.label, titles: l.titles.map(t => `${t.title} (${t.company})`) })) };
   }
+  // the professors as today's faculty tab listed them (Network.who("faculty"), its order), each with today's count
+  // line (n: "n of m gaps" with a résumé, "teaches n of the m skills…" without, else its class codes), its line and the
+  // skills it covers or teaches (m), and the old Professor box's hint (Network.targetsOf) when it says something else
+  function profRows(K) {
+    const hints = Object.fromEntries(Network.targetsOf("faculty", K).map(t => [t.key, t.hint]));
+    return (Network.who("faculty", K).profs || []).map(p => {
+      const xs = p.read ? p.covers : p.asks;
+      const n = xs.length ? fill(p.read ? C.gapsOf : C.teachesOf, { n: xs.length, m: p.read ? p.nGaps : p.nAsks }) : p.codes.slice(0, 2).join(", ");
+      const m = p.line + (xs.length ? fill(p.read ? C.covers : C.teachesNames, { names: p.names.join(", ") }) : "");
+      const hint = hints[p.slug] && hints[p.slug] !== n ? hints[p.slug] : "";
+      return { slug: p.slug, name: p.name, n, m, hint };
+    });
+  }
+  const PROFS_SHOWN = 8;   // today's faculty tab: eight, then "n more"
 
   // ---------- the markup (strings for app.js's page(); ids the screen wires) ----------
   const linkOut = (o, cls, text) => `<a class="${esc(cls)}" href="${esc(o.href)}" target="_blank" rel="noopener">${esc(text || o.label)}</a>`;
-  // the question and its chips. v: { role, isGoal, from, chips, roleOpen, kept (the kept chip's name) }; the box for
+  // a card's main button: "Find them on LinkedIn" and the line saying what it searches for a LinkedIn search; any other
+  // place under its own label (never "LinkedIn" on a link that is not)
+  const findHtml = (o, linkedin, cls, text) => linkedin ? `${linkOut(o, cls, text)}<p class="small muted meet-searches">${esc(fill(M.searches, { what: o.label }))}</p>` : linkOut(o, cls, o.label);
+  // the question and its chips. v: { role, isGoal, from, chips ([{ name, label?, on, kept }]: label is the words shown,
+  // name the key), roleOpen }. Every chip is a toggle (aria-pressed); the kept one has its own × beside it. The box for
   // another company is #nw-target (Pick), the role box #nw-role when "Change the role" opened it
   function reachHtml(v) {
-    const chips = v.chips.map(c => c.kept
-      ? UI.chip(c.name, { on: c.on, remove: fill(M.removeCo, { company: c.name }), attrs: { "data-co-remove": c.name } })
-      : UI.chip(c.name, { pressed: c.on, attrs: { "data-co": c.name } })).join("");
+    const chips = v.chips.map(c => {
+      const t = UI.chip(c.label || c.name, { pressed: c.on, attrs: { "data-co": c.name } });
+      return c.kept ? `<span class="meet-kept">${t}${UI.close(fill(M.removeCo, { company: c.label || c.name }), { cls: "chip-x meet-x", attrs: { "data-co-remove": c.name } })}</span>` : t;
+    }).join("");
     const box = v.chips.some(c => c.kept) ? "" : `<div class="meet-box" id="nw-target"></div>`;
     const role = v.roleOpen ? `<div class="dlabel nw-role meet-role"><span>${esc(C.role)}</span><div id="nw-role"></div></div>` : "";
     const body = `<div class="meet-cos" role="group" aria-label="${esc(M.cosAria)}">${chips}${box}</div>
       <p class="small muted meet-from">${esc(fromLine(v.from, v.role))} ${UI.linkBtn(M.changeRole, { id: "meet-change-role", attrs: { "aria-expanded": v.roleOpen ? "true" : "false" } })}</p>${role}`;
     return `<div class="meet-reach" id="meet-reach">${UI.bubble(body, { title: question(v.role, v.isGoal), cls: "meet-q" })}</div>`;
   }
-  // the three cards and the two smaller ones. v: { co, note, cards, closer }
+  const sayAttrs = id => ({ "data-say": id, "aria-controls": "nw-say", "aria-expanded": "false" });
+  // the three cards and the two smaller ones. v: { co (the words shown), note, cards, closer }
   function cardsHtml(v) {
     const card = c => `<article class="surface meet-card" data-card="${esc(c.id)}"><h3>${esc(c.label)}</h3><p class="muted">${esc(c.why)}</p>
-      <div class="meet-acts">${c.search ? `${linkOut(c.search, "btn primary meet-find", M.find)}<p class="small muted meet-searches">${esc(fill(M.searches, { what: c.search.label }))}</p>` : `<p class="small muted">${esc(C.noWhere)}</p>`}
-      ${UI.linkBtn(M.say, { cls: "meet-say", attrs: { "data-say": c.id, "aria-controls": "nw-say", "aria-expanded": "false" } })}</div></article>`;
+      <div class="meet-acts">${c.search ? findHtml(c.search, c.linkedin, "btn primary meet-find", M.find) : `<p class="small muted">${esc(C.noWhere)}</p>`}
+      ${UI.linkBtn(M.say, { cls: "meet-say", attrs: sayAttrs(c.id) })}</div></article>`;
     const small = c => `<article class="surface meet-card meet-small" data-card="${esc(c.id)}"><div><h3>${esc(c.label)}</h3><p class="muted">${esc(c.line)}</p></div>
-      <div class="meet-acts">${c.search ? linkOut(c.search, "btn meet-find", c.button) : UI.btn(c.button, { attrs: { "data-say": c.id, "aria-controls": "nw-say", "aria-expanded": "false" } })}${c.search ? UI.linkBtn(M.say, { cls: "meet-say", attrs: { "data-say": c.id, "aria-controls": "nw-say", "aria-expanded": "false" } }) : ""}</div></article>`;
+      <div class="meet-acts">${c.search ? linkOut(c.search, "btn meet-find", c.linkedin ? c.button : c.search.label) : UI.btn(c.button, { attrs: sayAttrs(c.id) })}${c.search ? UI.linkBtn(M.say, { cls: "meet-say", attrs: sayAttrs(c.id) }) : ""}</div></article>`;
     const head = `<div class="meet-head"><h1 class="meet-h" id="meet-h">${esc(heading(v.co))}</h1>${v.note ? `<p class="small muted meet-note" id="nw-note" role="status">${esc(v.note)}</p>` : ""}</div>`;
     const closerHtml = v.closer.length ? `<section class="meet-closer" aria-labelledby="meet-closer-h"><h2 id="meet-closer-h">${esc(M.closer)}</h2><div class="meet-grid meet-grid-small">${v.closer.map(small).join("")}</div></section>` : "";
     return `${head}<div class="meet-grid" id="meet-cards">${v.cards.map(card).join("")}</div>${closerHtml}`;
   }
-  // the full list of companies hiring the role, folded: each a button that puts the company on; then Browse jobs with
-  // the role set and the event prep screen for the role's field. v: { role, employers, jobsHref, event: { href, label } | null, open }
+  // the full list of companies hiring the role, folded: each a button that puts the company on, with its count of open
+  // postings of the role; then Browse jobs with the role set and the event prep screen for the role's field.
+  // v: { role, employers, jobsHref, event: { href, label } | null, open }
   function moreHtml(v) {
-    const rows = v.employers.map(e => `<button type="button" class="r" data-co-pick="${esc(e.company)}"><span class="t">${esc(e.company)}</span><span class="n">${esc(fill(M.nOpen, { n: fmt(e.nOpen) }))}</span><span class="m">${esc(e.roles.slice(0, 4).join(", "))}</span></button>`).join("");
-    return `<details class="meet-more" id="meet-more"${v.open ? " open" : ""}><summary>${esc(moreLabel(v.role))}</summary><p class="small muted">${esc(M.moreLine)}</p>
+    const rows = v.employers.map(e => `<button type="button" class="r" data-co-pick="${esc(e.company)}"><span class="t">${esc(e.company)}</span><span class="n">${esc(fill(e.nOpen === 1 ? M.nOpenOne : M.nOpen, { n: fmt(e.nOpen) }))}</span><span class="m">${esc(e.roles.slice(0, 4).join(", "))}</span></button>`).join("");
+    return `<details class="meet-more" id="meet-more"${v.open ? " open" : ""}><summary>${esc(moreLabel(v.role))}</summary><p class="small muted">${esc(fill(M.moreLine, { role: v.role }))}</p>
       ${rows ? `<div class="list dense meet-emps">${rows}</div>` : ""}<p class="nw-more"><a href="${esc(v.jobsHref)}">${esc(C.moreJobs)}</a></p>${v.event ? `<p class="nw-more nw-event"><a href="${esc(v.event.href)}">${esc(v.event.label)}</a></p>` : ""}</details>`;
   }
-  // the sidebar's body and foot for one type. v: { type, card (the card's search and rest, null for faculty), S (say()),
-  // titles, source, project (the line or ""), addResume (HTML or ""), profs (faculty: [{ slug, name, line, on }]),
-  // prof (the professor on, or null), rosterFailed }
+  // the sidebar's body for one type. v: { type, card (the card's search and rest, null for faculty), S (say()),
+  // titles, source, project (the line or ""), addResume (HTML or ""), profs (faculty: profRows), prof (the slug on),
+  // faculty ({ ok, line }: facultyState) }
   function sideHtml(v) {
-    const find = v.card && v.card.search ? `${linkOut(v.card.search, "btn primary meet-find", v.type === "alum" ? M.findAlumni : M.find)}<p class="small muted meet-searches">${esc(fill(M.searches, { what: v.card.search.label }))}</p>` : "";
+    const find = v.card && v.card.search ? findHtml(v.card.search, v.card.linkedin, "btn primary meet-find", v.type === "alum" ? M.findAlumni : M.find) : "";
     const rest = v.card && v.card.rest.length ? `<h3>${esc(M.morePlaces)}</h3><ul class="nw-outs meet-outs">${v.card.rest.map(o => `<li>${linkOut(o, "")} ↗</li>`).join("")}</ul>` : "";
-    let profs = "";
+    let profs = "", profOn = null;
     if (v.type === "faculty") {
-      profs = v.rosterFailed ? `<p class="small muted">${esc(C.rosterFailed)}</p>` : v.profs.length
-        ? `<h3>${esc(C.professor)}</h3><div class="meet-profs" role="group" aria-label="${esc(C.professor)}">${v.profs.map(p => UI.chip(p.name, { pressed: p.on, attrs: { "data-prof": p.slug } })).join("")}</div>${v.prof ? `<p class="small muted">${esc(v.prof.line)}</p><p class="nw-prof"><a href="#/professor/${encodeURIComponent(v.prof.slug)}">${esc(v.prof.name)} →</a></p>` : ""}`
-        : `<p class="small muted">${esc(M.noProfs)}</p>`;
+      const list = v.profs || [];
+      profOn = list.find(p => p.slug === v.prof) || null;
+      const row = p => `<div class="r meet-prof${p.slug === v.prof ? " on" : ""}"><button type="button" class="linkish meet-prof-b t" data-prof="${esc(p.slug)}" aria-pressed="${p.slug === v.prof}">${esc(p.name)}</button><span class="n">${esc(p.n)}</span><span class="m">${esc(p.m)}${p.hint ? ` · ${esc(p.hint)}` : ""}</span></div>`;
+      const first = list.slice(0, PROFS_SHOWN), rest = list.slice(PROFS_SHOWN);
+      profs = list.length
+        ? `<h3>${esc(C.professor)}</h3>${v.faculty && !v.faculty.ok ? `<p class="small muted">${esc(v.faculty.line)}</p>` : ""}<div class="list dense meet-profs" role="group" aria-label="${esc(C.professor)}">${first.map(row).join("")}</div>${rest.length ? `<details class="meet-fold meet-profs-more"><summary>${esc(fill(M.moreProfs, { n: fmt(rest.length) }))}</summary><div class="list dense meet-profs">${rest.map(row).join("")}</div></details>` : ""}${profOn ? `<p class="nw-prof"><a href="#/professor/${encodeURIComponent(profOn.slug)}">${esc(profOn.name)} →</a></p>` : ""}`
+        : `<p class="small muted">${esc(v.faculty ? v.faculty.line : M.noRoster)}</p>`;
     }
-    const talk = v.type === "faculty" && !v.prof ? "" : `<h3>${esc(AP.leadWith)}</h3><p>${esc(v.S.leadWith)}${v.addResume || ""}</p>${v.project ? `<p class="muted meet-project">${esc(v.project)}</p>` : ""}
+    const talk = v.type === "faculty" && !profOn ? "" : `<h3>${esc(AP.leadWith)}</h3><p>${esc(v.S.leadWith)}${v.addResume || ""}</p>${v.project ? `<p class="muted meet-project">${esc(v.project)}</p>` : ""}
       <h3>${esc(AP.ask)}</h3><p>${esc(v.S.ask)}</p>
       <h3>${esc(AP.questions)}</h3><ol class="qs meet-qs">${v.S.questions.map(q => `<li>${esc(q)}</li>`).join("")}</ol>
       <p class="acts-row">${UI.btn(M.copy, { id: "nw-copy" })}<span class="small muted" id="nw-copied" aria-live="polite"></span></p>`;
@@ -173,5 +212,5 @@
   }
   if (typeof window !== "undefined" && typeof document !== "undefined") onHashClose(window);
 
-  return { MAIN, CLOSER, goalOf, choices, cards, closer, question, fromLine, heading, noPostings, projectLine, paste, moreLabel, source, titles, reachHtml, cardsHtml, moreHtml, sideHtml, sideEyebrow };
+  return { MAIN, CLOSER, PROFS_SHOWN, goalOf, choices, cards, closer, facultyState, profRows, isLinkedIn, personTitle, question, fromLine, heading, noPostings, projectLine, paste, moreLabel, source, titles, reachHtml, cardsHtml, moreHtml, sideHtml, sideEyebrow };
 });
