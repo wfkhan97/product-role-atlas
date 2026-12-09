@@ -344,7 +344,7 @@
     for (const [id, r] of Object.entries(ix.roles)) scores[id] = r.set === "tech" ? score([...r.definingList, ...r.asks], ix.techSkillById, evT || {}, ix.baselineTech || {}) : score(r.set === "mba" ? [...r.definingList, ...r.asks] : r.asks);
     // the dated roles and the degrees, for the About you summary (title, first and last year, whether an internship)
     const roles = parsed.roles.filter(r => r.title).map(r => ({ title: r.title, start: r.span ? Math.floor(r.span[0]) : null, end: r.span ? Math.round(r.span[1]) : null, years: r.years || 0, intern: !!r.isIntern, family: r.roleFamily || null }));
-    return { held, scores, shown, shownT, ev, years: parsed.totalYears, isStudent: parsed.isStudent, roles, degrees: [...(parsed.degrees || [])], lines: parsed.lines.length };
+    return { held, scores, shown, shownT, ev, evT, years: parsed.totalYears, isStudent: parsed.isStudent, roles, degrees: [...(parsed.degrees || [])], lines: parsed.lines.length };
   }
   // The skills a text names, read as a student's course list: a mention counts (a syllabus describes topics), and the
   // kind says what a course can show (PLAN.md v14, decision 5): a method, technical, knowledge or tool skill it

@@ -2425,16 +2425,24 @@ body.fd-chat-hold .ask-btn { display: none; }
 .er-mark.build { color: var(--muted-foreground); }
 .er-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .er-items li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-2); min-width: 0; }
-.er-skill { min-height: 40px; padding: var(--space-2) var(--space-3); margin-inline: calc(-1 * var(--space-3)); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.er-skill { min-height: 44px; padding: var(--space-2) var(--space-3); margin-inline: calc(-1 * var(--space-3)); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
 .er-skill:hover, .er-skill[aria-expanded="true"] { background: var(--muted); color: var(--heading-foreground); }
 .er-skill[aria-expanded="true"] { font-weight: var(--weight-medium); }
 .er-share { white-space: nowrap; }
+.er-state { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; margin-inline-end: var(--space-2); color: var(--muted-foreground); white-space: nowrap; }
+.er-all > summary { flex-wrap: wrap; align-items: baseline; padding-block: var(--space-2); }
+.er-all-p { flex-basis: 100%; padding-inline-start: 1.25em; }
 .er-ask-resume { display: grid; gap: var(--space-2); }
 .er-ask-resume p { margin: 0; }
 .er-act { display: grid; gap: var(--space-3); padding: var(--space-5); border-color: var(--primary); }
 .er-act h2 { margin: 0; font-size: var(--text-lg); }
 .er-act p { margin: 0; }
 .er-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.er-act .er-more-h { margin: var(--space-2) 0 0; font-size: var(--text-base); }
+.er-more { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.er-more a { min-height: 44px; display: inline-flex; align-items: center; }
+.er-ask-h { margin: 0; font-size: var(--text-md); }
+.er-role h3 { margin: 0; font-size: var(--text-lg); }
 .er-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5); margin-top: var(--space-3); }
 .er-group h3 { margin: 0 0 var(--space-1-5); font-size: var(--text-base); }
 .er-side .sidebar-eyebrow { display: flex; align-items: center; gap: var(--space-2); }
