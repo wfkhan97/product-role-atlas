@@ -235,6 +235,9 @@ node pipeline/catalog_tags.mjs                              # skill tags per cla
 .venv/bin/python -m pipeline.experiments.postings_read status   # the model read of the backlog: batches and spend (cache in data/experiments/postings_read/)
 .venv/bin/python -m pipeline.standards verify               # the standards index: fetch every source, flag what a person must re-read (about 15 minutes; --no-fetch for the date rules alone)
 node pipeline/standards_publish.mjs                         # after a change to the standards index: the copy the quest writer reads (web/data/standards.json)
+.venv/bin/python -m pipeline.skill_sentences --publish      # one plain sentence per skill -> web/data/skill_sentences.json (--all asks the model for what is not saved; ANTHROPIC_API_KEY)
+node pipeline/example_projects.mjs --publish                # one example project per role -> web/data/example_projects.json (--all asks the model for what is not saved)
+node evals/quests_judged.mjs --reuse --baseline            # the judged project eval from its saved answers -> evals/quests_judged_baseline.md (pull caches first)
 .venv/bin/python -m pipeline.runs --last 20                 # the last recorded runs of every stage
 ```
 
@@ -244,7 +247,9 @@ files are a backlog: a refresh merges and never drops a posting (`CLAUDE.md`). T
 `pipeline/apprentice/` (its own README); the skill depth and taxonomy tooling are in `docs/MODULES.md`. A model read
 of every posting (skills with required or nice-to-have, years, degree, audience, sponsorship, start date, remote,
 level) sits in `data/experiments/postings_read/` as a cache no stage reads yet (`pipeline/experiments/postings_read.py`;
-PLAN.md, "A model read of the backlog").
+PLAN.md, "A model read of the backlog"). Two files a model wrote, `web/data/skill_sentences.json` and
+`web/data/example_projects.json`, wait for a person's read (`reviewed: null`) and no screen reads them yet
+(`docs/MODULES.md`, "Model-written libraries").
 
 ### Scheduled jobs
 

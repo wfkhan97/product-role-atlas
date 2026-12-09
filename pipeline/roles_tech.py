@@ -34,6 +34,7 @@ HARDWARE = (r"\b(mechanical|electrical|electronics?|civil|structural|chemical|pr
             r"optical|photonics|materials?|packaging|thermal|electromechanical|mechatronics?|motors?|battery|aerospace|propulsion|avionics|automotive\s+hardware|plc|controls|"
             r"instrumentation|substation|transmission|construction|project\s+engineer|field\s+service|maintenance|(?<!site\s)reliability\s+engineer|"
             r"quality\s+engineer|test\s+engineer|validation\s+engineer|verification\s+engineer|hardware|design\s+verification|dft|"
+            r"power\s+(systems?|integrity|management|modeling|signoff|engineer\w*)|low\s+power|soc\s+(power|physical|design|architect\w*|verification|integration|modeling)|soc\s*/\s*ip|"
             r"product\s+design\s+engineer|npi|production\s+(supervisor|technician|planner|operator)|facilities|biomedical|clinical|environmental|geotechnical|surveyor|drafter)\b")
 
 # ---- Roles -------------------------------------------------------------------------------------------------------
@@ -52,17 +53,23 @@ FAMILY_PATTERNS = [
                          r"\bchief\s+design\s+officer\b"),
     ("security_engineer", r"\b(security|cyber\s*security|cyber|infosec|information\s+security|appsec|application\s+security|product\s+security|cloud\s+security|"
                           r"network\s+security|infrastructure\s+security|offensive\s+security|defensive\s+security|detection|threat|incident\s+response|"
-                          r"vulnerability|identity\s*(and|&)\s*access|iam|privacy|soc|dfir|malware|red\s+team|blue\s+team|purple\s+team)\s+"
+                          r"vulnerability|identity\s*(and|&)\s*access|iam|privacy|soc|dfir|malware|red\s+team|blue\s+team|purple\s+team|attack)\s+"
                           r"(\w+\s+){0,2}(engineer\w*|analyst|architect|researcher|specialist|consultant|tester|hunter|responder|operator|developer|manager|lead|director)\b|"
+                          # two fields joined ("Security & Infrastructure Engineer", "Cybersecurity & Technology Risk Architect"): an
+                          # engineer, architect or developer only; joined analysts and managers are mostly GRC and business roles
+                          r"\b(security|cyber\s*security|cyber|infosec|information\s+security)\s+(and|&)\s+(\w+\s+){1,2}(engineer|architect|developer)s?\b|"
                           r"\b(penetration|pen)\s+tester\b|\bpentester\b|\bred\s+team(er)?\b|\bethical\s+hacker\b|"
                           r"\b(grc|governance,?\s+risk\s*(and|&)\s*compliance)\s+engineer\w*\b|(?=.*\b(security|cyber|it)\b).*\b(grc|governance,?\s+risk\s*(and|&)\s*compliance)\s+(analyst|specialist|lead)\b|"
                           r"\bsecurity\s+(grc|compliance|risk|assurance|governance)\s+(\w+\s+)?(analyst|engineer|specialist|manager|lead)\b|"
                           r"\bai\s+(governance|safety|assurance|security|red\s+team(ing)?|risk)\s+(engineer\w*|analyst|specialist)\b|"
                           r"\b(engineer\w*|analyst|architect|researcher|developer)(\s+(i|ii|iii|iv|v|\d))?\s*[,\-–]?\s+(\w+\s+){0,2}(security|cybersecurity|appsec|detection(\s+and\s+response)?|"
-                          r"threat\s+(intelligence|detection)|incident\s+response|privacy|trust\s*(and|&)\s*safety\s+engineering)\b|"
+                          r"threat\s+(intelligence|detection)|incident\s+response|privacy|trust\s*(and|&)\s*safety\s+engineering|attack)\b|"
                           r"\b(head|director|vp|vice\s+president|manager|senior\s+manager),?\s+(of\s+)?(information\s+|cyber\s*|product\s+|application\s+|cloud\s+|"
                           r"infrastructure\s+|enterprise\s+|corporate\s+|offensive\s+)?security\b|\bsecurity\s+(engineering|operations)\s+(manager|lead|director)\b|"
-                          r"\bCISO\b|\bchief\s+(information\s+)?security\s+officer\b"),
+                          r"\bCISO\b|\bchief\s+(information\s+)?security\s+officer\b|"
+                          # an information systems security officer (ISSO) keeps an IT system's security accreditation; a
+                          # "security officer" alone, a facility's or a programme's, is physical or industrial security
+                          r"\bISSO\b|\binformation\s+(systems?\s+)?security\s+(systems\s+)?officer\b|\bcyber\s*security\s+officer\b"),
     ("ml_engineer", r"\b(machine\s+learning|ml|ai|a\.i\.|artificial\s+intelligence|applied\s+ai|llm|llms|gen\s*ai|generative\s+ai|deep\s+learning|computer\s+vision|"
                     r"nlp|natural\s+language|perception|ml\s*ops|mlops|ai\s*/\s*ml|ml\s*/\s*ai|ai\s*&\s*ml|ml\s+infrastructure|inference|model\s+training|"
                     r"evals?|recommend(ation|er)s?\s+systems?|ranking|search\s+relevance|speech|robot\s+learning|reinforcement\s+learning)\b"
@@ -144,9 +151,9 @@ EXCLUDE = {
                         r"architectural|architecture|civil|electrical|hardware|pcb|circuit|asic|chip|layout|physical|rf|analog|structural|piping|hvac|mep|"
                         r"kitchen|floral|textile|jewelry|footwear|apparel|print|production|set|costume|curriculum|presentation|cad|mold|tool(ing)?|"
                         r"verification|brand|marketing|communications?|creative|illustrat\w*|motion|video|social|merchandis\w*|retail|store|"
-                        r"exhibit|event|signage|environmental|construction|engineer\w*|technician|drafter|draftsperson|garment|knit|trim|color|deal|"
+                        r"exhibit|event|signage|environmental|construction|engineer\w*|technician|drafter|draftsperson|garment|knit|trim|color|deal|controls?\s+(systems?\s+)?designer|"
                         r"technical\s+designer|gear|(wo)?men'?s|kids|girls|boys|data\s+hall|data\s+cent(er|re)|substation|eyewear|visualization)\b",
-    "security_engineer": r"\b(physical|guard|officer|loss\s+prevention|protective|protection\s+agent|executive\s+protection|facilit\w*|patrol|armed|"
+    "security_engineer": r"^(?!.*\b(information\s+(systems?\s+)?security\s+(systems\s+)?|cyber\s*security\s+)officer\b).*\bofficer\b|\b(physical|guard|loss\s+prevention|protective|protection\s+agent|executive\s+protection|facilit\w*|patrol|armed|"
                          r"trust\s*(&|and)\s*safety\s+(analyst|specialist|associate|operations)|content\s+moderat\w*|fraud|aml|kyc|financial\s+crime|"
                          r"product\s+manag\w*|product\s+marketing|program\s+manag\w*|data\s+scien\w*|security\s+clearance|national\s+security|programs?\s+development|supply\s+chain\s+security\s+manager|project\s+manag\w*|"
                          r"site\s+security|(corporate|global|regional)\s+security\s+(\w+\s+)?(manager|specialist|director|lead|analyst)|regional\s+security)\b",
