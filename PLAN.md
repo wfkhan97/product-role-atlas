@@ -6756,58 +6756,67 @@ case 3 of 3 kept with the person's own tools and no raw project naming another; 
 Part 2C of the owner's queue after the room. The testers called the role page overkill ("I have no way of knowing what
 that number means"): a legend, 46 skills in 9 groups with a percentage each, have and gap by a green or an orange dot,
 and the top gaps were ways of working every posting asks for. Mocks `explore-2026-12-08-mocks` (Roles, Role,
-Role-skill); where they and the words differed, the mock was followed. One flag, `EXPLORE_ROLES_ENABLED` (on); off is
-the screens of `main` at `20efdc3`. No migration, no key, no model call.
+Role-skill); where they and the words differed, the mock was followed. One flag, `EXPLORE_ROLES_ENABLED`, shipped
+**off**: its flip is its own one-line PR (`web/config.js`'s line, the unit test's line, README's row, the guide's
+`role` and `explore` versions 1 → 2 so the new tips show once, and `EXPLORE_ROLES_ENABLED` added to `M3_FLAGS` in
+`tests/ui/fixtures.mjs` so the specs of the old screens keep testing them). Off is the screens of `main`. No
+migration, no key, no model call.
 
 - **The matcher is not touched.** The page is `computeFit`'s answer arranged by `web/explore.js`: `evidenced` is You
-  already show; `transferable`, `through`, `inferred`, `thin` and `presumed` are You are close; `gap` is To build. The
-  differentiators (tier `diff`) and the industry slot stay out, as the fit's own lists leave them out.
-- **Craft leads** (owner, 2026-12-08): the three lists hold craft skills only, five at most each, by share. Craft is
-  `Network.askable`, the rule `network.js` uses for its questions (no behaviour, no credential, nothing in
-  `Atlas.genericSkills()`), called, not copied. Ways of working, generic skills and the overflow are in the fold of
-  everything the postings ask for (every area, the credentials and the industries, each skill with its share in words),
-  where each still opens the sidebar.
-- **GradBuddy's sentence** names the band in its own words ("reads as a relevant foundation") and, when showing the
-  matcher's three what-if skills (`r.whatIfSkills`) would reach a higher band, names them and that band. The mock said
-  "the first three under To build"; those three are the matcher's, which can be generic or a behaviour (stakeholder
-  management, industry fit), so the sentence names them instead of pointing at a list they may not be in. No band for
-  the role's group: "N of M".
-- **No percentage on the page**: shares read "about 6 in 10", "nearly all", "fewer than 1 in 10". No meter, no legend.
-  Each list has its own mark beside its name (a tick, a half ring, an empty ring), so no state rests on colour.
-- **Explore roles** starts from the person: "Which role are you curious about?" with the one role search
-  (`RoleSearch`, Enter or Look), the goal's role (the projects' role, else the intake's first, as the side menu's goal),
-  the three roles closest to the résumé (`Launcher.recommend` over the rough read, as the intake's "Recommend roles from
-  my resume", the goal left out) each with the craft skills it asks for that the résumé shows, and the fields folded
-  under "Browse all N fields". With no goal and no résumé the fold starts open: it would be all the page holds.
-  `#/explore?field=` and `?view=map` still open the skill map; the fold links to it.
-- **A role's page**: name, the blurb, one small line (open postings, employers, "Level shown", Change level: the five
-  level chips), the sentence, the lists, "Build what is missing" with "Get three projects for this role"
-  (`projectHref`, so with projects held it opens the answers' sidebar and writes nothing by itself), the class (only
-  where Find classes opens: the class that covers most gaps, else Find a class), Who to meet and Open jobs, then the
-  fold. The postings tab, the filters drawer, the heart and the Know-your-role card are not on it (the mock has none);
-  Browse jobs, Who to meet and the field page keep theirs. No résumé: "What the postings ask for most" (five craft
-  skills) and one line asking for it, with the drop zone.
-- **A skill in the right sidebar** (`UI.sidebar`, `web/sidebar.js`): how often postings ask for it in words, at the
-  level shown; one line in a posting's own words with the employer's name, from the evidence the browser already loads
-  (`R.evidence`: the product graph's skill evidence, the MBA and tech evidence files), only when its posting is one of
-  this role's (matched by address), cut at a whole word, else no line; what the résumé shows (the matcher's row, or the
-  same read's evidence for a skill it does not score); ways to build it (a project, the class that covers it, someone in
-  the role). Escape and × give the focus back; a new address closes it.
-- **"What it means" waits**: its file (`web/data/skill_sentences.json`) is on `feat/tech-evals-and-credits`, not on
-  `main`. It is read only with `SKILL_MEANING_ENABLED` (off), because asking for a file that is not there prints a 404 in
-  the console; with the switch on and the file or the skill missing, no line and no heading.
-- **A tech role** keeps the gate its field's chart has: with `ROLE_SKILLS_PANEL_ENABLED` off (as shipped) its page has the
-  head, the actions and the fold open; no sentence, no lists, no résumé part in the sidebar.
-- **The guide**: the four role rows of before need the flag off (their targets are not on the new page); with it on the
-  role page has stand, lists and act, and Explore roles ask and closest (the fields' cards keep theirs when the fold is
-  open; the skill map keeps its two). Screen versions unchanged. `guide.test.mjs` counts rows per state of the flag.
-- **The specs of before** test the off state: `fixtures.mjs` serves the flag off with the M3 flags;
-  `explore_roles.spec.mjs` tests it on.
+  already show; `transferable`, `through` and `inferred` (shown another way) are You are close; `gap`, `thin` and
+  `presumed` are To build, as the fit's own rule counts them and as the sidebar says ("names it but shows no work",
+  "does not show it yet"). The differentiators and the industry slot stay out, as the fit's lists leave them out.
+- **Craft leads** (owner): the lists hold craft skills only, five at most each, by share. Craft is `Network.askable`
+  (no behaviour, no credential, nothing in `Atlas.genericSkills()`), called, not copied. A failed read of the generic
+  skills is asked again at the next draw; until it lands the lists wait. Ways of working, generic skills and the
+  overflow are in the fold of everything the postings ask for (every area, the credentials, the industries), each with
+  its share in words and, with a résumé, its list's mark and word; its summary names the first groups.
+- **GradBuddy's sentence**: the band in its own words ("reads as a relevant foundation"). It promises a next band only
+  when the first skills drawn under To build are exactly the three the matcher's what-if credits (`whatIfRows`: gaps by
+  weight, then share), and the view has ten postings or more: "If you show X, Y and Z, it reads as …". Otherwise:
+  "Under “To build” are the skills postings ask for most that your résumé does not show yet." It never names a skill
+  that is not on the page (the what-if can credit industry fit, AI literacy, a behaviour or a generic skill). Over 120
+  fits (three roles, eight résumés, five views) 34 promise a band, 86 do not. No band for the group: "N of M".
+- **Shares in words**, never a percentage: "about 6 in 10", "nearly all", "all" (every posting), "fewer than 1 in 10";
+  a view under ten postings gives the count instead ("3 of 4", "3 of the 4 … postings ask for it"). The line under the
+  name says how many postings the level shown holds. No meter, no legend; each list has its own mark beside its name
+  (a tick, a half ring, an empty ring).
+- **Explore roles** starts from the person: "Which role are you curious about?" (the page's h1) with the one role
+  search (Enter or Look), the goal's role (as the side menu reads it), the three roles closest to the résumé
+  (`Launcher.recommend` over the rough read, the goal and a role of the same name left out), each with up to two craft
+  skills the rough read finds with a line of work in its own words (`rg.ev`, and `rg.evT`, which `Atlas.roughFit` now
+  returns for the tech set), and the fields folded. No close role, no heading; a résumé read that failed says nothing.
+  With no goal and no close role the fields start open. `?field=` and `?view=map` still open the skill map.
+- **A role's page**: name, Save (the heart), the blurb, one line (open postings, employers, the level shown and its
+  postings, Change level), the sentence, the lists, "Build what is missing" with "Get three projects for this role"
+  (`projectHref`: with projects held it opens the answers' sidebar and writes nothing), the class (campus only), Who to
+  meet and Open jobs, then "More for this role" (the Know the role game, Check a course, every skill matched on the fit
+  screen), then the fold. The filters drawer is not rebuilt: a filter set on the old page is reset when the new page
+  draws, so the shares are read on the default filters. No résumé: "What the postings ask for most" and one line asking
+  for it, with the drop zone. Focus stays on a pressed level chip through the redraws; the fold keeps its state.
+- **A skill in the right sidebar** (`UI.sidebar`, `web/sidebar.js`): how often postings ask for it; one line in a
+  posting's own words with the employer, from the evidence the browser loads (`R.evidence`), only from one of this
+  role's postings (by address), only when it names the skill (its name's words, its evidence artefacts) and holds no
+  address, email or money figure, cut at a whole word, else no line; what the résumé shows (the matcher's row, else the
+  same read's evidence by the matcher's rules: an inferred skill is inferred, a behaviour named alone is thin); ways to
+  build it (a project, except for a credential or an industry; the class covering it; someone in the role). A
+  behaviour's eyebrow says it is a way of working. Escape gives the focus to the skill's button, in the new draw if the
+  page drew again, else to the heading.
+- **"What it means" waits** on `SKILL_MEANING_ENABLED` (off) and `web/data/skill_sentences.json` (on
+  `feat/tech-evals-and-credits`): a file not there prints a 404, so it is not asked for while off.
+- **A tech role** with `ROLE_SKILLS_PANEL_ENABLED` off reads no fit at all: the head, the actions with no class line
+  from gaps, "More for this role" and the fold open; no sentence, no lists, no résumé part in the sidebar.
+- **The guide**: the four role rows of before need the flag off; with it on, stand, lists and act; Explore roles asks
+  ask, then closest, then the fields' cards when their fold is open. The versions rise with the flip, not now: a bump
+  now would show the tips of before again to everyone while the flag is off.
+- **Departures from the mock**: the sentence names skills only when that is the matcher's own what-if (above); the
+  sidebar's tailored résumé hint ("say which decision each number led to") is left out, as nothing computes it; the
+  level line reads "Level shown: Entry"; Save, the game, the course check and the fit screen are back (the review).
 
-Checks: `npm test` (1,216 tests, 1 skipped, none failing; `tests/web/explore_roles.test.mjs` new); `node evals/run.mjs
+Checks: `npm test` (1,222 tests, 1 skipped, none failing; `tests/web/explore_roles.test.mjs`); `node evals/run.mjs
 --baseline` writes on this branch exactly what it writes on `origin/main` (both differ from the committed
 `evals/baseline.md` of 2026-12-03 by the product refresh of 2026-12-08), so the file is not rewritten here; `node
-evals/copy.mjs --baseline` (zero offenders); `explore_roles.spec.mjs` (21 passed, 1 skipped: the keyboard runs once).
+evals/copy.mjs --baseline` (zero offenders). The UI runs are in the pull request.
 
 ## Later
 
@@ -6820,6 +6829,10 @@ evals/copy.mjs --baseline` (zero offenders); `explore_roles.spec.mjs` (21 passed
   - A quoted posting line is left out when none of a skill's evidence lines comes from the role's own postings (an MBA
     role often: 6 of the first 15 skills of Management Consultant had one). More lines per skill in the evidence files
     would fill it.
+  - The new role page has no filters drawer: its shares are read on the default filters (every employer, industry,
+    company and country), and a filter set on the old page is reset when it draws. Rebuild the filters there if people ask.
+  - The flip of `EXPLORE_ROLES_ENABLED` (its own PR): the config line, its unit test, README's row, the guide's `role` and
+    `explore` versions to 2, and the flag added to `M3_FLAGS` in `tests/ui/fixtures.mjs`.
 
 - `tests/ui/guide.spec.mjs` :231 (explore, the skill map), :241 and :246 (network) on desktop timed out at 45 s inside
   `page.goto` (the page's `load` never came) in one whole-file run with two workers, and passed three times each

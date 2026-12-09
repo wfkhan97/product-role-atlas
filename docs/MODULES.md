@@ -364,12 +364,13 @@ and evals run the code the site runs.
   collapsed, at most `max`, 80). A mount without `free` behaves as before.
 - `explore.js` — Explore roles, redesigned (`window.Explore`, `CONFIG.EXPLORE_ROLES_ENABLED`; loads after `network.js`):
   the pure part. `lists(rows, { skillById, generic })` turns computeFit's matcher rows into You already show
-  (evidenced), You are close (transferable, through, inferred, thin, presumed) and To build (gap): craft skills only
+  (evidenced), You are close (transferable, through, inferred) and To build (gap, thin, presumed): craft skills only
   (`isCraft`, `Network.askable`'s rule with `Atlas.genericSkills()`), five at most each, by share; the differentiators
   and the industry slot left out, the rest in `more` (they stay in the fold of everything). `mostAsked` (no résumé),
-  `shareWords` ("about 6 in 10"), `standing` (GradBuddy's sentence in the band's words, `r.whatIfSkills` for the band a
-  showing reaches; N of M with no band), `rowFor`/`resumeLine` (what the résumé shows of a skill), `pickQuote` (a line
-  from one of the role's own postings, matched by address, cut at a whole word by `cutQuote`, with its employer),
+  `shareWords` ("about 6 in 10", "all") and `shareText` (under ten postings, "3 of 4"), `standing` (GradBuddy's sentence in the band's words; a next band only when the first skills
+  drawn under To build are the matcher's what-if three, `whatIfRows`, from ten postings or more; N of M with no band), `rowFor`/`resumeLine` (what the résumé shows of a skill), `pickQuote` (a line
+  from one of the role's own postings, matched by address, naming the skill (`quoteTerms`, `quoteOk`: no address,
+  email or money figure), cut at a whole word by `cutQuote`, with its employer),
   `meaningOf` (`web/data/skill_sentences.json`, read only with `SKILL_MEANING_ENABLED`), `closestLine`, `listsShown` (a
   tech role's lists wait on `ROLE_SKILLS_PANEL_ENABLED`), and the markup (`mark`: a tick, a half ring, a ring). The
   screens are `app.js` `exploreStart` (from `explore()`), `renderExplore` (from `renderRole()`'s first line),
