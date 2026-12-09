@@ -6934,6 +6934,12 @@ cases with the flag set on (`phone`, `keyboard`, `fit`, `resume`, `guide`), each
     generated · 1 set" follows the first adjust. Each a choice for the owner.
   - The sidebar's résumé takes a file only (no paste, no screenshot), and its more about you no link or screenshot.
   - A PDF place in the kit for "A PDF I can send" (above: it needs the whole writer eval asked again).
+- `jobs_track.spec.mjs` :197 fails on `main` (2026-12-08, three times alone at `723dc66`, phone and desktop, both variants):
+  every one of the 6,607 product rows in `web/data/jobs_open.json` has a null `firstSeen` (the MBA and tech rows have
+  one), and the product refresh of 2026-12-08 put 144 product postings dated 12-07 at the top of Newest, so the first
+  page has no New card. The same gap is in the file before the refresh. `JOBS_TRACK_ENABLED` is off in production, so
+  no one sees it. Likely cause: `pipeline/extract.py` writes `first_seen` only for the backlog role sets. A spec to
+  fix with the data, not a flaky one; it blocks no merge.
 - `jobs_worker.spec.mjs` :220 on a phone passed 1 of 6 alone on `main` `ba7c40f` (line 226 reads `.jobs-page .lead`
   role="status" after the grey layout has gone): a spec to fix, not a flaky one. `door.spec.mjs` :54 on a phone passed
   2 of 3 alone; `classes.spec.mjs` :153 on a phone failed in the whole run and passed 3 of 3 alone (2026-12-08,
