@@ -7216,6 +7216,8 @@ The owner's words for the demo recording, two wording changes on `feat/demo-line
   The project lines go to the person who can judge the work; with no project the screen and the copied text are
   network.js's, byte for byte. `web/network.js` is unchanged: `web/meet.js` (`projectLine`, `projectAsk`, `paste`)
   composes the lines; the asks live beside today's in `Copy.network.approach.asksProject`.
+- The title in quotation marks (owner, later the same night, for the demo's last frame): `I built "{title}".` and
+  `The project you built: "{title}".`; a title that ends in ? or ! takes no second mark (`Meet` `quoted`).
 
 ## Later
 

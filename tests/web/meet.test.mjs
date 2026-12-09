@@ -132,8 +132,8 @@ test("the no-postings line: none of ours names the company (the owner's words), 
   assert.equal(S.questions[0], Copy.fill(Copy.network.approach.q.recruiter.countRole, { role: "FP&A Manager" }));
 });
 test("the picked project's line: present with a title, absent without; no project leaves say()'s text and markup as they were", () => {
-  assert.equal(Meet.projectLine("A pricing page test plan"), "The project you built: A pricing page test plan.");
-  assert.equal(Meet.projectLine("Ends with a period."), "The project you built: Ends with a period.");
+  assert.equal(Meet.projectLine("A pricing page test plan"), 'The project you built: "A pricing page test plan".');
+  assert.equal(Meet.projectLine("Ends with a period."), 'The project you built: "Ends with a period".');
   assert.equal(Meet.projectLine(""), ""); assert.equal(Meet.projectLine(null), "");
   const S = N.say("hm", K, { company: "Acme" });
   assert.equal(Meet.paste(S.pasteText, ""), S.pasteText, "no project: network.js's text, byte for byte");
@@ -149,11 +149,14 @@ test("the picked project's line: present with a title, absent without; no projec
 // ask names it on the hiring manager, in-role, recruiter and alum cards; faculty keeps say()'s ask
 test("with a picked project: The ask of each card, the same with a company and with none; faculty unchanged", () => {
   const T = "A pricing page test plan", co = { company: "Acme" }, none = { ...K, employers: [] };
-  assert.equal(Meet.projectAsk("hm", K, co, T), "I built A pricing page test plan. Could I have 20 minutes to hear what you think of it?");
-  assert.equal(Meet.projectAsk("hm", K, co, "Ends with a period."), "I built Ends with a period. Could I have 20 minutes to hear what you think of it?");
-  assert.equal(Meet.projectAsk("inrole", K, co, T), "I built A pricing page test plan. Could I have 20 minutes to hear what you think of it?");
-  assert.equal(Meet.projectAsk("recruiter", K, co, T), "I built A pricing page test plan. Could I have 15 minutes to hear what you think of it?");
-  assert.equal(Meet.projectAsk("alum", K, co, T), "I built A pricing page test plan. Could I have 20 minutes to hear what you think of it?");
+  assert.equal(Meet.projectAsk("hm", K, co, T), 'I built "A pricing page test plan". Could I have 20 minutes to hear what you think of it?');
+  assert.equal(Meet.projectAsk("hm", K, co, "Ends with a period."), 'I built "Ends with a period". Could I have 20 minutes to hear what you think of it?');
+  // a title that ends in ? or ! takes no second mark
+  assert.equal(Meet.projectLine("Why churn?"), 'The project you built: "Why churn?"');
+  assert.equal(Meet.projectAsk("hm", K, co, "Ship it!"), 'I built "Ship it!" Could I have 20 minutes to hear what you think of it?');
+  assert.equal(Meet.projectAsk("inrole", K, co, T), 'I built "A pricing page test plan". Could I have 20 minutes to hear what you think of it?');
+  assert.equal(Meet.projectAsk("recruiter", K, co, T), 'I built "A pricing page test plan". Could I have 15 minutes to hear what you think of it?');
+  assert.equal(Meet.projectAsk("alum", K, co, T), 'I built "A pricing page test plan". Could I have 20 minutes to hear what you think of it?');
   for (const type of ["hm", "inrole", "recruiter", "alum"]) {
     assert.equal(Meet.projectAsk(type, none, null, T), Meet.projectAsk(type, K, co, T), `${type}: no company, the same ask`);
     assert.ok(!Meet.projectAsk(type, K, co, T).includes("Acme"), `${type}: no company named`);
@@ -163,7 +166,7 @@ test("with a picked project: The ask of each card, the same with a company and w
   // the time and the request are the card's own: each ask's question opens as today's does
   for (const type of ["hm", "inrole", "recruiter", "alum"]) {
     const was = N.say(type, K, co).ask, now = Meet.projectAsk(type, K, co, T);
-    assert.ok(now.startsWith(`I built ${T}. `), type);
+    assert.ok(now.startsWith(`I built "${T}". `), type);
     assert.equal(now.split(". ")[1].split(" to hear ")[0], was.split(" to hear ")[0], `${type}: today's time and request`);
   }
 });
@@ -172,13 +175,13 @@ test("with a picked project: the sidebar and the copied text lead with the proje
   const html = Meet.sideHtml({ type: "hm", card: Meet.cards(K, { company: "Acme" })[0], S, titles: null, source: "", project: line, ask, addResume: "", profs: [], prof: null });
   const lead = html.indexOf("meet-project"), resume = html.indexOf(`<p>${S.leadWith.replace(/&/g, "&amp;")}</p>`);
   assert.ok(lead > 0 && resume > lead, "the project line first, the résumé line second");
-  assert.ok(html.includes(`<p class="meet-project">The project you built: Q&amp;A &lt;deck&gt;.</p>`));
-  assert.ok(html.includes(`<p>I built Q&amp;A &lt;deck&gt;. Could I have 20 minutes to hear what you think of it?</p>`));
+  assert.ok(html.includes(`<p class="meet-project">The project you built: &quot;Q&amp;A &lt;deck&gt;&quot;.</p>`));
+  assert.ok(html.includes(`<p>I built &quot;Q&amp;A &lt;deck&gt;&quot;. Could I have 20 minutes to hear what you think of it?</p>`));
   assert.ok(!html.includes(S.ask.replace(/&/g, "&amp;")), "say()'s ask is not drawn");
   assert.ok(!html.includes("<deck>"), "never raw");
   const t = Meet.paste(S.pasteText, line, ask).split("\n");
-  assert.ok(t.includes(`${Copy.network.approach.leadWith}: The project you built: Q&A <deck>. ${S.leadWith}`));
-  assert.ok(t.includes(`${Copy.network.approach.ask}: I built Q&A <deck>. Could I have 20 minutes to hear what you think of it?`));
+  assert.ok(t.includes(`${Copy.network.approach.leadWith}: The project you built: "Q&A <deck>". ${S.leadWith}`));
+  assert.ok(t.includes(`${Copy.network.approach.ask}: I built "Q&A <deck>". Could I have 20 minutes to hear what you think of it?`));
   assert.ok(!t.includes(`${Copy.network.approach.ask}: ${S.ask}`));
   // the rest of say()'s text as it was, line for line
   const was = S.pasteText.split("\n");
