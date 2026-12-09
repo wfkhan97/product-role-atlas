@@ -1,5 +1,6 @@
 // Explore roles and skills, redesigned (CONFIG.EXPLORE_ROLES_ENABLED, 2026-12-08; web/explore.js). web/config.js as it
-// ships (`shipped`: the front door, the side menu and this flag on), /api/* answering 503 (the patterns' read alone). The
+// ships (`shipped`: the front door and the side menu on) with this flag set on in the page (it ships off until its own
+// flip), /api/* answering 503 (the patterns' read alone). The
 // three screens (Explore roles, a role's page, the page with one skill in the right sidebar) as a phone (390) and a
 // desktop (1440), axe in the light and the dark theme, no sideways scroll at 390; a product, an MBA and a tech résumé and
 // none; the tech gate (ROLE_SKILLS_PANEL_ENABLED); the keyboard once (a skill opened, Escape gives the focus back); the
@@ -22,7 +23,7 @@ async function open(visitor, info, { hash, resume = null, flags = null, storage 
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", ...(resume ? { resume } : {}), ...storage }, intake: false, shipped });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
   const ctx = page.context();
-  if (flags) await setFlags(ctx, flags);
+  await setFlags(ctx, { EXPLORE_ROLES_ENABLED: true, ...(flags || {}) });
   await ctx.route("**/api/**", r => r.fulfill({ status: 503, contentType: "application/json", body: "{}" }).catch(() => { }));
   await page.goto("/" + hash);
   return page;
@@ -65,7 +66,8 @@ test("Explore roles with no résumé and no goal: the one box, the line that ask
 test("Explore roles with a résumé and a goal: the goal's role, three close roles each with what the résumé shows, the fields folded", async ({ visitor }, info) => {
   const page = await open(visitor, info, { hash: "#/explore", resume: PRODUCT, storage: { "open.flow": JSON.stringify({ roles: ["product.pm"] }) } });
   await expect(page.locator("#er-goal-h")).toHaveText(ST.goal);
-  await expect(page.locator(".er-goal h2")).toHaveText("Product Manager");
+  await expect(page.locator("h1")).toHaveText(ST.ask);   // the question is the page's h1; then h2, then h3
+  await expect(page.locator(".er-goal h3")).toHaveText("Product Manager");
   await expect(page.locator(".er-goal a.er-see")).toHaveAttribute("href", "#/role/product.pm");
   const cards = page.locator("#er-closest .er-role");
   await expect(cards).toHaveCount(3);
@@ -105,12 +107,25 @@ test("a product résumé on Product Manager: one sentence in the band's words, t
   await expect(page.locator("#er-act a", { hasText: EP.jobs })).toHaveAttribute("href", /^#\/jobs\?.*role=product\.pm/);
   await expect(page.locator("#er-all")).toHaveJSProperty("open", false);
   await expect(page.locator("#er-all > summary")).toContainText(/Everything the postings ask for · \d+ skills in \d+ groups/);
-  // Change level: the chips appear, a pick redraws at that level
+  await expect(page.locator("#er-all > summary .er-all-p")).toContainText(/each with how often postings ask for it\./);
+  // the ways onward of before, one tap away: Save, the game, the course check, the fit screen
+  await expect(page.locator(".role-head button.heart-save")).toBeVisible();
+  await expect(page.locator(".er-more a[href='#/play/know-the-role?role=product.pm']")).toBeVisible();
+  await expect(page.locator(".er-more a[href='#/role/product.pm/course']")).toBeVisible();
+  await expect(page.locator(".er-more a[href='#/role/product.pm/fit']")).toBeVisible();
+  // the fold open: every skill with its list's mark and word
+  await page.locator("#er-all > summary").click();
+  await expect(page.locator("#er-all .er-state").first()).toBeVisible();
+  expect(await page.locator("#er-all .er-group li").count()).toBe(await page.locator("#er-all .er-state").count());
+  // Change level: the chips appear, a pick redraws at that level with its count, the focus stays on the chip and the
+  // fold stays open once the fit arrives
   await page.locator("#er-level-btn").click();
   await expect(page.locator("#er-levels")).toBeVisible();
   await page.locator('#er-levels [data-er-level="entry"]').click();
-  await expect(page.locator("#er-level")).toContainText("Level shown: Entry");
+  await expect(page.locator("#er-level")).toContainText(/Level shown: Entry · [\d,]+ postings at this level/);
   await rolePage(page);
+  await expect.poll(() => page.evaluate(() => document.activeElement && document.activeElement.dataset.erLevel)).toBe("entry");
+  await expect(page.locator("#er-all")).toHaveJSProperty("open", true);
   await noSideways(page);
   await axeBoth(page, "role, product résumé");
 });
@@ -156,6 +171,18 @@ test("the keyboard alone: Tab to a skill, Enter opens it in the sidebar, Escape 
   await page.keyboard.press("Escape");
   await expect(page.locator("#er-skill")).toBeHidden();
   await expect.poll(() => page.evaluate(() => document.activeElement.dataset.erSkill || null)).toBe(id);
+  // the page draws again while the skill is open (a level picked elsewhere): Escape gives the focus to the same skill
+  // in the new draw
+  await page.locator(`[data-er-skill="${id}"]`).first().focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#er-skill")).toBeVisible();
+  await page.evaluate(() => { window.dispatchEvent(new Event("resize")); });
+  await page.locator("#er-level-btn").evaluate(b => b.click());   // a redraw (opens the level chips)
+  await page.locator('#er-levels [data-er-level="all"]').evaluate(b => b.click());
+  await rolePage(page);
+  await page.locator("#er-skill .sidebar-title").focus();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => document.activeElement.dataset.erSkill || document.activeElement.id || null)).toBe(id);
 });
 
 test("an MBA résumé on Management Consultant: the three lists from the business set's fit, five at most, a skill opens", async ({ visitor }, info) => {
@@ -180,6 +207,7 @@ test("a tech résumé on Software Engineer with ROLE_SKILLS_PANEL_ENABLED off (a
   await page.locator("#er-all .er-skill").first().click();
   await expect(page.locator("#er-skill")).toBeVisible();
   await expect(page.locator("#er-skill #er-res")).toBeEmpty();   // no résumé part while the lists wait
+  await expect(page.locator("#er-act > p")).toHaveText(EP.buildLeadRole);   // no class line from gaps: no fit is read
   await noSideways(page);
   await axeBoth(page, "role, tech, gated");
 });
