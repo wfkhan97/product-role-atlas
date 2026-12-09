@@ -6,12 +6,16 @@
 //   - the Product Marketing Manager's level rows never say "Product Manager"
 //   - a professor's row names the skills in lower case mid-sentence, an acronym or a proper noun aside
 import { createRequire } from "node:module";
-import { test, expect, gotoHash, waitForScreen, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, GENERAL_EMAIL, CAMPUS_EMAIL, FRONT_ON } from "./fixtures.mjs";
 
 const Copy = createRequire(import.meta.url)("../../web/copy.js");
 
+// Who to meet redesigned (MEET_REDESIGN_ENABLED, on in the file since 2026-12-08) is tests/ui/meet.spec.mjs's: this file
+// keeps every assertion of today's tabs and prep card, with the flag off in the page
+const OLD = { MEET_REDESIGN_ENABLED: false };
 async function visit(visitor, hash, { email = GENERAL_EMAIL } = {}) {
   const page = await visitor.open({ storage: { "door.email": email, "door.where": "", "door.seen": "1" } });
+  await setFlags(page.context(), OLD);
   await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
   await page.goto("/#/home");
   await waitForScreen(page, "home");
@@ -228,7 +232,7 @@ const NC = Copy.network;
 const FINANCE_STUDENT = JSON.stringify({ where: "business", stage: "looking", fields: [] });
 async function openAt(visitor, storage, { guide = false, worker = null } = {}) {
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1", ...storage } });
-  await page.context().addInitScript(([on, w]) => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.GUIDE_ENABLED = on; if (w !== null) c.JOBS_WORKER_ENABLED = w; } } }); }, [guide, worker]);
+  await page.context().addInitScript(([on, w]) => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) { c.GUIDE_ENABLED = on; c.MEET_REDESIGN_ENABLED = false; if (w !== null) c.JOBS_WORKER_ENABLED = w; } } }); }, [guide, worker]);
   await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
   return page;
 }

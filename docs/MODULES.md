@@ -392,6 +392,19 @@ and evals run the code the site runs.
   as one option, `label(text)` ("Use “Trader Joes”"), first and active, then the closest options under `help.lead`
   without the no-match line; Enter or a click hands `pick` the text as `Pick.freeText` keeps it (trimmed, inner spaces
   collapsed, at most `max`, 80). A mount without `free` behaves as before.
+- `explore.js` — Explore roles, redesigned (`window.Explore`, `CONFIG.EXPLORE_ROLES_ENABLED`; loads after `network.js`):
+  the pure part. `lists(rows, { skillById, generic })` turns computeFit's matcher rows into You already show
+  (evidenced), You are close (transferable, through, inferred) and To build (gap, thin, presumed): craft skills only
+  (`isCraft`, `Network.askable`'s rule with `Atlas.genericSkills()`), five at most each, by share; the differentiators
+  and the industry slot left out, the rest in `more` (they stay in the fold of everything). `mostAsked` (no résumé),
+  `shareWords` ("about 6 in 10", "all") and `shareText` (under ten postings, "3 of 4"), `standing` (GradBuddy's sentence in the band's words; a next band only when the first skills
+  drawn under To build are the matcher's what-if three, `whatIfRows`, from ten postings or more; N of M with no band), `rowFor`/`resumeLine` (what the résumé shows of a skill), `pickQuote` (a line
+  from one of the role's own postings, matched by address, naming the skill (`quoteTerms`, `quoteOk`: no address,
+  email or money figure), cut at a whole word by `cutQuote`, with its employer),
+  `meaningOf` (`web/data/skill_sentences.json`, read only with `SKILL_MEANING_ENABLED`), `closestLine`, `listsShown` (a
+  tech role's lists wait on `ROLE_SKILLS_PANEL_ENABLED`), and the markup (`mark`: a tick, a half ring, a ring). The
+  screens are `app.js` `exploreStart` (from `explore()`), `renderExplore` (from `renderRole()`'s first line),
+  `exploreResume` and `exploreSkill` (the right sidebar, `UI.sidebar` with `web/sidebar.js`).
 - `catalog.js`, `classes.js`, `data/sp27_campus.json` — the class picker. `catalog.js` is the reads and the pure
   functions (cross-list collapsing, eligibility, the relevance score and band, the gaps a class covers,
   `combineRoles`, the sorts, `datesLine`: the pre-enrollment dates from the campus entry); `classes.js` draws the
@@ -512,11 +525,28 @@ and evals run the code the site runs.
   each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
   files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
   model, no network.
-- `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`, off: no
-  screen reads it yet). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
+- `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`; read
+  through `cobox.js` and `ask.js`). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
   gives at most eight companies whose name or other name matches the text from the start of a word, a ticker only as
   the whole text, the companies with open postings first; `opts.open` (the live jobs file's employers) replaces the
   file's flag. Pure, loads in node.
+- `cobox.js` — `CoBox`, the one type-ahead of the company boxes (the chat's companies step, the answers' sidebar,
+  Find jobs' company box; Who to meet's `pick.js` box takes its rows through `opts.more`). `suggest` puts the
+  screen's own companies first, then the directory's, each company once, eight at most; `keepOf` is what a pick keeps
+  (the jobs file's spelling with postings, the name without, "Name (hint)" for a same-named row with none);
+  `nameOf` and `label` give the name to send and to show. `attach(input, opts)` makes the box a combobox: the
+  directory loads on its first focus, a suggestion is taken only when marked or pressed, Enter with nothing marked
+  is the screen's (the text as typed). Pure but `attach`, loads in node.
+- `meet.js` — `Meet`, Who to meet redesigned (`MEET_REDESIGN_ENABLED`): the arrangement of what `network.js` builds,
+  never a search or a talking point of its own. `goalOf(held, { polish })` the goal's role and companies (as home's
+  goal chips read them); `choices({ goal, employers, key })` the chips (the goal's companies, else the three employers
+  with the most open postings) and the company on, a company asked for kept as one more chip; `cards(K, target)` the
+  three cards, each `Network.where`'s first row as its button and the rest for the sidebar; `closer(K, target, types)`
+  the alum and faculty cards under `Network.types` (`facultyState`: the faculty line true in each case; `profRows`:
+  today's faculty rows); `noPostings` (the two lines), `projectLine`, `paste` (the Copy text with the
+  project line), `moreLabel`, `source`, `titles` (`Network.who`'s rows); `reachHtml`, `cardsHtml`, `moreHtml`,
+  `sideHtml` the markup (`UI` chips, bubble, buttons; the sidebar is `UI.sidebar`). `app.js` `networkScreen` draws
+  with it (`drawMeet`) and wires the controls. Pure, loads in node.
 - `quests.js` — `Quests`, the pure part of the project writer: what the open flow and "Start a side project"
   (`#/map/start`, `app.js` `startScreen`; both draw steps c to e with `stepFrame`, `techStep`, `toolsStep`,
   `shareStep`) send, and of `/api/open` and `/api/quests`. `cleanAnswers` (`{ tech, tools, own_tools, try_new, places,

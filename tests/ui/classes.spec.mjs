@@ -9,7 +9,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect, gotoHash, waitForScreen, FRONT_ON } from "./fixtures.mjs";
+import { test, expect, gotoHash, waitForScreen, setFlags, FRONT_ON } from "./fixtures.mjs";
 
 const RESUME = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "evals", "resumes", "grad_student_new.txt");
 const hashOf = page => page.evaluate(() => location.hash);
@@ -243,8 +243,9 @@ for (const scheme of ["light", "dark"]) {
 }
 
 // ---------- the Faculty tab and the professor card ----------
-test("faculty: the tab says what the count means, and a professor opened from it has a crumb back to Networking", async ({ visitor }) => {
+test("faculty, MEET_REDESIGN_ENABLED off: the tab says what the count means, and a professor opened from it has a crumb back to Networking", async ({ visitor }) => {
   const page = await visitor.campus();
+  await setFlags(page.context(), { MEET_REDESIGN_ENABLED: false }); await page.reload(); await waitForScreen(page, "home");   // today's Faculty tab
   await gotoHash(page, "#/network?role=product.pm&type=faculty");
   // a visitor with no answers meets three questions first; Skip passes them
   const skip = page.locator("#main button", { hasText: "Skip for now" });

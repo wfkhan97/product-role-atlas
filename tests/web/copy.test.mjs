@@ -151,3 +151,28 @@ test("C-25, About said \"Four things\" to every visitor: one count per number of
   assert.doesNotMatch(Copy.about.networkLine, /alumni/);
   assert.match(Copy.about.networkAlumni, /alumni/);
 });
+
+// "Who asks for this" on a project's Start part (owner, 2026-12-08, for the demo): one line naming the role as a
+// common noun, no count. Copy.roleNoun lowers each word of the label but an all-capital word or one with a capital
+// inside (FP&A, AI, SDR, iOS), and drops a trailing "role(s)" so "roles" never doubles: over every role label of the
+// product (families), MBA and tech sets.
+test("the asks line: the owner's sentence with the role in lower case, acronyms kept, never 'roles roles', no count", () => {
+  const K = Copy.map.open.picked;
+  const line = label => Copy.fill(K.asksLine, { role: Copy.roleNoun(label) });
+  assert.equal(line("Product Manager"), "This project helps you build skills that will make you more competitive for product manager roles.");
+  assert.equal(line("FP&A"), "This project helps you build skills that will make you more competitive for FP&A roles.");
+  assert.equal(line("ML / AI Engineer"), "This project helps you build skills that will make you more competitive for ML / AI engineer roles.");
+  assert.equal(line("Account Executive or SDR"), "This project helps you build skills that will make you more competitive for account executive or SDR roles.");
+  assert.equal(line("Sales roles"), "This project helps you build skills that will make you more competitive for sales roles.");
+  assert.ok(!/\{n\}|\{m\}|\{employers\}/.test(K.asksLine), "the count line left the card");
+  const labels = [...Object.values(readJson("graph.json").families),
+    ...Object.values(readJson("graph_mba.json").roles).map(r => r.label), ...Object.values(readJson("graph_tech.json").roles).map(r => r.label)];
+  assert.ok(labels.length > 70, "the three sets' labels");
+  for (const label of labels) {
+    const noun = Copy.roleNoun(label), words = label.trim().split(/\s+/), out = noun.split(/\s+/);
+    for (const w of words.filter(w => /[A-Z]/.test(w) && !/[a-z]/.test(w))) assert.ok(out.includes(w), `${label}: ${w} kept as written`);
+    assert.ok(!/\broles? roles\b/i.test(line(label)), `${label}: no doubled roles`);
+    assert.equal(noun.toLowerCase(), label.trim().replace(/\s+roles?$/i, "").toLowerCase(), `${label}: only the case changes`);
+    for (const w of out) if (/[a-z]/.test(w) && !/.[A-Z]/.test(w)) assert.equal(w, w.toLowerCase(), `${label}: a plain word in lower case`);
+  }
+});

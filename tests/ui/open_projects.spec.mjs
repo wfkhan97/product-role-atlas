@@ -363,7 +363,7 @@ test("the picked project in three parts (PROJECT_PARTS_ENABLED): Overview, Build
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 
-test("the lighter card and Who asks for this (their flags on): the card keeps level in words, title, what you ship, the tools and Pick; the Start part counts the role's postings and links open ones", async ({ visitor }) => {
+test("the lighter card and Who asks for this (their flags on): the card keeps level in words, title, what you ship, the tools and Pick; the Start part names the role, its sectors and open postings", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, PROJECT_PARTS_ENABLED: true, PROJECT_CARD_LIGHT_ENABLED: true, PROJECT_ASKS_ENABLED: true } });
   await walk(page, { own: "PowerPoint", tools: ["design_decks"] });
   await expect(cards(page)).toHaveCount(3);
@@ -385,7 +385,9 @@ test("the lighter card and Who asks for this (their flags on): the card keeps le
   const G = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "graph_mba.json"), "utf8"));
   const jobs = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "graph_mba", "pmm.json"), "utf8")).jobs.map(j => ({ ...j, skills: j.skills.map(i => typeof i === "number" ? G.skill_ids[i] : i) }));
   const A = Quests.whoAsks(jobs, SET1[0].atlas_skills);
-  await expect(asks).toContainText(`${A.n.toLocaleString()} of ${A.total.toLocaleString()}`);
+  // the line under the heading names the role in lower case (owner, 2026-12-08); the count line left the card
+  await expect(asks.locator("h2 + p")).toHaveText("This project helps you build skills that will make you more competitive for product marketing manager roles.");
+  await expect(asks).not.toContainText(`${A.n.toLocaleString()} of ${A.total.toLocaleString()}`);
   await expect(asks.locator(".chip")).toHaveText(A.sectors.map(s => s.name));
   await expect(asks.locator("li a")).toHaveCount(A.live.length);
   await expect(asks.locator("li a").first()).toHaveAttribute("href", A.live[0].url);

@@ -15,6 +15,12 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const fill = (s, vars) => String(s).replace(/\{(\w+)\}/g, (m, k) => vars && vars[k] != null ? String(vars[k]) : m);
+  // a role's label as a common noun inside a sentence ("for {role} roles"): each word lower case except one with a
+  // capital after its first letter or no lower-case letter at all (FP&A, AI, ML / UX, SDR, M&A, iOS stay as written);
+  // a trailing "role" or "roles" goes, so the template's own "roles" never doubles. tests/web/copy.test.mjs runs it
+  // over every role label of the three sets.
+  const roleNoun = label => String(label || "").trim().replace(/\s+roles?$/i, "").split(/(\s+)/)
+    .map(w => /^\s+$/.test(w) || !/[a-z]/.test(w) || /.[A-Z]/.test(w) ? w : w.toLowerCase()).join("");
 
   // What we keep, what we do not keep and what stays in the browser is said on the About page alone (owner,
   // 2026-12-05: about.privacy*); no other screen carries a privacy line. With the front door there is no exception: the
@@ -303,6 +309,103 @@
       showAll: "Show all levels",
       none: "Check a level to see its roles.",
       sorted: "Most postings at your levels first.",
+    },
+    // Explore roles, redesigned (CONFIG.EXPLORE_ROLES_ENABLED, 2026-12-08; web/explore.js). `start`: #/explore from the
+    // person; `page`: a role's page; `skill`: one skill in the right sidebar. No percentage anywhere: shares in words.
+    start: {
+      crumb: "Explore roles",
+      ask: "Which role are you curious about?",
+      boxLabel: "A role or a job title",
+      placeholder: "Type a role or a job title",
+      look: "Look",
+      none: "No role matches that yet. Try another word, or browse the fields.",
+      pickBelow: "Or pick one below. I show where you stand for it.",
+      goal: "Your goal",
+      closest: "Closest to your résumé",
+      shows: "You already show {names}.",
+      see: "See where I stand",
+      seeAria: "See where I stand for {role}",
+      noResume: "Add your résumé and I show the three roles closest to it.",
+      addResume: "Add your résumé",
+      browse: "Browse all {n} fields",
+      browseLead: "Each field holds its roles. Open one to see them.",
+      map: "See the fields on a skill map",
+    },
+    page: {
+      back: "Explore roles",
+      postings: "{n} open postings", posting: "1 open posting",
+      employers: "{n} employers", employer: "1 employer",
+      facts: "{postings} at {employers}",
+      levelShown: "Level shown: {level}",
+      levelPostings: "{n} postings at this level", levelPosting: "1 posting at this level",
+      levelAll: "every level",
+      changeLevel: "Change level",
+      levelAria: "Level",
+      allLevels: "Every level",
+      standTitle: "Here is where you stand for {role}.",
+      standBand: "Your résumé reads as {band}.",
+      standNext: "If you show {names}, it reads as {next}.",
+      // when the matcher's what-if is not the skills drawn under To build, or the view is small: no band promised
+      standBuild: "Under \u201cTo build\u201d are the skills postings ask for most that your résumé does not show yet.",
+      standCount: "You show {n} of the {m} skills most {role} postings ask for.",
+      standReading: "I am reading your résumé for this role.",
+      bandWords: { different: "new to the field", related: "a relevant foundation", in_range: "qualified for the role", strong: "a strong match" },
+      lists: { show: "You already show", close: "You are close", build: "To build" },
+      listsAria: "Where you stand, in three lists",
+      closeNote: "Your résumé shows the work, not the words a posting uses.",
+      empty: { show: "Nothing here yet.", close: "Nothing here yet.", build: "Nothing left to build among these." },
+      tapNote: "Tap a skill to see how often postings ask for it and how to build it.",
+      most: "What the postings ask for most",
+      askResume: "Add your résumé and I show where you stand for this role.",
+      addResume: "Add your résumé",
+      buildHeading: "Build what is missing",
+      buildLead: "I can write three projects that build the skills under “To build”.",
+      buildLeadRole: "I can write three projects for this role.",
+      classLine: "{code} covers {names}.",
+      project: "Get three projects for this role",
+      seeClass: "See the class",
+      findClass: "Find a class",
+      meet: "Who to meet",
+      jobs: "Open jobs",
+      everything: "Everything the postings ask for · {skills} in {groups}",
+      previewMore: "{names} and {n} more groups, each with how often postings ask for it.",
+      previewOne: "{names} and 1 more group, each with how often postings ask for it.",
+      previewAll: "{names}, each with how often postings ask for it.",
+      // the old page's ways onward, one tap away (the review of 2026-12-08: everything the page had stays)
+      more: { heading: "More for this role", game: "Play Know the role", course: "Check a course against these skills", fit: "See every skill matched to your résumé" },
+      skillsN: "{n} skills", skillOne: "1 skill", groupsN: "{n} groups", groupOne: "1 group",
+      credentials: "Credentials",
+      industries: "Industries",
+      // a share in words, never a percentage (owner, 2026-12-08: "about 6 in 10")
+      share: { about: "about {n} in 10", nearlyAll: "nearly all", all: "all", few: "fewer than 1 in 10", count: "{k} of {n}" },
+    },
+    skill: {
+      eyebrow: "{state} · {role}",
+      ask: "Postings ask for it",
+      way: "A way of working",
+      meaning: "What it means",
+      often: "How often postings ask for it",
+      oftenLine: "{share} {role} postings{level} ask for it.",
+      oftenCount: "{k} of the {n} {role} postings{level} ask for it.",
+      oftenOne: "{k} of the 1 {role} posting{level} asks for it.",
+      atLevel: " at the {level} level",
+      quote: "In a posting's own words",
+      resume: "On your résumé",
+      status: {
+        evidenced: "Your résumé shows it:",
+        transferable: "Your résumé shows it in other words:",
+        through: "Your résumé shows it through {through}:",
+        inferred: "I read it from this line of your résumé:",
+        thin: "Your résumé names it but shows no work with it yet.",
+        presumed: "I presume it from a role you held. Your résumé does not show it yet.",
+        gap: "I did not find it on your résumé yet.",
+      },
+      noResume: "Add your résumé and I look for it there.",
+      ways: "Ways to build it",
+      project: "Get a project that builds this",
+      people: "Ask someone in the role about it",
+      classOf: "A class: {code}",
+      close: "Close",
     },
   };
 
@@ -649,6 +752,9 @@
     dead: "No posting matches this with the other filters on",
     facets: { field: "Field", role: "Role", level: "Level", entry: "Entry", years: "Years of experience", sector: "Industry", group: "Employer type", sponsor: "Visa sponsorship", company: "Company", work: "Work" },
     remoteFacet: "Remote", noclearFacet: "No security clearance",
+    // the company box over the filters (COMPANY_DIRECTORY_ENABLED): Enter keeps the name as typed, a suggestion is taken
+    // only when picked; a company with no posting here gives the empty state
+    coBox: { label: "Find a company", placeholder: "Type a company name", listAria: "Company suggestions" },
     // the sponsorship facet's two values, and the chip over the list for each: "open" keeps every posting that does
     // not say it will not sponsor
     sponsor: { yes: "Says it sponsors", open: "Doesn't rule it out" },
@@ -912,6 +1018,15 @@
         alum: "Could I have 20 minutes to hear how you got from your school to {role}?",
         faculty: "Could I have 15 minutes to ask whether {code} covers {skill}?",
       },
+      // The ask with a project picked (Who to meet redesigned, web/meet.js projectAsk; owner, 2026-12-08, for the demo):
+      // "I built {title}." then the hiring manager's question (the owner's words), the same on each card with the card's
+      // own time; no company in it. Faculty keeps its ask above.
+      asksProject: {
+        hm: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+        inrole: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+        recruiter: "I built {title}. Could I have 15 minutes to hear what you think of it?",
+        alum: "I built {title}. Could I have 20 minutes to hear what you think of it?",
+      },
       // three question shapes per type; network.js picks the first whose data is there and fits in 20 words
       q: {
         hm: {
@@ -968,6 +1083,66 @@
           other: "Does {code} touch {skill} too, or which class this term does?",
         },
       },
+    },
+    // Who to meet, redesigned (2026-12-08, the owner's Part 2B and its mocks Meet, Meet-say, Meet-nopostings;
+    // CONFIG.MEET_REDESIGN_ENABLED, web/meet.js). The searches, the labels and the talking points stay network.js's.
+    meet: {
+      aiming: "You are aiming for {role}. Who do you want to reach?",
+      // a role the address or the Role box names that is not the goal's (or no goal held)
+      looking: "You are looking at {role}. Who do you want to reach?",
+      fromGoal: "These are the companies in your goal.",
+      fromTop: "These companies have the most open {role} postings.",
+      cosAria: "The company",
+      changeRole: "Change the role",
+      another: "Another company",
+      removeCo: "Remove {company}",
+      heading: "Three people worth meeting at {company}",
+      headingNone: "Three people worth meeting",
+      // the company has no open posting of the role: none at all in what we hold (noPostings, the owner's words), or
+      // postings in other roles only (noPostingsRole), as Network.companyNote tells the two apart
+      noPostings: "I hold no open postings for {company}. The searches work the same, and the questions are about the {role} role in general.",
+      noPostingsRole: "I hold no open {role} postings for {company}. The searches work the same, and the questions are about the role in general.",
+      // one line on why each person is worth meeting (the mock's words)
+      why: {
+        hm: "Decides who gets an interview. Ask what they look for in a new hire.",
+        inrole: "Does the job today. Ask what the first year is like.",
+        recruiter: "Knows which roles are open and when. Ask how hiring works there.",
+      },
+      find: "Find them on LinkedIn",
+      searches: "Searches: {what}",
+      say: "What to say",
+      closer: "Closer to home",
+      alumLine: "Went to your school and works as {aRole} at {company}.",
+      alumLineAny: "Went to your school and works as {aRole}.",
+      findAlumni: "Find alumni",
+      facultyLine: "Teaches what {role} postings ask for most.",
+      seeWho: "See who",
+      // the faculty card's line when it cannot say what they teach: the roster did not load, or no professor shown
+      // teaches what the role's postings ask for most
+      noRoster: "The campus roster did not load. Reload the page to try again.",
+      noProfs: "No professor on the roster this term teaches what {role} postings ask for most.",
+      moreProfs: "{n} more professors",
+      moreCos: "More companies hiring {roles}",
+      moreCosFor: "More companies hiring for {role}",
+      moreLine: "The full list, with how many open {role} postings each has.",
+      nOpen: "{n} open postings", nOpenOne: "1 open posting",
+      // the card's "What to say" while its sidebar is open (the mock)
+      openRight: "Open on the right",
+      // the sidebar
+      title: "What to say",
+      close: "Close",
+      // with a picked project (2026-12-08, the owner's demo): the project first under Lead with, the résumé line second;
+      // The ask names it (approach.asksProject). Without a project the lines are network.js's.
+      project: "The project you built: {title}.",
+      copy: "Copy the talking points",
+      titles: "Titles to look for",
+      where: "Where this comes from",
+      morePlaces: "More places to look",
+      fromCo: "{company}'s {n} open {role} postings{withResume}. I name no person; you run the search.",
+      fromCoOne: "{company}'s one open {role} posting{withResume}. I name no person; you run the search.",
+      fromRole: "The open {role} postings I hold{withResume}. I name no person; you run the search.",
+      fromRoster: "The classes on your campus roster this term{withResume}. I name no person outside the roster.",
+      andResume: " and your résumé",
     },
   };
 
@@ -1210,6 +1385,8 @@
         lead: "With a company, I read its own open postings first.",
         hint: "Type a company name",
         listAria: "Companies with open postings in this role",
+        // the list's name once the company directory adds companies with no postings here (COMPANY_DIRECTORY_ENABLED)
+        listAriaAll: "Company suggestions",
         loading: "Loading the companies…",
         none: "No company with open postings in this role matches that.",
         failed: "The companies did not load. You can go on without one.",
@@ -1895,7 +2072,9 @@
         need: "What you need",
         // "Who asks for this" (CONFIG.PROJECT_ASKS_ENABLED, 2026-11-29): the count, the sectors, the method, open postings
         asks: "Who asks for this",
-        asksLine: "{n} of {m} {role} postings name a skill this project builds. They come from {employers} employers.",
+        // the line under the heading (owner, 2026-12-08, for the demo): {role} is Copy.roleNoun of the role's label; the
+        // count line left the card, the method line under it stays as it was
+        asksLine: "This project helps you build skills that will make you more competitive for {role} roles.",
         asksMethod: "Counted in the {role} postings in the atlas, open and closed. A posting counts when it names one of the skills above.",
         asksLive: "Open now",
         asksAt: "{title} at {company}",
@@ -2322,6 +2501,10 @@
         areas: { title: "Skills sit in groups", body: "Each row is a group of skills. Open a row to see them, or press Expand all." },
         rail: { title: "See your fit", body: "Add your résumé in the fit box. You then see which top skills you show." },
         railFit: { title: "Your fit at a glance", body: "This line counts the top skills your résumé shows. The See all link opens every skill in two lists." },
+        // the role page with EXPLORE_ROLES_ENABLED (2026-12-08): its own controls, so the steps above find no target there
+        stand: { title: "Where you stand", body: "GradBuddy reads your résumé against this role's postings and says where you stand." },
+        lists: { title: "Skills in short lists", body: "Each list has its own mark. Tap a skill to see how often postings ask for it and how to build it." },
+        act: { title: "Build what is missing", body: "Get three projects for this role here, or a class, people to meet and open jobs." },
       },
       fit: {
         level: { title: "Pick the level you want", body: "The level decides which postings count. Pick the level you aim for." },
@@ -2333,6 +2516,9 @@
         views: { title: "Two ways to see fields", body: "▦ shows each field as a card, ⊞ a skill map of the fields and the skills they ask for. On a phone, tap a field on the map once to light it and again to open it." },
         cards: { title: "Pick a field", body: "Each card shows a field, some of its roles and its open jobs. Open one to see every role." },
         find: { title: "Find a skill", body: "Type a skill to open its card. The card names the roles that ask for it most." },
+        // Explore roles with EXPLORE_ROLES_ENABLED (2026-12-08)
+        ask: { title: "Start with a role", body: "Type a role or a job title to see where you stand for it." },
+        closest: { title: "Roles close to you", body: "These roles ask for what your résumé already shows." },
       },
       field: {
         roles: { title: "Roles in this field", body: "The biggest roles come first, and opening one shows what its postings ask for. On a phone, tap a role once to light its skills and again to open it." },
@@ -2344,6 +2530,10 @@
         types: { title: "Pick who to meet", body: "Each tab is one kind of person, like a recruiter or a hiring manager. The advice changes with your pick." },
         prep: { title: "Your prep card", body: "This card says where to find them and what to ask. It uses the role and the person you picked." },
         copy: { title: "Copy the approach", body: "Copy puts the ask and the questions on your clipboard. Paste them into a note or a message." },
+        // the redesign (MEET_REDESIGN_ENABLED)
+        reach: { title: "Pick the company", body: "Pick the company you want to reach. Each chip is one company, and the cards below follow it." },
+        cards: { title: "Three people to meet", body: "Each card opens a LinkedIn search. The line under the button says what it searches." },
+        say: { title: "What to say", body: "This opens what to lead with, the ask and three questions. Copy them for your notes." },
       },
       you: {
         opts: { title: "Pick the closest answer", body: "Your answers sort the fields and set your level. You can change them on this page later." },
@@ -2420,5 +2610,5 @@
     walk(table);
     return table;
   }
-  return { fill, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts, withFront };
+  return { fill, roleNoun, common, door, home, intake, you, explore, role, fit, jobs, next, skills, network, classes, signin, heart, feedback, map, about, games, guide, accounts, withAccounts, withFront };
 });

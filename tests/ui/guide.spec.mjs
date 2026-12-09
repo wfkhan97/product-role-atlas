@@ -21,9 +21,9 @@ const ROLE = "product.pm";
 // the flag on, in the page only: config.js assigns window.CONFIG, and the setter adds the flag to what it assigns. The
 // feedback prompt that asks on its own is on in both (FEEDBACK_PROMPT_ENABLED, off in the file since 2026-12-06): the
 // guide's rule that the prompt waits for a run is checked against a prompt that can ask.
-const FLAG_ON = () => {
+const FLAG_ON = extra => {
   let v;
-  Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) { x.GUIDE_ENABLED = true; x.FEEDBACK_PROMPT_ENABLED = true; } } });
+  Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) { x.GUIDE_ENABLED = true; x.FEEDBACK_PROMPT_ENABLED = true; Object.assign(x, extra || {}); } } });
 };
 // the flag off, whatever web/config.js ships (it ships on since 2026-11-07)
 const FLAG_OFF = () => {
@@ -31,11 +31,11 @@ const FLAG_OFF = () => {
   Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: x => { v = x; if (x) { x.GUIDE_ENABLED = false; x.FEEDBACK_PROMPT_ENABLED = true; } } });
 };
 // a page in one state: email (null: fresh, the door), a résumé or not, the guide's seen-state, more storage
-async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#/home", seen = null, storage = {}, flag = true } = {}) {
+async function visit(visitor, { email = GENERAL_EMAIL, resume = false, hash = "#/home", seen = null, storage = {}, flag = true, flags = {} } = {}) {
   const kv = { ...(email ? { "door.email": email, "door.where": "", "door.seen": "1" } : {}), ...(resume ? { resume: RESUME } : {}), ...(seen ? { "guide.seen": JSON.stringify(seen) } : {}), ...storage };
   const page = await visitor.open({ storage: kv, intake: !!email });   // fresh: no finished intake either
   const ctx = page.context();
-  await ctx.addInitScript(flag ? FLAG_ON : FLAG_OFF);
+  await ctx.addInitScript(flag ? FLAG_ON : FLAG_OFF, flags);   // flags: more CONFIG flags for the page (MEET_REDESIGN_ENABLED)
   await ctx.route("**/api/infer", r => r.request().method() === "POST" ? r.fulfill({ status: 503, body: "{}" }) : r.continue());
   page.rows = [];
   await ctx.route(/\.supabase\.co\/rest\/v1\/events/, r => { if (r.request().method() === "POST") { try { const b = r.request().postDataJSON(); for (const x of [].concat(b)) page.rows.push(x); } catch { } } return r.fulfill({ status: 201, body: "" }); });
@@ -531,3 +531,11 @@ for (const ua of [false, true]) {
     await expect(card(page)).toHaveCount(0);
   });
 }
+
+// ---------- Who to meet redesigned (MEET_REDESIGN_ENABLED, off as shipped: set on in the page) ----------
+// its own three tips (web/guide.js: reach, cards, say, behind the flag); the four of today's screen find no row
+test("network, MEET_REDESIGN_ENABLED on (general, a role): reach, cards, say, once the cards draw", async ({ visitor }, info) => {
+  const page = await visit(visitor, { hash: `#/network?role=${ROLE}`, flags: { MEET_REDESIGN_ENABLED: true } });
+  const steps = await walk(page, info, "network", { resume: false, config: { FEEDBACK_ENABLED: true, GUIDE_ENABLED: true, MEET_REDESIGN_ENABLED: true } }, { min: 3 });
+  expect(steps.map(s => s.id)).toEqual(["reach", "cards", "say"]);
+});

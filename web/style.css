@@ -1197,6 +1197,50 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .pcard p.small { margin: 0; }
 .pcard .acts-row { margin: 8px 0 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 @media (max-width: 900px) { .nw { grid-template-columns: minmax(0, 1fr); gap: 24px; } .nw-side { position: static; max-height: none; overflow: visible; } }
+/* Who to meet, redesigned (MEET_REDESIGN_ENABLED, web/meet.js; the owner's mocks Meet, Meet-say, Meet-nopostings) */
+.meet-page { display: flex; flex-direction: column; gap: var(--space-6); max-width: 1000px; margin: 0 auto; }
+.main > .page.nw-page.meet-page { max-width: 1000px; }
+.meet-page > :where(h1, h2, p, div, section, details) { margin: 0; }
+.meet-cos { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.meet-cos .chip { min-height: 44px; max-width: 100%; overflow-wrap: anywhere; }
+.meet-cos .chip[aria-pressed="true"]::before, .meet-cos .chip-pick.on::before, .meet-sector .chip[aria-pressed="true"]::before { content: "\2713"; margin-right: var(--space-1-5); }   /* the company on: a check and the weight, never the colour alone */
+.meet-cos .meet-box.pick { flex: 1 1 200px; max-width: 280px; min-width: min(16rem, 100%); }
+.meet-from { margin: 0; } .meet-from .linkish { min-height: 44px; }
+.meet-role { margin-top: 0; }
+.meet-head { display: flex; flex-direction: column; gap: var(--space-1-5); }
+.meet-h { font-size: var(--text-2xl); margin: 0; }
+.meet-note { margin: 0; }
+.meet-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--space-4); }
+.meet-grid-small { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.meet-card { display: flex; flex-direction: column; gap: var(--space-2-5); min-width: 0; padding: var(--space-5); }
+.meet-card h3 { margin: 0; font-size: var(--text-lg); } .meet-card p { margin: 0; }
+.meet-acts { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-1-5); align-items: stretch; }
+.meet-acts .linkish { min-height: 44px; text-align: left; align-self: flex-start; }
+.meet-small { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.meet-small > div:first-child { flex: 1 1 200px; min-width: 0; }
+.meet-small h3 { font-size: var(--text-md); }
+.meet-small .meet-acts { margin-top: 0; }
+.meet-closer { display: flex; flex-direction: column; gap: var(--space-3); } .meet-closer h2 { margin: 0; font-size: var(--text-lg); }
+.meet-more > summary, .meet-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--primary); }
+.meet-more > p { margin: 0 0 var(--space-2); }
+.meet-emps button.r { cursor: pointer; font: inherit; }
+.sidebar .meet-fold > summary { min-height: 44px; }
+.sidebar .meet-fold > p, .sidebar .meet-fold ul { margin: var(--space-1-5) 0 0; }
+.sidebar ol.meet-qs { padding-left: 20px; display: grid; gap: var(--space-2); }
+/* the professors as today's faculty tab listed them: the name a toggle, its count and its line under it (one column) */
+.sidebar .meet-profs .r { grid-template-columns: minmax(0, 1fr); }
+.sidebar .meet-profs .r .n { grid-column: 1; grid-row: 2; white-space: normal; align-self: start; }
+.sidebar .meet-profs .r .m { grid-row: 3; }
+.sidebar .meet-prof-b { min-height: 44px; text-align: left; font-weight: var(--weight-medium); }
+.sidebar .meet-prof-b[aria-pressed="true"]::before { content: "\2713"; margin-right: var(--space-1-5); }
+/* the company kept (typed, carried in or a directory pick): its chip pressed, its own × beside it */
+.meet-kept { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 100%; }
+.meet-kept .meet-x { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-full); background: transparent; color: inherit; font-size: var(--text-lg); cursor: pointer; }
+.meet-kept .meet-x:hover { background: var(--muted); }
+.meet-wait { margin-top: 0; }
+.sidebar .acts-row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
+.sidebar .meet-outs li { padding: var(--space-1-5) 0; }
+.sidebar .nw-prof a, .sidebar .meet-outs a { color: var(--primary); }
 /* the apprentice map's entry (the build plan's B2): the slot line on the launcher, the sign-in, the map as plain text */
 /* the self-serve tree form on #/map (step 4) */
 .tr-form { max-width: 560px; } .tr-form h2 { margin-top: 20px; }
@@ -2254,6 +2298,20 @@ body.ask-on .main { padding-bottom: calc(56px + var(--space-4) * 2 + env(safe-ar
 .ic-co-opt { display: flex; align-items: center; min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
 .ic-co-opt:hover, .ic-co-opt.active { background: var(--muted); }
 .ic-co-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* CoBox (web/cobox.js, COMPANY_DIRECTORY_ENABLED): every company box's list. Under the box (the chat's opens above it,
+   .ic-co-list); the marked option has an outline as well as its tint, and a same-named company's hint is words */
+.cobox { position: relative; }
+.cobox > .cobox-list:not(.ic-co-list) { position: absolute; left: 0; right: 0; top: calc(100% + var(--space-1)); z-index: 5; list-style: none; margin: 0; padding: var(--space-1); max-height: min(50vh, 360px); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-pop); }
+.cobox-list[hidden] { display: none; }
+.cobox-opt { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); min-height: 44px; padding: 10px 12px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-md); overflow-wrap: anywhere; }
+.cobox-opt:hover, .cobox-opt.active { background: var(--muted); }
+.cobox-opt.active { outline: 2px solid var(--ring); outline-offset: -2px; }
+.cobox-hint { color: var(--muted-foreground); font-size: var(--text-sm); font-family: var(--font-mono); }
+.jco { margin: var(--space-1) 0 var(--space-2); }
+.jco-lab { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-1); }
+/* the rail scrolls on its own at desktop (.jrail): the list sits in the flow under the box, never clipped by it */
+.jco > .cobox-list:not(.ic-co-list) { position: static; margin-top: var(--space-1); box-shadow: none; }
+.jco input { width: 100%; min-width: 0; min-height: 44px; }
 .ic-err { color: var(--warning); }
 .ic-chips, .ic-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0; }
 .ic-chip { min-height: 44px; }
@@ -2379,6 +2437,85 @@ body.fd-chat-hold .ask-btn { display: none; }
 .ans-foot p { margin: 0; }
 .ans-btns { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
 /* ---------- end of the room's findings ---------- */
+/* ---------- Explore roles, redesigned (EXPLORE_ROLES_ENABLED, 2026-12-08; web/explore.js) ----------
+   #/explore from the person and a role's page as three short lists. Each list has its own mark (a tick, a half-filled
+   ring, an empty ring) beside its name, so no state rests on colour; the colour is a third cue. */
+.er-page { display: grid; gap: var(--space-6); max-width: 1000px; margin-inline: auto; min-width: 0; }
+.er-page > * { min-width: 0; }
+.er-sec { display: grid; gap: var(--space-3); }
+.er-sec-h { margin: 0; font-size: var(--text-lg); }
+.er-find { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: flex-start; }
+.er-box { flex: 1 1 260px; min-width: 0; position: relative; }
+.er-box input[type="search"] { width: 100%; max-width: none; min-height: 44px; margin: 0; }
+#er-look-note:empty { display: none; }
+.er-find .btn { min-height: 44px; }
+.er-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-4); }
+.er-role { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); min-width: 0; }
+.er-role h2, .er-role h3 { margin: 0; font-size: var(--text-lg); }
+.er-role p { margin: 0; }
+.er-role-t { display: grid; gap: var(--space-1-5); }
+.er-role .er-see { align-self: flex-start; margin-top: auto; }
+.er-goal { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: center; border-color: var(--primary); }
+.er-goal .er-see { margin-top: 0; }
+.er-shows { display: flex; gap: var(--space-2); align-items: flex-start; color: var(--muted-foreground); }
+.er-shows .er-mark { margin-top: 3px; }
+.er-noresume { margin: 0; color: var(--muted-foreground); }
+.er-fields > summary, .er-all > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; list-style: none; color: var(--primary); }
+.er-fields > summary::-webkit-details-marker, .er-all > summary::-webkit-details-marker { display: none; }
+.er-fields > summary::before, .er-all > summary::before { content: "▸"; display: inline-block; width: 1.25em; color: var(--muted-foreground); }
+.er-fields[open] > summary::before, .er-all[open] > summary::before { content: "▾"; }
+.er-fields > p { margin: var(--space-2) 0 0; }
+.er-head { display: grid; gap: var(--space-2); }
+.er-head h1 { margin: 0; }
+.er-head .lead, .er-facts { margin: 0; }
+.er-back { min-height: 44px; display: inline-flex; align-items: center; justify-self: start; }
+.er-facts .linkish { min-height: 44px; }
+.er-levels { margin: 0; }
+.er-levels[hidden] { display: none; }
+.er-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--space-4); }
+.er-lists.er-one { grid-template-columns: minmax(0, 1fr); }
+.er-list { display: flex; flex-direction: column; gap: var(--space-2-5); padding: var(--space-5); min-width: 0; }
+.er-list p { margin: 0; }
+.er-list-h { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-md); }
+.er-mark { flex: none; }
+.er-mark.show { color: var(--primary); }
+.er-mark.close { color: var(--secondary); }
+.er-mark.build { color: var(--muted-foreground); }
+.er-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.er-items li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-2); min-width: 0; }
+.er-skill { min-height: 44px; padding: var(--space-2) var(--space-3); margin-inline: calc(-1 * var(--space-3)); border: 0; border-radius: var(--radius-md); background: transparent; color: var(--foreground); font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.er-skill:hover, .er-skill[aria-expanded="true"] { background: var(--muted); color: var(--heading-foreground); }
+.er-skill[aria-expanded="true"] { font-weight: var(--weight-medium); }
+.er-share { white-space: nowrap; }
+.er-state { display: inline-flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; margin-inline-end: var(--space-2); color: var(--muted-foreground); white-space: nowrap; }
+.er-all > summary { flex-wrap: wrap; align-items: baseline; padding-block: var(--space-2); }
+.er-all-p { flex-basis: 100%; padding-inline-start: 1.25em; }
+.er-ask-resume { display: grid; gap: var(--space-2); }
+.er-ask-resume p { margin: 0; }
+.er-act { display: grid; gap: var(--space-3); padding: var(--space-5); border-color: var(--primary); }
+.er-act h2 { margin: 0; font-size: var(--text-lg); }
+.er-act p { margin: 0; }
+.er-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.er-act .er-more-h { margin: var(--space-2) 0 0; font-size: var(--text-base); }
+.er-more { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+.er-more a { min-height: 44px; display: inline-flex; align-items: center; }
+.er-ask-h { margin: 0; font-size: var(--text-md); }
+.er-role h3 { margin: 0; font-size: var(--text-lg); }
+.er-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-5); margin-top: var(--space-3); }
+.er-group h3 { margin: 0 0 var(--space-1-5); font-size: var(--text-base); }
+.er-side .sidebar-eyebrow { display: flex; align-items: center; gap: var(--space-2); }
+.er-side #er-meaning, .er-side #er-quote, .er-side #er-res { display: grid; gap: var(--space-2); }
+.er-side #er-meaning > *, .er-side #er-res > *, .er-side #er-quote > * { margin: 0; }
+.er-side #er-meaning:empty, .er-side #er-quote:empty, .er-side #er-res:empty { display: none; }
+.er-side .er-q { margin: 0; padding-left: var(--space-3); border-left: 2px solid var(--border); }
+.er-side .er-q blockquote { margin: 0; }
+.er-side .er-q figcaption { margin-top: var(--space-1); }
+.er-ways { display: grid; gap: var(--space-2); }
+.er-ways .btn { justify-content: center; text-align: center; white-space: normal; }
+@media (max-width: 640px) {
+  .er-goal { flex-direction: column; align-items: stretch; }
+  .er-acts .btn { flex: 1 1 100%; justify-content: center; }
+}
 /* ---------- the UAT layout pass (2026-12-06, CONFIG.UAT_LAYOUT_ENABLED; body.uat-layout, app.js frontLook, on the front
    door's own screens only). The owner's run-through: the flow sat to the left with empty space on the right. Each
    screen is centered in the space beside the side menu, at the widths of his mocks: the door and home's gate card 1080

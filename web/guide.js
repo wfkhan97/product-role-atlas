@@ -42,11 +42,15 @@
   const SCREENS = {
     // jobs 2: the quick filters (2026-11-08); classes 2: the band tip names the sort, field 2: the tap on a phone (2026-11-08)
     home: { version: 1 }, classes: { version: 2 }, jobs: { version: 2 }, skills: { version: 1 },
-    role: { version: 1 }, fit: { version: 1, ready: ".fitcols" }, explore: { version: 1 }, field: { version: 2 },
-    network: { version: 1, ready: "#nw-prep" }, you: { version: 1 }, about: { version: 1 },
+    role: { version: 2 }, fit: { version: 1, ready: ".fitcols" }, explore: { version: 2 }, field: { version: 2 },
+    network: { version: 2, ready: "#nw-prep, #meet-cards" }, you: { version: 1 }, about: { version: 1 },
     course: { version: 1 }, play: { version: 1, ready: "#gm-body" }, professor: { version: 1 }, event: { version: 1 },
   };
   const resume = c => !!(c && c.resume), noResume = c => !(c && c.resume);
+  // Who to meet's two screens (CONFIG.MEET_REDESIGN_ENABLED, 2026-12-08): today's tabs and prep card, or the redesign
+  const meet = c => !!((c && c.config) || {}).MEET_REDESIGN_ENABLED, noMeet = c => !meet(c);
+  // Explore roles, redesigned (CONFIG.EXPLORE_ROLES_ENABLED, 2026-12-08): the role page's controls are others with it on
+  const explore = c => !!(c && c.config && c.config.EXPLORE_ROLES_ENABLED), before = c => !explore(c);
   const STEPS = [
     { screen: "home", id: "verbs", target: ["#main .verbs"] },
     { screen: "home", id: "you", target: ["#main section.home-you:has(.opts)"] },   // the questions only, never the summary
@@ -65,24 +69,38 @@
     { screen: "skills", id: "search", target: ["#lf-q"] },
     { screen: "skills", id: "resume", target: ["#lf-side"], when: noResume },
     { screen: "skills", id: "resumeFit", target: ["#lf-side"], when: resume },
-    { screen: "role", id: "level", target: [".filters .seg"] },
-    { screen: "role", id: "areas", target: ["details.areabox"] },
-    { screen: "role", id: "rail", target: ["#rail-drop", ".rail-tab"], when: noResume },
-    { screen: "role", id: "railFit", target: ["#aside.rail .lead-rail", ".rail-tab"], when: resume },
+    { screen: "role", id: "level", target: [".filters .seg"], when: before },
+    { screen: "role", id: "areas", target: ["details.areabox"], when: before },
+    { screen: "role", id: "rail", target: ["#rail-drop", ".rail-tab"], when: c => before(c) && noResume(c) },
+    { screen: "role", id: "railFit", target: ["#aside.rail .lead-rail", ".rail-tab"], when: c => before(c) && resume(c) },
+    // the role page with EXPLORE_ROLES_ENABLED (2026-12-08): none of the four targets above is on it, these are only there
+    { screen: "role", id: "stand", target: ["#er-stand"], when: c => explore(c) && resume(c) },
+    { screen: "role", id: "lists", target: ["#er-lists"], when: explore },
+    { screen: "role", id: "act", target: ["#er-act"], when: explore },
     { screen: "fit", id: "level", target: ["#fit-level"] },
     { screen: "fit", id: "counts", target: [".fitcols"] },
     { screen: "fit", id: "links", target: [".fitcols .plinks-row"] },
     { screen: "fit", id: "posting", target: [".posting-box"] },
+    // Explore roles with EXPLORE_ROLES_ENABLED (2026-12-08): the role box first, then the roles close to the résumé;
+    // "cards" finds the fields there when their fold is open (no goal, no close roles); the skill map keeps its two
+    { screen: "explore", id: "ask", target: ["#er-ask"], when: explore },
+    { screen: "explore", id: "closest", target: ["#er-closest"], when: c => explore(c) && resume(c) },
     { screen: "explore", id: "views", target: [".seg.views"] },
     { screen: "explore", id: "cards", target: [".fcards"] },
     { screen: "explore", id: "find", target: ["#sm-find"] },
     { screen: "field", id: "roles", target: [".field-split .list"] },
     { screen: "field", id: "chart", target: ["#chart"] },
     { screen: "field", id: "heart", target: [".field-split .list .heart"] },
-    { screen: "network", id: "role", target: ["#nw-role"] },
-    { screen: "network", id: "types", target: [".nw-tabs"] },
-    { screen: "network", id: "prep", target: ["#nw-prep"] },
-    { screen: "network", id: "copy", target: ["#nw-copy"] },
+    { screen: "network", id: "role", target: ["#nw-role"], when: noMeet },
+    { screen: "network", id: "types", target: [".nw-tabs"], when: noMeet },
+    { screen: "network", id: "prep", target: ["#nw-prep"], when: noMeet },
+    { screen: "network", id: "copy", target: ["#nw-copy"], when: noMeet },
+    // the redesign (MEET_REDESIGN_ENABLED, 2026-12-08; network 2 shows its tips once): the question and its companies,
+    // the three cards, What to say. The four rows above find no target on it (#nw-copy is in the closed sidebar), and
+    // these none on today's screen
+    { screen: "network", id: "reach", target: ["#meet-reach"], when: meet },
+    { screen: "network", id: "cards", target: ["#meet-cards"], when: meet },
+    { screen: "network", id: "say", target: ["#meet-cards [data-say]"], when: meet },
     { screen: "you", id: "opts", target: ["#main .opts"] },
     { screen: "you", id: "steps", target: ["#main .steps"] },
     { screen: "you", id: "answers", target: ["#main .list:has(a[href^=\"#/you?step=\"])"] },

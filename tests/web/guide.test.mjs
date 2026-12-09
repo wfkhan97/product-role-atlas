@@ -27,9 +27,15 @@ test("STEPS: every row's screen is in SCREENS, ids are unique per screen, two to
     assert.ok(Array.isArray(r.target) && r.target.length >= 1, `${r.screen}.${r.id} has a target`);
     (per[r.screen] ||= []).push(r.id);
   }
+  // the rows of one screen as a run can find them, in each state of the two flags whose rows exclude each other
+  // (MEET_REDESIGN_ENABLED, EXPLORE_ROLES_ENABLED); a row with no `when` counts in every state
+  const live = (r, config) => !r.when || [false, true].some(resume => r.when({ resume, config }));
   for (const [s, list] of Object.entries(per)) {
     assert.equal(new Set(list).size, list.length, `${s}: ids unique`);
-    assert.ok(list.length >= 2 && list.length <= 5, `${s}: ${list.length} rows`);
+    for (const config of [[0, 0], [0, 1], [1, 0], [1, 1]].map(([m, e]) => ({ ...ON, MEET_REDESIGN_ENABLED: !!m, EXPLORE_ROLES_ENABLED: !!e }))) {
+      const n = G.STEPS.filter(r => r.screen === s && live(r, config)).length;
+      assert.ok(n >= 2 && n <= 5, `${s}: ${n} rows`);
+    }
   }
   assert.deepEqual(Object.keys(per).sort(), Object.keys(G.SCREENS).sort(), "every screen has rows");
   assert.ok(!per.door && !G.SCREENS.door, "the door has no step: its own copy is the guide there");
@@ -40,6 +46,19 @@ test("one run shows two to four steps per screen (rows that exclude each other c
     const most = Math.max(G.stepsFor(s, { resume: false, config: ON }, all).length, G.stepsFor(s, { resume: true, config: ON }, all).length);
     assert.ok(most >= 2 && most <= 4, `${s}: at most ${most}`);
   }
+});
+
+test("EXPLORE_ROLES_ENABLED: the role page's tips are its own (where you stand, the lists, the actions), the four of before off", () => {
+  const X = { ...ON, EXPLORE_ROLES_ENABLED: true };
+  assert.deepEqual(ids(G.stepsFor("role", { resume: true, config: X }, all)), ["stand", "lists", "act"]);
+  assert.deepEqual(ids(G.stepsFor("role", { resume: false, config: X }, all)), ["lists", "act"]);
+  assert.deepEqual(ids(G.stepsFor("role", { resume: true, config: ON }, all)), ["level", "areas", "railFit"], "off: the steps of before");
+  // Explore roles: the box, the roles close to the résumé; the fields' cards when their fold is open; the skill map keeps its own
+  const page = sel => ["#er-ask", "#er-closest", ".fcards"].includes(sel);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: X }, page)), ["ask", "closest", "cards"], "the box first");
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, page)), ["ask", "cards"]);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: false, config: X }, sel => sel === ".seg.views" || sel === "#sm-find")), ["views", "find"]);
+  assert.deepEqual(ids(G.stepsFor("explore", { resume: true, config: ON }, all)), ["views", "cards", "find"], "off: the steps of before");
 });
 
 test("every row has Copy.guide.steps[screen][id] with a title and a body, and no copy entry lacks a row", () => {
@@ -63,14 +82,14 @@ test("the guide's copy: no sentence over 20 words, no passive, no stoplist word;
   }
 });
 
-test("SCREENS: every key is a route name parseRoute returns; fit waits for .fitcols and network for #nw-prep; versions are integers of 1 or more", () => {
+test("SCREENS: every key is a route name parseRoute returns; fit waits for .fitcols and network for #nw-prep or the redesign's #meet-cards; versions are integers of 1 or more", () => {
   const hashOf = { door: "#/", fit: "#/role/x/fit", role: "#/role/x", field: "#/field/x", course: "#/role/x/course", event: "#/field/x/event", play: "#/play/x", professor: "#/professor/x" };
   for (const [s, v] of Object.entries(G.SCREENS)) {
     assert.equal(Routes.parseRoute(hashOf[s] || `#/${s}`).name, s, s);
     assert.ok(Number.isInteger(v.version) && v.version >= 1, `${s} version`);
   }
   assert.equal(G.SCREENS.fit.ready, ".fitcols");
-  assert.equal(G.SCREENS.network.ready, "#nw-prep");
+  assert.equal(G.SCREENS.network.ready, "#nw-prep, #meet-cards");
 });
 
 test("KEY is guide.seen and PHONE_MAX is the style sheet's phone breakpoint", () => {

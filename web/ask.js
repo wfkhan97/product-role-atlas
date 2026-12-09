@@ -2,12 +2,15 @@
    words only) turned into ids and an address. Pure, no DOM, no fetch: a classic script (window.Ask) loaded after
    rolesearch.js and jobs.js, and in node (require("web/ask.js")) for tests/web/ask.test.mjs and evals/ask.mjs.
 
-     Ask.resolve(answer, { roles, companies, goal })
+     Ask.resolve(answer, { roles, companies, goal, directory })
          roles: the role list the screen's role search takes ([{ id, label, alias?, field, fieldLabel }]);
          companies: the jobs file's company names, as an array or as { name: open postings };
-         goal: the id of the goal's role, or nothing.
+         goal: the id of the goal's role, or nothing;
+         directory: the company directory's index (web/companies.js; CONFIG.COMPANY_DIRECTORY_ENABLED), or nothing;
+         goalCompany: { kept, name } of the goal's same-named directory company, or nothing.
          The role words go through RoleSearch.hits (its first hit; when the words match more than one role and the
-         goal's role is one of them, the goal's role); the company words through companyOf below. A word that
+         goal's role is one of them, the goal's role); the company words through companyOf below, then, when the jobs
+         file names no such company, directoryOf (a whole match in the directory only). A word that
          matches nothing moves into q, so nothing the person said is lost and no id is made up.
          -> { screen, role: { id, label } | null, company: name | null, place, remote, sponsor, new_grad, level, who, q }
      Ask.href(resolved)   the address of the screen with the query parameters that screen reads (null for none)
@@ -23,9 +26,9 @@
      roles     #/role/<id> when a role resolved, else #/explore
      about     #/you */
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(() => require("./rolesearch.js"), () => require("./jobs.js"));
-  else root.Ask = factory(() => root.RoleSearch, () => root.Jobs);
-})(typeof self !== "undefined" ? self : this, function (RS, J) {
+  if (typeof module === "object" && module.exports) module.exports = factory(() => require("./rolesearch.js"), () => require("./jobs.js"), () => require("./companies.js"));
+  else root.Ask = factory(() => root.RoleSearch, () => root.Jobs, () => root.Companies);
+})(typeof self !== "undefined" ? self : this, function (RS, J, Dir) {
   "use strict";
   const SCREENS = ["jobs", "projects", "people", "classes", "roles", "about", "none"];
   const LEVELS = ["entry", "manager", "senior", "director"];
@@ -56,6 +59,33 @@
     return (short && look(toks(short))) || look(typed);
   }
 
+  // ---------- the company the jobs file does not name: the company directory (COMPANY_DIRECTORY_ENABLED) ----------
+  // A whole match only, never a word's start, so a stray word is never made a company (the review of 2026-12-08: "IT",
+  // "NOW", "key", "remote" were companies):
+  //   a name: the words are the row's name ("&" as "and", a leading "the" and trailing legal words aside), any case;
+  //   an other name: the same words and marks, any case, three characters or more ("Facebook" is Meta; "fintech" is not
+  //     "fin.tech");
+  //   a ticker: typed in capitals as it is, three letters or more ("AAPL" is Apple; "MS", "IT" are not).
+  // A common English word (COMMON) typed in lower case is no company; capitalised, only a row's own name ("Target",
+  // "Remote"), never an other name or a ticker ("Shop" is not Shopify, "Fun" not Six Flags). The jobs file's own
+  // spelling when the file names the row's company, else the row's name. Without the directory: null.
+  const COMMON = new Set(["a", "about", "agency", "ai", "all", "an", "and", "any", "apple", "as", "at", "bank", "be", "block", "box", "by", "capital", "care", "cloud", "data", "design", "digital", "do", "energy", "first", "fintech", "for", "fun", "gap", "general", "global", "go", "health", "in", "is", "it", "job", "jobs", "key", "labs", "live", "marketing", "match", "me", "new", "now", "of", "on", "one", "open", "or", "people", "product", "remote", "research", "sales", "shop", "slack", "snap", "so", "square", "target", "tech", "the", "to", "united", "up", "us", "visa", "we", "work", "you", "zoom"]);
+  function directoryOf(word, ix, companies) {
+    const D = Dir(); if (!ix || !D) return null;
+    const raw = str(word).replace(/\s+/g, " "), low = raw.toLowerCase();
+    const forms = x => { const n = D.norm(x); return n ? [n, D.bare(n)] : []; };
+    const typed = forms(raw); if (!typed.length || typed[0].replace(/ /g, "").length < 2) return null;
+    const common = COMMON.has(low);
+    if (common && raw === low) return null;
+    const exact = x => String(x || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const whole = r => forms(r.name).some(f => typed.includes(f))
+      || (!common && raw.length >= 3 && r.others.some(o => exact(o) === low))
+      || (!common && raw.length >= 3 && /^[A-Z0-9.\-]+$/.test(raw) && r.tickers.includes(raw));
+    const r = D.search(ix, raw, { limit: D.MAX }).find(whole); if (!r) return null;
+    const names = Array.isArray(companies) ? companies : Object.keys(companies || {});
+    return names.find(n => D.norm(n) === D.norm(r.jobsName) || D.norm(n) === D.norm(r.name)) || r.name;
+  }
+
   // ---------- the role: the site's role search, its first hit ----------
   // With a goal (2026-12-05): a word that matches more than one role ("analyst", "analytics") is the goal's role when
   // the goal's role is among them, unless the word is another role's whole name; a word that does not match the goal's
@@ -83,7 +113,10 @@
     const roleWord = str(s.role), coWord = str(s.company);
     const role = roleWord ? roleOf(roleWord, c.roles, str(c.goal)) : null;
     if (roleWord && !role) left.push(roleWord);
-    const company = coWord ? companyOf(coWord, c.companies) : null;
+    // the goal's own company when the words are its name (ctx.goalCompany { kept, name }: a same-named directory company
+    // kept as "Name (hint)", so its namesake in the jobs file is never read for it), else the jobs file, else the directory
+    const g = c.goalCompany && typeof c.goalCompany === "object" && str(c.goalCompany.kept) ? c.goalCompany : null, gk = x => str(x).toLowerCase().replace(/[^a-z0-9&+ ]+/g, " ").replace(/\s+/g, " ").trim();
+    const company = !coWord ? null : g && (gk(coWord) === gk(g.name) || gk(coWord) === gk(g.kept)) ? str(g.kept) : companyOf(coWord, c.companies) || directoryOf(coWord, c.directory, c.companies);
     if (coWord && !company) left.push(coWord);
     if (str(s.q)) left.push(str(s.q));
     return {
@@ -123,5 +156,5 @@
     return Object.keys(has).filter(k => has[k]);
   }
 
-  return { SCREENS, LEVELS, WHO, JOBS_LEVEL, companyOf, roleOf, resolve, href, slotNames };
+  return { SCREENS, LEVELS, WHO, JOBS_LEVEL, companyOf, directoryOf, roleOf, resolve, href, slotNames };
 });
