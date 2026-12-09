@@ -1,6 +1,6 @@
 // The company directory wired into every company box (2026-12-08, feat/directory-wiring; PLAN.md "The company
-// directory in the boxes"), with web/config.js as it ships (COMPANY_DIRECTORY_ENABLED on) and the off case set in the
-// page (setFlags). web/cobox.js draws each box's list; Who to meet's is web/pick.js with the directory's rows after its
+// directory in the boxes"), with web/config.js as it ships and COMPANY_DIRECTORY_ENABLED set on in the page (it ships
+// off until its one-line flip), the off case set off (setFlags). web/cobox.js draws each box's list; Who to meet's is web/pick.js with the directory's rows after its
 // own. /api/open is stubbed and counted (page.asked); every other /api/* answers 503. No model is called. Each test runs
 // as a phone (390, touch) and a desktop (set to 1440 here); axe in the light and the dark theme with a list open.
 //   the chat's companies step     the role's companies, then the directory's; free typing kept; same names with hints
@@ -33,17 +33,19 @@ const SET1 = [project(1, "A positioning teardown of three apps", "design_decks",
 const SET2 = [project(4, "A churn interview guide", "research", "beginner", "sourced_list"), project(5, "A competitor price sheet", "design_decks", "beginner", "deck_prototype"), project(6, "A webinar funnel dashboard", "dashboards", "intermediate", "live_page")];
 const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claude-opus-5-5", dropped: [] } });
 const resumeFile = { name: "resume.txt", mimeType: "text/plain", buffer: Buffer.from(TEXT) };
-const OFF = { COMPANY_DIRECTORY_ENABLED: false };
+const ON = { COMPANY_DIRECTORY_ENABLED: true }, OFF = { COMPANY_DIRECTORY_ENABLED: false };
 
-async function open(visitor, info, { flags = null, hash = "#/map" } = {}) {
+async function open(visitor, info, { flags = ON, hash = "#/map", ask = null } = {}) {
   const page = await visitor.open({ storage: { "door.where": "" }, intake: false, shipped: true });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
   page.asked = []; page.dirAsked = 0;
   const ctx = page.context();
-  if (flags) await setFlags(ctx, flags);
+  await setFlags(ctx, flags);
+  page.askBodies = [];
   page.on("request", r => { if (/\/data\/companies\.json/.test(r.url())) page.dirAsked++; });
   await ctx.route("**/api/**", async r => {
     const p = new URL(r.request().url()).pathname;
+    if (p === "/api/ask" && ask) { page.askBodies.push(r.request().postDataJSON()); return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ask) }).catch(() => { }); }
     if (p !== "/api/open") return r.fulfill({ status: 503, contentType: "application/json", body: "{}" }).catch(() => { });
     const body = r.request().postDataJSON(); page.asked.push(body);
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(ok(page.asked.length === 1 ? SET1 : SET2).body) }).catch(() => { });
@@ -213,11 +215,11 @@ test("sidebar: the add box suggests from the directory; a same-named pick shows 
 });
 
 // ---------- Who to meet ----------
-async function network(visitor, info, flags) {
+async function network(visitor, info, flags = ON) {
   const page = await visitor.open({ storage: { "door.email": GENERAL_EMAIL, "door.where": "", "door.seen": "1" } });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
   page.dirAsked = 0; page.on("request", r => { if (/\/data\/companies\.json/.test(r.url())) page.dirAsked++; });
-  if (flags) await setFlags(page.context(), flags);
+  await setFlags(page.context(), flags);
   await page.route(/\/api\/infer$/, route => route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"stub"}' }));
   await page.goto("/#/home"); await waitForScreen(page, "home");
   await gotoHash(page, "#/network?role=product.pm&type=hm");
@@ -259,7 +261,7 @@ test("Who to meet, COMPANY_DIRECTORY_ENABLED off: no directory row, the file nev
 });
 
 // ---------- Find jobs ----------
-async function jobs(visitor, info, flags) {
+async function jobs(visitor, info, flags = ON) {
   const page = await network(visitor, info, flags);
   await gotoHash(page, "#/jobs");
   await page.locator("#jcount").filter({ hasText: /\d/ }).waitFor({ timeout: 30_000 });
@@ -296,4 +298,119 @@ test("Find jobs, COMPANY_DIRECTORY_ENABLED off: no company box, the file never a
   const page = await jobs(visitor, info, OFF);
   await expect(page.locator("#jco-q")).toHaveCount(0);
   expect(page.dirAsked).toBe(0);
+});
+
+// ---------- the review of 2026-12-08 ----------
+// both Glows picked in the chat: the target keeps both, the writer reads "Glow" and "Glow (glowing.com)"; the tree keeps
+// the kept strings, so no screen reads glow.io's postings for the other (findings 1, 2, 7)
+async function bothGlows(page, info) {
+  await toCompanies(page);
+  await box(page).pressSequentially("glow");
+  const { pair } = await pairShown(opts(page), "Glow");
+  await press(page, pair.filter({ hasText: "glow.io" }), info);
+  await box(page).pressSequentially("glow");
+  await pairShown(opts(page), "Glow").catch(() => { });
+  await press(page, opts(page).filter({ hasText: "glowing.com" }), info);
+  expect((await kept(page, "open.thread")).answers.companies).toEqual(["Glow", "Glow (glowing.com)"]);
+  expect(await chipNames(page), "two chips that read the same say their hints").toEqual(["Glow", "Glow (glowing.com)"]);
+}
+test("both same-named companies: the target sent keeps both, by two distinct names; the tree keeps the kept strings", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await bothGlows(page, info);
+  await finish(page);
+  const tg = page.asked[0].target;
+  expect(tg, "the target is never dropped").toBeTruthy();
+  expect(tg.companies.map(c => c.company)).toEqual(["Glow", "Glow (glowing.com)"]);
+  expect(tg.companies[1].n, "no posting of glow.io is read for the other Glow").toBe(0);
+  const tree = await kept(page, "open.tree");
+  expect(tree.company).toBe("Glow");
+  expect(tree.target.companies.map(c => c.company)).toEqual(["Glow", "Glow (glowing.com)"]);
+  expect(tree.hinted).toEqual(["Glow (glowing.com)"]);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("one same-named company: the writer reads its name; home, Who to meet and Ask keep it apart from its namesake", async ({ visitor }, info) => {
+  const page = await open(visitor, info, { ask: { screen: "people", slots: { company: "Glow" } } });
+  await toCompanies(page);
+  await box(page).pressSequentially("glow");
+  const { pair } = await pairShown(opts(page), "Glow");
+  await press(page, pair.filter({ hasText: "glowing.com" }), info);
+  await finish(page);
+  expect(page.asked[0].target.company, "the writer reads the name").toBe("Glow");
+  expect(page.asked[0].target.n).toBe(0);
+  // the writing line: looked up on the web, by its name (finding 7)
+  await expect(page.locator("#ic-log")).toContainText(Copy.fill(L.writing.research, { companies: "Glow" }));
+  await page.locator(".ic-ready a.btn").click();
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  // (a) the tree keeps the kept string, which names no posting (the card's postings read nothing of glow.io)
+  expect((await kept(page, "open.tree")).company).toBe("Glow (glowing.com)");
+  // (b) home's Who to meet carries the kept company; the box keeps it, the searches use the name without the hint
+  const people = page.locator('a[href^="#/network"]').first();
+  await expect(people).toHaveAttribute("href", /target=Glow\+%28glowing\.com%29/);
+  // (d) Ask: the goal's company goes as its words; the router's "Glow" comes back as the company kept
+  await page.click("#ask-btn"); await page.fill("#ask-q", "who should I meet at my company"); await page.press("#ask-q", "Enter");
+  await expect(page.locator("#ask-go")).toBeVisible();
+  expect(page.askBodies[0].ctx.company).toBe("Glow");
+  await page.click("#ask-go");
+  await expect.poll(() => new URL(page.url()).hash).toContain("target=Glow+%28glowing.com%29");
+  await page.locator("#main #nw-prep").waitFor();
+  await expect(page.locator("#main #nw-target input")).toHaveValue("Glow (glowing.com)");
+  const links = await page.locator("#main #nw-prep a[href*='linkedin']").evaluateAll(as => as.map(a => decodeURIComponent(a.getAttribute("href"))));
+  expect(links.length).toBeGreaterThan(0);
+  for (const h of links) expect(h, "a search names the company, never the hint (finding 5)").not.toMatch(/glowing\.com|Glow \(glowing/);
+  expect(links.some(h => /keywords=Glow\b/.test(h)), "the searches name Glow").toBe(true);
+  expect(unexpected(page.consoleErrors)).toEqual([]);
+});
+
+test("(c) a thread made again from the projects keeps the kept company: the next update reads none of the namesake's postings", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await toCompanies(page);
+  await box(page).pressSequentially("glow");
+  const { pair } = await pairShown(opts(page), "Glow");
+  await press(page, pair.filter({ hasText: "glowing.com" }), info);
+  await finish(page);
+  await page.locator(".ic-ready a.btn").click();
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  // the kept thread gone (a second tab's, a cleared key): the sidebar's thread is made from the tree (chatSeed)
+  await page.evaluate(() => localStorage.removeItem("open.thread"));
+  await page.reload();
+  await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
+  await page.locator("#fd-goal-change").click();
+  await expect(side(page)).toBeVisible();
+  await expect(side(page).locator("#ans-companies-v")).toHaveText("Glow");
+  await side(page).locator("#ans-companies-btn").click();
+  const input = side(page).locator("#ans-co-in");
+  await input.pressSequentially("trader joes"); await input.press("Enter");
+  await side(page).locator("#ans-update").click();
+  await expect.poll(() => page.asked.length).toBe(2);
+  expect(page.asked[1].target.companies[0]).toEqual({ company: "Glow", n: 0 });
+  expect((await kept(page, "open.tree")).target.companies[0].company).toBe("Glow (glowing.com)");
+});
+
+test("the chat: a picked name with a comma is one company (finding 3)", async ({ visitor }, info) => {
+  const page = await open(visitor, info);
+  await toCompanies(page);
+  await box(page).pressSequentially("clayton dubilier");
+  const o = opts(page).filter({ hasText: "Clayton, Dubilier" });
+  await expect(o).toHaveCount(1, { timeout: 15_000 });
+  await press(page, o, info);
+  await expect(page.locator("#ic-log .chip-pick")).toHaveCount(1);
+  expect((await kept(page, "open.thread")).answers.companies).toEqual(["Clayton, Dubilier & Rice"]);
+});
+
+test("Find jobs: a whole name typed in another case takes the file's spelling; the box has a visible label (findings 9, 10)", async ({ visitor }, info) => {
+  const page = await jobs(visitor, info);
+  const input = page.locator("#jco-q");
+  await expect(page.locator('label[for="jco-q"]')).toBeVisible();
+  await expect(input).toHaveAttribute("aria-controls", "jco-list");
+  await expect(page.locator("#jco-list")).toHaveCount(1);
+  await input.scrollIntoViewIfNeeded(); await input.click();
+  await input.pressSequentially("NETFLIX"); await input.press("Enter");
+  await expect.poll(() => new URL(page.url()).hash).toContain("company=Netflix");
+  await expect(page.locator(".jempty")).toHaveCount(0);
+  // a part of a name is kept as typed: the honest empty state
+  await page.locator("#jactive [data-remove=company]").click();
+  await input.click(); await input.pressSequentially("netfl"); await input.press("Enter");
+  await expect(page.locator(".jempty")).toBeVisible();
+  expect(unexpected(page.consoleErrors)).toEqual([]);
 });

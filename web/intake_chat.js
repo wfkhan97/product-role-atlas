@@ -637,7 +637,7 @@
       replace: next => { if (!next || next.phase !== "ready") return false; s = next; save(); return true; },
       // a kept thread that is not ready while projects exist (the answers' sidebar): the thread made from them (app.js
       // chatSeed) in its place, when it reads as ready; nothing runs, nothing is written
-      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; save(); return true; },
+      adopt: raw => { const t = T.create(tdeps(), raw); if (t.phase !== "ready") return false; life++; running = false; s = t; at = null; hn = raw && Array.isArray(raw.hn) ? raw.hn.filter(x => typeof x === "string").slice(0, 12) : []; save(); return true; },
       forget: () => { life++; s = null; at = null; co = null; jobs = []; hn = []; running = false; recAsked = null; },
       // the kept strings that carry a directory hint (see hn), and one more from the answers' sidebar
       hinted: () => hn.slice(),

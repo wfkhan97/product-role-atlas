@@ -3096,7 +3096,7 @@
     const toolLabel = id => (TH.TOOLS.find(x => x[0] === id) || [])[1] || id;
     const none = IN.thread.none;
     // a company's words: its name, with the directory's hint only where two read the same (CoBox.label)
-    const coLabel = c => window.CoBox ? CoBox.label(c, d.companies, chat().hinted()) : c;
+    const coLabel = c => window.CoBox ? CoBox.label(c, d.companies, hintedKept()) : c;
     const value = k => {
       if (k === "role") return roleName(d.role);
       if (k === "companies") return d.companies.length ? d.companies.map(coLabel).join(", ") : none;
