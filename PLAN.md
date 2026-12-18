@@ -7320,7 +7320,7 @@ is logged in. Automatic login is set and FileVault is off; no reboot has shown y
 `actions/setup-python` finds a Python 3.12.16 environment made from Homebrew's `python@3.12` under
 `/Users/runner/hostedtoolcache` (`docs/SELF_HOSTED_RUNNER.md` states the setup). An old runner named `laptop`, offline
 and still registered with the same labels, was why the refreshes of 2026-12-13, 12-15 and 12-16 were cancelled: their
-Workday jobs waited a day for it. It is removed.
+Workday jobs waited a day for it. It is no longer registered.
 
 **The variable.** `REFRESH_SELF_HOSTED` went from `workday` to every family of the three workflows but `icims`
 (`amazon,apple,ashby,avature,bofa_servlet,eightfold,google,greenhouse,gs_graphql,jibe,kpmg,lever,mckinsey,mcloud,meta,oracle_hcm,paradox,phenom,radancy,smartrecruiters,successfactors,talnet,workday,yello`).
