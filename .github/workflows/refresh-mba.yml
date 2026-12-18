@@ -8,11 +8,10 @@
 # hold the postings (owner, 2026-11-29). No job pushes to main except through that merge.
 #
 # Saturday 12:00 New York in winter is 17:00 UTC (Actions cron is UTC only, so 13:00 in summer; owner, 2026-12-18). The scheduled run only goes ahead when the repository
-# variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables); the owner sets it
-# after the runner trial (evals/README.md, "The runner trial"). workflow_dispatch always runs: `ats` picks one family,
+# variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables; it is on). workflow_dispatch always runs: `ats` picks one family,
 # `only` one or more employers, `trial` the one-employer-per-family trial of evals/runner_trial.json, `dry_run` a
-# fetch that writes nothing. A family a hosted runner cannot reach (bot check, captcha, 403) gets
-# `"runner": ["self-hosted", "macOS"]` on its line of FAMILIES in the gate job and nothing else changes (docs/SELF_HOSTED_RUNNER.md).
+# fetch that writes nothing. A family named in the repository variable REFRESH_SELF_HOSTED (every family but icims)
+# runs on the Mac mini's runners; the gate job gives it `"runner": ["self-hosted", "macOS"]` (docs/SELF_HOSTED_RUNNER.md).
 #
 # Secrets (the repository's Actions secrets, never in this file): SUPABASE_DB_URL (the backlog and the runs table),
 # SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (the backlog snapshot and the logs store). The first job fails with one

@@ -6,7 +6,7 @@ moves it. Scratch (a draft baseline, a one-off report) goes under `data/experime
 
 | Runner | Checks | CI | Needs |
 |---|---|---|---|
-| `node evals/run.mjs` | The matcher on the sample résumés; `--external`, `--private` add the other sets | yes | |
+| `node evals/run.mjs` | The matcher on the sample résumés; `--external`, `--private` add the other sets. It exits 0 with a failure counted (read the TOTAL line), so CI does not fail on one | yes | |
 | `node evals/run_tech.mjs` | The tech set's samples | yes | |
 | `node evals/calibrate.mjs [--roles mba\|tech]` | The bands of fit from the published samples → `web/data/bands*.json`, `calibration*.md` | | `store pull evals` |
 | `node evals/rough_fit.mjs` | The interface's rough read against the full matcher over the MBA roles; `--baseline` writes `rough_fit.md` | | `store pull evals` |
@@ -592,8 +592,9 @@ family's largest by MBA postings), with the family's share of the postings. Disp
 family, reached and complete, reached but partial, blocked (a bot check, a captcha, HTTP 403 or 429) or failed.
 `--write` appends the table to `data/experiments/scratch/runner_trial/<date>.md`, which is scratch.
 
-The rule: families covering 90% of the postings reached and complete, and the schedule runs on hosted runners as it
-stands. A blocked family runs from the self-hosted Mac (`docs/SELF_HOSTED_RUNNER.md`). Reached but partial is the
+The rule: families covering 90% of the postings reached and complete from a hosted runner; a blocked family runs
+from the self-hosted Mac (`docs/SELF_HOSTED_RUNNER.md`). Every family but iCIMS is on the Mac now (`REFRESH_SELF_HOSTED`), so a trial reads
+the Mac's address unless the variable is emptied first; the trial has never run. Reached but partial is the
 board returning less than was open, not a runner problem: the scrape closed nothing, and the runner stays.
 
 ## Adding a role (the checklist)

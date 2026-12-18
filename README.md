@@ -257,8 +257,9 @@ PLAN.md, "A model read of the backlog"). Two files a model wrote, `web/data/skil
 
 ### Scheduled jobs
 
-Each refresh runs on GitHub-hosted runners, except the families named in the repository variable
-`REFRESH_SELF_HOSTED` (Workday: it answers 429 to GitHub's runners), which run on the self-hosted Mac. It pulls the backlog, scrapes,
+Each refresh's scrape jobs run on the four self-hosted runners of the Mac mini for the families named in the
+repository variable `REFRESH_SELF_HOSTED` (every family but `icims` now), and on GitHub-hosted runners for the rest;
+the build job runs on GitHub's (`docs/SELF_HOSTED_RUNNER.md`). It pulls the backlog, scrapes,
 pushes each file back as it is written, re-extracts, rebuilds the graph, runs the checks and opens a `data/` pull
 request, which it merges itself when the pipeline evals and the blocking checks pass (a failing run leaves a draft;
 the repository variable `REFRESH_AUTO_MERGE=off` leaves every pull request open). The editorial checks (the taxonomy
@@ -276,9 +277,11 @@ the check passes on its base branch (`evals/editorial_ci.sh`); a failure the bas
 | `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; merges its own pull request when its checks pass and `REFRESH_DIRECTORY_AUTO_MERGE=on` (it is; owner, 2026-12-08), else a draft; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
 | `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
 
-By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A job board
-that blocks GitHub's runners runs on a self-hosted runner: install it (`docs/SELF_HOSTED_RUNNER.md`), then set
-`REFRESH_SELF_HOSTED=workday` (comma-separated families). Without it a scrape job stops asking a site that refuses
+By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A dispatch of
+`refresh-tech.yml` is a count by default (`count_only` defaults to true: no detail fetch, nothing written, no pull
+request); a real tech refresh by hand needs `-f count_only=false`. A family named in `REFRESH_SELF_HOSTED` runs on
+the Mac; taking it out of the variable sends it back to GitHub's runners at the next run (the hosted line is kept in
+each workflow as the backup). A scrape job stops asking a site that refuses
 its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
 its front's challenge page is left alone after that one request and the other boards are read; an employer listed in
 `data/raw/workday_fronts.json` (Phenom, Radancy and Eightfold careers sites) is then read from its own careers site, and
@@ -362,7 +365,7 @@ overwrites a newer local one.
 | `evals/` | Every eval runner, the expectation files and the committed baselines (`evals/README.md`); `package.json` holds the runners' own dependencies (`npm install` in `evals/`). |
 | `tests/` | Unit tests, web and python, and the UI harness in `tests/ui/` (`tests/README.md`). |
 | `games/` | The rules of each game, one README per game (`games/README.md`). |
-| `docs/` | The module reference, the GradBuddy contract, the self-hosted runner. |
+| `docs/` | The module reference, the GradBuddy contract, the self-hosted runners. |
 | `.github/workflows/` | CI, the three refresh jobs, the monthly company directory refresh and the monthly check of the standards index. |
 | `.claude/` | `launch.json` (the preview servers) and `skills/apprentice-map/` (the skill that runs one student through the generator). |
 
