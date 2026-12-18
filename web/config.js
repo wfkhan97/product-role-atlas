@@ -145,7 +145,7 @@ window.CONFIG = {
   // freeze while the file loads or a search runs. Off, or where no worker can run or it fails: the same code runs on
   // the page, which freezes as it did before. Needs no migration and no key. Off until the owner has tried the
   // worker on a phone and in Safari and Firefox (the tests run Chromium only); flips in a one-line PR.
-  JOBS_WORKER_ENABLED: false,
+  JOBS_WORKER_ENABLED: true,
   // Find jobs remembers (2026-12-02; PLAN.md, "Find jobs remembers what you saw, visited and applied to"): on, with a
   // session, each card says Seen (its panel opened), Visited ("Open role" clicked) or Applied (the person said so, with
   // Undo); a filter shows All, Not seen or Applied; postings our scrape first saw on or after the day of the last visit
