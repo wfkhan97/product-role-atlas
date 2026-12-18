@@ -7285,6 +7285,14 @@ radancy front end gave nothing; read from the board's sitemap; its sitemap lists
 - **Tests**: `tests/python/test_workday_fallbacks.py` on recorded pages, trimmed (`tests/python/fixtures/workday_fronts/`).
   `evals/run_pipeline.py`: `pipeline.scrape.merge` is unchanged.
 
+## The weekly refreshes move to Saturday, Monday and Wednesday (`chore/refresh-schedule`, 2026-12-18)
+
+The owner: three refreshes a week, Monday 17:00, Wednesday 17:00 and Saturday 12:00 New York. Still one role set a
+day ("Weekly for every scrape" above): MBA on Saturday (cron `0 17 * * 6`), product on Monday (`0 22 * * 1`), tech
+on Wednesday (`0 22 * * 3`). Actions cron is UTC only, so the times hold in winter and run an hour later by the New
+York clock in summer. Nothing else changes: the `REFRESH_*_SCHEDULE` variables, the families on the Mac runners
+(`REFRESH_SELF_HOSTED`), the monthly directory and standards runs.
+
 ## Later
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
