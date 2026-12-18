@@ -7312,6 +7312,44 @@ reach tests the drift, not the matcher; what a ceiling would catch (credit that 
 `must_not_tag` and `real_gaps`. The other tech samples keep theirs: they are pivots or partial matches, scoring 44% to
 81%. `evals/baseline_tech.md` is rewritten from the run.
 
+## The Mac runners take every family but iCIMS; what the refreshes of 2026-12-18 showed (`chore/docs-currency-2026-12-18`, 2026-12-18)
+
+**The runners.** Four self-hosted runners on the Mac mini (`mac-mini`, `mac-mini-2`, `-3`, `-4`; macOS user `agents`;
+`~/actions-runner`, `~/actions-runner-2` to `-4`), started by launchd as LaunchAgents, so they run only while `agents`
+is logged in. Automatic login is set and FileVault is off; no reboot has shown yet that they come back on their own.
+`actions/setup-python` finds a Python 3.12.16 environment made from Homebrew's `python@3.12` under
+`/Users/runner/hostedtoolcache` (`docs/SELF_HOSTED_RUNNER.md` states the setup). An old runner named `laptop`, offline
+and still registered with the same labels, was why the refreshes of 2026-12-13, 12-15 and 12-16 were cancelled: their
+Workday jobs waited a day for it. It is no longer registered.
+
+**The variable.** `REFRESH_SELF_HOSTED` went from `workday` to every family of the three workflows but `icims`
+(`amazon,apple,ashby,avature,bofa_servlet,eightfold,google,greenhouse,gs_graphql,jibe,kpmg,lever,mckinsey,mcloud,meta,oracle_hcm,paradox,phenom,radancy,smartrecruiters,successfactors,talnet,workday,yello`).
+The hosted line of each family stays in the workflows as the backup: taking a family out of the variable sends it
+back to GitHub's runners at the next run.
+
+**What the refreshes of 2026-12-18 showed** (MBA #347, product #348, tech #349; all merged, MBA with "editorial checks
+to fix"):
+- iCIMS answered HTTP 504 to every listing request, from the Mac and from GitHub: nothing fetched (MBA 21 employers,
+  product and tech 14), nothing closed, every employer partial.
+- Jibe: connect timeouts for most employers from both addresses (MBA 22 of 25 failed, product and tech 18 of 20).
+- Workday from the Mac still meets the challenge on most boards. Product: 184 hosts challenged; 35 employers read
+  from a front end, 1 from the sitemap, 149 not read. Tech: 156 hosts challenged, 39 from a front end, 117 not read.
+  The Mac's address raises the share that answers; it does not make Workday whole.
+- `refresh-tech.yml`'s dispatch defaults to `count_only=true`: a hand run meant to refresh needs
+  `-f count_only=false`, or it only counts (README, "Scheduled jobs").
+
+**After the refreshes, on `main`:** the editorial checks fail (the taxonomy eval: `partnerships.people`'s carrier
+`learning_design` co-occurs in 14% of the field's postings that ask for partnerships; the class picker: `must_top
+BANA 5065` ranks 4th for a top 3, `must_top NBA 6340` 3rd for a top 2, and the known failure
+`security_career_changer+tech.security_engineer: must_top NBAY 5725` now passes and should leave `known_failures`).
+`node evals/run.mjs` counts 514 pass and 1 fail (`pivot_phd_hci`'s `show_through`: `customer_obsession` reads through
+`surveys_feedback`) and exits 0, so CI passes over it. `security_career_changer` reads 81% against
+`security_engineer:mid`, under its 85% ceiling. Each is under "Later".
+
+**The schedule from January 2027** (owner, 2026-12-18): every role set at all three weekly slots (Saturday 12:00,
+Monday 17:00, Wednesday 17:00 New York), instead of one set a slot. Not built: one set a slot holds until the new
+year (under "Later").
+
 ## Later
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
@@ -7601,10 +7639,24 @@ One line per item; the section that explains it is named where it helps.
   2026-12-17). Left to try: the Phenom fronts that failed the check (Chewy, Cullen/Frost, KBR and TJX link to another
   Workday host, Danaher and Merck in part); Baxter's Radancy front (the board writes "JR - 213477", which neither
   the page nor the job path spells); Micron's Eightfold front once it answers again; a licensed feed whose terms allow display (TheirStack:
-  section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac runner
-  (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
+  section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac runners
+  (`docs/SELF_HOSTED_RUNNER.md`; `REFRESH_SELF_HOSTED` names every family but iCIMS) raise the share that answers, no
+  more: on 2026-12-18 the Mac left 149 product and 117 tech Workday employers unread.
 - Read how much the sitemap adds after a refresh or two (`partial` notes with "sitemap", the `sitemapped` log line):
   a capped sitemap of 100 pages held no product title at Boeing or Baxter on 2026-12-17, eight MBA titles at Boeing.
+- **From January 2027, every role set at every slot** (owner, 2026-12-18): MBA, product and tech each refreshed on
+  Saturday 12:00, Monday 17:00 and Wednesday 17:00 New York. Before building: the three sets' build jobs all rewrite
+  `web/data/jobs_open.json` (one set a day was chosen so no two data pull requests race for it), so the three runs of
+  a slot must run one after another or share one build; and three times the scraping from one home address.
+- The Mac runners' reboot: automatic login for `agents` is set and FileVault is off, but no reboot has shown the four
+  LaunchAgents come back on their own. Until one does, after any restart log in as `agents` and check Settings >
+  Actions > Runners.
+- iCIMS answered 504 to every listing request on 2026-12-18 from the Mac and from GitHub (0 fetched, nothing closed).
+  If it repeats, look at the request the adapter sends (`in_iframe=1` search pages) against the boards in a browser.
+- Jibe: connect timeouts for 18 of 20 product and tech employers (22 of 25 MBA) from both addresses on 2026-12-18.
+  Find whether the hosts moved or block both ranges.
+- `refresh-tech.yml`'s dispatch defaults `count_only` to true, so a hand run meant as a refresh only counts. Whether
+  to default it to false now that the set refreshes weekly is a workflow change (README says how to run it).
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - **Before the session on Monday 2026-12-07** (the five room caps are set for Production, 2026-12-06):
@@ -7669,6 +7721,17 @@ One line per item; the section that explains it is named where it helps.
 - `web/apprentice.js` `STATE` has no entry for the matcher's `inferred` status, so an inferred skill reads "must build"
   on a tree, and no test holds the mapping. It predates 2026-12-08; the open flow passes no model read to the grounding
   today.
+- The editorial checks fail on `main` after the refreshes of 2026-12-18 ("The Mac runners take every family but
+  iCIMS"): `partnerships.people`'s carrier `learning_design` (14% co-occurrence: change the carrier, then
+  `run_taxonomy.py --baseline`); `must_top BANA 5065` (4th, top 3 asked) and `must_top NBA 6340` (3rd, top 2 asked), to fix or
+  move to `known_failures` with a reason; and drop `security_career_changer+tech.security_engineer: must_top NBAY 5725`
+  from `known_failures` (it passes).
+- `node evals/run.mjs` exits 0 when a check fails (514 pass, 1 fail on 2026-12-18: `pivot_phd_hci`'s `show_through`,
+  `customer_obsession` read through `surveys_feedback`), so CI does not hold the matcher to it. Fix the expectation or
+  the carrier, then make the runner exit 1 on a failure as `run_tech.mjs` does.
+- `security_career_changer` reads 81% against `security_engineer:mid`, 4 points under its 85% ceiling: the next
+  tech refresh may push it over, as it did the designer's (decide the ceiling before it fails, "The designer sample's
+  band reaches 100%").
 - The class picker's tech cases: ten known failures are tag problems ("The class picker ranks by one line score"); a
   reread of the under-tagged classes in `pipeline/catalog_tags.mjs` (Advanced OS, Analysis of Algorithms, Advanced ML
   Systems, Privacy in the Digital Age), then `run_classes --baseline`.
@@ -7681,9 +7744,9 @@ One line per item; the section that explains it is named where it helps.
   Products in the top 3 of `grad_student_new+all` (fourth, behind Customer Analytics and Strategy), and Financial
   Statement Analysis in the top 2 of `staff_pm_terse+general_manager` (it stood on the financial modeling gap, which
   the postings no longer produce).
-- The split refresh gate has not run on GitHub: read the first refresh pull request after 2026-11-29 for the
-  editorial step's lines. A web unit test failed in the MBA refreshes of 2026-11-06 and 2026-11-23 and was never
-  named (the output was cut); the next blocked refresh names its failing check.
+- A web unit test failed in the MBA refreshes of 2026-11-06 and 2026-11-23 and was never named (the output was
+  cut); the next blocked refresh names its failing check. (The split gate has run since: the data pull requests since
+  #343 at least report the editorial step apart.)
 - The model read (`/api/infer`, set `"all"`, "The model read for the tech set"): `pivot_phd_hci`'s `real_gaps`
   `stakeholder_mgmt` was tagged in 1 of 3 runs of the same request (tighten the prompt only if it repeats).
 - C11 for the 48 tech-only skills: definitions and depth. C10 is `evals/extraction_audit_tech.md`: read its lowest
@@ -7803,7 +7866,9 @@ One line per item; the section that explains it is named where it helps.
   GradBuddy project.
 - `pipeline/log.py`: record the exit code of a stage that ends with `sys.exit(message)` after no ERROR line.
 - The runner trial (`refresh-mba.yml`'s `trial` input, `evals/runner_trial.json`, `evals/runner_trial.py`) has never
-  run: run it from the Mac runner once it is installed, or remove the input and both files.
+  run. The Mac runners are installed and carry every family but iCIMS, so the trial's question (which families a
+  hosted runner can reach) now matters only for the backup: run it with `REFRESH_SELF_HOSTED` emptied for the run, or
+  remove the input and both files.
 - The first live run of `evals/lines_judged.mjs` (needs `OPENROUTER_API_KEY`; it writes `evals/lines_judged.md`).
 - Postings whose title repeats the team name ("…, Amazon Supply Chain Services, Amazon Supply Chain Services"): a
   cleaner rule in `pipeline/extract.py`, with the extraction eval chain of `CLAUDE.md`.

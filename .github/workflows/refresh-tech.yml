@@ -8,8 +8,8 @@
 # shows the set while CONFIG.TECH_ENABLED is on; switched off, Find jobs and the counts leave its rows out.
 #
 # count_only (dispatch): list the boards with the set's rules and upload the counts per employer and role as an
-# artifact, with no detail fetches and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday). Run it
-# before the first real scrape.
+# artifact, with no detail fetches and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday). A
+# dispatch defaults to it: a real refresh by hand needs `-f count_only=false`; the schedule always runs the real one.
 #
 # Every Wednesday, 17:00 New York in winter (22:00 UTC; 18:00 in summer), two days after refresh-product (one role set a day: see its header), with
 # the repository variable REFRESH_TECH_SCHEDULE set to "on".
