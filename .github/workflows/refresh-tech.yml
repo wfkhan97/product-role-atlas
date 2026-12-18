@@ -11,13 +11,13 @@
 # artifact, with no detail fetches and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday). Run it
 # before the first real scrape.
 #
-# Every Tuesday, 06:17 New York (10:17 UTC), the day after refresh-product (one role set a day: see its header), with
+# Every Wednesday, 17:00 New York in winter (22:00 UTC; 18:00 in summer), two days after refresh-product (one role set a day: see its header), with
 # the repository variable REFRESH_TECH_SCHEDULE set to "on".
 name: refresh-tech
 
 on:
   schedule:
-    - cron: "17 10 * * 2"
+    - cron: "0 22 * * 3"
   workflow_dispatch:
     inputs:
       ats:

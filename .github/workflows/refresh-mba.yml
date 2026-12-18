@@ -7,7 +7,7 @@
 # eval) say whether hand-written content still fits the postings: reported in the pull request, never a reason to
 # hold the postings (owner, 2026-11-29). No job pushes to main except through that merge.
 #
-# Sunday 03:17 New York is 07:17 UTC (Actions cron is UTC only). The scheduled run only goes ahead when the repository
+# Saturday 12:00 New York in winter is 17:00 UTC (Actions cron is UTC only, so 13:00 in summer; owner, 2026-12-18). The scheduled run only goes ahead when the repository
 # variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables); the owner sets it
 # after the runner trial (evals/README.md, "The runner trial"). workflow_dispatch always runs: `ats` picks one family,
 # `only` one or more employers, `trial` the one-employer-per-family trial of evals/runner_trial.json, `dry_run` a
@@ -23,7 +23,7 @@ name: refresh-mba
 
 on:
   schedule:
-    - cron: "17 7 * * 0"
+    - cron: "0 17 * * 6"
   workflow_dispatch:
     inputs:
       ats:

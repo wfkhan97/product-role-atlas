@@ -20,7 +20,7 @@
 # the environment only, never printed (no `set -x`; pipeline.company_directory never logs a request header). No other
 # secret is read. Schedule: every Thursday at 11:41 UTC, going ahead only on the first Thursday of a month and only
 # when the repository variable REFRESH_DIRECTORY_SCHEDULE is "on" (Thursday: no other workflow runs that day; the weekly
-# refreshes are Sunday, Monday and Tuesday, the standards check the 3rd at 09:23).
+# refreshes are Saturday, Monday and Wednesday, the standards check the 3rd at 09:23).
 name: refresh-directory
 
 on:

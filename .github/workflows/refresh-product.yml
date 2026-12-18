@@ -4,7 +4,7 @@
 # (merge_registry, scrape, extract, build_graph; build_artifact writes the gitignored web/artifact.html and is left
 # out), with the scrape run per family so no job nears the six-hour limit.
 #
-# Every Monday, 05:17 New York (09:17 UTC), the day after refresh-mba and the day before refresh-tech: one role set a
+# Every Monday, 17:00 New York in winter (22:00 UTC; 18:00 in summer), after Saturday's refresh-mba and before Wednesday's refresh-tech (owner, 2026-12-18): one role set a
 # day, so each run starts from a main that holds the last one's data and no two data pull requests race for the
 # shared files (web/data/jobs_open.json). The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
 # refresh-mba.yml.
@@ -12,7 +12,7 @@ name: refresh-product
 
 on:
   schedule:
-    - cron: "17 9 * * 1"
+    - cron: "0 22 * * 1"
   workflow_dispatch:
     inputs:
       ats:
