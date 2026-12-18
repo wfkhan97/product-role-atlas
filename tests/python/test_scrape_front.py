@@ -1,13 +1,13 @@
 """pipeline/scrape.py: an employer whose Workday board refuses this address is read from its own careers front end
-(data/raw/workday_fronts.json), onto the same file and the same rows, and nothing is closed. Fake adapters; no
-network, no database."""
+(data/raw/workday_fronts.json), onto the same file and the same rows, and nothing is closed. Fake adapters and a fake
+sitemap reader (tests/python/test_scrape_sitemap.py has the sitemap's own tests); no network, no database."""
 import json
 import sys
 
 import pytest
 
 from pipeline import scrape
-from pipeline.adapters import common
+from pipeline.adapters import common, workday_sitemap
 
 BOARD = {"host": "acme.wd5.myworkdayjobs.com", "tenant": "acme", "site": "External"}
 
@@ -29,8 +29,10 @@ def _setup(tmp_path, monkeypatch, board_adapter, front_adapter, fronts=True, con
     monkeypatch.setitem(scrape.ADAPTERS, "phenom", front_adapter)
     monkeypatch.setitem(scrape.CHECKS, "workday", lambda c, cfg, p: pytest.fail("a refused board is not asked about a posting"))
     monkeypatch.setattr(sys, "argv", ["scrape", "--refresh", "--no-db", "--only", "Acme", "--workers", "1", *argv])
+    monkeypatch.setattr(workday_sitemap, "read", lambda name, cfg, ok: ([], ["robots.txt names no sitemap for External (HTTP 404)"]))
     common._answers.clear()
     common._challenged.clear()
+    common._challenged_public.clear()
     return path
 
 
@@ -69,7 +71,7 @@ def test_a_refused_board_is_read_from_the_front_end_onto_the_same_rows_and_nothi
     assert a["extra"] == {"timeType": "Full time", "category": "Product"} and a["description"] == "text from the front end"
     assert rows["i"]["last_seen"] == "2026-10-20" and rows["z"]["ats"] == "workday" and rows["z"]["first_seen"] == a["last_seen"]
     assert blob["partial"] == "the board refused this address; read from the employer's phenom front end; nothing was closed"
-    assert seen == [{"host": "careers.acme.example"}]
+    assert seen == [{"host": "careers.acme.example", "board": BOARD}], "the front end's config, and the board it fronts"
 
 
 def test_a_front_end_that_returns_nothing_leaves_the_file_as_it_was(tmp_path, monkeypatch):

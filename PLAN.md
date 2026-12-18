@@ -7219,6 +7219,62 @@ The owner's words for the demo recording, two wording changes on `feat/demo-line
 - The title in quotation marks (owner, later the same night, for the demo's last frame): `I built "{title}".` and
   `The project you built: "{title}".`; a title that ends in ? or ! takes no second mark (`Meet` `quoted`).
 
+## Workday's challenged boards: more front ends and the sitemap (`feat/workday-fronts-and-sitemap`, 2026-12-17)
+
+The owner asked for more of the challenged Workday boards to be read, without getting past the challenge: no other
+client, no browser imitation, no proxy or IP rotation, no retry against a challenged board ("Workday answers a
+challenge board by board" stands). Order per employer: the board; if it refuses (`common.Refused`), the employer's
+front end; if it has none or the front end fails, the board's published sitemap (`scrape.read_refused`). Both add and
+refresh postings and close none; the file's `partial` says which was read ("the board refused this address; its
+radancy front end gave nothing; read from the board's sitemap; its sitemap lists 100 job pages, the most it gives:
+...; nothing was closed").
+
+- **More front ends.** The candidates were the Workday employers without a front end whose discovery records name a
+  Radancy (20 rows, 13 employers) or Eightfold (7 rows, 5 employers) site, and three Radancy sites named in registry
+  notes (AT&T, Boeing, Comcast). Each was asked one search page and up to four job pages on 2026-12-17. Added, 13:
+  Radancy for AT&T, Amgen, Barclays, Becton Dickinson, Boeing, Capital One, Comcast, Genuine Parts, Greystar, Palo
+  Alto Networks, Sysco and Unilever; Eightfold for Bristol-Myers Squibb. Left out: Baxter (the page's identifier is
+  213477, the job path ends in JR-213477 and the stored requisition is "JR - 213477": no id to trust for a new posting);
+  SC Johnson (its Radancy site links the tenant's main site, External_Career_Site, not the registry's lifestyle-brands
+  board, and names no identifier); USAA (its Radancy search lists no jobs, only content pages); Cardinal Health (no
+  Radancy search: the notes said so); Micron (its Eightfold API answered one search and one detail, then an HTML 403
+  to every request; Micron's Radancy candidate is the same host and answers 404); Amgen, Capital One and M&T on
+  Eightfold ("PCSX is not enabled", 403; Amgen and Capital One have their Radancy site); the country sites of
+  Genuine Parts, SC Johnson and Sysco (the .com site is the one that links the US board).
+- **Matching.** A front end read for a board gets it in its config (`board`: host, tenant, site). Radancy's id is its
+  own (the last part of its URL) and Eightfold's position and display ids are its own. A Radancy job page links the
+  board's job (the apply link) and carries a JobPosting whose `identifier` is the requisition id at most employers
+  (Boeing JR2026529979, ..._JR2026529979-1): it is taken only when it ends the job path (`workday.req_in_path`). A page
+  that links no job of this board (Becton Dickinson's Polish site, Greystar's international one) is left out.
+  Eightfold names the requisition `atsJobId` (BMS R1608468) and its apply link is the board's job. Then
+  `scrape.onto_board` puts every posting from elsewhere (Phenom too) on the board's rows: by the job's path on the
+  board (either URL form: Sysco's jobs are on wd5.myworkdaysite.com/recruiting/sysco/syscocareers), else by
+  requisition id; a stored row keeps its id, its board URL when the new URL is not on the board, and its `extra`
+  under the new one. A posting with no requisition id and no stored row at its path is left out: keyed by a front
+  end's URL it would be a second row of the requisition the day the board answers.
+- **The sitemap** (`pipeline/adapters/workday_sitemap.py`). robots.txt names one `siteMap.xml` per site of the tenant
+  (Boeing: 40); the board's own is read, then each job page it lists whose title, spelled in the job path, the role
+  set's rule takes (and, for the tech set, whose spelled location its country test does not refuse), with the
+  posting's JobPosting JSON-LD (`identifier` is the requisition id; the page is UTF-8 but says so only in a meta tag;
+  `Accept: text/html`, or the page answers with a JSON redirect widget). A posting the backlog holds under the same
+  job path with a recent text is not read again (`common.Held`). A sitemap of 100 job pages or more is at its cap and
+  the note says so. The text from the JSON-LD is one paragraph; a later read from the board replaces it when due.
+  On 2026-12-17 Boeing's and Baxter's sitemaps listed exactly 100 pages: by the title of the path, no product title,
+  8 MBA titles and 23 tech titles at Boeing; the MBA read took 10 requests and gave 8 postings with their
+  requisition ids. So the sitemap adds a few postings to a board it would otherwise leave as it was, no more.
+- **The challenge rule, made precise.** A sitemap is on the board's own host, which has just answered the
+  challenge. The published pages are asked anyway (`common.get(public=True)`): on 2026-11-28 the listing and the
+  sitemap were answered apart (25 boards refused the sitemap and answered the listing). A published page is never
+  retried, and once one answers with the challenge the host is asked nothing more in the run, published page or API
+  (`_challenged_public`); what was read before it is kept, a challenge on robots.txt or the sitemap reads nothing and
+  leaves the file as it was. Nothing changed for a refused site (the 429 share): its published pages are not asked.
+- **Cost.** A Radancy front end reads one page per listed posting its title rule takes (its search gives neither the
+  requisition nor the board path, so `Held` cannot spare it); a sitemap at most one page per listed job the rule
+  takes, half a second apart. `--no-sitemap` turns the sitemap off, `--no-fallback` both; a narrowed board
+  (`keep_queries`, `facets`) takes neither.
+- **Tests**: `tests/python/test_workday_fallbacks.py` on recorded pages, trimmed (`tests/python/fixtures/workday_fronts/`).
+  `evals/run_pipeline.py`: `pipeline.scrape.merge` is unchanged.
+
 ## Later
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
@@ -7503,13 +7559,15 @@ One line per item; the section that explains it is named where it helps.
 
 **The owner's items**
 - Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
-  home address, more from a hosted runner. 45 have a front end (`data/raw/workday_fronts.json`). For the others, in
-  the order to try: more front ends (Radancy 20 and Eightfold 7 candidates, whose ids are not the requisition id, so
-  a posting needs matching by its `/job/` path; Phenom fronts that failed the check: Chewy, Cullen/Frost, KBR and TJX
-  link to another Workday host, Danaher and Merck in part); the board's published `siteMap.xml` with the JobPosting JSON-LD on each job page (two in
-  three answer; 118 of 202 list exactly 100 pages, so it adds postings and closes none); a licensed feed whose terms
-  allow display (TheirStack: section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac
-  runner (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
+  home address, more from a hosted runner. 58 have a front end (`data/raw/workday_fronts.json`) and the others are
+  read from the board's sitemap, at most 100 pages ("Workday's challenged boards: more front ends and the sitemap",
+  2026-12-17). Left to try: the Phenom fronts that failed the check (Chewy, Cullen/Frost, KBR and TJX link to another
+  Workday host, Danaher and Merck in part); Baxter's Radancy front (its ids are neither the board's nor in the job
+  path); Micron's Eightfold front once it answers again; a licensed feed whose terms allow display (TheirStack:
+  section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac runner
+  (`docs/SELF_HOSTED_RUNNER.md`, `REFRESH_SELF_HOSTED=workday`) raises the share that answers, no more.
+- Read how much the sitemap adds after a refresh or two (`partial` notes with "sitemap", the `sitemapped` log line):
+  a capped sitemap of 100 pages held no product title at Boeing or Baxter on 2026-12-17, eight MBA titles at Boeing.
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - **Before the session on Monday 2026-12-07** (the five room caps are set for Production, 2026-12-06):

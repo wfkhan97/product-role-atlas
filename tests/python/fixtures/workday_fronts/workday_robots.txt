@@ -1,0 +1,6 @@
+Sitemap: https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/siteMap.xml
+Sitemap: https://boeing.wd1.myworkdayjobs.com/AISES/siteMap.xml
+Sitemap: https://boeing.wd1.myworkdayjobs.com/AAEOY/siteMap.xml
+Sitemap: https://boeing.wd1.myworkdayjobs.com/ALPFA/siteMap.xml
+Sitemap: https://boeing.wd1.myworkdayjobs.com/TAP_EVENT/siteMap.xml
+Allow: /TAP_EVENT/

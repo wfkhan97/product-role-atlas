@@ -111,6 +111,44 @@ def fetch(company, cfg, title_ok, max_pages=15):
     return out
 
 
+# A job on a board, in either of the two URL forms Workday gives (an optional locale, an /apply tail, a query):
+# https://{tenant}.wdN.myworkdayjobs.com/{site}/job/...   https://wdN.myworkdaysite.com/recruiting/{tenant}/{site}/job/...
+JOB_URL_RE = re.compile(r"https?://([a-z0-9.-]+\.myworkday(?:jobs|site)\.com)/(?:[a-z]{2}(?:-[A-Z]{2})?/)?"
+                        r"(?:recruiting/([^/\s\"'<>]+)/)?([^/\s\"'<>]+)(/job/[^?#\s\"'<>\\]+)")
+
+
+def board_job(url, board):
+    """(the job's URL on the board, its /job/ path) when `url` is a job on this board ({host, tenant, site}), else None.
+    The URL loses its /apply tail and its query (a front end links the apply form, ?source=...). The site is compared
+    without case, the host by its tenant: Sysco's board is sysco.wd5.myworkdayjobs.com and its jobs link to
+    wd5.myworkdaysite.com/recruiting/sysco/syscocareers."""
+    m = JOB_URL_RE.match(url or "")
+    if not m:
+        return None
+    host, tenant, site, path = m.group(1).lower(), m.group(2), m.group(3), re.sub(r"/apply(?:/.*)?$|/$", "", m.group(4))
+    tenant = tenant or (host.split(".")[0] if host.endswith("myworkdayjobs.com") else None)
+    if (tenant or "").lower() != (board.get("tenant") or "").lower() or site.lower() != (board.get("site") or "").lower():
+        return None
+    base = m.group(0)[: m.end(3) - m.start(0)]
+    return base + path, path
+
+
+def board_jobs(text, board):
+    """Every distinct job on this board that a page links to, as board_job gives it, in the page's order."""
+    out = {}
+    for m in JOB_URL_RE.finditer(text or ""):
+        b = board_job(m.group(0), board)
+        if b and b[1] not in out:
+            out[b[1]] = b
+    return list(out.values())
+
+
+def req_in_path(req, path):
+    """Whether a job path ends in this requisition id: Workday names a job ..._{jobReqId}, with -1, -2 for a
+    requisition posted again. A front end's id is taken as the board's only when it is."""
+    return bool(req) and re.search(rf"_{re.escape(str(req))}(?:-\d+)?$", path or "") is not None
+
+
 def detail_open(host, tenant, site, path):
     """Ask a Workday board's detail API about one job path (/job/...). True: it answers with the posting. False: it
     answers in its own JSON error shape that the posting is gone: 404 "S21" (not found) or 403 "S22" (the posting

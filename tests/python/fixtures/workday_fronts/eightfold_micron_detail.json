@@ -1,0 +1,41 @@
+{
+ "status": 200,
+ "error": {
+  "message": "",
+  "body": ""
+ },
+ "data": {
+  "id": 45837273,
+  "displayJobId": "JR115863",
+  "name": "Technical Package Product Manager",
+  "locations": [
+   "Boise, Idaho, United States of America",
+   "Folsom, California, United States of America",
+   "San Jose, California, United States of America"
+  ],
+  "standardizedLocations": [
+   "Boise, ID, US",
+   "Folsom, CA, US",
+   "San Jose, CA, US"
+  ],
+  "postedTs": 1796342400,
+  "stars": 0,
+  "department": "Assembly & Test",
+  "creationTs": 1796083200,
+  "jobDescription": "<p style=\"text-align:left\"><b>Our vision is to transform how the world uses information to enrich life for <i>all</i>. </b></p><p style=\"text-align:left\">Micron Technology is a world leader in innovating memory and storage solutions that accelerate the transformation of information into intelligence, inspiring the world to learn, communicate and advance faster than ever.</p><p style=\"text-align:inherit\"></p><p>As a <b>Technical Package Product Manager and Member of Technical Staff (MTS)</b>, you will drive the development of next-generation memory packaging solutions supporting AI, data center",
+  "location": "Boise, Idaho, United States of America",
+  "isHot": 0,
+  "workLocationOption": "onsite",
+  "locationFlexibility": null,
+  "atsJobId": "JR115863",
+  "positionUrl": "/careers/job/45837273",
+  "publicUrl": "https://careers.micron.com/careers/job/45837273",
+  "positionUserActions": {
+   "isSaved": false,
+   "applyAction": {
+    "status": "allowed"
+   }
+  }
+ },
+ "metadata": null
+}

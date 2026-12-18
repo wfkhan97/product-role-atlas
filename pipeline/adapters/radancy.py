@@ -38,6 +38,7 @@ def fetch(company, cfg, title_ok, max_pages=10):
         else:  # the page cap ended the search, not the results: what lies past it may be open
             listing_failed(f"radancy: stopped at the page cap for {q!r}")
     out = []
+    board = cfg.get("board")
     for href, title in seen.items():
         if title and not title_ok(title):
             continue
@@ -50,10 +51,31 @@ def fetch(company, cfg, title_ok, max_pages=10):
         t = p.get("title") or title
         if not title_ok(t):
             continue
-        out.append(job(company, t, f"https://{host}{href}", strip_html(p.get("description", "")), location=location(p),
-                       posted=p.get("datePosted"), external_id=href.rstrip("/").rsplit("/", 1)[-1]))
+        url, rid = f"https://{host}{href}", href.rstrip("/").rsplit("/", 1)[-1]
+        if board:
+            url, rid = _on_board(r.text, p, board)
+            if not url:
+                continue
+        out.append(job(company, t, url, strip_html(p.get("description", "")), location=location(p),
+                       posted=p.get("datePosted"), external_id=rid))
         time.sleep(0.3)
     return out
+
+
+def _on_board(html, p, board):
+    """A Radancy job page read as the front end of a Workday board (cfg["board"], pipeline.scrape.read_front): (the job's
+    URL on the board, its requisition id), or (None, None) when the page links to no job of this board (another site of
+    the tenant: Becton Dickinson's Polish jobs). Radancy's own id (the last part of its URL) is not the requisition id;
+    the JobPosting's identifier is, when the board's job path ends in it (Boeing JR2026529979, ..._JR2026529979-1).
+    Otherwise the id is None and read_front finds the posting by its job path, or leaves it out."""
+    from .workday import board_jobs, req_in_path
+    links = board_jobs(html, board)
+    if not links:
+        return None, None
+    url, path = links[0]
+    ident = p.get("identifier")
+    ident = ident.get("value") if isinstance(ident, dict) else ident
+    return url, (str(ident).strip() if ident and req_in_path(str(ident).strip(), path) else None)
 
 
 def still_open(company, cfg, posting):

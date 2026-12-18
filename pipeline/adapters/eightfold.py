@@ -41,8 +41,22 @@ def fetch(company, cfg, title_ok, max_pages=10):
             continue
         locs = d.get("locations") or p.get("locations") or []
         url = f"https://{host}{p.get('positionUrl')}" if p.get("positionUrl") else f"https://{host}/careers/job/{pid}"
+        rid = d.get("displayJobId") or pid
+        if cfg.get("board"):
+            # the front end of a Workday board (pipeline.scrape.read_front): the posting is the board's requisition,
+            # which Eightfold names atsJobId (Micron JR115863, Bristol-Myers Squibb R1608468); its position id and
+            # display id are its own. The job's board URL when the detail links to it (BMS's apply link,
+            # positionUserActions.applyAction.applyUrl), else the Eightfold page; read_front keeps a stored posting's
+            # board URL.
+            from .workday import board_job
+            rid = d.get("atsJobId") or p.get("atsJobId")
+            if not rid:
+                continue
+            apply = ((d.get("positionUserActions") or {}).get("applyAction") or {}).get("applyUrl") or ""
+            on_board = board_job(apply, cfg["board"]) if isinstance(apply, str) else None
+            url = on_board[0] if on_board else url
         out.append(job(company, d.get("name") or p.get("name"), url, strip_html(desc), location="; ".join(locs[:3]),
-                       posted=d.get("postedTs") or p.get("postedTs"), external_id=d.get("displayJobId") or pid,
+                       posted=d.get("postedTs") or p.get("postedTs"), external_id=rid,
                        extra={"department": d.get("department") or p.get("department")}))
         time.sleep(0.2)
     return out
