@@ -27,10 +27,16 @@ RETRY_STATUS = (429, 500, 502, 503, 504)  # answers worth waiting on: rate limit
 #   myworkdayjobs.com); once REFUSE_MIN answers are in and REFUSE_SHARE of them were 429, the whole site is refused.
 # A request to a refused host or site raises Refused without being sent, and pipeline.scrape skips the employers it
 # has not started. Nothing is written for an employer that was not read, so nothing is closed.
+# One exception to the first rule: a page the board publishes for anyone (its robots.txt, its siteMap.xml and the job
+# pages it lists; get(..., public=True), adapters/workday_sitemap.py) is still asked of a host whose job API answered
+# the challenge: the two are answered apart (2026-11-28: 25 boards refused the sitemap and answered the listing, and
+# the other way round). Such a request is never retried either, and once one answers with the challenge the host is
+# asked nothing more, published page or not.
 REFUSE_MIN, REFUSE_SHARE = 50, 0.4
 _answers = {}   # site -> [answers, of them 429]
 _answers_lock = threading.Lock()
 _challenged = set()   # hosts that answered with the challenge
+_challenged_public = set()   # hosts whose published pages answered with the challenge: asked nothing more
 
 
 class Refused(RuntimeError):
@@ -50,10 +56,11 @@ def _site_refused(site):
     return bool(a and a[0] >= REFUSE_MIN and a[1] >= REFUSE_SHARE * a[0])
 
 
-def refused(url):
+def refused(url, public=False):
     """True once the host of this URL (or host) has answered with the challenge, or its site has refused this
-    address; the sites are in refusals(), the hosts in challenged()."""
-    return host_of(url) in _challenged or _site_refused(site_of(url))
+    address; the sites are in refusals(), the hosts in challenged(). public=True asks about a page the board publishes
+    for anyone (see REFUSE_MIN): refused once such a page of the host answered with the challenge, or its site refused."""
+    return host_of(url) in (_challenged_public if public else _challenged) or _site_refused(site_of(url))
 
 
 def refusals():
@@ -103,7 +110,9 @@ class Held:
     """The postings of an employer's backlog whose text need not be read again today: pipeline.scrape passes it in
     cfg["held"] (open postings with a text read recently; scrape.fresh_texts) and an adapter that makes one request a
     posting for the text asks take() for each listed posting before that request. A posting is found by its
-    requisition id, its URL, or the part of its URL from "/job/" (a Workday listing gives that path, not the URL)."""
+    requisition id, its URL, or the part of its URL from "/job/" (a Workday listing gives that path, not the URL). A
+    posting a front end wrote keeps that front end's own job URL in extra["front_url"] (a Radancy page: its listing
+    gives that URL and no requisition), and is found by it as by its URL."""
 
     def __init__(self, postings=()):
         self.by_id, self.by_url, self.by_path = {}, {}, {}
@@ -115,6 +124,9 @@ class Held:
                 self.by_url[url] = j
                 if "/job/" in url:
                     self.by_path[url[url.index("/job/"):]] = j
+            front = (j.get("extra") or {}).get("front_url")
+            if isinstance(front, str) and front:
+                self.by_url.setdefault(front, j)
 
     def take(self, title, external_id=None, url=None, path=None):
         """A copy of the stored posting the listing row names, or None (read the text). Give the one identifier the
@@ -165,14 +177,16 @@ SEARCH_QUERIES = [
 ]
 
 
-def _request(method, url, kw, listing=False):
+def _request(method, url, kw, listing=False, public=False):
     """Up to three tries: a 429 or a 5xx answer waits 5, 10 seconds; a network error waits 2 and is raised on the
     third. A host or site that has refused this address (refused(), above) is not asked: Refused is raised, as it is
     by an answer that is the front's challenge, which is never retried and not counted in the site's answers. With listing=True (a page that lists jobs, not one job's detail) a final answer that is not 2xx is recorded
-    with listing_failed. Only the method and the URL are logged, never the headers or the body."""
+    with listing_failed. public=True: a page the board publishes for anyone, asked even of a host whose API answered
+    the challenge (see REFUSE_MIN); its own challenge ends every request to the host. Only the method and the URL are
+    logged, never the headers or the body."""
     kw.setdefault("timeout", 30)
     for attempt in range(3):
-        if refused(url):
+        if refused(url, public):
             raise Refused(f"{site_of(url)} refuses this address")
         STATS["requests"] += 1
         try:
@@ -180,8 +194,10 @@ def _request(method, url, kw, listing=False):
             if is_challenge(r):
                 STATS["challenged"] += 1
                 _challenged.add(host_of(url))
-                logger.warning("%s answered %s %s with a challenge (HTTP %d): the board is not asked again in this run",
-                               host_of(url), method, url, r.status_code)
+                if public:
+                    _challenged_public.add(host_of(url))
+                logger.warning("%s answered %s %s with a challenge (HTTP %d): %s", host_of(url), method, url, r.status_code,
+                               "the host is asked nothing more in this run" if public else "the board is not asked again in this run")
                 raise Refused(f"{host_of(url)} answered with a challenge")
             _count_answer(url, r.status_code)
             if r.status_code in RETRY_STATUS and attempt < 2:
@@ -201,8 +217,8 @@ def _request(method, url, kw, listing=False):
     return r
 
 
-def get(url, listing=False, **kw):
-    return _request("GET", url, kw, listing)
+def get(url, listing=False, public=False, **kw):
+    return _request("GET", url, kw, listing, public)
 
 
 def post(url, listing=False, **kw):

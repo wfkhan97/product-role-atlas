@@ -1,0 +1,50 @@
+{
+ "status": 200,
+ "data": {
+  "positions": [
+   {
+    "id": 137484438959,
+    "displayJobId": "R1608468",
+    "name": "Product Manager, MM Marketing",
+    "locations": [
+     "Otemachi-JP"
+    ],
+    "standardizedLocations": [
+     "Chiyoda City, Tokyo, JP"
+    ],
+    "postedTs": 1794873600,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Cell Therapy; Hematology",
+    "creationTs": 1794441600,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "R1608468",
+    "positionUrl": "/careers/job/137484438959"
+   },
+   {
+    "id": 137484472656,
+    "displayJobId": "R1608537",
+    "name": "Associate Director, Commercialization BI&T Product Manager Patient Support Platforms",
+    "locations": [
+     "Princeton - NJ - US"
+    ],
+    "standardizedLocations": [
+     "Princeton, NJ, US"
+    ],
+    "postedTs": 1794528000,
+    "solrScore": null,
+    "stars": 0,
+    "department": "Prod and Partner Mgmt",
+    "creationTs": 1794528000,
+    "isHot": 0,
+    "workLocationOption": "onsite",
+    "locationFlexibility": null,
+    "atsJobId": "R1608537",
+    "positionUrl": "/careers/job/137484472656"
+   }
+  ],
+  "count": 349
+ }
+}

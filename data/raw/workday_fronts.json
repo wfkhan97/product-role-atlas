@@ -42,6 +42,20 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-0615688)"
  },
  {
+  "company": "Amgen",
+  "board": {
+   "host": "amgen.wd1.myworkdayjobs.com",
+   "tenant": "amgen",
+   "site": "Careers"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "careers.amgen.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R-257398)"
+ },
+ {
   "company": "Arrow Electronics",
   "board": {
    "host": "arrow.wd1.myworkdayjobs.com",
@@ -54,6 +68,20 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R247487)"
+ },
+ {
+  "company": "AT&T",
+  "board": {
+   "host": "att.wd1.myworkdayjobs.com",
+   "tenant": "att",
+   "site": "ATTGeneral"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "www.att.jobs"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R-130075)"
  },
  {
   "company": "AutoNation",
@@ -70,6 +98,34 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (JR2026148296)"
  },
  {
+  "company": "Barclays",
+  "board": {
+   "host": "barclays.wd3.myworkdayjobs.com",
+   "tenant": "barclays",
+   "site": "External_Career_Site_Barclays"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "search.jobs.barclays"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR-0000141547)"
+ },
+ {
+  "company": "Becton Dickinson",
+  "board": {
+   "host": "bdx.wd1.myworkdayjobs.com",
+   "tenant": "bdx",
+   "site": "EXTERNAL_CAREER_SITE_USA"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "jobs.bd.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "two searches and seven job pages: the US jobs link this board with the identifier ending the path (R-560730, R-554434); jobs of other countries link the tenant's other sites and are left out"
+ },
+ {
   "company": "BMO",
   "board": {
    "host": "bmo.wd3.myworkdayjobs.com",
@@ -82,6 +138,50 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R260031098)"
+ },
+ {
+  "company": "Boeing",
+  "board": {
+   "host": "boeing.wd1.myworkdayjobs.com",
+   "tenant": "boeing",
+   "site": "EXTERNAL_CAREERS"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "jobs.boeing.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR2026522716)"
+ },
+ {
+  "company": "Bristol-Myers Squibb",
+  "board": {
+   "host": "bristolmyerssquibb.wd5.myworkdayjobs.com",
+   "tenant": "bristolmyerssquibb",
+   "site": "BMS"
+  },
+  "ats": "eightfold",
+  "config": {
+   "host": "jobs.bms.com",
+   "domain": "bms.com",
+   "api": "pcsx"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page: 10 of 10 atsJobId are requisition ids of this board (R1608468); the detail's apply link is the board's job"
+ },
+ {
+  "company": "Capital One Financial",
+  "board": {
+   "host": "capitalone.wd12.myworkdayjobs.com",
+   "tenant": "capitalone",
+   "site": "Capital_One"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "www.capitalonecareers.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R1006788)"
  },
  {
   "company": "Cencora",
@@ -124,6 +224,20 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (2030413)"
+ },
+ {
+  "company": "Comcast",
+  "board": {
+   "host": "comcast.wd115.myworkdayjobs.com",
+   "tenant": "comcast",
+   "site": "Comcast_Careers"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "jobs.comcast.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R447203)"
  },
  {
   "company": "Conagra Brands",
@@ -280,6 +394,34 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R4049342)"
  },
  {
+  "company": "Genuine Parts",
+  "board": {
+   "host": "genpt.wd1.myworkdayjobs.com",
+   "tenant": "genpt",
+   "site": "Careers"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "jobs.genpt.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R26_0000041085)"
+ },
+ {
+  "company": "Greystar",
+  "board": {
+   "host": "greystar.wd1.myworkdayjobs.com",
+   "tenant": "greystar",
+   "site": "External"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "jobs.greystar.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "two searches and seven job pages: the US jobs link this board with the identifier ending the path (R1226_0208905); jobs abroad link International_Career_Site and are left out"
+ },
+ {
   "company": "Hewlett Packard Enterprise",
   "board": {
    "host": "hpe.wd5.myworkdayjobs.com",
@@ -418,6 +560,20 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R211328)"
+ },
+ {
+  "company": "Palo Alto Networks",
+  "board": {
+   "host": "paloaltonetworks.wd5.myworkdayjobs.com",
+   "tenant": "paloaltonetworks",
+   "site": "panwexternalcareers"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "jobs.paloaltonetworks.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR-022914)"
  },
  {
   "company": "PNC Financial Services Group",
@@ -560,6 +716,20 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-799884)"
  },
  {
+  "company": "Sysco",
+  "board": {
+   "host": "sysco.wd5.myworkdayjobs.com",
+   "tenant": "sysco",
+   "site": "syscocareers"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "careers.sysco.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board, as wd5.myworkdaysite.com/recruiting/sysco/syscocareers, whose path ends in the page's JobPosting identifier (R279380)"
+ },
+ {
   "company": "TD Synnex",
   "board": {
    "host": "synnex.wd5.myworkdayjobs.com",
@@ -600,6 +770,20 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R0118971)"
+ },
+ {
+  "company": "Unilever",
+  "board": {
+   "host": "unilever.wd3.myworkdayjobs.com",
+   "tenant": "unilever",
+   "site": "Unilever_Experienced_Professionals"
+  },
+  "ats": "radancy",
+  "config": {
+   "host": "careers.unilever.com"
+  },
+  "verified": "2026-12-17",
+  "notes": "one search page and 4 job pages: 3 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R-1191450); a page without an identifier is matched by its job path"
  },
  {
   "company": "UPS",

@@ -96,11 +96,20 @@ def slug(name):
 FRONTS = os.path.join("data", "raw", "workday_fronts.json")
 
 
+def narrowed(cfg):
+    """A board narrowed to part of a board shared with a parent company (keep_queries, facets): neither its front end
+    nor its sitemap is read for it, both list the whole parent company."""
+    return bool(cfg.get("keep_queries") or cfg.get("facets"))
+
+
+def board_of(cfg):
+    return {"host": cfg.get("host"), "tenant": cfg.get("tenant"), "site": cfg.get("site")}
+
+
 def with_fronts(reg):
     """Give a Workday employer its second source: `fallback` = {ats, config} of the employer's own careers front end,
     from data/raw/workday_fronts.json (rows {board: {host, tenant, site}, ats, config, verified, ...}), matched by
-    board. run() reads it only when the board refuses this address (common.Refused). A board narrowed to part of a
-    shared board (keep_queries, facets) takes none: its front end lists the whole parent company."""
+    board. run() reads it only when the board refuses this address (common.Refused). A narrowed board takes none."""
     path = os.path.join(ROOT, FRONTS)
     if not os.path.exists(path):
         return reg
@@ -110,31 +119,103 @@ def with_fronts(reg):
     out = []
     for e in reg:
         c = e.get("config") or {}
-        if e.get("ats") == "workday" and board(c) in fronts and not c.get("keep_queries") and not c.get("facets"):
+        if e.get("ats") == "workday" and board(c) in fronts and not narrowed(c):
             e = dict(e, fallback=fronts[board(c)])
         out.append(e)
     return out
 
 
+def onto_board(jobs, board, old):
+    """Put postings read from somewhere other than the board's API (a front end, the sitemap) on the rows the board's
+    own reads wrote. A posting is found by its requisition id (posting_key) or, failing that, by its /job/ path on the
+    board: Radancy and Eightfold give their own ids, and a Radancy page or a sitemap page names the requisition only
+    when its identifier ends the job path (workday.req_in_path). One found keeps its stored row's id and `extra` (under
+    the new values), and its stored URL when the new one is not a job on the board (an Eightfold page). One not found
+    is added only with a requisition id: a posting keyed by a front end's URL would be a second row of the requisition
+    the day the board answers. Returns (postings, left out)."""
+    from pipeline.adapters.workday import board_job
+    held = (old or {}).get("jobs", [])
+    stored = {posting_key(j): j for j in held}
+    by_path = {}
+    for j in held:
+        b = board_job(j.get("url"), board)
+        if b:
+            by_path.setdefault(b[1], j)
+    out, left = [], 0
+    for j in jobs:
+        b = board_job(j.get("url"), board)
+        if b:
+            j["url"] = b[0]
+        elif "myworkday" in (j.get("url") or ""):
+            j["url"] = re.sub(r"/apply/?$", "", j["url"])
+        o = by_path.get(b[1]) if b else None
+        if o is not None:
+            j["external_id"] = o.get("external_id")
+            if not o.get("external_id"):
+                j["url"] = o.get("url")   # a row keyed by its URL keeps it
+        elif j.get("external_id"):
+            o = stored.get(posting_key(j))
+        if o is None and not j.get("external_id"):
+            left += 1
+            continue
+        if o is not None:
+            if not b and o.get("url"):
+                j["url"] = o["url"]
+            j["extra"] = {**(o.get("extra") or {}), **(j.get("extra") or {})}
+        out.append(j)
+    return out, left
+
+
 def read_front(name, fb, cfg, ok, old):
     """The postings of an employer whose board refused this address, from its own front end (entry["fallback"]).
-    The front end's adapter gets the searches and limits the board's fetch had. A front end links each job to the
-    board (the apply link) and names it by the board's requisition id, so a posting lands on its stored row: it
-    keeps the board's job URL (without /apply) and the stored `extra` under the front end's. Nothing came back:
-    Refused, and the file stays as it was."""
+    The front end's adapter gets the board ({host, tenant, site}) and the searches, limits and held postings
+    (common.Held: Radancy and Eightfold return one as stored, without reading its page) the board's fetch had.
+    A posting lands on its stored row (onto_board): it keeps the board's job URL (without /apply) and the stored
+    `extra` under the front end's. Nothing came back: Refused, and the file stays as it was."""
     common.start_fetch()
-    carried = {k: cfg[k] for k in ("queries", "max_pages", "per_role", "keep_location") if k in cfg}
-    jobs = ADAPTERS[fb["ats"]](name, dict(fb["config"], **carried), ok)
+    carried = {k: cfg[k] for k in ("queries", "max_pages", "per_role", "keep_location", "held") if k in cfg}
+    jobs = ADAPTERS[fb["ats"]](name, dict(fb["config"], board=board_of(cfg), **carried), ok)
+    jobs, left = onto_board(jobs, board_of(cfg), old)
+    if left:
+        logger.info("%s: %d postings of the %s front end left out: no requisition id and no stored posting at their job path", name, left, fb["ats"])
     if not jobs:
         raise common.Refused(f"{name}: the board refused this address and its {fb['ats']} front end returned nothing")
-    stored = {posting_key(j): j for j in (old or {}).get("jobs", [])}
-    for j in jobs:
-        if "myworkday" in (j.get("url") or ""):
-            j["url"] = re.sub(r"/apply/?$", "", j["url"])
-        o = stored.get(posting_key(j))
-        if o:
-            j["extra"] = {**(o.get("extra") or {}), **(j.get("extra") or {})}
     return jobs
+
+
+def read_sitemap(name, cfg, ok, old):
+    """The postings of an employer whose board refused this address, from the board's published sitemap
+    (adapters/workday_sitemap.py), on their stored rows (onto_board). Returns (postings, notes). Nothing came back:
+    Refused, and the file stays as it was."""
+    from pipeline.adapters import workday_sitemap
+    common.start_fetch()
+    jobs, notes = workday_sitemap.read(name, cfg, ok)
+    jobs, left = onto_board(jobs, board_of(cfg), old)
+    if left:
+        notes = notes + [f"{left} left out with no requisition id"]
+    if not jobs:
+        raise common.Refused(f"{name}: the board refused this address and its sitemap gave nothing ({'; '.join(notes) or 'no posting the title rule takes'})")
+    return jobs, notes
+
+
+def read_refused(name, fb, cfg, ok, old, sitemap=True):
+    """An employer whose Workday board refused this address, read from elsewhere, in order: its own front end
+    (fb, data/raw/workday_fronts.json), then, when it has none or it failed, the board's sitemap. Returns (postings,
+    what they were read from, for the file's partial note). Neither gave anything: Refused, the file stays as it was."""
+    why = []
+    if fb:
+        try:
+            return read_front(name, fb, cfg, ok, old), f"read from the employer's {fb['ats']} front end"
+        except common.Refused as e:
+            why.append(f"its {fb['ats']} front end gave nothing")
+            logger.warning("%s: %s", name, e)
+        except Exception as e:   # a front end that breaks is a front end that failed: the sitemap is next
+            why.append(f"its {fb['ats']} front end failed ({type(e).__name__})")
+            logger.error("%s: the %s front end failed: %s: %s", name, fb["ats"], type(e).__name__, e, exc_info=True)
+    if not sitemap:
+        raise common.Refused(f"{name}: the board refused this address; " + ("; ".join(why) or "no front end"))
+    jobs, notes = read_sitemap(name, cfg, ok, old)
+    return jobs, "; ".join(why + ["read from the board's sitemap"] + notes)
 
 
 def load_registry(roles_name="product"):
@@ -367,8 +448,10 @@ def main():
                     "or after DATE and reopen the ones the board still shows (repairs closures made before 2026-10-29)")
     ap.add_argument("--reread-days", type=int, default=REREAD_DAYS, help="read a held posting's text from the board again when it "
                     "is about this many days old (Workday, Oracle, SuccessFactors, Apple); 0 reads every text on every refresh")
-    ap.add_argument("--no-fallback", action="store_true", help="a board that refuses this address is left as it was; its "
-                    "employer's own front end (data/raw/workday_fronts.json) is not read instead")
+    ap.add_argument("--no-fallback", action="store_true", help="a board that refuses this address is left as it was; neither its "
+                    "employer's own front end (data/raw/workday_fronts.json) nor the board's sitemap is read instead")
+    ap.add_argument("--no-sitemap", action="store_true", help="a refused Workday board with no front end, or one that failed, "
+                    "is left as it was; its published sitemap is not read")
     ap.add_argument("--no-snapshot", action="store_true", help="push the files but skip the dated storage snapshot (a job that runs one ATS family at a time snapshots once at the end)")
     args = ap.parse_args()
     count = {} if args.count_only else None
@@ -421,6 +504,7 @@ def main():
     failed = []
     refused = []   # employers not read because their site refuses this address (common.Refused)
     fronted = []   # employers whose board refused and whose own front end was read instead (read_front)
+    sitemapped = []   # employers whose board refused and whose board's sitemap was read instead (read_sitemap)
     lock = threading.Lock()
 
     def run(item):
@@ -430,8 +514,12 @@ def main():
         name = entry["company"]
         t = log.Timer()
         fb = entry.get("fallback") if count is None and not args.no_fallback else None
-        if common.refused(entry.get("config", {}).get("host", "")) and not fb:  # the site refuses this address: see common.Refused
-            with lock:
+        # a Workday board that refuses this address is read from its front end (fb), else from its published sitemap
+        sitemap = (count is None and not args.no_fallback and not args.no_sitemap and entry.get("ats") == "workday"
+                   and not narrowed(entry.get("config", {})))
+        host = entry.get("config", {}).get("host", "")
+        if common.refused(host) and not fb and not (sitemap and not common.refused(host, public=True)):
+            with lock:  # the site refuses this address: see common.Refused
                 refused.append(name)
             return (name, entry["ats"], "not fetched: the site refuses this address")
         try:
@@ -449,15 +537,15 @@ def main():
             if old and count is None:  # what the backlog holds with a recent text is not asked for again
                 cfg = dict(cfg, held=common.Held(fresh_texts(old, today, args.reread_days)))
             common.start_fetch()
-            front = None
+            front = None   # what a refused board's postings were read from instead (read_refused)
             try:
                 jobs = ADAPTERS[entry["ats"]](name, cfg, ok)
-            except common.Refused:  # the board refuses this address: the employer's own front end, when it has one
-                if not fb:
+            except common.Refused:  # the board refuses this address: the employer's own front end, then the sitemap
+                if not fb and not sitemap:
                     raise
-                jobs, front = read_front(name, fb, cfg, ok, old), fb["ats"]
+                jobs, front = read_refused(name, fb, cfg, ok, old, sitemap)
                 with lock:
-                    fronted.append(name)
+                    (sitemapped if "sitemap" in front else fronted).append(name)
             reused = common.texts_reused()
             for j in jobs:
                 if j.get("description"):
@@ -479,8 +567,8 @@ def main():
             # a listing page that could not be read makes the fetch incomplete: what did not come back may be open, so
             # it is closed only when the board says so for that posting
             checked, how = None, "nothing was closed"
-            if front:  # a front end is never the whole board: nothing is closed, and the refused board is not asked
-                unread = [f"the board refused this address; read from the employer's {front} front end"] + unread
+            if front:  # a front end or a sitemap is never the whole board: nothing is closed, the refused board is not asked
+                unread = [f"the board refused this address; {front}"] + unread
             if not front and not unread and old and batch is None and entry["ats"] in CHECKS and few_came_back(old, jobs):
                 # a complete-looking fetch that returned under 30% of the open postings: merge would close nothing
                 # and leave them open with no end, so they are asked one by one as for a capped search
@@ -547,6 +635,9 @@ def main():
     if fronted:
         logger.info("read from the employer's own front end, the board refused this address: %d employers: %s",
                     len(fronted), ", ".join(sorted(fronted)))
+    if sitemapped:
+        logger.info("read from the board's published sitemap, the board refused this address: %d employers: %s",
+                    len(sitemapped), ", ".join(sorted(sitemapped)))
     if refused:
         why = [f"{s} answered 429 to {n429} of {n} requests" for s, (n, n429) in common.refusals().items()]
         if common.challenged():

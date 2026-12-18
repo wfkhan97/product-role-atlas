@@ -1,0 +1,38 @@
+{
+ "status": 200,
+ "error": {
+  "message": "",
+  "body": ""
+ },
+ "data": {
+  "id": 137484438959,
+  "displayJobId": "R1608468",
+  "name": "Product Manager, MM Marketing",
+  "locations": [
+   "Otemachi-JP"
+  ],
+  "standardizedLocations": [
+   "Chiyoda City, Tokyo, JP"
+  ],
+  "postedTs": 1794873600,
+  "stars": 0,
+  "department": "Cell Therapy; Hematology",
+  "creationTs": 1794441600,
+  "jobDescription": "<p>At Bristol Myers Squibb, our employees often ask, \u201cWho are you working for?\u201d\u2014a question that fuels collaboration, accountability, and urgency in our work. Our purpose-driven culture inspires us to discover, develop, and deliver innovative medicines to prevail over serious diseases. We offer uniquely interesting and meaningful work, opportunities for growth, and a supportive environment that values inclusion, wellbeing, flexibility, and comprehensive benefits. This is work that transforms the lives of patients, and the careers of those who do it.</p><br><p><span style=\"color:#be2bbb\"><b>\u6982\u8981</",
+  "location": "Otemachi-JP",
+  "isHot": 0,
+  "workLocationOption": "onsite",
+  "locationFlexibility": null,
+  "atsJobId": "R1608468",
+  "positionUrl": "/careers/job/137484438959",
+  "publicUrl": "https://jobs.bms.com/careers/job/137484438959",
+  "positionUserActions": {
+   "isSaved": false,
+   "applyAction": {
+    "status": "link_off",
+    "applyUrl": "https://bristolmyerssquibb.wd5.myworkdayjobs.com/BMS/job/Otemachi-JP/Product-Manager--MM-Marketing_R1608468/apply?source=Eightfold&utm_campaign="
+   }
+  }
+ },
+ "metadata": null
+}

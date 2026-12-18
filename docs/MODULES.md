@@ -176,7 +176,7 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's summary.
 - `pipeline/adapters/` — one module per ATS (26: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
   SmartRecruiters, SuccessFactors, iCIMS, Avature, Jibe, Radancy, Paradox, Amazon, Apple, Google, Meta, McKinsey,
-  KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others); `common.py` holds the session, the retry loop
+  KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others; `workday_sitemap.py` is a second reader of a Workday board, not an ATS); `common.py` holds the session, the retry loop
   and `strip_html`, and `Held`: the open postings of an employer's backlog whose text was read recently
   (`scrape.fresh_texts`, `REREAD_DAYS`), which Workday, Oracle HCM, SuccessFactors and Apple ask before the one
   request a posting costs, so a refresh reads the text of new, retitled and due postings only. `common.py` also counts
@@ -184,9 +184,15 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `Refused`), is not asked again in that process, and `pipeline.scrape` skips its remaining employers without writing
   or closing anything. A board host that answers with its front's challenge (`is_challenge`: Cloudflare's
   `Cf-Mitigated: challenge`) is refused alone, at once and without a retry (`challenged`); the site's other boards go on.
-  A Workday employer with a row in `data/raw/workday_fronts.json` (its own Phenom careers site, checked to link to
-  the board and to carry its requisition ids) is then read from there (`scrape.with_fronts`, `read_front`): the same
-  file, the same rows, a partial fetch that closes nothing. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
+  A Workday employer with a row in `data/raw/workday_fronts.json` (its own Phenom, Radancy or Eightfold careers site,
+  checked to link to the board and to name its requisition ids) is then read from there (`scrape.with_fronts`,
+  `read_front`); one with none, or whose front end fails, from the board's published sitemap and the JobPosting JSON-LD
+  of each job page it lists (`workday_sitemap.py`, `scrape.read_sitemap`; at most 100 pages, read with
+  `common.get(public=True)`, asked even of a host whose API answered the challenge until a page of its own does). Either
+  way the same file, the same rows (`scrape.onto_board`: by requisition id, else by the job's path on the board), a
+  partial fetch that closes nothing. Radancy and Eightfold read as a front end (`cfg["board"]`) give the board's job URL
+  and requisition id (`workday.board_job`, `req_in_path`; Eightfold's `atsJobId`), and return a held posting as stored
+  without its page (Radancy finds it by the front end's own job URL, kept in `extra["front_url"]`). `workday.py` walks a board that lists under 2,000 postings whole, with no search text
   (`WALK_UNDER`), and searches only the larger boards, the sampling set and a board narrowed by its own search text. `talnet.py` reads tal.net (Oleeo) boards from
   the public Atom feed (`…/candidate/jobboard/vacancy/<n>/feed/structured`); a firm names its boards in the config
   (`{"host": "lek.tal.net", "boards": [{"name", "path", "vacancy"}]}`); a board behind a captcha returns nothing and
