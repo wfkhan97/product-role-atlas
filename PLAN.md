@@ -7350,6 +7350,23 @@ BANA 5065` ranks 4th for a top 3, `must_top NBA 6340` 3rd for a top 2, and the k
 Monday 17:00, Wednesday 17:00 New York), instead of one set a slot. Not built: one set a slot holds until the new
 year (under "Later").
 
+## After the session of 2026-12-07: what the owner closed (`chore/plan-prune-workshop`, 2026-12-18)
+
+The owner went through the items "Later" held for after the workshop and closed them; they are dropped from the list.
+- The printed key and the session token are rotated, and the Anthropic key has a spend limit (owner: done).
+- The five cap overrides in Vercel's Production environment stay (`OPEN_QUESTS_EMAIL_CAP` 8, `OPEN_QUESTS_IP_CAP` 320,
+  `OPEN_QUESTS_DAILY_CAP` 400, `ASK_IP_CAP` 1,000, `SHOT_IP_CAP` 1,000): people on a campus share one Wi-Fi address
+  outside a session too. The spend limit is the stop behind them.
+- `/workshop` stays as it is, the record of that session, date and clock included (#323, the timetable by length, is
+  closed; its branch `fix/workshop-timing` is kept).
+- The example shelf stays on (`PROJECT_EXAMPLES_ENABLED`): the owner is content with the examples as written.
+  `reviewed` in `web/data/project_examples.json` is still null; nobody set it.
+- The run-through's mocks (`data/experiments/scratch/uat-2026-12-06-mocks/`) are not in the Mac mini's checkout, whose
+  scratch folder is empty; the owner sweeps the laptop's copy.
+- Moot with the session over, dropped: what to say in the room about writes, whether "Who asks for this" shows in the
+  room (`PROJECT_ASKS_ENABLED` is unchanged), the two QR codes.
+- Still open, in another thread of the owner's: reading the session's data ("First, in this order", item 2).
+
 ## Later
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
@@ -7447,18 +7464,8 @@ year (under "Later").
 
 **First, in this order** (owner, 2026-12-06)
 
-1. **After the 2026-12-07 session** (owner):
-   - Rotate the printed key and the session token. A subagent's process listing on 2026-12-05 printed another
-     process's environment into its transcript; by name, `CATALOG_SERVICE_ROLE_KEY` and
-     `CLAUDE_CODE_MESSAGING_TOKEN` (a session token of the app). `FRONT_FLAGS`, `PORT` and two `CLAUDE_CODE_*`
-     switches were printed too and are not secrets. This checkout's `.env` holds `SUPABASE_SERVICE_ROLE_KEY` and no
-     `CATALOG_SERVICE_ROLE_KEY`, so check which project the printed key opens before rotating.
-   - Remove the five cap overrides from the Vercel project's Production environment, set for a room of 40 on one
-     Wi-Fi: `OPEN_QUESTS_EMAIL_CAP` (8; the default is 4), `OPEN_QUESTS_IP_CAP` (320; 8), `OPEN_QUESTS_DAILY_CAP`
-     (400; 150), `ASK_IP_CAP` (1,000; 300) and `SHOT_IP_CAP` (1,000; 300). A removal reaches production with the next
-     deployment.
-   - A spend limit on the Anthropic key, the hard stop behind every daily count (a write costs about $0.12, eval of
-     2026-11-29).
+1. (Closed on 2026-12-18: "After the session of 2026-12-07: what the owner closed". The number is kept so the
+   others hold theirs.)
 2. **Read Monday's data before ranking anything below**: the funnel (`pipeline.funnel`; people in
    `owner_reports.activity_people`), the picks, the rewrite reasons (`rewrite_log`), the exit form
    (tally.so/r/q5dGa8), the feedback rows, and how often a company is set (`front_company`). No rows are deleted from
@@ -7482,8 +7489,6 @@ year (under "Later").
 - **From the workshop guide (2026-12-06)**:
   - One capture event when `/workshop` opens, tied to the browser id, so the session's funnel can be split by who
     used the guide. Offered to the owner and left for after the session.
-  - After 2026-12-07 the page still names that date and time. Keep it as the record, or make it the guide for the
-    next session: the owner decides after reading the exit forms.
 - **From the run-through (UAT 2026-12-06), not built**:
   - The free-form agent and live progress in the writing message: planned, the owner chooses ("UAT leftovers").
   - Plans the owner asked for on 2026-12-08, to write and not build (the queue after the room; nothing drafted yet):
@@ -7505,9 +7510,6 @@ year (under "Later").
     company in a project written from looked-up facts (today "a book-subscription company"); whether the Share card
     rewords the project's question into its sentence (needs a model or a writer field); whether the projects page
     drops the side menu's "Your goal" box, which repeats the tags over the cards.
-- **Later, after the owner accepts the run-through**: sweep `data/experiments/scratch/uat-2026-12-06-mocks/` with
-  `./sweep_scratch.sh --go` (the transcript, the mocks, `share_tips.md` and the milestone reports stay until he says
-  the work is accepted).
 - **Context beyond the resume** (findings M5, M7; the box, files and screenshots are built): the extra text aims the
   projects and nothing else: the read of which skills the resume shows (`Apprentice.ground`) does not see it. In the
   writer's eval the projects take their subject from the extra text (11 of 18 on its aim) but rarely name the tool it
@@ -7659,14 +7661,6 @@ One line per item; the section that explains it is named where it helps.
   to default it to false now that the set refreshes weekly is a workflow change (README says how to run it).
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
-- **Before the session on Monday 2026-12-07** (the five room caps are set for Production, 2026-12-06):
-  - Read `web/data/project_examples.json` (the example shelf: AI-written, three per field, eight fields) and set
-    `reviewed`; fix a bad one by hand or turn the shelf off with `PROJECT_EXAMPLES_ENABLED`.
-  - Decide whether "Who asks for this" shows in the room: the count nears every posting ("782 of 839") and the
-    open postings are not filtered by level. `PROJECT_ASKS_ENABLED` hides it.
-  - Say in the room that a person has a set number of writes a day, that "These don't suit me" and "Rewrite this
-    project" each use one, and that a reload while projects are being written uses one too.
-  - The two QR codes (the owner's LinkedIn, the 30-minute booking link): never made.
 - Read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule
   on `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
 - The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
