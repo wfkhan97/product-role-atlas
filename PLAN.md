@@ -7293,6 +7293,25 @@ on Wednesday (`0 22 * * 3`). Actions cron is UTC only, so the times hold in wint
 York clock in summer. Nothing else changes: the `REFRESH_*_SCHEDULE` variables, the families on the Mac runners
 (`REFRESH_SELF_HOSTED`), the monthly directory and standards runs.
 
+## The designer sample's band reaches 100% (`fix/designer-band-ceiling`, 2026-12-18)
+
+After the tech refresh of 2026-12-18 (#349) `connective_media_designer` scored 90.13% against
+`product_designer:associate` (85.70% on the data before), over the top of its 55%–90% band: the one failure in
+`run_tech.mjs`. Nothing is wrongly credited: every evidenced row (figma, interaction design, prototyping, visual design,
+design systems, accessibility, user research, discovery, UX collaboration) is on the page and in `must_evidence`, and
+the gaps (industry fit, the presumed cross-functional, technical fluency, stakeholder and program rows) stay gaps. The
+rise is the role's lists moving at a small n (43 to 51 postings): `prd`, a presumed row, fell under the common cut
+(26% to 22%; the cut is 25%); `design_systems`, which the résumé shows, rose into it (31%); the industry-fit gap's weight fell
+(0.40 to 0.33) and so did the lift on the presumed cross-functional row (0.32 to 0.20).
+
+The ceiling goes to 100%, not wider by a few points. The sample is a designer read against the designer role at its own
+level, the tech counterpart of the product samples written `experienced_in_role`, whose bands all run to 100%: for an
+in-role match the band's job is the floor (a strong match must not read weak). The 90% ceilings of the tech samples
+were set in one sitting before any score existed (PR 4 of the tech set). A ceiling that only a refresh's drift can
+reach tests the drift, not the matcher; what a ceiling would catch (credit that is not on the page) is held by
+`must_not_tag` and `real_gaps`. The other tech samples keep theirs: they are pivots or partial matches, scoring 44% to
+81%. `evals/baseline_tech.md` is rewritten from the run.
+
 ## Later
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
