@@ -71,7 +71,9 @@ def test_a_refused_board_is_read_from_the_front_end_onto_the_same_rows_and_nothi
     assert a["extra"] == {"timeType": "Full time", "category": "Product"} and a["description"] == "text from the front end"
     assert rows["i"]["last_seen"] == "2026-10-20" and rows["z"]["ats"] == "workday" and rows["z"]["first_seen"] == a["last_seen"]
     assert blob["partial"] == "the board refused this address; read from the employer's phenom front end; nothing was closed"
-    assert seen == [{"host": "careers.acme.example", "board": BOARD}], "the front end's config, and the board it fronts"
+    assert [{k: v for k, v in c.items() if k != "held"} for c in seen] == [{"host": "careers.acme.example", "board": BOARD}], \
+        "the front end's config, and the board it fronts"
+    assert isinstance(seen[0]["held"], common.Held), "and the postings it may return as stored"
 
 
 def test_a_front_end_that_returns_nothing_leaves_the_file_as_it_was(tmp_path, monkeypatch):

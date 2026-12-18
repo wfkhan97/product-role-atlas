@@ -126,6 +126,51 @@ def test_an_eightfold_front_names_the_requisition_by_its_ats_id(monkeypatch):
         "no link to the board: the Eightfold page, and read_front keeps a stored posting's board URL"
 
 
+def test_a_radancy_front_does_not_read_again_a_page_the_backlog_holds(monkeypatch):
+    page = fixture("radancy_boeing_job.html")
+    asked = []
+    _radancy(monkeypatch, [("/job/wichita/production-manager/185/1", "Production Manager", page),
+                           ("/job/wichita/production-manager/185/2", "Production Manager", page)])
+    fake = radancy.get
+    monkeypatch.setattr(radancy, "get", lambda url, **kw: (asked.append(url), fake(url, **kw))[1])
+    stored = {"external_id": "JR2026529979", "title": "Production Manager", "description": "stored text",
+              "url": "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/job/USA---Wichita-KS/Production-Manager_JR2026529979-1",
+              "extra": {"timeType": "Full time", "front_url": "https://jobs.boeing.com/job/wichita/production-manager/185/1"}}
+    common.start_fetch()
+    jobs = radancy.fetch("Boeing", {"host": "jobs.boeing.com", "board": BOEING, "queries": ["manager"], "held": common.Held([stored])},
+                         lambda t: True)
+    assert jobs[0] == stored and common.texts_reused() == 1, "returned as stored: the board's URL and id, its text"
+    assert [u for u in asked if "/search-jobs/" not in u] == ["https://jobs.boeing.com/job/wichita/production-manager/185/2"]
+    assert jobs[1]["extra"] == {"front_url": "https://jobs.boeing.com/job/wichita/production-manager/185/2"}, \
+        "a page read is remembered by the front end's URL for the next refresh"
+    asked.clear()
+    retitled = dict(stored, title="Production Manager II")
+    radancy.fetch("Boeing", {"host": "jobs.boeing.com", "board": BOEING, "queries": ["manager"], "held": common.Held([retitled])}, lambda t: True)
+    assert len([u for u in asked if "/search-jobs/" not in u]) == 2, "a retitled posting is read again"
+    asked.clear()
+    jobs = radancy.fetch("Boeing", {"host": "jobs.boeing.com", "queries": ["manager"], "held": common.Held([stored])}, lambda t: True)
+    assert len([u for u in asked if "/search-jobs/" not in u]) == 2 and jobs[0]["extra"] == {}, "a Radancy employer of its own is read as before"
+
+
+def test_an_eightfold_front_does_not_read_again_a_detail_the_backlog_holds(monkeypatch):
+    search = json.loads(fixture("eightfold_bms_search.json"))
+    asked = []
+
+    def fake_get(url, **kw):
+        asked.append(url)
+        if "/api/pcsx/search" in url:
+            return answer(json.dumps(search if "start=0" in url else {"data": {"positions": []}}))
+        return answer(fixture("eightfold_bms_detail.json"))
+    monkeypatch.setattr(eightfold, "get", fake_get)
+    monkeypatch.setattr(eightfold.time, "sleep", lambda s: None)
+    first = search["data"]["positions"][0]
+    stored = {"external_id": first["atsJobId"], "title": first["name"], "description": "stored text", "extra": {},
+              "url": "https://bristolmyerssquibb.wd5.myworkdayjobs.com/BMS/job/Otemachi-JP/Product-Manager--MM-Marketing_R1608468"}
+    jobs = eightfold.fetch("Bristol-Myers Squibb", {"host": "jobs.bms.com", "domain": "bms.com", "board": BMS, "queries": ["pm"],
+                                                    "held": common.Held([stored])}, lambda t: True)
+    assert jobs[0] == stored and len([u for u in asked if "position_details" in u]) == 1, "one detail read, for the other position"
+
+
 def test_postings_from_elsewhere_land_on_the_rows_the_board_wrote():
     base = "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/job/USA---Seattle-WA/"
     old = {"jobs": [{"external_id": "JR1", "url": base + "PM_JR1-1", "title": "PM", "extra": {"timeType": "Full time"}},
@@ -311,6 +356,33 @@ def test_a_front_end_that_answers_is_read_and_the_sitemap_is_not(tmp_path, monke
     scrape.main()
     blob = json.loads(path.read_text())
     assert blob["partial"] == "the board refused this address; read from the employer's radancy front end; nothing was closed"
+
+
+def test_a_held_front_end_posting_counts_as_seen_and_keeps_its_row(tmp_path, monkeypatch):
+    path = _setup(tmp_path, monkeypatch, front=radancy.fetch)
+    blob = json.loads(path.read_text())
+    row = blob["jobs"][3]
+    row.update(title="Production Manager", text_seen="2026-12-16",
+               extra={"timeType": "Full time", "front_url": "https://jobs.boeing.com/job/wichita/production-manager/185/1"})
+    path.write_text(json.dumps(blob))
+    asked = []
+
+    def fake_get(url, **kw):
+        asked.append(url)
+        return answer(json.dumps({"results": '<a href="/job/wichita/production-manager/185/1"><span>Production Manager</span></a>'
+                                  if "CurrentPage=1&" in url else ""}))
+    monkeypatch.setattr(radancy, "get", fake_get)
+    monkeypatch.setattr(radancy.time, "sleep", lambda s: None)
+    monkeypatch.setitem(scrape.ROLE_SETS, "product", (lambda t: True, "jobs"))
+    monkeypatch.setattr(scrape, "fresh_texts", lambda old, today, days=None: [dict(j, text_seen=j.get("text_seen") or j["last_seen"])
+                                                                              for j in old["jobs"] if j.get("text_seen")])
+    scrape.main()
+    after = json.loads(path.read_text())
+    got = {j["external_id"]: j for j in after["jobs"]}["JR3"]
+    assert not any("/job/" in u for u in asked), "the held posting's page was not read"
+    assert got["last_seen"] != "2026-10-20" and (got["url"], got["description"]) == (row["url"], "stored"), "seen today, its row unchanged"
+    assert len(after["jobs"]) == 12 and not any(j.get("closed") for j in after["jobs"])
+    assert after["partial"] == "the board refused this address; read from the employer's radancy front end; nothing was closed"
 
 
 @pytest.mark.parametrize("how", ["nothing", "breaks"])

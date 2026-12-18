@@ -110,7 +110,9 @@ class Held:
     """The postings of an employer's backlog whose text need not be read again today: pipeline.scrape passes it in
     cfg["held"] (open postings with a text read recently; scrape.fresh_texts) and an adapter that makes one request a
     posting for the text asks take() for each listed posting before that request. A posting is found by its
-    requisition id, its URL, or the part of its URL from "/job/" (a Workday listing gives that path, not the URL)."""
+    requisition id, its URL, or the part of its URL from "/job/" (a Workday listing gives that path, not the URL). A
+    posting a front end wrote keeps that front end's own job URL in extra["front_url"] (a Radancy page: its listing
+    gives that URL and no requisition), and is found by it as by its URL."""
 
     def __init__(self, postings=()):
         self.by_id, self.by_url, self.by_path = {}, {}, {}
@@ -122,6 +124,9 @@ class Held:
                 self.by_url[url] = j
                 if "/job/" in url:
                     self.by_path[url[url.index("/job/"):]] = j
+            front = (j.get("extra") or {}).get("front_url")
+            if isinstance(front, str) and front:
+                self.by_url.setdefault(front, j)
 
     def take(self, title, external_id=None, url=None, path=None):
         """A copy of the stored posting the listing row names, or None (read the text). Give the one identifier the

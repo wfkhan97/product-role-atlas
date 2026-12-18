@@ -168,11 +168,12 @@ def onto_board(jobs, board, old):
 
 def read_front(name, fb, cfg, ok, old):
     """The postings of an employer whose board refused this address, from its own front end (entry["fallback"]).
-    The front end's adapter gets the board ({host, tenant, site}) and the searches and limits the board's fetch had.
+    The front end's adapter gets the board ({host, tenant, site}) and the searches, limits and held postings
+    (common.Held: Radancy and Eightfold return one as stored, without reading its page) the board's fetch had.
     A posting lands on its stored row (onto_board): it keeps the board's job URL (without /apply) and the stored
     `extra` under the front end's. Nothing came back: Refused, and the file stays as it was."""
     common.start_fetch()
-    carried = {k: cfg[k] for k in ("queries", "max_pages", "per_role", "keep_location") if k in cfg}
+    carried = {k: cfg[k] for k in ("queries", "max_pages", "per_role", "keep_location", "held") if k in cfg}
     jobs = ADAPTERS[fb["ats"]](name, dict(fb["config"], board=board_of(cfg), **carried), ok)
     jobs, left = onto_board(jobs, board_of(cfg), old)
     if left:

@@ -2,7 +2,7 @@
 import re
 import time
 from urllib.parse import quote_plus
-from .common import get, listing_failed, strip_html, job, SEARCH_QUERIES
+from .common import get, held, listing_failed, strip_html, job, SEARCH_QUERIES
 from .jsonld import job_posting, location
 
 LINK_RE = re.compile(r'<a[^>]+href="((?:/[a-z]{2}(?:-[a-z]{2})?)?/job/[^"]+)"[^>]*>(.*?)</a>', re.S)
@@ -39,9 +39,15 @@ def fetch(company, cfg, title_ok, max_pages=10):
             listing_failed(f"radancy: stopped at the page cap for {q!r}")
     out = []
     board = cfg.get("board")
+    known = held(cfg) if board else None
     for href, title in seen.items():
         if title and not title_ok(title):
             continue
+        if known:   # a front end's posting the backlog holds under this page, same title, recent text: not read again
+            o = known.take(title, url=f"https://{host}{href}")
+            if o:
+                out.append(o)
+                continue
         r = get(f"https://{host}{href}")
         if r.status_code != 200:
             continue
@@ -57,7 +63,7 @@ def fetch(company, cfg, title_ok, max_pages=10):
             if not url:
                 continue
         out.append(job(company, t, url, strip_html(p.get("description", "")), location=location(p),
-                       posted=p.get("datePosted"), external_id=rid))
+                       posted=p.get("datePosted"), external_id=rid, extra={"front_url": f"https://{host}{href}"} if board else None))
         time.sleep(0.3)
     return out
 

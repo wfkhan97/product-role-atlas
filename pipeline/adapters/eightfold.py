@@ -1,7 +1,7 @@
 import re
 import time
 from urllib.parse import quote
-from .common import get, strip_html, job, SEARCH_QUERIES, listing_failed
+from .common import get, held, strip_html, job, SEARCH_QUERIES, listing_failed
 
 
 def fetch(company, cfg, title_ok, max_pages=10):
@@ -29,7 +29,13 @@ def fetch(company, cfg, title_ok, max_pages=10):
         else:  # the page cap ended the search, not the results: what lies past it may be open
             listing_failed(f"eightfold: stopped at the page cap for {q!r}")
     out = []
+    known = held(cfg) if cfg.get("board") else None
     for pid, p in seen.items():
+        if known and p.get("atsJobId"):   # a front end's listing names the requisition: a held posting is not read again
+            o = known.take(p.get("name"), external_id=p["atsJobId"])
+            if o:
+                out.append(o)
+                continue
         if api == "pcsx":
             r = get(f"https://{host}/api/pcsx/position_details?position_id={pid}&domain={domain}&hl=en")
             d = r.json().get("data", {}) if r.status_code == 200 else {}
