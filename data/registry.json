@@ -32309,9 +32309,9 @@
  {
   "company": "Liberate",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "liberate"
+   "board": "liberateai"
   },
   "verified": true,
   "pm_postings": 2,
@@ -32323,6 +32323,7 @@
   ],
   "stage_from_fund": "Series A",
   "description": "Liberate is an Agentic AI platform for the P&C Insurance Industry. Their platform automates policyholder interactions such as claims intake, quotes, service requests and more.",
+  "notes": "2026-12-20: moved from greenhouse {\"board\": \"liberate\"}, which answered 404 in the MBA refresh of 2026-12-19; new board linked from https://www.liberate.ai/careers (liberateinc.com redirects to liberate.ai), verified by pipeline.resolve and read through its adapter.",
   "sector": "Financials",
   "industry": null,
   "investor": "Battery Ventures, Redpoint Ventures",
@@ -37199,9 +37200,9 @@
  {
   "company": "Fellow",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "fellow"
+   "board": "fellowai"
   },
   "verified": true,
   "pm_postings": 2,
@@ -37213,6 +37214,7 @@
   ],
   "stage_from_fund": "Seed",
   "description": "The best tool for meetings",
+  "notes": "2026-12-20: moved from greenhouse {\"board\": \"fellow\"}, which answered 404 in the MBA refresh of 2026-12-19; new board linked from https://fellow.ai/careers, verified by pipeline.resolve and read through its adapter.",
   "sector": "Technology",
   "industry": null,
   "investor": "Felicis, Craft Ventures",
@@ -38717,7 +38719,7 @@
  {
   "company": "DriveWealth",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "drivewealth"
   },
@@ -38732,6 +38734,7 @@
   ],
   "stage_from_fund": null,
   "description": "DriveWealth, the pioneer of fractional equities trading and embedded investing, is a visionary technology company that empowers more than 100 partners around the world to engage their customers by placing the markets in the palm of their hand. We believe the future is fractional, transactional and mobile. Every mobile device should be a gateway to accessing investing and savings products, services, advice, and assistance for global citizens of all ages, wealth stages, and levels of financial expertise. DriveWealth\u2019s unparalleled consultative support and cloud-based, industrial strength technol",
+  "notes": "2026-12-20: moved from greenhouse {\"board\": \"drivewealth\"}, which answered 404 in the MBA refresh of 2026-12-19; new board linked from https://www.drivewealth.com/, verified by pipeline.resolve and read through its adapter.",
   "sector": "Financials",
   "industry": null,
   "investor": "Insight Partners, Citi Ventures, Accel",
@@ -49012,7 +49015,7 @@
  {
   "company": "BuildOps",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "buildops"
   },
@@ -49025,6 +49028,7 @@
   ],
   "stage_from_fund": null,
   "description": "BuildOps serves the unsung heroes of the trades by delivering an end-to-end scalable platform for commercial contractors that empowers owners to build enduring businesses.",
+  "notes": "2026-12-20: moved from greenhouse {\"board\": \"buildops\"}, which answered 404 in the MBA refresh of 2026-12-19; new board linked from https://buildops.com/careers, verified by pipeline.resolve and read through its adapter.",
   "sector": "Technology",
   "industry": null,
   "investor": "Founders Fund",
@@ -49660,7 +49664,7 @@
   "group": "startup",
   "ats": "ashby",
   "config": {
-   "board": "nectar-social"
+   "board": "nectar"
   },
   "verified": true,
   "pm_postings": 2,
@@ -49672,6 +49676,7 @@
   ],
   "stage_from_fund": "Series A",
   "description": "Nectar Social is an AI-native system of record for social marketing that turns DMs, comments, mentions, and creator activity into a measurable, scalable growth channel.",
+  "notes": "2026-12-20: moved from ashby {\"board\": \"nectar-social\"}, which answered 404 in the MBA refresh of 2026-12-19; new board linked from https://www.nectarsocial.com/careers/, verified by pipeline.resolve and read through its adapter.",
   "sector": "Media, Telecom & Hospitality",
   "industry": null,
   "investor": "GV (Google Ventures), Menlo Ventures",
