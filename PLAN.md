@@ -7496,6 +7496,48 @@ DriveWealth, BuildOps"`, on this branch):
   workflow change. `evals/runner_trial.json` loses its `yello` row (Kearney is a Workday employer; a trial would
   have reported it as "no log").
 
+## One number for a refresh (`feat/refresh-one-number`, 2026-12-20)
+
+**What was found.** The refresh pull request hid the real state. In PR #354 (MBA, 2026-12-19) the table's "partial
+217, failed 40" mixed 106 employers that only reached our own page cap with real faults. 203 of 315 Workday employers
+were not read at all ("the site refuses this address"), and the pull request did not show them until the previous
+branch added a line. The title "(editorial checks to fix)" read as a failed scrape, but those checks never hold the
+postings. Nothing said how fresh the data was.
+
+**What was decided, and why.**
+- One number per refresh, in two shares: the share of the set verified in the last 7 days.
+  - Employers: the role set's registry employers with an adapter (as `scrape.main` selects them; a folded board is one
+    employer). Verified: `last_full` within 7 days of the stats day, or else `last_read` within 7 days with the last
+    kind `page_cap`. The stats day is the build's date (UTC). The other buckets: read in part in 7 days (`front_end`,
+    `few_came_back`, `listing_error`, or an earlier partial read when the last attempt read nothing), not read in 7
+    days (by kind; `not_tried` when no attempt was made in 7 days), and no record yet.
+  - Open postings: the open postings extract keeps (its title filter and dedupe), seen within 7 days of their folder's
+    reference day. Also counted: seen 8 to 14 days before, and older (what expiry hides; it equals the would-expire
+    count).
+- A page cap counts as read. It is our own limit on pages per search, not a fault; the postings past it are checked
+  one by one. The headline shows the split (in full, to our page cap).
+- `pipeline/refresh_stats.py` writes `data/processed/refresh_health_<roles>.json` after the extract, with
+  `continue-on-error`. It reads the `employer_health` table; when the table cannot be read, it counts this run's
+  summaries and says "this run only". Extract writes the posting counts to `data/processed/freshness<suffix>.json`
+  as it reads the raw files: a second reading takes about six minutes for the MBA set. The file keeps the shares of
+  the last merged refresh (the file at git `HEAD`) as `previous`, so the pull request shows the change.
+- Floors: 70% of employers, 60% of open postings (`FLOOR_EMPLOYERS`, `FLOOR_POSTINGS` in `pipeline/refresh_report.py`).
+  They are a proposal awaiting the owner. The MBA set was at about 79% and 69% when they were set; a lost family or an
+  offline Mac falls under them. The rule is the same for every run, a selective one too: the shares are for the whole
+  set.
+- The title puts the scrape's result first: `MBA refresh of <date>: 79% of employers, 69% of open postings verified in
+  7 days`, then `(selective)`, then `(editorial checks to fix)`. The phrase of 2026-11-29 stays when an editorial check
+  fails. Under a floor the shares start with `BELOW FLOOR`. A draft keeps `(evals failed: do not merge)`. With no stats
+  file of the day, the title has no shares. `pipeline.refresh_report title` writes it for the three workflows; their
+  branch logic is unchanged. The stats and freshness files go with a pull request and do not make one.
+- The body, in order: the headline (bold, one line: both shares, the split, the change from the last refresh or "first
+  run with this number", the floor that fell); the open postings not seen for 14 days and still shown; the run; the
+  families that did not finish; the table (employers, read in full, to our page cap, read in part, not read, fetched,
+  open, new, closed, and a total); the employers not read, by kind in plain words, with names; the employers read in
+  part, the same way; the employers read to our page cap, collapsed; the boards that moved and the research list; the
+  checks. A summary without outcomes (an artifact of before 2026-12-20) is read from its partial and failed lists. The
+  body is cut to GitHub's 65,536 characters, the longest lists first; PR #354's body was about 47,000.
+
 ## Later
 
 - From `feat/employer-health` (2026-12-20):
@@ -7506,7 +7548,11 @@ DriveWealth, BuildOps"`, on this branch):
     Crossing Minds, Cursor, Formation, GetYourGuide, Hilbert, MarqVision (Gem), Nothing, Oso, Riot.
   - Apollo.io's board is Ashby `apollo`: decide the employer's name, since the move renames its merged entry "Apollo".
   - Whole-board feeds, a board's full list in one request where it has one (owner: later).
-  - The pull request's title wording and table columns for health (the next PR).
+
+- From `feat/refresh-one-number` (2026-12-20):
+  - The floors (70% of employers, 60% of open postings): the owner's decision.
+  - The page cap list shows each employer's checks one by one only when its outcome carries a `checked` count; the
+    scrape's outcomes do not carry one yet (a change to `pipeline/scrape.py`, left out of this branch).
 
 - Refresh jobs not yet seen in Actions (2026-12-20, `fix/refresh-no-family-holds`): the fall back to GitHub's runners
   when the Mac takes no probe, `settle`'s 30-minute rule, `close` cancelling a run, and the build's "did not finish"

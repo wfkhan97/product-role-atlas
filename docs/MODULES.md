@@ -107,6 +107,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   closed: `open: false` and `expired: true` on its processed row (MBA, tech), dropped with the closed ones (product).
   Off, the rows are as before and extract logs one line: how many would expire, at how many employers, the largest.
   Nothing is written to the raw files.
+  Extract also writes `data/processed/freshness<suffix>.json`: the open postings it keeps, seen in the last 7 days,
+  8 to 14 days before, or earlier (`older`, which equals the would-expire count), for `pipeline.refresh_stats`.
 - `pipeline/backlog.py` — the backlog's store: the `backlog_files` and `postings` tables (GradBuddy project).
   `push` (the scrape pushes each file as it writes it), `pull`, `verify`, `status`, `snapshot`; a full scrape keeps the
   newest four dated snapshots in the `backlog` bucket. Push never deletes; pull never overwrites a local posting the database lacks. A snapshot tries one
@@ -131,6 +133,16 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   scrape's outcome per employer) and `body` (the build: the data pull request's body for `--roles mba|product|tech`,
   with the families that did not finish and why, before the table; the employers a site refused, per family; the
   resolver's proposals and research list, `--proposals`; the extract's expiry line, `--build-log`; a selective run).
+  The body starts with the headline from `--stats` (the shares verified in the last 7 days, against the floors
+  `FLOOR_EMPLOYERS` and `FLOOR_POSTINGS` and the last merged refresh), then the open postings expiry would hide; its
+  table and its lists (not read, read in part, read to our page cap) come from the outcomes, or from an old summary's
+  lists (`outcomes_of`); it is cut to GitHub's 65,536 characters, the longest lists first. `title` prints the pull
+  request's title for the three workflows.
+- `pipeline/refresh_stats.py` — the shares a refresh verified in the last 7 days, written to
+  `data/processed/refresh_health_<roles>.json` by each build job after the extract: the registry employers by bucket
+  (`full_7d`, `cap_7d`, `part_7d`, `not_read_7d`, `no_record`) from the `employer_health` table, or from this run's
+  summaries when the table cannot be read; the open postings by freshness (extract's file); the shares of the file at
+  git `HEAD` as `previous`.
 - `pipeline/health.py` — the outcome of each attempt to read an employer's board (`classify`: `full`, `partial` or
   `not_read`, a kind and a short note) and the `employer_health` table (GradBuddy project, one row per role set and
   employer): `record` (one upsert per employer; `misses` and `partial_runs` computed in SQL), `load`, `failing` (the

@@ -271,6 +271,27 @@ and never hold it; a failure puts "editorial checks to fix" in the title and fai
 (the refresh starts `ci.yml` on `main` after its merge). Meanwhile a pull request fails an editorial check only when
 the check passes on its base branch (`evals/editorial_ci.sh`); a failure the base shares is a warning in the run.
 
+Each build job runs `pipeline.refresh_stats --roles <set>` after the extract (`continue-on-error`). It writes
+`data/processed/refresh_health_<set>.json`, which the data pull request carries: the share of the set verified in the
+last 7 days. Employers: the registry employers with an adapter that the `employer_health` table shows read in full,
+or read to our own page cap, in the last 7 days (this run's summaries when the table cannot be read). Open postings:
+the open postings extract keeps that were seen in the last 7 days before their folder's reference day (extract writes
+the counts to `data/processed/freshness<suffix>.json`). The file also keeps the shares of the last merged refresh.
+The pull request's first line gives both shares, the split of the employers, and the change from the last merged
+refresh. The title gives them too:
+
+- `MBA refresh of <date>: 79% of employers, 69% of open postings verified in 7 days`, then ` (selective)` for a run
+  with `only` or `failing`, then ` (editorial checks to fix)` when an editorial check failed.
+- `MBA refresh of <date>: BELOW FLOOR, …` when a share is under its floor (`FLOOR_EMPLOYERS` 70%, `FLOOR_POSTINGS`
+  60%, in `pipeline/refresh_report.py`).
+- `MBA refresh of <date> (evals failed: do not merge)` for the draft, as before.
+- `MBA refresh of <date>` with the same suffixes when the stats step failed (`pipeline.refresh_report title`).
+
+Below the headline, the body gives the open postings that expiry would hide, the run, the families that did not
+finish, a table by family (employers, read in full, to our page cap, read in part, not read, fetched, open, new,
+closed), the employers not read and read in part by kind, the employers read to our page cap (collapsed), the boards
+that moved, and the checks. It is cut to GitHub's 65,536 characters, the longest lists first.
+
 | Workflow | When | Variable |
 |---|---|---|
 | `refresh-mba.yml` | Saturday 12:00 New York (17:00 UTC; 13:00 New York in summer) | `REFRESH_MBA_SCHEDULE=on` |
@@ -298,7 +319,7 @@ family above the table: "ran out of time after N min: X of Y employers not read"
 job", or the job failed or stopped. An employer not read keeps its file as it was; nothing of it is closed. The build
 checks out the branch's head, not the commit the run started on. A dated snapshot that fails is a line in the pull
 request, never a stop. A last `close` job cancels the run when a job is still queued, so the run does not hold the
-workflow's concurrency group for a day. `pipeline/refresh_report.py` writes the summaries and the pull request's body.
+workflow's concurrency group for a day. `pipeline/refresh_report.py` writes the summaries and the pull request's body and title.
 
 Every employer a scrape tries gets one outcome: `full`, `partial` or `not_read`, with a kind (`ok`, `page_cap`,
 `front_end`, `few_came_back`, `listing_error`, `moved`, `dns`, `timeout`, `server_error`, `refused`, `out_of_time`,
@@ -306,8 +327,8 @@ Every employer a scrape tries gets one outcome: `full`, `partial` or `not_read`,
 the `employer_health` table, one row per role set and employer with counters the database computes (`misses`: attempts
 in a row that read nothing; `partial_runs`: partial attempts in a row); `--no-db`, `--count-only` and `--batch` record
 nothing, and a scrape before the table exists logs one line and goes on. `--outcomes FILE` writes them as JSON; the
-workflows pass that file to the family's summary, and the pull request names, per family, the employers a site refused
-(a count and the first ten). `pipeline.scrape --failing [N]` reads only the employers with `misses >= N` (default 1),
+workflows pass that file to the family's summary, and the pull request lists the employers not read and read in part,
+by kind (a count and the first fifteen names). `pipeline.scrape --failing [N]` reads only the employers with `misses >= N` (default 1),
 or a partial run of kind `listing_error` or `few_came_back` `partial_runs >= N` times in a row; with `--only`, the union.
 It composes with `--ats` and `--shard` and implies `--refresh`. Without the database it stops with one line.
 

@@ -369,6 +369,9 @@ jobs:
         # (pipeline.extract, CHECKPOINT_S), so the next run starts from the texts this one tagged
         if: always() && steps.extract.conclusion != 'skipped'
         run: python -m pipeline.store push caches --only data/experiments/extract_cache_mba.json.gz
+      - name: How much of the set was verified in the last 7 days (pipeline.refresh_stats; the title and the first line of the pull request; a failure leaves the old title and never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.refresh_stats --roles mba --summary summary --date "$DATE"
       - name: Build the graph
         run: python -m pipeline.build_graph --roles mba
       - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
@@ -426,16 +429,24 @@ jobs:
         run: |
           git config user.name "refresh-mba (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain -- data/processed web/data)" ]; then echo "nothing changed in data/processed or web/data; no pull request"; exit 0; fi
+          # the freshness counts and the stats change at every run: they go with a pull request, they do not make one
+          if [ -z "$(git status --porcelain -- data/processed web/data ':!data/processed/freshness_mba.json' ':!data/processed/refresh_health_mba.json')" ]; then echo "nothing changed in data/processed or web/data; no pull request"; exit 0; fi
           branch="data/mba-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
           python -m pipeline.refresh_report body --roles mba --run-url "$RUN_URL" --evals "$EVALS_OK" --checks "$CHECKS_OK" \
             --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" \
-            --proposals data/processed/board_proposals_mba.json --build-log "$PIPELINE_LOG" > summary/body.md
+            --proposals data/processed/board_proposals_mba.json --build-log "$PIPELINE_LOG" \
+            --stats data/processed/refresh_health_mba.json > summary/body.md
+          sel=""
+          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then sel=--selective; fi
+          # the title: the shares verified in 7 days first, then (selective), then (editorial checks to fix);
+          # "(evals failed: do not merge)" when the evals or the blocking checks failed (pipeline/refresh_report.py)
+          title=$(python -m pipeline.refresh_report title --roles mba --evals "$EVALS_OK" --checks "$CHECKS_OK" \
+            --editorial "$EDITORIAL_OK" --stats data/processed/refresh_health_mba.json $sel)
           # a run from another branch than main (to verify a repair before its merge) opens no data pull request: it would
           # carry the branch's own commits. The body goes to the job summary instead.
           if [ "$REF" != main ]; then
-            { echo "## No data pull request: this run is from $REF, not main"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
+            { echo "## No data pull request: this run is from $REF, not main"; echo; echo "Title: $title"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
             echo "::notice::a run from $REF opens no data pull request; the body is in the job summary"
             exit 0
           fi
@@ -445,12 +456,9 @@ jobs:
           git push -u origin "$branch"
           # a refresh whose evals or checks failed opens as a draft that says so: never mistaken for a clean one
           if [ "$EVALS_OK" != success ] || [ "$CHECKS_OK" != success ]; then
-            gh pr create --draft --base main --head "$branch" --title "MBA refresh of $DATE (evals failed: do not merge)" --body-file summary/body.md
+            gh pr create --draft --base main --head "$branch" --title "$title" --body-file summary/body.md
             exit 0
           fi
-          title="MBA refresh of $DATE"
-          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then title="$title (selective)"; fi
-          [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
           url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"
           # the evals and the blocking checks passed in this job (a pull request opened with the workflow's own token gets no CI run), so the
