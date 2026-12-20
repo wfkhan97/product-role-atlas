@@ -397,8 +397,10 @@ def main():
             if a.shard:
                 family = scrape.shard(family, a.shard)
             only = sorted({scrape.slug(e["company"]) for e in family} | set(a.only or []))
-            if not only:  # an empty list would mean every file to pull()
-                sys.exit(f"--ats {a.ats}: no {rs} employer in the registry is on that kind of board")
+            if not only:  # an empty list would mean every file to pull(): nothing to do, and not a failure (a family
+                # the registry no longer uses, or a shard with no employer, must not fail a refresh)
+                print(f"--ats {a.ats}: no {rs} employer in the registry is on that kind of board; nothing to {a.command}", flush=True)
+                continue
             print(f"--ats {a.ats}: {len(only)} {rs} employers", flush=True)
         if a.command == "push":
             refused = push(rs, a.only, a.workers)
