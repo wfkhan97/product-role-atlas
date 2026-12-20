@@ -7414,8 +7414,10 @@ was not the cause:
 
 ## Later
 
-- The probe, `settle` and `close` jobs have not yet run in Actions (2026-12-20, `fix/refresh-no-family-holds`): the
-  first refresh after the merge shows them. A dispatch with `-f budget_minutes=1` shows the out-of-time path.
+- Refresh jobs not yet seen in Actions (2026-12-20, `fix/refresh-no-family-holds`): the fall back to GitHub's runners
+  when the Mac takes no probe, `settle`'s 30-minute rule, `close` cancelling a run, and the build's "did not finish"
+  section. A dry-run dispatch (run 50664082190, `-f ats=lever -f dry_run=true -f budget_minutes=0.02`) showed the
+  probe taken, the budget passed to the scrape, 78 of 97 employers left out of time with exit 0, `settle` and `close`.
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
   (`classes.spec`'s crumb case runs with the redesign off); the list under "More companies hiring …" is every employer,
