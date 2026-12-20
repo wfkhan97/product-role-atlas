@@ -11,6 +11,9 @@
 # day, so each run starts from a main that holds the last one's data and no two data pull requests race for the
 # shared files (web/data/jobs_open.json). The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
 # refresh-mba.yml.
+# Dispatch inputs `only` and `failing` (pipeline.scrape --failing), the selective runs, the guard on a run from another
+# branch than main and the resolver step (pipeline.resolve -> data/processed/board_proposals_product.json) are those of
+# refresh-mba.yml.
 name: refresh-product
 
 on:
@@ -27,6 +30,10 @@ on:
       only:
         description: "employer names, comma-separated (empty: every employer of the family)"
         default: ""
+      failing:
+        description: "only the employers whose health record is failing (pipeline.scrape --failing), with any only names"
+        type: boolean
+        default: false
       dry_run:
         description: "fetch, but write nothing to the backlog and open no pull request"
         type: boolean
@@ -208,20 +215,22 @@ jobs:
       - name: Scrape ${{ matrix.family }}
         env:
           ONLY: ${{ inputs.only }}
+          FAILING: ${{ inputs.failing }}
           DRY_RUN: ${{ inputs.dry_run }}
           BUDGET: ${{ matrix.minutes }}
         run: |
-          args=(--refresh --ats "$FAMILY" --no-snapshot --budget-minutes "$BUDGET")
+          args=(--refresh --ats "$FAMILY" --no-snapshot --budget-minutes "$BUDGET" --outcomes "$RUNNER_TEMP/outcomes.json")
           if [ -n "$ONLY" ]; then
             args+=(--only)
             IFS=',' read -ra names <<< "$ONLY"
             for n in "${names[@]}"; do args+=("$(echo "$n" | sed 's/^ *//; s/ *$//')"); done
           fi
           [ "$DRY_RUN" = "true" ] && args+=(--no-db)
+          [ "$FAILING" = "true" ] && args+=(--failing)
           python -m pipeline.scrape "${args[@]}"
       - name: Summarise the run for the pull request
         if: always()
-        run: python -m pipeline.refresh_report summarise --family "$FAMILY" --log "$PIPELINE_LOG" --out summary --budget-minutes "${{ matrix.minutes }}"
+        run: python -m pipeline.refresh_report summarise --family "$FAMILY" --log "$PIPELINE_LOG" --out summary --budget-minutes "${{ matrix.minutes }}" --outcomes "$RUNNER_TEMP/outcomes.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -297,9 +306,12 @@ jobs:
         run: python -m pipeline.merge_registry
       - name: Pull the product backlog
         run: python -m pipeline.backlog pull --roles product
+      - name: Boards that moved (pipeline.resolve; public careers pages only, proposals for a person; a failure never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.resolve --roles product --from-health --budget-minutes 10
       - name: Dated snapshot of the backlog (once per run; a failure is reported and never stops the refresh)
         id: snapshot
-        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '')
+        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '' && inputs.failing != true)
         continue-on-error: true
         run: python -m pipeline.backlog snapshot --roles product
       - name: The text cache of the last extract
@@ -366,6 +378,8 @@ jobs:
           SCRAPE_JOBS: ${{ needs.settle.outputs.jobs }}
           RUNNERS: ${{ needs.plan.outputs.runners }}
           SNAPSHOT_OK: ${{ steps.snapshot.outcome }}
+          FAILING: ${{ inputs.failing }}
+          REF: ${{ github.ref_name }}
         run: |
           git config user.name "refresh-product (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -373,7 +387,15 @@ jobs:
           branch="data/product-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
           python -m pipeline.refresh_report body --roles product --run-url "$RUN_URL" --evals "$EVALS_OK" --checks "$CHECKS_OK" \
-            --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" > summary/body.md
+            --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" \
+            --proposals data/processed/board_proposals_product.json --build-log "$PIPELINE_LOG" > summary/body.md
+          # a run from another branch than main (to verify a repair before its merge) opens no data pull request: it would
+          # carry the branch's own commits. The body goes to the job summary instead.
+          if [ "$REF" != main ]; then
+            { echo "## No data pull request: this run is from $REF, not main"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::a run from $REF opens no data pull request; the body is in the job summary"
+            exit 0
+          fi
           git checkout -b "$branch"
           git add data/registry.json data/processed web/data
           git commit -q -m "Product refresh of $DATE (refresh-product run ${{ github.run_number }})"
@@ -384,6 +406,7 @@ jobs:
             exit 0
           fi
           title="Product refresh of $DATE"
+          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then title="$title (selective)"; fi
           [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
           url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"

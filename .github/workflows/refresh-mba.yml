@@ -9,8 +9,17 @@
 #
 # Saturday 12:00 New York in winter is 17:00 UTC (Actions cron is UTC only, so 13:00 in summer; owner, 2026-12-18). The scheduled run only goes ahead when the repository
 # variable REFRESH_MBA_SCHEDULE is "on" (Settings > Secrets and variables > Actions > Variables; it is on). workflow_dispatch always runs: `ats` picks one family,
-# `only` one or more employers, `trial` the one-employer-per-family trial of evals/runner_trial.json, `dry_run` a
-# fetch that writes nothing, `budget_minutes` one budget for every family (a test of the out-of-time path).
+# `only` one or more employers, `failing` the employers whose employer_health record is failing (pipeline.scrape
+# --failing; with `only`, both), `trial` the one-employer-per-family trial of evals/runner_trial.json, `dry_run` a
+# fetch that writes nothing, `budget_minutes` one budget for every family (a test of the out-of-time path). A run with
+# `only` or `failing` is selective: no dated snapshot, and "(selective)" in its pull request's title. For example:
+#   gh workflow run refresh-mba.yml -f only="Kearney, Cursor"      # the employers whose registry rows were repaired
+#   gh workflow run refresh-mba.yml -f failing=true                # what failed last time
+# A run from another branch than main (`--ref fix/...`, to verify a repair before its merge) scrapes and builds as any
+# other, records health, and opens no data pull request: the body goes to the build job's summary.
+#
+# The build job also runs pipeline.resolve --from-health: proposals for boards that moved, in
+# data/processed/board_proposals_mba.json, applied by a person in the registry, never by the job.
 #
 # No job waits on a runner that is not there. GitHub keeps a job queued for a day when no runner has its labels, and
 # a job that needs it waits that day (three refreshes were lost so in December 2026). So:
@@ -41,6 +50,10 @@ on:
       only:
         description: "employer names, comma-separated (empty: every employer of the family)"
         default: ""
+      failing:
+        description: "only the employers whose health record is failing (pipeline.scrape --failing), with any only names"
+        type: boolean
+        default: false
       trial:
         description: "runner trial: the largest employer of each family (evals/runner_trial.json); overrides only"
         type: boolean
@@ -240,12 +253,13 @@ jobs:
       - name: Scrape ${{ matrix.family }}
         env:
           ONLY: ${{ inputs.only }}
+          FAILING: ${{ inputs.failing }}
           TRIAL: ${{ inputs.trial }}
           DRY_RUN: ${{ inputs.dry_run }}
           RECHECK_CLOSED: ${{ inputs.recheck_closed }}
           BUDGET: ${{ matrix.minutes }}
         run: |
-          args=(--roles mba --refresh --ats "$FAMILY" --no-snapshot --budget-minutes "$BUDGET")
+          args=(--roles mba --refresh --ats "$FAMILY" --no-snapshot --budget-minutes "$BUDGET" --outcomes "$RUNNER_TEMP/outcomes.json")
           [ -n "$SHARD" ] && args+=(--shard "$SHARD")
           [ -n "$RECHECK_CLOSED" ] && args+=(--recheck-closed "$RECHECK_CLOSED")
           if [ "$TRIAL" = "true" ]; then
@@ -258,10 +272,11 @@ jobs:
             for n in "${names[@]}"; do args+=("$(echo "$n" | sed 's/^ *//; s/ *$//')"); done
           fi
           [ "$DRY_RUN" = "true" ] && args+=(--no-db)
+          [ "$FAILING" = "true" ] && args+=(--failing)
           python -m pipeline.scrape "${args[@]}"
       - name: Summarise the run for the pull request
         if: always()
-        run: python -m pipeline.refresh_report summarise --family "$TAG" --log "$PIPELINE_LOG" --out summary --budget-minutes "${{ matrix.minutes }}"
+        run: python -m pipeline.refresh_report summarise --family "$TAG" --log "$PIPELINE_LOG" --out summary --budget-minutes "${{ matrix.minutes }}" --outcomes "$RUNNER_TEMP/outcomes.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -335,9 +350,12 @@ jobs:
           merge-multiple: true
       - name: Pull the backlog, both role sets (the MBA extract also reads the product files, where three of its roles live)
         run: python -m pipeline.backlog pull --roles all
+      - name: Boards that moved (pipeline.resolve; public careers pages only, proposals for a person; a failure never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.resolve --roles mba --from-health --budget-minutes 10
       - name: Dated snapshot of the backlog (once per run, not once per family; a failure is reported and never stops the refresh)
         id: snapshot
-        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '' && inputs.trial != true)
+        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '' && inputs.trial != true && inputs.failing != true)
         continue-on-error: true
         run: python -m pipeline.backlog snapshot --roles mba
       - name: The text cache of the last extract
@@ -405,6 +423,8 @@ jobs:
           SCRAPE_JOBS: ${{ needs.settle.outputs.jobs }}
           RUNNERS: ${{ needs.plan.outputs.runners }}
           SNAPSHOT_OK: ${{ steps.snapshot.outcome }}
+          FAILING: ${{ inputs.failing }}
+          REF: ${{ github.ref_name }}
         run: |
           git config user.name "refresh-mba (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -412,7 +432,15 @@ jobs:
           branch="data/mba-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
           python -m pipeline.refresh_report body --roles mba --run-url "$RUN_URL" --evals "$EVALS_OK" --checks "$CHECKS_OK" \
-            --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" > summary/body.md
+            --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" \
+            --proposals data/processed/board_proposals_mba.json --build-log "$PIPELINE_LOG" > summary/body.md
+          # a run from another branch than main (to verify a repair before its merge) opens no data pull request: it would
+          # carry the branch's own commits. The body goes to the job summary instead.
+          if [ "$REF" != main ]; then
+            { echo "## No data pull request: this run is from $REF, not main"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::a run from $REF opens no data pull request; the body is in the job summary"
+            exit 0
+          fi
           git checkout -b "$branch"
           git add data/processed web/data
           git commit -q -m "MBA refresh of $DATE (refresh-mba run ${{ github.run_number }})"
@@ -423,6 +451,7 @@ jobs:
             exit 0
           fi
           title="MBA refresh of $DATE"
+          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then title="$title (selective)"; fi
           [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
           url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"
