@@ -1,5 +1,5 @@
 -- pipeline/sql/2026-12-20_employer_health.sql: one row per employer and role set, saying how the refreshes have read
--- its board (PLAN.md, "Employer health, moved boards, expiry and a selective refresh", 2026-12-20). Project: GradBuddy
+-- its board (PLAN.md, "A health record per employer, the boards that moved, expiry off", 2026-12-20). Project: GradBuddy
 -- (joanndudsiqrfoemwogm), beside backlog_files, postings and runs: the scrape jobs run on separate runners that share
 -- nothing but this database, and an employer whose fetch fails writes no file.
 -- Written by pipeline/health.py (record) at the end of each pipeline.scrape run with the database on; read by
