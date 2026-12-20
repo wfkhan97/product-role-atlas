@@ -7474,6 +7474,28 @@ failures were visible only as log lines:
   `data/registry.json` keeps the name a board uses, so the move would rename the employer "Apollo" and change its
   backlog file.
 
+**What the first selective run showed** (run 50667676250, `-f only="Kearney, Liberate, Fellow, Nectar Social,
+DriveWealth, BuildOps"`, on this branch):
+- `scrape yello` failed. Kearney was the family's one employer and now is on Workday, so
+  `pipeline.backlog pull --ats yello` exited 1 ("no mba employer in the registry is on that kind of board").
+- Six employers started 27 scrape jobs, one per family and shard. 25 had nothing to do and held the four Mac
+  runners for about 15 minutes.
+
+**What was decided.**
+- A family with no employer is nothing to do, never a failure: `backlog pull --ats` prints its line and exits 0. A
+  scrape of an empty family already reached its last line, and its summary reads as a family that finished.
+- The plan counts, per family and per Workday shard, the employers the run would fetch (`scrape.family_counts`, the
+  scrape's own `--only` and `--failing` rule and `--shard` cut; no request) and starts no job for a line at 0. The
+  plan job now installs the packages and reads the health table for `failing`. When a count cannot be made (no
+  table, a registry that does not load), every family with an employer runs, with a warning: the plan never fails a
+  run. The six-employer run above now starts two jobs: `workday 2 of 2` and `ashby`.
+- No family left: the scrape job's `if` stops it (GitHub rejects an empty matrix), `settle --expected 0` ends at once
+  (no `--expected` still means unknown), and the build does not run, with the notice "nothing to fetch: no employer
+  matched". `close` needs `settle` and `build` with `always()`, so it still runs and finds nothing queued.
+- The `yello` adapter and its line stay: an empty family costs nothing now, and the next Yello employer needs no
+  workflow change. `evals/runner_trial.json` loses its `yello` row (Kearney is a Workday employer; a trial would
+  have reported it as "no log").
+
 ## Later
 
 - From `feat/employer-health` (2026-12-20):

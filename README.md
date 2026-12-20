@@ -329,6 +329,14 @@ request. `gh workflow run refresh-mba.yml -f only="Kearney, Cursor"` reads two e
 `main` (`--ref <branch>`) scrapes, records health and builds as any other, and opens no pull request: its body goes
 to the build job's summary.
 
+The plan job starts a scrape job only for a family (or a Workday shard) with an employer to fetch in this run
+(`pipeline/refresh_plan.py`): a family with no employer in the registry is left out of every run (`yello` since
+Kearney moved to Workday), and a selective run leaves out every family with no named or failing employer, in one line
+of the plan's log. `-f only="Kearney"` starts one job, `workday 2 of 2`. When `failing` cannot read the health table,
+every family with an employer runs, with a warning. When no family is left, no scrape job and no build run, and
+`settle` ends at once with the notice "nothing to fetch: no employer matched". `pipeline.scrape --list-families`
+prints the counts by hand (`--only`, `--failing`, `--ats`, `--shards workday=2`).
+
 A scrape job stops asking a site that refuses
 its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
 its front's challenge page is left alone after that one request and the other boards are read; an employer listed in

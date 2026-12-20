@@ -14,7 +14,9 @@ challenged on 2026-11-28; a challenged board is skipped, then read from its fron
 ## What is set now
 
 - **The variable**: `amazon,apple,ashby,avature,bofa_servlet,eightfold,google,greenhouse,gs_graphql,jibe,kpmg,lever,mckinsey,mcloud,meta,oracle_hcm,paradox,phenom,radancy,smartrecruiters,successfactors,talnet,workday,yello`:
-  every family of the three workflows but `icims`, which stays on GitHub's runners.
+  every family of the three workflows but `icims`, which stays on GitHub's runners. A family named here that has no employer to fetch in a
+  run (`yello` since Kearney moved to Workday on 2026-12-20, or any family a selective run does not touch) starts no
+  job: the plan leaves it out (`pipeline/refresh_plan.py`).
 - **The backup rule**: the GitHub-hosted line of each family is kept in the workflows. A run whose probe no runner
   takes uses those lines on its own. Taking a family out of the variable sends its jobs back to `ubuntu-latest` at
   every run; emptying the variable sends every family back and skips the probe.

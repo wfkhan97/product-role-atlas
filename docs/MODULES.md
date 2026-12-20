@@ -120,7 +120,12 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/refresh_wait.py` — what the refresh workflows wait on, from the run's jobs (the REST API, standard library
   only): `probe` (did a Mac runner take the probe job in 3 minutes), `settle` (wait for the `scrape …` jobs: all done,
   or one queued with none running and nothing started or ended for 30 minutes, or 345 minutes; `decide` is the pure
-  rule), `queued` (the jobs no runner took, for `close`).
+  rule; `--expected 0` ends at once, no `--expected` means unknown), `queued` (the jobs no runner took, for `close`).
+- `pipeline/refresh_plan.py` — the plan job of the three refreshes: the matrix of scrape jobs (runner, budget, time
+  limit), without a job for a family or a Workday shard with no employer to fetch in this run (none in the registry;
+  none named or failing on a selective run), counted with `scrape.family_counts`, the scrape's own selection rule, and
+  no request. Counts it cannot make (no health table for `failing`, a registry that does not load) keep every family
+  with an employer, with a warning. `pipeline.scrape --list-families [--shards workday=2]` prints the same counts.
 - `pipeline/refresh_report.py` — `summarise` (each scrape job: its log into `summary/<family>.json`: counts, partial
   fetches, failed employers, the out-of-time line, whether the scrape reached its end, and with `--outcomes` the
   scrape's outcome per employer) and `body` (the build: the data pull request's body for `--roles mba|product|tech`,
