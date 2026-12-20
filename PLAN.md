@@ -7367,7 +7367,55 @@ The owner went through the items "Later" held for after the workshop and closed 
   room (`PROJECT_ASKS_ENABLED` is unchanged), the two QR codes.
 - Still open, in another thread of the owner's: reading the session's data ("First, in this order", item 2).
 
+## No family holds a refresh (`fix/refresh-no-family-holds`, 2026-12-20)
+
+**What was found.** Three scheduled refreshes were lost (runs 49174845127, 49482316964, 49720823757), and a slow scrape
+was not the cause:
+- The `scrape workday` jobs had the labels `self-hosted, macOS`. The Mac's runners were offline, so no runner took
+  them. They sat queued for exactly 24 hours, and GitHub cancelled them ("exceeded the maximum execution time while
+  awaiting a runner"). `timeout-minutes` does not count time in the queue. The build job needed `scrape`, so it waited
+  the same 24 hours. With every family but `icims` in `REFRESH_SELF_HOSTED`, an offline Mac would now hold almost the
+  whole refresh.
+- After the wait, the builds failed for their own reasons. On 12-14, `pipeline.backlog snapshot --roles mba` raised on
+  one `HTTP 429 too_many_connections` from Supabase storage (file 1,6xx of 1,815), and the build stopped before the
+  extract. On 12-17, the tech data pull request conflicted: the build job checked out the commit the run started on,
+  24 hours old by then, not the branch's head.
+- One family can also hold a run on its own. In run 50533897264 (MBA, 2026-12-19), `scrape icims` took 280 of the run's
+  338 minutes. All 21 iCIMS boards answered HTTP 504 to every search. Each of about 119 searches an employer was tried
+  three times, with waits of 5 and 10 seconds: 7,515 requests, 5,010 answered with a 5xx, 0 postings fetched.
+
+**What was decided, and why.**
+- No job needs a job that may run on the Mac. A `probe` job asks the Mac's labels for one trivial step, and `plan`
+  waits 3 minutes for a runner to take it. When none does, every family of the run uses its GitHub-hosted line (the
+  backup rule of `docs/SELF_HOSTED_RUNNER.md`, now applied by the run itself), and the pull request says so. A run on
+  GitHub's runners reads less of Workday; a run that waits a day reads nothing.
+- Each family has a budget: twice its longest recent run, rounded up to 15 minutes, never under 30 (`icims` 60: its
+  healthy runs take 4 to 10 minutes). `pipeline.scrape --budget-minutes` sends no request after it, and the job stops
+  15 minutes later. An employer not read keeps its file as it was, so nothing of it is closed. The scrape exits 0 and
+  its log names the employers not read. A budget is raised when its family is reported out of time in two runs in a row.
+- The build needs a `settle` job, not the scrape jobs. `settle` ends when every scrape job is done, or when one is
+  still queued, none is running, and no scrape job has started or ended for 30 minutes, or at 345 minutes. The build
+  then goes ahead without the families that did not finish, and the pull request names each one and why, before the
+  table. The 30 minutes have a known false positive: when another workflow's jobs hold all four Mac runners that long,
+  the queued families are left out of this run. They are read at the next one.
+- A breaker per fetch: three listing requests in a row that end in a 429, a 5xx or a network error, with none of the
+  fetch read, give the board up (`common.BoardDown`; the employer fails and its file is untouched). The 504 case above
+  then costs about a minute an employer, not 13. A 4xx does not count: it is the board's answer. When an earlier
+  listing page of the fetch was read, the fetch goes on with one try and no wait a page. Three is above the probes the
+  adapters make before a first read (SuccessFactors tries its RSS feed after a failed search page: two at most).
+- Requests get a connect timeout of 10 seconds (the read timeout stays 30).
+- The build checks out the branch's head (`ref: github.ref_name`), not the run's commit.
+- The dated snapshot tries one file's upload again on a 429 or a 5xx, and its step no longer stops the build: a
+  failure is a line in the pull request.
+- A `close` job cancels the run when a job is still queued at its end, so a probe or scrape job no runner took does
+  not hold the workflow's concurrency group for a day.
+- The summary and the body of the pull request moved from inline Python in each workflow to `pipeline/refresh_report.py`.
+  The three bodies read as before; a test holds that for a run where every family finished.
+
 ## Later
+
+- The probe, `settle` and `close` jobs have not yet run in Actions (2026-12-20, `fix/refresh-no-family-holds`): the
+  first refresh after the merge shows them. A dispatch with `-f budget_minutes=1` shows the out-of-time path.
 
 - Who to meet redesigned (2026-12-08, `feat/who-to-meet`), not built: a professor's crumb back from the faculty sidebar
   (`classes.spec`'s crumb case runs with the redesign off); the list under "More companies hiring …" is every employer,

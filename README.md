@@ -281,7 +281,23 @@ By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"]
 `refresh-tech.yml` is a count by default (`count_only` defaults to true: no detail fetch, nothing written, no pull
 request); a real tech refresh by hand needs `-f count_only=false`. A family named in `REFRESH_SELF_HOSTED` runs on
 the Mac; taking it out of the variable sends it back to GitHub's runners at the next run (the hosted line is kept in
-each workflow as the backup). A scrape job stops asking a site that refuses
+each workflow as the backup).
+
+No job of a refresh waits on a runner that is not there. A `probe` job asks the Mac's labels for one trivial step;
+when no runner takes it in 3 minutes, every family of the run uses its GitHub-hosted line, with a warning in the run
+and a line in the pull request. Each family has a budget (`minutes` on its line of the workflow: twice its longest
+recent run, rounded up to 15, never under 30); its scrape runs with `pipeline.scrape --budget-minutes`, and its job
+stops 15 minutes after the budget. `-f budget_minutes=N` gives every family of a dispatch the same budget (a small one
+tests the path). A `settle` job waits for the scrape jobs and ends when all are done, when one is still queued and no
+scrape job has started or ended for 30 minutes, or at 345 minutes (`pipeline/refresh_wait.py`). The build needs
+`settle`, not the scrape jobs, so it goes ahead without a family that did not finish, and the pull request names that
+family above the table: "ran out of time after N min: X of Y employers not read", "did not run: no runner took the
+job", or the job failed or stopped. An employer not read keeps its file as it was; nothing of it is closed. The build
+checks out the branch's head, not the commit the run started on. A dated snapshot that fails is a line in the pull
+request, never a stop. A last `close` job cancels the run when a job is still queued, so the run does not hold the
+workflow's concurrency group for a day. `pipeline/refresh_report.py` writes the summaries and the pull request's body.
+
+A scrape job stops asking a site that refuses
 its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
 its front's challenge page is left alone after that one request and the other boards are read; an employer listed in
 `data/raw/workday_fronts.json` (Phenom, Radancy and Eightfold careers sites) is then read from its own careers site, and

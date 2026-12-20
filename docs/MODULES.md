@@ -102,7 +102,21 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   stay in the statistics for 12 months (`KEEP_CLOSED_DAYS`) with `open: false`; the product set drops them.
 - `pipeline/backlog.py` — the backlog's store: the `backlog_files` and `postings` tables (GradBuddy project).
   `push` (the scrape pushes each file as it writes it), `pull`, `verify`, `status`, `snapshot`; a full scrape keeps the
-  newest four dated snapshots in the `backlog` bucket. Push never deletes; pull never overwrites a local posting the database lacks.
+  newest four dated snapshots in the `backlog` bucket. Push never deletes; pull never overwrites a local posting the database lacks. A snapshot tries one
+  file's upload again on 429 or a 5xx (`upload`, at most 50 seconds of waits a file).
+- `pipeline/adapters/common.py` — every board request (`get`, `post`): three tries, waits of 5 and 10 seconds on a
+  429 or a 5xx, 10 seconds to connect and 30 to read. The run's budget (`set_deadline`, `scrape --budget-minutes`):
+  after it no request is sent and no retry waits (`OutOfTime`); the scrape leaves the employer's file as it was. The
+  breaker: three listing requests of one fetch in a row that end in a 429, a 5xx or a network error, with none of the
+  fetch read, raise `BoardDown` (the employer fails, its file untouched); after a read, the fetch goes on with one try
+  a page. Also the refusal rules (`Refused`), the listing failures that make a fetch incomplete, and `Held`.
+- `pipeline/refresh_wait.py` — what the refresh workflows wait on, from the run's jobs (the REST API, standard library
+  only): `probe` (did a Mac runner take the probe job in 3 minutes), `settle` (wait for the `scrape …` jobs: all done,
+  or one queued with none running and nothing started or ended for 30 minutes, or 345 minutes; `decide` is the pure
+  rule), `queued` (the jobs no runner took, for `close`).
+- `pipeline/refresh_report.py` — `summarise` (each scrape job: its log into `summary/<family>.json`: counts, partial
+  fetches, failed employers, the out-of-time line, whether the scrape reached its end) and `body` (the build: the data
+  pull request's body for `--roles mba|product|tech`, with the families that did not finish and why, before the table).
 - `pipeline/store.py` — the `atlas-store` bucket, one manifest per store (`evals`, `caches`, `logs`). `push` uploads
   changed files and never deletes; `pull` writes differing files and keeps a newer local one; `status`; `bootstrap`.
   `pipeline/env.py` is the one reader of `.env`.
