@@ -2,6 +2,8 @@
 
 usage: python -m pipeline.scrape [--only COMPANY ...] [--refresh] [--roles product|mba|tech] [--batch N] [--count-only FILE]
                                  [--budget-minutes N] [--failing [N]] [--outcomes FILE]
+       python -m pipeline.scrape --roles mba --list-families [--only ...] [--failing] [--ats X] [--shards workday=2]
+                                 (prints {family: employers this run would fetch}; no request; pipeline/refresh_plan.py)
 Raw results are kept per company in data/raw/jobs/<slug>.json (data/raw/jobs_mba/ for --roles mba, jobs_tech/ for tech).
 
 The file is a backlog, not a snapshot. A company that has a file is skipped unless --refresh (or --force, the
@@ -337,6 +339,50 @@ def shard(entries, spec):
     return entries[k - 1::n]
 
 
+def chosen_by_name(name, only=None, failing=None):
+    """The --only and --failing rule of a run: with failing (a set of slugs), the failing employers and the --only names
+    together; else the --only names; else everyone."""
+    if failing is not None:
+        return name in (only or ()) or slug(name) in failing
+    return not only or name in only
+
+
+def family_counts(reg, only=None, failing=None, ats=None, shards=None):
+    """{family: employers a run with these arguments would fetch}, with no request. Only families with an adapter;
+    a family with no employer selected is 0 when the registry has it. shards: {family: N} adds "family K/N" keys,
+    each part cut as `shard` cuts it (over the family's registry rows, before the names are applied)."""
+    fam = collections.defaultdict(list)
+    for e in reg:
+        if e.get("ats") in ADAPTERS and (not ats or e["ats"] == ats):
+            fam[e["ats"]].append(e)
+    out = {}
+    for f, rows in sorted(fam.items()):
+        out[f] = sum(1 for e in rows if chosen_by_name(e["company"], only, failing))
+        for k in range(1, (shards or {}).get(f, 0) + 1):
+            part = shard(rows, f"{k}/{shards[f]}")
+            out[f"{f} {k}/{shards[f]}"] = sum(1 for e in part if chosen_by_name(e["company"], only, failing))
+    return out
+
+
+def list_families(args):
+    """scrape --list-families: print {family: employers to fetch} as JSON. With --failing and no readable health
+    table, every employer counts (the plan keeps every family that has one) and one line says so; never a failure."""
+    failing = None
+    if args.failing is not None:
+        failing = health.failing(args.roles, args.failing) if backlog.configured() else None
+        if failing is None:
+            logger.warning("--list-families --failing: the employer_health table cannot be read; every family with an "
+                           "employer is listed")
+            args = argparse.Namespace(**dict(vars(args), only=None))
+    shards = {}
+    for spec in args.shards or ():
+        f, _, n = spec.partition("=")
+        shards[f] = int(n)
+    counts = family_counts(load_registry(args.roles), args.only, failing, args.ats, shards)
+    print(json.dumps(counts, sort_keys=True))
+    return counts
+
+
 def merge(old, fetched, entry, today, full=True, checked=None):
     """Add what a board shows today to a company's backlog. Returns (postings, note when nothing was closed).
 
@@ -502,8 +548,15 @@ def main():
                     "employer not read by then keeps its file as it was (0: no budget)")
     ap.add_argument("--failing", nargs="?", type=int, const=1, metavar="N", help="only the employers whose employer_health row "
                     "is failing (pipeline.health.is_failing, N attempts in a row; default 1), and any --only names; implies --refresh")
+    ap.add_argument("--list-families", action="store_true", help="print {family: employers this run would fetch} as JSON "
+                    "(the same --roles, --ats, --only and --failing) and stop; no request to any board")
+    ap.add_argument("--shards", nargs="*", metavar="FAMILY=N", help="with --list-families: also count each of the N "
+                    "parts of FAMILY as --shard K/N cuts it")
     ap.add_argument("--outcomes", metavar="FILE", help="write one outcome per employer tried (status, kind, note, counts) to FILE as JSON")
     args = ap.parse_args()
+    if args.list_families:
+        list_families(args)
+        return
     common.set_deadline(args.budget_minutes * 60)
     count = {} if args.count_only else None
     db = not args.no_db and backlog.configured() and count is None
@@ -534,10 +587,7 @@ def main():
         name = entry["company"]
         if picked is not None and name not in picked:
             continue
-        if failing is not None:   # the failing employers and the --only names together
-            if name not in (args.only or ()) and slug(name) not in failing:
-                continue
-        elif args.only and name not in args.only:
+        if not chosen_by_name(name, args.only, failing):   # with --failing, the failing employers and the --only names
             continue
         if args.group and not entry.get("group", "").startswith(args.group):
             continue

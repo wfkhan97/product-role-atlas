@@ -116,9 +116,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m pipeline.refresh_wait probe --job "probe self-hosted runners" --minutes 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python packages (the registry and the health table are read to leave out families with nothing to fetch)
+        run: pip install -r requirements.txt
       - name: The families this run scrapes
         id: families
         env:
+          ONLY: ${{ inputs.only }}
+          FAILING: ${{ inputs.failing }}
+          # --failing reads the employer_health table; without it every family with an employer is kept
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           ATS: ${{ inputs.ats || 'all' }}
           # The repository variable REFRESH_SELF_HOSTED names the families (comma-separated, e.g. "workday") whose
           # jobs run on the self-hosted Mac (docs/SELF_HOSTED_RUNNER.md) instead of the runner on their line: Workday
@@ -134,6 +143,8 @@ jobs:
           # up to 15, never under 30 (runs of November and December 2026: icims 19 and jibe 18 minutes;
           # the others 12 or less). The job's time limit is the
           # budget plus 15. A family reported "out of time" in two runs in a row needs a larger budget here.
+          # pipeline.refresh_plan starts no job for a line with no employer to fetch in this run (none in the registry,
+          # or none named or failing on a selective run).
           FAMILIES: |
             {"family": "workday", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "greenhouse", "runner": "ubuntu-latest", "minutes": 30}
@@ -155,34 +166,13 @@ jobs:
             {"family": "bofa_servlet", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "paradox", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "gs_graphql", "runner": "ubuntu-latest", "minutes": 30}
-        run: |
-          python3 - <<'PY'
-          import json, math, os
-          rows = [json.loads(line) for line in os.environ["FAMILIES"].splitlines() if line.strip()]
-          ats = os.environ["ATS"]
-          if ats != "all":
-              rows = [r for r in rows if r["family"] == ats]
-              if not rows:
-                  raise SystemExit(f"::error::no family {ats!r} in this workflow")
-          runners = os.environ["RUNNERS"]   # self-hosted, hosted-fallback, or hosted (no family names the Mac)
-          mine = {x.strip() for x in os.environ.get("SELF_HOSTED", "").split(",") if x.strip()}
-          budget = os.environ.get("BUDGET", "").strip()
-          for r in rows:
-              if r["family"] in mine and runners == "self-hosted":
-                  r["runner"] = ["self-hosted", "macOS"]
-              if budget:
-                  r["minutes"] = float(budget)
-              r["timeout"] = math.ceil(r["minutes"]) + 15   # GitHub's expressions cannot add
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write("families=" + json.dumps(rows) + "\n")
-              f.write(f"count={len(rows)}\nrunners={runners}\n")
-          print(runners + ": " + ", ".join(f"{r['family']} ({r['minutes']:g} min)" for r in rows))
-          PY
+        run: python -m pipeline.refresh_plan --roles product
 
   scrape:
     name: scrape ${{ matrix.family }}
     needs: [gate, plan]
-    if: needs.gate.outputs.go == 'true'
+    # no family left (a selective run that matched no employer): GitHub rejects an empty matrix
+    if: needs.gate.outputs.go == 'true' && needs.plan.outputs.count != '0'
     runs-on: ${{ matrix.runner }}
     # the family's budget plus 15 minutes for the backlog pull, the summary and the log (plan adds them)
     timeout-minutes: ${{ matrix.timeout }}
@@ -261,11 +251,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m pipeline.refresh_wait settle --expected "${{ needs.plan.outputs.count }}"
+      - name: Nothing to fetch
+        if: needs.plan.outputs.count == '0'
+        run: |
+          echo "::notice::nothing to fetch: no employer matched. No build and no pull request."
+          echo "Nothing to fetch: no employer matched (see the plan job). No build and no pull request." >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: merge registry, extract, build, checks, pull request
     needs: [gate, plan, settle]
-    if: ${{ !cancelled() && needs.gate.outputs.go == 'true' && needs.plan.result == 'success' && inputs.dry_run != true }}
+    if: ${{ !cancelled() && needs.gate.outputs.go == 'true' && needs.plan.result == 'success' && inputs.dry_run != true && needs.plan.outputs.count != '0' }}
     runs-on: ubuntu-latest
     # 340, not 180: an extract with a cold text cache (any change to the taxonomy, pipeline/tax.py,
     # pipeline/extract.py or a depth file empties it) tags every posting on two cores, ~3.5 hours for the MBA set

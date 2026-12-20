@@ -99,3 +99,18 @@ def test_queued_names_the_jobs_no_runner_took():
     jobs = OTHERS + [job("probe self-hosted runners", "queued"), job("scrape workday", "queued"),
                      job("scrape lever", "completed", T0, T0, "success")]
     assert rw.queued_jobs(jobs) == ["probe self-hosted runners", "scrape workday"]
+
+
+def test_zero_expected_jobs_ends_at_once_and_unknown_still_waits():
+    """The plan left out every family (a selective run that matched no employer): no scrape job will appear, so the
+    wait ends at once, not after 30 minutes. Without --expected the number is unknown and one job is still awaited."""
+    assert rw.decide(OTHERS, T0, T0, T0, expected=0) == (True, "no scrape job", [])
+    assert rw.decide(OTHERS, T0, T0 + 29 * MIN, T0)[:2] == (False, "waiting")
+    assert rw.decide(OTHERS, T0, T0 + 30 * MIN, T0)[:2] == (True, "stalled")
+
+
+def test_settle_with_zero_expected_asks_nothing_and_writes_its_case(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
+    rw.main_settle(0, fetch=lambda: (_ for _ in ()).throw(AssertionError("no API call")), sleep=lambda s: None)
+    assert dict(line.split("=", 1) for line in out.read_text().splitlines()) == {"case": "no scrape job", "jobs": "{}"}
