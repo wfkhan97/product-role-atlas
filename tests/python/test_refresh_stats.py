@@ -139,6 +139,14 @@ def test_extract_writes_the_same_counts_and_refresh_stats_reads_them(tmp_path, m
     assert RS.postings_counts("tech")["seen_7d"] == 1, "the file, not a second reading"
 
 
+def test_with_expiry_on_the_share_is_of_the_postings_still_shown(tmp_path, monkeypatch):
+    _raw(tmp_path, monkeypatch, RAW)
+    monkeypatch.setattr(E, "EXPIRE_OPEN", True)
+    p = RS.postings_counts("tech", recount=True)
+    assert (p["open"], p["seen_7d"], p["seen_8_14d"], p["older"]) == (4, 2, 2, 2), "the expired ones are not open any more"
+    assert p["verified_share"] == 0.5 and p["expiry_on"] is True
+
+
 def _prev(date, emp, post):
     return json.dumps({"date": date, "roles": "mba", "employers": {"verified_share": emp}, "postings": {"verified_share": post}})
 

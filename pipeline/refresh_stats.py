@@ -146,8 +146,10 @@ def postings_counts(roles, recount=False):
         f = extract.freshness(roles, extract.postings.freshness, extract.postings.reference, extract.postings.expired)
     if f["older"] != f["would_expire"]:
         raise ValueError(f"freshness: older {f['older']} is not the would-expire count {f['would_expire']}")
-    return {"open": f["open"], "seen_7d": f["seen_7d"], "seen_8_14d": f["seen_8_14d"], "older": f["older"],
-            "verified_share": round(f["seen_7d"] / f["open"], 4) if f["open"] else None,
+    # with expiry on, the older ones are no longer shown as open: the share is of the postings still shown
+    shown = f["open"] - (f["older"] if f["expiry_on"] else 0)
+    return {"open": shown, "seen_7d": f["seen_7d"], "seen_8_14d": f["seen_8_14d"], "older": f["older"],
+            "verified_share": round(f["seen_7d"] / shown, 4) if shown else None,
             "expiry_on": f["expiry_on"], "reference": f["reference"]}
 
 
