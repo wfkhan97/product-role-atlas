@@ -169,3 +169,33 @@ def test_checked_postings_close_only_on_the_boards_word():
     assert "closed" not in j["b"] and j["b"]["last_seen"] == "2026-10-28", "still on the board: open, seen today"
     assert j["c"]["closed"] == "2026-10-28", "the board says gone: closed"
     assert "closed" not in j["d"] and j["d"]["last_seen"] == "2026-10-20", "cannot tell: as it was"
+
+
+def test_a_full_fetch_closes_the_open_postings_of_the_board_the_employer_left_and_they_do_not_count_in_few():
+    """The employer moved from Yello to this board (ENTRY's greenhouse): its old postings never come back from here."""
+    from pipeline.scrape import few_came_back
+    old = {"scraped_at": "2026-12-13T00:00:00",
+           "jobs": [job(f"y{k}", ats="yello", last_seen="2026-12-13") for k in range(20)] + [job("g1", ats="greenhouse"), job("g2")]}
+    assert not few_came_back(old, [job("g1")], "greenhouse"), "2 open postings of this board: under the rule's ten"
+    assert few_came_back(old, [job("g1")]), "without the family every open posting counts"
+    jobs, note = merge(old, [job("g1"), job("new")], ENTRY, "2026-12-20")
+    by = by_url(jobs)
+    assert note is None and len(jobs) == 23, "nothing is deleted"
+    assert all(by[f"y{k}"]["closed"] == "2026-12-20" for k in range(20)), "the old board's postings close that day"
+    assert by["g2"]["closed"] == "2026-12-20" and "closed" not in by["g1"]
+
+
+def test_the_few_rule_on_this_boards_own_postings_still_closes_nothing_at_all():
+    old = {"scraped_at": "2026-12-13T00:00:00",
+           "jobs": [job(f"y{k}", ats="yello") for k in range(5)] + [job(f"g{k}", ats="greenhouse") for k in range(12)]}
+    jobs, note = merge(old, [job("g0")], ENTRY, "2026-12-20")
+    assert note == "1 of 12 open postings came back; nothing was closed"
+    assert not any(j.get("closed") for j in jobs)
+
+
+def test_a_check_one_by_one_does_not_ask_this_board_about_another_boards_posting():
+    from pipeline.scrape import check_missing
+    old = {"jobs": [job("a", ats="greenhouse"), job("b", ats="greenhouse"), job("y", ats="yello")]}
+    asked = []
+    checked, note = check_missing(lambda c, cfg, j: asked.append(j["url"]) or True, "X", {}, old, [job("a")], ats="greenhouse")
+    assert "y" not in asked and set(checked) == {"b"}

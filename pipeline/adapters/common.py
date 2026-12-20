@@ -51,6 +51,19 @@ class BoardDown(RuntimeError):
     """LISTING_GIVE_UP listing pages of one fetch in a row answered a server error, and none of the fetch was read."""
 
 
+class Moved(RuntimeError):
+    """The board's own page sends us to another host: the employer moved its postings elsewhere (pipeline.resolve
+    looks for where). Raised by an adapter that reads a board page first (moved_away)."""
+
+
+def moved_away(r, host):
+    """Raise Moved when the answer `r` to a request for a page on `host` came from another host after redirects
+    (Kearney's Yello board answered from its Workday board on 2026-12-19)."""
+    final = host_of(getattr(r, "url", "") or "")
+    if final and final != host_of(host):
+        raise Moved(f"https://{host_of(host)}/ redirects to {r.url}")
+
+
 # The run's time budget (pipeline.scrape --budget-minutes): a deadline for the whole process. A request is not sent
 # once it has passed, and a retry wait that would end after it is not started: OutOfTime is raised instead, and
 # pipeline.scrape leaves the employer's file as it was. A family whose boards are slow ends on time with what it read.

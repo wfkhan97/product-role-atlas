@@ -2,7 +2,7 @@ import datetime
 import html
 import re
 import time
-from .common import get, strip_html, job, listing_failed
+from .common import get, strip_html, job, listing_failed, moved_away
 
 XHR = {"X-Requested-With": "XMLHttpRequest", "Accept": "application/json"}
 SEARCH_URL_RE = re.compile(r'data-search-url="([^"]+)"')
@@ -44,6 +44,7 @@ def fetch(company, cfg, title_ok, max_pages=40):
     host, board = cfg["host"], cfg.get("board", 1)
     r = get(f"https://{host}/job_boards/{board}", headers={"Accept": "text/html"})
     r.raise_for_status()
+    moved_away(r, host)   # the board page answered from another host: the employer moved its board
     m = SEARCH_URL_RE.search(r.text)
     if not m:
         raise RuntimeError(f"no search URL on https://{host}/job_boards/{board}")
