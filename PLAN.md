@@ -7400,7 +7400,7 @@ was not the cause:
   the queued families are left out of this run. They are read at the next one.
 - A breaker per fetch: three listing requests in a row that end in a 429, a 5xx or a network error, with none of the
   fetch read, give the board up (`common.BoardDown`; the employer fails and its file is untouched). The 504 case above
-  then costs about a minute an employer, not 13. A 4xx does not count: it is the board's answer. When an earlier
+  then costs nine requests an employer, not about 360. A 4xx does not count: it is the board's answer. When an earlier
   listing page of the fetch was read, the fetch goes on with one try and no wait a page. Three is above the probes the
   adapters make before a first read (SuccessFactors tries its RSS feed after a failed search page: two at most).
 - Requests get a connect timeout of 10 seconds (the read timeout stays 30).
