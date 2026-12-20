@@ -43,6 +43,42 @@ class Refused(RuntimeError):
     """The host answered with its front's challenge, or the site answers 429 too often to go on (see REFUSE_MIN)."""
 
 
+class OutOfTime(RuntimeError):
+    """The run's time budget is spent (set_deadline): no request is sent after it, and no retry waits past it."""
+
+
+class BoardDown(RuntimeError):
+    """LISTING_GIVE_UP listing pages of one fetch in a row answered a server error, and none of the fetch was read."""
+
+
+# The run's time budget (pipeline.scrape --budget-minutes): a deadline for the whole process. A request is not sent
+# once it has passed, and a retry wait that would end after it is not started: OutOfTime is raised instead, and
+# pipeline.scrape leaves the employer's file as it was. A family whose boards are slow ends on time with what it read.
+_deadline = None   # time.monotonic() at which the budget ends; None: no budget
+
+
+def set_deadline(seconds):
+    """The budget ends `seconds` from now. None or 0: no budget."""
+    global _deadline
+    _deadline = time.monotonic() + seconds if seconds else None
+
+
+def out_of_time():
+    return _deadline is not None and time.monotonic() >= _deadline
+
+
+def _out_of_time(what):
+    _fetch.timed_out = True
+    return OutOfTime(f"the run was out of time before {what}")
+
+
+def _wait(seconds, what):
+    """Sleep before a retry, unless the budget ends first."""
+    if _deadline is not None and time.monotonic() + seconds >= _deadline:
+        raise _out_of_time(what)
+    time.sleep(seconds)
+
+
 def host_of(url):
     return re.sub(r"^[a-z]+://", "", url or "").split("/")[0].split(":")[0].lower()
 
@@ -95,10 +131,57 @@ def _count_answer(url, status):
 # stops paging on a bad answer looked like a board whose other jobs had all closed.
 _fetch = threading.local()
 
+# The breaker, per fetch. A listing request counts as failed when its last try answered 429 or a 5xx, or raised a
+# network error; a 4xx is the board's answer and ends the count. When LISTING_GIVE_UP of them in a row have failed:
+# - and no listing request of this fetch has been read, the board is down: BoardDown is raised, now and for every
+#   later request of the fetch. On 2026-12-19 all 21 iCIMS boards answered 504 to every search, and the retries of
+#   their 119 searches each took 280 minutes of the MBA run and read nothing.
+# - and an earlier one was read, the board went down mid-fetch: the fetch goes on, with one try and no wait for each
+#   of its later listing requests, until one is read again.
+# An adapter that tries a second endpoint after a failed first one (SuccessFactors' RSS feed after its search page)
+# is safe: a read resets the count, and the probes before the first read are fewer than LISTING_GIVE_UP.
+LISTING_GIVE_UP = 3
+
 
 def start_fetch():
     _fetch.failed = []
     _fetch.reused = 0
+    _fetch.down_run = 0      # listing requests in a row that failed
+    _fetch.listed = False    # a listing request of this fetch was read
+    _fetch.down = None       # why the board is down (BoardDown), once it is
+    _fetch.timed_out = False  # OutOfTime was raised in this fetch
+
+
+def board_down():
+    """Why this thread's fetch gave up on its board (BoardDown), or None."""
+    return getattr(_fetch, "down", None)
+
+
+def fetch_timed_out():
+    """Whether this thread's fetch met the end of the budget: an adapter that went on after OutOfTime returned less
+    than the board shows."""
+    return getattr(_fetch, "timed_out", False)
+
+
+def _listing_answer(url, failed, what):
+    """Count a listing request's final answer for the breaker; raise BoardDown when the board is down."""
+    if failed is None:   # a 4xx: the board answered
+        _fetch.down_run = 0
+        return
+    if not failed:
+        _fetch.down_run = 0
+        _fetch.listed = True
+        return
+    _fetch.down_run = getattr(_fetch, "down_run", 0) + 1
+    if _fetch.down_run < LISTING_GIVE_UP:
+        return
+    if not getattr(_fetch, "listed", False):
+        _fetch.down = f"{_fetch.down_run} listing pages in a row answered {what} and none was read ({host_of(url)})"
+        logger.warning("%s: the board is down; the fetch stops", _fetch.down)
+        raise BoardDown(_fetch.down)
+    if _fetch.down_run == LISTING_GIVE_UP:
+        logger.warning("%s: %d listing pages in a row answered %s; the fetch goes on with one try and no wait a page",
+                       host_of(url), _fetch.down_run, what)
 
 
 def texts_reused():
@@ -183,9 +266,16 @@ def _request(method, url, kw, listing=False, public=False):
     by an answer that is the front's challenge, which is never retried and not counted in the site's answers. With listing=True (a page that lists jobs, not one job's detail) a final answer that is not 2xx is recorded
     with listing_failed. public=True: a page the board publishes for anyone, asked even of a host whose API answered
     the challenge (see REFUSE_MIN); its own challenge ends every request to the host. Only the method and the URL are
-    logged, never the headers or the body."""
-    kw.setdefault("timeout", 30)
-    for attempt in range(3):
+    logged, never the headers or the body.
+    The budget (set_deadline) and the breaker (LISTING_GIVE_UP) apply: OutOfTime and BoardDown are raised as they say.
+    The default timeout is 10 seconds to connect and 30 to read; an adapter's own timeout= is kept."""
+    kw.setdefault("timeout", (10, 30))
+    tries = 1 if listing and getattr(_fetch, "down_run", 0) >= LISTING_GIVE_UP else 3   # a board down mid-fetch
+    for attempt in range(tries):
+        if board_down():
+            raise BoardDown(board_down())
+        if out_of_time():
+            raise _out_of_time(f"{method} {url}")
         if refused(url, public):
             raise Refused(f"{site_of(url)} refuses this address")
         STATS["requests"] += 1
@@ -200,20 +290,25 @@ def _request(method, url, kw, listing=False, public=False):
                                "the host is asked nothing more in this run" if public else "the board is not asked again in this run")
                 raise Refused(f"{host_of(url)} answered with a challenge")
             _count_answer(url, r.status_code)
-            if r.status_code in RETRY_STATUS and attempt < 2:
+            if r.status_code in RETRY_STATUS and attempt < tries - 1:
                 STATS["429" if r.status_code == 429 else "5xx"] += 1
                 logger.warning("%d from %s %s; waiting %ds", r.status_code, method, url, 5 * (attempt + 1))
-                time.sleep(5 * (attempt + 1))
+                _wait(5 * (attempt + 1), f"{method} {url}")
                 continue
             break
         except requests.RequestException as e:
-            if attempt == 2:
+            if attempt == tries - 1:
+                if listing:
+                    _listing_answer(url, True, f"{type(e).__name__}")
                 raise
             STATS["retries"] += 1
             logger.warning("%s %s failed (%s: %s); retrying", method, url, type(e).__name__, str(e)[:120])
-            time.sleep(2)
+            _wait(2, f"{method} {url}")
     if listing and not 200 <= r.status_code < 300:
         listing_failed(f"{method} {url}: HTTP {r.status_code}")
+    if listing:
+        failed = False if 200 <= r.status_code < 300 else True if r.status_code in RETRY_STATUS else None
+        _listing_answer(url, failed, f"HTTP {r.status_code}")
     return r
 
 

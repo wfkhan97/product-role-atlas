@@ -89,7 +89,7 @@ def test_post_retries_a_network_error_twice_then_raises(monkeypatch, no_sleep):
     request, calls = fake_request([requests.ConnectionError, requests.ConnectionError, 200])
     monkeypatch.setattr(common.SESSION, "request", request)
     assert common.post("https://board.example/search", json={"q": "x"}).status_code == 200
-    assert calls[0][0] == "POST" and calls[0][2]["json"] == {"q": "x"} and calls[0][2]["timeout"] == 30
+    assert calls[0][0] == "POST" and calls[0][2]["json"] == {"q": "x"} and calls[0][2]["timeout"] == (10, 30)
     assert common.STATS["retries"] == 2 and no_sleep == [2, 2]
     request, calls = fake_request([requests.ConnectionError] * 3)
     monkeypatch.setattr(common.SESSION, "request", request)
@@ -202,3 +202,118 @@ def test_site_of_is_the_last_two_labels_of_the_host():
     assert common.site_of("https://Boards.Greenhouse.io:443/x") == "greenhouse.io"
     assert common.site_of("") == ""
 
+
+
+def test_an_adapters_own_timeout_is_kept(monkeypatch, no_sleep):
+    request, calls = fake_request([200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    common.get("https://board.example/jobs", timeout=90)
+    assert calls[0][2]["timeout"] == 90
+
+
+# ---------- the breaker: a board whose listing pages all answer server errors ----------
+@pytest.fixture
+def fetch(no_sleep):
+    common.start_fetch()
+    yield no_sleep
+    common.start_fetch()
+
+
+def test_three_listing_pages_in_a_row_that_fail_with_none_read_raise_board_down(monkeypatch, fetch):
+    request, calls = fake_request([504] * 9)
+    monkeypatch.setattr(common.SESSION, "request", request)
+    for q in ("a", "b"):
+        assert common.get(f"https://acme.icims.com/jobs/search?q={q}", listing=True).status_code == 504
+    with pytest.raises(common.BoardDown, match=r"3 listing pages in a row answered HTTP 504 and none was read \(acme.icims.com\)"):
+        common.get("https://acme.icims.com/jobs/search?q=c", listing=True)
+    assert len(calls) == 9 and fetch == [5, 10] * 3, "each page had its three tries"
+    with pytest.raises(common.BoardDown):
+        common.get("https://acme.icims.com/jobs/1")   # nothing more is asked in this fetch
+    assert len(calls) == 9 and common.board_down()
+    common.start_fetch()
+    assert common.board_down() is None, "the next employer's fetch starts clean"
+
+
+def test_a_board_that_dies_mid_fetch_goes_on_with_one_try_and_no_wait(monkeypatch, fetch):
+    request, calls = fake_request([200] + [504] * 9 + [504, 504] + [200] + [504, 504, 200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    common.get("https://b.example/search?page=1", listing=True)          # read
+    for page in (2, 3, 4):
+        common.get(f"https://b.example/search?page={page}", listing=True)  # three tries each, then the third in a row
+    assert len(calls) == 10 and fetch == [5, 10] * 3
+    del fetch[:]
+    for page in (5, 6):
+        assert common.get(f"https://b.example/search?page={page}", listing=True).status_code == 504
+    assert len(calls) == 12 and fetch == [], "one try a page, no wait"
+    assert common.get("https://b.example/search?page=7", listing=True).status_code == 200
+    assert common.get("https://b.example/search?page=8", listing=True).status_code == 200
+    assert len(calls) == 16 and fetch == [5, 10], "a page read resets the count: page 8 has its tries again"
+    assert common.board_down() is None
+
+
+def test_a_4xx_or_a_detail_page_does_not_count(monkeypatch, fetch):
+    request, calls = fake_request([500] * 6 + [404] + [500] * 6 + [500] * 6 + [500] * 3)
+    monkeypatch.setattr(common.SESSION, "request", request)
+    for q in "ab":
+        common.get(f"https://b.example/search?q={q}", listing=True)   # two failed in a row
+    common.get("https://b.example/search?q=c", listing=True)           # a 404: the board answered, the run ends
+    for q in "de":
+        common.get(f"https://b.example/search?q={q}", listing=True)   # two in a row again
+    for k in (1, 2):
+        common.get(f"https://b.example/job/{k}")                       # detail pages: not listing pages
+    with pytest.raises(common.BoardDown):
+        common.get("https://b.example/search?q=f", listing=True)      # the third in a row
+
+
+def test_network_errors_count_as_failed_listing_pages(monkeypatch, fetch):
+    request, calls = fake_request([requests.ConnectTimeout] * 9)
+    monkeypatch.setattr(common.SESSION, "request", request)
+    for q in "ab":
+        with pytest.raises(requests.ConnectTimeout):
+            common.get(f"https://b.example/search?q={q}", listing=True)
+    with pytest.raises(common.BoardDown, match="answered ConnectTimeout"):
+        common.get("https://b.example/search?q=c", listing=True)
+
+
+def test_a_failed_endpoint_then_one_that_answers_is_not_a_board_down(monkeypatch, fetch):
+    # SuccessFactors: the search page, then the RSS feed of the same query; the feed answers
+    request, calls = fake_request([500] * 6 + [200] + [500] * 6 + [200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    for q in "ab":
+        common.get(f"https://sf.example/search/?q={q}", listing=True)
+        common.get(f"https://sf.example/search/?q={q}&page=2", listing=True)
+        common.get(f"https://sf.example/services/rss/job/?keywords={q}", listing=True)
+    assert common.board_down() is None
+
+
+# ---------- the budget ----------
+@pytest.fixture
+def budget(no_sleep):
+    common.start_fetch()
+    yield no_sleep
+    common.set_deadline(None)
+    common.start_fetch()
+
+
+def test_no_request_is_sent_after_the_end_of_the_budget(monkeypatch, budget):
+    request, calls = fake_request([200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    common.set_deadline(-1)
+    assert common.out_of_time()
+    with pytest.raises(common.OutOfTime):
+        common.get("https://b.example/jobs")
+    assert calls == [] and common.fetch_timed_out()
+
+
+def test_a_retry_wait_that_would_end_after_the_budget_is_not_started(monkeypatch, budget):
+    request, calls = fake_request([503, 503, 200])
+    monkeypatch.setattr(common.SESSION, "request", request)
+    common.set_deadline(7)   # time for the first wait (5 s), not for the second (10 s)
+    t = [common.time.monotonic()]
+    monkeypatch.setattr(common.time, "monotonic", lambda: t[0])
+    monkeypatch.setattr(common.time, "sleep", lambda s: (budget.append(s), t.__setitem__(0, t[0] + s)))
+    with pytest.raises(common.OutOfTime):
+        common.get("https://b.example/jobs")
+    assert len(calls) == 2 and budget == [5]
+    common.set_deadline(None)
+    assert not common.out_of_time()
