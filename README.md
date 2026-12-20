@@ -231,6 +231,9 @@ with a message at a missing bucket. Links and files over 50 MB stay local.
 .venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
 .venv/bin/python -m pipeline.jobs_open                      # every open US posting of the three sets -> web/data/jobs_open.json + jobs_meta.json
 .venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
+.venv/bin/python -m pipeline.scrape --roles mba --failing   # only the employers whose health record is failing (needs the database; with --only, both)
+.venv/bin/python -m pipeline.health status --roles mba      # the employer_health table: employers by last outcome, the failing ones (export --out FILE writes it)
+.venv/bin/python -m pipeline.resolve --roles mba --from-health   # where failing boards went -> data/processed/board_proposals_mba.json (--only "Name" ... picks by hand)
 .venv/bin/python evals/run_pipeline.py [--roles tech]       # titles, levels, countries, golden postings, graph integrity
 .venv/bin/python -m pipeline.catalog_export                 # the Spring 2027 catalog -> web/data/catalog/cornell_tech.json
 .venv/bin/python -m pipeline.catalog_export --campus ithaca # Johnson's graduate classes in Ithaca, from the newest roster snapshot -> ithaca.json
@@ -277,7 +280,7 @@ the check passes on its base branch (`evals/editorial_ci.sh`); a failure the bas
 | `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; merges its own pull request when its checks pass and `REFRESH_DIRECTORY_AUTO_MERGE=on` (it is; owner, 2026-12-08), else a draft; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
 | `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
 
-By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f dry_run=true]`. A dispatch of
+By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f failing=true] [-f dry_run=true]`. A dispatch of
 `refresh-tech.yml` is a count by default (`count_only` defaults to true: no detail fetch, nothing written, no pull
 request); a real tech refresh by hand needs `-f count_only=false`. A family named in `REFRESH_SELF_HOSTED` runs on
 the Mac; taking it out of the variable sends it back to GitHub's runners at the next run (the hosted line is kept in
@@ -296,6 +299,35 @@ job", or the job failed or stopped. An employer not read keeps its file as it wa
 checks out the branch's head, not the commit the run started on. A dated snapshot that fails is a line in the pull
 request, never a stop. A last `close` job cancels the run when a job is still queued, so the run does not hold the
 workflow's concurrency group for a day. `pipeline/refresh_report.py` writes the summaries and the pull request's body.
+
+Every employer a scrape tries gets one outcome: `full`, `partial` or `not_read`, with a kind (`ok`, `page_cap`,
+`front_end`, `few_came_back`, `listing_error`, `moved`, `dns`, `timeout`, `server_error`, `refused`, `out_of_time`,
+`other`) and a short note (`pipeline/health.py`, `classify`). A scrape with the database on records them at its end in
+the `employer_health` table, one row per role set and employer with counters the database computes (`misses`: attempts
+in a row that read nothing; `partial_runs`: partial attempts in a row); `--no-db`, `--count-only` and `--batch` record
+nothing, and a scrape before the table exists logs one line and goes on. `--outcomes FILE` writes them as JSON; the
+workflows pass that file to the family's summary, and the pull request names, per family, the employers a site refused
+(a count and the first ten). `pipeline.scrape --failing [N]` reads only the employers with `misses >= N` (default 1),
+or a partial run of kind `listing_error` or `few_came_back` `partial_runs >= N` times in a row; with `--only`, the union.
+It composes with `--ats` and `--shard` and implies `--refresh`. Without the database it stops with one line.
+
+The build job runs `pipeline.resolve --from-health` (10 minutes, `continue-on-error`) after the backlog pull. It looks
+for the employers whose last kind is `moved` or `dns` (one miss) or `timeout`, `server_error` or `other` (three misses
+in a row), never `refused` or `out_of_time`: first the old board's own address with its redirects, then up to eight
+pages of the employer's own website. A board it finds is checked with one listing request and the role set's title
+filter, and must be tied to the employer (the old board's redirect, or a page of the employer's own site; a Greenhouse
+board's name must match). It writes `data/processed/board_proposals_<roles>.json` (proposals, and the employers that
+need research with what was tried) and changes no registry: a person applies a proposal in the source registry file.
+The pull request lists both. An employer that moved boards in the registry has its old board's open postings closed on
+the first complete fetch from the new one (`pipeline.scrape.merge`). The pull request also carries the extract's
+expiry line: open postings not seen for more than 14 days before the newest `scraped_at` of their folder
+(`pipeline/extract.py`, `EXPIRE_OPEN`, off: counted only; on, they are treated as closed).
+
+A dispatch with `only` or `failing` is selective: no dated snapshot, and "(selective)" in the title of its pull
+request. `gh workflow run refresh-mba.yml -f only="Kearney, Cursor"` reads two employers;
+`gh workflow run refresh-mba.yml -f failing=true` reads what failed last time. A dispatch from another branch than
+`main` (`--ref <branch>`) scrapes, records health and builds as any other, and opens no pull request: its body goes
+to the build job's summary.
 
 A scrape job stops asking a site that refuses
 its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
@@ -347,7 +379,8 @@ did not go through.
 ## Data and secrets
 
 Two Supabase projects. **GradBuddy** (`joanndudsiqrfoemwogm`) holds the pipeline's state: the raw postings backlog
-(`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`) and the `runs` table.
+(`backlog_files`, `postings`), the `atlas-store` bucket (stores `evals`, `caches`, `logs`), the `runs` table and the
+`employer_health` table (`pipeline/sql/2026-12-20_employer_health.sql`).
 **gradbuddy-catalog** (`qqkzbzwmpkrmlicoxijy`) is what the site talks to: the class catalog, `events`, `waitlist`,
 `feedback`, `ask_log`, `rewrite_log`, `identity_link` (and the owner's view `owner_reports.activity_people`), the sign-in's users, `profiles`, `hearts`, `reads`, and the private `maps` bucket. Its migrations are
 `pipeline/sql/*.sql`, applied through the Supabase connector or the SQL editor, never by a browser.
