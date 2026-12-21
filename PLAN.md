@@ -7521,9 +7521,10 @@ postings. Nothing said how fresh the data was.
   summaries and says "this run only". Extract writes the posting counts to `data/processed/freshness<suffix>.json`
   as it reads the raw files: a second reading takes about six minutes for the MBA set. The file keeps the shares of
   the last merged refresh (the file at git `HEAD`) as `previous`, so the pull request shows the change.
-- Floors: 70% of employers, 60% of open postings (`FLOOR_EMPLOYERS`, `FLOOR_POSTINGS` in `pipeline/refresh_report.py`).
-  They are a proposal awaiting the owner. The MBA set was at about 79% and 69% when they were set; a lost family or an
-  offline Mac falls under them. The rule is the same for every run, a selective one too: the shares are for the whole
+- Floors: 60% of employers, 50% of open postings (`FLOOR_EMPLOYERS`, `FLOOR_POSTINGS` in `pipeline/refresh_report.py`).
+  The owner chose the lower pair on 2026-12-21 (70% and 60% were proposed): only a badly broken refresh is flagged.
+  The MBA set was at about 80% and 70% then. The owner also accepted the title wording, and expiry stays off until a
+  one-line pull request turns it on after a refresh shows the count. The rule is the same for every run, a selective one too: the shares are for the whole
   set.
 - The title puts the scrape's result first: `MBA refresh of <date>: 79% of employers, 69% of open postings verified in
   7 days`, then `(selective)`, then `(editorial checks to fix)`. The phrase of 2026-11-29 stays when an editorial check
@@ -7550,7 +7551,6 @@ postings. Nothing said how fresh the data was.
   - Whole-board feeds, a board's full list in one request where it has one (owner: later).
 
 - From `feat/refresh-one-number` (2026-12-20):
-  - The floors (70% of employers, 60% of open postings): the owner's decision.
   - The page cap list shows each employer's checks one by one only when its outcome carries a `checked` count; the
     scrape's outcomes do not carry one yet (a change to `pipeline/scrape.py`, left out of this branch).
 

@@ -282,8 +282,8 @@ refresh. The title gives them too:
 
 - `MBA refresh of <date>: 79% of employers, 69% of open postings verified in 7 days`, then ` (selective)` for a run
   with `only` or `failing`, then ` (editorial checks to fix)` when an editorial check failed.
-- `MBA refresh of <date>: BELOW FLOOR, …` when a share is under its floor (`FLOOR_EMPLOYERS` 70%, `FLOOR_POSTINGS`
-  60%, in `pipeline/refresh_report.py`).
+- `MBA refresh of <date>: BELOW FLOOR, …` when a share is under its floor (`FLOOR_EMPLOYERS` 60%, `FLOOR_POSTINGS`
+  50%, in `pipeline/refresh_report.py`).
 - `MBA refresh of <date> (evals failed: do not merge)` for the draft, as before.
 - `MBA refresh of <date>` with the same suffixes when the stats step failed (`pipeline.refresh_report title`).
 

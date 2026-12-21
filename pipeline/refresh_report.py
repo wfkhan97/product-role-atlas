@@ -201,11 +201,11 @@ def expiry_line(path):
     return found
 
 
-# The floors of the headline and the title. A proposal to the owner (PLAN.md, 2026-12-20, "One number for a
-# refresh"): the MBA set was at about 79% of employers and 69% of open postings when they were set; a lost family or an
-# offline Mac falls under them. The owner may change them; they are whole percents, compared with the shown values.
-FLOOR_EMPLOYERS = 70
-FLOOR_POSTINGS = 60
+# The floors of the headline and the title (owner, 2026-12-21; PLAN.md, "One number for a refresh"): low on purpose, so
+# only a badly broken refresh is flagged. The MBA set was at about 80% of employers and 70% of open postings when they
+# were set. They are whole percents, compared with the shown values.
+FLOOR_EMPLOYERS = 60
+FLOOR_POSTINGS = 50
 DAYS = 7          # pipeline.refresh_stats.DAYS
 NAMES = 15        # names listed per kind; the rest are counted
 NOTE_CHARS = 90

@@ -257,10 +257,10 @@ def test_the_headline_is_the_first_line_with_the_change_from_the_last_refresh(tm
 
 def test_below_a_floor_the_headline_and_the_title_say_which_share_fell(tmp_path):
     low = _stats(emp=(800, 145, 1718))   # 55%
-    assert rr.headline(low).startswith("**Below the floor: employers under 70%. Verified in the last 7 days: 55% of employers")
+    assert rr.headline(low).startswith("**Below the floor: employers under 60%. Verified in the last 7 days: 55% of employers")
     both = _stats(emp=(800, 145, 1718), post=(40000, 83307, 24300))   # 55%, 48%
-    assert rr.headline(both).startswith("**Below the floor: employers under 70% and open postings under 60%. Verified")
-    edge = _stats(emp=(1100, 103, 1718), post=(50000, 83307, 24300))   # 70.02% and 60.02%: at the floor, not under it
+    assert rr.headline(both).startswith("**Below the floor: employers under 60% and open postings under 50%. Verified")
+    edge = _stats(emp=(930, 101, 1718), post=(41670, 83307, 24300))   # 60.01% and 50.02%: at the floor, not under it
     assert rr.below(edge) == []
     assert rr.title("mba", "2026-12-19", "success", "success", "success", low) == \
         "MBA refresh of 2026-12-19: BELOW FLOOR, 55% of employers, 69% of open postings verified in 7 days"
