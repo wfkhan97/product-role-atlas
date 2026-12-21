@@ -1,6 +1,9 @@
 """Tag every scraped posting with taxonomy skills, family, level, specialisations, years of experience.
 
 usage: python -m pipeline.extract [--roles product|mba|tech]  ->  data/processed/jobs.json (jobs_mba.json, jobs_tech.json)
+
+Also writes data/processed/freshness<suffix>.json: the open postings kept, by how recently they were seen (freshness;
+pipeline.refresh_stats reads it).
 """
 import collections
 import glob
@@ -269,6 +272,16 @@ def expired(j, ref, days=EXPIRE_DAYS):
     return (datetime.date.fromisoformat(ref) - seen).days > days
 
 
+def seen_bucket(j, ref, days=EXPIRE_DAYS):
+    """How fresh an open posting is: "seen_7d" (last seen within 7 days of the reference day), "seen_8_14d", or "older"
+    (more than `days` before it: what expired() selects). None for a closed posting or one with no day to compare."""
+    if j.get("closed") or not ref or not j.get("last_seen"):
+        return None
+    import datetime
+    age = (datetime.date.fromisoformat(ref) - datetime.date.fromisoformat(str(j["last_seen"])[:10])).days
+    return "seen_7d" if age <= 7 else ("seen_8_14d" if age <= days else "older")
+
+
 def postings(roleset):
     """Every posting of a role set that extraction keeps: (company, registry row, raw job, family, cleaned text).
 
@@ -276,7 +289,9 @@ def postings(roleset):
     cleaned text: the same role reposted per city counts once). Sets postings()["dropped"] to the repost count.
     postings.expired counts by employer the open postings not seen for EXPIRE_DAYS (expired); postings.reference is
     each folder's reference day. With EXPIRE_OPEN, a backlog set's such posting comes with "_expired" (tag_posting
-    writes it closed) and the product set's is dropped as a closed one is.
+    writes it closed) and the product set's is dropped as a closed one is. postings.freshness counts the open postings
+    kept by seen_bucket against their folder's reference day (pipeline.refresh_stats); its "older" equals the sum of
+    postings.expired.
     """
     from pipeline.scrape import load_registry
     import datetime
@@ -286,6 +301,7 @@ def postings(roleset):
     seen = set()
     postings.dropped = postings.read = postings.files = 0
     postings.expired = collections.Counter()
+    postings.freshness = collections.Counter()
     files = [(n, path) for n, folder in enumerate(cfg["raw"]) for path in sorted(glob.glob(os.path.join(ROOT, "data", "raw", folder, "*.json")))]
     postings.reference = {folder: reference_day([p for n, p in files if cfg["raw"][n] == folder]) for folder in cfg["raw"]}
     # An employer that retitles a requisition gives it a new URL: the backlog then holds it twice under one id, and
@@ -322,6 +338,7 @@ def postings(roleset):
             stale = expired(dict(j, last_seen=j.get("last_seen") or was), postings.reference[folder])
             if stale and EXPIRE_OPEN and not cfg.get("backlog"):
                 postings.expired[company] += 1   # the product set drops it, as it drops a closed posting
+                postings.freshness["older"] += 1
                 continue
             # the employer's category comes from the registry: postings scraped before it had one carry none
             if r.get("category") and j.get("category") != r["category"]:
@@ -343,6 +360,9 @@ def postings(roleset):
                 continue
             seen.add(key)
             seen.add(j.get("url"))
+            bucket = seen_bucket(j, postings.reference[folder])
+            if bucket:
+                postings.freshness[bucket] += 1
             if stale:
                 postings.expired[company] += 1
                 if EXPIRE_OPEN:
@@ -603,6 +623,15 @@ def expiry_line(counts, reference, on=None):
             f"{refs})" + (f"; largest: {top}" if top else ""))
 
 
+def freshness(roles, counts, reference, expired_counts, on=None):
+    """The open postings kept, by how recently they were seen (postings.freshness), as pipeline.refresh_stats reads them
+    from data/processed/freshness<suffix>.json. "older" is what expiry hides (or would): it equals "would_expire"."""
+    on = EXPIRE_OPEN if on is None else on
+    b = {k: counts.get(k, 0) for k in ("seen_7d", "seen_8_14d", "older")}
+    return {"roles": roles, "reference": {k: v for k, v in sorted(reference.items())}, "expiry_on": bool(on),
+            "expire_days": EXPIRE_DAYS, "open": sum(b.values()), **b, "would_expire": sum(expired_counts.values())}
+
+
 def main():
     import argparse
     import multiprocessing
@@ -680,6 +709,10 @@ def main():
     logger.info("extract --roles %s done in %s: %d postings read from %d files, %d tagged, %d exact reposts (same company, title and text) dropped -> %s",
                 args.roles, t, postings.read, postings.files, len(jobs), postings.dropped, os.path.relpath(out, ROOT))
     logger.info("%s", expiry_line(postings.expired, postings.reference))
+    fresh = freshness(args.roles, postings.freshness, postings.reference, postings.expired)
+    with open(os.path.join(ROOT, "data", "processed", f"freshness{sfx}.json"), "w") as f:
+        json.dump(fresh, f, indent=1)
+        f.write("\n")
     logger.info("by family: %s", collections.Counter(j["family"] for j in jobs).most_common())
     logger.info("by level: %s", collections.Counter(j["level"] for j in jobs).most_common())
     logger.info("by group: %s", collections.Counter(j["group"] for j in jobs).most_common())

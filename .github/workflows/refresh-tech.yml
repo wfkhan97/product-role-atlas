@@ -325,6 +325,9 @@ jobs:
         # (pipeline.extract, CHECKPOINT_S), so the next run starts from the texts this one tagged
         if: always() && steps.extract.conclusion != 'skipped'
         run: python -m pipeline.store push caches --only data/experiments/extract_cache_tech.json.gz
+      - name: How much of the set was verified in the last 7 days (pipeline.refresh_stats; the title and the first line of the pull request; a failure leaves the old title and never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.refresh_stats --roles tech --summary summary --date "$DATE"
       - name: Build the graph and the extraction baseline
         run: |
           python -m pipeline.build_graph --roles tech
@@ -387,15 +390,24 @@ jobs:
           existing=""
           for p in $paths; do [ -e "$p" ] && existing="$existing $p"; done
           if [ -z "$(git status --porcelain -- $existing)" ]; then echo "nothing changed; no pull request"; exit 0; fi
+          # the freshness counts and the stats change at every run: they go with a pull request, they do not make one
+          for p in data/processed/freshness_tech.json data/processed/refresh_health_tech.json; do [ -e "$p" ] && existing="$existing $p"; done
           branch="data/tech-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
           python -m pipeline.refresh_report body --roles tech --run-url "$RUN_URL" --evals "$EVALS_OK" --checks "$CHECKS_OK" \
             --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" \
-            --proposals data/processed/board_proposals_tech.json --build-log "$PIPELINE_LOG" > summary/body.md
+            --proposals data/processed/board_proposals_tech.json --build-log "$PIPELINE_LOG" \
+            --stats data/processed/refresh_health_tech.json > summary/body.md
+          sel=""
+          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then sel=--selective; fi
+          # the title: the shares verified in 7 days first, then (selective), then (editorial checks to fix);
+          # "(evals failed: do not merge)" when the evals or the blocking checks failed (pipeline/refresh_report.py)
+          title=$(python -m pipeline.refresh_report title --roles tech --evals "$EVALS_OK" --checks "$CHECKS_OK" \
+            --editorial "$EDITORIAL_OK" --stats data/processed/refresh_health_tech.json $sel)
           # a run from another branch than main (to verify a repair before its merge) opens no data pull request: it would
           # carry the branch's own commits. The body goes to the job summary instead.
           if [ "$REF" != main ]; then
-            { echo "## No data pull request: this run is from $REF, not main"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
+            { echo "## No data pull request: this run is from $REF, not main"; echo; echo "Title: $title"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
             echo "::notice::a run from $REF opens no data pull request; the body is in the job summary"
             exit 0
           fi
@@ -404,12 +416,9 @@ jobs:
           git commit -q -m "Tech role set refresh of $DATE (refresh-tech run ${{ github.run_number }})"
           git push -u origin "$branch"
           if [ "$EVALS_OK" != success ] || [ "$CHECKS_OK" != success ]; then
-            gh pr create --draft --base main --head "$branch" --title "Tech refresh of $DATE (evals failed: do not merge)" --body-file summary/body.md
+            gh pr create --draft --base main --head "$branch" --title "$title" --body-file summary/body.md
             exit 0
           fi
-          title="Tech refresh of $DATE"
-          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then title="$title (selective)"; fi
-          [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
           url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"
           if [ "$AUTO_MERGE" = off ]; then echo "left open for the owner (REFRESH_AUTO_MERGE=off)"; exit 0; fi

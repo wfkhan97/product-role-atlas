@@ -1,7 +1,8 @@
-"""pipeline/refresh_report.py: the summaries of the scrape jobs and the refresh pull request's body. A run where every
-family finished prints what the workflows' inline code printed before (tests/python/fixtures/refresh_body_old/,
-copied from the three workflows of 2026-12-20); a run with a family out of time and one with no summary names both.
-No network."""
+"""pipeline/refresh_report.py: the summaries of the scrape jobs, the refresh pull request's body and its title. A run
+where every family finished keeps, in order, every line the workflows' inline code printed before
+(tests/python/fixtures/refresh_body_old/, copied from the three workflows of 2026-12-20) but the table and its
+"Partial fetches and failed employers" list, which the outcomes replaced on purpose (2026-12-20, "One number for a
+refresh"); a run with a family out of time and one with no summary names both. No network."""
 import json
 import os
 import subprocess
@@ -79,7 +80,22 @@ def _old(tmp_path, roles, env):
     return r.stdout
 
 
-def test_a_run_where_every_family_finished_prints_what_the_old_code_printed(tmp_path):
+def _kept(old):
+    """The old body's lines that are meant to stay: all but the table, the partial and failed list, and blank lines."""
+    out, skip = [], False
+    for line in old.splitlines():
+        if line == "Partial fetches and failed employers:":
+            skip = True
+            continue
+        if skip and (line.startswith("- ") or not line):
+            continue
+        skip = False
+        if line and not line.startswith("|"):
+            out.append(line)
+    return out
+
+
+def test_a_run_where_every_family_finished_keeps_what_the_old_code_printed_but_the_table(tmp_path):
     d = _fixture(tmp_path)
     for roles, env in (("mba", {"DATE": "2026-12-19", "ONLY": "", "TRIAL": "false"}),
                        ("mba", {"DATE": "2026-12-19", "ONLY": "Acme, Beta", "TRIAL": "true"}),
@@ -88,8 +104,13 @@ def test_a_run_where_every_family_finished_prints_what_the_old_code_printed(tmp_
                                  "EDITORIAL_OK": "failure"})):
         new = rr.body(roles, str(d), RUN, "success", "success", "failure", env["DATE"], env.get("ONLY", ""),
                       env.get("TRIAL") == "true", FAMILIES, DONE, runners="self-hosted", snapshot="success")
-        assert new == _old(tmp_path, roles, env), roles
+        lines = new.splitlines()
+        kept = _kept(_old(tmp_path, roles, env))
+        assert all(k in lines for k in kept), (roles, [k for k in kept if k not in lines])
+        rest = iter(lines)
+        assert all(k in rest for k in kept), ("the kept lines in their old order", roles)
         assert "did not finish" not in new
+        assert lines[0] == rr.NO_STATS, "no stats file: the first line says so"
 
 
 def test_a_family_out_of_time_and_one_with_no_summary_are_named_with_their_reason(tmp_path):
@@ -106,9 +127,10 @@ def test_a_family_out_of_time_and_one_with_no_summary_are_named_with_their_reaso
     assert lines[i + 2:i + 4] == ["- greenhouse: did not run: no runner took the job",
                                   "- workday_2of2: ran out of time after 90 min: 2 of 150 employers not read"]
     assert lines[i + 5].startswith("The employers of these families that were not read keep their postings as they were")
-    assert i < lines.index("| family | employers | fetched | kept | open | new | closed | partial | failed |"), "before the table"
-    assert "| workday_1of2 | 150 | 700 | 4000 | 900 | 20 | 12 | 1 | 0 |" in lines, "the other families' rows"
-    assert "| workday_2of2 | 150 | 300 | 3900 | 880 | 3 | 0 | 0 | 0 |" in lines
+    assert i < lines.index(rr.table([])[0]), "before the table"
+    # no outcomes (a summary of before 2026-12-20): the counts from the lists, the employers from the scrape's count
+    assert "| workday_1of2 | 150 | 0 | 0 | 1 | 0 | 700 | 900 | 20 | 12 |" in lines, "the other families' rows"
+    assert "| workday_2of2 | 150 | 0 | 0 | 0 | 2 | 300 | 880 | 3 | 0 |" in lines
     assert "The Mac's runners took no job in 3 minutes, so this run used GitHub's runners for every family." in lines
     assert "The dated snapshot of the backlog was not written (see the run)." in lines
 
@@ -148,17 +170,17 @@ def test_summarise_keeps_the_scrapers_outcomes_and_the_body_names_the_refused_em
     p = tmp_path / "x.log"
     p.write_text(LOG)
     oc = tmp_path / "outcomes.json"
-    names = [f"Employer {i:02d}" for i in range(12)]
+    names = [f"Employer {i:02d}" for i in range(17)]
     oc.write_text(json.dumps([{"company": n, "slug": n, "ats": "workday", "status": "not_read", "kind": "refused", "note": "", "counts": {}}
                               for n in names] + [{"company": "Acme", "slug": "acme", "ats": "workday", "status": "full", "kind": "ok", "note": "", "counts": {}}]))
     s = rr.summarise("workday_1of2", str(p), 90, str(oc))
-    assert len(s["outcomes"]) == 13
+    assert len(s["outcomes"]) == 18
     assert rr.summarise("lever", str(p), 30, str(tmp_path / "none.json")).get("outcomes") is None
     d = _fixture(tmp_path)
     (d / "workday_1of2.json").write_text(json.dumps(dict(json.loads((d / "workday_1of2.json").read_text()), outcomes=s["outcomes"])))
-    line = ("- workday_1of2: 12 not read, the site refuses this address: " + ", ".join(names[:10]) + " and 2 more")
+    line = "- the site refuses our address (17): " + ", ".join(names[:15]) + " and 2 more"
     out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", families=FAMILIES, jobs=DONE)
-    assert line in out.splitlines() and out.index("Partial fetches and failed employers:") < out.index(line)
+    assert line in out.splitlines() and out.index("**Not read: 18 employers.**") < out.index(line)
     tech = rr.body("tech", str(d), RUN, "success", "success", "success", "2026-12-23", families=FAMILIES, jobs=DONE)
     assert line in tech.splitlines()
 
@@ -196,3 +218,167 @@ def test_a_selective_run_says_so(tmp_path):
     d = _fixture(tmp_path)
     out = rr.body("product", str(d), RUN, "success", "success", "success", "2026-12-21", only="Cursor", failing=True)
     assert "Only: Cursor. Selective run: the employers whose health record is failing (pipeline.scrape --failing)." in out
+
+
+def _dir(p):
+    p.mkdir()
+    return p
+
+
+def _stats(emp=(1258, 106, 1718), post=(57235, 83307, 24300), previous=("2026-12-13", 0.77, 0.70), source="employer_health",
+           date="2026-12-19", expiry_on=False):
+    full, cap, total = emp
+    seen, open_, older = post
+    return {"date": date, "roles": "mba",
+            "employers": {"source": source, "total": total, "full_7d": full, "cap_7d": cap, "part_7d": 0, "not_read_7d": 0,
+                          "no_record": 0, "verified_share": round((full + cap) / total, 4), "partial_kinds": {}, "not_read_kinds": {}},
+            "postings": {"open": open_, "seen_7d": seen, "seen_8_14d": open_ - seen - older, "older": older,
+                         "verified_share": round(seen / open_, 4), "expiry_on": expiry_on, "reference": {}},
+            "previous": None if previous is None else {"date": previous[0], "employers_verified_share": previous[1],
+                                                       "postings_seen_7d_share": previous[2]}}
+
+
+def test_the_headline_is_the_first_line_with_the_change_from_the_last_refresh(tmp_path):
+    d = _fixture(tmp_path)
+    log = tmp_path / "build.log"
+    log.write_text("2026-12-20 18:00:00 INFO    pipeline.extract: expiry off: 24300 open postings at 400 employers would expire "
+                   "(not seen for more than 14 days before the reference day: jobs_mba 2026-12-20); largest: Accenture 3480; Alpha 2\n")
+    out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", stats=_stats(), build_log=str(log)).splitlines()
+    assert out[0] == ("**Verified in the last 7 days: 79% of employers (1,258 in full, 106 to our page cap, of 1,718) and 69% of "
+                      "open postings (57,235 of 83,307). Change from the refresh of 2026-12-13: +2 points employers, -1 point "
+                      "postings.**")
+    assert out[2] == ("24,300 open postings were not seen for more than 14 days and are still shown: expiry is off (open "
+                      "postings not seen for 14 days, pipeline.extract EXPIRE_OPEN). Largest: Accenture 3480; Alpha 2.")
+    assert out[4].startswith("MBA refresh of 2026-12-19 by the refresh-mba workflow")
+    first = rr.headline(_stats(previous=None, source="this run only"))
+    assert first.endswith("Employers counted from this run only: the health table could not be read. First run with this number.**")
+    assert rr.headline(_stats(previous=("2026-12-13", 0.794, 0.687))).endswith("0 points employers, 0 points postings.**")
+
+
+def test_below_a_floor_the_headline_and_the_title_say_which_share_fell(tmp_path):
+    low = _stats(emp=(800, 145, 1718))   # 55%
+    assert rr.headline(low).startswith("**Below the floor: employers under 60%. Verified in the last 7 days: 55% of employers")
+    both = _stats(emp=(800, 145, 1718), post=(40000, 83307, 24300))   # 55%, 48%
+    assert rr.headline(both).startswith("**Below the floor: employers under 60% and open postings under 50%. Verified")
+    edge = _stats(emp=(930, 101, 1718), post=(41670, 83307, 24300))   # 60.01% and 50.02%: at the floor, not under it
+    assert rr.below(edge) == []
+    assert rr.title("mba", "2026-12-19", "success", "success", "success", low) == \
+        "MBA refresh of 2026-12-19: BELOW FLOOR, 55% of employers, 69% of open postings verified in 7 days"
+
+
+def test_the_title_in_every_case():
+    t = lambda *a, **k: rr.title("mba", "2026-12-19", *a, **k)
+    s = _stats()
+    assert t("failure", "success", "failure", s, True) == "MBA refresh of 2026-12-19 (evals failed: do not merge)"
+    assert t("success", "failure", "success", s) == "MBA refresh of 2026-12-19 (evals failed: do not merge)"
+    assert t("success", "success", "success", s) == "MBA refresh of 2026-12-19: 79% of employers, 69% of open postings verified in 7 days"
+    assert t("success", "success", "failure", s, True) == ("MBA refresh of 2026-12-19: 79% of employers, 69% of open postings "
+                                                          "verified in 7 days (selective) (editorial checks to fix)")
+    assert t("success", "success", "failure", None, True) == "MBA refresh of 2026-12-19 (selective) (editorial checks to fix)"
+    assert t("success", "success", "success", None) == "MBA refresh of 2026-12-19"
+    assert rr.title("tech", "2026-12-23", "success", "success", "success", s).startswith("Tech refresh of 2026-12-23: 79%")
+    assert rr.title("product", "2026-12-21", "failure", "success", "success") == "Product refresh of 2026-12-21 (evals failed: do not merge)"
+
+
+def test_a_stats_file_of_another_day_is_not_read_and_the_cli_prints_the_title(tmp_path, monkeypatch, capsys):
+    p = tmp_path / "refresh_health_mba.json"
+    p.write_text(json.dumps(_stats(date="2026-12-13")))
+    assert rr.load_stats(str(p), "2026-12-19") is None, "the last merged refresh's file, left by a failed stats step"
+    assert rr.load_stats(str(p), "2026-12-13")["date"] == "2026-12-13"
+    assert rr.load_stats(str(tmp_path / "absent.json"), "2026-12-19") is None
+    (tmp_path / "bad.json").write_text("{")
+    assert rr.load_stats(str(tmp_path / "bad.json"), "2026-12-19") is None
+    monkeypatch.setenv("DATE", "2026-12-13")
+    rr.main(["title", "--roles", "mba", "--evals", "success", "--checks", "success", "--editorial", "failure", "--selective",
+             "--stats", str(p)])
+    assert capsys.readouterr().out == ("MBA refresh of 2026-12-13: 79% of employers, 69% of open postings verified in 7 days "
+                                       "(selective) (editorial checks to fix)\n")
+
+
+def _outs():
+    o = lambda c, st, k, note="", **counts: {"company": c, "slug": c.lower(), "ats": "workday", "status": st, "kind": k, "note": note,
+                                             "counts": counts}
+    return ([o(f"Refused {i:02d}", "not_read", "refused", "x.myworkdayjobs.com refuses this address; not asked") for i in range(18)]
+            + [o("Hilbert", "not_read", "moved", "HTTPError: 404 Client Error: Not Found for url"),
+               o("Booking", "not_read", "dns", "ConnectionError: Failed to resolve jobs.booking.com"),
+               o("Slow", "not_read", "timeout", "ConnectTimeout: timed out"),
+               o("Late", "not_read", "out_of_time", "OutOfTime: the run was out of time"),
+               o("Accenture", "partial", "front_end", "the board refused this address; read from its front end", fetched=900, open=3000),
+               o("Few", "partial", "few_came_back", "1 of 40 open postings came back; nothing was closed", fetched=1, open=40),
+               o("Listing", "partial", "listing_error", "1 listing page(s) not read (GET x: HTTP 504)", fetched=5, open=9),
+               o("Stryker", "partial", "page_cap", "stopped at the page cap", fetched=500, open=800, checked=120),
+               o("Apple", "partial", "page_cap", "stopped at the page cap", fetched=651, open=684),
+               o("Acme", "full", "ok", fetched=12, open=20)])
+
+
+def test_the_table_and_the_three_lists_come_from_the_outcomes(tmp_path):
+    d = _fixture(tmp_path)
+    r = json.loads((d / "workday_1of2.json").read_text())
+    (d / "workday_1of2.json").write_text(json.dumps(dict(r, outcomes=_outs())))
+    out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", stats=_stats(), families=FAMILIES, jobs=DONE)
+    lines = out.splitlines()
+    assert "| workday_1of2 | 28 | 1 | 2 | 3 | 22 | 700 | 900 | 20 | 12 |" in lines, "employers: the outcomes"
+    assert "| **total** | **478** | **1** | **2** | **3** | **23** | **2250** | **2980** | **78** | **52** |" in lines, \
+        "the old summaries count their lists: workday_2of2's failed employer"
+    i = lines.index("**Not read: 23 employers.** Their postings stay as they were; nothing of theirs was closed.")
+    assert lines[i + 2:i + 8] == [
+        "- the board moved or is gone (404) (1): Hilbert (HTTPError: 404 Client Error: Not Found for url)",
+        "- the host does not resolve (1): Booking (ConnectionError: Failed to resolve jobs.booking.com)",
+        "- timed out (1): Slow (ConnectTimeout: timed out)",
+        "- server error (1): Beta (BoardDown: 3 listing pages in a row answered HTTP 504)",
+        "- the site refuses our address (18): " + ", ".join(f"Refused {k:02d}" for k in range(15)) + " and 3 more",
+        "- out of time (1): Late"]
+    j = lines.index("**Read in part: 3 employers.**")
+    assert lines[j + 2:j + 5] == [
+        "- read from the employer's own careers site or the board's sitemap after the board refused; nothing was closed (1): Accenture",
+        "- far fewer postings came back than were open (1): Few (1 of 40 open postings came back; nothing was closed)",
+        "- a listing page failed (1): Listing (1 listing page(s) not read (GET x: HTTP 504))"]
+    k = lines.index("Read to our page cap: 2 employers. This is our own limit on pages per search, not a fault: postings "
+                    "beyond it are checked one by one.")
+    assert lines[k + 2] == "<details><summary>2 employers, with what was fetched and checked</summary>"
+    assert lines[k + 4:k + 6] == ["- Apple: fetched 651, open 684", "- Stryker: checked 120, fetched 500, open 800"]
+    order = [lines.index(rr.table([])[0]), i, j, k, lines.index("Pipeline evals: success. Blocking checks in the job: success. "
+                                                                "Editorial checks: success.")]
+    assert order == sorted(order), "table, not read, in part, page cap, checks"
+    tech = rr.body("tech", str(d), RUN, "success", "success", "success", "2026-12-23", stats=_stats(), families=FAMILIES, jobs=DONE)
+    assert tech.splitlines()[0].startswith("**Verified in the last 7 days") and "**Not read: 23 employers.**" in tech
+    assert "| **total** |" in tech, "the tech body has the table when its summaries have outcomes"
+    plain = rr.body("tech", str(_fixture(_dir(tmp_path / "t"))), RUN, "success", "success", "success", "2026-12-23")
+    assert "| family |" not in plain and "Not read:" not in plain, "and none without (count-only wording kept)"
+
+
+def test_an_old_summary_without_outcomes_is_read_from_its_lists():
+    # partial lines as pipeline.scrape wrote them on 2026-12-19 (run 50533897264): the first reason, then the check
+    r = {"family": "lever", "counts": {"employers": 6},
+         "partial": ["Amazon (8 listing page(s) not read (amazon: stopped at the page cap for 'integration'); 940 missing "
+                     "postings checked one by one: 39 still open, 0 gone, 901 unknown)",
+                     "StoneX (117 listing page(s) not read (GET https://x.icims.com/jobs/search: HTTP 504); no open posting "
+                     "came back to test the check on; 20 not checked)",
+                     "Dash0 (4 of 39 open postings came back; nothing was closed)"],
+         "failed": ["Beta: HTTPError 404 Client Error"],
+         "employers": [{"name": n, "fetched": 3, "kept": 9, "open": 5, "new": 0, "closed": 0} for n in ("Amazon", "StoneX", "Dash0", "Gamma Co")],
+         "out_of_time": {"minutes": 30, "not_read": ["Delta"], "of": 6}}
+    outs = rr.outcomes_of(r)
+    got = {(o["company"], o["slug"], o["status"], o["kind"]) for o in outs}
+    assert got == {("Amazon", "amazon", "partial", "page_cap"), ("StoneX", "stonex", "partial", "listing_error"),
+                   ("Dash0", "dash0", "partial", "few_came_back"), ("Gamma Co", "gamma-co", "full", "ok"),
+                   ("Beta", "beta", "not_read", "moved"), ("Delta", "delta", "not_read", "out_of_time")}
+    assert next(o for o in outs if o["company"] == "Amazon")["counts"]["checked"] == 940, "the page cap list shows the checks"
+
+
+def test_the_body_fits_githubs_limit_the_longest_lists_cut_first(tmp_path):
+    d = _fixture(tmp_path)
+    many = [{"company": f"Employer with a long name number {i:05d}", "slug": f"e{i}", "ats": "workday", "status": "partial",
+             "kind": "page_cap", "note": "", "counts": {"fetched": i, "open": i}} for i in range(4000)]
+    r = json.loads((d / "workday_1of2.json").read_text())
+    (d / "workday_1of2.json").write_text(json.dumps(dict(r, outcomes=many + _outs())))
+    (d / "evals.txt").write_text("".join("x" * 3000 + "\n" for _ in range(40)))
+    out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", stats=_stats())
+    assert len(out) <= rr.MAX_BODY
+    lines = out.splitlines()
+    assert lines[0].startswith("**Verified in the last 7 days"), "the headline is never cut"
+    assert "- the site refuses our address (18): " + ", ".join(f"Refused {k:02d}" for k in range(15)) + " and 3 more" in lines
+    assert "- … truncated, see the run" in lines
+    assert "</details>" in lines and "Pipeline evals: success. Blocking checks in the job: success. Editorial checks: success." in lines
+    small = rr.body("mba", str(_fixture(_dir(tmp_path / "s"))), RUN, "success", "success", "success", "2026-12-19", stats=_stats())
+    assert "truncated" not in small
