@@ -1,6 +1,7 @@
 """Scrape product-related postings for every company in the registry.
 
 usage: python -m pipeline.scrape [--only COMPANY ...] [--refresh] [--roles product|mba|tech] [--batch N] [--count-only FILE]
+                                 [--budget-minutes N]
 Raw results are kept per company in data/raw/jobs/<slug>.json (data/raw/jobs_mba/ for --roles mba, jobs_tech/ for tech).
 
 The file is a backlog, not a snapshot. A company that has a file is skipped unless --refresh (or --force, the
@@ -30,6 +31,12 @@ fetched); at most CAP_PER_ROLE open postings per employer and role are kept, the
 newest, and the file records under "sampled" how many were seen and not kept; search boards read three pages a query.
 Nothing is ever deleted. --count-only FILE lists the boards with these rules and writes the counts to FILE, with no
 detail fetch on Workday and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday only).
+
+--budget-minutes N ends the run's requests N minutes after the start (adapters/common.py, set_deadline). An employer
+not started by then, or whose fetch meets the end, keeps its file as it was; the checks one by one of a fetch already
+read stop, and the fetch is written. The run ends with one ERROR line that names the employers not read, and exits 0.
+A board whose first listing pages all answer server errors is given up (common.BoardDown): its employer fails, and
+its file stays as it was.
 """
 import argparse
 import collections
@@ -209,7 +216,9 @@ def read_refused(name, fb, cfg, ok, old, sitemap=True):
         except common.Refused as e:
             why.append(f"its {fb['ats']} front end gave nothing")
             logger.warning("%s: %s", name, e)
-        except Exception as e:   # a front end that breaks is a front end that failed: the sitemap is next
+        except common.OutOfTime:   # the run's budget is spent: the file stays as it was
+            raise
+        except Exception as e:   # a front end that breaks (BoardDown too) is a front end that failed: the sitemap is next
             why.append(f"its {fb['ats']} front end failed ({type(e).__name__})")
             logger.error("%s: the %s front end failed: %s: %s", name, fb["ats"], type(e).__name__, e, exc_info=True)
     if not sitemap:
@@ -392,11 +401,12 @@ def check_missing(still_open, company, cfg, old, fetched, closed_since=None):
     before 2026-10-29 treated a capped search as complete). Returns (checked, note): checked as merge takes it, empty
     when the controls fail. still_open(company, cfg, posting) answers True (on the board), False (the board says it is
     gone) or None (cannot tell); an exception counts as None. The controls are postings this fetch returned, so they
-    are open now: a check that calls one of them gone is not trusted."""
+    are open now: a check that calls one of them gone is not trusted. When the run's budget ends (common.OutOfTime)
+    the postings not yet asked are not asked: they stay as they were, and the fetch is kept."""
     def ask(j):
         try:
             return still_open(company, cfg, j)
-        except common.Refused:  # the site refuses this address: no check can be made, the fetch stops
+        except (common.Refused, common.OutOfTime):  # the site refuses this address, or the run is out of time
             raise
         except Exception as e:  # a check never fails the fetch
             logger.debug("%s: check of %s failed: %s: %s", company, j.get("url"), type(e).__name__, e)
@@ -415,15 +425,29 @@ def check_missing(still_open, company, cfg, old, fetched, closed_since=None):
     controls = [j for j in old.get("jobs", []) if posting_key(j) in back and not j.get("closed")][:CONTROLS]
     if not controls:  # nothing came back to test the check on (a board that is down answers every check alike)
         return {}, f"no open posting came back to test the check on; {len(missing)} not checked"
-    for j in controls:
-        if ask(j) is False:
-            return {}, f"the check called a posting that came back gone ({j.get('url')}); {len(missing)} not checked"
-    checked = {}
+    try:
+        for j in controls:
+            if ask(j) is False:
+                return {}, f"the check called a posting that came back gone ({j.get('url')}); {len(missing)} not checked"
+    except common.OutOfTime:
+        return {}, f"the run was out of time before the check; {len(missing)} not checked"
+    checked, late = {}, 0
     for j in missing:
-        checked[posting_key(j)] = ask(j)
+        if late or common.out_of_time():
+            checked[posting_key(j)] = None
+            late += 1
+            continue
+        try:
+            checked[posting_key(j)] = ask(j)
+        except common.OutOfTime:
+            checked[posting_key(j)] = None
+            late += 1
+            continue
         time.sleep(0.3)  # one request a posting, at the pace of the adapters' own detail requests
     said = collections.Counter(checked.values())
     note = f"{len(missing)} missing postings checked one by one: {said[True]} still open, {said[False]} gone, {said[None]} unknown"
+    if late:
+        note += f" ({late} not checked: the run was out of time)"
     reopened = sum(1 for j in missing if j.get("closed") and checked[posting_key(j)])
     return checked, note + (f" ({reopened} of them closed before and reopened)" if closed_since else "")
 
@@ -453,7 +477,10 @@ def main():
     ap.add_argument("--no-sitemap", action="store_true", help="a refused Workday board with no front end, or one that failed, "
                     "is left as it was; its published sitemap is not read")
     ap.add_argument("--no-snapshot", action="store_true", help="push the files but skip the dated storage snapshot (a job that runs one ATS family at a time snapshots once at the end)")
+    ap.add_argument("--budget-minutes", type=float, default=0, help="stop asking the boards this many minutes after the start: an "
+                    "employer not read by then keeps its file as it was (0: no budget)")
     args = ap.parse_args()
+    common.set_deadline(args.budget_minutes * 60)
     count = {} if args.count_only else None
     db = not args.no_db and backlog.configured() and count is None
     if not db:
@@ -505,6 +532,7 @@ def main():
     refused = []   # employers not read because their site refuses this address (common.Refused)
     fronted = []   # employers whose board refused and whose own front end was read instead (read_front)
     sitemapped = []   # employers whose board refused and whose board's sitemap was read instead (read_sitemap)
+    timed_out = []   # employers not read, or not read to the end, before the budget ended (common.OutOfTime)
     lock = threading.Lock()
 
     def run(item):
@@ -518,6 +546,10 @@ def main():
         sitemap = (count is None and not args.no_fallback and not args.no_sitemap and entry.get("ats") == "workday"
                    and not narrowed(entry.get("config", {})))
         host = entry.get("config", {}).get("host", "")
+        if common.out_of_time():
+            with lock:  # the budget is spent: the file stays as it was
+                timed_out.append(name)
+            return (name, entry["ats"], "not fetched: the run was out of time")
         if common.refused(host) and not fb and not (sitemap and not common.refused(host, public=True)):
             with lock:  # the site refuses this address: see common.Refused
                 refused.append(name)
@@ -546,6 +578,11 @@ def main():
                 jobs, front = read_refused(name, fb, cfg, ok, old, sitemap)
                 with lock:
                     (sitemapped if "sitemap" in front else fronted).append(name)
+            # an adapter that went on after either returned less than the board shows: the file stays as it was
+            if common.fetch_timed_out():
+                raise common.OutOfTime(f"{name}: the run was out of time during the fetch")
+            if common.board_down():
+                raise common.BoardDown(common.board_down())
             reused = common.texts_reused()
             for j in jobs:
                 if j.get("description"):
@@ -612,10 +649,19 @@ def main():
                 saved, note = backlog.push_file_safely(path, args.roles)
                 (logger.info if saved else logger.error)("%s", note)
             return (name, entry["ats"], f"{len(uniq)} jobs in {t.seconds:.0f}s" + (f"; PARTIAL: {partial}" if partial else ""))
+        except common.OutOfTime:  # met mid-fetch: the file is as it was, nothing closed
+            with lock:
+                timed_out.append(name)
+            return (name, entry["ats"], "not fetched: the run was out of time")
         except common.Refused:  # met mid-fetch: the file is as it was, nothing closed
             with lock:
                 refused.append(name)
             return (name, entry["ats"], "not fetched: the site refuses this address")
+        except common.BoardDown as e:  # the board answers server errors only: the file is as it was, nothing closed
+            logger.error("%s (%s) failed after %s: BoardDown: %s", name, entry["ats"], t, e)
+            with lock:
+                failed.append(name)
+            return (name, entry["ats"], f"ERROR BoardDown: {e}")
         except Exception as e:
             logger.error("%s (%s) failed after %s: %s: %s", name, entry["ats"], t, type(e).__name__, e, exc_info=True)
             with lock:
@@ -644,6 +690,9 @@ def main():
             why.append(f"{len(common.challenged())} board host(s) answered with a challenge")
         logger.error("not fetched, the site refuses this address (%s): %d employers: %s",
                      "; ".join(why), len(refused), ", ".join(sorted(refused)))
+    if timed_out:  # pipeline.refresh_report reads this line: keep its words
+        logger.error("out of time after %s min (the budget): %d of %d employers not read; their files are as they were: %s",
+                     f"{args.budget_minutes:g}", len(timed_out), len(todo), "; ".join(sorted(timed_out)))
     if count is not None:
         roles_seen, roles_kept = collections.Counter(), collections.Counter()
         for c in count.values():

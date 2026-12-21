@@ -293,6 +293,31 @@ def storage():
     return s, os.environ.get("SUPABASE_URL", DEFAULT_URL).strip().rstrip("/") + "/storage/v1"
 
 
+UPLOAD_WAITS = (5, 15, 30)   # seconds before each new try of one file's upload: 50 in all at most
+
+
+def upload(s, url, data, waits=UPLOAD_WAITS, sleep=None):
+    """Upload one file to storage. A 429 (storage's too_many_connections, 2026-12-14: one answer to file 1,6xx of
+    1,815 stopped the MBA refresh) or a 5xx answer, or a network error, is tried again after each wait in `waits`.
+    Returns the last answer; a network error on the last try is raised."""
+    import requests
+    sleep = sleep or time.sleep
+    for i in range(len(waits) + 1):
+        try:
+            r = s.post(url, data=data, headers={"Content-Type": "application/gzip", "x-upsert": "true"}, timeout=120)
+            if r.status_code != 429 and r.status_code < 500:
+                return r
+            why = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            if i == len(waits):
+                raise
+            why = type(e).__name__
+        if i == len(waits):
+            return r
+        print(f"  snapshot upload {url.rsplit('/', 1)[-1]}: {why}; trying again in {waits[i]}s", flush=True)
+        sleep(waits[i])
+
+
 def snapshot(role_set, date=None):
     """Gzip every file of the role set into the bucket under <role_set>/<date>/ and keep the newest dates."""
     st = storage()
@@ -309,8 +334,7 @@ def snapshot(role_set, date=None):
             gz.write(f.read())
         data = buf.getvalue()
         n_bytes += len(data)
-        r = s.post(f"{base}/object/{BUCKET}/{role_set}/{date}/{name}.gz", data=data,
-                   headers={"Content-Type": "application/gzip", "x-upsert": "true"}, timeout=120)
+        r = upload(s, f"{base}/object/{BUCKET}/{role_set}/{date}/{name}.gz", data)
         if r.status_code >= 300:
             raise RuntimeError(f"snapshot {name}: HTTP {r.status_code} {r.text[:200]}")
         if i % 200 == 0:

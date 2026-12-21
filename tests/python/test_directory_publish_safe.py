@@ -59,4 +59,6 @@ def test_the_three_weekly_refreshes_call_the_script_and_print_its_note():
         assert not re.search(r"run: python -m pipeline\.company_directory publish", text), name
         step = text.split("run: bash pipeline/directory_publish_safe.sh")[0].rsplit("- name:", 1)[1]
         assert "continue-on-error: true" in step, name
-        assert "summary/directory.txt" in text and "was not republished" in text, name
+        assert "pipeline.refresh_report body" in text, name   # the body prints the note (pipeline/refresh_report.py)
+    report = (ROOT / "pipeline" / "refresh_report.py").read_text()
+    assert '"directory.txt"' in report and "was not republished" in report

@@ -1,9 +1,12 @@
 # The self-hosted runners on the Mac mini
 
 The refresh workflows' scrape jobs run on the Mac mini for every family named in the repository variable
-`REFRESH_SELF_HOSTED` (Settings > Secrets and variables > Actions > Variables), comma-separated. The gate job of each
-refresh workflow gives those families' jobs `"runner": ["self-hosted", "macOS"]`; everything else in the workflow
-stays, and the build job stays on `ubuntu-latest` (it needs Node 22 and nothing from the Mac). Why: Workday answers
+`REFRESH_SELF_HOSTED` (Settings > Secrets and variables > Actions > Variables), comma-separated, when the Mac's runners
+are there. Each refresh workflow first sends a `probe` job (one trivial step) to the Mac's labels. When a runner takes
+it within 3 minutes, the `plan` job gives the families of the variable `"runner": ["self-hosted", "macOS"]`. When
+none does, every family of that run keeps its GitHub-hosted line: the run has a warning, and the pull request says
+that GitHub's runners were used. Everything else in the workflow stays, and the build job stays on `ubuntu-latest`
+(it needs Node 22 and nothing from the Mac). Why: Workday answers
 most of a hosted runner's requests with a challenge and fewer from a home address (about three boards in four
 challenged on 2026-11-28; a challenged board is skipped, then read from its front end or its sitemap, README
 "Scheduled jobs"), and other sites refuse datacenter ranges more often than a residential one.
@@ -12,9 +15,9 @@ challenged on 2026-11-28; a challenged board is skipped, then read from its fron
 
 - **The variable**: `amazon,apple,ashby,avature,bofa_servlet,eightfold,google,greenhouse,gs_graphql,jibe,kpmg,lever,mckinsey,mcloud,meta,oracle_hcm,paradox,phenom,radancy,smartrecruiters,successfactors,talnet,workday,yello`:
   every family of the three workflows but `icims`, which stays on GitHub's runners.
-- **The backup rule**: the GitHub-hosted line of each family is kept in the workflows. Taking a family out of the
-  variable sends its jobs back to `ubuntu-latest` at the next run; emptying the variable sends every family back.
-  Nothing else changes. Do that when the Mac is down for longer than a refresh can wait.
+- **The backup rule**: the GitHub-hosted line of each family is kept in the workflows. A run whose probe no runner
+  takes uses those lines on its own. Taking a family out of the variable sends its jobs back to `ubuntu-latest` at
+  every run; emptying the variable sends every family back and skips the probe.
 - **Four runners**, so four scrape jobs run at once (one job per runner; a family split in shards runs its shards
   side by side when runners are free):
 
@@ -63,8 +66,10 @@ V=$(/opt/homebrew/opt/python@3.12/bin/python3.12 -c 'import platform; print(plat
 touch /Users/runner/hostedtoolcache/Python/$V/arm64.complete
 ```
 
-Add a family to `REFRESH_SELF_HOSTED` only while a runner shows Idle: a job whose labels no online runner has waits
-in the queue (up to a day) and holds the refresh's build job with it.
+A family added to `REFRESH_SELF_HOSTED` goes to the Mac only in a run whose probe a runner took. A job that still
+waits in the queue (the runners went offline after the probe, or all four are busy) holds nothing: the build waits
+for the `settle` job, which ends when no scrape job has started or ended for 30 minutes while one is queued, and the
+build then goes ahead without that family and names it in the pull request. The `close` job then cancels the run.
 
 ## What the runners need from the Mac, and what they do not
 
@@ -75,12 +80,14 @@ in the queue (up to a day) and holds the refresh's build job with it.
 
 ## When something goes wrong
 
-- A job stays queued with "Waiting for a runner": the runners are offline (the Mac rebooted and `agents` is not
-  logged in, the Mac is asleep, or a service stopped: `./svc.sh status`, `./svc.sh start` in each folder), or the
-  labels do not match. Any runner registered with the same labels that is offline can also hold a job: remove a
-  runner that is gone from Settings > Actions > Runners.
-- If the Mac cannot be brought back before the refresh, empty `REFRESH_SELF_HOSTED` (the backup rule above) and
-  cancel the waiting run; the next run goes to GitHub's runners.
+- A pull request says GitHub's runners were used, or a job stays queued with "Waiting for a runner": the runners are
+  offline (the Mac rebooted and `agents` is not logged in, the Mac is asleep, or a service stopped: `./svc.sh status`,
+  `./svc.sh start` in each folder), or the labels do not match. Any runner registered with the same labels that is
+  offline can also hold a job: remove a runner that is gone from Settings > Actions > Runners.
+- While the Mac is down, each refresh falls back to GitHub's runners on its own; Workday then answers most requests
+  with a challenge, and its employers are read from their front ends or sitemaps (README, "Scheduled jobs").
+- When another workflow's jobs hold all four runners for 30 minutes, `settle` takes the queue as stalled and the
+  build goes ahead without the families still queued. The pull request names them; the next refresh reads them.
 - The runner updates itself; `./svc.sh stop && ./svc.sh start` after an update that did not restart.
 - To remove one: `./svc.sh stop && ./svc.sh uninstall`, then `./config.sh remove --token <a removal token from the
   Runners page>`.

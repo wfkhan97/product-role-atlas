@@ -96,3 +96,53 @@ def test_push_file_safely_says_whether_it_saved(monkeypatch, tmp_path):
     assert not saved and "not saved" in note
     monkeypatch.setattr(backlog, "push_file", lambda path, role_set: ("acme", 3, ""))
     assert backlog.push_file_safely(str(tmp_path / "acme.json"), "mba") == (True, "[db] acme: 3 postings saved")
+
+
+class _Answer:
+    def __init__(self, status):
+        self.status_code = status
+        self.text = "too_many_connections" if status == 429 else ""
+
+
+class _Session:
+    """A storage session that plays `script`: an int is a status code, an exception class is raised."""
+
+    def __init__(self, script):
+        self.script, self.calls = list(script), []
+
+    def post(self, url, **kw):
+        self.calls.append(url)
+        step = self.script.pop(0)
+        if isinstance(step, type):
+            raise step("connection reset")
+        return _Answer(step)
+
+
+def test_a_snapshot_upload_is_tried_again_on_429_and_5xx():
+    import requests
+    waits = []
+    s = _Session([429, 503, requests.ConnectionError, 200])
+    assert backlog.upload(s, "https://x/storage/v1/object/b/mba/2026-12-14/acme.json.gz", b"z", sleep=waits.append).status_code == 200
+    assert len(s.calls) == 4 and waits == [5, 15, 30] and sum(backlog.UPLOAD_WAITS) <= 60
+
+
+def test_a_snapshot_upload_gives_the_last_answer_after_its_tries_and_a_4xx_at_once():
+    waits = []
+    s = _Session([429] * 4)
+    assert backlog.upload(s, "https://x/a.gz", b"z", sleep=waits.append).status_code == 429 and len(s.calls) == 4
+    s = _Session([400])
+    assert backlog.upload(s, "https://x/a.gz", b"z", sleep=waits.append).status_code == 400 and len(s.calls) == 1
+
+
+def test_a_snapshot_survives_one_429(tmp_path, monkeypatch):
+    raw = tmp_path / "jobs_mba"
+    raw.mkdir()
+    for k in "abc":
+        (raw / f"{k}.json").write_text('{"jobs": []}')
+    s = _Session([200, 429, 200, 200])
+    monkeypatch.setattr(backlog, "storage", lambda: (s, "https://x/storage/v1"))
+    monkeypatch.setattr(backlog, "raw_dir", lambda role_set: str(raw))
+    monkeypatch.setattr(backlog, "prune", lambda *a: None)
+    monkeypatch.setattr(backlog.time, "sleep", lambda s: None)
+    assert backlog.snapshot("mba", "2026-12-14") is True
+    assert [u.rsplit("/", 1)[-1] for u in s.calls] == ["a.json.gz", "b.json.gz", "b.json.gz", "c.json.gz"]
