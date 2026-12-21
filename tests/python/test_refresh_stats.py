@@ -123,28 +123,39 @@ RAW = [("Acme", "2026-12-20T03:00:00", [_posting("d0", "2026-12-20"), _posting("
 def test_the_open_postings_by_freshness_from_extracts_own_reading(tmp_path, monkeypatch):
     _raw(tmp_path, monkeypatch, RAW)
     p = RS.postings_counts("tech", recount=True)
-    assert (p["open"], p["seen_7d"], p["seen_8_14d"], p["older"]) == (6, 2, 2, 2), "7 in, 8 out; 14 in, 15 out; closed not open"
-    assert p["older"] == sum(E.postings.expired.values()), "older is what expiry would hide"
-    assert p["verified_share"] == round(2 / 6, 4) and p["expiry_on"] is False and p["reference"] == {"jobs_tech": "2026-12-20"}
+    assert (p["open"], p["seen_7d"], p["seen_8_14d"], p["older"]) == (4, 2, 2, 2), "7 in, 8 out; 14 in, 15 out; closed not open; older hidden"
+    assert p["older"] == sum(E.postings.expired.values()), "older is what expiry hides"
+    assert p["verified_share"] == round(2 / 4, 4) and p["expiry_on"] is True and p["reference"] == {"jobs_tech": "2026-12-20"}
 
 
 def test_extract_writes_the_same_counts_and_refresh_stats_reads_them(tmp_path, monkeypatch):
     _raw(tmp_path, monkeypatch, RAW)
     list(E.postings("tech"))
     f = E.freshness("tech", E.postings.freshness, E.postings.reference, E.postings.expired)
-    assert f == {"roles": "tech", "reference": {"jobs_tech": "2026-12-20"}, "expiry_on": False, "expire_days": 14, "open": 6,
+    assert f == {"roles": "tech", "reference": {"jobs_tech": "2026-12-20"}, "expiry_on": True, "expire_days": 14, "open": 6,
                  "seen_7d": 2, "seen_8_14d": 2, "older": 2, "would_expire": 2}
     (tmp_path / "data" / "processed").mkdir(parents=True)
     (tmp_path / "data" / "processed" / "freshness_tech.json").write_text(json.dumps(dict(f, seen_7d=1, open=5)))
     assert RS.postings_counts("tech")["seen_7d"] == 1, "the file, not a second reading"
 
 
-def test_with_expiry_on_the_share_is_of_the_postings_still_shown(tmp_path, monkeypatch):
+def test_with_expiry_off_the_older_ones_are_still_open_and_in_the_share(tmp_path, monkeypatch):
     _raw(tmp_path, monkeypatch, RAW)
-    monkeypatch.setattr(E, "EXPIRE_OPEN", True)
+    monkeypatch.setattr(E, "EXPIRE_OPEN", False)
     p = RS.postings_counts("tech", recount=True)
-    assert (p["open"], p["seen_7d"], p["seen_8_14d"], p["older"]) == (4, 2, 2, 2), "the expired ones are not open any more"
-    assert p["verified_share"] == 0.5 and p["expiry_on"] is True
+    assert (p["open"], p["seen_7d"], p["seen_8_14d"], p["older"]) == (6, 2, 2, 2), "still shown: still open"
+    assert p["verified_share"] == round(2 / 6, 4) and p["expiry_on"] is False
+
+
+def test_the_product_sets_older_postings_are_still_shown_and_stay_in_the_count(tmp_path, monkeypatch):
+    d = tmp_path / "data" / "processed"
+    d.mkdir(parents=True)
+    monkeypatch.setattr(RS, "ROOT", str(tmp_path))
+    f = E.freshness("product", {"seen_7d": 2, "seen_8_14d": 2, "older": 2}, {"jobs": "2026-12-20"}, {"Acme": 2})
+    assert f["expiry_on"] is False, "EXPIRE_DROP_PRODUCT is off"
+    (d / "freshness.json").write_text(json.dumps(f))
+    p = RS.postings_counts("product")
+    assert (p["open"], p["older"], p["verified_share"], p["expiry_on"]) == (6, 2, round(2 / 6, 4), False)
 
 
 def _prev(date, emp, post):

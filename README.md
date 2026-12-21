@@ -287,7 +287,7 @@ refresh. The title gives them too:
 - `MBA refresh of <date> (evals failed: do not merge)` for the draft, as before.
 - `MBA refresh of <date>` with the same suffixes when the stats step failed (`pipeline.refresh_report title`).
 
-Below the headline, the body gives the open postings that expiry would hide, the run, the families that did not
+Below the headline, the body gives the open postings that expiry hid (MBA, tech; for the product set, would hide), the run, the families that did not
 finish, a table by family (employers, read in full, to our page cap, read in part, not read, fetched, open, new,
 closed), the employers not read and read in part by kind, the employers read to our page cap (collapsed), the boards
 that moved, and the checks. It is cut to GitHub's 65,536 characters, the longest lists first.
@@ -342,7 +342,9 @@ need research with what was tried) and changes no registry: a person applies a p
 The pull request lists both. An employer that moved boards in the registry has its old board's open postings closed on
 the first complete fetch from the new one (`pipeline.scrape.merge`). The pull request also carries the extract's
 expiry line: open postings not seen for more than 14 days before the newest `scraped_at` of their folder
-(`pipeline/extract.py`, `EXPIRE_OPEN`, off: counted only; on, they are treated as closed).
+(`pipeline/extract.py`, `EXPIRE_OPEN`, on). The MBA and tech sets keep them with `open: false` and `expired: true`: off
+the site's open lists and counts, still in every share and statistic. The product set keeps and shows them, counted
+only (`EXPIRE_DROP_PRODUCT`, off).
 
 A dispatch with `only` or `failing` is selective: no dated snapshot, and "(selective)" in the title of its pull
 request. `gh workflow run refresh-mba.yml -f only="Kearney, Cursor"` reads two employers;

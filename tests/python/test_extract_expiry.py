@@ -1,6 +1,7 @@
 """pipeline/extract.py expiry: an open posting not seen for more than EXPIRE_DAYS before its folder's reference day (the
-newest scraped_at of the folder's files) is treated as a closed one when EXPIRE_OPEN is on, and only counted when it
-is off. Nothing is written to the raw files. Fixture files in a temporary directory."""
+newest scraped_at of the folder's files) is kept and written not open by the backlog sets (mba, tech) when EXPIRE_OPEN
+is on, as shipped; the product set keeps and shows it (EXPIRE_DROP_PRODUCT off, as shipped) and drops it only with that
+switch on. Off, it is only counted. Nothing is written to the raw files. Fixture files in a temporary directory."""
 import json
 
 import pytest
@@ -33,13 +34,27 @@ TECH = [("Acme", "2026-12-20T03:00:00", [_posting("a15", "2026-12-05"), _posting
         ("Beta", "2026-12-10T03:00:00", [_posting("b30", "2026-11-20")])]
 
 
-def _rows(roleset, on, monkeypatch):
+def _rows(roleset, on, monkeypatch, drop_product=False):
     monkeypatch.setattr(E, "EXPIRE_OPEN", on)
+    monkeypatch.setattr(E, "EXPIRE_DROP_PRODUCT", drop_product)
     out = []
     for company, r, j, fam, cleaned in E.postings(roleset):
         job = E.tag_posting((roleset, company, r, j, fam, cleaned, None))[0]
         out.append(job)
     return out
+
+
+def test_as_shipped_expiry_is_on_for_the_backlog_sets_and_the_product_set_keeps_its_postings():
+    assert E.EXPIRE_OPEN is True and E.EXPIRE_DROP_PRODUCT is False and E.EXPIRE_DAYS == 14
+    assert (E.expiry_on("mba"), E.expiry_on("tech"), E.expiry_on("product")) == (True, True, False)
+
+
+def test_expiry_on_follows_both_switches(monkeypatch):
+    monkeypatch.setattr(E, "EXPIRE_OPEN", False)
+    monkeypatch.setattr(E, "EXPIRE_DROP_PRODUCT", True)
+    assert not any(E.expiry_on(r) for r in ("mba", "tech", "product")), "EXPIRE_OPEN off is off for every set"
+    monkeypatch.setattr(E, "EXPIRE_OPEN", True)
+    assert all(E.expiry_on(r) for r in ("mba", "tech", "product"))
 
 
 def test_the_reference_day_is_the_newest_scraped_at_of_the_folder(tmp_path, monkeypatch):
@@ -77,15 +92,63 @@ def test_the_raw_files_are_not_written(tmp_path, monkeypatch):
     assert p.read_bytes() == before
 
 
-def test_the_product_set_drops_an_expired_posting_as_it_drops_a_closed_one(tmp_path, monkeypatch):
+def test_a_posting_expired_in_one_read_is_open_again_when_a_later_read_finds_it(tmp_path, monkeypatch):
+    _files(tmp_path, monkeypatch, "jobs_tech", TECH)
+    first = {j["id"]: j for j in _rows("tech", True, monkeypatch)}
+    assert (first["Acme::a15"]["open"], first["Acme::a15"].get("expired")) == (False, True)
+    # the next scrape finds it: the merge moves last_seen and scraped_at; extract reads the raw file as it now is
+    p = tmp_path / "data" / "raw" / "jobs_tech" / "acme.json"
+    blob = json.loads(p.read_text())
+    blob["scraped_at"] = "2026-12-27T03:00:00"
+    for j in blob["jobs"]:
+        if j["external_id"] == "a15":
+            j["last_seen"] = "2026-12-27"
+    p.write_text(json.dumps(blob))
+    later = {j["id"]: j for j in _rows("tech", True, monkeypatch)}
+    assert (later["Acme::a15"]["open"], later["Acme::a15"].get("expired")) == (True, None)
+    assert later["Acme::a15"]["first_seen"] == "2026-11-01", "the same posting, not a new one"
+
+
+def test_as_shipped_the_product_set_keeps_and_shows_an_expired_posting_and_counts_it(tmp_path, monkeypatch):
     files = [("Acme", "2026-12-20T03:00:00", [_posting("a15", "2026-12-05", title="Senior Product Manager"),
                                              _posting("a1", "2026-12-19", title="Product Manager")])]
     _files(tmp_path, monkeypatch, "jobs", files)
-    on = [j["id"] for j in _rows("product", True, monkeypatch)]
+    shipped = _rows("product", True, monkeypatch)
+    assert [j["id"] for j in shipped] == ["Acme::a15", "Acme::a1"] and dict(E.postings.expired) == {"Acme": 1}
+    assert E.postings.freshness["older"] == 1
+    off = _rows("product", False, monkeypatch)
+    assert json.dumps(shipped) == json.dumps(off), "the product file is what it was with expiry off"
+    assert not any("open" in j or "expired" in j for j in shipped)
+    f = E.freshness("product", E.postings.freshness, E.postings.reference, E.postings.expired)
+    assert f["expiry_on"] is False and f["older"] == f["would_expire"] == 1
+
+
+def test_with_the_product_switch_on_the_product_set_drops_an_expired_posting_as_it_drops_a_closed_one(tmp_path, monkeypatch):
+    files = [("Acme", "2026-12-20T03:00:00", [_posting("a15", "2026-12-05", title="Senior Product Manager"),
+                                             _posting("a1", "2026-12-19", title="Product Manager")])]
+    _files(tmp_path, monkeypatch, "jobs", files)
+    on = [j["id"] for j in _rows("product", True, monkeypatch, drop_product=True)]
     assert on == ["Acme::a1"] and dict(E.postings.expired) == {"Acme": 1}
-    off = [j["id"] for j in _rows("product", False, monkeypatch)]
+    off = [j["id"] for j in _rows("product", False, monkeypatch, drop_product=True)]
     assert off == ["Acme::a15", "Acme::a1"] and dict(E.postings.expired) == {"Acme": 1}
     assert not any("open" in j for j in _rows("product", False, monkeypatch))
+
+
+def test_the_mba_set_keeps_a_stale_posting_it_reads_from_the_product_folder_and_writes_it_not_open(tmp_path, monkeypatch):
+    for folder, files in (("jobs_mba", [("Beta", "2026-12-20T03:00:00", [_posting("m1", "2026-12-19", title="Strategy Manager")])]),
+                          ("jobs", [("Acme", "2026-12-20T03:00:00", [_posting("a15", "2026-12-05", title="Senior Product Manager"),
+                                                                     _posting("a1", "2026-12-19", title="Product Manager")])])):
+        d = tmp_path / "data" / "raw" / folder
+        d.mkdir(parents=True)
+        for company, scraped, jobs in files:
+            (d / f"{company.lower()}.json").write_text(json.dumps({"company": company, "scraped_at": scraped, "jobs": jobs}))
+    monkeypatch.setattr(E, "ROOT", str(tmp_path))
+    reg = [{"company": c, "ats": "greenhouse", "group": "startup"} for c in ("Acme", "Beta")]
+    monkeypatch.setattr(scrape, "load_registry", lambda roles_name="product": reg)
+    rows = {j["id"]: j for j in _rows("mba", True, monkeypatch)}
+    assert (rows["Acme::a15"]["open"], rows["Acme::a15"].get("expired")) == (False, True), "kept, not open"
+    assert (rows["Acme::a1"]["open"], rows["Acme::a1"].get("expired")) == (True, None)
+    assert dict(E.postings.expired) == {"Acme": 1}
 
 
 def test_a_file_from_before_the_backlog_dates_its_postings_from_its_scraped_at(tmp_path, monkeypatch):

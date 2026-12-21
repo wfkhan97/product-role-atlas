@@ -18,7 +18,8 @@ When the table cannot be read (no database, no table, an error), the same bucket
 summaries (<summary>/*.json, their outcomes) and "source" says "this run only".
 postings: the open postings extract keeps, by how recently they were seen against their folder's reference day, as
 pipeline.extract wrote them (data/processed/freshness<suffix>.json); --recount (or no such file) reads the raw files
-again with extract's own reading (slow: minutes for the MBA set). "older" is what expiry hides, or would.
+again with extract's own reading (slow: minutes for the MBA set). "older" is what expiry hides (the backlog sets), or
+would (the product set: pipeline.extract.expiry_on).
 previous: the shares of the file as it is at git HEAD (the last merged refresh), or null.
 """
 import argparse
@@ -146,7 +147,8 @@ def postings_counts(roles, recount=False):
         f = extract.freshness(roles, extract.postings.freshness, extract.postings.reference, extract.postings.expired)
     if f["older"] != f["would_expire"]:
         raise ValueError(f"freshness: older {f['older']} is not the would-expire count {f['would_expire']}")
-    # with expiry on, the older ones are no longer shown as open: the share is of the postings still shown
+    # with expiry on for the role set (extract.expiry_on), the older ones are no longer shown as open: the share is of
+    # the postings still shown; with it off (the product set) they are shown and stay in the count
     shown = f["open"] - (f["older"] if f["expiry_on"] else 0)
     return {"open": shown, "seen_7d": f["seen_7d"], "seen_8_14d": f["seen_8_14d"], "older": f["older"],
             "verified_share": round(f["seen_7d"] / shown, 4) if shown else None,
