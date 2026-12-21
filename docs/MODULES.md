@@ -99,7 +99,14 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   board that gives none). An incomplete fetch (a listing page unread, a search at its page cap, under 30% returned)
   closes nothing by absence: each missing open posting is asked about one by one (`still_open`); the file says
   `partial`. `--recheck-closed DATE` reopens postings closed since DATE that the board still shows. MBA closed postings
-  stay in the statistics for 12 months (`KEEP_CLOSED_DAYS`) with `open: false`; the product set drops them.
+  stay in the statistics for 12 months (`KEEP_CLOSED_DAYS`) with `open: false`; the product set drops them. A posting
+  keeps the `ats` of the board it was read from: when the employer moves to another board, a complete fetch from the new
+  one closes the old board's open postings, which never count toward the 30% rule or a check one by one.
+- Expiry (`extract.EXPIRE_OPEN`, off; `EXPIRE_DAYS` 14) — an open posting whose `last_seen` is more than 14 days
+  before its folder's reference day (the newest `scraped_at` of the folder's files) is expired. On, extract treats it as
+  closed: `open: false` and `expired: true` on its processed row (MBA, tech), dropped with the closed ones (product).
+  Off, the rows are as before and extract logs one line: how many would expire, at how many employers, the largest.
+  Nothing is written to the raw files.
 - `pipeline/backlog.py` — the backlog's store: the `backlog_files` and `postings` tables (GradBuddy project).
   `push` (the scrape pushes each file as it writes it), `pull`, `verify`, `status`, `snapshot`; a full scrape keeps the
   newest four dated snapshots in the `backlog` bucket. Push never deletes; pull never overwrites a local posting the database lacks. A snapshot tries one
@@ -113,10 +120,29 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/refresh_wait.py` — what the refresh workflows wait on, from the run's jobs (the REST API, standard library
   only): `probe` (did a Mac runner take the probe job in 3 minutes), `settle` (wait for the `scrape …` jobs: all done,
   or one queued with none running and nothing started or ended for 30 minutes, or 345 minutes; `decide` is the pure
-  rule), `queued` (the jobs no runner took, for `close`).
+  rule; `--expected 0` ends at once, no `--expected` means unknown), `queued` (the jobs no runner took, for `close`).
+- `pipeline/refresh_plan.py` — the plan job of the three refreshes: the matrix of scrape jobs (runner, budget, time
+  limit), without a job for a family or a Workday shard with no employer to fetch in this run (none in the registry;
+  none named or failing on a selective run), counted with `scrape.family_counts`, the scrape's own selection rule, and
+  no request. Counts it cannot make (no health table for `failing`, a registry that does not load) keep every family
+  with an employer, with a warning. `pipeline.scrape --list-families [--shards workday=2]` prints the same counts.
 - `pipeline/refresh_report.py` — `summarise` (each scrape job: its log into `summary/<family>.json`: counts, partial
-  fetches, failed employers, the out-of-time line, whether the scrape reached its end) and `body` (the build: the data
-  pull request's body for `--roles mba|product|tech`, with the families that did not finish and why, before the table).
+  fetches, failed employers, the out-of-time line, whether the scrape reached its end, and with `--outcomes` the
+  scrape's outcome per employer) and `body` (the build: the data pull request's body for `--roles mba|product|tech`,
+  with the families that did not finish and why, before the table; the employers a site refused, per family; the
+  resolver's proposals and research list, `--proposals`; the extract's expiry line, `--build-log`; a selective run).
+- `pipeline/health.py` — the outcome of each attempt to read an employer's board (`classify`: `full`, `partial` or
+  `not_read`, a kind and a short note) and the `employer_health` table (GradBuddy project, one row per role set and
+  employer): `record` (one upsert per employer; `misses` and `partial_runs` computed in SQL), `load`, `failing` (the
+  rule of `scrape --failing`). Without a database or before the migration, each does nothing and logs one line. CLI:
+  `status`, `export --out FILE`.
+- `pipeline/resolve.py` — where a failing board went, with no model and no third-party lookup: the old board's address
+  and its redirects, then up to eight pages of the employer's own website (`discover.detect` on each). A board found is
+  verified with one listing request and the role set's title filter, and kept only when tied to the employer (the old
+  board's redirect, the employer's own site or the site its home page redirects to; a Greenhouse board's name must
+  match). One request at a time, 20 s each, no retry; a challenge, 403 or 429 ends the employer as blocked. Writes
+  `data/processed/board_proposals_<roles>.json` (`proposals`, `needs_research` with what was tried) when more than its
+  date changed; an employer not reached before `--budget-minutes` keeps its previous entry. It never edits a registry.
 - `pipeline/store.py` — the `atlas-store` bucket, one manifest per store (`evals`, `caches`, `logs`). `push` uploads
   changed files and never deletes; `pull` writes differing files and keeps a newer local one; `status`; `bootstrap`.
   `pipeline/env.py` is the one reader of `.env`.
@@ -773,6 +799,7 @@ and evals run the code the site runs.
 | File | Creates |
 |---|---|
 | `002_runs.sql` | `runs` (GradBuddy project): one row per stage run, service role only. |
+| `2026-12-20_employer_health.sql` | `employer_health` (GradBuddy project): one row per role set and employer, the last outcome of a scrape and its counters; service role only. Not applied. |
 | `2026-10-25_capture.sql`, `2026-10-31_doors.sql`, `2026-11-01_positioning.sql` | `events` and `waitlist`: anonymous insert only, a unique index on email and source, the `note` and `surface` columns, the door and intake sources. |
 | `2026-11-03_maps.sql` | The private `maps` bucket and the policies on a person's own folder. |
 | `2026-11-05_journey.sql` | `visitor`, `user_id`, `screen`, `cta`, `ms` on `events`; the event name's shape only. |
@@ -785,5 +812,5 @@ and evals run the code the site runs.
 | `2026-12-02_jobs_tracking.sql` | `job_marks` and `job_visits`: a signed-in person's own rows for every verb, nothing for anon. |
 | `2026-12-02_level_event.sql` | The `level` column on `events`. Not applied. |
 
-All are applied but `2026-12-02_level_event.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
+All are applied but `2026-12-02_level_event.sql` and `2026-12-20_employer_health.sql`. The Vercel project's environment holds `ANTHROPIC_API_KEY` and `CATALOG_SERVICE_ROLE_KEY`
 (Production).

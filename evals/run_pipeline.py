@@ -10,7 +10,8 @@ them. A row with "sure": false is one a reader could label either way: it is rep
 "known_miss" (titles: "known_miss_role", "known_miss_level") is a wrong answer we accept for now, with the reason; it fails only if it starts to pass (then
 remove the mark).
 
-0. backlog    pipeline.scrape.merge: a refresh adds new postings, closes missing ones, reopens returning ones, drops none; a posting is its requisition id
+0. backlog    pipeline.scrape.merge: a refresh adds new postings, closes missing ones, reopens returning ones, drops none; a posting is its requisition id;
+              the open postings of a board the employer left close on a complete fetch from the new one
 1. titles     evals/titles_mba.json   the role each title must get (or none), and its level on its ladder
 1b. entry     evals/entry_mba.json    who enters at each posting: an MBA graduate, a pre-MBA graduate or neither; internship or not
 2. countries  evals/countries.json    the country each location must get
@@ -235,6 +236,12 @@ def backlog():
     jobs, _ = merge(old, [], e, "2026-10-17", full=False)
     check("backlog", len(jobs) == 1 and (jobs[0]["url"], jobs[0]["first_seen"], jobs[0].get("closed")) == ("a-new", "2026-10-03", None),
           "two rows of one requisition did not fold into the one seen last with the earliest first_seen")
+    # an employer that moved boards: its old board's open postings close on a complete fetch from the new one, and
+    # they do not make that fetch look failed (the few-came-back rule counts this board's postings only)
+    moved = {"scraped_at": "2026-12-13T09:00:00", "jobs": [dict(job(f"y{i}"), ats="yello") for i in range(20)]}
+    jobs, note = merge(moved, [job("g1")], e, "2026-12-20")
+    check("backlog", note is None and len(jobs) == 21 and all(j.get("closed") == "2026-12-20" for j in jobs if j.get("ats") == "yello"),
+          "the open postings of the board an employer left did not close on a complete fetch from its new board, or one was dropped")
     out(f"  {totals[('backlog', 'pass')]} pass, {totals[('backlog', 'fail')]} fail")
 
 

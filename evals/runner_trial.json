@@ -1,5 +1,5 @@
 {
- "note": "The runner trial of refresh-mba.yml (evals/README.md, 'The runner trial'): one employer per ATS family, the largest of the family by MBA postings in data/processed/jobs_mba.json.gz on 2026-10-26 (56,741 postings). share is the family's share of those postings; cumulative adds the shares in this order. The workflow reads `trial` with the `trial` input; evals/runner_trial.py reads the rest to write the report.",
+ "note": "The runner trial of refresh-mba.yml (evals/README.md, 'The runner trial'): one employer per ATS family, the largest of the family by MBA postings in data/processed/jobs_mba.json.gz on 2026-10-26 (56,741 postings). share is the family's share of those postings; cumulative adds the shares in this order. The workflow reads `trial` with the `trial` input; evals/runner_trial.py reads the rest to write the report. yello was taken out on 2026-12-20: its one employer, Kearney, moved to Workday (0.1% of the postings), and a family with no employer starts no job.",
  "postings": 56741,
  "families": {
   "workday": {"trial": "Accenture", "trial_postings": 2067, "postings": 20665, "share": 36.4},
@@ -25,7 +25,6 @@
   "mckinsey": {"trial": "McKinsey & Company", "trial_postings": 220, "postings": 220, "share": 0.4},
   "kpmg": {"trial": "KPMG", "trial_postings": 106, "postings": 106, "share": 0.2},
   "gs_graphql": {"trial": "Goldman Sachs Group", "trial_postings": 99, "postings": 99, "share": 0.2},
-  "talnet": {"trial": "CohnReznick", "trial_postings": 39, "postings": 74, "share": 0.1},
-  "yello": {"trial": "Kearney", "trial_postings": 52, "postings": 52, "share": 0.1}
+  "talnet": {"trial": "CohnReznick", "trial_postings": 39, "postings": 74, "share": 0.1}
  }
 }

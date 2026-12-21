@@ -13,6 +13,8 @@ So no job of a refresh needs a job that may run on the Mac's runners. Instead:
   or when one is still queued, none is in progress and no scrape job started or ended for STALL_S (no runner is
   taking them); or at LIMIT_S. The build job needs settle, not the scrape jobs, and goes ahead without the families
   that did not finish. Writes case= and jobs= (each scrape job's status and conclusion, for pipeline.refresh_report).
+  --expected N is how many scrape jobs the plan made: 0 ends at once (the plan left out every family), absent means
+  unknown (at least one is to come).
 - queued: the close job lists the jobs of the run still queued (queued=, names joined by "; "), so it can cancel the
   run instead of letting those jobs hold the workflow's concurrency group for a day.
 
@@ -45,15 +47,18 @@ def scrape_jobs(jobs):
     return [j for j in jobs if (j.get("name") or "").startswith("scrape ")]
 
 
-def decide(jobs, last_change, now, started, expected=0, stall=STALL_S, limit=LIMIT_S):
+def decide(jobs, last_change, now, started, expected=None, stall=STALL_S, limit=LIMIT_S):
     """Whether the build may start. jobs: the run's jobs as the API lists them (name, status, started_at,
     completed_at). last_change: when the poller last saw a scrape job change status (seconds). started: when the wait
-    began. expected: how many scrape jobs the plan made; one not listed yet counts as queued.
+    began. expected: how many scrape jobs the plan made; one not listed yet counts as queued. None: unknown (at least
+    one is to come). 0: the plan made none (nothing to fetch), and the wait ends at once.
     Returns (done, case, left): case is "all done", "stalled", "time limit" or "waiting"; left names the scrape jobs
     not completed."""
+    if expected == 0:
+        return True, "no scrape job", []
     scrape = scrape_jobs(jobs)
     left = sorted(j["name"] for j in scrape if j.get("status") != "completed")
-    unlisted = max(expected - len(scrape), 0 if scrape else 1)   # none listed yet: at least one is to come
+    unlisted = max((expected or 0) - len(scrape), 0 if scrape else 1)   # none listed yet: at least one is to come
     if not left and not unlisted and scrape:
         return True, "all done", []
     if now - started >= limit:
@@ -128,6 +133,9 @@ def main_probe(job, minutes, fetch=fetch_jobs, sleep=time.sleep, clock=time.time
 
 
 def main_settle(expected, fetch=fetch_jobs, sleep=time.sleep, clock=time.time):
+    if expected == 0:   # the plan left out every family: no job to wait for, and none will appear
+        print("settled (no scrape job): the plan made none")
+        return output(case="no scrape job", jobs="{}")
     started = last_change = clock()
     seen, failures, jobs = None, 0, []
     while True:
@@ -162,7 +170,8 @@ def main(argv=None):
     p.add_argument("--job", required=True)
     p.add_argument("--minutes", type=float, default=3)
     p = sub.add_parser("settle", help="wait for the scrape jobs (see the module's docstring)")
-    p.add_argument("--expected", type=int, default=0, help="how many scrape jobs the plan made")
+    p.add_argument("--expected", type=int, default=None, help="how many scrape jobs the plan made (0: none, the wait "
+                   "ends at once; absent: unknown, at least one is to come)")
     sub.add_parser("queued", help="the jobs of the run still queued")
     args = ap.parse_args(argv)
     if args.cmd == "probe":

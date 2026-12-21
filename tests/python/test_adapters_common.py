@@ -317,3 +317,23 @@ def test_a_retry_wait_that_would_end_after_the_budget_is_not_started(monkeypatch
     assert len(calls) == 2 and budget == [5]
     common.set_deadline(None)
     assert not common.out_of_time()
+
+
+def test_a_yello_board_that_answers_from_another_host_has_moved(monkeypatch):
+    """Kearney's Yello board answered from its Workday board on 2026-12-19: the employer moved, not a broken page."""
+    import pytest
+    from pipeline.adapters import common, yello
+
+    class Answer:
+        status_code = 200
+        url = "https://kearney.wd504.myworkdayjobs.com/External"
+        text = "<html>Workday</html>"
+
+        def raise_for_status(self):
+            pass
+    monkeypatch.setattr(yello, "get", lambda *a, **k: Answer())
+    with pytest.raises(common.Moved, match="redirects to https://kearney.wd504.myworkdayjobs.com/External"):
+        yello.fetch("Kearney", {"host": "kearney.recsolu.com", "board": 1}, lambda t: True)
+    Answer.url = "https://kearney.recsolu.com/job_boards/1"
+    with pytest.raises(RuntimeError, match="no search URL"):   # the same host: the page itself is read as before
+        yello.fetch("Kearney", {"host": "kearney.recsolu.com", "board": 1}, lambda t: True)

@@ -2,6 +2,7 @@
 
 usage: python -m pipeline.extract [--roles product|mba|tech]  ->  data/processed/jobs.json (jobs_mba.json, jobs_tech.json)
 """
+import collections
 import glob
 import hashlib
 import json
@@ -184,6 +185,14 @@ def clean(desc, company=None, split_long=False):
 
 LONG_LINE = 600
 KEEP_CLOSED_DAYS = 365  # a closed posting counts in the statistics for this long after it was last seen
+# Expiry (PLAN.md, 2026-12-20): an open posting not seen for more than EXPIRE_DAYS before its folder's reference day
+# (the newest scraped_at of the folder's files, not today: a re-extract a month later expires nothing new) is treated
+# as a closed one: the backlog sets list it with "open": false and "expired": true, the product set drops it. Nothing
+# is written to the raw file, so a later read that finds it moves last_seen and it is open again. Off, the output is
+# what it was, and the run logs what would expire. A one-line PR turns it on after the owner has seen the count.
+EXPIRE_OPEN = False
+EXPIRE_DAYS = 14
+_SCRAPED_AT = re.compile(r'"scraped_at":\s*"(\d{4}-\d{2}-\d{2})')
 SECTION_RE = re.compile(r"(basic|minimum|required|preferred|desired|nice[- ]to[- ]have|bonus|qualifications|requirements|what you('ll| will) bring|about you|who you are|you have|you are)", re.I)
 
 
@@ -236,11 +245,38 @@ def pick_evidence(cands, k=4):
     return out
 
 
+def scraped_day(path):
+    """The day a raw file was written (its scraped_at), read from the file's head; None when it has none."""
+    with open(path, encoding="utf-8") as f:
+        m = _SCRAPED_AT.search(f.read(512))
+    if m:
+        return m.group(1)
+    return (json.load(open(path)).get("scraped_at") or "")[:10] or None
+
+
+def reference_day(paths):
+    """A folder's reference day for expiry: the newest scraped_at of its files (None for no file)."""
+    days = [d for d in (scraped_day(p) for p in paths) if d]
+    return max(days) if days else None
+
+
+def expired(j, ref, days=EXPIRE_DAYS):
+    """An open posting last seen more than `days` before the reference day `ref`."""
+    if j.get("closed") or not ref or not j.get("last_seen"):
+        return False
+    import datetime
+    seen = datetime.date.fromisoformat(str(j["last_seen"])[:10])
+    return (datetime.date.fromisoformat(ref) - seen).days > days
+
+
 def postings(roleset):
     """Every posting of a role set that extraction keeps: (company, registry row, raw job, family, cleaned text).
 
     Drops titles outside the set, descriptions too short to tag, and exact reposts (same company, title and
     cleaned text: the same role reposted per city counts once). Sets postings()["dropped"] to the repost count.
+    postings.expired counts by employer the open postings not seen for EXPIRE_DAYS (expired); postings.reference is
+    each folder's reference day. With EXPIRE_OPEN, a backlog set's such posting comes with "_expired" (tag_posting
+    writes it closed) and the product set's is dropped as a closed one is.
     """
     from pipeline.scrape import load_registry
     import datetime
@@ -249,7 +285,9 @@ def postings(roleset):
     oldest = (datetime.date.today() - datetime.timedelta(days=KEEP_CLOSED_DAYS)).isoformat()
     seen = set()
     postings.dropped = postings.read = postings.files = 0
+    postings.expired = collections.Counter()
     files = [(n, path) for n, folder in enumerate(cfg["raw"]) for path in sorted(glob.glob(os.path.join(ROOT, "data", "raw", folder, "*.json")))]
+    postings.reference = {folder: reference_day([p for n, p in files if cfg["raw"][n] == folder]) for folder in cfg["raw"]}
     # An employer that retitles a requisition gives it a new URL: the backlog then holds it twice under one id, and
     # when the employer is in both scrapes, the product file (read as it was scraped) can hold the old title of a
     # requisition the backlog holds under the new one. The one seen last is the posting; on a tie, the row from the
@@ -280,10 +318,14 @@ def postings(roleset):
         for j in rows:
             if j.get("closed") and (not cfg.get("backlog") or (j.get("last_seen") or "") < oldest):
                 continue
+            was = (blob.get("scraped_at") or "")[:10]  # a file not refreshed since the backlog began
+            stale = expired(dict(j, last_seen=j.get("last_seen") or was), postings.reference[folder])
+            if stale and EXPIRE_OPEN and not cfg.get("backlog"):
+                postings.expired[company] += 1   # the product set drops it, as it drops a closed posting
+                continue
             # the employer's category comes from the registry: postings scraped before it had one carry none
             if r.get("category") and j.get("category") != r["category"]:
                 j = dict(j, category=r["category"])
-            was = (blob.get("scraped_at") or "")[:10]  # a file not refreshed since the backlog began
             j = dict(j, company=company, first_seen=j.get("first_seen") or was, last_seen=j.get("last_seen") or was)
             fam = cfg["family"](j["title"], j)
             if fam is None:
@@ -301,6 +343,10 @@ def postings(roleset):
                 continue
             seen.add(key)
             seen.add(j.get("url"))
+            if stale:
+                postings.expired[company] += 1
+                if EXPIRE_OPEN:
+                    j = dict(j, _expired=True)
             yield company, r, j, fam, cleaned
 
 
@@ -539,9 +585,22 @@ def tag_posting(item):
         **({"category": j["category"]} if j.get("category") else {}),
         **({"ladder": cfg["ladder"](title, company, ctx)} if "ladder" in cfg else {}),
         **(dict(zip(("entry", "intern", "entry_src"), cfg["entry"](title, company, ctx, lvl, norm(cleaned), yoe))) if "entry" in cfg else {}),
-        **({"open": not j.get("closed"), "first_seen": j.get("first_seen"), "last_seen": j.get("last_seen")} if cfg.get("backlog") else {}),
+        **({"open": not j.get("closed") and not j.get("_expired"), "first_seen": j.get("first_seen"), "last_seen": j.get("last_seen")} if cfg.get("backlog") else {}),
+        **({"expired": True} if j.get("_expired") else {}),   # EXPIRE_OPEN: open in the backlog, not seen for EXPIRE_DAYS
     }
     return job, found, stage_mentions(desc), (None if cached is not None and cached[1] is None else parts)
+
+
+def expiry_line(counts, reference, on=None):
+    """The run's one line on expiry: how many open postings at how many employers expire (or would), the ten largest.
+    pipeline.refresh_report reads it from the build log: keep its first words."""
+    on = EXPIRE_OPEN if on is None else on
+    n = sum(counts.values())
+    refs = ", ".join(f"{k} {v}" for k, v in sorted(reference.items()) if v) or "none"
+    top = "; ".join(f"{c} {k}" for c, k in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:10])
+    return (f"expiry {'on' if on else 'off'}: {n} open postings at {len(counts)} employers "
+            f"{'expired' if on else 'would expire'} (not seen for more than {EXPIRE_DAYS} days before the reference day: "
+            f"{refs})" + (f"; largest: {top}" if top else ""))
 
 
 def main():
@@ -620,6 +679,7 @@ def main():
     cnt = collections.Counter(k for j in jobs for k in j["skills"])
     logger.info("extract --roles %s done in %s: %d postings read from %d files, %d tagged, %d exact reposts (same company, title and text) dropped -> %s",
                 args.roles, t, postings.read, postings.files, len(jobs), postings.dropped, os.path.relpath(out, ROOT))
+    logger.info("%s", expiry_line(postings.expired, postings.reference))
     logger.info("by family: %s", collections.Counter(j["family"] for j in jobs).most_common())
     logger.info("by level: %s", collections.Counter(j["level"] for j in jobs).most_common())
     logger.info("by group: %s", collections.Counter(j["group"] for j in jobs).most_common())

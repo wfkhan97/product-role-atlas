@@ -1,7 +1,9 @@
 """Scrape product-related postings for every company in the registry.
 
 usage: python -m pipeline.scrape [--only COMPANY ...] [--refresh] [--roles product|mba|tech] [--batch N] [--count-only FILE]
-                                 [--budget-minutes N]
+                                 [--budget-minutes N] [--failing [N]] [--outcomes FILE]
+       python -m pipeline.scrape --roles mba --list-families [--only ...] [--failing] [--ats X] [--shards workday=2]
+                                 (prints {family: employers this run would fetch}; no request; pipeline/refresh_plan.py)
 Raw results are kept per company in data/raw/jobs/<slug>.json (data/raw/jobs_mba/ for --roles mba, jobs_tech/ for tech).
 
 The file is a backlog, not a snapshot. A company that has a file is skipped unless --refresh (or --force, the
@@ -37,6 +39,16 @@ not started by then, or whose fetch meets the end, keeps its file as it was; the
 read stop, and the fetch is written. The run ends with one ERROR line that names the employers not read, and exits 0.
 A board whose first listing pages all answer server errors is given up (common.BoardDown): its employer fails, and
 its file stays as it was.
+
+Every employer the run tries gets one outcome (pipeline/health.py classify): read in full, in part (and why), or not
+read (and why: failed, refused, board down, out of time, moved). With the database on, the run ends by recording them
+in the employer_health table (not with --no-db, --count-only or --batch); --outcomes FILE also writes them as JSON
+(pipeline.refresh_report summarise --outcomes puts them in the pull request). --failing [N] tries only the employers
+whose health row is failing (health.is_failing: the last N or more attempts read nothing, or read only part for a
+reason that can pass; N defaults to 1), together with any --only names; it implies --refresh and needs the database.
+An employer that moved to another family keeps its file. On a complete fetch from the new board, a stored open posting
+of the old family that did not come back is closed that day, and such postings do not count in the few-came-back rule
+(FEW); an incomplete fetch does not ask the new board about them.
 """
 import argparse
 import collections
@@ -53,7 +65,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pipeline.adapters import ADAPTERS, CHECKS, common
-from pipeline import backlog, geo, log, roles, roles_mba, roles_tech
+from pipeline import backlog, geo, health, log, roles, roles_mba, roles_tech
 
 logger = log.get(__name__)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -280,10 +292,17 @@ def posting_key(j):
 FEW = 0.3  # under this share of the open postings back from a full fetch, the board or a search failed
 
 
-def few_came_back(old, fetched):
-    """merge's test for a failed board, before the merge: ten or more open postings and under FEW of them back."""
+def other_board(j, ats):
+    """A stored posting read from another family than the employer's board now (`ats`): the employer moved boards,
+    and the new board will never return it. A posting with no family recorded is not one."""
+    return bool(ats and j.get("ats") and j["ats"] != ats)
+
+
+def few_came_back(old, fetched, ats=None):
+    """merge's test for a failed board, before the merge: ten or more open postings and under FEW of them back. The
+    postings of another family's board (other_board) are left out of both counts."""
     back = {posting_key(j) for j in fetched}
-    was_open = {posting_key(j) for j in old.get("jobs", []) if not j.get("closed")}
+    was_open = {posting_key(j) for j in old.get("jobs", []) if not j.get("closed") and not other_board(j, ats)}
     return len(was_open) >= 10 and len(was_open & back) < FEW * len(was_open)
 
 
@@ -320,6 +339,50 @@ def shard(entries, spec):
     return entries[k - 1::n]
 
 
+def chosen_by_name(name, only=None, failing=None):
+    """The --only and --failing rule of a run: with failing (a set of slugs), the failing employers and the --only names
+    together; else the --only names; else everyone."""
+    if failing is not None:
+        return name in (only or ()) or slug(name) in failing
+    return not only or name in only
+
+
+def family_counts(reg, only=None, failing=None, ats=None, shards=None):
+    """{family: employers a run with these arguments would fetch}, with no request. Only families with an adapter;
+    a family with no employer selected is 0 when the registry has it. shards: {family: N} adds "family K/N" keys,
+    each part cut as `shard` cuts it (over the family's registry rows, before the names are applied)."""
+    fam = collections.defaultdict(list)
+    for e in reg:
+        if e.get("ats") in ADAPTERS and (not ats or e["ats"] == ats):
+            fam[e["ats"]].append(e)
+    out = {}
+    for f, rows in sorted(fam.items()):
+        out[f] = sum(1 for e in rows if chosen_by_name(e["company"], only, failing))
+        for k in range(1, (shards or {}).get(f, 0) + 1):
+            part = shard(rows, f"{k}/{shards[f]}")
+            out[f"{f} {k}/{shards[f]}"] = sum(1 for e in part if chosen_by_name(e["company"], only, failing))
+    return out
+
+
+def list_families(args):
+    """scrape --list-families: print {family: employers to fetch} as JSON. With --failing and no readable health
+    table, every employer counts (the plan keeps every family that has one) and one line says so; never a failure."""
+    failing = None
+    if args.failing is not None:
+        failing = health.failing(args.roles, args.failing) if backlog.configured() else None
+        if failing is None:
+            logger.warning("--list-families --failing: the employer_health table cannot be read; every family with an "
+                           "employer is listed")
+            args = argparse.Namespace(**dict(vars(args), only=None))
+    shards = {}
+    for spec in args.shards or ():
+        f, _, n = spec.partition("=")
+        shards[f] = int(n)
+    counts = family_counts(load_registry(args.roles), args.only, failing, args.ats, shards)
+    print(json.dumps(counts, sort_keys=True))
+    return counts
+
+
 def merge(old, fetched, entry, today, full=True, checked=None):
     """Add what a board shows today to a company's backlog. Returns (postings, note when nothing was closed).
 
@@ -331,6 +394,8 @@ def merge(old, fetched, entry, today, full=True, checked=None):
     One row per posting_key. A posting that comes back takes the board's current title, URL and text (the row
     seen last is the posting) and keeps its first_seen. Two rows of one requisition in the file (written before
     the key was the id) fold into one the same way: the one seen last wins, the first keeps its place.
+    An open posting of another family's board (other_board: the employer moved boards) that did not come back is
+    closed by a full fetch whose own postings pass the FEW test, and it does not count in that test.
     """
     was = (old.get("scraped_at") or today)[:10] if old else today
     uniq, by_key = [], {}
@@ -371,10 +436,11 @@ def merge(old, fetched, entry, today, full=True, checked=None):
         uniq.append(j)
     partial = None
     if old and full:
-        still = sum(1 for j in open_before if j["last_seen"] == today)
-        if len(open_before) >= 10 and still < FEW * len(open_before):
+        own = [j for j in open_before if not other_board(j, entry.get("ats"))]
+        still = sum(1 for j in own if j["last_seen"] == today)
+        if len(own) >= 10 and still < FEW * len(own):
             # far fewer than were open: the board or a search failed, more likely than seven in ten jobs closing
-            partial = f"{still} of {len(open_before)} open postings came back; nothing was closed"
+            partial = f"{still} of {len(own)} open postings came back; nothing was closed"
         else:
             for j in open_before:
                 if j["last_seen"] != today:
@@ -395,14 +461,15 @@ def merge(old, fetched, entry, today, full=True, checked=None):
 CONTROLS = 3  # postings that did come back, asked the same way first: a check that calls one of them gone is not trusted
 
 
-def check_missing(still_open, company, cfg, old, fetched, closed_since=None):
+def check_missing(still_open, company, cfg, old, fetched, closed_since=None, ats=None):
     """Ask the board about each open posting of `old` that the incomplete fetch did not return, and with
     closed_since also each posting closed on or after that date that it did not return (--recheck-closed: closures
     before 2026-10-29 treated a capped search as complete). Returns (checked, note): checked as merge takes it, empty
     when the controls fail. still_open(company, cfg, posting) answers True (on the board), False (the board says it is
     gone) or None (cannot tell); an exception counts as None. The controls are postings this fetch returned, so they
     are open now: a check that calls one of them gone is not trusted. When the run's budget ends (common.OutOfTime)
-    the postings not yet asked are not asked: they stay as they were, and the fetch is kept."""
+    the postings not yet asked are not asked: they stay as they were, and the fetch is kept. A posting of another
+    family's board (other_board with `ats`) is not asked: this board cannot answer for it."""
     def ask(j):
         try:
             return still_open(company, cfg, j)
@@ -417,7 +484,7 @@ def check_missing(still_open, company, cfg, old, fetched, closed_since=None):
     for j in old.get("jobs", []):
         k = posting_key(j)
         asked = not j.get("closed") or (closed_since and j["closed"] >= closed_since)
-        if asked and k not in back and k not in keys:
+        if asked and k not in back and k not in keys and not other_board(j, ats):
             keys.add(k)
             missing.append(j)
     if not missing:
@@ -479,12 +546,31 @@ def main():
     ap.add_argument("--no-snapshot", action="store_true", help="push the files but skip the dated storage snapshot (a job that runs one ATS family at a time snapshots once at the end)")
     ap.add_argument("--budget-minutes", type=float, default=0, help="stop asking the boards this many minutes after the start: an "
                     "employer not read by then keeps its file as it was (0: no budget)")
+    ap.add_argument("--failing", nargs="?", type=int, const=1, metavar="N", help="only the employers whose employer_health row "
+                    "is failing (pipeline.health.is_failing, N attempts in a row; default 1), and any --only names; implies --refresh")
+    ap.add_argument("--list-families", action="store_true", help="print {family: employers this run would fetch} as JSON "
+                    "(the same --roles, --ats, --only and --failing) and stop; no request to any board")
+    ap.add_argument("--shards", nargs="*", metavar="FAMILY=N", help="with --list-families: also count each of the N "
+                    "parts of FAMILY as --shard K/N cuts it")
+    ap.add_argument("--outcomes", metavar="FILE", help="write one outcome per employer tried (status, kind, note, counts) to FILE as JSON")
     args = ap.parse_args()
+    if args.list_families:
+        list_families(args)
+        return
     common.set_deadline(args.budget_minutes * 60)
     count = {} if args.count_only else None
     db = not args.no_db and backlog.configured() and count is None
     if not db:
         logger.info("SUPABASE_DB_URL not set or --no-db: the files stay local only")
+    failing = None
+    if args.failing is not None:
+        if not backlog.configured():
+            sys.exit("--failing reads the employer_health table: SUPABASE_DB_URL is not set (.env)")
+        failing = health.failing(args.roles, args.failing)
+        if failing is None:
+            sys.exit(f"--failing: the employer_health table is not there yet (apply {health.MIGRATION})")
+        args.force = True   # a failing employer is fetched again whether or not it has a file
+        logger.info("--failing %d: %d %s employers have a failing health record", args.failing, len(failing), args.roles)
     all_batches = sorted(roles_mba.BATCH_QUERIES)
     title_ok, cache = ROLE_SETS[args.roles]
     RAW = os.path.join(ROOT, "data", "raw", cache)
@@ -501,7 +587,7 @@ def main():
         name = entry["company"]
         if picked is not None and name not in picked:
             continue
-        if args.only and name not in args.only:
+        if not chosen_by_name(name, args.only, failing):   # with --failing, the failing employers and the --only names
             continue
         if args.group and not entry.get("group", "").startswith(args.group):
             continue
@@ -533,7 +619,13 @@ def main():
     fronted = []   # employers whose board refused and whose own front end was read instead (read_front)
     sitemapped = []   # employers whose board refused and whose board's sitemap was read instead (read_sitemap)
     timed_out = []   # employers not read, or not read to the end, before the budget ended (common.OutOfTime)
+    outcomes = []   # one per employer tried (pipeline/health.py): what the run read of its board, and why not all
     lock = threading.Lock()
+
+    def tried(entry, error=None, partial=None, counts=None):
+        status, kind, note = health.classify(error, partial)
+        with lock:
+            outcomes.append(health.outcome(entry["company"], slug(entry["company"]), entry.get("ats"), status, kind, note, counts))
 
     def run(item):
         entry, path, old = item
@@ -549,10 +641,12 @@ def main():
         if common.out_of_time():
             with lock:  # the budget is spent: the file stays as it was
                 timed_out.append(name)
+            tried(entry, ("OutOfTime", "the run was out of time before this employer was started"))
             return (name, entry["ats"], "not fetched: the run was out of time")
         if common.refused(host) and not fb and not (sitemap and not common.refused(host, public=True)):
             with lock:  # the site refuses this address: see common.Refused
                 refused.append(name)
+            tried(entry, ("Refused", f"{common.site_of(host)} refuses this address; not asked"))
             return (name, entry["ats"], "not fetched: the site refuses this address")
         try:
             cfg, ok, cat = entry.get("config", {}), title_ok, entry.get("category")
@@ -606,15 +700,16 @@ def main():
             checked, how = None, "nothing was closed"
             if front:  # a front end or a sitemap is never the whole board: nothing is closed, the refused board is not asked
                 unread = [f"the board refused this address; {front}"] + unread
-            if not front and not unread and old and batch is None and entry["ats"] in CHECKS and few_came_back(old, jobs):
+            if not front and not unread and old and batch is None and entry["ats"] in CHECKS and few_came_back(old, jobs, entry["ats"]):
                 # a complete-looking fetch that returned under 30% of the open postings: merge would close nothing
                 # and leave them open with no end, so they are asked one by one as for a capped search
-                unread = [f"{len(jobs)} postings came back of {sum(1 for j in old['jobs'] if not j.get('closed'))} open"]
+                unread = [f"{len(jobs)} postings came back of {sum(1 for j in old['jobs'] if not j.get('closed') and not other_board(j, entry['ats']))} open"]
             if not front and unread and old and batch is None and entry["ats"] in CHECKS:
-                checked, how = check_missing(CHECKS[entry["ats"]], name, cfg, old, jobs, args.recheck_closed)
+                checked, how = check_missing(CHECKS[entry["ats"]], name, cfg, old, jobs, args.recheck_closed, entry["ats"])
                 with lock:
                     totals["checked"] += len(checked)
             uniq, partial = merge(old, jobs, entry, today, full=batch is None and not unread, checked=checked)
+            reasons = list(unread) + ([partial] if partial else [])   # why the fetch read only part of the board
             if unread and old:
                 partial = f"{len(unread)} listing page(s) not read ({unread[0]}); {how}"
             if front and old:
@@ -643,29 +738,38 @@ def main():
                 totals.update(counts)
             logger.info("%s (%s): fetched %d, kept %d (%d open), new %d, reopened %d, closed %d, folded %d, texts not read again %d, %s", name, entry["ats"], counts["fetched"],
                         counts["kept"], counts["open"], counts["new"], counts["reopened"], counts["closed"], counts["folded"], reused, t)
+            moved = collections.Counter(j["ats"] for j in uniq if j.get("closed") == today and before.get(key(j)) is False
+                                        and other_board(j, entry["ats"]))
+            for was_ats, n in sorted(moved.items()):
+                logger.info("%s: %d postings of the old %s board closed: the employer moved boards", name, n, was_ats)
+            tried(entry, partial=reasons, counts=counts)
             if partial:
                 logger.warning("%s: partial fetch, %s", name, partial)
             if db:
                 saved, note = backlog.push_file_safely(path, args.roles)
                 (logger.info if saved else logger.error)("%s", note)
             return (name, entry["ats"], f"{len(uniq)} jobs in {t.seconds:.0f}s" + (f"; PARTIAL: {partial}" if partial else ""))
-        except common.OutOfTime:  # met mid-fetch: the file is as it was, nothing closed
+        except common.OutOfTime as e:  # met mid-fetch: the file is as it was, nothing closed
             with lock:
                 timed_out.append(name)
+            tried(entry, e)
             return (name, entry["ats"], "not fetched: the run was out of time")
-        except common.Refused:  # met mid-fetch: the file is as it was, nothing closed
+        except common.Refused as e:  # met mid-fetch: the file is as it was, nothing closed
             with lock:
                 refused.append(name)
+            tried(entry, e)
             return (name, entry["ats"], "not fetched: the site refuses this address")
         except common.BoardDown as e:  # the board answers server errors only: the file is as it was, nothing closed
             logger.error("%s (%s) failed after %s: BoardDown: %s", name, entry["ats"], t, e)
             with lock:
                 failed.append(name)
+            tried(entry, e)
             return (name, entry["ats"], f"ERROR BoardDown: {e}")
         except Exception as e:
             logger.error("%s (%s) failed after %s: %s: %s", name, entry["ats"], t, type(e).__name__, e, exc_info=True)
             with lock:
                 failed.append(name)
+            tried(entry, e)
             return (name, entry["ats"], f"ERROR {type(e).__name__}: {e}")
 
     with ThreadPoolExecutor(max_workers=args.workers) as ex:
@@ -701,7 +805,14 @@ def main():
             json.dump({"roles": args.roles, "date": time.strftime("%Y-%m-%d"), "cap": CAP_PER_ROLE.get(args.roles),
                        "seen": dict(roles_seen), "kept": dict(roles_kept), "employers": count}, f, indent=1)
         logger.info("count-only: %d employers counted; seen %s; kept %s; written to %s", len(count), dict(roles_seen), dict(roles_kept), args.count_only)
-    if db and todo and not args.only and not args.batch and not args.no_snapshot:  # a full run: keep a dated copy of the files
+    outcomes.sort(key=lambda o: o["company"])
+    if args.outcomes:
+        with open(args.outcomes, "w") as f:
+            json.dump(outcomes, f, indent=1)
+        logger.info("%d employer outcomes written to %s", len(outcomes), args.outcomes)
+    if db and outcomes and not args.batch:   # a batch run reads part of each board on purpose: not a health record
+        health.record(args.roles, outcomes)
+    if db and todo and not args.only and not args.batch and failing is None and not args.no_snapshot:  # a full run: keep a dated copy of the files
         try:
             backlog.snapshot(args.roles)
         except Exception as e:

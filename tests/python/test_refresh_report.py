@@ -142,3 +142,57 @@ def test_the_cli_writes_the_summary_and_prints_the_body(tmp_path, monkeypatch, c
     out = capsys.readouterr().out
     assert "- icims: ran out of time after 60 min: 1 of 3 employers not read" in out
     assert "- lever: no summary: the job did not run or did not end (see the run)" in out
+
+
+def test_summarise_keeps_the_scrapers_outcomes_and_the_body_names_the_refused_employers(tmp_path):
+    p = tmp_path / "x.log"
+    p.write_text(LOG)
+    oc = tmp_path / "outcomes.json"
+    names = [f"Employer {i:02d}" for i in range(12)]
+    oc.write_text(json.dumps([{"company": n, "slug": n, "ats": "workday", "status": "not_read", "kind": "refused", "note": "", "counts": {}}
+                              for n in names] + [{"company": "Acme", "slug": "acme", "ats": "workday", "status": "full", "kind": "ok", "note": "", "counts": {}}]))
+    s = rr.summarise("workday_1of2", str(p), 90, str(oc))
+    assert len(s["outcomes"]) == 13
+    assert rr.summarise("lever", str(p), 30, str(tmp_path / "none.json")).get("outcomes") is None
+    d = _fixture(tmp_path)
+    (d / "workday_1of2.json").write_text(json.dumps(dict(json.loads((d / "workday_1of2.json").read_text()), outcomes=s["outcomes"])))
+    line = ("- workday_1of2: 12 not read, the site refuses this address: " + ", ".join(names[:10]) + " and 2 more")
+    out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", families=FAMILIES, jobs=DONE)
+    assert line in out.splitlines() and out.index("Partial fetches and failed employers:") < out.index(line)
+    tech = rr.body("tech", str(d), RUN, "success", "success", "success", "2026-12-23", families=FAMILIES, jobs=DONE)
+    assert line in tech.splitlines()
+
+
+def test_the_body_lists_the_resolvers_proposals_and_research_and_the_expiry_line(tmp_path):
+    d = _fixture(tmp_path)
+    prop = tmp_path / "board_proposals_mba.json"
+    research = [{"company": f"Co {i:02d}", "old": {"ats": "ashby", "config": {"board": f"co{i}"}, "url": f"https://jobs.ashbyhq.com/co{i}"},
+                 "kind": "moved", "misses": 1, "tried": [f"https://jobs.ashbyhq.com/co{i} → HTTP 404", "no website on record"], "candidates": []}
+                for i in range(23)]
+    prop.write_text(json.dumps({"date": "2026-12-20", "proposals": [
+        {"company": "Kearney", "old": {"ats": "yello", "config": {"host": "kearney.recsolu.com", "board": 1}, "url": "https://kearney.recsolu.com/job_boards/1"},
+         "new": {"ats": "workday", "config": {"host": "kearney.wd504.myworkdayjobs.com", "tenant": "kearney", "site": "External"}},
+         "found": "redirect of the old board URL", "verified": "Strategy Manager", "health": {"kind": "moved", "misses": 1}}],
+        "needs_research": research}))
+    log = tmp_path / "build.log"
+    log.write_text("2026-12-20 18:00:00 INFO    pipeline.extract: expiry off: 24300 open postings at 400 employers would expire "
+                   "(not seen for more than 14 days before the reference day: jobs_mba 2026-12-20); largest: Accenture 3480\n")
+    out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", families=FAMILIES, jobs=DONE,
+                  proposals=str(prop), build_log=str(log)).splitlines()
+    assert "Boards that moved: 1 proposals (apply by hand in the registry):" in out
+    assert ("- Kearney: yello/kearney.recsolu.com/1 → workday/kearney.wd504.myworkdayjobs.com/External, found: redirect of "
+            "the old board URL") in out
+    assert "Needs research: 23 employers" in out
+    assert "- Co 00 (https://jobs.ashbyhq.com/co0): https://jobs.ashbyhq.com/co0 → HTTP 404; no website on record" in out
+    assert "- Co 20 (https://jobs.ashbyhq.com/co20): https://jobs.ashbyhq.com/co20 → HTTP 404; no website on record" not in out
+    assert "- and 3 more in board_proposals_mba.json" in out
+    assert any(x.startswith("Expiry (open postings not seen for 14 days, pipeline.extract EXPIRE_OPEN): expiry off: 24300") for x in out)
+    plain = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", families=FAMILIES, jobs=DONE,
+                    proposals=str(tmp_path / "absent.json"), build_log=str(tmp_path / "absent.log"))
+    assert "Boards that moved" not in plain and "Expiry" not in plain
+
+
+def test_a_selective_run_says_so(tmp_path):
+    d = _fixture(tmp_path)
+    out = rr.body("product", str(d), RUN, "success", "success", "success", "2026-12-21", only="Cursor", failing=True)
+    assert "Only: Cursor. Selective run: the employers whose health record is failing (pipeline.scrape --failing)." in out

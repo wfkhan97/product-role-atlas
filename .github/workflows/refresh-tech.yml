@@ -16,6 +16,9 @@
 #
 # Every Wednesday, 17:00 New York in winter (22:00 UTC; 18:00 in summer), two days after refresh-product (one role set a day: see its header), with
 # the repository variable REFRESH_TECH_SCHEDULE set to "on".
+# Dispatch inputs `only` and `failing` (pipeline.scrape --failing), the selective runs, the guard on a run from another
+# branch than main and the resolver step (pipeline.resolve -> data/processed/board_proposals_tech.json) are those of
+# refresh-mba.yml.
 name: refresh-tech
 
 on:
@@ -32,6 +35,10 @@ on:
       only:
         description: "employer names, comma-separated (empty: every employer of the family)"
         default: ""
+      failing:
+        description: "only the employers whose health record is failing (pipeline.scrape --failing), with any only names"
+        type: boolean
+        default: false
       count_only:
         description: "count what the rules would keep; fetch no details, write nothing"
         type: boolean
@@ -114,9 +121,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m pipeline.refresh_wait probe --job "probe self-hosted runners" --minutes 3
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python packages (the registry and the health table are read to leave out families with nothing to fetch)
+        run: pip install -r requirements.txt
       - name: The families this run scrapes
         id: families
         env:
+          ONLY: ${{ inputs.only }}
+          FAILING: ${{ inputs.failing }}
+          # --failing reads the employer_health table; without it every family with an employer is kept
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           ATS: ${{ inputs.ats || 'all' }}
           # REFRESH_SELF_HOSTED: the families that run on the self-hosted Mac when its runners took the probe job
           # (see refresh-mba.yml, docs/SELF_HOSTED_RUNNER.md)
@@ -131,6 +147,8 @@ jobs:
           # up to 15, never under 30 (runs of November and December 2026: apple 72, icims 21 and jibe 18
           # minutes; the others 14 or less). The job's time limit is the
           # budget plus 15. A family reported "out of time" in two runs in a row needs a larger budget here.
+          # pipeline.refresh_plan starts no job for a line with no employer to fetch in this run (none in the registry,
+          # or none named or failing on a selective run).
           FAMILIES: |
             {"family": "workday", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "greenhouse", "runner": "ubuntu-latest", "minutes": 30}
@@ -152,36 +170,13 @@ jobs:
             {"family": "bofa_servlet", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "paradox", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "gs_graphql", "runner": "ubuntu-latest", "minutes": 30}
-        run: |
-          python3 - <<'PY'
-          import json, math, os
-          rows = [json.loads(line) for line in os.environ["FAMILIES"].splitlines() if line.strip()]
-          if os.environ.get("COUNT_ONLY") == "true":
-              rows = [r for r in rows if r["family"] in ("workday", "greenhouse", "ashby", "lever")]
-          ats = os.environ["ATS"]
-          if ats != "all":
-              rows = [r for r in rows if r["family"] == ats]
-              if not rows:
-                  raise SystemExit(f"::error::no family {ats!r} in this run")
-          runners = os.environ["RUNNERS"]   # self-hosted, hosted-fallback, or hosted (no family names the Mac)
-          mine = {x.strip() for x in os.environ.get("SELF_HOSTED", "").split(",") if x.strip()}
-          budget = os.environ.get("BUDGET", "").strip()
-          for r in rows:
-              if r["family"] in mine and runners == "self-hosted":
-                  r["runner"] = ["self-hosted", "macOS"]
-              if budget:
-                  r["minutes"] = float(budget)
-              r["timeout"] = math.ceil(r["minutes"]) + 15   # GitHub's expressions cannot add
-          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-              f.write("families=" + json.dumps(rows) + "\n")
-              f.write(f"count={len(rows)}\nrunners={runners}\n")
-          print(runners + ": " + ", ".join(f"{r['family']} ({r['minutes']:g} min)" for r in rows))
-          PY
+        run: python -m pipeline.refresh_plan --roles tech
 
   scrape:
     name: scrape ${{ matrix.family }}
     needs: [gate, plan]
-    if: needs.gate.outputs.go == 'true'
+    # no family left (a selective run that matched no employer): GitHub rejects an empty matrix
+    if: needs.gate.outputs.go == 'true' && needs.plan.outputs.count != '0'
     runs-on: ${{ matrix.runner }}
     # the family's budget plus 15 minutes for the backlog pull, the summary and the log (plan adds them)
     timeout-minutes: ${{ matrix.timeout }}
@@ -216,19 +211,21 @@ jobs:
       - name: Scrape ${{ matrix.family }}
         env:
           ONLY: ${{ inputs.only }}
+          FAILING: ${{ inputs.failing }}
           BUDGET: ${{ matrix.minutes }}
         run: |
-          args=(--roles tech --refresh --ats "$FAMILY" --no-snapshot --budget-minutes "$BUDGET")
+          args=(--roles tech --refresh --ats "$FAMILY" --no-snapshot --budget-minutes "$BUDGET" --outcomes "$RUNNER_TEMP/outcomes.json")
           if [ -n "$ONLY" ]; then
             args+=(--only)
             IFS=',' read -ra names <<< "$ONLY"
             for n in "${names[@]}"; do args+=("$(echo "$n" | sed 's/^ *//; s/ *$//')"); done
           fi
           [ "$COUNT_ONLY" = "true" ] && args+=(--count-only "summary/count_${FAMILY}.json")
+          [ "$FAILING" = "true" ] && args+=(--failing)
           python -m pipeline.scrape "${args[@]}"
       - name: Summarise the run for the pull request
         if: always() && env.COUNT_ONLY != 'true'
-        run: python -m pipeline.refresh_report summarise --family "$FAMILY" --log "$PIPELINE_LOG" --out summary --budget-minutes "${{ matrix.minutes }}"
+        run: python -m pipeline.refresh_report summarise --family "$FAMILY" --log "$PIPELINE_LOG" --out summary --budget-minutes "${{ matrix.minutes }}" --outcomes "$RUNNER_TEMP/outcomes.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -259,11 +256,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 -m pipeline.refresh_wait settle --expected "${{ needs.plan.outputs.count }}"
+      - name: Nothing to fetch
+        if: needs.plan.outputs.count == '0'
+        run: |
+          echo "::notice::nothing to fetch: no employer matched. No build and no pull request."
+          echo "Nothing to fetch: no employer matched (see the plan job). No build and no pull request." >> "$GITHUB_STEP_SUMMARY"
 
   build:
     name: extract, build, checks, pull request
     needs: [gate, plan, settle]
-    if: ${{ !cancelled() && needs.gate.outputs.go == 'true' && needs.plan.result == 'success' && inputs.count_only != true }}
+    if: ${{ !cancelled() && needs.gate.outputs.go == 'true' && needs.plan.result == 'success' && inputs.count_only != true && needs.plan.outputs.count != '0' }}
     runs-on: ubuntu-latest
     # 340, not 180: an extract with a cold text cache (any change to the taxonomy, pipeline/tax.py,
     # pipeline/extract.py or a depth file empties it) tags every posting on two cores, ~3.5 hours for the MBA set
@@ -304,10 +306,13 @@ jobs:
         run: python -m pipeline.merge_registry
       - name: Pull the tech backlog
         run: python -m pipeline.backlog pull --roles tech
+      - name: Boards that moved (pipeline.resolve; public careers pages only, proposals for a person; a failure never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.resolve --roles tech --from-health --budget-minutes 10
       - name: Dated snapshot of the backlog (once per run; a failure is reported and never stops the refresh)
         # in this job, after the pull: a snapshot reads data/raw/jobs_tech/, which a job of its own does not have
         id: snapshot
-        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '')
+        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '' && inputs.failing != true)
         continue-on-error: true
         run: python -m pipeline.backlog snapshot --roles tech
       - name: The text cache of the last extract
@@ -372,17 +377,28 @@ jobs:
           SCRAPE_JOBS: ${{ needs.settle.outputs.jobs }}
           RUNNERS: ${{ needs.plan.outputs.runners }}
           SNAPSHOT_OK: ${{ steps.snapshot.outcome }}
+          FAILING: ${{ inputs.failing }}
+          REF: ${{ github.ref_name }}
+          ONLY: ${{ inputs.only }}
         run: |
           git config user.name "refresh-tech (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json web/data/companies.json evals/extraction_baseline_tech.md"
+          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json web/data/companies.json evals/extraction_baseline_tech.md data/processed/board_proposals_tech.json"
           existing=""
           for p in $paths; do [ -e "$p" ] && existing="$existing $p"; done
           if [ -z "$(git status --porcelain -- $existing)" ]; then echo "nothing changed; no pull request"; exit 0; fi
           branch="data/tech-$DATE"
           if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then branch="$branch-run${{ github.run_number }}"; fi
           python -m pipeline.refresh_report body --roles tech --run-url "$RUN_URL" --evals "$EVALS_OK" --checks "$CHECKS_OK" \
-            --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" > summary/body.md
+            --editorial "$EDITORIAL_OK" --runners "$RUNNERS" --snapshot "$SNAPSHOT_OK" \
+            --proposals data/processed/board_proposals_tech.json --build-log "$PIPELINE_LOG" > summary/body.md
+          # a run from another branch than main (to verify a repair before its merge) opens no data pull request: it would
+          # carry the branch's own commits. The body goes to the job summary instead.
+          if [ "$REF" != main ]; then
+            { echo "## No data pull request: this run is from $REF, not main"; echo; cat summary/body.md; } >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::a run from $REF opens no data pull request; the body is in the job summary"
+            exit 0
+          fi
           git checkout -b "$branch"
           git add $existing
           git commit -q -m "Tech role set refresh of $DATE (refresh-tech run ${{ github.run_number }})"
@@ -392,6 +408,7 @@ jobs:
             exit 0
           fi
           title="Tech refresh of $DATE"
+          if [ -n "$ONLY" ] || [ "$FAILING" = true ]; then title="$title (selective)"; fi
           [ "$EDITORIAL_OK" = success ] || title="$title (editorial checks to fix)"
           url=$(gh pr create --base main --head "$branch" --title "$title" --body-file summary/body.md)
           echo "$url"

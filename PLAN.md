@@ -7412,7 +7412,101 @@ was not the cause:
 - The summary and the body of the pull request moved from inline Python in each workflow to `pipeline/refresh_report.py`.
   The three bodies read as before; a test holds that for a run where every family finished.
 
+## A health record per employer, the boards that moved, expiry off (`feat/employer-health`, 2026-12-20)
+
+**What was found.** The MBA refresh of 2026-12-19 read 1,258 of its 1,718 employers in full and 217 in part. The
+failures were visible only as log lines:
+- 203 of 315 Workday employers were refused from GitHub's runners. Only 58 of them have a front end in
+  `data/raw/workday_fronts.json`. One ERROR line named them.
+- 18 boards answered HTTP 404: on Ashby Hilbert, Oso, Corridor, Formation, Cursor and Nectar Social; on Greenhouse Amca,
+  Cribl, GetYourGuide, Liberate, Apollo.io, Fellow, DriveWealth, MarqVision, Nothing and BuildOps; on Lever Crossing
+  Minds and Riot.
+- Kearney's Yello board failed with "no search URL": `https://kearney.recsolu.com/job_boards/1` now redirects to
+  `https://kearney.wd504.myworkdayjobs.com/External`.
+- Jibe: `jobs.booking.com` does not resolve, and 19 other hosts timed out on connect. All 21 iCIMS boards answered 504.
+- Open postings stay open while their employer is not read. On 2026-12-20 the MBA backlog had 83,307 open postings,
+  24,300 of them not seen for more than 14 days; about 15,000 of those are at refused Workday employers (Accenture 3,480).
+  Product had 1,908 of 10,705 such postings, tech 2,637 of 15,742.
+
+**What was decided, and why.**
+- One outcome per employer per attempt (`pipeline/health.py`): `full`, `partial` or `not_read`, a kind and a short
+  note. The scrape writes them with `--outcomes` and records them at its end in a Supabase table, `employer_health`
+  (GradBuddy project), not in a file. The scrape jobs run on separate runners and share only the database; a failed
+  employer writes no file; a tracked file would need a commit from every scrape job. The counters (`misses`,
+  `partial_runs`) are computed in SQL, so two jobs that record at once lose nothing. `--no-db`, `--count-only` and
+  `--batch` record nothing. Before the migration is applied, a scrape logs one line and goes on.
+- HTTP 401, 403 and 429 count as `refused`; 404 and 410 and a board page that answers from another host as `moved`.
+  A partial fetch takes its worst reason: front end, then a listing error, then few came back, then the page cap.
+  `partial_runs` does not change on an attempt that read nothing.
+- `pipeline.scrape --failing [N]`: `misses >= N`, or `partial_runs >= N` with the last kind `listing_error` or
+  `few_came_back` (a page cap or a front end is partial by design). It needs the database and implies `--refresh`.
+  With `--only`, the union. A dispatch with `failing` or `only` takes no snapshot and says "(selective)".
+- `pipeline/resolve.py` looks for the board an employer moved to, with code only: the old board's address and its
+  redirects, then the employer's own website (eight pages at most). No model, no search engine, no third-party lookup,
+  and nothing done about a challenge (the employer ends as blocked). A board found must answer one listing request with
+  a title the role set keeps, and be tied to the employer: reached by the old board's redirect, or from a page of the
+  employer's own site (or the site its home page redirects to: liberateinc.com to liberate.ai). A Greenhouse board's
+  name must match the employer's, so a same-word board ("apollo" for Apollo.io, "nothing", "formation") is a candidate,
+  not a proposal. The selection: `moved` or `dns` after one miss; `timeout`, `server_error` or `other` after three;
+  never `refused` or `out_of_time`, which say nothing about the board. The output is a file
+  (`data/processed/board_proposals_<roles>.json`) and two lines in the pull request; a person applies a proposal in the
+  source registry. The build runs it with `continue-on-error`.
+- A posting keeps the `ats` of the board it was read from. When the employer has moved, a complete fetch from the new
+  board closes the old board's open postings that day, and they never count toward "few came back" or a check one by
+  one. An incomplete fetch closes none of them.
+- Expiry, off (`extract.EXPIRE_OPEN = False`, `EXPIRE_DAYS = 14`). Expired is an open posting whose `last_seen` is more
+  than 14 days before the newest `scraped_at` of its folder: a run that reads nothing expires nothing more. On, it is
+  `open: false` with `expired: true` in the processed rows (MBA, tech) and dropped with the closed ones (product); every
+  reader of `open` (`build_graph`'s `n_open`, `jobs_open`, `game_passages`, the site's open counts and lists) then treats
+  it as closed. Nothing is written to the raw files: expiry is a reading, so an employer read again is open again.
+  Off, the output is byte for byte what it was (`extract --roles tech` on the backlog of 2026-12-20 left
+  `data/processed/jobs_tech.json` unchanged), and the build log carries one line that the pull request shows.
+  `check_missing` is unchanged: a posting checked one by one and still open gets a new `last_seen`, so it does not expire.
+- Would expire on the backlog of 2026-12-20, counted on the postings extract keeps (title filter and dedupe applied):
+  MBA 23,245 at 326 employers (Accenture 2,352, Alphabet 897, Stryker 500); product 1,839 at 180 (Nvidia 121,
+  Mastercard 94); tech 2,580 at 175 (Booz Allen Hamilton 118, Alphabet 116).
+- A refresh dispatched from another branch than `main` writes its body to the build job's summary and opens no pull
+  request. A fix can be tried with `--ref` before its merge.
+- The resolver's first run (Kearney and the 18, `--roles mba --only`, 154 requests, 55 s) gave 7 proposals and 12
+  employers to research. Six were applied by hand, each read through its adapter first: Kearney to Workday
+  `kearney.wd504.myworkdayjobs.com/External`; Liberate (`liberateai`), Fellow (`fellowai`), Nectar Social (`nectar`),
+  DriveWealth and BuildOps (same names) to Ashby. Apollo.io (Ashby `apollo`) was not applied: the merge of
+  `data/registry.json` keeps the name a board uses, so the move would rename the employer "Apollo" and change its
+  backlog file.
+
+**What the first selective run showed** (run 50667676250, `-f only="Kearney, Liberate, Fellow, Nectar Social,
+DriveWealth, BuildOps"`, on this branch):
+- `scrape yello` failed. Kearney was the family's one employer and now is on Workday, so
+  `pipeline.backlog pull --ats yello` exited 1 ("no mba employer in the registry is on that kind of board").
+- Six employers started 27 scrape jobs, one per family and shard. 25 had nothing to do and held the four Mac
+  runners for about 15 minutes.
+
+**What was decided.**
+- A family with no employer is nothing to do, never a failure: `backlog pull --ats` prints its line and exits 0. A
+  scrape of an empty family already reached its last line, and its summary reads as a family that finished.
+- The plan counts, per family and per Workday shard, the employers the run would fetch (`scrape.family_counts`, the
+  scrape's own `--only` and `--failing` rule and `--shard` cut; no request) and starts no job for a line at 0. The
+  plan job now installs the packages and reads the health table for `failing`. When a count cannot be made (no
+  table, a registry that does not load), every family with an employer runs, with a warning: the plan never fails a
+  run. The six-employer run above now starts two jobs: `workday 2 of 2` and `ashby`.
+- No family left: the scrape job's `if` stops it (GitHub rejects an empty matrix), `settle --expected 0` ends at once
+  (no `--expected` still means unknown), and the build does not run, with the notice "nothing to fetch: no employer
+  matched". `close` needs `settle` and `build` with `always()`, so it still runs and finds nothing queued.
+- The `yello` adapter and its line stay: an empty family costs nothing now, and the next Yello employer needs no
+  workflow change. `evals/runner_trial.json` loses its `yello` row (Kearney is a Workday employer; a trial would
+  have reported it as "no log").
+
 ## Later
+
+- From `feat/employer-health` (2026-12-20):
+  - Apply the migration `pipeline/sql/2026-12-20_employer_health.sql` (GradBuddy project); until then no health is
+    recorded and `--failing` stops with one line.
+  - Expiry on: the owner's decision (`extract.EXPIRE_OPEN`).
+  - An agent layer for the employers that need research (owner: later). The first run's twelve: Amca, Corridor, Cribl,
+    Crossing Minds, Cursor, Formation, GetYourGuide, Hilbert, MarqVision (Gem), Nothing, Oso, Riot.
+  - Apollo.io's board is Ashby `apollo`: decide the employer's name, since the move renames its merged entry "Apollo".
+  - Whole-board feeds, a board's full list in one request where it has one (owner: later).
+  - The pull request's title wording and table columns for health (the next PR).
 
 - Refresh jobs not yet seen in Actions (2026-12-20, `fix/refresh-no-family-holds`): the fall back to GitHub's runners
   when the Mac takes no probe, `settle`'s 30-minute rule, `close` cancelling a run, and the build's "did not finish"

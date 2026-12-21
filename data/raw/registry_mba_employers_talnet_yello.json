@@ -47,12 +47,13 @@
  {
   "company": "Kearney",
   "category": "Strategy consulting",
-  "ats": "yello",
+  "ats": "workday",
   "config": {
-   "host": "kearney.recsolu.com",
-   "board": 1
+   "host": "kearney.wd504.myworkdayjobs.com",
+   "tenant": "kearney",
+   "site": "External"
   },
   "verified": true,
-  "notes": "Yello (recsolu). One global board for campus and experienced postings, linked from kearney.com; 193 postings on 2026-10-13 (8 pages of 25), listed whole and filtered by title, then each job page is read. The list gives an age or a day without a year, so 'posted' is approximate."
+  "notes": "Workday since 2026-12-20: the Yello board https://kearney.recsolu.com/job_boards/1 (ats yello, config host kearney.recsolu.com, board 1) redirects to https://kearney.wd504.myworkdayjobs.com/External, and the MBA refresh of 2026-12-19 failed on it (no search URL). Found by pipeline.resolve; the Workday listing answered. Before: Yello (recsolu). One global board for campus and experienced postings, linked from kearney.com; 193 postings on 2026-10-13 (8 pages of 25), listed whole and filtered by title, then each job page is read. The list gives an age or a day without a year, so 'posted' is approximate."
  }
 ]

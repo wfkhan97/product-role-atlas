@@ -146,3 +146,16 @@ def test_a_snapshot_survives_one_429(tmp_path, monkeypatch):
     monkeypatch.setattr(backlog.time, "sleep", lambda s: None)
     assert backlog.snapshot("mba", "2026-12-14") is True
     assert [u.rsplit("/", 1)[-1] for u in s.calls] == ["a.json.gz", "b.json.gz", "b.json.gz", "c.json.gz"]
+
+
+def test_pull_of_a_family_with_no_employer_is_nothing_to_do_not_a_failure(monkeypatch, capsys):
+    """Kearney, the one Yello employer, moved to Workday (2026-12-20): `pull --ats yello` must not fail its job."""
+    import sys
+    import pytest
+    monkeypatch.setattr(scrape, "load_registry", lambda rs: [{"company": "Acme", "ats": "greenhouse", "config": {"board": "acme"}}])
+    monkeypatch.setattr(backlog, "pull", lambda *a, **k: pytest.fail("nothing is pulled"))
+    monkeypatch.setattr(sys, "argv", ["backlog", "pull", "--roles", "mba", "--ats", "yello"])
+    with pytest.raises(SystemExit) as e:
+        backlog.main()
+    assert e.value.code == 0
+    assert "--ats yello: no mba employer in the registry is on that kind of board; nothing to pull" in capsys.readouterr().out
