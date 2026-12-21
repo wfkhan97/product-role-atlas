@@ -2606,7 +2606,7 @@
  {
   "company": "Cribl",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "cribl"
   },
@@ -2625,7 +2625,8 @@
    "gv"
   ],
   "stage_from_fund": "Series C",
-  "description": "The leading observability pipeline built to solve customer data challenges and enable customer choice"
+  "description": "The leading observability pipeline built to solve customer data challenges and enable customer choice",
+  "notes": "2026-12-21: moved from greenhouse {\"board\": \"cribl\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); new board named in the careers page script of https://cribl.io/careers/ (api.ashbyhq.com/posting-api/job-board/cribl), read on 2026-12-21 (65 postings)."
  },
  {
   "company": "Deputy",
@@ -4617,9 +4618,9 @@
  {
   "company": "GetYourGuide",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "getyourguide"
+   "board": "GetYourGuide"
   },
   "verified": true,
   "pm_postings": 4,
@@ -4629,7 +4630,8 @@
    "battery"
   ],
   "stage_from_fund": null,
-  "description": "GetYourGuide, an online travel agency, collects and categorizes all the world\u2019s things to do so you research less and do more."
+  "description": "GetYourGuide, an online travel agency, collects and categorizes all the world\u2019s things to do so you research less and do more.",
+  "notes": "2026-12-21: moved from greenhouse {\"board\": \"getyourguide\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); careers.getyourguide.com redirects to https://www.getyourguide.careers, whose job router script names Ashby GetYourGuide; read on 2026-12-21 (78 postings)."
  },
  {
   "company": "hyperexponential",
@@ -7902,7 +7904,7 @@
   "group": "startup",
   "ats": "ashby",
   "config": {
-   "board": "corridor"
+   "board": "corridor-advisors"
   },
   "verified": true,
   "pm_postings": 2,
@@ -7913,7 +7915,8 @@
    "felicis"
   ],
   "stage_from_fund": "Seed",
-  "description": "Building AI-native benefits brokerage for small businesses"
+  "description": "Building AI-native benefits brokerage for small businesses",
+  "notes": "2026-12-21: moved from ashby {\"board\": \"corridor\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); the open-positions block of https://corridoradvisors.com/careers reads Ashby corridor-advisors; read on 2026-12-21 (6 postings)."
  },
  {
   "company": "Crusoe Energy",
