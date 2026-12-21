@@ -7539,12 +7539,45 @@ postings. Nothing said how fresh the data was.
   checks. A summary without outcomes (an artifact of before 2026-12-20) is read from its partial and failed lists. The
   body is cut to GitHub's 65,536 characters, the longest lists first; PR #354's body was about 47,000.
 
+## Expiry on for the MBA and tech sets (`chore/expiry-on`, 2026-12-21)
+
+**What was decided.** The owner (2026-12-21): a posting not detected for 14 days comes off the site, but stays in the
+corpus, so the index of what each role asks for keeps it. `extract.EXPIRE_OPEN` is on.
+- MBA and tech (the backlog sets): an open posting whose `last_seen` is more than 14 days before its folder's reference
+  day is written `open: false`, `expired: true`. It stays in the processed file, so it counts in every share, statistic
+  and evidence sentence; every reader of `open` (`build_graph`'s `n_open`, `jobs_open`, the site's open lists and
+  counts) no longer shows it. A later read that finds it moves `last_seen`, and it is open again. The MBA set's
+  postings read from the product folder (`jobs`) follow the same rule.
+- Product: unchanged. The product set has no `open` field: expiry could only drop the posting, which would also take it
+  out of the skill index, against the decision. `extract.EXPIRE_DROP_PRODUCT` (off) holds that apart; a stale product
+  posting is kept and shown and only counted (the build log's line, freshness `older`, the pull request's sentence "are
+  still shown: expiry is off for this role set").
+- One helper, `extract.expiry_on(roles)`, says which rule a set follows; the build log's line, the freshness file
+  (`expiry_on`), `refresh_stats` (its `open` leaves `older` out only where they are hidden) and the pull request's
+  sentence read it.
+
+**Counts on the backlog of the last refreshes** (product and tech 2026-12-18, MBA 2026-12-20; re-extracted in a
+worktree, nothing committed):
+- Tech: 2,580 open postings at 175 employers expire (Booz Allen Hamilton 118, Alphabet 116, ServiceNow 95). Open
+  postings 15,253 → 12,673; in the United States (the graph's `n_open`) 13,959 → 11,547. The 21,760 postings and
+  the 19,872 in the graph are unchanged. `evals/run_pipeline.py --roles tech` 1,932 pass, 0 fail;
+  `evals/run_tech.mjs` 302 pass, 0 fail (both as their baselines).
+- MBA: 23,245 open postings at 326 employers expire (Accenture 2,352, Alphabet 897, Stryker 500), 1,208 of them in
+  the product families read from `jobs`. Open postings 80,115 → 56,870; in the United States (the graph's `n_open`)
+  44,354 → 32,694. The 141,134 postings are the same; no row changed but its `open` and `expired`.
+  `evals/run_pipeline.py` 3,248 pass, 0 fail (as its baseline).
+- Product: 1,839 at 180 employers would expire and are still shown; `data/processed/jobs.json` is byte for byte what
+  it was.
+
+The first refresh of each set after the merge writes its data with expiry on; nothing generated is in this change.
+
 ## Later
 
+- From `chore/expiry-on` (2026-12-21): expiry for the product set (`extract.EXPIRE_DROP_PRODUCT`). It needs the
+  product rows to carry `open` so the interface can hide a posting it keeps; the owner decides.
 - From `feat/employer-health` (2026-12-20):
   - Apply the migration `pipeline/sql/2026-12-20_employer_health.sql` (GradBuddy project); until then no health is
     recorded and `--failing` stops with one line.
-  - Expiry on: the owner's decision (`extract.EXPIRE_OPEN`).
   - An agent layer for the employers that need research (owner: later). The first run's twelve: Amca, Corridor, Cribl,
     Crossing Minds, Cursor, Formation, GetYourGuide, Hilbert, MarqVision (Gem), Nothing, Oso, Riot.
   - Apollo.io's board is Ashby `apollo`: decide the employer's name, since the move renames its merged entry "Apollo".

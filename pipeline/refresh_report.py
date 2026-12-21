@@ -17,14 +17,15 @@ per employer read, and "out_of_time" ({minutes, not_read, of}) from the line the
 body (the build job) prints the pull request's body from every <dir>/*.json summary, the stats file
 (pipeline.refresh_stats, data/processed/refresh_health_<roles>.json; read only when its date is DATE) and the files
 the build wrote in <dir> (evals.txt, checks.txt, editorial.txt, directory.txt). In order: the headline (the shares
-verified in the last 7 days, against the floors and the last merged refresh), the open postings expiry would hide,
-the run, the families that did not finish and why (from the summary, or from the scrape job's status that the settle
-job saw: FAMILIES and SCRAPE_JOBS, JSON, from the environment), the table by family (from each summary's outcomes, or
-from its partial and failed lists when it has none), the employers not read, read in part and read to our page cap,
-the boards that moved and the employers that need research (--proposals, pipeline.resolve's file), and the checks.
+verified in the last 7 days, against the floors and the last merged refresh), the open postings expiry hides (or
+would, for a role set it is off for), the run, the families that did not finish and why (from the summary, or from the
+scrape job's status that the settle job saw: FAMILIES and SCRAPE_JOBS, JSON, from the environment), the table by family
+(from each summary's outcomes, or from its partial and failed lists when it has none), the employers not read, read in
+part and read to our page cap, the boards that moved and the employers that need research (--proposals,
+pipeline.resolve's file), and the checks.
 DATE, ONLY, TRIAL and FAILING are read from the environment as the workflows set them. --runners hosted-fallback adds
 the line that the Mac's runners took no job; --snapshot failure the line that the dated snapshot was not written;
---build-log reads the extract's line on the open postings that would expire (pipeline.extract, EXPIRE_OPEN). The body
+--build-log reads the extract's line on the open postings that expire or would (pipeline.extract, expiry_on). The body
 is cut to GitHub's limit, the longest lists first.
 
 title prints the pull request's title: "(evals failed: do not merge)" when the evals or the blocking checks failed;
@@ -144,7 +145,7 @@ DIRECTORY = ("**The company directory was not republished.** The old web/data/co
              "affected (directory.txt below).")
 SNAPSHOT = "The dated snapshot of the backlog was not written (see the run)."
 FAILING = "Selective run: the employers whose health record is failing (pipeline.scrape --failing)."
-EXPIRE_NOTE = "open postings not seen for 14 days, pipeline.extract EXPIRE_OPEN"
+EXPIRE_NOTE = "open postings not seen for 14 days, pipeline.extract expiry_on"
 FALLBACK = "The Mac's runners took no job in 3 minutes, so this run used GitHub's runners for every family."
 CARRIED = ("The employers of these families that were not read keep their postings as they were; nothing of theirs was "
            "closed.")
@@ -338,7 +339,8 @@ def headline(stats):
 
 
 def expiry_sentence(stats, line):
-    """The open postings not seen for 14 days that are still shown (expiry off), or expire (on); None without data."""
+    """The open postings not seen for 14 days that expired (expiry on for the role set: the backlog sets) or are still
+    shown (off: the product set, pipeline.extract EXPIRE_DROP_PRODUCT); None without data."""
     largest = ""
     if line and "; largest: " in line:
         largest = " Largest: " + line.split("; largest: ", 1)[1] + "."
@@ -347,7 +349,7 @@ def expiry_sentence(stats, line):
         if p.get("expiry_on"):
             return f"{p['older']:,} open postings were not seen for more than 14 days and expired ({EXPIRE_NOTE}).{largest}"
         return (f"{p['older']:,} open postings were not seen for more than 14 days and are still shown: expiry is off "
-                f"({EXPIRE_NOTE}).{largest}")
+                f"for this role set ({EXPIRE_NOTE}).{largest}")
     return f"Expiry ({EXPIRE_NOTE}): {line}" if line else None
 
 

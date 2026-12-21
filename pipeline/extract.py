@@ -188,12 +188,17 @@ def clean(desc, company=None, split_long=False):
 
 LONG_LINE = 600
 KEEP_CLOSED_DAYS = 365  # a closed posting counts in the statistics for this long after it was last seen
-# Expiry (PLAN.md, 2026-12-20): an open posting not seen for more than EXPIRE_DAYS before its folder's reference day
-# (the newest scraped_at of the folder's files, not today: a re-extract a month later expires nothing new) is treated
-# as a closed one: the backlog sets list it with "open": false and "expired": true, the product set drops it. Nothing
-# is written to the raw file, so a later read that finds it moves last_seen and it is open again. Off, the output is
-# what it was, and the run logs what would expire. A one-line PR turns it on after the owner has seen the count.
-EXPIRE_OPEN = False
+# Expiry (PLAN.md, 2026-12-20 and 2026-12-21): an open posting not seen for more than EXPIRE_DAYS before its folder's
+# reference day (the newest scraped_at of the folder's files, not today: a re-extract a month later expires nothing new)
+# is no longer shown as open. The backlog sets (mba, tech) keep it with "open": false and "expired": true: it still
+# counts in every share, statistic and evidence sentence (the owner: off the site, kept in the index of what roles
+# ask for). That includes the postings the MBA set reads from the product folder (jobs): they follow the MBA rule.
+# Nothing is written to the raw file, so a later read that finds it moves last_seen and it is open again.
+# The product set has no "open" field: it could only drop such a posting, which would take it out of the skill index
+# too. EXPIRE_DROP_PRODUCT keeps that off until the owner decides; off, a stale product posting is kept and shown as
+# before and only counted (postings.expired, freshness "older"). expiry_on(roles) says which rule a role set follows.
+EXPIRE_OPEN = True
+EXPIRE_DROP_PRODUCT = False
 EXPIRE_DAYS = 14
 _SCRAPED_AT = re.compile(r'"scraped_at":\s*"(\d{4}-\d{2}-\d{2})')
 SECTION_RE = re.compile(r"(basic|minimum|required|preferred|desired|nice[- ]to[- ]have|bonus|qualifications|requirements|what you('ll| will) bring|about you|who you are|you have|you are)", re.I)
@@ -282,20 +287,27 @@ def seen_bucket(j, ref, days=EXPIRE_DAYS):
     return "seen_7d" if age <= 7 else ("seen_8_14d" if age <= days else "older")
 
 
+def expiry_on(roles):
+    """Whether expiry hides a stale open posting of this role set (see EXPIRE_OPEN): the backlog sets with EXPIRE_OPEN,
+    the product set only with EXPIRE_DROP_PRODUCT as well. The run's line, the freshness file and the report read it."""
+    return bool(EXPIRE_OPEN and (ROLE_SETS[roles].get("backlog") or EXPIRE_DROP_PRODUCT))
+
+
 def postings(roleset):
     """Every posting of a role set that extraction keeps: (company, registry row, raw job, family, cleaned text).
 
     Drops titles outside the set, descriptions too short to tag, and exact reposts (same company, title and
     cleaned text: the same role reposted per city counts once). Sets postings()["dropped"] to the repost count.
     postings.expired counts by employer the open postings not seen for EXPIRE_DAYS (expired); postings.reference is
-    each folder's reference day. With EXPIRE_OPEN, a backlog set's such posting comes with "_expired" (tag_posting
-    writes it closed) and the product set's is dropped as a closed one is. postings.freshness counts the open postings
-    kept by seen_bucket against their folder's reference day (pipeline.refresh_stats); its "older" equals the sum of
-    postings.expired.
+    each folder's reference day. When expiry_on(roleset), a backlog set's such posting comes with "_expired"
+    (tag_posting writes it not open) and the product set's is dropped as a closed one is. postings.freshness counts the
+    open postings kept by seen_bucket against their folder's reference day (pipeline.refresh_stats); its "older" equals
+    the sum of postings.expired.
     """
     from pipeline.scrape import load_registry
     import datetime
     cfg = ROLE_SETS[roleset]
+    hide = expiry_on(roleset)
     reg = {r["company"]: r for r in load_registry(roleset)}
     oldest = (datetime.date.today() - datetime.timedelta(days=KEEP_CLOSED_DAYS)).isoformat()
     seen = set()
@@ -336,7 +348,7 @@ def postings(roleset):
                 continue
             was = (blob.get("scraped_at") or "")[:10]  # a file not refreshed since the backlog began
             stale = expired(dict(j, last_seen=j.get("last_seen") or was), postings.reference[folder])
-            if stale and EXPIRE_OPEN and not cfg.get("backlog"):
+            if stale and hide and not cfg.get("backlog"):
                 postings.expired[company] += 1   # the product set drops it, as it drops a closed posting
                 postings.freshness["older"] += 1
                 continue
@@ -365,7 +377,7 @@ def postings(roleset):
                 postings.freshness[bucket] += 1
             if stale:
                 postings.expired[company] += 1
-                if EXPIRE_OPEN:
+                if hide:   # a backlog set here: the product set's stale posting was dropped above, or is kept as it is
                     j = dict(j, _expired=True)
             yield company, r, j, fam, cleaned
 
@@ -606,15 +618,15 @@ def tag_posting(item):
         **({"ladder": cfg["ladder"](title, company, ctx)} if "ladder" in cfg else {}),
         **(dict(zip(("entry", "intern", "entry_src"), cfg["entry"](title, company, ctx, lvl, norm(cleaned), yoe))) if "entry" in cfg else {}),
         **({"open": not j.get("closed") and not j.get("_expired"), "first_seen": j.get("first_seen"), "last_seen": j.get("last_seen")} if cfg.get("backlog") else {}),
-        **({"expired": True} if j.get("_expired") else {}),   # EXPIRE_OPEN: open in the backlog, not seen for EXPIRE_DAYS
+        **({"expired": True} if j.get("_expired") else {}),   # expiry_on: open in the backlog, not seen for EXPIRE_DAYS
     }
     return job, found, stage_mentions(desc), (None if cached is not None and cached[1] is None else parts)
 
 
-def expiry_line(counts, reference, on=None):
+def expiry_line(counts, reference, on):
     """The run's one line on expiry: how many open postings at how many employers expire (or would), the ten largest.
-    pipeline.refresh_report reads it from the build log: keep its first words."""
-    on = EXPIRE_OPEN if on is None else on
+    `on` is expiry_on(roles) for the role set read. pipeline.refresh_report reads it from the build log: keep its first
+    words."""
     n = sum(counts.values())
     refs = ", ".join(f"{k} {v}" for k, v in sorted(reference.items()) if v) or "none"
     top = "; ".join(f"{c} {k}" for c, k in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:10])
@@ -625,8 +637,9 @@ def expiry_line(counts, reference, on=None):
 
 def freshness(roles, counts, reference, expired_counts, on=None):
     """The open postings kept, by how recently they were seen (postings.freshness), as pipeline.refresh_stats reads them
-    from data/processed/freshness<suffix>.json. "older" is what expiry hides (or would): it equals "would_expire"."""
-    on = EXPIRE_OPEN if on is None else on
+    from data/processed/freshness<suffix>.json. "older" is what expiry hides (or would): it equals "would_expire".
+    "expiry_on" is expiry_on(roles) unless `on` says otherwise."""
+    on = expiry_on(roles) if on is None else on
     b = {k: counts.get(k, 0) for k in ("seen_7d", "seen_8_14d", "older")}
     return {"roles": roles, "reference": {k: v for k, v in sorted(reference.items())}, "expiry_on": bool(on),
             "expire_days": EXPIRE_DAYS, "open": sum(b.values()), **b, "would_expire": sum(expired_counts.values())}
@@ -708,7 +721,7 @@ def main():
     cnt = collections.Counter(k for j in jobs for k in j["skills"])
     logger.info("extract --roles %s done in %s: %d postings read from %d files, %d tagged, %d exact reposts (same company, title and text) dropped -> %s",
                 args.roles, t, postings.read, postings.files, len(jobs), postings.dropped, os.path.relpath(out, ROOT))
-    logger.info("%s", expiry_line(postings.expired, postings.reference))
+    logger.info("%s", expiry_line(postings.expired, postings.reference, expiry_on(args.roles)))
     fresh = freshness(args.roles, postings.freshness, postings.reference, postings.expired)
     with open(os.path.join(ROOT, "data", "processed", f"freshness{sfx}.json"), "w") as f:
         json.dump(fresh, f, indent=1)

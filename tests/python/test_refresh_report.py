@@ -197,7 +197,7 @@ def test_the_body_lists_the_resolvers_proposals_and_research_and_the_expiry_line
          "found": "redirect of the old board URL", "verified": "Strategy Manager", "health": {"kind": "moved", "misses": 1}}],
         "needs_research": research}))
     log = tmp_path / "build.log"
-    log.write_text("2026-12-20 18:00:00 INFO    pipeline.extract: expiry off: 24300 open postings at 400 employers would expire "
+    log.write_text("2026-12-20 18:00:00 INFO    pipeline.extract: expiry on: 24300 open postings at 400 employers expired "
                    "(not seen for more than 14 days before the reference day: jobs_mba 2026-12-20); largest: Accenture 3480\n")
     out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", families=FAMILIES, jobs=DONE,
                   proposals=str(prop), build_log=str(log)).splitlines()
@@ -208,7 +208,7 @@ def test_the_body_lists_the_resolvers_proposals_and_research_and_the_expiry_line
     assert "- Co 00 (https://jobs.ashbyhq.com/co0): https://jobs.ashbyhq.com/co0 → HTTP 404; no website on record" in out
     assert "- Co 20 (https://jobs.ashbyhq.com/co20): https://jobs.ashbyhq.com/co20 → HTTP 404; no website on record" not in out
     assert "- and 3 more in board_proposals_mba.json" in out
-    assert any(x.startswith("Expiry (open postings not seen for 14 days, pipeline.extract EXPIRE_OPEN): expiry off: 24300") for x in out)
+    assert any(x.startswith("Expiry (open postings not seen for 14 days, pipeline.extract expiry_on): expiry on: 24300") for x in out)
     plain = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", families=FAMILIES, jobs=DONE,
                     proposals=str(tmp_path / "absent.json"), build_log=str(tmp_path / "absent.log"))
     assert "Boards that moved" not in plain and "Expiry" not in plain
@@ -226,7 +226,7 @@ def _dir(p):
 
 
 def _stats(emp=(1258, 106, 1718), post=(57235, 83307, 24300), previous=("2026-12-13", 0.77, 0.70), source="employer_health",
-           date="2026-12-19", expiry_on=False):
+           date="2026-12-19", expiry_on=True):
     full, cap, total = emp
     seen, open_, older = post
     return {"date": date, "roles": "mba",
@@ -241,18 +241,27 @@ def _stats(emp=(1258, 106, 1718), post=(57235, 83307, 24300), previous=("2026-12
 def test_the_headline_is_the_first_line_with_the_change_from_the_last_refresh(tmp_path):
     d = _fixture(tmp_path)
     log = tmp_path / "build.log"
-    log.write_text("2026-12-20 18:00:00 INFO    pipeline.extract: expiry off: 24300 open postings at 400 employers would expire "
+    log.write_text("2026-12-20 18:00:00 INFO    pipeline.extract: expiry on: 24300 open postings at 400 employers expired "
                    "(not seen for more than 14 days before the reference day: jobs_mba 2026-12-20); largest: Accenture 3480; Alpha 2\n")
     out = rr.body("mba", str(d), RUN, "success", "success", "success", "2026-12-19", stats=_stats(), build_log=str(log)).splitlines()
     assert out[0] == ("**Verified in the last 7 days: 79% of employers (1,258 in full, 106 to our page cap, of 1,718) and 69% of "
                       "open postings (57,235 of 83,307). Change from the refresh of 2026-12-13: +2 points employers, -1 point "
                       "postings.**")
-    assert out[2] == ("24,300 open postings were not seen for more than 14 days and are still shown: expiry is off (open "
-                      "postings not seen for 14 days, pipeline.extract EXPIRE_OPEN). Largest: Accenture 3480; Alpha 2.")
+    assert out[2] == ("24,300 open postings were not seen for more than 14 days and expired (open postings not seen for 14 "
+                      "days, pipeline.extract expiry_on). Largest: Accenture 3480; Alpha 2.")
     assert out[4].startswith("MBA refresh of 2026-12-19 by the refresh-mba workflow")
     first = rr.headline(_stats(previous=None, source="this run only"))
     assert first.endswith("Employers counted from this run only: the health table could not be read. First run with this number.**")
     assert rr.headline(_stats(previous=("2026-12-13", 0.794, 0.687))).endswith("0 points employers, 0 points postings.**")
+
+
+def test_the_product_sets_expiry_sentence_says_they_are_still_shown():
+    line = ("expiry off: 900 open postings at 40 employers would expire (not seen for more than 14 days before the reference "
+            "day: jobs 2026-12-20); largest: Acme 30")
+    assert rr.expiry_sentence({"postings": dict(_stats(expiry_on=False)["postings"], older=900)}, line) == (
+        "900 open postings were not seen for more than 14 days and are still shown: expiry is off for this role set (open "
+        "postings not seen for 14 days, pipeline.extract expiry_on). Largest: Acme 30.")
+    assert rr.expiry_sentence(None, line) == f"Expiry (open postings not seen for 14 days, pipeline.extract expiry_on): {line}"
 
 
 def test_below_a_floor_the_headline_and_the_title_say_which_share_fell(tmp_path):
