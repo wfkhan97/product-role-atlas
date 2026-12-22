@@ -7597,6 +7597,11 @@ owner's Mac. Three causes, none of them a change in content:
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
   3.12, and 3.9's float `sum` drops `vc_associate`'s three asks at exactly 10% (rebuild with 3.12 to match Actions);
   the 10% cut compares an unrounded float.
+- From `fix/deterministic-build` (2026-12-21), found and not changed: `pipeline/extract.py` reads the depth files for its
+  sub-skill pattern in directory order (an unsorted `glob`), which may set the order of sub-skill tags in
+  `data/processed`; sorting it changes the extract's code hash, so it empties the text cache and needs a re-extract.
+  `evals/baseline.md` and `evals/pipeline_baseline_tech.md` are older than the data on `main`: `--baseline` rewrites
+  both on unmodified `main` (9,757 → 9,852 postings; tech 19,038 → 21,760).
 - From `chore/expiry-on` (2026-12-21): expiry for the product set (`extract.EXPIRE_DROP_PRODUCT`). It needs the
   product rows to carry `open` so the interface can hide a posting it keeps; the owner decides.
 - From `feat/employer-health` (2026-12-20):
