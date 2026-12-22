@@ -7571,6 +7571,40 @@ worktree, nothing committed):
 
 The first refresh of each set after the merge writes its data with expiry on; nothing generated is in this change.
 
+## The twelve employers that needed research (`fix/registry-research-2026-12-21`, 2026-12-21)
+
+The resolver's first run left twelve employers for a person. Each was looked up by hand on 2026-12-21: the old
+board (404 again for all twelve), the employer's own site, then one plain GET of the board's listing endpoint. No
+scrape was run and nothing was written to the database.
+
+**Fixed** (source rows changed, old board kept in `notes`; `pipeline.merge_registry` reproduces `data/registry.json`):
+- Cribl: Greenhouse `cribl` → Ashby `cribl` (65 postings). The board is named in the script of `cribl.io/careers/`,
+  which the resolver does not read. Both source rows (Sequoia and startups) changed.
+- GetYourGuide: Greenhouse `getyourguide` → Ashby `GetYourGuide` (78 postings). `careers.getyourguide.com`
+  redirects to `getyourguide.careers`, whose job router script names the board. `getyourguide.com/careers` answered
+  403; it was not retried.
+- Corridor: Ashby `corridor` → Ashby `corridor-advisors` (6 postings), the board the open-positions block of
+  `corridoradvisors.com/careers` reads.
+
+**Not fixed:**
+- Amca: its jobs are pages on its own site (`amca.com/careers/<role>`, 39 role pages, JobPosting JSON-LD on each,
+  apply form on the site). No board family to read.
+- Hilbert: Rippling, `ats.rippling.com/hilbert/jobs`, linked from `hilberts.ai`. No adapter; the board answered a
+  challenge (403) to a plain GET.
+- MarqVision: Gem, `jobs.gem.com/marqvision` (`marqvision.com/careers` redirects there). No adapter; the page renders
+  its list in the browser, so no count was seen.
+- Nothing: Kula, `careers.kula.ai/nothing` (`nothing.tech/pages/careers` redirects there), 20 postings on the page.
+  No adapter.
+- Riot (now riot.ai, Riot Security): Workable, `apply.workable.com/riot/`, linked from the home page; 19 postings on
+  the account's widget endpoint. No adapter.
+- Formation: `formation.dev/careers` redirects to a Gusto board, which answered 403. No adapter; not retried.
+- Oso: acquired by Tiny on 2026-10-06 (`osohq.com/post/oso-has-been-acquired-by-tiny`); most of the team joined
+  Temporal. The jobs page still links Ashby `Oso`, which answers 404.
+- Cursor: `cursor.com/careers` reads Ashby but shows "No open positions at this time"; the site's banner says Cursor
+  is now Grok Build. Ashby `cursor` answers 404.
+- Crossing Minds: the team joined OpenAI in June 2025; `crossingminds.com` fails its TLS handshake and no board
+  answers under its name.
+
 ## Later
 
 - From `chore/expiry-on` (2026-12-21): expiry for the product set (`extract.EXPIRE_DROP_PRODUCT`). It needs the
@@ -7578,8 +7612,11 @@ The first refresh of each set after the merge writes its data with expiry on; no
 - From `feat/employer-health` (2026-12-20):
   - Apply the migration `pipeline/sql/2026-12-20_employer_health.sql` (GradBuddy project); until then no health is
     recorded and `--failing` stops with one line.
-  - An agent layer for the employers that need research (owner: later). The first run's twelve: Amca, Corridor, Cribl,
-    Crossing Minds, Cursor, Formation, GetYourGuide, Hilbert, MarqVision (Gem), Nothing, Oso, Riot.
+  - An agent layer for the employers that need research (owner: later). Of the first run's twelve, three were fixed by
+    hand on 2026-12-21 (`fix/registry-research-2026-12-21`); nine remain. On a board family with no adapter: Hilbert
+    (Rippling), MarqVision (Gem), Nothing (Kula), Riot (Workable), Formation (Gusto). Jobs on its own site only: Amca.
+    No public board: Oso (acquired by Tiny), Cursor (no open positions; now Grok Build), Crossing Minds (team to
+    OpenAI, site down). Decide whether to drop the last three from the registry.
   - Apollo.io's board is Ashby `apollo`: decide the employer's name, since the move renames its merged entry "Apollo".
   - Whole-board feeds, a board's full list in one request where it has one (owner: later).
 
