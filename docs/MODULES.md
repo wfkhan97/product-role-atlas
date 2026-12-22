@@ -207,7 +207,9 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `data/raw/funds.json`, `portfolio_<fund>.json`, `pipeline/probe_startups.py` — 52 venture funds and their portfolios;
   the probe finds each active company's Greenhouse, Lever or Ashby board and writes `data/raw/registry_startups.json`.
 - `data/raw/registry_*.json`, `pipeline/merge_registry.py` → `data/registry.json` — per-company ATS configs merged
-  (hand-verified over agents over auto) with tier, industry and sector. One job board is one employer.
+  (hand-verified over agents over auto) with tier, industry and sector. One job board is one employer: of the startup
+  rows on one board, the merged entry takes the name of a row with `"keep_name": true`, else the name the board uses,
+  else the one most funds use.
 - `pipeline/company_directory.py`, `data/raw/directory/<source>.json` — the company directory: companies with or
   without postings, for the company boxes. Scripted and pruned sources: the SEC (`read sec`: exchange-listed filers
   ranked by public float from the XBRL frames, by revenue where a filer states none or files a float at the wrong

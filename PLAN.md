@@ -7605,6 +7605,30 @@ scrape was run and nothing was written to the database.
 - Crossing Minds: the team joined OpenAI in June 2025; `crossingminds.com` fails its TLS handshake and no board
   answers under its name.
 
+## Apollo.io to its Ashby board, name kept (`fix/apollo-io-board`, 2026-12-21)
+
+**Decision (owner, 2026-12-21).** Apollo.io moves from Greenhouse `apolloio` (404 on 2026-12-20 and again on
+2026-12-21) to Ashby `apollo`, and keeps the name "Apollo.io". Its backlog file (`apollo-io.json`), its
+`employer_health` row (keyed by role set and that slug) and its history stay where they are.
+
+**The mechanism.** When several startup rows share one board, `pipeline.merge_registry` keeps the name the board
+uses. On Ashby `apollo` that is "Apollo", the name of Sequoia's row and of a second row in
+`data/raw/registry_startups.json`, so the merged entry would have become "Apollo" (slug `apollo`) and taken the name
+of the directory's a16z "Apollo" (Apollo GraphQL, `ats` unsupported). A source row may now carry `"keep_name": true`:
+on a shared board its name wins before the board's name, the fund count and the length. It goes on a row whose
+employer's name is not the board's word. Only Apollo.io's row has it. Before the registry edit, the merge with the
+new rule wrote `data/registry.json` byte for byte as committed.
+
+**The change.** All three source rows on Greenhouse `apolloio` (Apollo.io and Apollo in `registry_startups.json`,
+Apollo in `registry_sequoia.json`) are now on Ashby `apollo`, the old board and the evidence in `notes`. In
+`data/registry.json` only the Apollo.io entry changed: `ats`, `config`, `keep_name`, `notes`. "Apollo" and "Apollo
+Global Management" are unchanged.
+
+**Evidence.** `https://www.apollo.io/careers` ("Apollo.io Careers") links 27 postings at `jobs.ashbyhq.com/apollo`;
+`api.ashbyhq.com/posting-api/job-board/apollo` answered 27 postings with the same 27 ids (engineering, GTM and G&A
+roles: application security, solutions consulting, data science). The first complete fetch from the new board closes
+the Greenhouse postings still open (`scrape.other_board`).
+
 ## A build that gives the same bytes anywhere (`fix/deterministic-build`, 2026-12-21)
 
 **Why.** The graph files the refresh commits (ubuntu, UTC, Python 3.12) could not be rebuilt byte for byte on the
@@ -7645,8 +7669,8 @@ owner's Mac. Three causes, none of them a change in content:
     hand on 2026-12-21 (`fix/registry-research-2026-12-21`); nine remain. On a board family with no adapter: Hilbert
     (Rippling), MarqVision (Gem), Nothing (Kula), Riot (Workable), Formation (Gusto). Jobs on its own site only: Amca.
     No public board: Oso (acquired by Tiny), Cursor (no open positions; now Grok Build), Crossing Minds (team to
-    OpenAI, site down). Decide whether to drop the last three from the registry.
-  - Apollo.io's board is Ashby `apollo`: decide the employer's name, since the move renames its merged entry "Apollo".
+    OpenAI, site down). The last three keep their registry rows (owner, 2026-12-22): a dropped row takes the employer's past postings
+    out of the processed files and the skill index (`pipeline.extract` skips an employer the registry does not have).
   - Whole-board feeds, a board's full list in one request where it has one (owner: later).
 
 - From `feat/refresh-one-number` (2026-12-20):
