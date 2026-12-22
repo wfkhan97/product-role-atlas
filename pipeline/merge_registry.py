@@ -126,8 +126,10 @@ def build():
         if len(keys) == 1:
             continue
         target = slug(str(startups[keys[0]].get("config", {}).get("board", "")))
-        # keep the name the board itself uses, else the one most funds use, else the longer one
-        keep = max(keys, key=lambda k: (slug(startups[k]["company"]) == target, len(startups[k]["funds"]), len(k)))
+        # keep the name of a row marked `keep_name` (the employer's name where the board's name is another's word:
+        # Apollo.io on Ashby "apollo"), else the name the board itself uses, else the one most funds use, else the longer one
+        keep = max(keys, key=lambda k: (bool(startups[k].get("keep_name")), slug(startups[k]["company"]) == target,
+                                        len(startups[k]["funds"]), len(k)))
         for k in keys:
             if k != keep:
                 startups[keep]["funds"] += [f for f in startups[k]["funds"] if f not in startups[keep]["funds"]]

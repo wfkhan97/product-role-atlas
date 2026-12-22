@@ -723,6 +723,33 @@ def test_the_scrapers_registry_is_unchanged_for_every_role_set(registry_now, tmp
         assert sets[("after", rs)] == sets[("before", rs)], rs
 
 
+def merged_startups(tmp_path, monkeypatch, rows):
+    """pipeline.merge_registry.build over a raw folder holding only these registry_startups.json rows."""
+    from pipeline import merge_registry
+    (tmp_path / "fortune500_2026.json").write_text("[]")
+    (tmp_path / "funds.json").write_text(json.dumps([{"id": "a16z", "name": "a16z"}, {"id": "yc", "name": "Y Combinator"},
+                                                     {"id": "sequoia", "name": "Sequoia Capital"}]))
+    (tmp_path / "registry_startups.json").write_text(json.dumps(rows))
+    monkeypatch.setattr(merge_registry, "RAW", str(tmp_path))
+    return {e["company"]: e for e in merge_registry.build()}
+
+
+def test_two_names_on_one_board_keep_the_boards_name_unless_a_row_says_keep_name(tmp_path, monkeypatch):
+    def rows(keep):
+        own = {"company": "Acme Labs", "ats": "ashby", "config": {"board": "acme"}, "verified": True, "funds": ["yc"]}
+        if keep:
+            own["keep_name"] = True
+        other = {"company": "Acme", "ats": "ashby", "config": {"board": "acme"}, "verified": True, "funds": ["a16z", "sequoia"]}
+        return [own, other]
+    before = merged_startups(tmp_path, monkeypatch, rows(False))
+    assert list(before) == ["Acme"] and before["Acme"]["also_listed_as"] == ["Acme Labs"], "the name the board uses"
+    assert before["Acme"]["funds"] == ["a16z", "sequoia", "yc"]
+    after = merged_startups(tmp_path, monkeypatch, rows(True))
+    assert list(after) == ["Acme Labs"] and after["Acme Labs"]["also_listed_as"] == ["Acme"]
+    assert after["Acme Labs"]["funds"] == ["yc", "a16z", "sequoia"] and after["Acme Labs"]["keep_name"] is True
+    assert after["Acme Labs"]["config"] == {"board": "acme"}
+
+
 def entry(name, group="startup", **kw):
     return dict({"company": name, "group": group, "ats": "unsupported", "config": {}}, **kw)
 

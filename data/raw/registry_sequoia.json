@@ -927,15 +927,16 @@
   "company": "Apollo",
   "group": "sequoia",
   "investor": "Sequoia",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "apolloio"
+   "board": "apollo"
   },
   "verified": true,
   "pm_postings": 1,
   "sample_title": "Senior Product Manager, Expansion",
   "website": "https://apollo.io",
-  "description": "Apollo is an end-to-end AI sales platform to help companies grow their business. Its integrated GTM suite builds pipeline, enriches data and assists with sales calls."
+  "description": "Apollo is an end-to-end AI sales platform to help companies grow their business. Its integrated GTM suite builds pipeline, enriches data and assists with sales calls.",
+  "notes": "2026-12-21: moved from greenhouse {\"board\": \"apolloio\"}, which answered 404 (pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); https://www.apollo.io/careers links its 27 open postings at jobs.ashbyhq.com/apollo (api.ashbyhq.com/posting-api/job-board/apollo, read on 2026-12-21: 27 postings, the same 27 ids)."
  },
  {
   "company": "Profound",
