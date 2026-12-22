@@ -1,0 +1,13 @@
+{
+ "roles": "product",
+ "reference": {
+  "jobs": "2026-12-21"
+ },
+ "expiry_on": false,
+ "expire_days": 14,
+ "open": 9834,
+ "seen_7d": 8556,
+ "seen_8_14d": 48,
+ "older": 1230,
+ "would_expire": 1230
+}

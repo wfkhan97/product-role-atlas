@@ -1,0 +1,683 @@
+{
+ "date": "2026-12-22",
+ "proposals": [
+  {
+   "company": "Apollo.io",
+   "old": {
+    "ats": "greenhouse",
+    "config": {
+     "board": "apolloio"
+    },
+    "url": "https://job-boards.greenhouse.io/apolloio"
+   },
+   "new": {
+    "ats": "ashby",
+    "config": {
+     "board": "apollo"
+    }
+   },
+   "found": "https://www.apollo.io/careers",
+   "verified": "Principal Product Builder, Data",
+   "health": {
+    "kind": "moved",
+    "misses": 1
+   }
+  },
+  {
+   "company": "Defense Unicorns",
+   "old": {
+    "ats": "greenhouse",
+    "config": {
+     "board": "defenseunicorns"
+    },
+    "url": "https://job-boards.greenhouse.io/defenseunicorns"
+   },
+   "new": {
+    "ats": "ashby",
+    "config": {
+     "board": "defenseunicorns"
+    }
+   },
+   "found": "https://defenseunicorns.com/careers/",
+   "verified": "(board reachable: 35 postings on the first page, none of the set's titles)",
+   "health": {
+    "kind": "moved",
+    "misses": 1
+   }
+  }
+ ],
+ "needs_research": [
+  {
+   "company": "Amca",
+   "old": {
+    "ats": "greenhouse",
+    "config": {
+     "board": "amca"
+    },
+    "url": "https://job-boards.greenhouse.io/amca"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://job-boards.greenhouse.io/amca → HTTP 404",
+    "https://boards.greenhouse.io/amca → HTTP 404 via 1 redirect(s) to https://job-boards.greenhouse.io/amca",
+    "https://amca.com/ → HTTP 200 via 1 redirect(s) to https://www.amca.com/: no known board found",
+    "https://www.amca.com/careers → HTTP 200: no known board found",
+    "https://www.amca.com/careers/senior-supply-chain-engineer-mechanical-81799a4e → HTTP 200: no known board found",
+    "https://www.amca.com/careers/intern-mechanical-engineering-226aaadd → HTTP 200: no known board found",
+    "https://www.amca.com/careers/solutions-engineer-mechanical-f58d4c38 → HTTP 200: no known board found",
+    "https://careers.amca.com → the name does not resolve",
+    "https://jobs.amca.com → the name does not resolve",
+    "https://amca.com/careers → HTTP 200 via 1 redirect(s) to https://www.amca.com/careers: no known board found"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Booking Holdings",
+   "old": {
+    "ats": "jibe",
+    "config": {
+     "host": "jobs.booking.com"
+    },
+    "url": "https://jobs.booking.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://jobs.booking.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "BrightSpring Health Services",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-brightspring.icims.com"
+    },
+    "url": "https://careers-brightspring.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-brightspring.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Celanese",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "career-celanese.icims.com"
+    },
+    "url": "https://career-celanese.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://career-celanese.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Charles Schwab",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "career-schwab.icims.com"
+    },
+    "url": "https://career-schwab.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://career-schwab.icims.com/ → the name does not resolve",
+    "https://schwab.com → HTTP 200 via 1 redirect(s) to https://www.schwab.com/: no known board found",
+    "https://careers.schwab.com → the name does not resolve",
+    "https://jobs.schwab.com → the name does not resolve",
+    "https://www.schwab.com/careers → HTTP 404",
+    "https://schwab.com/careers → HTTP 404 via 1 redirect(s) to https://www.schwab.com/careers",
+    "https://www.schwab.com/jobs → HTTP 404"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Crossing Minds",
+   "old": {
+    "ats": "lever",
+    "config": {
+     "board": "crossing-minds"
+    },
+    "url": "https://jobs.lever.co/crossing-minds"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://jobs.lever.co/crossing-minds → HTTP 404",
+    "http://crossingminds.com → SSLError",
+    "https://careers.crossingminds.com → the name does not resolve",
+    "https://jobs.crossingminds.com → the name does not resolve",
+    "https://www.crossingminds.com/careers → SSLError",
+    "https://crossingminds.com/careers → SSLError",
+    "https://www.crossingminds.com/jobs → SSLError"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Cursor",
+   "old": {
+    "ats": "ashby",
+    "config": {
+     "board": "cursor"
+    },
+    "url": "https://jobs.ashbyhq.com/cursor"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://jobs.ashbyhq.com/cursor → HTTP 404",
+    "https://cursor.com/home → HTTP 200: no known board found",
+    "https://cursor.com/careers → HTTP 200: no known board found",
+    "https://cursor.com/cn/careers → HTTP 200: no known board found",
+    "https://cursor.com/ja/careers → HTTP 200: no known board found",
+    "https://cursor.com/zh-Hant/careers → HTTP 200: no known board found",
+    "https://cursor.com/es/careers → HTTP 200: no known board found",
+    "https://cursor.com/fr/careers → HTTP 200: no known board found",
+    "https://cursor.com/pt-BR/careers → HTTP 200: no known board found"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "EMCOR Group",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-emcorgroup.icims.com"
+    },
+    "url": "https://careers-emcorgroup.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-emcorgroup.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Formation",
+   "old": {
+    "ats": "ashby",
+    "config": {
+     "board": "formation"
+    },
+    "url": "https://jobs.ashbyhq.com/formation"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://jobs.ashbyhq.com/formation → HTTP 404",
+    "https://formation.dev → HTTP 200: no known board found",
+    "https://jobs.gusto.com/boards/formation-283d6e66-da90-43ed-9de8-d4d27953b5f7?pvs=4&utm_source=formation.dev&utm_content=link → HTTP 403 (a challenge page): blocked"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "General Dynamics",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-generaldynamics.icims.com"
+    },
+    "url": "https://careers-generaldynamics.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-generaldynamics.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Group 1 Automotive",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-group1auto.icims.com"
+    },
+    "url": "https://careers-group1auto.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-group1auto.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Hilbert",
+   "old": {
+    "ats": "ashby",
+    "config": {
+     "board": "hilberts"
+    },
+    "url": "https://jobs.ashbyhq.com/hilberts"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://jobs.ashbyhq.com/hilberts → HTTP 404",
+    "https://hilberts.ai → HTTP 200: no known board found",
+    "https://careers.hilberts.ai → the name does not resolve",
+    "https://jobs.hilberts.ai → the name does not resolve",
+    "https://www.hilberts.ai/careers → HTTP 404 via 1 redirect(s) to https://hilberts.ai/careers",
+    "https://hilberts.ai/careers → HTTP 404",
+    "https://www.hilberts.ai/jobs → HTTP 404 via 1 redirect(s) to https://hilberts.ai/jobs"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Liberty Mutual Insurance Group",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "internal-libertymutual.icims.com"
+    },
+    "url": "https://internal-libertymutual.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://internal-libertymutual.icims.com/ → the name does not resolve",
+    "https://libertymutualgroup.com → HTTP 200 via 1 redirect(s) to https://www.libertymutualgroup.com/: no known board found",
+    "https://careers.libertymutualgroup.com → the name does not resolve",
+    "https://jobs.libertymutualgroup.com → HTTP 200: no known board found",
+    "https://jobs.libertymutualgroup.com/feed/ → HTTP 200: no known board found",
+    "https://jobs.libertymutualgroup.com/comments/feed/ → HTTP 200: no known board found",
+    "https://jobs.libertymutualgroup.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fjobs.libertymutualgroup.com%2F → HTTP 200: no known board found",
+    "https://www.libertymutualgroup.com/careers → HTTP 200: no known board found",
+    "https://libertymutualgroup.com/careers → HTTP 200 via 1 redirect(s) to https://www.libertymutualgroup.com/careers: no known board found"
+   ],
+   "candidates": [
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-libertymutual.icims.com"
+     },
+     "found": "https://jobs.libertymutualgroup.com",
+     "why": "not verified: ConnectionError: HTTPSConnectionPool(host='careers-libertymutual.icims.com', port=443): Max retri"
+    }
+   ]
+  },
+  {
+   "company": "MarqVision",
+   "old": {
+    "ats": "greenhouse",
+    "config": {
+     "board": "marqvision"
+    },
+    "url": "https://job-boards.greenhouse.io/marqvision"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://job-boards.greenhouse.io/marqvision → HTTP 404",
+    "https://boards.greenhouse.io/marqvision → HTTP 404 via 1 redirect(s) to https://job-boards.greenhouse.io/marqvision",
+    "https://www.marqvision.com/ → HTTP 200: no known board found",
+    "https://careers.marqvision.com → the name does not resolve",
+    "https://jobs.marqvision.com → the name does not resolve",
+    "https://www.marqvision.com/careers → HTTP 200 via 1 redirect(s) to https://jobs.gem.com/marqvision: no known board found",
+    "https://marqvision.com/careers → HTTP 200 via 2 redirect(s) to https://jobs.gem.com/marqvision: no known board found",
+    "https://www.marqvision.com/jobs → HTTP 404"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Nothing",
+   "old": {
+    "ats": "greenhouse",
+    "config": {
+     "board": "nothing"
+    },
+    "url": "https://job-boards.greenhouse.io/nothing"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://job-boards.greenhouse.io/nothing → HTTP 404",
+    "https://boards.greenhouse.io/nothing → HTTP 404 via 1 redirect(s) to https://job-boards.greenhouse.io/nothing",
+    "https://www.nothing.tech → HTTP 200 via 1 redirect(s) to https://nothing.tech/: no known board found",
+    "https://join.nothing.tech/careers/ → HTTP 200 via 1 redirect(s) to https://careers.kula.ai/nothing: no known board found",
+    "https://careers.nothing.tech → the name does not resolve",
+    "https://jobs.nothing.tech → the name does not resolve",
+    "https://www.nothing.tech/careers → HTTP 404 via 1 redirect(s) to https://nothing.tech/careers",
+    "https://nothing.tech/careers → HTTP 404",
+    "https://ae.nothing.tech/careers → HTTP 404",
+    "https://at.nothing.tech/careers → HTTP 404"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Oso",
+   "old": {
+    "ats": "ashby",
+    "config": {
+     "board": "oso"
+    },
+    "url": "https://jobs.ashbyhq.com/oso"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://jobs.ashbyhq.com/oso → HTTP 404",
+    "https://osohq.com → HTTP 200 via 1 redirect(s) to https://www.osohq.com/: no known board found",
+    "https://www.osohq.com/company/jobs → HTTP 200: no known board found",
+    "https://careers.osohq.com → the name does not resolve",
+    "https://jobs.osohq.com → the name does not resolve",
+    "https://www.osohq.com/careers → HTTP 404",
+    "https://osohq.com/careers → HTTP 404 via 1 redirect(s) to https://www.osohq.com/careers",
+    "https://www.osohq.com/jobs → HTTP 404"
+   ],
+   "candidates": [
+    {
+     "ats": "phenom",
+     "config": {
+      "host": "www.osohq.com"
+     },
+     "found": "https://www.osohq.com/",
+     "why": "not verified: 0 matching postings"
+    }
+   ]
+  },
+  {
+   "company": "Quanta Services",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-quanta.icims.com"
+    },
+    "url": "https://careers-quanta.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-quanta.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Riot",
+   "old": {
+    "ats": "lever",
+    "config": {
+     "board": "tryriot"
+    },
+    "url": "https://jobs.lever.co/tryriot"
+   },
+   "kind": "moved",
+   "misses": 1,
+   "tried": [
+    "https://jobs.lever.co/tryriot → HTTP 404",
+    "https://tryriot.com/ → HTTP 200 via 1 redirect(s) to https://riot.ai/: no known board found",
+    "https://careers.tryriot.com → the name does not resolve",
+    "https://jobs.tryriot.com → the name does not resolve",
+    "https://www.tryriot.com/careers → HTTP 404 via 1 redirect(s) to https://riot.ai/careers",
+    "https://tryriot.com/careers → HTTP 404 via 1 redirect(s) to https://riot.ai/careers",
+    "https://www.tryriot.com/jobs → HTTP 404 via 1 redirect(s) to https://riot.ai/jobs"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Sirius XM Holdings",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "employees-siriusxmradio.icims.com"
+    },
+    "url": "https://employees-siriusxmradio.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://employees-siriusxmradio.icims.com/ → the name does not resolve",
+    "https://siriusxm.com → HTTP 200 via 1 redirect(s) to https://www.siriusxm.com/: no known board found",
+    "https://careers.siriusxm.com → timed out",
+    "https://jobs.siriusxm.com → the name does not resolve",
+    "https://www.siriusxm.com/careers → HTTP 200 via 1 redirect(s) to https://corporate.siriusxm.com/temporary-outage: no known board found",
+    "https://siriusxm.com/careers → HTTP 200 via 2 redirect(s) to https://corporate.siriusxm.com/temporary-outage: no known board found",
+    "https://www.siriusxm.com/jobs → HTTP 404"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Steel Dynamics",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-steeldynamics.icims.com"
+    },
+    "url": "https://careers-steeldynamics.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-steeldynamics.icims.com/ → the name does not resolve",
+    "https://steeldynamics.com → HTTP 200 via 1 redirect(s) to https://www.steeldynamics.com/: no known board found",
+    "https://www.steeldynamics.com/careersnew/ → HTTP 200: no known board found",
+    "https://www.steeldynamics.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fwww.steeldynamics.com%2Fcareersnew%2F → HTTP 200: no known board found",
+    "https://www.steeldynamics.com/wp-json/oembed/1.0/embed?url=https%3A%2F%2Fwww.steeldynamics.com%2Fcareersnew%2F& → HTTP 200: no known board found",
+    "https://careers.steeldynamics.com → HTTP 200 via 2 redirect(s) to https://www.steeldynamics.com/careersnew/: no known board found",
+    "https://jobs.steeldynamics.com → the name does not resolve",
+    "https://www.steeldynamics.com/careers → HTTP 200 via 1 redirect(s) to https://www.steeldynamics.com/careersnew/: no known board found",
+    "https://steeldynamics.com/careers → HTTP 200 via 1 redirect(s) to https://www.steeldynamics.com/careersnew/: no known board found"
+   ],
+   "candidates": [
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-omnisource.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: ConnectionError: HTTPSConnectionPool(host='careers-omnisource.icims.com', port=443): Max retries "
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-newmillennium.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: ConnectionError: HTTPSConnectionPool(host='careers-newmillennium.icims.com', port=443): Max retri"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-aluminumdynamics.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-sdilafarga.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-vulcan.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-superioraluminumalloys.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-biocarbonsolutions.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-steelofwestvirginia.icims.com"
+     },
+     "found": "https://www.steeldynamics.com/careersnew/",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    }
+   ]
+  },
+  {
+   "company": "StoneX Group",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "english-stonex.icims.com",
+     "search_path": "/jobs/search?ss=1&searchKeyword={query}&in_iframe=1",
+     "detail": "GET https://english-stonex.icims.com/jobs/{id}/{slug}/job?in_iframe=1 and parse JSON-LD JobPosting.description (or div.iCIMS_JobContent)"
+    },
+    "url": "https://english-stonex.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://english-stonex.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "Toll Brothers",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "jobs-tollbrothers.icims.com"
+    },
+    "url": "https://jobs-tollbrothers.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://jobs-tollbrothers.icims.com/ → the name does not resolve",
+    "no website on record"
+   ],
+   "candidates": []
+  },
+  {
+   "company": "W.R. Berkley",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-berkley.icims.com"
+    },
+    "url": "https://careers-berkley.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-berkley.icims.com/ → the name does not resolve",
+    "https://berkley.com → HTTP 200 via 1 redirect(s) to https://www.berkley.com: no known board found",
+    "https://www.berkley.com/about-us/careers → HTTP 200: no known board found",
+    "https://careers.berkley.com → the name does not resolve",
+    "https://jobs.berkley.com → the name does not resolve",
+    "https://www.berkley.com/careers → HTTP 200 via 1 redirect(s) to https://www.berkley.com/about-us/careers: no known board found",
+    "https://berkley.com/careers → HTTP 200 via 1 redirect(s) to https://berkley.com/about-us/careers: no known board found",
+    "https://berkley.com/about-us/careers → HTTP 200: no known board found",
+    "https://www.berkley.com/jobs → HTTP 404"
+   ],
+   "candidates": [
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-apac-berkley.icims.com"
+     },
+     "found": "https://www.berkley.com/about-us/careers",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-spain-berkley.icims.com"
+     },
+     "found": "https://www.berkley.com/about-us/careers",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-canada-berkley.icims.com"
+     },
+     "found": "https://www.berkley.com/about-us/careers",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-germany-berkley.icims.com"
+     },
+     "found": "https://www.berkley.com/about-us/careers",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    },
+    {
+     "ats": "icims",
+     "config": {
+      "host": "careers-uknordicswitz-berkley.icims.com"
+     },
+     "found": "https://www.berkley.com/about-us/careers",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    }
+   ]
+  },
+  {
+   "company": "Western & Southern Financial Group",
+   "old": {
+    "ats": "icims",
+    "config": {
+     "host": "careers-westernsouthern.icims.com"
+    },
+    "url": "https://careers-westernsouthern.icims.com/"
+   },
+   "kind": "dns",
+   "misses": 1,
+   "tried": [
+    "https://careers-westernsouthern.icims.com/ → the name does not resolve",
+    "https://westernsouthern.com → HTTP 200 via 1 redirect(s) to https://www.westernsouthern.com/: no known board found",
+    "https://www.westernsouthern.com/careers → HTTP 200: no known board found",
+    "https://www.westernsouthern.com/careers/benefits → HTTP 200: no known board found",
+    "https://www.westernsouthern.com/careers/culture → HTTP 200: no known board found",
+    "https://www.westernsouthern.com/careers/leadership-development-program → HTTP 200: no known board found",
+    "https://careers.westernsouthern.com → timed out",
+    "https://jobs.westernsouthern.com → the name does not resolve",
+    "https://westernsouthern.com/careers → HTTP 200 via 1 redirect(s) to https://www.westernsouthern.com/careers: no known board found"
+   ],
+   "candidates": [
+    {
+     "ats": "icims",
+     "config": {
+      "host": "salescareers-westernsouthern.icims.com"
+     },
+     "found": "https://www.westernsouthern.com/careers",
+     "why": "not verified: BoardDown: 3 listing pages in a row answered ConnectionError and none was read (careers-alu"
+    }
+   ]
+  }
+ ]
+}

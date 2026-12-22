@@ -1,0 +1,38 @@
+{
+ "date": "2026-12-22",
+ "roles": "product",
+ "employers": {
+  "source": "employer_health",
+  "total": 1510,
+  "full_7d": 1202,
+  "cap_7d": 119,
+  "part_7d": 59,
+  "not_read_7d": 130,
+  "no_record": 0,
+  "verified_share": 0.8748,
+  "partial_kinds": {
+   "few_came_back": 9,
+   "front_end": 37,
+   "listing_error": 13
+  },
+  "not_read_kinds": {
+   "dns": 15,
+   "moved": 11,
+   "refused": 90,
+   "server_error": 1,
+   "timeout": 13
+  }
+ },
+ "postings": {
+  "open": 9834,
+  "seen_7d": 8556,
+  "seen_8_14d": 48,
+  "older": 1230,
+  "verified_share": 0.87,
+  "expiry_on": false,
+  "reference": {
+   "jobs": "2026-12-21"
+  }
+ },
+ "previous": null
+}
