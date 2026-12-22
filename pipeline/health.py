@@ -150,7 +150,7 @@ def record(role_set, outcomes, day=None, connect=None):
     rows = [o for o in outcomes if o.get("status") in STATUSES and o.get("kind") in KINDS]
     if not rows:
         return 0
-    day = day or datetime.date.today()
+    day = day or datetime.datetime.now(datetime.timezone.utc).date()   # the UTC day, as the scrape stamps (scrape.utc_day)
     if isinstance(day, str):
         day = datetime.date.fromisoformat(day)
     try:
