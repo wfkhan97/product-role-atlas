@@ -27242,7 +27242,7 @@
   "company": "Cribl",
   "group": "startup",
   "investor": "Sequoia Capital, IVP, Redpoint Ventures, Greylock, Citi Ventures, CapitalG, Tiger Global, GV (Google Ventures)",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "cribl"
   },
@@ -27251,6 +27251,7 @@
   "sample_title": "Staff Product Manager - Metrics/Tracing",
   "website": "https://cribl.io",
   "description": "Founded by three ex-Splunkers on a mission to get the most out of machine data, Cribl helps customers easily sift through data to find the nuggets they need. Its innovative and customizable controls route security and machine data where it has the most value\u2014and with a singular focus on assuring customers have complete control to shape their data. As data needs evolve, LogStream evolves too, helping to get the right data, to the right destinations, in the right formats, at the right time.",
+  "notes": "2026-12-21: moved from greenhouse {\"board\": \"cribl\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); new board named in the careers page script of https://cribl.io/careers/ (api.ashbyhq.com/posting-api/job-board/cribl), read on 2026-12-21 (65 postings).",
   "funds": [
    "sequoia",
    "ivp",
@@ -32232,9 +32233,9 @@
  {
   "company": "GetYourGuide",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "getyourguide"
+   "board": "GetYourGuide"
   },
   "verified": true,
   "pm_postings": 4,
@@ -32245,6 +32246,7 @@
   ],
   "stage_from_fund": null,
   "description": "GetYourGuide, an online travel agency, collects and categorizes all the world\u2019s things to do so you research less and do more.",
+  "notes": "2026-12-21: moved from greenhouse {\"board\": \"getyourguide\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); careers.getyourguide.com redirects to https://www.getyourguide.careers, whose job router script names Ashby GetYourGuide; read on 2026-12-21 (78 postings).",
   "sector": "Media, Telecom & Hospitality",
   "industry": null,
   "investor": "Battery Ventures",
@@ -36399,7 +36401,7 @@
   "group": "startup",
   "ats": "ashby",
   "config": {
-   "board": "corridor"
+   "board": "corridor-advisors"
   },
   "verified": true,
   "pm_postings": 2,
@@ -36411,6 +36413,7 @@
   ],
   "stage_from_fund": "Seed",
   "description": "Building AI-native benefits brokerage for small businesses",
+  "notes": "2026-12-21: moved from ashby {\"board\": \"corridor\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); the open-positions block of https://corridoradvisors.com/careers reads Ashby corridor-advisors; read on 2026-12-21 (6 postings).",
   "sector": "Technology",
   "industry": null,
   "investor": "Bain Capital Ventures, Felicis",

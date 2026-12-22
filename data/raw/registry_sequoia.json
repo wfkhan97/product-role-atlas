@@ -1277,7 +1277,7 @@
   "company": "Cribl",
   "group": "sequoia",
   "investor": "Sequoia",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "cribl"
   },
@@ -1285,7 +1285,8 @@
   "pm_postings": 1,
   "sample_title": "Staff Product Manager - Metrics/Tracing",
   "website": "https://cribl.io",
-  "description": "Founded by three ex-Splunkers on a mission to get the most out of machine data, Cribl helps customers easily sift through data to find the nuggets they need. Its innovative and customizable controls route security and machine data where it has the most value—and with a singular focus on assuring customers have complete control to shape their data. As data needs evolve, LogStream evolves too, helping to get the right data, to the right destinations, in the right formats, at the right time."
+  "description": "Founded by three ex-Splunkers on a mission to get the most out of machine data, Cribl helps customers easily sift through data to find the nuggets they need. Its innovative and customizable controls route security and machine data where it has the most value—and with a singular focus on assuring customers have complete control to shape their data. As data needs evolve, LogStream evolves too, helping to get the right data, to the right destinations, in the right formats, at the right time.",
+  "notes": "2026-12-21: moved from greenhouse {\"board\": \"cribl\"}, which answered 404 (left for research by pipeline.resolve on 2026-12-20, 404 again on 2026-12-21); new board named in the careers page script of https://cribl.io/careers/ (api.ashbyhq.com/posting-api/job-board/cribl), read on 2026-12-21 (65 postings)."
  },
  {
   "company": "Bunkerhill Health",
