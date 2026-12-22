@@ -1,6 +1,10 @@
 """pipeline/build_graph.py: the share arithmetic under every number of the graph files, and the posting dates they carry."""
+import ast
 import datetime
+import json
 import math
+import os
+import time
 
 import pytest
 
@@ -110,3 +114,67 @@ def test_posted_day_reads_each_boards_shape(value, day):
 @pytest.mark.parametrize("value", [None, "", "soon", "Smarch 3, 2026", "2026-13-01", 0.0, True, "2026-11-08", "1999-12-31"])
 def test_posted_day_is_none_for_what_it_cannot_read_and_for_a_day_outside_2000_to_today(value):
     assert B.posted_day(value, today=TODAY) is None
+
+
+# ---- the same bytes anywhere: UTC days, files read in sorted order, edges in sorted order
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+
+@pytest.fixture
+def us_clock():
+    """The process clock in a US zone (as on the owner's Mac in the evening), restored after."""
+    was = os.environ.get("TZ")
+    os.environ["TZ"] = "America/Los_Angeles"
+    time.tzset()
+    try:
+        yield
+    finally:
+        if was is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = was
+        time.tzset()
+
+
+def test_an_epoch_posting_date_is_its_utc_day_in_any_time_zone(us_clock):
+    secs = int(datetime.datetime(2026, 11, 5, 2, 0, tzinfo=datetime.timezone.utc).timestamp())  # 6 pm on the 4th in Los Angeles
+    assert time.localtime(secs).tm_mday == 4, "the clock is not in the US zone: the test proves nothing"
+    assert B.posted_day(secs, today=TODAY) == "2026-11-05"
+    assert B.posted_day(secs * 1000, today=TODAY) == "2026-11-05"
+
+
+def test_today_is_the_utc_day(us_clock):
+    assert B.utc_today() == datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def _calls(module_file):
+    tree = ast.parse(open(os.path.join(ROOT, "pipeline", module_file)).read())
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    return tree, parents
+
+
+@pytest.mark.parametrize("module_file", ["build_graph.py", "roles_tech.py"])
+def test_the_depth_files_are_read_in_sorted_order(module_file):
+    """The key order of subskills*.json follows the order the depth files are read in: never the file system's."""
+    tree, parents = _calls(module_file)
+    reads = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and ast.unparse(n.func) == "glob.glob"
+             and "depth" in ast.unparse(n)]
+    assert reads, "no depth read found: the test looks at the wrong code"
+    for n in reads:
+        p = parents[n]
+        assert isinstance(p, ast.Call) and ast.unparse(p.func) == "sorted", f"{module_file}:{n.lineno} is not sorted"
+
+
+def test_the_product_edge_list_is_built_in_sorted_order():
+    tree, _ = _calls("build_graph.py")
+    loops = [g for n in ast.walk(tree) if isinstance(n, ast.ListComp) for g in n.generators
+             if "keep" in ast.unparse(g.iter)]
+    assert loops, "no edge list found: the test looks at the wrong code"
+    assert all(ast.unparse(g.iter) == "sorted(keep)" for g in loops)
+
+
+def test_the_committed_product_graph_has_its_edges_in_sorted_order():
+    edges = json.load(open(os.path.join(ROOT, "web", "data", "graph.json")))["edges"]
+    pairs = [(e["source"], e["target"]) for e in edges]
+    assert pairs == sorted(pairs)

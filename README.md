@@ -249,7 +249,8 @@ node evals/quests_judged.mjs --reuse --baseline            # the judged project 
 ```
 
 Three stages per role set (`--roles product|mba|tech`): `scrape` (one adapter per ATS, cached per employer),
-`extract` (title rules, cleaning, dedupe, skill tagging), `build_graph` (shares, levels, the role files). The raw
+`extract` (title rules, cleaning, dedupe, skill tagging), `build_graph` (shares, levels, the role files). The days the
+scrape stamps and the build writes are UTC, and a local `build_graph` with Python 3.12 gives the bytes Actions commits. The raw
 files are a backlog: a refresh merges and never drops a posting (`CLAUDE.md`). The apprentice map generator is
 `pipeline/apprentice/` (its own README); the skill depth and taxonomy tooling are in `docs/MODULES.md`. A model read
 of every posting (skills with required or nice-to-have, years, degree, audience, sponsorship, start date, remote,

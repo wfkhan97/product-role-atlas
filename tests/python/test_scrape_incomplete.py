@@ -129,7 +129,7 @@ def test_a_posting_returned_as_stored_is_seen_today_and_keeps_the_day_its_text_w
     path = tmp_path / "data" / "raw" / "jobs" / "acme.json"
     path.parent.mkdir(parents=True)
     old = [{"company": "Acme", "title": f"Product Manager {k}", "url": f"https://x/{k}", "external_id": k,
-            "description": f"text {k}", "first_seen": "2026-10-01", "last_seen": scrape.time.strftime("%Y-%m-%d")} for k in "ab"]
+            "description": f"text {k}", "first_seen": "2026-10-01", "last_seen": scrape.utc_day()} for k in "ab"]
     old[1]["title"] = "Product Manager, retitled since"
     path.write_text(json.dumps({"company": "Acme", "scraped_at": "2026-10-20T00:00:00", "jobs": old}))
     asked = []
@@ -141,7 +141,7 @@ def test_a_posting_returned_as_stored_is_seen_today_and_keeps_the_day_its_text_w
             asked.append(k) if o is None else None
             out.append(o or common.job("Acme", f"Product Manager {k}", f"https://x/{k}", f"read {k}", external_id=k))
         return out
-    today = scrape.time.strftime("%Y-%m-%d")
+    today = scrape.utc_day()
     monkeypatch.setattr(scrape, "text_due", lambda key, read, today, days: False)
     jobs = {j["external_id"]: j for j in _run(tmp_path, monkeypatch, adapter)["jobs"]}
     assert asked == ["b", "c"], "a is held; b was retitled on the board and c is new"

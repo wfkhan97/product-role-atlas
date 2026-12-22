@@ -306,6 +306,12 @@ def few_came_back(old, fetched, ats=None):
     return len(was_open) >= 10 and len(was_open & back) < FEW * len(was_open)
 
 
+def utc_day(now=None):
+    """The day a scrape stamps (first_seen, last_seen, text_seen, closed) as YYYY-MM-DD in UTC, on any runner's clock.
+    `now` is seconds since the epoch, else the current time."""
+    return time.strftime("%Y-%m-%d", time.gmtime(now))
+
+
 REREAD_DAYS = 28  # a held posting's text is read from the board again when it is about this old
 
 
@@ -630,7 +636,7 @@ def main():
     def run(item):
         entry, path, old = item
         batch = args.batch if old and not args.force else None  # add one batch to an existing file, or fetch everything
-        today = time.strftime("%Y-%m-%d")
+        today = utc_day()
         name = entry["company"]
         t = log.Timer()
         fb = entry.get("fallback") if count is None and not args.no_fallback else None
@@ -717,7 +723,7 @@ def main():
             if unread:
                 with lock:
                     totals["incomplete"] += 1
-            blob = {"company": name, "scraped_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "jobs": uniq}
+            blob = {"company": name, "scraped_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()), "jobs": uniq}
             if partial:
                 blob["partial"] = partial
             if sampled:

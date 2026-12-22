@@ -24,7 +24,7 @@ from pipeline import log, processed, tax, sponsorship
 logger = log.get(__name__)
 TAX = tax.for_roles("product")  # the product map shows the product role set's part of the taxonomy
 DEPTH = {}
-for _p in glob.glob(os.path.join(ROOT, "pipeline", "depth", "*.json")):
+for _p in sorted(glob.glob(os.path.join(ROOT, "pipeline", "depth", "*.json"))):   # sorted: the key order of subskills.json
     if not _p.endswith("_roles.json"):   # per-role credential steps, not a skill
         DEPTH.update(json.load(open(_p)))
 DEPTH = {sid: d for sid, d in DEPTH.items() if sid in {s["id"] for s in TAX["skills"]}}
@@ -42,6 +42,11 @@ COMM_SPECS = {"growth", "ads_marketing", "commerce", "enterprise_b2b", "payments
 _MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"))}
 
 
+def utc_today():
+    """Today in UTC: a build gives the same days on a Mac in any time zone as on the Linux runner."""
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
 def posted_day(v, today=None):
     """The board's own posting date as YYYY-MM-DD, or None. Each board writes it its own way: an ISO date (Workday,
     Oracle), an ISO datetime (Greenhouse, Ashby; the date as written, its zone ignored), epoch milliseconds (Lever) or
@@ -56,7 +61,7 @@ def posted_day(v, today=None):
             v = int(v.strip())
         if isinstance(v, (int, float)):
             secs = v / 1000 if v >= 1e11 else v
-            d = datetime.date.fromtimestamp(secs)   # the build's own clock, as today is
+            d = datetime.datetime.fromtimestamp(secs, datetime.timezone.utc).date()   # the UTC day, as today is
         elif isinstance(v, str):
             t = v.strip()
             m = re.match(r"(\d{4})-(\d{2})-(\d{2})(?:$|[T ])", t)
@@ -68,7 +73,7 @@ def posted_day(v, today=None):
                 d = datetime.date(int(m[3]), _MONTHS[m[1][:3].lower()], int(m[2]))
     except (ValueError, OverflowError, OSError):
         return None
-    today = today or datetime.date.today()
+    today = today or utc_today()
     if d is None or d > today or d.year < 2000:
         return None
     return d.isoformat()
@@ -207,7 +212,7 @@ def main():
         lst.sort(key=lambda x: -x[1]["jaccard"])
         for b, e in lst[:6]:
             keep.add(tuple(sorted((a, b))))
-    edge_list = [{"source": a, "target": b, **edges[(a, b)]} for (a, b) in keep]
+    edge_list = [{"source": a, "target": b, **edges[(a, b)]} for (a, b) in sorted(keep)]   # sorted: not the hash seed's order
 
     companies = collections.OrderedDict()
     for j in jobs:
@@ -220,7 +225,7 @@ def main():
     fund_by_name = {f["name"]: f["id"] for f in funds.values()}
     out = {
         "skill_ids": [s["id"] for s in skills], "sub_ids": sub_ids,
-        "meta": {"generated": time.strftime("%Y-%m-%d"), "n_jobs": n, "n_companies": len(companies), "companies": list(companies.values()), "kinds": tax.KINDS, "forms": tax.FORMS,
+        "meta": {"generated": time.strftime("%Y-%m-%d", time.gmtime()), "n_jobs": n, "n_companies": len(companies), "companies": list(companies.values()), "kinds": tax.KINDS, "forms": tax.FORMS,
                  "seniority_ticks": {l: cdf(level_weights[l]) for l in LEVEL_ORDER},
                  "seniority_range": [lo, hi]},
         "sectors": sorted({j.get("sector") for j in jobs if j.get("sector")}),
@@ -311,7 +316,7 @@ def build_roleset(roleset):
     T = tax.for_roles(roleset)
     ekeys = tuple(k for v in R.ENTRY_VALUES for k in (v, v + "_intern"))
     depth = {}
-    for p in glob.glob(os.path.join(ROOT, "pipeline", "depth", "*.json")):
+    for p in sorted(glob.glob(os.path.join(ROOT, "pipeline", "depth", "*.json"))):
         if not p.endswith("_roles.json"):
             depth.update(json.load(open(p)))
     known = {s["id"] for s in T["skills"]}
@@ -436,7 +441,7 @@ def build_roleset(roleset):
     os.makedirs(role_dir, exist_ok=True)
     for old in glob.glob(os.path.join(role_dir, "*.json")):
         os.remove(old)
-    generated = time.strftime("%Y-%m-%d")
+    generated = time.strftime("%Y-%m-%d", time.gmtime())
     covered_by = collections.defaultdict(list)
     for a, bs in R.COVERS.items():
         for b in bs:
