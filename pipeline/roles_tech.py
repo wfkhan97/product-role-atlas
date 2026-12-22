@@ -435,7 +435,7 @@ def write_taxonomy(data=os.path.join(os.path.dirname(HERE), "web", "data")):
     T = tax.for_roles("tech")
     tax.dump(T, os.path.join(data, "taxonomy_tech.json"))
     known, depth = {s["id"] for s in T["skills"]}, {}
-    for p in glob.glob(os.path.join(HERE, "depth", "*.json")):
+    for p in sorted(glob.glob(os.path.join(HERE, "depth", "*.json"))):   # sorted: the key order of subskills_tech.json
         if not p.endswith("_roles.json"):
             depth.update(json.load(open(p)))
     subs = {sid: [{"id": x["id"], "name": x["name"], "patterns": x["patterns"]} for x in d.get("subskills", [])] for sid, d in depth.items() if sid in known}

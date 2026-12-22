@@ -46,10 +46,10 @@ directory. `tests/web/_load.mjs` holds the paths and a node `Atlas` over `web/da
 | `test_roles.py`, `test_roles_mba.py`, `test_roles_tech.py` | Pointed titles per role set (the labelled sets are the evals); `test_probe_titles` pins the tech titles of the probe rows (security officers, attack engineers, joined security titles, controls designers, power and chip engineering). |
 | `test_taxonomy.py` | `tax.validate`: kinds, evidence entries, field entries; the sets never read each other's wording. |
 | `test_sponsorship.py` | The visa-sponsorship reader. |
-| `test_scrape_merge.py`, `test_scrape_incomplete.py`, `test_scrape_sampling.py` | The backlog rules of `CLAUDE.md` (with an employer that moved boards), an incomplete fetch, the tech set's sampling. |
+| `test_scrape_merge.py`, `test_scrape_incomplete.py`, `test_scrape_sampling.py` | The backlog rules of `CLAUDE.md` (with an employer that moved boards), an incomplete fetch, the tech set's sampling; the day a scrape stamps is the UTC day on a US clock. |
 | `test_adapters_common.py` | `strip_html`, the retry loop with a fake session; the connect timeout; the breaker (three failed listing pages with none read raise `BoardDown`, one try a page after a board dies mid-fetch, a read resets, a 4xx and detail pages do not count); the budget (no request after it, no retry wait past it). |
 | `test_processed.py` | The gzip switch. |
-| `test_build_graph.py` | Share arithmetic; the posting-date reader. |
+| `test_build_graph.py` | Share arithmetic; the posting-date reader (an epoch date is its UTC day on a US clock); the depth files read and the product edges written in sorted order, and the committed `graph.json` so. |
 | `test_jobs_open.py` | The flag bits of a Find jobs row: one per set, the tech set's new-graduate mark, the title's graduate mark (each title form, the titles it must not mark) and the start year. |
 | `test_depth_gen.py` | The model call with `requests.post` replaced; the key never reaches a log line. |
 | `test_log.py`, `test_runs.py` | Masking; the run recorder's row. |

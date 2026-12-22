@@ -92,7 +92,8 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `data/experiments/extract_cache_<set>.json.gz`, in the caches store): a changed pattern reads that skill again, a
   change to the tagging code (`code_hash`) reads everything again, and the file is written every ten minutes so a
   stopped run leaves its work. Build_graph carries each posting's board date as `posted` (`posted_day`: YYYY-MM-DD from each board's
-  shape, null when unreadable or not between 2000 and today), computes shares (company-balanced for the MBA set: `pipeline/balance.py`, one employer at most
+  shape, null when unreadable or not between 2000 and today; epoch values, today and `generated` are UTC; depth files
+  and edges are written in sorted order, so a rebuild with Python 3.12 gives the bytes Actions commits), computes shares (company-balanced for the MBA set: `pipeline/balance.py`, one employer at most
   5% of a role), levels per ladder, the axis positions, and writes the index plus one file per role.
 - `data/raw/jobs*/` — the backlog, one file per employer, not in git. A refresh never drops a posting: one still shown
   gets `last_seen`, a new one `first_seen`, one no longer shown `closed`. A posting is its requisition id (its URL on a

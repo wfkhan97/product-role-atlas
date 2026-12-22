@@ -1,7 +1,11 @@
 """pipeline.scrape.merge: a raw posting file is a backlog (CLAUDE.md): a refresh never replaces it and never deletes
 from it. A posting is its requisition id (external_id), or its URL on a board that gives none.
 evals/run_pipeline.py --only backlog runs the same rules on the same function; these state them one at a time."""
-from pipeline.scrape import merge, posting_key
+import datetime
+import os
+import time
+
+from pipeline.scrape import merge, posting_key, utc_day
 
 ENTRY = {"company": "X", "ats": "greenhouse", "group": "g", "investor": None, "category": "Investment banking"}
 
@@ -199,3 +203,21 @@ def test_a_check_one_by_one_does_not_ask_this_board_about_another_boards_posting
     asked = []
     checked, note = check_missing(lambda c, cfg, j: asked.append(j["url"]) or True, "X", {}, old, [job("a")], ats="greenhouse")
     assert "y" not in asked and set(checked) == {"b"}
+
+
+def test_the_day_a_scrape_stamps_is_the_utc_day_on_a_us_clock():
+    """A runner on a Mac in New York at 9 pm stamps the same day as a Linux runner on UTC."""
+    secs = datetime.datetime(2026, 12, 22, 2, 0, tzinfo=datetime.timezone.utc).timestamp()
+    was = os.environ.get("TZ")
+    os.environ["TZ"] = "America/New_York"
+    time.tzset()
+    try:
+        assert time.strftime("%Y-%m-%d", time.localtime(secs)) == "2026-12-21", "the clock is not in the US zone"
+        assert utc_day(secs) == "2026-12-22"
+        assert utc_day() == datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+    finally:
+        if was is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = was
+        time.tzset()

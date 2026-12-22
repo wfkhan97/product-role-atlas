@@ -7571,8 +7571,32 @@ worktree, nothing committed):
 
 The first refresh of each set after the merge writes its data with expiry on; nothing generated is in this change.
 
+## A build that gives the same bytes anywhere (`fix/deterministic-build`, 2026-12-21)
+
+**Why.** The graph files the refresh commits (ubuntu, UTC, Python 3.12) could not be rebuilt byte for byte on the
+owner's Mac. Three causes, none of them a change in content:
+- Local time: `posted_day` turned epoch dates into the local day, and `today` and the `generated` stamps were local.
+- File-system order: the depth files were read with an unsorted `glob`, so the key order of `subskills*.json`
+  followed the directory listing.
+- Hash order: the product graph's edge list iterated a set, so the edge order of `graph.json` followed the hash seed.
+
+**What changed.**
+- `build_graph`: epoch posting dates are the UTC day; `today` (`utc_today`) and both `generated` stamps are UTC; the
+  depth files are read sorted (also in `roles_tech`); the product edges are written in sorted order, as the MBA and
+  tech edges already were.
+- `extract`: the oldest day a closed posting is kept (`KEEP_CLOSED_DAYS`) counts from the UTC day.
+- `scrape`: `first_seen`, `last_seen`, `text_seen` and `closed` are the UTC day (`scrape.utc_day`) and `scraped_at`
+  is UTC in the same format, so a Mac runner in the evening stamps the day a Linux runner would. The yello adapter's
+  posting age counts from the UTC day. Stamps already in the backlog stay as written.
+- Checked: three builds in New York and Tokyo with different hash seeds give the same bytes; against the committed
+  files only `generated`, the key order of `subskills*.json` and the edge order of `graph.json` changed. Those four
+  files are committed in their new order.
+
 ## Later
 
+- From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
+  3.12, and 3.9's float `sum` drops `vc_associate`'s three asks at exactly 10% (rebuild with 3.12 to match Actions);
+  the 10% cut compares an unrounded float.
 - From `chore/expiry-on` (2026-12-21): expiry for the product set (`extract.EXPIRE_DROP_PRODUCT`). It needs the
   product rows to carry `open` so the interface can hide a posting it keeps; the owner decides.
 - From `feat/employer-health` (2026-12-20):

@@ -18,7 +18,7 @@ def _posted(card, today=None):
     """The list shows an age ("5d", "3w") for new postings and a day ("Sep 15") for older ones, never a year."""
     m = AGE_RE.search(card)
     text = m.group(1) if m else ""
-    today = today or datetime.date.today()
+    today = today or datetime.datetime.now(datetime.timezone.utc).date()
     m = re.match(r"(\d+)\s*(h|d|w|mo|y)", text)
     if m:
         return (today - datetime.timedelta(days=int(m.group(1)) * DAYS[m.group(2)])).isoformat()

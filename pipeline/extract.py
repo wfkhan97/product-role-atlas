@@ -309,7 +309,7 @@ def postings(roleset):
     cfg = ROLE_SETS[roleset]
     hide = expiry_on(roleset)
     reg = {r["company"]: r for r in load_registry(roleset)}
-    oldest = (datetime.date.today() - datetime.timedelta(days=KEEP_CLOSED_DAYS)).isoformat()
+    oldest = (datetime.datetime.now(datetime.timezone.utc).date() - datetime.timedelta(days=KEEP_CLOSED_DAYS)).isoformat()
     seen = set()
     postings.dropped = postings.read = postings.files = 0
     postings.expired = collections.Counter()
