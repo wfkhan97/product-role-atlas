@@ -267,7 +267,6 @@ test("Share with the prompts: each place changes the tips and the Open link; the
   expect(post).toContain("for X");
   expect(post.indexOf(REFLECT)).toBeGreaterThan(0);
   expect(post.indexOf(REFLECT)).toBeLessThan(post.indexOf("Then help me draft"));
-  await expect(page.locator(".pj-help")).toContainText("Having trouble or want to dive deeper?");
   expect(unexpected(page.consoleErrors)).toEqual([]);
 });
 

@@ -1,8 +1,7 @@
-/* Preview: the two portfolio projects the open tree shows under it (2026-11-11, behind CONFIG.OPEN_TREE_ENABLED), and
-   the booking link under them. Pure: no DOM, no network, no model. A classic script that also loads in node,
+/* Preview: the two portfolio projects the open tree shows under it (2026-11-11, behind CONFIG.OPEN_TREE_ENABLED).
+   Pure: no DOM, no network, no model. A classic script that also loads in node,
    require("web/preview.js"), the way map.js does.
      pick(map, { standards, skillById })   up to two { id, title, text, skills: [names], from: "standards" | "tree" }
-     bookingHref(formId, { email, role })  the Tally form's address, or null when the id is not one
      work(standards, roleIds, n)           { role, items: [up to n artifacts] } a role's hiring asks to see, or null
      hasDuration(text)                     whether a text states a length of time
    Where an option comes from. First the standards index as published (web/data/standards.json: per role, what its
@@ -20,7 +19,6 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   const MAX = 2;
-  const FORM_RE = /^[A-Za-z0-9]{4,12}$/;
   const DURATION_RE = /\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|a|an|half an?)[\s-]*(?:second|minute|hour|day|week|weekend|month)s?\b/i;
   const hasDuration = text => DURATION_RE.test(String(text || ""));
   const shown = st => st === "shows" || st === "shows in other words";
@@ -89,14 +87,5 @@
     }
     return null;
   }
-  // The booking form (CONFIG.BOOKING_TALLY, null until the owner makes it): Tally's own page, with the hidden fields the
-  // other forms carry (web/doors.js HIDDEN). No id, or a string that is not one: null, and the card is not drawn.
-  function bookingHref(formId, { email = "", role = "" } = {}) {
-    if (typeof formId !== "string" || !FORM_RE.test(formId)) return null;
-    const q = new URLSearchParams({ surface: "build", source: "open_tree" });
-    if (role) q.set("role", String(role).slice(0, 80));
-    if (email) q.set("email", String(email).slice(0, 320));
-    return `https://tally.so/r/${formId}?${q}`;
-  }
-  return { pick, work, bookingHref, hasDuration, entryFor, MAX };
+  return { pick, work, hasDuration, entryFor, MAX };
 });

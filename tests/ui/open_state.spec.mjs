@@ -18,7 +18,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const MAP = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "map.json"), "utf8"));
-const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: false, SESSION_URL: null };
+const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: false };
 const flags = [x => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) Object.assign(c, x); } }); }, ON];
 const project = i => ({ id: `p${i}`, level: "beginner", title: `Project ${i}`, ship: "A page.", atlas_skills: ["gtm"], steps: ["One.", "Two.", "Three."], prompt: "Help me.",
   build_with: { kind: "research", examples: [], tools: [] }, live_on: { place: "linkedin" }, share: { place: "linkedin", how: "Post it.", post: "I made it." },
