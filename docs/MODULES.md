@@ -518,7 +518,8 @@ and evals run the code the site runs.
   a step needs); a step whose target is not in the page is skipped. `Guide.place` keeps the card off its target and
   the top bar (a capped height when only a smaller card fits). The seen-state is `localStorage["guide.seen"]`
   (screen → version). A run is due when the flag is on, nothing else is open and the screen is unseen or its version
-  is higher. Calls to action: `guide_<screen>` shown, click, done; `guide_skip` done; `guide_relaunch` click. On a
+  is higher; a class's panel counts as open, and a press that opens a panel or a dialog while the tip waits drops it for
+  that visit. Calls to action: `guide_<screen>` shown, click, done; `guide_skip` done; `guide_relaunch` click. On a
   phone (640 px and under) the card is a bottom sheet and the target gets a ring; a screen that draws again with
   the target under the sheet scrolls it back above. On a desktop the cut-out follows its target: on a scroll, a
   window resize, a node added, a size change of the target or an ancestor (`ResizeObserver`) and a font load. The card is a non-modal dialog:

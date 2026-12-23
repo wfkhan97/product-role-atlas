@@ -375,6 +375,27 @@ test("Tab and Shift+Tab stay among the card's buttons", async ({ visitor }) => {
   expect(await page.evaluate(() => [...document.querySelectorAll("[inert]")].length), "the page is never inert").toBe(0);
 });
 
+for (const closed of [false, true]) test(`a class's panel opened ${closed ? "and closed " : ""}before the first tip: no tip on this visit, the focus stays ${closed ? "on the class's title" : "on its heading"}, and the next visit shows the tip`, async ({ visitor }) => {
+  const page = await visit(visitor, { email: CAMPUS_EMAIL, seen: { home: 99, jobs: 99 } });
+  await page.locator("#main h1").first().waitFor();
+  // the title pressed in the frame the list is drawn, well before the screen has been still for a tip
+  await page.evaluate(() => new Promise(done => {
+    const look = () => { const b = document.querySelector("#main #cls-list .cls-card [data-open]"); if (b) { b.click(); done(); } else requestAnimationFrame(look); };
+    location.hash = "#/classes"; look();
+  }));
+  await expect(page.locator("#aside #cls-detail-h")).toBeFocused();
+  if (closed) await page.keyboard.press("Escape");
+  const held = closed ? page.locator("#main .cls-card [data-open]").first() : page.locator("#aside #cls-detail-h");
+  await expect(held).toBeFocused();
+  await page.waitForTimeout(3500);   // past the longest wait for a still screen (3 s)
+  await expect(card(page)).toHaveCount(0);
+  await expect(held).toBeFocused();
+  await page.evaluate(() => { location.hash = "#/jobs"; });
+  await page.locator("#jlist .jcard").first().waitFor({ timeout: 30_000 });
+  await page.evaluate(() => { location.hash = "#/classes"; });
+  await expect(page.locator("#guide-t")).toHaveText(G.steps.classes.role.title, { timeout: 15_000 });
+});
+
 test("a version bump re-shows a seen screen once", async ({ visitor }, info) => {
   const S = FRONT_ON ? "about" : "home";   // the screen bumped: the front door's home has no tips, About has
   const page = await visit(visitor, { hash: "#/jobs", seen: { [S]: 1, jobs: 2 } });   // jobs ships at 2 since the quick filters

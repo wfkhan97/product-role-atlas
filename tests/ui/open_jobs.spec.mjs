@@ -33,7 +33,9 @@ const PMM = STORE.rows.filter(inRole("pmm"));
 // the company with the most PMM postings: its name typed whole names it
 const BY = {}; for (const r of PMM) BY[r.company] = (BY[r.company] || 0) + 1;
 const CO = Object.keys(BY).sort((a, b) => BY[b] - BY[a] || a.localeCompare(b))[0];
-const CO_ROWS = PMM.filter(r => r.company === CO);
+// a posting two role sets hold is two rows of the file and one in every answer (Jobs.answer drops the copies), so the
+// company's rows here are the answer's: with the copies in, a copy of the picked job would be expected beside it
+const CO_ROWS = Jobs.dedupe(PMM.filter(r => r.company === CO)).rows;
 const flowOf = page => page.evaluate(() => JSON.parse(localStorage.getItem("open.flow")));
 const step = page => page.evaluate(() => (/^#\/map\/find\/(\w+)/.exec(location.hash) || [])[1] || null);
 const at = async (page, name) => { await expect.poll(() => step(page)).toBe(name); await page.locator(".sp-ask").waitFor(); };

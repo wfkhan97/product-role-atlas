@@ -7650,6 +7650,27 @@ owner's Mac. Three causes, none of them a change in content:
   files only `generated`, the key order of `subskills*.json` and the edge order of `graph.json` changed. Those four
   files are committed in their new order.
 
+## UI tests that a refresh broke, and the tip that took the focus (`fix/ui-specs-live-data`, 2026-12-23)
+
+Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, and two failed from time to time.
+
+- **The data moved under six of the eight; the app was right.** 1Password got a Senior PMM posting, so it was no longer
+  "above the level" (`uat_leftovers`, two tests; `uat_m3`). Glow (glow.io) lost its postings, so neither Glow had any
+  (`directory_wiring`). Product postings, which carry no `firstSeen`, filled the first page of Newest, so no card there
+  was New (`jobs_track`, both variants).
+- **How the specs hold now.** `pmmCompanies()` in `tests/ui/fixtures.mjs` picks the two companies from the data: one with
+  PMM postings in reach, one with all of them above. `directory_wiring` serves the committed files with the Glow pair's
+  state set. `jobs_track` takes the last visit from the newest `firstSeen` day, checks every card of the whole list as
+  before, then a role's list whose first page holds both New and older postings.
+- **`open_jobs` (both variants) expected a posting twice.** Its list for the company kept the second copy of a posting
+  two role sets hold; the app reads the answer, which drops the copies. The spec drops them the same way. The app was
+  checked for the same fault: 529 picks in two roles, none offered a copy of the picked job.
+- **`classes.spec` :188 was a real fault of the guide.** The first tip could open over a class's panel the person had
+  just opened, or just after they closed it, and take the focus. `web/guide.js` now counts the panel as open
+  (`busyNow`), and a press that opens a panel or a dialog while a tip waits drops the tip for that visit; the screen
+  stays due. With the front door on no tip opens by itself, so production did not show it. `guide.spec` holds both cases.
+- **`uat_m3` :750** counted a button right after a reload, before the page was drawn. It waits for the question now.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
@@ -7741,16 +7762,13 @@ owner's Mac. Three causes, none of them a change in content:
   - Small: the answers sidebar's "Change" on Companies does not focus the box; the Ask box keeps the last question;
     Find jobs' company facet counts do not follow a company filter; the sidebar's Escape handler assumes an element
     target (`d.closest`).
-- `jobs_track.spec.mjs` :197 fails on `main` (2026-12-08, three times alone at `723dc66`, phone and desktop, both variants):
-  every one of the 6,607 product rows in `web/data/jobs_open.json` has a null `firstSeen` (the MBA and tech rows have
-  one), and the product refresh of 2026-12-08 put 144 product postings dated 12-07 at the top of Newest, so the first
-  page has no New card. The same gap is in the file before the refresh. `JOBS_TRACK_ENABLED` is off in production, so
-  no one sees it. Likely cause: `pipeline/extract.py` writes `first_seen` only for the backlog role sets. A spec to
-  fix with the data, not a flaky one; it blocks no merge.
+- Every product row of `web/data/jobs_open.json` has a null `firstSeen` (6,692 on 2026-12-22; the MBA and tech rows have
+  one), so with `JOBS_TRACK_ENABLED` on no product posting is ever New. `pipeline/extract.py` writes `first_seen` only
+  for the role sets with `"backlog": True`, and the product set has none. The flag is off in production; mend this
+  before it flips.
 - `jobs_worker.spec.mjs` :220 on a phone passed 1 of 6 alone on `main` `ba7c40f` (line 226 reads `.jobs-page .lead`
   role="status" after the grey layout has gone): a spec to fix, not a flaky one. `door.spec.mjs` :54 on a phone passed
-  2 of 3 alone; `classes.spec.mjs` :153 on a phone failed in the whole run and passed 3 of 3 alone (2026-12-08,
-  whole-suite read alone, load 2 to 4).
+  2 of 3 alone (2026-12-08, whole-suite read alone, load 2 to 4).
 - `open_rewrite_log.spec.mjs` :99 on a phone compares the page's text across three writes, and the line "Latest ·
   written today at <time>" differs when a minute turns between them: failed twice in a row with this branch and 1 of 3
   alone (2026-12-08, `feat/room-findings`). The spec should leave the time line out of its comparison.
@@ -7837,12 +7855,11 @@ owner's Mac. Three causes, none of them a change in content:
 - **UI specs that flake** (seen 2026-12-05 and 2026-12-06). A gate run is only read with the load average under 10
   (`uptime`), with no other Playwright run beside it; a spec that fails in the whole suite is rerun alone three times.
   - Real races, not looked into: `front_jobs.spec` :160 (the blue note after Ask's "Go there") fails about half its
-    runs alone, on `main` too (5 of 8 at `14ba0a2`); `classes.spec` :153, :178 and :188 fail from time to time on
-    `main` run alone (the picker's focus after a redraw).
+    runs alone, on `main` too (5 of 8 at `14ba0a2`).
   - Failed in a whole-suite run under load and passed three times alone: `guide.spec` :182 and :187, `jobs_track.spec`
     :152 and :344, `resume.spec` :141 (a 45 s timeout), `jobs_worker.spec` :170 and :268, `chrome.spec` :104 (phone),
     `front_ask.spec` :85 (desktop; 2026-12-07, load 19; phone, 2026-12-07, load 18),
-    `guide.spec` :189 and `classes.spec` :188 (2026-12-07, load 18).
+    `guide.spec` :189 (2026-12-07, load 18).
   - Failed in a whole-suite run with the load between 17 and 62 and not rerun alone: `classes.spec` :89,
     `network.spec` :36.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser

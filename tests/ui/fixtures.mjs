@@ -16,6 +16,7 @@ import { test as base, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
@@ -169,4 +170,33 @@ export const test = base.extend({
     for (const c of contexts) await c.close();
   },
 });
+// The postings as the site reads them (web/data/jobs_open.json through web/jobs.js), read once per worker and only when
+// asked. web/jobs.js is a classic script whose wrapper reads `this`: it runs in a context of its own.
+let atlas = null;
+export function atlasJobs() {
+  if (atlas) return atlas;
+  const web = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web"), m = { exports: {} };
+  const read = f => fs.readFileSync(path.join(web, f), "utf8");
+  vm.runInNewContext(read("jobs.js"), { module: m, Copy: createRequire(import.meta.url)("../../web/copy.js"), URL, URLSearchParams, setTimeout });
+  const store = m.exports.openStore(JSON.parse(read("data/jobs_open.json")), true);
+  return atlas = { Jobs: m.exports, store };
+}
+// Two companies with open postings in Product Marketing Manager, picked from the data so that a refresh breaks no test:
+// `reach` has the most postings a student can aim for (Jobs.inReach); `above` has postings, every one above that level,
+// so the chat says "I will research this one". One plain word each, and no name two companies of the directory share.
+export function pmmCompanies() {
+  const { Jobs, store } = atlasJobs(), key = Jobs.roleKey(store.meta), by = new Map();
+  const dir = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "web", "data", "companies.json"), "utf8"));
+  const shared = new Set(dir.companies.filter(c => c[8]).map(c => c[0].toLowerCase()));   // c[8]: the hint of a same-named company
+  for (const r of store.rows) {
+    if (key(r.role) !== key("pmm") || !/^[A-Za-z0-9]{4,}$/.test(r.company) || shared.has(r.company.toLowerCase())) continue;
+    const c = by.get(r.company) || { name: r.company, n: 0, reach: 0 };
+    c.n += 1; if (Jobs.inReach(r)) c.reach += 1;
+    by.set(r.company, c);
+  }
+  const top = (xs, k) => xs.sort((a, b) => b[k] - a[k] || (a.name < b.name ? -1 : 1))[0], all = [...by.values()];
+  const reach = top(all.filter(c => c.reach), "reach"), above = top(all.filter(c => !c.reach), "n");
+  if (!reach || !above) throw new Error("web/data/jobs_open.json: no company with PMM postings in reach, or none with all of them above it");
+  return { reach: reach.name, above: above.name };
+}
 export { expect };
