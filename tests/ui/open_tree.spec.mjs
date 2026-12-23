@@ -1,7 +1,7 @@
 // The open tree (2026-11-11, behind CONFIG.OPEN_TREE_ENABLED): a visitor with no session answers the open form, one
 // question per screen at #/map/find/<step> (2026-11-12: the roles, the résumé, with the build quests on how technical,
-// the tools and the accounts, then the email), and gets the projects first, then the tree they come from and, with a
-// form id, the booking card. The flags and the form id are set in the page by an init script, whatever web/config.js
+// the tools and the accounts, then the email), and gets the projects first, then the tree they come
+// from. The flags are set in the page by an init script, whatever web/config.js
 // holds. Without the build quests nothing here calls a function: the tree is grounded in the browser; with them,
 // /api/open is stubbed. OPEN_SHOTS=1 saves the screens under data/experiments/scratch/open-tree/shots/ (gitignored).
 // Every test here runs with the skill tree on (SKILL_TREE_ENABLED, off in web/config.js since 2026-11-27), the tree
@@ -26,7 +26,7 @@ const hashOf = page => page.evaluate(() => location.hash);
 const flags = extra => [x => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) Object.assign(c, x); } }); }, extra];
 const shot = async (page, name) => { if (process.env.OPEN_SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}-${test.info().project.name}.png`), fullPage: true }); } };
 
-async function visitorAt(visitor, hash, config = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: false, BOOKING_TALLY: null, SKILL_TREE_ENABLED: true }, storage = {}, open = null) {
+async function visitorAt(visitor, hash, config = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: false, SKILL_TREE_ENABLED: true }, storage = {}, open = null) {
   const page = await visitor.open({ storage: { "door.email": "", "door.where": "", "door.seen": "1", resume: RESUME, ...storage }, intake: false });
   page.posts = []; page.api = [];
   const ctx = page.context();
@@ -258,19 +258,6 @@ test("the tree stays on a reload; the quest pages and #/map/start come back to i
   expect(await page.evaluate(() => [localStorage.getItem("open.tree"), JSON.parse(localStorage.getItem("open.flow")).roles])).toEqual([null, []]);
 });
 
-test("with a form id the booking card follows the two projects and links to the Tally form, all before the tree", async ({ visitor }) => {
-  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: false, BOOKING_TALLY: "wA1b2C", SKILL_TREE_ENABLED: true });
-  await build(page);
-  await expect(page.locator("#open-book h2")).toHaveText(O.book.heading);
-  await expect(page.locator("#open-book")).toContainText("$40");
-  await expect(page.locator("#open-book")).not.toContainText(/black friday|sale|% off/i);
-  const u = new URL(await page.locator("#open-book-link").getAttribute("href"));
-  expect(u.origin + u.pathname).toBe("https://tally.so/r/wA1b2C");
-  expect(u.searchParams.get("email")).toBe(EMAIL); expect(u.searchParams.get("role")).toBe("pmm");
-  expect(await before(page, "#open-preview", "#open-book") && await before(page, "#open-book", "#map-body"), "the projects, the card, then the tree").toBe(true);
-  await shot(page, "booking");
-});
-
 test("a role outside the standards file still gets two projects, from the tree", async ({ visitor }) => {
   const page = await visitorAt(visitor, "#/map?build=1&role=treasury");
   await build(page);
@@ -312,7 +299,7 @@ const project = (i, title, skills, level = "beginner") => ({ level,
   why_role: { text: "Product marketers own positioning.", posting_quote: null }, why_person: { text: "You sold logistics software.", resume_quote: null },
 });
 const PROJECTS = [project(1, "A positioning teardown of three freight apps", ["positioning_messaging", "gtm"]), project(2, "A launch brief for a partner program", ["gtm", "cross_functional"]), project(3, "A buyer persona page for freight forwarders", ["market_research"], "intermediate")];
-const QUESTS_ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, BOOKING_TALLY: "wA1b2C", SKILL_TREE_ENABLED: true };
+const QUESTS_ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: true };
 
 test("build quests on: six steps, the answers go with the résumé, the writing line and then three quests come before the tree; each opens on the Quests page", async ({ visitor }) => {
   test.skip(FRONT_ON, OLD_STEPS);

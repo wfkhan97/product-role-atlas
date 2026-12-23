@@ -201,7 +201,7 @@ test("SHARE_PROMPTS_ENABLED: the places as chips with aria-pressed, the two prom
   assert.doesNotMatch(on, /pj-post"|sh\.post|c\.reflect \? `<h3>|data-ready|W\.checks/, "the draft post, the one question and the checklist go");
   assert.match(on, /fill\(S\.postAsks, \{ question: c\.reflect \}\)/, "the card's line asks the project's own question");
   assert.match(pk, /ProjectGuide\.portfolioPrompt\(c, promptOpts\(\)\)/); assert.match(pk, /ProjectGuide\.postPrompt\(c, promptOpts\(\)\)/);
-  assert.match(on, /helpLine|pj-next/); assert.match(pk, /\$\{helpLine\(held\)\}/, "Having trouble stays");
+  assert.match(on, /pj-next/);
   assert.match(app, /const sharePlace = c => sharePicked\.get\(c\.id\) \|\| ProjectGuide\.placeFor\(heldAnswers\(openTree\(\) \|\| \{\}\), chatIntakeOn\(\) \? \(\(chatKept\(\) \|\| \{\}\)\.answers \|\| \{\}\)\.share : null\);/);
   // the chosen place is not said by colour alone
   assert.match(css, /\.pj-chips \.chip\[aria-pressed="true"\]::before \{ content: "✓";/);

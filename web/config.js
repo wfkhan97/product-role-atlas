@@ -36,7 +36,7 @@ window.CONFIG = {
   // gets the tree on #/map from an email, a résumé and the roles they pick. The tree is grounded in the browser
   // (web/apprentice.js) and kept in its localStorage; the email goes to the waitlist table (source `build`); no magic
   // link, no function, no model. Under the tree: two projects picked from the tree and data/standards.json (a title
-  // and a line each) and the booking card. A person with a session sees their map as before, and the quest pages,
+  // and a line each). A person with a session sees their map as before, and the quest pages,
   // #/map/start and /api/quests stay a session's (QUESTS_ENABLED). Needs no migration and no key. Off: #/map with no
   // session is the invited sign-in. On since 2026-11-11 (owner).
   OPEN_TREE_ENABLED: true,
@@ -87,19 +87,9 @@ window.CONFIG = {
   // their checks. Model-written; the file's `reviewed` says whether a person has read them. Off, no shelf.
   // On since 2026-11-29 (owner). No person has read the examples yet (`reviewed` is null in the file).
   PROJECT_EXAMPLES_ENABLED: true,
-  // The "Having trouble?" line under the open flow's projects (2026-11-27): the owner's booking page for a free
-  // 30-minute session, an http(s) address opened in a new tab. null or anything else: the line is not drawn. Beside
-  // it, when BOOKING_TALLY holds a form id, the paid 90-minute session: that form takes the payment and then sends
-  // the person to the owner's 90-minute calendar (the form's own redirect, set in Tally).
-  SESSION_URL: "https://calendar.app.google/FJrPgqtegW6U1ho57",
   // The owner's LinkedIn profile (2026-11-27): the feedback box offers it as "Connect with Wally on LinkedIn".
   // null or anything that is not an http(s) address: no line.
   LINKEDIN_URL: "https://www.linkedin.com/in/wally-khan/",
-  // The booking card under the open tree's two projects: the id of the owner's Tally form (the part after
-  // tally.so/r/), opened in a new tab with the hidden fields surface, source, role and email. null: no card is drawn.
-  // "Book your project session" (the owner's form, 2026-11-11: the four hidden fields and a payment block). Drawn only
-  // with SKILL_TREE_ENABLED on, under the tree; the open flow's projects page links to it beside the SESSION_URL line.
-  BOOKING_TALLY: "6Djx8o",
   /* The feedback box and its prompt (the visitor journey, step 6, 2026-11-05; web/feedback.js). On since the
      `feedback` table was applied (pipeline/sql/2026-11-05_feedback.sql): PostgREST refuses a row for a table it
      lacks, so the flag never runs ahead of the migration. Needs no sign-in and no tree. */

@@ -159,20 +159,23 @@ test("the answers leave with the résumé: the form keeps OpenFlow.answers on th
   assert.match(src, /const OPEN_FLOW_KEY = "open\.flow";/, "the form's own key");
 });
 
-test("the skill tree flag ships off, with the owner's session and LinkedIn addresses; off, #/map is the open flow for a session too", () => {
+test("the skill tree flag ships off, with the owner's LinkedIn address; off, #/map is the open flow for a session too", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
   assert.match(cfg, /\n  SKILL_TREE_ENABLED: false,/);
-  assert.match(cfg, /\n  SESSION_URL: "https:\/\/calendar\.app\.google\/[A-Za-z0-9]+",/);
   assert.match(cfg, /\n  LINKEDIN_URL: "https:\/\/www\.linkedin\.com\/in\/[a-z0-9-]+\/",/);
-  // the help line offers the paid session through the booking form beside the free one; the feedback box, LinkedIn
-  assert.match(src, /"pj-session-paid"/); assert.match(src, /id="fb-connect"/);
-  assert.equal(Copy.map.open.projects.sessionFree, "30-minute follow up");
-  assert.equal(Copy.map.open.projects.sessionPaid, "90-minute working session");
+  assert.match(src, /id="fb-connect"/);
   assert.equal(Copy.feedback.connect, "Connect with Wally on LinkedIn");
   const ms = src.slice(src.indexOf("async function mapScreen()"), src.indexOf("const treeOn = "));
   assert.ok(ms.indexOf("if (!skillTreeOn() && openOn()) { await openScreen(); return; }") < ms.indexOf("await mapGate()"), "before the session's map is read");
   assert.match(src, /const treeCta = buildOn\(\) && skillTreeOn\(\) \?/);
-  assert.equal(Copy.map.open.projects.session, "Having trouble or want to dive deeper? Book a {free} or {paid} with Wally.");
+});
+
+// The owner's two calendars are deleted (2026-12-22): no page, script or printed guide offers a session with him.
+test("nothing on the site books a session: no calendar link, no booking form, no setting for one", () => {
+  const files = fs.readdirSync(web).filter(f => /\.(html|js|css)$/.test(f));
+  assert.ok(files.includes("fly.html") && files.includes("workshop.html") && files.includes("app.js"));
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(web, f), "utf8"),
+    /calendar\.app\.google|calendar\.google\.com|calendly\.com|6Djx8o|SESSION_URL|BOOKING_TALLY|bookingHref|\bbook (a|an|30|90)\b/i, f);
 });
 
 // ---------- migrate (2026-12-02): every shape open.flow and open.tree have had, through one pure function ----------

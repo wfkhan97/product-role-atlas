@@ -7650,6 +7650,17 @@ owner's Mac. Three causes, none of them a change in content:
   files only `generated`, the key order of `subskills*.json` and the edge order of `graph.json` changed. Those four
   files are committed in their new order.
 
+## No booking with the owner (`chore/remove-booking`, 2026-12-22)
+
+**Why.** The owner deleted the two calendars behind the 30-minute and the 90-minute sessions and asked for every way
+to book one to go.
+
+**What changed.** Removed, not switched off: `SESSION_URL` and `BOOKING_TALLY`, the "Having trouble or want to dive
+deeper?" line under the projects and on a picked project, the $40 booking card under the open tree, the 30-minute
+button on `/fly` (LinkedIn is the one way to stay in touch there), and the workshop guide's line about it, on the page
+and in its PDF. A test holds that no page or script on the site has a calendar link or a booking form. The Tally form
+itself ("Book your project session") lives in the owner's Tally account and is not part of this change.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
@@ -7976,8 +7987,6 @@ One line per item; the section that explains it is named where it helps.
   ago as open. Carry it through `build_graph` and `jobs_open`, then hide or flag past a threshold.
 - Read the `open` log lines for a week (kept per write, the rules dropped) and set the three caps; a rate-limit rule
   on `/api/infer` (the function has a same-origin check and body limits, nothing per visitor).
-- The booking card (drawn only with `SKILL_TREE_ENABLED` on): its heading, now that the plan is free on the page;
-  whether either campus limits paid services to its students.
 - The sign-in for everyone (`ACCOUNTS_ENABLED`). Done 2026-11-29: the domain is a sender at Resend (its DKIM, SPF and
   return-path records and a monitoring-only DMARC record in Vercel's DNS); in the catalog project's Auth settings the
   Site URL is `https://gradbuddy.dev`, `https://gradbuddy.dev/**` is on the redirect list beside the vercel.app and

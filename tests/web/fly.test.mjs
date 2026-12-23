@@ -26,10 +26,10 @@ test("the text fits the feedback table's 500 characters", () => {
 });
 
 test("a button is drawn only for an http(s) address", () => {
-  assert.equal(Fly.link("https://calendar.app.google/x"), "https://calendar.app.google/x");
+  assert.equal(Fly.link("https://www.linkedin.com/in/x/"), "https://www.linkedin.com/in/x/");
   assert.equal(Fly.link(null), null);
   assert.equal(Fly.link("javascript:alert(1)"), null);
-  assert.equal(Fly.link("calendar.app.google/x"), null);
+  assert.equal(Fly.link("www.linkedin.com/in/x/"), null);
 });
 
 test("the page is kept out of search and sends with screen \"fly\", a name the feedback table accepts", () => {

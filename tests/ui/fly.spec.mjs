@@ -1,13 +1,13 @@
-// The paper-plane page (web/fly.html, 2026-12-06) at /fly, as the chip opens it: both ways to stay in touch drawn from
+// The paper-plane page (web/fly.html, 2026-12-06) at /fly, as the chip opens it: the LinkedIn link drawn from
 // config.js, the feedback form sending one row tagged "fly" (the fixtures answer every Supabase POST with 201 and it
 // never leaves the machine), the copy button, and no console error or WCAG A/AA violation left uncounted.
 import { test, expect, axe, unexpected } from "./fixtures.mjs";
 
-test("/fly draws the thanks, the two links, the steps and the prompt", async ({ visitor }) => {
+test("/fly draws the thanks, the LinkedIn link and no booking, the steps and the prompt", async ({ visitor }) => {
   const page = await visitor.open({ intake: false });
   await page.goto("/fly");
   await expect(page.locator("h1")).toHaveText("Thanks for coming.");
-  await expect(page.locator("#fly-book")).toHaveAttribute("href", /^https:\/\/calendar\.app\.google\//);
+  await expect(page.locator("#fly-keep a")).toHaveCount(1);
   await expect(page.locator("#fly-linkedin")).toHaveAttribute("href", /linkedin\.com\/in\/wally-khan/);
   await expect(page.locator("#fly-chip ol.fly-steps > li")).toHaveCount(5);
   await expect(page.locator("#fly-feedback")).toBeVisible();

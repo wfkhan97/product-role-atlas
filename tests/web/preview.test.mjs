@@ -1,4 +1,4 @@
-// web/preview.js: the two projects under the open tree and the booking link (2026-11-11). No model, no network: the
+// web/preview.js: the two projects under the open tree (2026-11-11). No model, no network: the
 // same tree and the same files give the same options.
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -99,20 +99,9 @@ test("a real tree: a role in the standards file and one outside it both get two 
   }
 });
 
-test("the booking link: Tally's page with the hidden fields, and null without a form id", () => {
-  assert.equal(Preview.bookingHref(null, { email: "a@b.co" }), null);
-  assert.equal(Preview.bookingHref("", {}), null);
-  assert.equal(Preview.bookingHref("../evil", {}), null);
-  assert.equal(Preview.bookingHref("https://x.y/z", {}), null);
-  const u = new URL(Preview.bookingHref("wA1b2C", { email: "a+b@school.edu", role: "pmm" }));
-  assert.equal(u.origin + u.pathname, "https://tally.so/r/wA1b2C");
-  assert.deepEqual(Object.fromEntries(u.searchParams), { surface: "build", source: "open_tree", role: "pmm", email: "a+b@school.edu" });
-});
-
-test("the open tree is on with a booking form id (owner, 2026-11-11), and so is the side-project flow", () => {
+test("the open tree is on (owner, 2026-11-11), and so is the side-project flow", () => {
   globalThis.window = {}; require(path.join(web, "config.js")); const C = globalThis.window.CONFIG; delete globalThis.window;
   assert.equal(C.OPEN_TREE_ENABLED, true);
-  assert.ok(Preview.bookingHref(C.BOOKING_TALLY, {}), "the id reads as a Tally form id");
   assert.equal(C.QUESTS_ENABLED, true);
 });
 
