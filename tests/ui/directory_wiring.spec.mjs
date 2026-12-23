@@ -35,6 +35,23 @@ const ok = projects => ({ status: 200, body: { ok: true, projects, model: "claud
 const resumeFile = { name: "resume.txt", mimeType: "text/plain", buffer: Buffer.from(TEXT) };
 const ON = { COMPANY_DIRECTORY_ENABLED: true }, OFF = { COMPANY_DIRECTORY_ENABLED: false };
 
+// The same-named pair of these tests: Glow (glow.io) with open postings, Glow (glowing.com) with none. glow.io's postings
+// closed in a refresh of December 2026 and left two Glows with none, so the pair's state is set here over the committed
+// files: the directory's postings mark, and one Senior PMM posting of Glow in the jobs file. The rest is the data's.
+const GLOW = (() => {
+  const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", f), "utf8"));
+  const dir = read("companies.json"), jobs = read("jobs_open.json");
+  const pair = ["glow.io", "glowing.com"].map(h => dir.companies.find(c => c[0] === "Glow" && c[8] === h));
+  if (pair.some(c => !c)) throw new Error("web/data/companies.json: the two companies named Glow are not both there");
+  pair[0][6] = 1; pair[1][6] = 0;
+  const at = (xs, x) => { const i = xs.indexOf(x); return i >= 0 ? i : xs.push(x) - 1; };
+  let co = jobs.companies.findIndex(c => c.name === "Glow");
+  if (co < 0) co = jobs.companies.push({ name: "Glow", group: "startup", sector: "Technology", url_prefix: "" }) - 1;
+  // [num, company, role, title, level, location, flags (1: the MBA set), skills, url, firstSeen, yoe, posted, start]
+  jobs.rows.push([9999901, co, at(jobs.roles, "pmm"), at(jobs.titles, "Senior Product Marketing Manager"), jobs.levels.mba.indexOf("senior"), at(jobs.locations, "New York, New York, USA"), 1, [], "https://jobs.ashbyhq.com/glow/ui-harness", "2026-12-01", null, "2026-12-01", null]);
+  return { "companies.json": JSON.stringify(dir), "jobs_open.json": JSON.stringify(jobs) };
+})();
+
 async function open(visitor, info, { flags = ON, hash = "#/map", ask = null } = {}) {
   const page = await visitor.open({ storage: { "door.where": "" }, intake: false, shipped: true });
   if (info.project.name === "desktop") await page.setViewportSize({ width: 1440, height: 900 });
@@ -42,6 +59,7 @@ async function open(visitor, info, { flags = ON, hash = "#/map", ask = null } = 
   const ctx = page.context();
   await setFlags(ctx, flags);
   page.askBodies = [];
+  for (const [f, body] of Object.entries(GLOW)) await ctx.route(u => u.pathname === `/data/${f}`, r => r.fulfill({ status: 200, contentType: "application/json", body }).catch(() => { }));
   page.on("request", r => { if (/\/data\/companies\.json/.test(r.url())) page.dirAsked++; });
   await ctx.route("**/api/**", async r => {
     const p = new URL(r.request().url()).pathname;
@@ -321,6 +339,7 @@ test("both same-named companies: the target sent keeps both, by two distinct nam
   const tg = page.asked[0].target;
   expect(tg, "the target is never dropped").toBeTruthy();
   expect(tg.companies.map(c => c.company)).toEqual(["Glow", "Glow (glowing.com)"]);
+  expect(tg.companies[0].n, "glow.io's own posting is read").toBeGreaterThan(0);
   expect(tg.companies[1].n, "no posting of glow.io is read for the other Glow").toBe(0);
   const tree = await kept(page, "open.tree");
   expect(tree.company).toBe("Glow");

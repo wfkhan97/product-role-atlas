@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected, setFlags, axe } from "./fixtures.mjs";
+import { test, expect, unexpected, setFlags, axe, pmmCompanies } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js"), FD = Copy.map.front, L = FD.intake, K = FD.chat;
@@ -755,6 +755,7 @@ test("Forget the resume (the resume step's Forget): the thread's copy of it goes
   // the address set with no hashchange (ANSWERS_SIDEBAR_ENABLED, 2026-12-08: with projects ready, #/map/find/<step> in
   // the page as it is opens the answers' sidebar), then a reload with the chat off
   await page.evaluate(() => history.replaceState(null, "", "#/map/find/resume")); await page.reload();   // a hash alone loads no new page
+  await expect(page.locator("#main .sp-ask").first()).toBeVisible();   // the question drawn before it is read: a count right after the reload is 0
   if (!(await page.locator("#sp-change").count())) await page.locator("button", { hasText: "← Back" }).click();   // question 3 opened: back to the resume
   await page.click("#sp-change");
   await page.click("#forget");
@@ -834,28 +835,29 @@ test("a company in the file with postings only above the level says I will resea
   await expect(asked(page, L.role.q)).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!(document.activeElement && document.activeElement.closest("#ic")))).toBe(true);   // the question, never the body
   await chip(page, "Product Marketing Manager").click();
-  for (const c of ["Intuit", "1Password"]) { await box(page).fill(c); await box(page).press("Enter"); }
+  const CO = pmmCompanies();   // picked from the data (fixtures.mjs)
+  for (const c of [CO.reach, CO.above]) { await box(page).fill(c); await box(page).press("Enter"); }
   const picks = page.locator("#ic-log .chip-pick");
-  await expect(picks.filter({ hasText: "1Password" })).toContainText(L.companies.research);   // in the file, only staff postings in the role
-  await expect(picks.filter({ hasText: "Intuit" })).not.toContainText(L.companies.research);
+  await expect(picks.filter({ hasText: CO.above })).toContainText(L.companies.research);   // in the file, every posting in the role above the level
+  await expect(picks.filter({ hasText: CO.reach })).not.toContainText(L.companies.research);
   await sendBtn(page).click();
   await page.locator("#ic-file-resume").setInputFiles(resumeFile);
   await sendBtn(page).click(); await chip(page, L.code.options.no_code).click(); await sendBtn(page).click();
   await chip(page, L.share.options.pdf).click();
   await box(page).fill(EMAIL); await box(page).press("Enter");
   const steps = page.locator(".ic-steps");
-  await expect(steps).toContainText(Copy.fill(L.writing.research, { companies: "1Password" }));
-  await expect(steps).toContainText(Copy.fill(L.writing.company, { companies: "Intuit" }));
-  await expect(steps).not.toContainText("Intuit and 1Password");
+  await expect(steps).toContainText(Copy.fill(L.writing.research, { companies: CO.above }));
+  await expect(steps).toContainText(Copy.fill(L.writing.company, { companies: CO.reach }));
+  await expect(steps).not.toContainText(`${CO.reach} and ${CO.above}`);
   await expect(page.locator(".ic-ready")).toBeVisible();
-  expect(page.asked[0].target.companies[1]).toEqual({ company: "1Password", n: 0 });
+  expect(page.asked[0].target.companies[1]).toEqual({ company: CO.above, n: 0 });
   expect(page.asked[0].target.companies[0].n).toBeGreaterThan(0);
   expect(page.asked[0].answers.places).not.toContain("pdf");   // the server's kit has no PDF place: the request as before
   await page.locator(".ic-ready a.btn").click();
   await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
   await expect(page.locator(".pj h1")).toBeFocused();
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "Intuit" })).toHaveCount(1);
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "1Password" })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.reach })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.above })).toHaveCount(1);
   await expect(page.locator("#fd-goal")).toContainText(FD.home.resumeOn);
   const first = page.locator("[data-explore]").first(), id = await first.getAttribute("data-explore");
   await first.click();

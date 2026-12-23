@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { test, expect, unexpected, setFlags, axe } from "./fixtures.mjs";
+import { test, expect, unexpected, setFlags, axe, pmmCompanies } from "./fixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const Copy = require("../../web/copy.js");
@@ -313,10 +313,12 @@ test("COMPANY_TYPEAHEAD_ENABLED off: the plain box of before, no list; a typed n
 
 // ---------- D. UAT_POLISH_ENABLED: what shows ----------
 const PGW = require("../../web/project_guide.js").wordsFor(false);
+// one company with postings in reach, one with postings only above it (fixtures.mjs: picked from the data)
+const CO = pmmCompanies();
 async function twoCompanies(page) {
   await expect(asked(page, L.role.q)).toBeVisible();
   await chip(page, "Product Marketing Manager").click();
-  for (const c of ["Intuit", "1Password"]) { await box(page).fill(c); await box(page).press("Escape"); await box(page).press("Enter"); }
+  for (const c of [CO.reach, CO.above]) { await box(page).fill(c); await box(page).press("Escape"); await box(page).press("Enter"); }
   await expect(page.locator("#ic-log .chip-pick")).toHaveCount(2);
 }
 async function finish(page) {
@@ -331,7 +333,7 @@ const looked = cos => Copy.fill(L.writing.company, { companies: cos });
 test("polish: the research chip keeps its name and × on one line, the note under them, inside the screen (light and dark)", async ({ visitor }) => {
   const page = await thread(visitor, "#/map");
   await twoCompanies(page);
-  const c = page.locator("#ic-log .chip-pick", { hasText: "1Password" });
+  const c = page.locator("#ic-log .chip-pick", { hasText: CO.above });
   await expect(c).toContainText(L.companies.research);
   await expect(c).toHaveClass(/chip-research/);
   const vw = page.viewportSize().width;
@@ -357,14 +359,14 @@ test("polish with the lookup and the target off: the writing step names only the
   await twoCompanies(page);
   await finish(page);
   const steps = page.locator(".ic-steps");
-  await expect(steps).toContainText(looked("Intuit"));
-  await expect(steps).not.toContainText("1Password");
+  await expect(steps).toContainText(looked(CO.reach));
+  await expect(steps).not.toContainText(CO.above);
   await page.locator(".ic-ready a.btn").click();
   await expect(page.locator("#pj-row .pj-card")).toHaveCount(3);
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "Intuit" })).toHaveCount(1);
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "1Password" })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.reach })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.above })).toHaveCount(1);
   await page.reload();
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "1Password" })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.above })).toHaveCount(1);
 });
 
 test("UAT_POLISH_ENABLED off, the lookup and the target off: the step of before names both, the goal the first company alone; the chip of before", async ({ visitor }) => {
@@ -372,10 +374,10 @@ test("UAT_POLISH_ENABLED off, the lookup and the target off: the step of before 
   await twoCompanies(page);
   await expect(page.locator("#ic-log .chip-research")).toHaveCount(0);
   await finish(page);
-  await expect(page.locator(".ic-steps")).toContainText(looked("Intuit and 1Password"));
+  await expect(page.locator(".ic-steps")).toContainText(looked(`${CO.reach} and ${CO.above}`));
   await page.locator(".ic-ready a.btn").click();
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "Intuit" })).toHaveCount(1);
-  await expect(page.locator("#fd-goal .fd-chip", { hasText: "1Password" })).toHaveCount(0);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.reach })).toHaveCount(1);
+  await expect(page.locator("#fd-goal .fd-chip", { hasText: CO.above })).toHaveCount(0);
 });
 
 for (const on of [true, false]) {

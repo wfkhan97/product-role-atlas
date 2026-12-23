@@ -273,7 +273,11 @@
     try { pending.obs && pending.obs.disconnect(); } catch { }
     for (const t of pending.timers) clearTimeout(t);
     pending = null;
+    doc.removeEventListener("click", started);
   }
+  // a press that opened a panel or a dialog while the tip waits: the person has started, so no tip on this visit (the
+  // screen stays due), not even once the panel is closed, when the focus is back on what opened it
+  const started = () => { if (busyNow()) cancelPending(); };
   // wait until #main has had no mutation for 300 ms (at most 3 s), then for the screen's ready selector
   function whenStill(name, then) {
     cancelPending();
@@ -285,13 +289,14 @@
       p.timers.forEach(clearTimeout); p.timers = [];
       const ready = (SCREENS[name] || {}).ready;
       if (ready && !$(ready)) {
-        p.obs = new win.MutationObserver(() => { if (pending === p && $(ready)) { p.obs.disconnect(); p.timers.push(setTimeout(() => { if (pending === p) { pending = null; then(); } }, QUIET_MS)); } });
-        if (main) p.obs.observe(main, { childList: true, subtree: true }); else pending = null;
+        p.obs = new win.MutationObserver(() => { if (pending === p && $(ready)) { p.obs.disconnect(); p.timers.push(setTimeout(() => { if (pending === p) { cancelPending(); then(); } }, QUIET_MS)); } });
+        if (main) p.obs.observe(main, { childList: true, subtree: true }); else cancelPending();
         p.waiting = true;
         return;
       }
-      pending = null; then();
+      cancelPending(); then();
     };
+    doc.addEventListener("click", started);
     let quiet = setTimeout(fire, QUIET_MS);
     p.timers.push(setTimeout(fire, QUIET_CAP));
     if (main) {
@@ -300,8 +305,9 @@
     }
     p.timers.push(quiet);
   }
-  // a modal dialog open (the feedback box, a posting's panel on a phone) makes the page inert: a tip there could not be pressed
-  const busyNow = () => !!($("#fb-box") || $("#drawer") || $("dialog:modal"));
+  // a modal dialog open (the feedback box, a posting's panel on a phone) makes the page inert: a tip there could not be
+  // pressed. A class's panel opened before the first tip holds the focus, and on a phone covers the tip's target
+  const busyNow = () => !!($("#fb-box") || $("#drawer") || $("dialog:modal") || $("#aside #cls-detail-h"));
 
   function after(name, ctx) {
     cancelPending();

@@ -72,12 +72,24 @@ const keysOf = page => page.evaluate(async () => {
 });
 // what the store gives for a question, worked out in the page from the file (Jobs.answer over a store of its own); with
 // the front door Newest mixes companies inside a day (`mix`), as the screen asks it
-const expected = (page, marks, since, view) => page.evaluate(async ([marks, since, view, mix]) => {
+const expected = (page, marks, since, view, filter = {}) => page.evaluate(async ([marks, since, view, mix, filter]) => {
   const J = window.Jobs, st = await (window.__trackStore ||= fetch("data/jobs_open.json").then(r => r.json()).then(f => J.openStore(f, !!(window.CONFIG || {}).TECH_ENABLED)));
   st.marks = J.marksOf(marks);
-  const a = J.answer(st, { q: "", filter: {}, sort: "newest", page: 1, open: "", track: { since, view }, mix });
+  const a = J.answer(st, { q: "", filter, sort: "newest", page: 1, open: "", track: { since, view }, mix });
   return { total: a.total, nNew: a.nNew, nApplied: a.nApplied, ids: a.rows.map(r => r.id), isNew: Object.fromEntries(a.rows.map(r => [r.id, J.isNew(r, since)])) };
-}, [marks, since, view, FRONT_ON]);
+}, [marks, since, view, FRONT_ON, filter]);
+// the newest day a posting of the file was first seen, and a role whose first page under Newest holds postings first
+// seen that day beside older ones. The whole list's first page may hold none: the product set's rows carry no
+// firstSeen and are never New (Jobs.isNew), and after a product refresh they fill it.
+const newest = page => page.evaluate(async mix => {
+  const J = window.Jobs, st = await (window.__trackStore ||= fetch("data/jobs_open.json").then(r => r.json()).then(f => J.openStore(f, !!(window.CONFIG || {}).TECH_ENABLED)));
+  const day = st.rows.reduce((d, r) => r.first_seen && r.first_seen > d ? r.first_seen : d, "");
+  for (const role of new Set(st.rows.filter(r => r.first_seen === day).map(r => r.role))) {
+    const a = J.answer(st, { q: "", filter: { role }, sort: "newest", page: 1, open: "", track: { since: day, view: "all" }, mix }), n = a.rows.filter(r => J.isNew(r, day)).length;
+    if (n && n < a.rows.length) return { day, role };
+  }
+  return { day, role: null };
+}, FRONT_ON);
 const num = n => n.toLocaleString("en-US");
 // home drawn: its page, or with the front door the goal over the projects
 const HOME = FRONT_ON ? "#main #fd-goal" : "#main .home-page";
@@ -196,19 +208,30 @@ for (const worker of [false, true]) {
 
   test(`${W}: New against the stored last visit, the visit written after it is read, the count line and the "Listings updated" line`, async ({ visitor }) => {
     test.setTimeout(180_000);
-    // the last visit: 29 Nov at noon here, so postings first seen on 29 Nov or later are New
-    const last = await (async () => { const d = new Date(2026, 10, 29, 12, 0); return d.toISOString(); })();
-    const db = { job_visits: [{ user_id: UID, last_visit: last }] }, page = await world(visitor, { worker, db });
+    // the last visit: noon here on the newest day the file's postings were first seen, so that day's are New
+    const db = {}, page = await world(visitor, { worker, db });
+    await page.goto("/#/about");   // the file read on a screen that reads no visit
+    const { day, role } = await newest(page);
+    expect(role, `a role whose first page mixes postings first seen on ${day} with older ones`).toBeTruthy();
+    const [y, m, d] = day.split("-").map(Number);
+    db.job_visits = [{ user_id: UID, last_visit: new Date(y, m - 1, d, 12, 0).toISOString() }];
+    page.calls.length = 0;
     const before = Date.now();
     await open(page);
-    const want = await expected(page, {}, "2026-11-29", "all");
+    const want = await expected(page, {}, day, "all");
     expect(want.nNew).toBeGreaterThan(0); expect(want.nNew).toBeLessThan(want.total);
     await expect(page.locator("#jcount")).toContainText(`of ${num(want.total)} postings · ${num(want.nNew)} new · 0 applied`);
-    // each card says New exactly when it is
-    const shown = await page.$$eval("#jlist .jcard", cs => cs.map(c => [c.dataset.id, !!c.querySelector(".jnew")]));
-    expect(shown.map(([id]) => id)).toEqual(want.ids);
-    for (const [id, isNew] of shown) expect(isNew, id).toBe(want.isNew[id]);
-    expect(shown.some(([, n]) => n)).toBe(true);
+    // each card says New exactly when it is: on the whole list, then on a role's list, whose page holds both kinds
+    const badges = async w => {
+      await expect.poll(() => page.$$eval("#jlist .jcard", cs => cs.map(c => c.dataset.id))).toEqual(w.ids);
+      const shown = await page.$$eval("#jlist .jcard", cs => cs.map(c => [c.dataset.id, !!c.querySelector(".jnew")]));
+      for (const [id, isNew] of shown) expect(isNew, id).toBe(w.isNew[id]);
+      return shown.map(([, n]) => n);
+    };
+    await badges(want);
+    await page.evaluate(r => { location.hash = `#/jobs?role=${r}`; }, role);
+    const seen = await badges(await expected(page, {}, day, "all", { role }));
+    expect(seen).toContain(true); expect(seen).toContain(false);
     await expect(page.locator("#jlist .jnew").first()).toHaveText("New since your last visit");
     // read first, then this visit written
     const reads = page.calls.indexOf("GET job_visits"), writes = page.calls.findIndex(c => c.startsWith("POST job_visits"));
