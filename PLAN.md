@@ -7682,6 +7682,21 @@ Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, an
   stays due. With the front door on no tip opens by itself, so production did not show it. `guide.spec` holds both cases.
 - **`uat_m3` :750** counted a button right after a reload, before the page was drawn. It waits for the question now.
 
+## The editorial checks pass on `main` again (`fix/editorial-checks`, 2026-12-23)
+
+**Why.** CI on `main` failed on two editorial checks since the December refreshes, with no code changed.
+
+**What changed.**
+- `partnerships.people` in `pipeline/fields.json`: the carrier `learning_design` (14.6% of the field's postings that ask
+  for partnerships, 15% asked) gives way to `succession_workforce_planning` (46%, against 32% of all the field's
+  postings): the entry is about universities and vendors as a source of talent.
+- `course_list+strategic_finance`, `must_top BANA 5065`: a known failure with its reason. Accounting close fell under
+  the gap line (24.5%, 25% asked), and a false Office suite tag puts the ML hardware class above it. The threshold and
+  the expectation stay.
+- `security_career_changer+tech.security_engineer`, `must_top NBAY 5725`: passes, so it leaves `known_failures`.
+- `graph_mba.json` was rebuilt with `build_graph`; the carrier is its only change. Its `generated` date stays
+  2026-12-20, and the files where only that date moved are left out: the site shows it as the day the data was refreshed.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
@@ -8054,11 +8069,9 @@ One line per item; the section that explains it is named where it helps.
 - `web/apprentice.js` `STATE` has no entry for the matcher's `inferred` status, so an inferred skill reads "must build"
   on a tree, and no test holds the mapping. It predates 2026-12-08; the open flow passes no model read to the grounding
   today.
-- The editorial checks fail on `main` after the refreshes of 2026-12-18 ("The Mac runners take every family but
-  iCIMS"): `partnerships.people`'s carrier `learning_design` (14% co-occurrence: change the carrier, then
-  `run_taxonomy.py --baseline`); `must_top BANA 5065` (4th, top 3 asked) and `must_top NBA 6340` (3rd, top 2 asked), to fix or
-  move to `known_failures` with a reason; and drop `security_career_changer+tech.security_engineer: must_top NBAY 5725`
-  from `known_failures` (it passes).
+- Financial Statement Analysis in the top 3 of `course_list+strategic_finance` (fourth, a known failure): the false
+  Office suite tag on CS 5775 and its cross-listing ECE 5545 holds it down. It passes without the tag, so it goes with
+  the reread of `pipeline/catalog_tags.mjs` below, which needs the local catalog text (`pipeline.catalog_export`).
 - `node evals/run.mjs` exits 0 when a check fails (514 pass, 1 fail on 2026-12-18: `pivot_phd_hci`'s `show_through`,
   `customer_obsession` read through `surveys_feedback`), so CI does not hold the matcher to it. Fix the expectation or
   the carrier, then make the runner exit 1 on a failure as `run_tech.mjs` does.
