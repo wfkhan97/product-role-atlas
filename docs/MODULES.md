@@ -329,7 +329,7 @@ and evals run the code the site runs.
   `guide.js`, … `app.js`, `gameshell.js`, the games). `tests/web/assets.test.mjs` checks every
   named script exists and the remote ones pin a version.
 - `config.js` — the flags (README, "The switches"), the catalog project's URL and publishable key, `CAMPUS_DOMAINS`
-  (flag → email domains), `CATALOG_TERM`, the Tally form ids, `SESSION_URL` (the free session under the projects; the paid one is `BOOKING_TALLY`), `LINKEDIN_URL` (the feedback box).
+  (flag → email domains), `CATALOG_TERM`, the Tally form ids, `LINKEDIN_URL` (the feedback box).
 - `copy.js` — every string a screen owns, one table grouped by screen (`Copy.door`, `.home`, `.intake`, `.you`,
   `.explore`, `.role`, `.fit`, `.jobs`, `.skills`, `.network`, `.classes`, `.signin`, `.heart`, `.feedback`, `.map`,
   `.about`, `.games`, `.guide`, `.common`; the front door's under `.map.front`, the intake chat's under
@@ -537,8 +537,8 @@ and evals run the code the site runs.
   `rememberNext`/`takeNext` (`signin.next`, an hour), and `emailFailure` (a failed send as `limit` or `send`, logged as
   the capture events `signin_email_limit`/`signin_email_send` through `deps.onEmailFailure`, never with the address).
 - `fly.html` + `fly.js` — the paper-plane page at `/fly` (`vercel.json`'s one rewrite), opened by the NFC chips in the
-  owner's 3D-printed planes; `noindex`, linked from nowhere. The thanks, the booking (`CONFIG.SESSION_URL`) and LinkedIn
-  (`CONFIG.LINKEDIN_URL`) buttons, a feedback form sent through `Feedback.send` with `screen: "fly"` (`Fly.text`:
+  owner's 3D-printed planes; `noindex`, linked from nowhere. The thanks, the LinkedIn
+  button (`CONFIG.LINKEDIN_URL`), a feedback form sent through `Feedback.send` with `screen: "fly"` (`Fly.text`:
   "Rating n/5 · the line"), the steps to rewrite the chip, and a prompt with a copy button. Loads `config.js`,
   `feedback.js`, `fly.js`; not stamped by `build_stamp.mjs`.
 - `workshop.html` + `workshop.js` — the attendee guide of the owner's Project Making Workshop at `/workshop`
@@ -589,7 +589,7 @@ and evals run the code the site runs.
   ranked by the tree's unshown skills, then from the tree's own artifact skills; `hasDuration` keeps out any line that
   states a length of time; `work(standards, roleIds, n)` names what a role's hiring asks to see (the first artifact of
   each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
-  files; `bookingHref` builds the Tally link from `BOOKING_TALLY` (the tree's booking card). No
+  files. No
   model, no network.
 - `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`; read
   through `cobox.js` and `ask.js`). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`

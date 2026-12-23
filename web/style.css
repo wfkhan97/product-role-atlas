@@ -175,7 +175,7 @@ button.close.back:hover { background: transparent; }
 /* The card: a bordered surface that holds one thing (a project, a posting, a section's verb). Every card has the same
    edge, the same corner and the same fill; a screen's own rule gives it a padding and a layout. A card that is a link
    or a button lifts its edge under a pointer. */
-.surface, .choice, .fcard, .about-facts .fact, .verb, .jcard, .lf-step, .pcard, .op-card, .op-book, .tree-cta, .fit-project, .q-now, .sp-choice, .pj-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.surface, .choice, .fcard, .about-facts .fact, .verb, .jcard, .lf-step, .pcard, .op-card, .tree-cta, .fit-project, .q-now, .sp-choice, .pj-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
 :is(a, button).surface, .choice, .fcard, a.verb, .jcard, a.op-card { transition: border-color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
 :is(a, button).surface:hover, .choice:hover, .fcard:hover, .jcard:hover, a.op-card:hover { border-color: var(--input); text-decoration: none; }
 /* The tile: one answer among a few, as a button the width of its column (the open flow's options, About you's, a
@@ -1247,16 +1247,14 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .tr-lab { display: block; margin: 14px 0 0; font-size: var(--text-sm); color: var(--muted-foreground); }
 .tr-lab select, .tr-lab textarea, .tr-lab input[type=email] { display: block; width: 100%; margin-top: 6px; }
 .tr-lab textarea { min-height: 96px; resize: vertical; }
-/* the open tree (2026-11-11): the two projects and the booking card under the tree */
-.op-prev, .op-book { margin: 32px 0 0; max-width: 880px; }
-.op-prev h2, .op-book h2 { margin: 0 0 6px; }
+/* the open tree (2026-11-11): the two projects under the tree */
+.op-prev { margin: 32px 0 0; max-width: 880px; }
+.op-prev h2 { margin: 0 0 6px; }
 .op-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
 .op-card { padding: 14px 16px; }
 .op-card h3 { margin: 0 0 6px; font-size: var(--text-md); } .op-card p { margin: 0 0 6px; } .op-card p:last-child { margin-bottom: 0; }
 a.op-quest { display: block; color: inherit; text-decoration: none; } a.op-quest:hover { border-color: var(--primary); } a.op-quest h3 { color: var(--primary); }
-.op-book { padding: 18px 20px; }
-.op-book p { margin: 0 0 12px; } .op-book p:last-child { margin-bottom: 0; }
-@media print { .op-prev, .op-book { display: none; } }
+@media print { .op-prev { display: none; } }
 /* Explore careers' level filter (web/levels.js): four boxes that wrap on a phone, a note, and each role card's levels */
 .lvf { border: 0; padding: 0; margin: var(--space-3) 0 var(--space-2); min-width: 0; }
 .lvf legend { font-size: var(--text-sm); color: var(--muted-foreground); padding: 0; margin-bottom: 4px; }
@@ -1762,8 +1760,6 @@ h2.sp-ask:focus { outline: none; }
 .pj-why { margin: 14px 0 0; color: var(--warning); }
 .pj-none { margin-top: 22px; max-width: 560px; }
 .pj-none textarea { display: block; width: 100%; min-height: 88px; resize: vertical; margin: 6px 0 10px; }
-.pj-help { margin: 28px 0 0; }
-.pj-help a { color: var(--primary); }
 .pj-kept { margin-top: 28px; }
 @media (max-width: 760px) {
   .pj-row { display: flex; grid-template-columns: none; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 4px; scroll-padding: 0 var(--gutter); }
@@ -1801,7 +1797,7 @@ h2.sp-ask:focus { outline: none; }
 .pj-dl p:last-child { margin-bottom: 0; }
 .pj-dl-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 @media (max-width: 640px) { .pj-two { grid-template-columns: 1fr; gap: 0; } }
-@media print { .pj-ctl, .pj-none, .pj-help, .pj-kept, .pj-copyrow, .pj-dl, .pj-go { display: none; } }
+@media print { .pj-ctl, .pj-none, .pj-kept, .pj-copyrow, .pj-dl, .pj-go { display: none; } }
 .pj-foot { margin-top: 22px; }
 /* the picked project in three parts (PROJECT_PARTS_ENABLED): the nav under the title, the brief box, the finish */
 .pj-parts { margin: 14px 0 0; border-bottom: 1px solid var(--border); }

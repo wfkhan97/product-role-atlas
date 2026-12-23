@@ -2447,7 +2447,7 @@
   // roles, and the tree is grounded in this browser (web/apprentice.js, loaded then) and kept in localStorage under
   // open.tree; nothing is written to the maps bucket and no function is called. The email goes to the waitlist table
   // under its `build` source. Under the tree: two projects from the tree and the standards file (web/preview.js, no
-  // model) and the booking card (CONFIG.BOOKING_TALLY). The quest pages and #/map/start stay a session's.
+  // model). The quest pages and #/map/start stay a session's.
   const openOn = () => treeOn() && !!(window.CONFIG || {}).OPEN_TREE_ENABLED;
   const OPEN_KEY = "open.tree";
   // The open tree's build quests (2026-11-11, CONFIG.OPEN_QUESTS_ENABLED): once the tree is built, POST /api/open asks
@@ -2581,16 +2581,8 @@
   let examplesP = null;
   const asksOn = () => partsOn() && !!(window.CONFIG || {}).PROJECT_ASKS_ENABLED;
   const partHref = (id, p) => "#/map/projects/" + encodeURIComponent(id) + (p && p !== "overview" ? "/" + p : "");
-  // the owner's booking page for a free session (CONFIG.SESSION_URL): an http(s) address, else null and no line
+  // the owner's LinkedIn profile (CONFIG.LINKEDIN_URL): an http(s) address, else null and no line
   const linkedinUrl = () => { const u = (window.CONFIG || {}).LINKEDIN_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
-  // the help line under the projects: the free session and, with a booking form, the paid one (the form's own page)
-  const helpLine = held => {
-    const P = Copy.map.open.projects, u = sessionUrl(); if (!u) return "";
-    const paid = Preview.bookingHref((window.CONFIG || {}).BOOKING_TALLY, { email: (held || {}).email || "", role: (((held || {}).map || {}).role || {}).id || "" });
-    const a = (href, id, text) => `<a href="${esc(href)}" target="_blank" rel="noopener" id="${id}">${esc(text)}</a>`;
-    return `<p class="pj-help">${fill(esc(paid ? P.session : P.sessionOne), { free: a(u, "pj-session", P.sessionFree), paid: paid ? a(paid, "pj-session-paid", P.sessionPaid) : "" })}</p>`;
-  };
-  const sessionUrl = () => { const u = (window.CONFIG || {}).SESSION_URL; return typeof u === "string" && /^https?:\/\/[^\s"'<>]+$/i.test(u.trim()) ? u.trim() : null; };
   let openHeld = null, apprenticeP = null, standardsP = null, openWriting = null;
   // The wait's real events (the front door, 2026-12-04): `sent` when the request to /api/open starts, `arrived` when
   // its answer comes, for the write under way; the screen that shows the wait sets the hook to draw again on each
@@ -4171,8 +4163,7 @@
     // press opens the row, its yes forgets, Keep closes it and gives the focus back. Without it, one press forgets.
     // With the front door the foot says nothing of where the projects are kept: About alone says it (owner, 2026-12-05).
     const foot = () => {
-      return `${helpLine(held)}
-        <p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles"${answersOn() ? ` data-answers=""` : ""}>${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
+      return `<p class="small muted pj-kept">${front ? "" : `${esc(P.kept)} `}<a href="#/map/find/roles"${answersOn() ? ` data-answers=""` : ""}>${esc(P.change)}</a> · <button type="button" class="linkish link" id="open-forget"${front ? ` aria-expanded="${ui.forget}" aria-controls="fd-forget-ask"` : ""}>${esc(P.forget)}</button></p>${front ? fdForgetAsk(Copy.map.front.home.forgetAsk, "open-forget-yes", ui.forget) : ""}`;
     };
     const lightTools = c => ProjectGuide.showTools((c.build_with || []).flatMap(b => (b.tools || []).map(t => t.name)), P.toolPair);
     // PROJECT_SKETCH_ENABLED: the kind's small drawing over the card (decoration) and its words beside the level;
@@ -4476,7 +4467,6 @@
       ${sh ? `<section><h2>${esc(K.share)}</h2><p><b>${link(sh.label, sh.url)}</b>: ${esc(sh.how)}</p>${sh.post ? `<h3>${esc(K.post)}</h3><pre class="pj-pre" id="pj-post">${esc(sh.post)}</pre>
         <p class="pj-copyrow"><button type="button" class="btn" data-copy="pj-post" aria-label="${esc(K.copyPost)}">${esc(K.copy)}</button> <span class="small muted" aria-live="polite" id="pj-post-out"></span></p>` : ""}</section>` : ""}
       <p class="pj-foot"><a href="${list}">${esc(uatCopyOn() ? K.backUat : K.back)}</a></p>
-      ${helpLine(held)}
     </div>`);
     // The three parts, from the fields the function already writes. Overview: what you make, what you practise, what
     // you need, why. Build: the brief, the guide and the assistant brief, the steps with their ticks, the prompt.
@@ -4558,7 +4548,6 @@
         <p class="pj-backrow"><a href="${list}" id="pj-back">← ${esc(uatCopyOn() ? K.backUat : K.back)}</a></p>
         ${levelWord(c) ? `<p class="pj-level lv-${esc(c.project_level)}">${esc(levelWord(c))}</p>` : ""}<h1 tabindex="-1">${esc(c.title)}</h1>
         ${nav}${body}
-        ${helpLine(held)}
       </div>`);
       // "Who asks for this": the main role's postings, read here; the section stays hidden when none asks or the file fails
       if (at === "overview" && asksOn()) Atlas.role(held.map.role.id).then(R => {
@@ -4620,24 +4609,20 @@
     $("#pj-brief-copy").onclick = () => { if (window.Capture) Capture.cta("open_brief", "click"); copyText(ProjectGuide.brief(c, guideOpts()), $("#pj-brief-out")); };
   }
 
-  // above the open tree: the written projects or the two from web/preview.js, then the booking card (only with a form id)
+  // above the open tree: the written projects or the two from web/preview.js
   async function drawOpenNext(held, ix) {
     const O = Copy.map.open, el = $("#open-next"); if (!el) return;
-    const bookHref = Preview.bookingHref((window.CONFIG || {}).BOOKING_TALLY, { email: held.email, role: held.map.role.id });
-    const bookHtml = bookHref ? `<section class="op-book" id="open-book"><h2>${esc(O.book.heading)}</h2><p>${esc(O.book.line)}</p><p><a class="btn primary" id="open-book-link" href="${esc(bookHref)}" target="_blank" rel="noopener">${esc(O.book.button)}</a></p></section>` : "";
-    const wireBook = () => { const b = $("#open-book-link"); if (b) { if (window.Capture) Capture.cta("open_book", "shown"); b.onclick = () => { if (window.Capture) Capture.cta("open_book", "click"); }; } };
     let note = "";
     if (openQuestsOn()) {
       const cards = held.cards || [];
       if (cards.length) {
         // the tree page lists the quests (each opens on the Quests page); the Quests page shows them itself
         const row = c => `<a class="op-card op-quest" href="${esc(questHref(c.id))}"><h3>${esc(c.title)}</h3><p>${esc(c.ship)}</p><p class="small muted">${esc(fill(O.builds, { skills: skillNames(held, c, ix).join(", ") }))}</p></a>`;
-        el.innerHTML = (mapUi && mapUi.page === "tree" ? `<section class="op-prev" id="open-quests"><h2>${esc(O.questsHeading)}</h2><p class="small muted">${esc(O.questsLead)}</p><div class="op-grid">${cards.map(row).join("")}</div></section>` : "") + bookHtml;
-        wireBook(); return;
+        el.innerHTML = (mapUi && mapUi.page === "tree" ? `<section class="op-prev" id="open-quests"><h2>${esc(O.questsHeading)}</h2><p class="small muted">${esc(O.questsLead)}</p><div class="op-grid">${cards.map(row).join("")}</div></section>` : "");
+        return;
       }
       if (state.resume && (openWriting || held.asked !== todayIso())) {
-        el.innerHTML = `<section class="op-prev" id="open-writing" role="status"><h2>${esc(O.questsHeading)}</h2><p>${esc(O.writing)}</p></section>${bookHtml}`;
-        wireBook();
+        el.innerHTML = `<section class="op-prev" id="open-writing" role="status"><h2>${esc(O.questsHeading)}</h2><p>${esc(O.writing)}</p></section>`;
         const r = await writeOpen(held);
         if (r === "ok") { if (Routes.parseRoute(location.hash).name === "map" && openHeld === held) route(); return; }
         if ($("#open-next") !== el) return;
@@ -4649,10 +4634,8 @@
     if ($("#open-next") !== el) return;
     const opts = Preview.pick(held.map, { standards, skillById: ix ? ix.skillById : null });
     const card = o => `<article class="op-card"><h3>${esc(o.title)}</h3><p>${esc(o.text)}</p>${o.skills.length ? `<p class="small muted">${esc(fill(O.builds, { skills: o.skills.join(", ") }))}</p>` : ""}</article>`;
-    el.innerHTML = (opts.length ? `<section class="op-prev" id="open-preview"><h2>${esc(opts.length > 1 ? O.previewHeading : O.previewOne)}</h2><p class="small muted">${esc(fill(O.previewLead, { role: held.map.role.label || "" }))}</p><div class="op-grid">${opts.map(card).join("")}</div>${note}</section>` : note)
-      + bookHtml;
+    el.innerHTML = (opts.length ? `<section class="op-prev" id="open-preview"><h2>${esc(opts.length > 1 ? O.previewHeading : O.previewOne)}</h2><p class="small muted">${esc(fill(O.previewLead, { role: held.map.role.label || "" }))}</p><div class="op-grid">${opts.map(card).join("")}</div>${note}</section>` : note);
     if (window.Capture && opts.length) Capture.cta("open_preview", "shown");
-    wireBook();
     const retry = $("#open-retry"); if (retry) retry.onclick = () => { held.asked = null; held.why = null; openKeep(held); drawOpenNext(held, ix); };
   }
   // the top bar's entry: shown to every visitor while the tree is on, so an invited person finds the way in
@@ -5084,8 +5067,8 @@
   }
 
   // `anon`: the open tree (openScreen): the Skill tree page alone, no quest page, no sign-out, and above the tree the
-  // slot the projects (or the line that they are being written) and the booking card fill (drawOpenNext), so they
-  // are the first thing after the last step (2026-11-12); on the Quests page the slot (the booking card) follows it
+  // slot the projects (or the line that they are being written) fill (drawOpenNext), so they are the first thing
+  // after the last step (2026-11-12); on the Quests page the slot follows it
   function drawMap(map, ix, out, anon) {
     const MC = Copy.map, st = map.student || {}, role = (map.role || {}).label || "", company = (map.company || {}).name || "";
     const M = ix ? { skillById: ix.skillById, edges: ix.M.edges, clusters: ix.M.clusters, reads: (s, keys) => textOf(ix.M.meta.kinds).reads(s, keys) } : {};

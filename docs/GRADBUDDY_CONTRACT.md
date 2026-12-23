@@ -457,8 +457,7 @@ What leaves it, and only this:
 - **The Tally forms** (`web/doors.js`, the ids in `CONFIG.TALLY`, a light and a dark copy per kind): the door and the
   intake boxes are Tally embeds. The site fills four hidden fields in the embed's address (`Doors.HIDDEN`: `surface`,
   `source`, `role`, `email`; empty when unknown); the forms also hold a `variant` field the site does not fill. The
-  answer posts to Tally. With no id or no load in three seconds, the native form sends the same `waitlist` row. The
-  booking form (`CONFIG.BOOKING_TALLY`) opens in a new tab with the same four fields.
+  answer posts to Tally. With no id or no load in three seconds, the native form sends the same `waitlist` row.
 - **With a sign-in** (`CONFIG.ACCOUNTS_ENABLED`; `web/state.js`, own rows under row-level security): `profiles` (the
   About-you answers, the campus flag, a SHA-256 of the résumé's normalized text), `hearts` (role ids), `reads` (per
   résumé hash and role: the band, the skill ids with their state and one résumé line each, the gaps, the model read's

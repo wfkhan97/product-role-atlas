@@ -26,11 +26,9 @@
   function start(win) {
     const doc = win.document, cfg = win.CONFIG || {}, $ = id => doc.getElementById(id);
     const run = () => {
-      // the two ways to stay in touch, each drawn only when config.js holds its address
-      for (const [id, url] of [["fly-book", cfg.SESSION_URL], ["fly-linkedin", cfg.LINKEDIN_URL]]) {
-        const a = $(id), u = link(url);
-        if (a && u) { a.href = u; a.hidden = false; }
-      }
+      // the way to stay in touch, drawn only when config.js holds its address
+      const a = $("fly-linkedin"), u = link(cfg.LINKEDIN_URL);
+      if (a && u) { a.href = u; a.hidden = false; }
       wireFeedback(win, $);
       wireCopy(win, $);
     };

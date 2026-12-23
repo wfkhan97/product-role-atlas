@@ -21,7 +21,7 @@ const KIT = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "build_kit
 const TEXT = fs.readFileSync(path.join(ROOT, "tests", "fixtures", "apprentice", "pmm-nyc", "profile.md"), "utf8").replace(/<!--[\s\S]*?-->/g, "");
 const RESUME = JSON.stringify({ name: "resume.pdf", text: TEXT, words: TEXT.split(/\s+/).length, inferred: [], aiRead: false });
 const EMAIL = "ui-harness@gmail.com";
-const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: false, BOOKING_TALLY: "wA1b2C", SESSION_URL: null };
+const ON = { OPEN_TREE_ENABLED: true, OPEN_QUESTS_ENABLED: true, SKILL_TREE_ENABLED: false, PROJECT_PARTS_ENABLED: false, PROJECT_CARD_LIGHT_ENABLED: false, PROJECT_ASKS_ENABLED: false, PROJECT_CHECKS_ENABLED: false, PROJECT_EXAMPLES_ENABLED: false };
 const hashOf = page => page.evaluate(() => location.hash);
 const flags = extra => [x => { let v; Object.defineProperty(window, "CONFIG", { configurable: true, get: () => v, set: c => { v = c; if (c) Object.assign(c, x); } }); }, extra];
 const shot = async (page, name) => { if (process.env.OPEN_SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `${name}-${test.info().project.name}.png`), fullPage: true }); } };
@@ -195,8 +195,6 @@ test("the three cards: a waiting state while the function writes, then level, ti
   await expect(first).toContainText(P.showOn);
   await expect(cards(page).nth(1)).toContainText("A public Notion page");
   await expect(page.locator("[data-pick]")).toHaveCount(3);
-  await expect(page.locator("#open-book")).toHaveCount(0);
-  await expect(page.locator("#pj-session")).toHaveCount(0);   // SESSION_URL null: no line
   await expect(page.locator(".mapnav, #map-body")).toHaveCount(0);
   expect(page.api.filter(p => p === "/api/tree" || p === "/api/quests")).toEqual([]);
   await shot(page, "cards");
@@ -479,18 +477,12 @@ test("a 429 says which limit ran out: the network's and everyone's each have the
   }
 });
 
-test("the function failing: the two no-model projects in the same frame, without Pick, and Try again asks once more; the session line only with an address", async ({ visitor }) => {
-  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { config: { ...ON, SESSION_URL: "https://cal.example.com/wally/30min" }, answer: (b, n) => n === 1 ? { status: 502, body: { error: "upstream" } } : ok(SET1) });
+test("the function failing: the two no-model projects in the same frame, without Pick, and Try again asks once more", async ({ visitor }) => {
+  const page = await visitorAt(visitor, "#/map?build=1&role=pmm", { answer: (b, n) => n === 1 ? { status: 502, body: { error: "upstream" } } : ok(SET1) });
   await walk(page);
   await expect(page.locator("#open-preview .pj-card")).toHaveCount(2);
   await expect(page.locator("#open-preview [data-pick]")).toHaveCount(0);
   await expect(page.locator("#open-why")).toContainText(P.failed);
-  const s = page.locator("#pj-session");
-  await expect(s).toHaveText(P.sessionFree);
-  await expect(page.locator(".pj-help")).toHaveText("Having trouble or want to dive deeper? Book a 30-minute follow up or 90-minute working session with Wally.");
-  await expect(page.locator("#pj-session-paid")).toHaveAttribute("href", /^https:\/\/tally\.so\/r\//);
-  await expect(s).toHaveAttribute("href", "https://cal.example.com/wally/30min");
-  await expect(s).toHaveAttribute("target", "_blank");
   await shot(page, "fallback");
   await page.click("#open-retry");
   await expect(cards(page)).toHaveCount(3);

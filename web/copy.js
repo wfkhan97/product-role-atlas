@@ -1362,8 +1362,7 @@
       again: "Compare again",
     },
     // the open tree (2026-11-11, behind CONFIG.OPEN_TREE_ENABLED): the form for a visitor with no session, the line
-    // under their tree, the two projects (web/preview.js: a title and a line each, never a plan or a length of time)
-    // and the booking card (drawn only when CONFIG.BOOKING_TALLY holds a form id). The price is the owner's.
+    // under their tree and the two projects (web/preview.js: a title and a line each, never a plan or a length of time).
     // Since 2026-11-12 the form asks one question per screen (#/map/find/<step>, app.js openForm): it finds projects
     // for a portfolio, and the skill tree is what they come from. Steps c to e reuse flow.tech, flow.tools and
     // flow.accounts; the rest is here.
@@ -2020,11 +2019,6 @@
         retry: "Try again",
         fallbackHeading: "Two projects you could build",
         fallbackLead: "Picked from what {role} hiring asks people to show. A title and a line each.",
-        // the help line (owner's words, 2026-11-27): {free} and {paid} are its two links; sessionOne when no paid form
-        session: "Having trouble or want to dive deeper? Book a {free} or {paid} with Wally.",
-        sessionOne: "Having trouble or want to dive deeper? Book a {free} with Wally.",
-        sessionFree: "30-minute follow up",
-        sessionPaid: "90-minute working session",
         kept: "Your projects live in this browser only.",
         change: "Change my answers",
         forget: "Forget them",
@@ -2116,11 +2110,6 @@
         postAsksNone: "It first asks you what you made and the one hard choice you made.",
         copyPost: "Copy the post prompt",
         before: "Before you send it to anyone: the link opens without a sign-in, the first page says what it is and which role it is for, and you can defend every number in an interview.",
-      },
-      book: {
-        heading: "Get a personalized project plan and a 90-minute session to get started",
-        line: "A 1:1 session. We pick your project and plan it around your résumé and your roles. Then we start it together. $40.",
-        button: "Book a session · $40",
       },
     },
     // the map screen (web/map.js, app.js drawMap), two pages since 2026-11-10: Quests (one quest at a time, the slim
