@@ -7663,6 +7663,11 @@ itself ("Book your project session") lives in the owner's Tally account and is n
 
 ## Later
 
+- From `chore/remove-booking` (2026-12-22): eight UI tests fail on `main` too, on phone and desktop, each time they
+  run (`directory_wiring` 317, `jobs_track` 197 on the page and in the worker, `open_jobs` 68 with the worker off and
+  on, `uat_leftovers` 331 and 355, `uat_m3` 830). Most name companies whose open postings change with a refresh
+  (1Password, Clair), so the likely cause is live data in the specs; not confirmed. Two fail now and then, on `main`
+  as well: `uat_m3` 750 and `classes` 188.
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
   3.12, and 3.9's float `sum` drops `vc_associate`'s three asks at exactly 10% (rebuild with 3.12 to match Actions);
   the 10% cut compares an unrounded float.

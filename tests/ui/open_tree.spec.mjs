@@ -107,7 +107,6 @@ test("the steps, build quests off: the fit screen's role, the résumé, the emai
     await expect(card.locator("h3")).not.toBeEmpty();
     expect(await card.locator("ol, ul, a, button, textarea").count(), "a title and a line, no plan").toBe(0);
   }
-  await expect(page.locator("#open-book")).toHaveCount(0);
   await expect(page.locator(".mapnav a")).toHaveCount(0);
   await expect(page.locator('a[href^="#/map/start"], a[href^="#/map/quests"]')).toHaveCount(0);
   // the email went to the waitlist under `build`; the résumé and the tree went nowhere
@@ -348,7 +347,6 @@ test("build quests on: six steps, the answers go with the résumé, the writing 
   await expect(page.locator("#open-quests .op-quest h3")).toHaveText(PROJECTS.map(p => p.title));
   expect(await before(page, "#open-quests", "#map-body"), "the projects before the tree").toBe(true);
   await expect(page.locator("#open-preview")).toHaveCount(0);
-  await expect(page.locator("#open-book")).toHaveCount(1);
   // what went to the function: the email, the résumé, the role and the three answers; once
   expect(page.asked.length).toBe(1);
   expect(page.asked[0]).toMatchObject({ email: EMAIL, roles: ["pmm"], answers: { tech: "no_code", tools: { research: "use" }, places: ["linkedin", "substack"], portfolio: { host: null, note: "" } } });
@@ -361,7 +359,6 @@ test("build quests on: six steps, the answers go with the résumé, the writing 
   await page.locator("#open-quests .op-quest").nth(1).click();
   await expect.poll(() => hashOf(page)).toMatch(/^#\/map\/quests\?q=side-/);
   await expect(page.locator("#main .q-now")).toContainText(PROJECTS[1].title);
-  expect(await before(page, "#map-body", "#open-book"), "on the Quests page the card follows the quest").toBe(true);
   const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("open.tree")));
   expect(kept.cards.map(c => c.kind)).toEqual(["side_project", "side_project", "side_project"]);
   expect(JSON.stringify(kept.cards)).not.toContain('"story"');
