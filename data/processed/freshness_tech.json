@@ -1,0 +1,13 @@
+{
+ "roles": "tech",
+ "reference": {
+  "jobs_tech": "2026-12-24"
+ },
+ "expiry_on": true,
+ "expire_days": 14,
+ "open": 15205,
+ "seen_7d": 12983,
+ "seen_8_14d": 510,
+ "older": 1712,
+ "would_expire": 1712
+}
