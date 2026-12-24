@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-24",
+ "roles": "tech",
+ "employers": {
+  "source": "employer_health",
+  "total": 1509,
+  "full_7d": 1207,
+  "cap_7d": 142,
+  "part_7d": 56,
+  "not_read_7d": 104,
+  "no_record": 0,
+  "verified_share": 0.894,
+  "partial_kinds": {
+   "few_came_back": 8,
+   "front_end": 29,
+   "listing_error": 19
+  },
+  "not_read_kinds": {
+   "dns": 15,
+   "moved": 11,
+   "other": 1,
+   "refused": 66,
+   "server_error": 1,
+   "timeout": 10
+  }
+ },
+ "postings": {
+  "open": 13493,
+  "seen_7d": 12983,
+  "seen_8_14d": 510,
+  "older": 1712,
+  "verified_share": 0.9622,
+  "expiry_on": true,
+  "reference": {
+   "jobs_tech": "2026-12-24"
+  }
+ },
+ "previous": null
+}
