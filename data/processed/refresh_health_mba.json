@@ -1,0 +1,40 @@
+{
+ "date": "2026-12-26",
+ "roles": "mba",
+ "employers": {
+  "source": "employer_health",
+  "total": 1717,
+  "full_7d": 1269,
+  "cap_7d": 97,
+  "part_7d": 123,
+  "not_read_7d": 228,
+  "no_record": 0,
+  "verified_share": 0.7956,
+  "partial_kinds": {
+   "few_came_back": 12,
+   "front_end": 77,
+   "listing_error": 34
+  },
+  "not_read_kinds": {
+   "dns": 23,
+   "moved": 11,
+   "other": 1,
+   "refused": 180,
+   "server_error": 1,
+   "timeout": 12
+  }
+ },
+ "postings": {
+  "open": 57892,
+  "seen_7d": 53218,
+  "seen_8_14d": 4674,
+  "older": 22258,
+  "verified_share": 0.9193,
+  "expiry_on": true,
+  "reference": {
+   "jobs": "2026-12-21",
+   "jobs_mba": "2026-12-26"
+  }
+ },
+ "previous": null
+}
