@@ -7697,6 +7697,33 @@ Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, an
 - `graph_mba.json` was rebuilt with `build_graph`; the carrier is its only change. Its `generated` date stays
   2026-12-20, and the files where only that date moved are left out: the site shows it as the day the data was refreshed.
 
+## Kula and Workable adapters, and Formation's board (`claude/project-thread-y830dy`, 2026-12-27)
+
+**Decisions (owner, 2026-12-27).** Build the adapters for Kula and Workable; none for Gem, Rippling or Gusto. Take
+the wrong board off Formation and keep its postings in the database and the index.
+
+**The adapters.**
+- `workable.py`: `apply.workable.com/api/v1/widget/accounts/<account>?details=true`, the whole board with its texts in
+  one request. A posting open in several cities comes once per city; it is one posting here.
+- `kula.py`: the careers page `careers.kula.ai/<account>` holds every posting and its text in the page's own data, so
+  one request reads the board. Kula's `robots.txt` allows the pages and disallows `/api/`. When the page links a
+  posting its data does not name, the fetch fails and closes nothing.
+- Read on 2026-12-27: Riot 18 postings, Clarkston Consulting 7, Nothing 22 (and Cover Genius 35 and Datassential 2, as
+  a check of the Kula reader). No term against automated reading was found in Workable's customer terms; Kula's terms
+  page shows its privacy policy, so Kula's terms were not read.
+- `discover` and `resolve` recognise both boards; the three refresh workflows have a line for each.
+
+**The registry.** Nothing: Greenhouse to Kula. Riot: Lever to Workable. Clarkston Consulting (MBA employer list): its
+first board. The old postings of Nothing and Riot close on the first complete fetch (`scrape.other_board`).
+
+**Formation.** The registry had Formation (formation.dev, a fellowship) on Ashby `formation`, which was Formation Bio's
+board: its 20 rows were Formation Bio's. It has no board now. Its backlog files and database rows are not touched;
+`pipeline/backlog_owners.json` makes the extract read them as Formation Bio's, where an exact repost counts once.
+The processed files change with each set's next refresh: a build here has no backlog to read.
+
+**Not built.** Gem (MarqVision): the documented `api.gem.com/job_board/v0/marqvision/job_posts/` answered 503 on three
+tries. Rippling (Hilbert) and Gusto (Formation) refused a plain GET on 2026-12-21 and were not asked again.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
@@ -7713,8 +7740,9 @@ Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, an
   - Apply the migration `pipeline/sql/2026-12-20_employer_health.sql` (GradBuddy project); until then no health is
     recorded and `--failing` stops with one line.
   - An agent layer for the employers that need research (owner: later). Of the first run's twelve, three were fixed by
-    hand on 2026-12-21 (`fix/registry-research-2026-12-21`); nine remain. On a board family with no adapter: Hilbert
-    (Rippling), MarqVision (Gem), Nothing (Kula), Riot (Workable), Formation (Gusto). Jobs on its own site only: Amca.
+    hand on 2026-12-21 (`fix/registry-research-2026-12-21`); seven remain (Nothing and Riot have adapters since
+    2026-12-27). On a board family with no adapter: Hilbert (Rippling), MarqVision (Gem), Formation (Gusto; no board
+    in the registry). Jobs on its own site only: Amca.
     No public board: Oso (acquired by Tiny), Cursor (no open positions; now Grok Build), Crossing Minds (team to
     OpenAI, site down). The last three keep their registry rows (owner, 2026-12-22): a dropped row takes the employer's past postings
     out of the processed files and the skill index (`pipeline.extract` skips an employer the registry does not have).
@@ -7978,10 +8006,8 @@ One line per item; the section that explains it is named where it helps.
   Avature) ask the backlog first as Workday does (`common.Held`).
 - **The tagger itself**: 0.3 s a posting for 283 patterns; time each pattern on a sample before splitting the extract
   across jobs.
-- **Five employers with no board the scrape can read** (2026-11-22): Riot is on Workable and Hilbert on Rippling (no
-  adapter for either); no board was found for Nothing, Corridor or Formation. Each logs one error a refresh and
-  closes nothing, so its held postings stay open: decide between an adapter and marking the row unverified, after
-  checking what extract does with a file whose employer left the registry.
+- **Which systems the employers without a board use** (2026-12-27): the registry has 2,946 of them (`ats` unsupported);
+  a count by system would say which adapter to build next. Ask Gem's API for MarqVision again before that.
 - **The Product and tech fields for signed-in people.** `/api/tree` and `#/map/start` are MBA only: bundle both sets
   for `api/tree.js` as `api/open.js` does and pass `true` to `treeRoles` (`evals/quests.mjs` already has product and
   tech cases).

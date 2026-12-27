@@ -1,0 +1,4 @@
+{
+ "_note": "A backlog file whose postings were read from another employer's board: the name in the file -> the employer the postings belong to. pipeline.extract reads the file under that employer once the named one has no board. The file and its database rows stay as they are.",
+ "Formation": "Formation Bio"
+}

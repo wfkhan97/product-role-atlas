@@ -15160,19 +15160,18 @@
  {
   "company": "Formation",
   "group": "startup",
-  "ats": "ashby",
-  "config": {
-   "board": "formation"
-  },
-  "verified": true,
-  "pm_postings": 1,
-  "sample_title": "Director/Senior Director, Product - Applied Data Science",
+  "ats": "unsupported",
+  "config": {},
+  "verified": false,
+  "pm_postings": 0,
+  "sample_title": null,
   "website": "https://formation.dev",
   "funds": [
    "a16z"
   ],
   "stage_from_fund": null,
-  "description": "Formation is a remote fellowship for ambitious software engineers looking to land the next step in their career. Fellows work directly with senior engineers from companies like Google, Uber, Oracle and more to build features and debug production issues in real consumer facing applications. They learn the computer sciencefundamentals they need to think like a software engineer and solve the world's most challenging problems.\r\nOur unparalleled outcomes are a result of our relentless focus on engineering principles and building a community of the best engineers in the industry. Our fellows regularly get hired at companies like Facebook, Google, LinkedIn, etc."
+  "description": "Formation is a remote fellowship for ambitious software engineers looking to land the next step in their career. Fellows work directly with senior engineers from companies like Google, Uber, Oracle and more to build features and debug production issues in real consumer facing applications. They learn the computer sciencefundamentals they need to think like a software engineer and solve the world's most challenging problems.\r\nOur unparalleled outcomes are a result of our relentless focus on engineering principles and building a community of the best engineers in the industry. Our fellows regularly get hired at companies like Facebook, Google, LinkedIn, etc.",
+  "notes": "2026-12-27: was ashby {\"board\": \"formation\"}, which held the postings of Formation Bio, another employer (pipeline/backlog_owners.json); its own jobs are on Gusto, which answered 403 on 2026-12-21 and has no adapter."
  },
  {
   "company": "Fortuna Health",
@@ -17544,9 +17543,9 @@
  {
   "company": "Riot",
   "group": "startup",
-  "ats": "lever",
+  "ats": "workable",
   "config": {
-   "board": "tryriot"
+   "account": "riot"
   },
   "verified": true,
   "pm_postings": 1,
@@ -17556,7 +17555,8 @@
    "yc"
   ],
   "stage_from_fund": null,
-  "description": "Cybersecurity awareness for fast growing companies"
+  "description": "Cybersecurity awareness for fast growing companies",
+  "notes": "2026-12-27: moved from lever {\"board\": \"tryriot\"}, which answered 404; the home page (now riot.ai) links https://apply.workable.com/riot/ (2026-12-21); read on 2026-12-27 under the name Riot Security (18 postings)."
  },
  {
   "company": "PostHog",
@@ -18771,9 +18771,9 @@
  {
   "company": "Nothing",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "kula",
   "config": {
-   "board": "nothing"
+   "account": "nothing"
   },
   "verified": true,
   "pm_postings": 1,
@@ -18784,7 +18784,8 @@
    "gv"
   ],
   "stage_from_fund": null,
-  "description": "Nothing develops consumer electronics, including smartphones and earbuds, with a focus on connectivity and design."
+  "description": "Nothing develops consumer electronics, including smartphones and earbuds, with a focus on connectivity and design.",
+  "notes": "2026-12-27: moved from greenhouse {\"board\": \"nothing\"}, which answered 404; nothing.tech/pages/careers redirects to https://careers.kula.ai/nothing (2026-12-21); read on 2026-12-27 (22 postings)."
  },
  {
   "company": "Chime",

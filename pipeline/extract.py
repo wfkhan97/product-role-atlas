@@ -20,6 +20,9 @@ from pipeline.roles import specializations
 
 logger = log.get(__name__)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# the name in a backlog file read from another employer's board -> the employer its postings belong to
+with open(os.path.join(ROOT, "pipeline", "backlog_owners.json")) as _f:
+    BACKLOG_OWNERS = {k: v for k, v in json.load(_f).items() if not k.startswith("_")}
 from pipeline import tax
 TAX = tax.load()
 SKILL_RE = [(s["id"], re.compile("|".join(f"(?:{p})" for p in s["patterns"]), re.I)) for s in TAX["skills"]]
@@ -335,14 +338,18 @@ def postings(roleset):
         blob = json.load(open(path))
         company = blob["company"]
         r = reg.get(company)
+        owner = BACKLOG_OWNERS.get(company) if r is None or r.get("ats") in (None, "unsupported") else None
+        if owner:   # the file was read from another employer's board: its postings are that employer's
+            r = reg.get(owner)
         if r is None or r.get("ats") in (None, "unsupported"):
             logger.debug("%s: skipped, not in the registry or no adapter", os.path.basename(path))
             continue  # company dropped from the registry
         postings.files += 1
         postings.read += len(blob["jobs"])
         rows = blob["jobs"]
-        if cfg.get("backlog"):
+        if cfg.get("backlog"):   # `latest` is keyed by the name the file has
             rows = [j for i, j in enumerate(rows) if latest[(company, j.get("external_id") or j.get("url"))][1:] == (path, i)]
+        company = owner or company
         for j in rows:
             if j.get("closed") and (not cfg.get("backlog") or (j.get("last_seen") or "") < oldest):
                 continue
