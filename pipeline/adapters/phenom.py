@@ -104,6 +104,16 @@ def fetch(company, cfg, title_ok, max_pages=25):
             time.sleep(0.3)
         else:  # the page cap ended the search, not the results: what lies past it may be open
             listing_failed(f"phenom: stopped at the page cap for {q!r}")
+    if cfg.get("board") and cfg.get("board_only"):
+        # the front end of a Workday board that also lists jobs the board does not hold (pipeline.scrape.read_front;
+        # data/raw/workday_fronts.json): only a job whose apply link is a job on the board and whose jobId ends its
+        # path is the board's requisition. Danaher lists its Chinese jobs on Moka, Merck its Hiring Our Heroes
+        # fellowships (P-101024) with no apply link: keyed by their jobId they would be rows the board never wrote.
+        from .workday import board_job, req_in_path
+        def on_board(p):
+            b = board_job(p.get("applyUrl") or "", cfg["board"])
+            return bool(b) and req_in_path(p.get("jobId"), b[1])
+        seen = {k: p for k, p in seen.items() if on_board(p)}
     out = []
     for key, p in seen.items():
         desc = p.get("description") or ""
