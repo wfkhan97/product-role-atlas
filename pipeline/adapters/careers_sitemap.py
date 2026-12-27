@@ -8,7 +8,7 @@ URL with a text read recently (cfg["held"]; a retitled posting gets another URL)
 a JobPosting JSON-LD block and links to its job on the board; the requisition id is the JobPosting's identifier, when
 the board's job path ends in it.
 
-Checked on 2026-12-27: Baxter, Carrier and McKesson (Radancy), GE Vernova, Stryker and Wells Fargo."""
+Checked on 2026-12-27: 15 Radancy sites (Amgen to Unilever), GE Vernova, Stryker and Wells Fargo."""
 import html
 import re
 import time
@@ -75,11 +75,15 @@ def _sitemap(url, prefix):
 
 def _requisition(p, path):
     """The JobPosting's identifier when the board's job path ends in it; Baxter's page gives 211191 for a path ending
-    in _JR-211191-1, and the requisition is then the path's JR-211191. None: the page names no requisition."""
+    in _JR-211191-1, and the requisition is then the path's JR-211191; AT&T's gives R-132274-1 for a path ending in
+    _R-132274, and the requisition is R-132274. None: the page names no requisition."""
     ident = p.get("identifier")
     ident = str((ident.get("value") if isinstance(ident, dict) else ident) or "").strip()
     if req_in_path(ident, path):
         return ident
+    base = re.sub(r"-\d+$", "", ident)
+    if re.search(r"\d", base) and req_in_path(base, path):
+        return base
     m = re.search(rf"_([A-Z]+-{re.escape(ident)})(?:-\d+)?$", path) if ident.isdigit() else None
     return m.group(1) if m else None
 

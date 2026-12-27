@@ -232,11 +232,12 @@ def test_a_careers_sitemap_index_is_followed_and_an_empty_one_is_a_failed_listin
 
 def test_a_careers_page_names_its_requisition_or_none(monkeypatch):
     pages = {PM[:-1] + "1": _boeing_page("JR-211191", "211191"), PM[:-1] + "2": _boeing_page("JR7", "999"),
+             PM[:-1] + "4": _boeing_page("R-132274", "R-132274-2"), PM[:-1] + "5": _boeing_page("JR-9", "JR-5"),
              PM[:-1] + "3": answer(_boeing_page("JR8").text.replace("/EXTERNAL_CAREERS/job/", "/EXTERNAL_CAREERS_POLAND/job/"))}
     _session(monkeypatch, {f"{SITE}/sitemap.xml": _urlset(*pages), **pages})
     monkeypatch.setattr(careers_sitemap.time, "sleep", lambda s: None)
     jobs = careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True)
-    assert [j["external_id"] for j in jobs] == ["JR-211191", None], "Baxter's form; an unrelated identifier; another site's job left out"
+    assert [j["external_id"] for j in jobs] == ["JR-211191", None, "R-132274", None], "Baxter's form; an unrelated identifier; AT&T's form; another number; another site's job left out"
 
 
 def test_a_careers_page_with_its_address_in_a_list_keeps_its_place_and_the_day_it_was_posted(monkeypatch):

@@ -246,7 +246,7 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `Refused`), is not asked again in that process, and `pipeline.scrape` skips its remaining employers without writing
   or closing anything. A board host that answers with its front's challenge (`is_challenge`: Cloudflare's
   `Cf-Mitigated: challenge`) is refused alone, at once and without a retry (`challenged`); the site's other boards go on.
-  A Workday employer with a row in `data/raw/workday_fronts.json` (its own Phenom, Radancy or Eightfold careers site, or
+  A Workday employer with a row in `data/raw/workday_fronts.json` (its own Phenom or Eightfold careers site, or
   a site whose sitemap lists its job pages, `careers_sitemap.py`: a page is read when the title its URL spells passes,
   and taken when it carries JobPosting JSON-LD and links to the board; it never asks a site's search;
   each checked to link to the board and to name its requisition ids) is then read from there (`scrape.with_fronts`,
