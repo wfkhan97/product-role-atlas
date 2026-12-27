@@ -75,7 +75,7 @@ def build():
     # legacy single-investor registries (a16z / Sequoia) + the multi-fund probe output
     for inv, pattern in (("a16z", "registry_a16z.json"), ("sequoia", "registry_sequoia.json"), (None, "registry_startups.json")):
         for r in load(pattern):
-            if not (r.get("verified") and r.get("ats") in ("greenhouse", "lever", "ashby", "workday")):
+            if not (r.get("verified") and r.get("ats") in ("greenhouse", "lever", "ashby", "workday", "workable", "kula")):
                 continue
             key = r["company"].lower()
             if key in seen:

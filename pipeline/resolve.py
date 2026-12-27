@@ -83,6 +83,10 @@ def board_urls(ats, cfg):
         return [f"https://jobs.ashbyhq.com/{b}"]
     if ats == "smartrecruiters" and cfg.get("company"):
         return [f"https://careers.smartrecruiters.com/{cfg['company']}"]
+    if ats == "workable" and cfg.get("account"):
+        return [f"https://apply.workable.com/{cfg['account']}/"]
+    if ats == "kula" and cfg.get("account"):
+        return [f"https://careers.kula.ai/{cfg['account']}"]
     if ats == "yello" and host:
         return [f"https://{host}/job_boards/{cfg.get('board', 1)}"]
     if ats == "workday" and host and cfg.get("site"):
@@ -142,7 +146,7 @@ def _cfg_key(ats, cfg):
     cfg = cfg or {}
     keys = {"workday": ("host", "site"), "greenhouse": ("board",), "lever": ("board",), "ashby": ("board",),
             "smartrecruiters": ("company",), "oracle_hcm": ("host", "siteNumber"), "taleo": ("host", "careersection"),
-            "yello": ("host",)}.get(ats, ("host",))
+            "yello": ("host",), "workable": ("account",), "kula": ("account",)}.get(ats, ("host",))
     return (ats,) + tuple(str(cfg.get(k) or "").lower() for k in keys)
 
 

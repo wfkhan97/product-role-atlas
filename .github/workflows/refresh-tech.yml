@@ -170,6 +170,8 @@ jobs:
             {"family": "bofa_servlet", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "paradox", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "gs_graphql", "runner": "ubuntu-latest", "minutes": 30}
+            {"family": "workable", "runner": "ubuntu-latest", "minutes": 30}
+            {"family": "kula", "runner": "ubuntu-latest", "minutes": 30}
         run: python -m pipeline.refresh_plan --roles tech
 
   scrape:

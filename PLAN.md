@@ -7697,6 +7697,22 @@ Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, an
 - `graph_mba.json` was rebuilt with `build_graph`; the carrier is its only change. Its `generated` date stays
   2026-12-20, and the files where only that date moved are left out: the site shows it as the day the data was refreshed.
 
+## Two boards to Ashby, and why iCIMS answers nothing (`claude/project-thread-vurwvu`, 2026-12-27)
+
+**The boards.** Altana AI (Greenhouse `altanaai` to Ashby `altana`) and Defense Unicorns (Greenhouse `defenseunicorns` to
+Ashby `defenseunicorns`), in `registry_startups.json`; `pipeline.merge_registry` writes `data/registry.json`. The old
+boards answer 404. Each employer's careers page links the new one, and the resolver read a title from each on 2026-12-26.
+Defense Unicorns' page still links Greenhouse for its Skill Bridge program only.
+
+**iCIMS.** The adapter is not at fault: it fetched 674 postings on 2026-12-13. iCIMS took all its products offline on
+2026-12-17 at 11:00 New York time over "a potential security incident" (`https://icimsstatuspage.statuspage.io/`). The
+refreshes got 504 on 2026-12-18 and 12-19, and host names that do not resolve since 2026-12-22. Jibe, also an iCIMS
+product, failed from the same days; that it is the same outage is an inference.
+
+**Decided** (owner, 2026-12-27): no code change. The 14-day expiry hides these postings as it does any other, and a
+refresh of `icims` and `jibe` for each role set runs once the service is back. Until then a board proposal for an iCIMS
+employer is not applied: a host that does not resolve is the outage, not a move.
+
 ## Workday's challenged boards: the front ends left to try (`fix/workday-fronts-left-to-try`, 2026-12-26)
 
 The "Later" list named the front ends that failed the check of 2026-11-28 or 2026-12-17. Each was asked again on
@@ -7771,6 +7787,37 @@ posting is shown as open, and expiry does not change.
 - **Not done.** A board that "moved" (a 404) is still linked by its registry address until `pipeline.resolve`'s
   proposal is taken; 9 MBA and 9 tech employers were in that state on 2026-12-27.
 
+## Kula and Workable adapters, and Formation's board (`claude/project-thread-y830dy`, 2026-12-27)
+
+**Decisions (owner, 2026-12-27).** Build the adapters for Kula and Workable; none for Gem, Rippling or Gusto. Take
+the wrong board off Formation and keep its postings in the database and the index.
+
+**The adapters.**
+- `workable.py`: `apply.workable.com/api/v1/widget/accounts/<account>?details=true`, the whole board with its texts in
+  one request. A posting open in several cities comes once per city; it is one posting here. Workable
+  blocks an address that has asked for many pages that do not exist, for hours: the shared cloud address of the session
+  that built this got 429 on some of its requests ("Too many requests for resources that do not exist"; Retry-After up
+  to 16 hours). A GitHub runner may meet the same. The scrape then writes nothing for the employer; if it happens
+  each week, add `workable` to `REFRESH_SELF_HOSTED` (docs/SELF_HOSTED_RUNNER.md).
+- `kula.py`: the careers page `careers.kula.ai/<account>` holds every posting and its text in the page's own data, so
+  one request reads the board. Kula's `robots.txt` allows the pages and disallows `/api/`. When the page links a
+  posting its data does not name, the fetch fails and closes nothing.
+- Read on 2026-12-27: Riot 18 postings, Clarkston Consulting 7, Nothing 22 (and Cover Genius 35 and Datassential 2, as
+  a check of the Kula reader). No term against automated reading was found in Workable's customer terms; Kula's terms
+  page shows its privacy policy, so Kula's terms were not read.
+- `discover` and `resolve` recognise both boards; the three refresh workflows have a line for each.
+
+**The registry.** Nothing: Greenhouse to Kula. Riot: Lever to Workable. Clarkston Consulting (MBA employer list): its
+first board. The old postings of Nothing and Riot close on the first complete fetch (`scrape.other_board`).
+
+**Formation.** The registry had Formation (formation.dev, a fellowship) on Ashby `formation`, which was Formation Bio's
+board: its 20 rows were Formation Bio's. It has no board now. Its backlog files and database rows are not touched;
+`pipeline/backlog_owners.json` makes the extract read them as Formation Bio's, where an exact repost counts once.
+The processed files change with each set's next refresh: a build here has no backlog to read.
+
+**Not built.** Gem (MarqVision): the documented `api.gem.com/job_board/v0/marqvision/job_posts/` answered 503 on three
+tries. Rippling (Hilbert) and Gusto (Formation) refused a plain GET on 2026-12-21 and were not asked again.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
@@ -7787,8 +7834,9 @@ posting is shown as open, and expiry does not change.
   - Apply the migration `pipeline/sql/2026-12-20_employer_health.sql` (GradBuddy project); until then no health is
     recorded and `--failing` stops with one line.
   - An agent layer for the employers that need research (owner: later). Of the first run's twelve, three were fixed by
-    hand on 2026-12-21 (`fix/registry-research-2026-12-21`); nine remain. On a board family with no adapter: Hilbert
-    (Rippling), MarqVision (Gem), Nothing (Kula), Riot (Workable), Formation (Gusto). Jobs on its own site only: Amca.
+    hand on 2026-12-21 (`fix/registry-research-2026-12-21`); seven remain (Nothing and Riot have adapters since
+    2026-12-27). On a board family with no adapter: Hilbert (Rippling), MarqVision (Gem), Formation (Gusto; no board
+    in the registry). Jobs on its own site only: Amca.
     No public board: Oso (acquired by Tiny), Cursor (no open positions; now Grok Build), Crossing Minds (team to
     OpenAI, site down). The last three keep their registry rows (owner, 2026-12-22): a dropped row takes the employer's past postings
     out of the processed files and the skill index (`pipeline.extract` skips an employer the registry does not have).
@@ -7962,6 +8010,11 @@ posting is shown as open, and expiry does not change.
     `guide.spec` :189 (2026-12-07, load 18).
   - Failed in a whole-suite run with the load between 17 and 62 and not rerun alone: `classes.spec` :89,
     `network.spec` :36.
+  - A Mac with its lid closed sleeps through a run, and a low load average does not show it: on 2026-12-23 (on battery,
+    lid closed, load up to 46) 195 tests failed in the whole suite, and 14 still failed alone at load 2. Awake, on
+    2026-12-26, those passed three times alone: `directory_wiring.spec` :247, `guide.spec` :322, `jobs_track.spec`
+    :164, :209 and :334, `jobs_worker.spec` :73, :107, :142, :170 and :185, `room_findings.spec` :398. Before reading a
+    failure, look for "Entering Sleep" during the run in `pmset -g log`.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser
   that holds the goal but no resume and no About you answer, draws About you's questions before any role: the gate
   reads `chosenRole()`, not the goal's roles that `defaultRole` reads next. Let the gate pass when `defaultRole`
@@ -8052,10 +8105,8 @@ One line per item; the section that explains it is named where it helps.
   Avature) ask the backlog first as Workday does (`common.Held`).
 - **The tagger itself**: 0.3 s a posting for 283 patterns; time each pattern on a sample before splitting the extract
   across jobs.
-- **Five employers with no board the scrape can read** (2026-11-22): Riot is on Workable and Hilbert on Rippling (no
-  adapter for either); no board was found for Nothing, Corridor or Formation. Each logs one error a refresh and
-  closes nothing, so its held postings stay open: decide between an adapter and marking the row unverified, after
-  checking what extract does with a file whose employer left the registry.
+- **Which systems the employers without a board use** (2026-12-27): the registry has 2,946 of them (`ats` unsupported);
+  a count by system would say which adapter to build next. Ask Gem's API for MarqVision again before that.
 - **The Product and tech fields for signed-in people.** `/api/tree` and `#/map/start` are MBA only: bundle both sets
   for `api/tree.js` as `api/open.js` does and pass `true` to `treeRoles` (`evals/quests.mjs` already has product and
   tech cases).
@@ -8083,10 +8134,8 @@ One line per item; the section that explains it is named where it helps.
 - The Mac runners' reboot: automatic login for `agents` is set and FileVault is off, but no reboot has shown the four
   LaunchAgents come back on their own. Until one does, after any restart log in as `agents` and check Settings >
   Actions > Runners.
-- iCIMS answered 504 to every listing request on 2026-12-18 from the Mac and from GitHub (0 fetched, nothing closed).
-  If it repeats, look at the request the adapter sends (`in_iframe=1` search pages) against the boards in a browser.
-- Jibe: connect timeouts for 18 of 20 product and tech employers (22 of 25 MBA) from both addresses on 2026-12-18.
-  Find whether the hosts moved or block both ranges.
+- iCIMS and Jibe: refresh both families for each role set once iCIMS is back from its outage of 2026-12-17 (the section of
+  2026-12-27). If Jibe hosts still time out then, find whether they moved or block both ranges.
 - `refresh-tech.yml`'s dispatch defaults `count_only` to true, so a hand run meant as a refresh only counts. Whether
   to default it to false now that the set refreshes weekly is a workflow change (README says how to run it).
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks

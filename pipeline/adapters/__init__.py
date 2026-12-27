@@ -1,6 +1,6 @@
 import sys
 
-from . import greenhouse, lever, ashby, workday, eightfold, phenom, oracle_hcm, smartrecruiters, amazon, apple, google, gs_graphql, jibe, paradox, radancy, bofa_servlet, mcloud, successfactors, icims, meta, mckinsey, avature, kpmg, talnet, yello
+from . import greenhouse, lever, ashby, workday, eightfold, phenom, oracle_hcm, smartrecruiters, amazon, apple, google, gs_graphql, jibe, paradox, radancy, bofa_servlet, mcloud, successfactors, icims, meta, mckinsey, avature, kpmg, talnet, yello, workable, kula
 
 ADAPTERS = {
     "greenhouse": greenhouse.fetch,
@@ -28,6 +28,8 @@ ADAPTERS = {
     "kpmg": kpmg.fetch,
     "talnet": talnet.fetch,
     "yello": yello.fetch,
+    "workable": workable.fetch,
+    "kula": kula.fetch,
 }
 
 # ats -> still_open(company, cfg, posting): True on the board, False gone, None cannot tell. pipeline.scrape asks it

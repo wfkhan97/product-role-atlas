@@ -206,6 +206,8 @@ jobs:
             {"family": "gs_graphql", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "talnet", "runner": "ubuntu-latest", "minutes": 30}
             {"family": "yello", "runner": "ubuntu-latest", "minutes": 30}
+            {"family": "workable", "runner": "ubuntu-latest", "minutes": 30}
+            {"family": "kula", "runner": "ubuntu-latest", "minutes": 30}
         run: python -m pipeline.refresh_plan --roles mba
 
   scrape:
