@@ -40423,7 +40423,7 @@
  {
   "company": "Defense Unicorns",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "defenseunicorns"
   },
@@ -40436,6 +40436,7 @@
   ],
   "stage_from_fund": null,
   "description": "Continuous software delivery for national security missions.",
+  "notes": "2026-12-27: moved from greenhouse {\"board\": \"defenseunicorns\"}, which answered 404 (pipeline.resolve in the refreshes of 2026-12-22, 2026-12-24 and 2026-12-26); https://defenseunicorns.com/careers/ links \"view all openings\" to jobs.ashbyhq.com/defenseunicorns, and the resolver read the board on 2026-12-26.",
   "sector": "Technology",
   "industry": null,
   "investor": "Sapphire Ventures",
@@ -44145,9 +44146,9 @@
  {
   "company": "Altana AI",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "altanaai"
+   "board": "altana"
   },
   "verified": true,
   "pm_postings": 2,
@@ -44159,6 +44160,7 @@
   ],
   "stage_from_fund": null,
   "description": "Altana AI is the first dynamic, intelligent, universal map of the global supply chain. Altana\u2019s AI solution can detect and share information across a customer\u2019s value chain to help identify risks, such as high-emitting activities, out-of-compliance actions, signs of poor labor practices, and much more.",
+  "notes": "2026-12-27: moved from greenhouse {\"board\": \"altanaai\"}, which answered 404 (pipeline.resolve in the refreshes of 2026-12-24 and 2026-12-26); https://altana.ai/careers links its postings at jobs.ashbyhq.com/altana, all 12 open MBA titles of the old board among them, and the resolver read the board on 2026-12-26.",
   "sector": "Automotive & Transportation",
   "industry": null,
   "investor": "Salesforce Ventures, GV (Google Ventures)",
