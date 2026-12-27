@@ -396,14 +396,14 @@
  {
   "company": "Clarkston Consulting",
   "category": "Consulting and advisory",
-  "ats": "unsupported",
+  "ats": "workable",
   "config": {
-   "careers_url": "https://apply.workable.com/clarkston-consulting/"
+   "account": "clarkston-consulting"
   },
-  "verified": false,
-  "sample_title": null,
-  "description_chars": 0,
-  "notes": "Workable (apply.workable.com/clarkston-consulting; clarkstonconsulting.com/careers redirects there); no adapter. Workable has a public JSON API, so an adapter is small."
+  "verified": true,
+  "sample_title": "Recruiting Coordinator",
+  "description_chars": 5740,
+  "notes": "clarkstonconsulting.com/careers redirects to https://apply.workable.com/clarkston-consulting/; read on 2026-12-27 (7 postings)."
  },
  {
   "company": "Insight Sourcing Group",

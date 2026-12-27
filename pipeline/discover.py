@@ -45,6 +45,8 @@ SIG = [
     ("ashby", re.compile(r"jobs\.ashbyhq\.com/([a-z0-9_-]+)")),
     ("eightfold", re.compile(r"https?://([a-z0-9.-]+\.eightfold\.ai)")),
     ("smartrecruiters", re.compile(r"(?:jobs|careers)\.smartrecruiters\.com/([A-Za-z0-9_-]+)")),
+    ("workable", re.compile(r"apply\.workable\.com/(?!api/|j/)([a-z0-9-]+)", re.I)),
+    ("kula", re.compile(r"careers\.kula\.ai/([a-z0-9-]+)", re.I)),
     ("icims", re.compile(r"https?://([a-z0-9-]+\.icims\.com)")),
     ("oracle_hcm", re.compile(r"https?://([a-z0-9.-]+\.oraclecloud\.com)/hcmUI/CandidateExperience/[a-z-]+/sites/([A-Za-z0-9_]+)")),
     ("successfactors", re.compile(r"https?://([a-z0-9.-]+)/(?:search/|job/|go/)[^\"']*", re.I)),  # only used with the SF marker below
@@ -185,6 +187,8 @@ def detect(html, final_url):
                 found.append(("workday", {"host": host, "tenant": host.split(".")[0], "site": site}))
             elif ats in ("greenhouse", "lever", "ashby", "smartrecruiters"):
                 found.append((ats, {"board": m.group(1)} if ats != "smartrecruiters" else {"company": m.group(1)}))
+            elif ats in ("workable", "kula"):
+                found.append((ats, {"account": m.group(1)}))
             elif ats == "eightfold":
                 h = m.group(1)
                 found.append(("eightfold", {"host": h, "domain": h.replace(".eightfold.ai", "") + ".com", "api": "pcsx"}))
@@ -228,6 +232,8 @@ def reachable(ats, cfg):
             r = S.get(f"https://api.lever.co/v0/postings/{cfg['board']}?mode=json", timeout=20); return r.status_code == 200 and bool(r.json())
         if ats == "smartrecruiters":
             r = S.get(f"https://api.smartrecruiters.com/v1/companies/{cfg['company']}/postings?limit=5", timeout=20); return r.status_code == 200 and bool(r.json().get("content"))
+        if ats in ("workable", "kula"):
+            return bool(ADAPTERS[ats]("", cfg, lambda title: True))
     except Exception as e:  # the board did not answer as one of its kind: not reachable
         logger.warning("%s board %s not reachable: %s: %s", ats, cfg, type(e).__name__, str(e)[:120])
         return False
@@ -240,7 +246,7 @@ def verify(company, ats, cfg):
     try:
         title_ok, queries = VERIFY[VERIFY_ROLES]
         c = dict(cfg); c["queries"] = queries
-        kw = {"max_pages": 2} if ats not in ("greenhouse", "lever", "ashby", "smartrecruiters") else {}
+        kw = {"max_pages": 2} if ats not in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "kula") else {}
         jobs = ADAPTERS[ats](company, c, title_ok, **kw)
         if jobs:
             return True, jobs[0]["title"], len(jobs[0]["description"])
@@ -277,7 +283,7 @@ def discover(row, force=False, out=OUT):
         json.dump(rec, open(path, "w"), indent=1); return rec
     rec["config"] = {"careers_url": f"https://www.{domain}/careers"}
     tried = set()
-    STRONG = ("workday", "greenhouse", "lever", "ashby", "eightfold", "oracle_hcm", "smartrecruiters", "icims", "successfactors", "taleo")
+    STRONG = ("workday", "greenhouse", "lever", "ashby", "eightfold", "oracle_hcm", "smartrecruiters", "workable", "kula", "icims", "successfactors", "taleo")
 
     def consider(url, depth):
         if url in tried or len(tried) > 40:
@@ -309,7 +315,7 @@ def discover(row, force=False, out=OUT):
     if ef:
         rec["candidates"].insert(0, {"ats": "eightfold", "config": ef, "from": "probe"})
     # try candidates in priority order
-    prio = {"workday": 0, "eightfold": 1, "greenhouse": 2, "ashby": 2, "lever": 2, "oracle_hcm": 3, "smartrecruiters": 3, "icims": 4, "successfactors": 5, "jibe": 5, "phenom": 6, "radancy": 6, "paradox": 7, "taleo": 8}
+    prio = {"workday": 0, "eightfold": 1, "greenhouse": 2, "ashby": 2, "lever": 2, "oracle_hcm": 3, "smartrecruiters": 3, "workable": 3, "kula": 3, "icims": 4, "successfactors": 5, "jibe": 5, "phenom": 6, "radancy": 6, "paradox": 7, "taleo": 8}
     for cand in sorted(rec["candidates"], key=lambda c: prio.get(c["ats"], 9)):
         ok, info, chars = verify(name, cand["ats"], cand["config"])
         cand["verify"] = info
