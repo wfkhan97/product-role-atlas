@@ -275,6 +275,10 @@ test("@webkit a field picked in About you: its top role (Finance: Financial Mana
   await page.locator("#main #nw-prep").waitFor();
   await expect(eyebrow(page)).toHaveText("Who to meet · Corporate Finance");
 });
+// the field's top role, read from the index the page loads and not named here: the role with the most open postings, which
+// a data refresh can change (People went from Human Resources to Recruiter on 2026-12-26)
+const INDEX = createRequire(import.meta.url)("../../web/data/graph_mba.json");
+const topLabel = field => INDEX.groups.find(g => g.id === field).families.map(f => INDEX.roles[f]).sort((a, b) => b.n_open - a.n_open)[0].label;
 for (const worker of [false, true]) test(`@webkit the field last used wins over About you's: a Find jobs field filter (its worker ${worker ? "on" : "off"}), then an Explore careers field page`, async ({ visitor }) => {
   test.skip(FRONT_ON, GOAL_FIRST);
   const page = await openAt(visitor, { you: JSON.stringify({ where: "business", stage: "looking", fields: ["marketing"] }) }, { worker });
@@ -284,11 +288,11 @@ for (const worker of [false, true]) test(`@webkit the field last used wins over 
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("last.field")) || {}).id)).toBe("finance");
   await gotoHash(page, "#/network");
   await page.locator("#main #nw-prep").waitFor();
-  await expect(eyebrow(page)).toHaveText("Who to meet · Corporate Finance");
+  await expect(eyebrow(page)).toHaveText(`Who to meet · ${topLabel("finance")}`);
   await gotoHash(page, "#/field/people");
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("last.field")) || {}).id)).toBe("people");
   await gotoHash(page, "#/network");
-  await expect(eyebrow(page)).toHaveText("Who to meet · Human Resources");
+  await expect(eyebrow(page)).toHaveText(`Who to meet · ${topLabel("people")}`);
 });
 test("@webkit a saved role wins over every field: the hearts, the most recent first", async ({ visitor }) => {
   test.skip(FRONT_ON, GOAL_FIRST);
