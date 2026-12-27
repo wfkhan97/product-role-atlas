@@ -230,7 +230,7 @@ with a message at a missing bucket. Links and files over 50 MB stay local.
 .venv/bin/python -m pipeline.extract --roles mba            # tag the postings -> data/processed/jobs_mba.json.gz (about 20 minutes)
 .venv/bin/python -m pipeline.build_graph --roles mba        # the graph -> web/data/graph_mba.json + graph_mba/<role>.json
 .venv/bin/python -m pipeline.jobs_open                      # every open US posting of the three sets -> web/data/jobs_open.json + jobs_meta.json
-.venv/bin/python -m pipeline.unread_employers --roles mba   # the employers we cannot read now (no read in 14 days, no open posting of the set) -> web/data/unread_employers_mba.json (product: unread_employers.json, tech: _tech); after jobs_open
+.venv/bin/python -m pipeline.unread_employers --roles mba   # the employers we cannot read now (no read in 14 days, no open posting of the set; not a board pipeline.resolve found gone, not one never read) -> web/data/unread_employers_mba.json (product: unread_employers.json, tech: _tech); after jobs_open
 .venv/bin/python -m pipeline.scrape --roles tech --count-only counts.json   # the tech set: what its sampling would keep, nothing written
 .venv/bin/python -m pipeline.scrape --roles mba --failing   # only the employers whose health record is failing (needs the database; with --only, both)
 .venv/bin/python -m pipeline.health status --roles mba      # the employer_health table: employers by last outcome, the failing ones (export --out FILE writes it)

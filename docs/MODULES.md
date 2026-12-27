@@ -181,7 +181,9 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
 - `pipeline/unread_employers.py` — the employers we cannot read now, per role set → `web/data/unread_employers{,_mba,_tech}.json`
   (`{reference, days, employers: [{company, url, last_read}]}`). An employer of the set's registry with an adapter is
   in when its raw file in the set's own scrape folder was last written (`scraped_at`) more than `EXPIRE_DAYS` before
-  the folder's reference day (or it has no file) and it has no row of the set in `jobs_open.json`. `board_url` names
+  the folder's reference day and it has no row of the set in `jobs_open.json`. Left out: a board that
+  `data/processed/board_proposals_<roles>.json` (pipeline.resolve) names `moved` or `dns` while the registry still holds
+  it (`gone_of`), and an employer with no raw file (never read). `board_url` names
   each kind of board's public careers page (Workday `https://{host}/{site}`; an API host gives none). Sorted, UTC days,
   no clock: the same inputs give the same bytes. Runs after `jobs_open` in each refresh; no network, no secret.
 - `pipeline/catalog_export.py`, `catalog_tags.mjs` — the Spring 2027 catalog as public files, one pair per campus.

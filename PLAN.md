@@ -7761,15 +7761,23 @@ posting is shown as open, and expiry does not change.
   no clock read. Each refresh runs it after `pipeline.jobs_open` (a failure keeps the old file); `run_all.sh` runs the
   product set's.
 - **How an employer enters.** (a) Not read: the set's own scrape last wrote its raw file (`scraped_at`) more than 14
-  days before the folder's reference day (the newest `scraped_at`, the clock expiry uses), or it has no file (never
-  read; only registry rows with an adapter count). (b) No row of the set in `jobs_open.json`. **How it leaves:** a read
-  (full or partial: a front end or a sitemap counts) rewrites the file, or a posting of the set is open; the next build
-  drops it.
+  days before the folder's reference day (the newest `scraped_at`, the clock expiry uses); only registry rows with an
+  adapter count. (b) No row of the set in `jobs_open.json`. **How it leaves:** a read (full or partial: a front end or a
+  sitemap counts) rewrites the file, or a posting of the set is open; the next build drops it.
+- **No link to a board we know is gone** (review, 2026-12-27). Left out: an employer that `pipeline.resolve`'s file for
+  the set (`data/processed/board_proposals_<roles>.json`, written before this step in each refresh) names with the kind
+  `moved` (404 or 410, or another host) or `dns` (the host does not resolve) for the board the registry still holds,
+  whether or not a new board was proposed: until a person applies the proposal, the registry's board is the one we
+  would link. An entry about a board the registry no longer holds does not count (Nothing, Greenhouse to Kula; Riot,
+  Lever to Workable: both new boards read on 2026-12-27). Also left out: an employer with no raw file (never read),
+  since nothing says its address answers. The run line names both.
 - **Why the raw files, not `employer_health`.** The build job holds the files (it pulls the backlog before extract) and
   reads them for the postings; they are expiry's own inputs, so the two cannot disagree; the table changes with every
   scrape, also runs whose files the build does not hold, so the same files could give different bytes. Checked against
   the table on 2026-12-27 (read only): every employer in the MBA and tech files was `not_read` at its set's last run
-  (MBA 112 refused, 9 moved; tech 47 refused, 9 moved), and no row's `last_read` is later than the file's day.
+  (MBA 112 refused, 9 moved; tech 47 refused, 9 moved), and no row's `last_read` is later than the file's day. After
+  the rule above, the only listed employers whose row says `moved` are Nothing (MBA) and Riot (all three sets): the row
+  is about the old board, and the link is to the new one.
 - **(b) is per set.** GE Vernova, Carrier and Leidos have product or tech postings and no MBA posting: they are in the
   MBA file, because the set's own jobs are the ones missing. The screen shows the note beside such postings.
 - **The board address** (`board_url`): Workday `https://{host}/{site}`, Greenhouse, Lever, Ashby, SmartRecruiters and
@@ -7782,10 +7790,12 @@ posting is shown as open, and expiry does not change.
   now", opens the whole list with the day each was last read. No privacy line.
 - **The flag.** `UNREAD_EMPLOYERS_ENABLED: false`: off, the screen is as before and no file is fetched
   (`capture.test.mjs` holds both). The flip is a one-line PR once the three files are on `main`; this branch commits
-  them, built locally from a `pipeline.backlog pull` of 2026-12-27 and the committed `jobs_open.json`: product 35
-  (reference 2026-12-21), MBA 121 (2026-12-26), tech 56 (2026-12-24, one never read); 152 names after the merge.
-- **Not done.** A board that "moved" (a 404) is still linked by its registry address until `pipeline.resolve`'s
-  proposal is taken; 9 MBA and 9 tech employers were in that state on 2026-12-27.
+  them, built locally from a `pipeline.backlog pull` of 2026-12-27, the committed `jobs_open.json` and the committed
+  resolve files: product 32 (reference 2026-12-21; 3 gone left out), MBA 114 (2026-12-26; 6 gone, 1 never read:
+  Clarkston Consulting), tech 48 (2026-12-24; 6 gone, 1 never read: Nothing); 145 names after the merge.
+- **Limits.** A board the resolve run has not reached (it has a time budget, and it never asks a host that refused
+  us) is linked as the registry holds it; a board that refuses us is linked because a person's browser is not refused
+  the same way. For Nothing and Riot, "Last read" is the day we last read the old board.
 
 ## Kula and Workable adapters, and Formation's board (`claude/project-thread-y830dy`, 2026-12-27)
 

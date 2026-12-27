@@ -1,5 +1,5 @@
 {
- "_note": "The employers of this role set whose job board we did not read in the last `days` days before `reference` (the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the employer's own careers board, a page a person opens; last_read is the day we last read it (null: never). Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.",
+ "_note": "The employers of this role set whose job board we did not read in the last `days` days before `reference` (the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the employer's own careers board, a page a person opens; last_read is the day we last read it Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.",
  "roles": "tech",
  "reference": "2026-12-24",
  "days": 14,
@@ -7,11 +7,6 @@
   {
    "company": "AIG",
    "url": "https://aig.wd1.myworkdayjobs.com/aig",
-   "last_read": "2026-12-02"
-  },
-  {
-   "company": "Amca",
-   "url": "https://job-boards.greenhouse.io/amca",
    "last_read": "2026-12-02"
   },
   {
@@ -60,16 +55,6 @@
    "last_read": "2026-11-06"
   },
   {
-   "company": "Crossing Minds",
-   "url": "https://jobs.lever.co/crossing-minds",
-   "last_read": "2026-11-28"
-  },
-  {
-   "company": "Cursor",
-   "url": "https://jobs.ashbyhq.com/cursor",
-   "last_read": "2026-11-28"
-  },
-  {
    "company": "Dick’s Sporting Goods",
    "url": "https://dickssportinggoods.wd1.myworkdayjobs.com/DSG",
    "last_read": "2026-12-02"
@@ -90,11 +75,6 @@
    "last_read": "2026-12-02"
   },
   {
-   "company": "Formation",
-   "url": "https://jobs.ashbyhq.com/formation",
-   "last_read": "2026-11-06"
-  },
-  {
    "company": "General Motors",
    "url": "https://generalmotors.wd5.myworkdayjobs.com/Careers_GM",
    "last_read": "2026-12-02"
@@ -107,11 +87,6 @@
   {
    "company": "Goodyear Tire & Rubber",
    "url": "https://goodyear.wd1.myworkdayjobs.com/GoodyearCareers",
-   "last_read": "2026-11-06"
-  },
-  {
-   "company": "Hilbert",
-   "url": "https://jobs.ashbyhq.com/hilberts",
    "last_read": "2026-11-06"
   },
   {
@@ -142,11 +117,6 @@
   {
    "company": "Live Nation Entertainment",
    "url": "https://livenation.wd503.myworkdayjobs.com/LNExternalSite",
-   "last_read": "2026-12-02"
-  },
-  {
-   "company": "MarqVision",
-   "url": "https://job-boards.greenhouse.io/marqvision",
    "last_read": "2026-12-02"
   },
   {
@@ -185,19 +155,9 @@
    "last_read": "2026-11-06"
   },
   {
-   "company": "Nothing",
-   "url": "https://job-boards.greenhouse.io/nothing",
-   "last_read": null
-  },
-  {
    "company": "Oneok",
    "url": "https://oneok.wd1.myworkdayjobs.com/ONEOK",
    "last_read": "2026-12-02"
-  },
-  {
-   "company": "Oso",
-   "url": "https://jobs.ashbyhq.com/oso",
-   "last_read": "2026-11-06"
   },
   {
    "company": "Ovintiv",
@@ -236,7 +196,7 @@
   },
   {
    "company": "Riot",
-   "url": "https://jobs.lever.co/tryriot",
+   "url": "https://apply.workable.com/riot/",
    "last_read": "2026-11-06"
   },
   {

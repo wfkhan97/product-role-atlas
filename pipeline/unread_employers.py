@@ -13,11 +13,18 @@ An employer of the set is in the file when both hold:
       the employer's raw file (`scraped_at`, data/raw/<the set's scrape folder>/<slug>.json): pipeline.scrape writes
       it after a full or a partial read (a front end or a sitemap counts) and leaves the file as it was when it reads
       nothing. The days count back from the folder's reference day, the newest `scraped_at` of its files, the clock
-      expiry uses (extract.reference_day), never today: a rebuild a week later gives the same bytes. An employer of
-      the registry with an adapter and no file was never read (last_read null).
+      expiry uses (extract.reference_day), never today: a rebuild a week later gives the same bytes.
   (b) no open posting of the set on the site: its name has no row of the set in web/data/jobs_open.json
       (pipeline.jobs_open runs before this step; a row's set is its flag bits). An employer with postings of another
       set only is in: the jobs of this set that it has are not on the site, and that is the false signal.
+Two kinds are left out, so no link leads to an error page:
+  - a board we know is gone: pipeline.resolve's file for the set (data/processed/board_proposals_<roles>.json; the
+    refresh runs resolve before this step) names the employer, in its proposals or its research list, with the kind
+    `moved` (404 or 410, or its page sends us to another host) or `dns` (the host does not resolve), for the board the
+    registry still holds (the entry's `old` is the registry row's ats and config). Whether a new board was proposed
+    does not matter: until a person applies it, the registry's board is the one we would link. When the registry
+    already holds another board, the entry is about a board we no longer use and is not counted.
+  - a board never read: a registry row with an adapter and no raw file. Nothing says its address answers.
 An employer that is read again, or that has an open posting, leaves the file on the next build. The product set has
 no expiry (extract.EXPIRE_DROP_PRODUCT), so its stale postings stay open and few or none of its employers are in.
 
@@ -28,9 +35,10 @@ files this build does not hold, so the same files could give different bytes.
 
 The file, web/data/unread_employers<suffix>.json (the suffix of extract.ROLE_SETS: "", "_mba", "_tech"):
   {"_note", "roles", "reference": the folder's reference day, "days": EXPIRE_DAYS,
-   "employers": [{"company", "url": the public careers board a person opens, "last_read": YYYY-MM-DD or null}]}
+   "employers": [{"company", "url": the public careers board a person opens, "last_read": YYYY-MM-DD}]}
 sorted by company (case folded, then as written), UTC days only, no clock read: the same inputs give the same bytes.
-An employer whose board has no public address we can name (board_url None) is left out and counted in the run line.
+An employer whose board has no public address we can name (board_url None) is left out and counted in the run line,
+as are the gone and the never read.
 """
 import argparse
 import datetime
@@ -46,7 +54,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "web", "data")
 NOTE = ("The employers of this role set whose job board we did not read in the last `days` days before `reference` "
         "(the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the "
-        "employer's own careers board, a page a person opens; last_read is the day we last read it (null: never). "
+        "employer's own careers board, a page a person opens; last_read is the day we last read it "
         "Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.")
 
 # Boards with one public address, whatever the registry row holds
@@ -78,6 +86,10 @@ def board_url(entry):
         return f"https://jobs.lever.co/{board}" if board else None
     if ats == "ashby":
         return f"https://jobs.ashbyhq.com/{board}" if board else None
+    if ats == "kula":
+        return f"https://careers.kula.ai/{c['account']}" if c.get("account") else None
+    if ats == "workable":
+        return f"https://apply.workable.com/{c['account']}/" if c.get("account") else None
     if ats == "smartrecruiters":
         return f"https://careers.smartrecruiters.com/{c['company']}" if c.get("company") else None
     if ats in API_ONLY or not host:
@@ -89,18 +101,23 @@ def board_url(entry):
     return f"https://{host}{path if path.startswith('/') else '/' + path}"
 
 
+GONE_KINDS = ("moved", "dns")   # pipeline.resolve MOVED_KINDS: 404 or 410, another host, a host that does not resolve
+
+
 def days_between(a, b):
     return (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
 
 
-def build(roles, registry, read_days, open_names, days):
+def build(roles, registry, read_days, open_names, days, gone=None):
     """The file for one role set. registry: its rows (scrape.load_registry); read_days: {company: the day its file
     was last written, YYYY-MM-DD} for the employers that have a file in the set's scrape folder; open_names: the
-    employers with a row of the set in jobs_open.json; days: EXPIRE_DAYS. Returns (the file as a dict, employers left out for
-    want of a public board address)."""
+    employers with a row of the set in jobs_open.json; days: EXPIRE_DAYS; gone: {company: [(ats, config), ...]}, the
+    boards pipeline.resolve found moved or gone (gone_of). Returns (the file as a dict, {"no_url", "gone", "never"}:
+    the names left out of it, each sorted)."""
     from pipeline.scrape import ADAPTERS
+    gone = gone or {}
     reference = max(read_days.values()) if read_days else None
-    out, no_url, seen = [], [], set()
+    out, no_url, dead, never, seen = [], [], [], [], set()
     for e in registry:
         name = e.get("company")
         if not name or e.get("ats") not in ADAPTERS or name in seen:
@@ -111,13 +128,36 @@ def build(roles, registry, read_days, open_names, days):
             continue
         if last is not None and days_between(last, reference) <= days:
             continue   # read in the last `days` days: its postings are as the board says
+        if (e.get("ats"), e.get("config") or {}) in gone.get(name, ()):
+            dead.append(name)
+            continue   # the board we would link answers 404 or does not resolve
+        if last is None:
+            never.append(name)
+            continue   # never read: nothing says its address answers
         url = board_url(e)
         if not url:
             no_url.append(name)
             continue
         out.append({"company": name, "url": url, "last_read": last})
     out.sort(key=lambda r: (r["company"].casefold(), r["company"]))
-    return {"_note": NOTE, "roles": roles, "reference": reference, "days": days, "employers": out}, sorted(no_url)
+    return ({"_note": NOTE, "roles": roles, "reference": reference, "days": days, "employers": out},
+            {"no_url": sorted(no_url), "gone": sorted(dead), "never": sorted(never)})
+
+
+def gone_of(path):
+    """{company: [(ats, config), ...]}: the boards pipeline.resolve's file names as moved or gone (kind `moved` or
+    `dns`, the entry's own or its `health`'s), in its proposals and its research list. No file: {}."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        d = json.load(f)
+    got = {}
+    for p in (d.get("proposals") or []) + (d.get("needs_research") or []):
+        kind = p.get("kind") or (p.get("health") or {}).get("kind")
+        old = p.get("old") or {}
+        if p.get("company") and kind in GONE_KINDS and old.get("ats"):
+            got.setdefault(p["company"], []).append((old["ats"], old.get("config") or {}))
+    return got
 
 
 def read_days_of(registry, folder):
@@ -166,13 +206,15 @@ def main(argv=None):
     if not os.path.isdir(folder) or not any(n.endswith(".json") for n in os.listdir(folder)):
         sys.exit(f"unread_employers: no raw files in {os.path.relpath(folder, ROOT)} (pipeline.backlog pull --roles {a.roles} first)")
     reg = load_registry(a.roles)
-    data, no_url = build(a.roles, reg, read_days_of(reg, folder), open_names_of(os.path.join(DATA, "jobs_open.json"), a.roles), EXPIRE_DAYS)
+    proposals = os.path.join(ROOT, "data", "processed", f"board_proposals_{a.roles}.json")
+    data, left = build(a.roles, reg, read_days_of(reg, folder), open_names_of(os.path.join(DATA, "jobs_open.json"), a.roles),
+                       EXPIRE_DAYS, gone_of(proposals))
     path = out_path(a.roles)
     write(path, data)
-    never = sum(1 for r in data["employers"] if r["last_read"] is None)
-    logger.info("unread employers %s: %d not read in the %d days before %s and with no open posting (%d never read) -> %s; "
-                "%d left out with no public board address%s", a.roles, len(data["employers"]), EXPIRE_DAYS, data["reference"],
-                never, os.path.relpath(path, ROOT), len(no_url), (": " + ", ".join(no_url)) if no_url else "")
+    names = lambda k: f"{len(left[k])}" + (" (" + ", ".join(left[k]) + ")" if left[k] else "")
+    logger.info("unread employers %s: %d not read in the %d days before %s and with no open posting -> %s; left out: "
+                "board gone %s, never read %s, no public board address %s", a.roles, len(data["employers"]), EXPIRE_DAYS,
+                data["reference"], os.path.relpath(path, ROOT), names("gone"), names("never"), names("no_url"))
     return 0
 
 

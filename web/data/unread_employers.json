@@ -1,5 +1,5 @@
 {
- "_note": "The employers of this role set whose job board we did not read in the last `days` days before `reference` (the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the employer's own careers board, a page a person opens; last_read is the day we last read it (null: never). Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.",
+ "_note": "The employers of this role set whose job board we did not read in the last `days` days before `reference` (the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the employer's own careers board, a page a person opens; last_read is the day we last read it Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.",
  "roles": "product",
  "reference": "2026-12-21",
  "days": 14,
@@ -50,11 +50,6 @@
    "last_read": "2026-11-06"
   },
   {
-   "company": "Crossing Minds",
-   "url": "https://jobs.lever.co/crossing-minds",
-   "last_read": "2026-11-28"
-  },
-  {
    "company": "Crown Holdings",
    "url": "https://crownholdings.wd501.myworkdayjobs.com/CrownHoldings",
    "last_read": "2026-11-06"
@@ -87,11 +82,6 @@
   {
    "company": "Henry Schein",
    "url": "https://henryschein.wd1.myworkdayjobs.com/External_Careers",
-   "last_read": "2026-11-06"
-  },
-  {
-   "company": "Hilbert",
-   "url": "https://jobs.ashbyhq.com/hilberts",
    "last_read": "2026-11-06"
   },
   {
@@ -130,11 +120,6 @@
    "last_read": "2026-11-06"
   },
   {
-   "company": "MarqVision",
-   "url": "https://job-boards.greenhouse.io/marqvision",
-   "last_read": "2026-11-30"
-  },
-  {
    "company": "News Corp.",
    "url": "https://dowjones.wd1.myworkdayjobs.com/News_Corp_Australia_Careers",
    "last_read": "2026-11-06"
@@ -161,7 +146,7 @@
   },
   {
    "company": "Riot",
-   "url": "https://jobs.lever.co/tryriot",
+   "url": "https://apply.workable.com/riot/",
    "last_read": "2026-11-06"
   },
   {

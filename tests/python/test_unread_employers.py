@@ -1,6 +1,7 @@
 """The employers we cannot read now (pipeline.unread_employers): who is in the file (not read for EXPIRE_DAYS before
 the folder's reference day, and no open posting of the set), who leaves it (read again, or a posting open), the public
-board address of each kind of board, and the same bytes for the same inputs."""
+board address of each kind of board, the boards left out (gone by pipeline.resolve's file, never read), and the same
+bytes for the same inputs."""
 import json
 import random
 
@@ -13,8 +14,12 @@ def wd(name, host="x.wd1.myworkdayjobs.com", site="External"):
     return {"company": name, "ats": "workday", "config": {"host": host, "tenant": "x", "site": site}}
 
 
-def build(reg, read_days, open_names=(), days=DAYS):
-    return U.build("mba", reg, read_days, set(open_names), days)
+def build(reg, read_days, open_names=(), days=DAYS, gone=None):
+    return U.build("mba", reg, read_days, set(open_names), days, gone)
+
+
+def gh(name, board):
+    return {"company": name, "ats": "greenhouse", "config": {"board": board}}
 
 
 def names(data):
@@ -49,9 +54,49 @@ def test_an_employer_leaves_the_file_when_it_is_read_again_or_has_a_posting():
     assert names(later) == []
 
 
-def test_an_employer_of_the_registry_with_no_file_was_never_read():
-    data, _ = build([wd("New"), wd("Fresh")], {"Fresh": "2026-12-26"})
-    assert data["employers"] == [{"company": "New", "url": "https://x.wd1.myworkdayjobs.com/External", "last_read": None}]
+def test_an_employer_of_the_registry_with_no_file_was_never_read_and_is_left_out_and_named():
+    # nothing says a board we never read answers, so it gets no link
+    data, left = build([wd("New"), wd("Fresh")], {"Fresh": "2026-12-26"})
+    assert names(data) == [] and left["never"] == ["New"] and left["gone"] == []
+
+
+def proposals(tmp_path, entries):
+    p = tmp_path / "board_proposals_mba.json"
+    p.write_text(json.dumps({"date": "2026-12-26", "proposals": [e for e in entries if "new" in e],
+                             "needs_research": [e for e in entries if "new" not in e]}))
+    return str(p)
+
+
+def test_a_board_resolve_found_moved_or_gone_is_left_out_whether_or_not_a_new_board_was_proposed(tmp_path):
+    old = lambda b: {"ats": "greenhouse", "config": {"board": b}, "url": f"https://job-boards.greenhouse.io/{b}"}
+    path = proposals(tmp_path, [
+        {"company": "Amca", "old": old("amca"), "kind": "moved", "misses": 1, "tried": []},             # 404, nothing found
+        {"company": "Altana AI", "old": old("altanaai"), "new": {"ats": "ashby", "config": {"board": "altana"}},
+         "found": "https://altana.ai/careers", "verified": "x", "health": {"kind": "moved", "misses": 1}},  # 404, new board proposed
+        {"company": "Celanese", "old": {"ats": "icims", "config": {"host": "career-celanese.icims.com"}}, "kind": "dns"},
+        {"company": "Slow Co", "old": old("slowco"), "kind": "timeout", "misses": 3},                     # not gone: answered slowly
+    ])
+    gone = U.gone_of(path)
+    assert sorted(gone) == ["Altana AI", "Amca", "Celanese"]
+    reg = [gh("Amca", "amca"), gh("Altana AI", "altanaai"),
+           {"company": "Celanese", "ats": "icims", "config": {"host": "career-celanese.icims.com"}}, gh("Slow Co", "slowco"), wd("Fresh")]
+    read = {"Amca": "2026-11-15", "Altana AI": "2026-11-15", "Celanese": "2026-11-15", "Slow Co": "2026-11-15", "Fresh": "2026-12-26"}
+    data, left = build(reg, read, gone=gone)
+    assert names(data) == ["Slow Co"]
+    assert left["gone"] == ["Altana AI", "Amca", "Celanese"] and left["never"] == []
+
+
+def test_an_entry_about_a_board_the_registry_no_longer_holds_does_not_count(tmp_path):
+    # Nothing moved from Greenhouse to Kula in the registry: resolve's entry is about the old board
+    path = proposals(tmp_path, [{"company": "Nothing", "old": {"ats": "greenhouse", "config": {"board": "nothing"}}, "kind": "moved"}])
+    reg = [{"company": "Nothing", "ats": "kula", "config": {"account": "nothing"}}, wd("Fresh")]
+    data, left = build(reg, {"Nothing": "2026-11-27", "Fresh": "2026-12-26"}, gone=U.gone_of(path))
+    assert data["employers"] == [{"company": "Nothing", "url": "https://careers.kula.ai/nothing", "last_read": "2026-11-27"}]
+    assert left["gone"] == []
+
+
+def test_no_resolve_file_leaves_nobody_out(tmp_path):
+    assert U.gone_of(str(tmp_path / "none.json")) == {}
 
 
 def test_an_employer_with_no_adapter_is_not_one_we_tried_to_read():
@@ -63,8 +108,8 @@ def test_an_employer_with_no_adapter_is_not_one_we_tried_to_read():
 def test_an_employer_whose_board_has_no_public_address_is_left_out_and_named():
     reg = [{"company": "Home Depot", "ats": "mcloud", "config": {"host": "jobsapi-internal.m-cloud.io", "path": "/api/job"}},
            wd("Fresh")]
-    data, no_url = build(reg, {"Fresh": "2026-12-26"})
-    assert names(data) == [] and no_url == ["Home Depot"]
+    data, left = build(reg, {"Home Depot": "2026-11-15", "Fresh": "2026-12-26"})
+    assert names(data) == [] and left["no_url"] == ["Home Depot"]
 
 
 def test_no_file_at_all_gives_an_empty_list_and_no_reference():
@@ -78,6 +123,8 @@ def test_the_board_address_is_a_page_a_person_opens_for_every_kind_of_board():
     assert url("greenhouse", board="stripe") == "https://job-boards.greenhouse.io/stripe"
     assert url("lever", board="shieldai") == "https://jobs.lever.co/shieldai"
     assert url("ashby", board="openai") == "https://jobs.ashbyhq.com/openai"
+    assert url("kula", account="nothing") == "https://careers.kula.ai/nothing"
+    assert url("workable", account="riot") == "https://apply.workable.com/riot/"
     assert url("smartrecruiters", company="AECOM2") == "https://careers.smartrecruiters.com/AECOM2"
     assert url("oracle_hcm", host="jpmc.fa.oraclecloud.com", siteNumber="CX_1001") == "https://jpmc.fa.oraclecloud.com/hcmUI/CandidateExperience/en/sites/CX_1001/requisitions"
     assert url("successfactors", host="jobs.exxonmobil.com") == "https://jobs.exxonmobil.com/search/"
