@@ -98,6 +98,20 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (JR2026148296)"
  },
  {
+  "company": "Baker Hughes",
+  "board": {
+   "host": "bakerhughes.wd5.myworkdayjobs.com",
+   "tenant": "bakerhughes",
+   "site": "BakerHughes"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.bakerhughes.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "one search: 5 of 5 apply links on this board, jobId is the requisition id (R172397)"
+ },
+ {
   "company": "Barclays",
   "board": {
    "host": "barclays.wd3.myworkdayjobs.com",
@@ -110,6 +124,20 @@
   },
   "verified": "2026-12-17",
   "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR-0000141547)"
+ },
+ {
+  "company": "Baxter International",
+  "board": {
+   "host": "baxter.wd1.myworkdayjobs.com",
+   "tenant": "baxter",
+   "site": "baxter"
+  },
+  "ats": "careers_sitemap",
+  "config": {
+   "host": "jobs.baxter.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 518 job pages, 4 of 4 link to this board, and the identifier is the number of the requisition id (211191 for JR-211191)"
  },
  {
   "company": "Becton Dickinson",
@@ -182,6 +210,20 @@
   },
   "verified": "2026-12-17",
   "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R1006788)"
+ },
+ {
+  "company": "Carrier Global",
+  "board": {
+   "host": "carrier.wd5.myworkdayjobs.com",
+   "tenant": "carrier",
+   "site": "jobs"
+  },
+  "ats": "careers_sitemap",
+  "config": {
+   "host": "jobs.carrier.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 698 job pages, 166 of 166 read link to this board and end in their identifier"
  },
  {
   "company": "Cencora",
@@ -437,6 +479,20 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R4049342)"
  },
  {
+  "company": "GE Vernova",
+  "board": {
+   "host": "gevernova.wd5.myworkdayjobs.com",
+   "tenant": "gevernova",
+   "site": "Vernova_ExternalSite"
+  },
+  "ats": "careers_sitemap",
+  "config": {
+   "host": "careers.gevernova.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "sitemap index with 2040 job pages in each of three languages, 4 of 4 link to this board and end in their identifier"
+ },
+ {
   "company": "Genuine Parts",
   "board": {
    "host": "genpt.wd1.myworkdayjobs.com",
@@ -575,6 +631,20 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-281337)"
+ },
+ {
+  "company": "McKesson",
+  "board": {
+   "host": "mckesson.wd3.myworkdayjobs.com",
+   "tenant": "mckesson",
+   "site": "External_Careers"
+  },
+  "ats": "careers_sitemap",
+  "config": {
+   "host": "careers.mckesson.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 696 job pages, 4 of 4 link to this board and end in their identifier"
  },
  {
   "company": "Merck",
@@ -790,6 +860,20 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-799884)"
  },
  {
+  "company": "Stryker",
+  "board": {
+   "host": "stryker.wd1.myworkdayjobs.com",
+   "tenant": "stryker",
+   "site": "StrykerCareers"
+  },
+  "ats": "careers_sitemap",
+  "config": {
+   "host": "careers.stryker.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "sitemap index with 1245 job pages, 4 of 4 link to this board and end in their identifier"
+ },
+ {
   "company": "Sysco",
   "board": {
    "host": "sysco.wd5.myworkdayjobs.com",
@@ -901,5 +985,19 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R000107473)"
+ },
+ {
+  "company": "Wells Fargo",
+  "board": {
+   "host": "wf.wd1.myworkdayjobs.com",
+   "tenant": "wf",
+   "site": "WellsFargoJobs"
+  },
+  "ats": "careers_sitemap",
+  "config": {
+   "host": "www.wellsfargojobs.com"
+  },
+  "verified": "2026-12-27",
+  "notes": "sitemap of 1296 jobs in several languages, 4 of 4 link to this board (on wd1.myworkdaysite.com) and end in their identifier"
  }
 ]

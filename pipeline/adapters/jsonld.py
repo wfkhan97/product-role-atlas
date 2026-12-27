@@ -30,6 +30,8 @@ def location(p):
     if isinstance(loc, list):
         loc = loc[0] if loc else {}
     addr = loc.get("address", {}) if isinstance(loc, dict) else {}
+    if isinstance(addr, list):   # Wells Fargo
+        addr = addr[0] if addr else {}
     if not isinstance(addr, dict):
         return ""
     return ", ".join(x for x in [addr.get("addressLocality"), addr.get("addressRegion"), addr.get("addressCountry")] if isinstance(x, str) and x)

@@ -7719,6 +7719,27 @@ The owner (2026-12-26): the scraper keeps the Chrome User-Agent it sends (`UA` i
 rule "no browser imitation" of 2026-11-28 and 2026-12-17 is withdrawn; its words are taken out of those two sections.
 No code changed: a board that answers with a challenge is still left alone for the run (`common.is_challenge`).
 
+## Workday's challenged boards: careers sites read from their sitemap (`claude/project-thread-d7rrnt`, 2026-12-27)
+
+The owner chose employers' own careers sites as the way to read refused boards (a dry run of 2026-12-27 read 0 of 20
+Workday boards) and approved a reader that takes job pages from an employer's sitemap, Carrier first.
+`pipeline/adapters/careers_sitemap.py` is that reader, a front end like the others (`scrape.read_front`): it adds and
+refreshes postings and closes none. These sitemaps have no 100-job cap, unlike Workday's own.
+
+- **Seven rows added to `data/raw/workday_fronts.json` (64 to 71).** Six use the new reader: Baxter, Carrier, GE
+  Vernova, McKesson, Stryker, Wells Fargo. Read with the tech title rule on 2026-12-27, they gave 357 postings, every one
+  with a requisition id of its board; Carrier with all three title rules gave 166 of 166. Baker Hughes is a Phenom site and
+  takes the Phenom reader (5 of 5 on the board).
+- **Baxter's id.** Its page names 211191 for a path ending in `_JR-211191-1`; the reader takes the path's `JR-211191`.
+  Baxter was left out on 2026-12-17 because the board wrote `JR - 213477`. It changed its form: the board's API gave the
+  spaced form last for postings first seen on 2026-11-15, and all 103 postings first seen since 2026-12-18 have `JR-`.
+  A stored row in the old form is found by its job path and keeps its id.
+- **Not added.** Disney's sitemap lists 733 jobs, but its pages carry no JobPosting block and no link to the board.
+  Travelers' and Allstate's sitemaps list no jobs. Intel's robots.txt redirects to a host this environment does not reach.
+  IQVIA refuses its job pages with a challenge, and PwC's site gave no connection: both unread.
+- **Left out on purpose.** The 12 Radancy rows still use the site's search. The robots.txt of all four Radancy sites read
+  on 2026-12-27 (Baxter, Carrier, Disney, McKesson) disallows its path, `/search-jobs/`; see "Later".
+
 ## Workday's challenged boards: the front ends left to try (`fix/workday-fronts-left-to-try`, 2026-12-26)
 
 The "Later" list named the front ends that failed the check of 2026-11-28 or 2026-12-17. Each was asked again on
@@ -8083,11 +8104,12 @@ One line per item; the section that explains it is named where it helps.
 
 **The owner's items**
 - Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
-  home address, more from a hosted runner. 64 have a front end (`data/raw/workday_fronts.json`) and the others are
+  home address, more from a hosted runner. 71 have a front end (`data/raw/workday_fronts.json`) and the others are
   read from the board's sitemap, at most 100 pages ("Workday's challenged boards: more front ends and the sitemap",
-  2026-12-17; "the front ends left to try", 2026-12-26). Left to try: KBR's jobs.kbr.com (it answered the search
-  with a 403); Baxter's Radancy front (the board writes "JR - 213477", which neither the page nor the job path
-  spells); a licensed feed whose terms allow display (TheirStack:
+  2026-12-17; "the front ends left to try", 2026-12-26; "careers sites read from their sitemap", 2026-12-27). Left to try: the
+  12 Radancy rows moved to the sitemap reader (their search path is disallowed by robots.txt on all four Radancy sites read);
+  Disney's careers site (jobs in its sitemap, no JobPosting block); more refused employers' sitemaps; KBR's jobs.kbr.com (it answered the search
+  with a 403); a licensed feed whose terms allow display (TheirStack:
   section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac runners
   (`docs/SELF_HOSTED_RUNNER.md`; `REFRESH_SELF_HOSTED` names every family but iCIMS) raise the share that answers, no
   more: on 2026-12-18 the Mac left 149 product and 117 tech Workday employers unread.

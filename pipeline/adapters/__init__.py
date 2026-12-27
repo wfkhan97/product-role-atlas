@@ -1,6 +1,6 @@
 import sys
 
-from . import greenhouse, lever, ashby, workday, eightfold, phenom, oracle_hcm, smartrecruiters, amazon, apple, google, gs_graphql, jibe, paradox, radancy, bofa_servlet, mcloud, successfactors, icims, meta, mckinsey, avature, kpmg, talnet, yello, workable, kula
+from . import greenhouse, lever, ashby, workday, eightfold, phenom, oracle_hcm, smartrecruiters, amazon, apple, google, gs_graphql, jibe, paradox, radancy, bofa_servlet, mcloud, successfactors, icims, meta, mckinsey, avature, kpmg, talnet, yello, workable, kula, careers_sitemap
 
 ADAPTERS = {
     "greenhouse": greenhouse.fetch,
@@ -30,6 +30,7 @@ ADAPTERS = {
     "yello": yello.fetch,
     "workable": workable.fetch,
     "kula": kula.fetch,
+    "careers_sitemap": careers_sitemap.fetch,   # a front end of a Workday board only (data/raw/workday_fronts.json)
 }
 
 # ats -> still_open(company, cfg, posting): True on the board, False gone, None cannot tell. pipeline.scrape asks it

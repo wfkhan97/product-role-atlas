@@ -363,7 +363,7 @@ prints the counts by hand (`--only`, `--failing`, `--ats`, `--shards workday=2`)
 A scrape job stops asking a site that refuses
 its address after 50 requests and leaves that site's employers as they were. On any runner, a board that answers with
 its front's challenge page is left alone after that one request and the other boards are read; an employer listed in
-`data/raw/workday_fronts.json` (Phenom, Radancy and Eightfold careers sites) is then read from its own careers site, and
+`data/raw/workday_fronts.json` (Phenom, Radancy and Eightfold careers sites, or any site whose sitemap lists its jobs) is then read from its own careers site, and
 one with none, or whose careers site fails, from the board's published `siteMap.xml` (at most 100 job pages; a
 challenge on any of them ends the host for the run). Both add and refresh postings and close none, and the file's
 `partial` says which was read. `pipeline.scrape --no-sitemap` skips the sitemap, `--no-fallback` both. Every stage run writes
