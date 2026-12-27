@@ -12,7 +12,7 @@ import requests
 from requests.structures import CaseInsensitiveDict
 
 from pipeline import scrape
-from pipeline.adapters import common, eightfold, phenom, radancy, workday, workday_sitemap
+from pipeline.adapters import careers_sitemap, common, eightfold, phenom, radancy, workday, workday_sitemap
 
 FIX = os.path.join(os.path.dirname(__file__), "fixtures", "workday_fronts")
 BOEING = {"host": "boeing.wd1.myworkdayjobs.com", "tenant": "boeing", "site": "EXTERNAL_CAREERS"}
@@ -178,6 +178,99 @@ def test_a_radancy_front_does_not_read_again_a_page_the_backlog_holds(monkeypatc
     asked.clear()
     jobs = radancy.fetch("Boeing", {"host": "jobs.boeing.com", "queries": ["manager"], "held": common.Held([stored])}, lambda t: True)
     assert len([u for u in asked if "/search-jobs/" not in u]) == 2 and jobs[0]["extra"] == {}, "a Radancy employer of its own is read as before"
+
+
+# -- an employer's own careers site read from its sitemap ---------------------------------------------------------------
+
+SITE = "https://jobs.boeing.com"
+PM = SITE + "/en/job/wichita/production-manager/185/1"
+FRONT = {"host": "jobs.boeing.com", "board": BOEING}
+
+
+def _urlset(*urls):
+    return answer("<urlset>" + "".join(f"<url><loc>{u}</loc></url>" for u in urls) + "</urlset>")
+
+
+def _boeing_page(req="JR2026529979", ident=None):
+    """The recorded Boeing page as the page of requisition `req`, whose JSON-LD names it `ident`."""
+    page = fixture("radancy_boeing_job.html").replace('"value": "JR2026529979"', f'"value": "{ident or req}"')
+    return answer(page.replace("_JR2026529979-1", f"_{req}-1"))
+
+
+def test_a_careers_sitemap_gives_the_boards_jobs_and_never_asks_a_search(monkeypatch):
+    welder = SITE + "/en/job/wichita/welder/185/2"
+    asked = _session(monkeypatch, {f"{SITE}/sitemap.xml": _urlset(SITE, SITE + "/en/category/x-jobs/185/7/1", PM.replace("/en/", "/fr/"), PM,
+                                                                  welder, "https://other.com/en/job/wichita/manager/185/3"), PM: _boeing_page()})
+    monkeypatch.setattr(careers_sitemap.time, "sleep", lambda s: None)
+    common.start_fetch()
+    jobs = careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: "manager" in t.lower())
+    assert asked == [f"{SITE}/sitemap.xml", PM], "one page per job, the English one, on this host, whose spelled title the rule takes"
+    assert [(j["external_id"], j["url"], j["extra"]) for j in jobs] == [
+        ("JR2026529979", "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/job/USA---Wichita-KS/Production-Manager_JR2026529979-1",
+         {"front_url": PM})] and common.listing_failures() == []
+
+
+def test_the_three_forms_of_a_careers_sites_job_path():
+    of = careers_sitemap.job_of_path
+    assert of("/en/job/round-lake/intern-r-and-d/152/104895522480") == ("104895522480", "intern r and d", "en")
+    assert of("/de/government-affairs-director/job/R5061681") == ("R5061681", "government affairs director", "de")
+    assert of("/wind-hub-manager/job/R5062195") == ("R5062195", "wind hub manager", "")
+    assert of("/fr/jobs/r-593422/personal-banker-little-silver/") == ("r-593422", "personal banker little silver", "fr")
+    assert of("/en/job/k%c3%b6ln/gro%c3%9fhandel-manager/1/2") == ("2", "gro\u00dfhandel manager", "en")
+    assert of("/en/category/engineering-jobs/29289/72261/1") is None and of("/en/jobs/") is None
+
+
+def test_a_careers_sitemap_index_is_followed_and_an_empty_one_is_a_failed_listing(monkeypatch):
+    index = f"<sitemapindex><sitemap><loc>{SITE}/s1.xml</loc></sitemap><sitemap><loc>https://other.com/s.xml</loc></sitemap></sitemapindex>"
+    asked = _session(monkeypatch, {f"{SITE}/sitemap.xml": answer(index), f"{SITE}/s1.xml": _urlset(PM), PM: _boeing_page()})
+    assert len(careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True)) == 1 and asked == [f"{SITE}/sitemap.xml", f"{SITE}/s1.xml", PM]
+    _session(monkeypatch, {f"{SITE}/sitemap.xml": _urlset()})
+    common.start_fetch()
+    assert careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True) == []
+    assert common.listing_failures() == ["careers sitemap: jobs.boeing.com lists no job page"]
+
+
+def test_a_careers_page_names_its_requisition_or_none(monkeypatch):
+    pages = {PM[:-1] + "1": _boeing_page("JR-211191", "211191"), PM[:-1] + "2": _boeing_page("JR7", "999"),
+             PM[:-1] + "3": answer(_boeing_page("JR8").text.replace("/EXTERNAL_CAREERS/job/", "/EXTERNAL_CAREERS_POLAND/job/"))}
+    _session(monkeypatch, {f"{SITE}/sitemap.xml": _urlset(*pages), **pages})
+    monkeypatch.setattr(careers_sitemap.time, "sleep", lambda s: None)
+    jobs = careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True)
+    assert [j["external_id"] for j in jobs] == ["JR-211191", None], "Baxter's form; an unrelated identifier; another site's job left out"
+
+
+def test_a_careers_page_with_its_address_in_a_list_keeps_its_place_and_the_day_it_was_posted(monkeypatch):
+    ld = {"@type": "JobPosting", "title": "Manager", "identifier": "JR9", "description": "text", "datePosted": "2026-12-21T00:00:00+00:00",
+          "jobLocation": [{"address": [{"addressLocality": "FORT MYERS", "addressRegion": "Florida", "addressCountry": "United States of America"}]}]}
+    link = "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/job/Fort-Myers/Manager_JR9"
+    page = f'<script type="application/ld+json">{json.dumps(ld)}</script><a href="{link}/apply">Apply</a>'
+    _session(monkeypatch, {f"{SITE}/sitemap.xml": _urlset(PM), PM: answer(page)})
+    j = careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True)[0]
+    assert (j["location"], j["posted"], j["external_id"]) == ("FORT MYERS, Florida, United States of America", "2026-12-21", "JR9")
+
+
+def test_a_held_careers_page_is_not_read_again(monkeypatch):
+    stored = {"external_id": "JR1", "title": "Production Manager, Pay & Benefits", "description": "stored text", "url": JOB, "extra": {"front_url": PM}}
+    asked = _session(monkeypatch, {f"{SITE}/sitemap.xml": _urlset(PM)})
+    common.start_fetch()
+    assert careers_sitemap.fetch("Boeing", dict(FRONT, held=common.Held([stored])), lambda t: True) == [stored]
+    assert asked == [f"{SITE}/sitemap.xml"] and common.texts_reused() == 1
+
+
+def test_a_challenge_on_a_careers_page_ends_the_read_and_keeps_what_was_read(monkeypatch):
+    two, three = PM[:-1] + "2", PM[:-1] + "3"
+    listed = {f"{SITE}/sitemap.xml": _urlset(PM, two, three)}
+    asked = _session(monkeypatch, {**listed, PM: _boeing_page(), two: answer("Security Check", **CHALLENGE)})
+    monkeypatch.setattr(careers_sitemap.time, "sleep", lambda s: None)
+    common.start_fetch()
+    assert len(careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True)) == 1
+    assert asked[1:] == [PM, two] and common.listing_failures() == [
+        "careers sitemap: jobs.boeing.com refused a job page after 1 read; it is asked nothing more"]
+    common._challenged.clear()
+    asked = _session(monkeypatch, {**listed, PM: answer("Security Check", **CHALLENGE)})
+    with pytest.raises(common.Refused):
+        careers_sitemap.fetch("Boeing", dict(FRONT), lambda t: True)
+    assert asked[1:] == [PM]
 
 
 def test_an_eightfold_front_does_not_read_again_a_detail_the_backlog_holds(monkeypatch):
@@ -465,6 +558,6 @@ def test_every_front_end_fronts_a_workday_board_of_the_registry():
         assert b in boards, f"{r['company']}: no Workday board {b} in the registry"
         assert b not in seen, f"{r['company']}: two front ends for one board"
         seen.add(b)
-        assert r["ats"] in ("phenom", "radancy", "eightfold") and r["config"].get("host") and r.get("verified")
+        assert r["ats"] in ("phenom", "radancy", "eightfold", "careers_sitemap") and r["config"].get("host") and r.get("verified")
         if r["ats"] == "eightfold":
             assert r["config"].get("domain")
