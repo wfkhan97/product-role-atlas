@@ -7697,6 +7697,22 @@ Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, an
 - `graph_mba.json` was rebuilt with `build_graph`; the carrier is its only change. Its `generated` date stays
   2026-12-20, and the files where only that date moved are left out: the site shows it as the day the data was refreshed.
 
+## Two boards to Ashby, and why iCIMS answers nothing (`claude/project-thread-vurwvu`, 2026-12-27)
+
+**The boards.** Altana AI (Greenhouse `altanaai` to Ashby `altana`) and Defense Unicorns (Greenhouse `defenseunicorns` to
+Ashby `defenseunicorns`), in `registry_startups.json`; `pipeline.merge_registry` writes `data/registry.json`. The old
+boards answer 404. Each employer's careers page links the new one, and the resolver read a title from each on 2026-12-26.
+Defense Unicorns' page still links Greenhouse for its Skill Bridge program only.
+
+**iCIMS.** The adapter is not at fault: it fetched 674 postings on 2026-12-13. iCIMS took all its products offline on
+2026-12-17 at 11:00 New York time over "a potential security incident" (`https://icimsstatuspage.statuspage.io/`). The
+refreshes got 504 on 2026-12-18 and 12-19, and host names that do not resolve since 2026-12-22. Jibe, also an iCIMS
+product, failed from the same days; that it is the same outage is an inference.
+
+**Decided** (owner, 2026-12-27): no code change. The 14-day expiry hides these postings as it does any other, and a
+refresh of `icims` and `jibe` for each role set runs once the service is back. Until then a board proposal for an iCIMS
+employer is not applied: a host that does not resolve is the outage, not a move.
+
 ## Workday's challenged boards: the front ends left to try (`fix/workday-fronts-left-to-try`, 2026-12-26)
 
 The "Later" list named the front ends that failed the check of 2026-11-28 or 2026-12-17. Each was asked again on
@@ -8078,10 +8094,8 @@ One line per item; the section that explains it is named where it helps.
 - The Mac runners' reboot: automatic login for `agents` is set and FileVault is off, but no reboot has shown the four
   LaunchAgents come back on their own. Until one does, after any restart log in as `agents` and check Settings >
   Actions > Runners.
-- iCIMS answered 504 to every listing request on 2026-12-18 from the Mac and from GitHub (0 fetched, nothing closed).
-  If it repeats, look at the request the adapter sends (`in_iframe=1` search pages) against the boards in a browser.
-- Jibe: connect timeouts for 18 of 20 product and tech employers (22 of 25 MBA) from both addresses on 2026-12-18.
-  Find whether the hosts moved or block both ranges.
+- iCIMS and Jibe: refresh both families for each role set once iCIMS is back from its outage of 2026-12-17 (the section of
+  2026-12-27). If Jibe hosts still time out then, find whether they moved or block both ranges.
 - `refresh-tech.yml`'s dispatch defaults `count_only` to true, so a hand run meant as a refresh only counts. Whether
   to default it to false now that the set refreshes weekly is a workflow change (README says how to run it).
 - A staleness rule: `last_seen` is not in `web/data/`, and Find jobs shows a posting whose board was last read weeks
