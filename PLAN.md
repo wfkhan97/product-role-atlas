@@ -4272,7 +4272,7 @@ A one-night refresh from the owner's laptop (a runner installed there, then stop
   laptop: 73 of 304 boards answered, 231 answered the challenge. One GET of each board's published `siteMap.xml`
   (named in its robots.txt): 202 of 308 answered, 102 the challenge, and the two sets differ (25 boards refused the
   sitemap and answered the listing).
-- **The scraper is not made to pass the challenge** (no other client, no browser imitation, no retry against it).
+- **The scraper is not made to pass the challenge** (no other client, no retry against it).
   The stop rule of 2026-11-27 counted the challenges per site, so 28 of the first 50 ended every Workday employer.
   Now a host that answers the challenge is left alone from that request on (`common.is_challenge`, `challenged`),
   the answer is not counted toward the site's share, and the other boards are read. A challenged board's file is as
@@ -7222,7 +7222,7 @@ The owner's words for the demo recording, two wording changes on `feat/demo-line
 ## Workday's challenged boards: more front ends and the sitemap (`feat/workday-fronts-and-sitemap`, 2026-12-17)
 
 The owner asked for more of the challenged Workday boards to be read, without getting past the challenge: no other
-client, no browser imitation, no proxy or IP rotation, no retry against a challenged board ("Workday answers a
+client, no proxy or IP rotation, no retry against a challenged board ("Workday answers a
 challenge board by board" stands). Order per employer: the board; if it refuses (`common.Refused`), the employer's
 front end; if it has none or the front end fails, the board's published sitemap (`scrape.read_refused`). Both add and
 refresh postings and close none; the file's `partial` says which was read ("the board refused this address; its
@@ -7712,6 +7712,12 @@ product, failed from the same days; that it is the same outage is an inference.
 **Decided** (owner, 2026-12-27): no code change. The 14-day expiry hides these postings as it does any other, and a
 refresh of `icims` and `jibe` for each role set runs once the service is back. Until then a board proposal for an iCIMS
 employer is not applied: a host that does not resolve is the outage, not a move.
+
+## The scraper keeps its Chrome name (`claude/project-thread-d7rrnt`, 2026-12-26)
+
+The owner (2026-12-26): the scraper keeps the Chrome User-Agent it sends (`UA` in `pipeline/adapters/common.py`), and the
+rule "no browser imitation" of 2026-11-28 and 2026-12-17 is withdrawn; its words are taken out of those two sections.
+No code changed: a board that answers with a challenge is still left alone for the run (`common.is_challenge`).
 
 ## Workday's challenged boards: the front ends left to try (`fix/workday-fronts-left-to-try`, 2026-12-26)
 
