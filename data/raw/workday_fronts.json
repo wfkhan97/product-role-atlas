@@ -198,6 +198,20 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R2616378)"
  },
  {
+  "company": "Chewy",
+  "board": {
+   "host": "chewy.wd5.myworkdayjobs.com",
+   "tenant": "chewy",
+   "site": "External"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.chewy.com"
+  },
+  "verified": "2026-12-26",
+  "notes": "one search page and one job detail: 100 of 100 apply links on this board, in its wd5.myworkdaysite.com/recruiting/chewy/External form; jobId is the requisition id and ends the job path (R30156); the detail gives the description"
+ },
+ {
   "company": "Cigna Group",
   "board": {
    "host": "cigna.wd5.myworkdayjobs.com",
@@ -266,6 +280,35 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-52471)"
+ },
+ {
+  "company": "Cullen/Frost",
+  "board": {
+   "host": "frostbank.wd5.myworkdayjobs.com",
+   "tenant": "frostbank",
+   "site": "external"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "careers.frostbank.com"
+  },
+  "verified": "2026-12-26",
+  "notes": "one search page and one job detail: 100 of 100 apply links on this board (the links spell the site External); jobId is the requisition id and ends the job path (R232157); the detail gives the description"
+ },
+ {
+  "company": "Danaher",
+  "board": {
+   "host": "danaher.wd1.myworkdayjobs.com",
+   "tenant": "danaher",
+   "site": "DanaherJobs"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.danaher.com",
+   "board_only": true
+  },
+  "verified": "2026-12-26",
+  "notes": "one search page and one job detail: 84 of 100 apply links on this board, jobId the requisition id ending the job path in all 84 (R1262749); the other 16 are jobs in China whose apply link is app.mokahr.com, so board_only: only the board's jobs are taken; the detail gives the description"
  },
  {
   "company": "DaVita",
@@ -534,6 +577,37 @@
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-281337)"
  },
  {
+  "company": "Merck",
+  "board": {
+   "host": "msd.wd5.myworkdayjobs.com",
+   "tenant": "msd",
+   "site": "SearchJobs"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.merck.com",
+   "board_only": true
+  },
+  "verified": "2026-12-26",
+  "notes": "one search page and one job detail: 61 of 100 apply links on this board, jobId the requisition id ending the job path in all 61 (R426657); the other 39 are Hiring Our Heroes fellowships with P- ids (P-101024) and no apply link, so board_only: only the board's jobs are taken; the detail gives the description"
+ },
+ {
+  "company": "Micron Technology",
+  "board": {
+   "host": "micron.wd1.myworkdayjobs.com",
+   "tenant": "micron",
+   "site": "External"
+  },
+  "ats": "eightfold",
+  "config": {
+   "host": "careers.micron.com",
+   "domain": "micron.com",
+   "api": "pcsx"
+  },
+  "verified": "2026-12-26",
+  "notes": "one search page (product manager) and one detail: 10 of 10 atsJobId in the board's JR form (JR117683), 3 of them requisitions of job paths of this board in web/data; the detail links no job of the board, so a new posting has the Eightfold page as its URL; on 2026-12-17 the same API answered 403 to every request after one search and one detail"
+ },
+ {
   "company": "Oshkosh",
   "board": {
    "host": "oshkoshcorporation.wd5.myworkdayjobs.com",
@@ -756,6 +830,21 @@
   },
   "verified": "2026-11-28",
   "notes": "one search page: 20 of 20 apply links on this board, jobId is the requisition id (R-01371461)"
+ },
+ {
+  "company": "TJX",
+  "board": {
+   "host": "tjx.wd1.myworkdayjobs.com",
+   "tenant": "tjx",
+   "site": "TJX_EXTERNAL"
+  },
+  "ats": "phenom",
+  "config": {
+   "host": "jobs.tjx.com",
+   "board_only": true
+  },
+  "verified": "2026-12-26",
+  "notes": "one search page and one job detail: 99 of 100 apply links on this board, in its wd1.myworkdaysite.com/recruiting/tjx/TJX_EXTERNAL form, jobId the requisition id ending the job path in all 99 (R2329547); the other is a job in Spain with a P- id (P-100100) and no apply link, so board_only; the detail gives the description"
  },
  {
   "company": "Truist Financial",

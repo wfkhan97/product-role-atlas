@@ -1,0 +1,47 @@
+{
+ "refineSearch": {
+  "totalHits": 3,
+  "data": {
+   "jobs": [
+    {
+     "jobId": "R426657",
+     "jobSeqNo": "MERCUSR426657ENUS",
+     "reqId": "R426657",
+     "title": "Vice President, Regulatory Affairs \u2013 CMC Large Molecule and Device Quality & Regulatory",
+     "applyUrl": "https://msd.wd5.myworkdayjobs.com/en-US/SearchJobs/job/USA---New-Jersey---Rahway/Vice-President--Regulatory-Affairs---CMC-Large-Molecule-and-Device-Quality---Regulatory_R426657/apply",
+     "locale": "en_US",
+     "city": "Rahway",
+     "state": "New Jersey",
+     "country": "United States of America",
+     "postedDate": "2026-11-18T00:00:00.000+0000",
+     "category": "Regulatory Affairs"
+    },
+    {
+     "jobId": "R428346",
+     "jobSeqNo": "MERCUSR428346ENUS",
+     "reqId": "R428346",
+     "title": "Scientist, Discovery Chemistry (on-site)",
+     "applyUrl": "https://msd.wd5.myworkdayjobs.com/en-US/SearchJobs/job/USA---California---South-San-Francisco-Grand-Ave/Scientist--Discovery-Chemistry--on-site-_R428346-1/apply",
+     "locale": "en_US",
+     "city": "South San Francisco",
+     "state": "California",
+     "country": "United States of America",
+     "postedDate": "2026-11-19T00:00:00.000+0000",
+     "category": "Research & Development"
+    },
+    {
+     "jobId": "P-101024",
+     "jobSeqNo": "MERCUSP101024ENUS",
+     "reqId": "P-101024",
+     "title": "Director, Operational Technology Security Strategy & Execution (Hiring Our Heroes Corporate Fellow)",
+     "locale": "en_US",
+     "city": "Rahway",
+     "state": "New Jersey",
+     "country": "United States",
+     "postedDate": "2026-06-16T00:00:00.000+0000",
+     "category": "IT & Digital Data"
+    }
+   ]
+  }
+ }
+}
