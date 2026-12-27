@@ -40423,7 +40423,7 @@
  {
   "company": "Defense Unicorns",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
    "board": "defenseunicorns"
   },
@@ -40436,6 +40436,7 @@
   ],
   "stage_from_fund": null,
   "description": "Continuous software delivery for national security missions.",
+  "notes": "2026-12-27: moved from greenhouse {\"board\": \"defenseunicorns\"}, which answered 404 (pipeline.resolve in the refreshes of 2026-12-22, 2026-12-24 and 2026-12-26); https://defenseunicorns.com/careers/ links \"view all openings\" to jobs.ashbyhq.com/defenseunicorns, and the resolver read the board on 2026-12-26.",
   "sector": "Technology",
   "industry": null,
   "investor": "Sapphire Ventures",
@@ -43894,40 +43895,6 @@
   }
  },
  {
-  "company": "Formation",
-  "group": "startup",
-  "ats": "ashby",
-  "config": {
-   "board": "formation"
-  },
-  "verified": true,
-  "pm_postings": 1,
-  "sample_title": "Director/Senior Director, Product - Applied Data Science",
-  "website": "https://formation.dev",
-  "funds": [
-   "a16z"
-  ],
-  "stage_from_fund": null,
-  "description": "Formation is a remote fellowship for ambitious software engineers looking to land the next step in their career. Fellows work directly with senior engineers from companies like Google, Uber, Oracle and more to build features and debug production issues in real consumer facing applications. They learn the computer sciencefundamentals they need to think like a software engineer and solve the world's most challenging problems.\r\nOur unparalleled outcomes are a result of our relentless focus on engineering principles and building a community of the best engineers in the industry. Our fellows regularly get hired at companies like Facebook, Google, LinkedIn, etc.",
-  "sector": "Media, Telecom & Hospitality",
-  "industry": null,
-  "investor": "a16z",
-  "investors": [
-   "a16z"
-  ],
-  "directory": {
-   "sources": [
-    "fund_a16z"
-   ],
-   "first_seen": "2026-12-07",
-   "last_seen": "2026-12-07",
-   "active": true,
-   "names": [
-    "Formation"
-   ]
-  }
- },
- {
   "company": "Keycard",
   "group": "startup",
   "ats": "ashby",
@@ -44145,9 +44112,9 @@
  {
   "company": "Altana AI",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "ashby",
   "config": {
-   "board": "altanaai"
+   "board": "altana"
   },
   "verified": true,
   "pm_postings": 2,
@@ -44159,6 +44126,7 @@
   ],
   "stage_from_fund": null,
   "description": "Altana AI is the first dynamic, intelligent, universal map of the global supply chain. Altana\u2019s AI solution can detect and share information across a customer\u2019s value chain to help identify risks, such as high-emitting activities, out-of-compliance actions, signs of poor labor practices, and much more.",
+  "notes": "2026-12-27: moved from greenhouse {\"board\": \"altanaai\"}, which answered 404 (pipeline.resolve in the refreshes of 2026-12-24 and 2026-12-26); https://altana.ai/careers links its postings at jobs.ashbyhq.com/altana, all 12 open MBA titles of the old board among them, and the resolver read the board on 2026-12-26.",
   "sector": "Automotive & Transportation",
   "industry": null,
   "investor": "Salesforce Ventures, GV (Google Ventures)",
@@ -46026,9 +45994,9 @@
  {
   "company": "Riot",
   "group": "startup",
-  "ats": "lever",
+  "ats": "workable",
   "config": {
-   "board": "tryriot"
+   "account": "riot"
   },
   "verified": true,
   "pm_postings": 1,
@@ -46039,6 +46007,7 @@
   ],
   "stage_from_fund": null,
   "description": "Cybersecurity awareness for fast growing companies",
+  "notes": "2026-12-27: moved from lever {\"board\": \"tryriot\"}, which answered 404; the home page (now riot.ai) links https://apply.workable.com/riot/ (2026-12-21); read on 2026-12-27 under the name Riot Security (18 postings).",
   "sector": "Technology",
   "industry": null,
   "investor": "Y Combinator",
@@ -47777,9 +47746,9 @@
  {
   "company": "Nothing",
   "group": "startup",
-  "ats": "greenhouse",
+  "ats": "kula",
   "config": {
-   "board": "nothing"
+   "account": "nothing"
   },
   "verified": true,
   "pm_postings": 1,
@@ -47791,6 +47760,7 @@
   ],
   "stage_from_fund": null,
   "description": "Nothing develops consumer electronics, including smartphones and earbuds, with a focus on connectivity and design.",
+  "notes": "2026-12-27: moved from greenhouse {\"board\": \"nothing\"}, which answered 404; nothing.tech/pages/careers redirects to https://careers.kula.ai/nothing (2026-12-21); read on 2026-12-27 (22 postings).",
   "sector": "Media, Telecom & Hospitality",
   "industry": null,
   "investor": "Tiger Global, GV (Google Ventures)",
@@ -112926,6 +112896,27 @@
    "active": true,
    "names": [
     "Footprint"
+   ]
+  }
+ },
+ {
+  "company": "Formation",
+  "group": "startup",
+  "ats": "unsupported",
+  "config": {},
+  "verified": false,
+  "sector": "Startup (unclassified)",
+  "industry": null,
+  "directory": {
+   "sources": [
+    "fund_a16z"
+   ],
+   "first_seen": "2026-12-07",
+   "last_seen": "2026-12-07",
+   "active": true,
+   "website": "https://formation.dev",
+   "names": [
+    "Formation"
    ]
   }
  },

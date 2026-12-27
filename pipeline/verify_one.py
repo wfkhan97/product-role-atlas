@@ -13,7 +13,7 @@ title_ok = roles_mba.title_ok if mba else roles.title_ok
 if ats not in ADAPTERS:
     print(json.dumps({"ok": False, "error": f"no adapter for {ats}; adapters: {sorted(ADAPTERS)}"})); sys.exit(1)
 cfg = dict(cfg); cfg.setdefault("queries", ["strategy", "finance manager", "program manager", "associate"] if mba else ["product manager", "product management", "product owner"])
-kw = {"max_pages": 2} if ats not in ("greenhouse", "lever", "ashby", "smartrecruiters") else {}
+kw = {"max_pages": 2} if ats not in ("greenhouse", "lever", "ashby", "smartrecruiters", "workable", "kula") else {}
 try:
     jobs = ADAPTERS[ats](company, cfg, title_ok, **kw)
 except Exception as e:

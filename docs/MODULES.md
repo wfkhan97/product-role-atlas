@@ -233,7 +233,10 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   runs it monthly.
   `pipeline/directory_publish_safe.sh` is the weekly refreshes' publish: a failure puts the committed
   `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's summary.
-- `pipeline/adapters/` — one module per ATS (26: Greenhouse, Lever, Ashby, Workday, Eightfold, Phenom, Oracle HCM,
+- `pipeline/backlog_owners.json` — a backlog file whose postings were read from another employer's board, and the
+  employer they belong to. `pipeline.extract` reads the file under that employer once the named one has no board; the
+  file and its database rows stay as they are.
+- `pipeline/adapters/` — one module per ATS (28: Greenhouse, Lever, Ashby, Workable, Kula, Workday, Eightfold, Phenom, Oracle HCM,
   SmartRecruiters, SuccessFactors, iCIMS, Avature, Jibe, Radancy, Paradox, Amazon, Apple, Google, Meta, McKinsey,
   KPMG, Goldman Sachs, Bank of America, a JSON-LD reader, and others; `workday_sitemap.py` is a second reader of a Workday board, not an ATS); `common.py` holds the session, the retry loop
   and `strip_html`, and `Held`: the open postings of an employer's backlog whose text was read recently
