@@ -7697,6 +7697,40 @@ Eight UI tests failed on every run on `main` at `91ecd86`, phone and desktop, an
 - `graph_mba.json` was rebuilt with `build_graph`; the carrier is its only change. Its `generated` date stays
   2026-12-20, and the files where only that date moved are left out: the site shows it as the day the data was refreshed.
 
+## Workday's challenged boards: the front ends left to try (`fix/workday-fronts-left-to-try`, 2026-12-26)
+
+The "Later" list named the front ends that failed the check of 2026-11-28 or 2026-12-17. Each was asked again on
+2026-12-26: one search page (100 jobs; Phenom's `/widgets`, Eightfold's `pcsx` search) and one job detail, five
+seconds apart. Six rows were added to `data/raw/workday_fronts.json` (58 to 64); no registry row moved.
+
+- **Chewy, TJX, Cullen/Frost: the same board, in another spelling.** The registry's boards are right. Chewy's and
+  TJX's apply links are the board in its `wdN.myworkdaysite.com/recruiting/<tenant>/<site>` form, and Cullen/Frost's
+  spell the site `External` where the discovery record has `external`. The check of 2026-11-28 counted neither;
+  `workday.board_job` (2026-12-17) reads both. Chewy 100 of 100 on the board, Cullen/Frost 100 of 100, TJX 99 of 100;
+  in every one the `jobId` ends the job path, and the job detail gives the description (3,861 to 4,809 characters).
+- **KBR: gains nothing.** careers.kbr.com is no longer Phenom: it is a page, "KBR and Trinzic", that links
+  jobs.kbr.com and careers.trinzic.com. jobs.kbr.com answered the search with a 403 (CloudFront), which is reported,
+  not worked around. careers.trinzic.com is the front end of Trinzic, the Mission Technology business KBR spun off:
+  its 100 links are all on trinzic.wd115.myworkdayjobs.com/Trinzic_Careers, another company's board, so no front for
+  KBR. One listing request to KBR's own board answered with 938 jobs: the registry's board is current.
+- **Danaher and Merck: the board's jobs only.** Danaher 84 of 100 on the board; the other 16 are jobs in China whose
+  apply link is app.mokahr.com. Merck 61 of 100; the other 39 are Hiring Our Heroes fellowships with `P-` ids
+  (P-101024) and no apply link. Both fail nine in ten, and the jobs off the board are not the board's requisitions:
+  `onto_board` would add each, keyed by its `jobId`, as a row the board never wrote. The narrower rule is a row's
+  `"board_only": true`: `phenom.fetch` then keeps only a job whose apply link is a job of the board and whose `jobId`
+  ends its path, before any detail is read. On the pages asked, every job on the board met it. TJX takes it too (its
+  one other job is in Spain, `P-100100`, with no apply link). The 45 Phenom rows of 2026-11-28 are read as before.
+- **Micron: answers again.** The Eightfold search answered with 10 positions and the detail with the posting (5,964
+  characters). All 10 `atsJobId` are in the board's form (JR117683), 3 of them are the requisitions of job paths of
+  the board in `web/data`. The detail links no job of the board, so a new posting carries the Eightfold page as its
+  URL and a stored one keeps its board URL (as the test of 2026-12-17 holds). On 2026-12-17 the same API answered 403
+  after one search and one detail; if it does so in a run, the front end gives nothing and the sitemap is read.
+- **Baxter: left as is.** Nothing was asked. The row still needs the board's own requisition form ("JR - 213477"),
+  which neither the page nor the job path gives.
+- **Tests**: `tests/python/test_workday_fallbacks.py` reads Merck's search (trimmed: two jobs on the board, one
+  fellowship) and job detail, with a Danaher Moka job and a `jobId` that does not end its path added: a `board_only`
+  front keeps the two, reads no detail for the others, and a front without it is read as before.
+
 ## Kula and Workable adapters, and Formation's board (`claude/project-thread-y830dy`, 2026-12-27)
 
 **Decisions (owner, 2026-12-27).** Build the adapters for Kula and Workable; none for Gem, Rippling or Gusto. Take
@@ -8022,11 +8056,11 @@ One line per item; the section that explains it is named where it helps.
 
 **The owner's items**
 - Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
-  home address, more from a hosted runner. 58 have a front end (`data/raw/workday_fronts.json`) and the others are
+  home address, more from a hosted runner. 64 have a front end (`data/raw/workday_fronts.json`) and the others are
   read from the board's sitemap, at most 100 pages ("Workday's challenged boards: more front ends and the sitemap",
-  2026-12-17). Left to try: the Phenom fronts that failed the check (Chewy, Cullen/Frost, KBR and TJX link to another
-  Workday host, Danaher and Merck in part); Baxter's Radancy front (the board writes "JR - 213477", which neither
-  the page nor the job path spells); Micron's Eightfold front once it answers again; a licensed feed whose terms allow display (TheirStack:
+  2026-12-17; "the front ends left to try", 2026-12-26). Left to try: KBR's jobs.kbr.com (it answered the search
+  with a 403); Baxter's Radancy front (the board writes "JR - 213477", which neither the page nor the job path
+  spells); a licensed feed whose terms allow display (TheirStack:
   section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac runners
   (`docs/SELF_HOSTED_RUNNER.md`; `REFRESH_SELF_HOSTED` names every family but iCIMS) raise the share that answers, no
   more: on 2026-12-18 the Mac left 149 product and 117 tech Workday employers unread.

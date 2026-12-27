@@ -254,7 +254,9 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   way the same file, the same rows (`scrape.onto_board`: by requisition id, else by the job's path on the board), a
   partial fetch that closes nothing. Radancy and Eightfold read as a front end (`cfg["board"]`) give the board's job URL
   and requisition id (`workday.board_job`, `req_in_path`; Eightfold's `atsJobId`), and return a held posting as stored
-  without its page (Radancy finds it by the front end's own job URL, kept in `extra["front_url"]`). `workday.py` walks a board that lists under 2,000 postings whole, with no search text
+  without its page (Radancy finds it by the front end's own job URL, kept in `extra["front_url"]`). A Phenom front end
+  whose row says `board_only` (Danaher, Merck, TJX) keeps only the jobs whose apply link is a job of the board ending in
+  their `jobId`. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
   (`WALK_UNDER`), and searches only the larger boards, the sampling set and a board narrowed by its own search text. `talnet.py` reads tal.net (Oleeo) boards from
   the public Atom feed (`…/candidate/jobboard/vacancy/<n>/feed/structured`); a firm names its boards in the config
   (`{"host": "lek.tal.net", "boards": [{"name", "path", "vacancy"}]}`); a board behind a captcha returns nothing and

@@ -1,8 +1,8 @@
 """A Workday board that answers the challenge is read from elsewhere, in order: the employer's own front end
 (Phenom, Radancy, Eightfold; data/raw/workday_fronts.json), then the board's published sitemap. Both add and refresh
 postings and close none. Recorded pages, trimmed (tests/python/fixtures/workday_fronts/: Boeing's Radancy job page, its
-Workday robots.txt, sitemap and job page, Bristol-Myers Squibb's and Micron's Eightfold details, 2026-12-17); no
-network, no database."""
+Workday robots.txt, sitemap and job page, Bristol-Myers Squibb's and Micron's Eightfold details, 2026-12-17; Merck's
+Phenom search and job detail, 2026-12-26); no network, no database."""
 import json
 import os
 import sys
@@ -12,12 +12,13 @@ import requests
 from requests.structures import CaseInsensitiveDict
 
 from pipeline import scrape
-from pipeline.adapters import common, eightfold, radancy, workday, workday_sitemap
+from pipeline.adapters import common, eightfold, phenom, radancy, workday, workday_sitemap
 
 FIX = os.path.join(os.path.dirname(__file__), "fixtures", "workday_fronts")
 BOEING = {"host": "boeing.wd1.myworkdayjobs.com", "tenant": "boeing", "site": "EXTERNAL_CAREERS"}
 BMS = {"host": "bristolmyerssquibb.wd5.myworkdayjobs.com", "tenant": "bristolmyerssquibb", "site": "BMS"}
 MICRON = {"host": "micron.wd1.myworkdayjobs.com", "tenant": "micron", "site": "External"}
+MERCK = {"host": "msd.wd5.myworkdayjobs.com", "tenant": "msd", "site": "SearchJobs"}
 JOB = "https://boeing.wd1.myworkdayjobs.com/EXTERNAL_CAREERS/job/USA---El-Segundo-CA/Industrial-Security-Manager---Millennium-Space-Systems_JR2026523939-1"
 
 
@@ -124,6 +125,33 @@ def test_an_eightfold_front_names_the_requisition_by_its_ats_id(monkeypatch):
         "R1608468", "https://bristolmyerssquibb.wd5.myworkdayjobs.com/BMS/job/Otemachi-JP/Product-Manager--MM-Marketing_R1608468")
     assert (jobs[1]["external_id"], jobs[1]["url"]) == ("JR115863", "https://jobs.bms.com/careers/job/137484441263"), \
         "no link to the board: the Eightfold page, and read_front keeps a stored posting's board URL"
+
+
+def test_a_phenom_front_marked_board_only_keeps_the_boards_jobs_alone(monkeypatch):
+    search = json.loads(fixture("phenom_merck_search.json"))
+    moka = dict(search["refineSearch"]["data"]["jobs"][1], jobId="R1314820", jobSeqNo="DANAR1314820",
+                applyUrl="https://app.mokahr.com/ex-web/danaher_com/main/careersite?reqId=R1314820")   # Danaher's Chinese jobs
+    other_site = dict(search["refineSearch"]["data"]["jobs"][1], jobId="R5", jobSeqNo="MERCR5",
+                      applyUrl="https://msd.wd5.myworkdayjobs.com/SearchJobs/job/X/Y_R6/apply")   # a jobId that does not end the path
+    search["refineSearch"]["data"]["jobs"] += [moka, other_site]
+    search["refineSearch"]["totalHits"] = 5
+    detail = json.loads(fixture("phenom_merck_detail.json"))
+    asked = []
+
+    def fake_post(url, **kw):
+        body = kw["json"]
+        if body.get("ddoKey") == "refineSearch":
+            return answer(json.dumps(search))
+        asked.append(body["jobId"])
+        return answer(json.dumps(detail))
+    monkeypatch.setattr(phenom, "post", fake_post)
+    monkeypatch.setattr(phenom, "get", lambda *a, **kw: pytest.fail("no page is read"))
+    monkeypatch.setattr(phenom.time, "sleep", lambda s: None)
+    cfg = {"host": "jobs.merck.com", "board": MERCK, "queries": [""]}
+    jobs = phenom.fetch("Merck", dict(cfg, board_only=True), lambda t: True)
+    assert [j["external_id"] for j in jobs] == ["R426657", "R428346"] and asked == ["R426657", "R428346"], \
+        "a fellowship with no apply link, a job on another ATS and a jobId that does not end the path are left out, unread"
+    assert len(phenom.fetch("Merck", cfg, lambda t: True)) == 5, "a front end not marked board_only is read as before"
 
 
 def test_a_radancy_front_does_not_read_again_a_page_the_backlog_holds(monkeypatch):
