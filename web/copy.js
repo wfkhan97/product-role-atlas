@@ -796,6 +796,16 @@
       openRole: "Open role ↗", didApply: "Did you apply?", undo: "Undo", undoAria: "Undo: I did not apply",
       newCount: "{n} new", appliedCount: "{n} applied",
     },
+    // the employers we cannot read now (2026-12-27, CONFIG.UNREAD_EMPLOYERS_ENABLED; web/unread.js): the note when a
+    // search or the Company filter names one, and the closed line under the results that lists them all
+    unread: {
+      note: "We cannot read the {employer} job board now.",
+      link: "Open the {employer} job board ↗",
+      listOne: "1 employer we cannot read now",
+      list: "{n} employers we cannot read now",
+      listLead: "We cannot read the job boards of these employers now. Their jobs are not in this list. Open a board to see its jobs.",
+      lastRead: "Last read {date}",
+    },
     // Jobs first (2026-12-02, CONFIG.JOBS_FIRST_ENABLED): the card's and the panel's link to the job's own page
     toPage: "See everything for this job →",
   };

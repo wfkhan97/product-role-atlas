@@ -1083,6 +1083,12 @@ a.verb:hover { border-color: var(--primary); text-decoration: none; }
 .pager { display: flex; gap: 10px; align-items: center; margin-top: 14px; font-size: var(--text-sm); color: var(--muted-foreground); }
 .jempty { border: 1px dashed var(--border); border-radius: var(--radius-md); padding: 16px; margin-top: 12px; }
 .jempty p { margin: 0 0 4px; }
+/* the employers we cannot read now (2026-12-27, CONFIG.UNREAD_EMPLOYERS_ENABLED, web/unread.js): under the pager, the
+   notes the search names and the closed list (details.disc); in the empty state, the notes alone */
+.junread-box { margin-top: 18px; }
+.junread-box .junread-note, .jempty .junread-note { margin: 0 0 6px; }
+.junread-list { list-style: none; padding: 0; margin: 6px 0 0; columns: 2 16rem; column-gap: 24px; font-size: var(--text-sm); }
+.junread-list li { margin: 0 0 4px; break-inside: avoid; }
 .jdetail .kind { margin: 12px 0 2px; }
 .jdetail .jacts { margin: 12px 0 0; }
 /* the person's marks (2026-12-02, CONFIG.JOBS_TRACK_ENABLED): the mark in words and New, Open role, Did you apply? */

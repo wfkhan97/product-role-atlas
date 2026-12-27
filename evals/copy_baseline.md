@@ -6,12 +6,12 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 
 | file | strings | long | passive | stoplist |
 |---|---:|---:|---:|---:|
-| web/copy.js (gated) | 2535 | 0 | 0 | 0 |
+| web/copy.js (gated) | 2541 | 0 | 0 | 0 |
 | web/data/sp27_campus.json (gated) | 215 | 0 | 0 | 0 |
 | web/data/games.json (gated) | 54 | 0 | 0 | 0 |
 | web/data/graph_mba.json | 13823 | 72 | 52 | 17 |
 | web/data/role_blurbs.json | 79 | 2 | 5 | 0 |
-| web/data/graph_mba/_evidence.json | 4525 | 2013 | 138 | 147 |
+| web/data/graph_mba/_evidence.json | 4525 | 2019 | 133 | 150 |
 | web/data/subskills_mba.json | 1590 | 0 | 0 | 3 |
 | web/data/subskills.json | 325 | 0 | 0 | 1 |
 
@@ -19,7 +19,7 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 
 ### web/copy.js (gated)
 
-2535 strings · 0 long · 0 passive · 0 stoplist
+2541 strings · 0 long · 0 passive · 0 stoplist
 
 ### web/data/sp27_campus.json (gated)
 
@@ -120,9 +120,9 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 
 ### web/data/graph_mba/_evidence.json
 
-4525 strings · 2013 long · 138 passive · 147 stoplist
+4525 strings · 2019 long · 133 passive · 150 stoplist
 
-**sentences over 20 words** (2013, first 20)
+**sentences over 20 words** (2019, first 20)
 
 - `roadmap.staff[0]`: 38 words: Act as a key contributor to the roadmap for all categories of Qualcomm Snapdragon chipsets: - Participate in synchronizing the Technology IP roadmaps…
 - `roadmap.staff[2]`: 21 words: Product strategy and roadmap: Define the vision, strategy and roadmap for developer experiences across Business Applications in Work IQ and Dataverse
@@ -133,6 +133,7 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `roadmap.early[1]`: 24 words: Inform the roadmap: Share fraud patterns, product gaps and pricing signals from AI platforms with Product and leadership to shape our AI fraud roadmap
 - `roadmap.early[3]`: 22 words: Developing technology roadmaps in conjunction with product lines within the company, and executing IRAD, CRAD, and programs in support of those roadm…
 - `roadmap.lead[0]`: 21 words: Drive dual-roadmap alignment: translate Microsoft's capability and platform changes into internal roadmap asks, and translate ServiceNow's platform r…
+- `roadmap.lead[1]`: 33 words: Multi-Year Roadmap Ownership : Direct and maintain the 3-to-5 year radio hardware roadmap, as well as the 2-to-3 year embedded module and Integrated …
 - `product_strategy.early[1]`: 23 words: Lead commercial transformation in support of broader product strategy - Collaborate with leadership to shape commercial strategy including GTM narrat…
 - `product_strategy.early[3]`: 32 words: As a Product Strategy Associate on the Asset Management Product Strategy and Development team you will collaborate with the Americas Product Strategy…
 - `product_strategy.senior[0]`: 21 words: 6+ years of management consulting experience in corporate strategy, business unit strategy, strategic planning, growth strategy, commercial strategy,…
@@ -143,15 +144,13 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `product_strategy.staff[2]`: 22 words: We're looking for a Principal Product Manager – Technical to set the long-term vision and technical product strategy for these SPS seller experiences
 - `product_strategy.staff[3]`: 21 words: Drive the data strategy and execution; maintain keen awareness of industry landscape and directly inform FIS go-to-market efforts and product strategy
 - `product_strategy.lead[0]`: 22 words: Define the long-term vision, strategy and roadmap for the IaaS portfolio, aligned with customer needs, company goals, market trends and go-to-market …
-- `product_strategy.lead[2]`: 28 words: The Strategic Planning Senior Director is a senior leadership role responsible for driving enterprise strategic planning and ensuring alignment of st…
 
-**passive constructions** (138, first 20)
+**passive constructions** (133, first 20)
 
 - `prioritization.early[3]`: are prioritized — "Oversee division-wide portfolio governance, including the global prioritization process and Resource Prioritization Management (RPM), to en…"
 - `prioritization.early[3]`: are deployed — "Oversee division-wide portfolio governance, including the global prioritization process and Resource Prioritization Management (RPM), to en…"
 - `feature_definition.senior[2]`: is fast paced — "Our work is fast paced and dynamic, driving engagement across product architecture, feature definition and program execution across multipl…"
 - `feature_definition.staff[3]`: be hosted — "Define requirements for our unified deployment platform, including the capabilities needed before tenants can be hosted in a unified deploy…"
-- `gtm.early[3]`: is not required — "1+ years of experience and strong interest in pharmaceutical, MedTech, or biotech commercial topics such as launch planning, market access,…"
 - `partnerships.early[2]`: be a trusted — "This candidate will be a trusted advisor for our OEM and ISV partnerships and will be focusing on driving a successful GTM business strateg…"
 - `partnerships.early[2]`: be measured — "This candidate will be a trusted advisor for our OEM and ISV partnerships and will be focusing on driving a successful GTM business strateg…"
 - `customer_interviews.early[1]`: is written — "Communication is written first: clear, brief updates in Slack and Salesforce, with live time reserved for account strategy and customer con…"
@@ -167,8 +166,9 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `exec_communication.staff[3]`: are realized — "QBR Cadence & Account Growth: Lead structured Quarterly Business Reviews (QBRs) and executive steering committees to ensure joint milestone…"
 - `ownership.senior[1]`: is overlooked — "Accountability and Ownership: Strong sense of ownership and the drive to master your craft, take initiative, and ensure no detail is overlo…"
 - `ownership.senior[3]`: are driven — "Entrepreneurial and Self-Motivated: You are driven and proactive, taking ownership of your role and responsibilities."
+- `program_mgmt.senior[2]`: are achieved — "Develops and oversees integrated schedules, critical milestones, budgets, resource plans, and supporting deliverables for assigned programs…"
 
-**stoplist words (utilize, leverage, facilitate, in order to, via)** (147, first 20)
+**stoplist words (utilize, leverage, facilitate, in order to, via)** (150, first 20)
 
 - `product_vision.early[2]`: leverage — "Strategic Vision: Ability to develop and articulate a strategic vision for leveraging Marketing Cloud capabilities to drive business outcom…"
 - `prioritization.early[1]`: via — "Drive impact via ruthless prioritization by clearly defining problems, solution options forward, clarity on both business & technical trade…"
@@ -183,13 +183,13 @@ are reported for the editorial pass (PLAN.md, "Later"). A quoted posting sentenc
 - `discovery.early[1]`: leverage — "Utilizing consultative selling and discovery, conducting deep discovery to uncover customer pain points and business goals, leveraging cons…"
 - `surveys_feedback.staff[3]`: leverage — "Leverage AI to draft PRDs, map user flows, validate product launch readiness, synthesize research and customer feedback, produce competitiv…"
 - `metrics_kpis.early[2]`: utilize — "Dashboards and metrics: Build and maintain dashboards and interactive tools covering portfolio KPIs (cost per seat, cost per sq ft, utiliza…"
+- `metrics_kpis.senior[2]`: in order to — "Creates and monitors performance dashboards to track and analyze Key Performance Indicators (KPIs) in order to optimize process improvement…"
 - `metrics_kpis.lead[2]`: leverage — "KPIs and dashboards: Develop and refine KPIs, scorecards, dashboards, and analytical frameworks that highlight trends, track operating leve…"
 - `ab_testing.lead[3]`: leverage — "Experimentation : Establish and scale a culture of experimentation by leveraging A/B testing, customer research, and analytics to validate …"
 - `sql.lead[2]`: in order to — "Experience with SQL, ETL/data pipelines, excel, and BI Tools (Looker or equivalent in order to properly query data sets for data cleanlines…"
 - `statistics.early[2]`: utilize — "Monitor and Review historical usage trends, research demand drivers, utilize forecast data ad statistical forecast models, analyze auto gen…"
 - `financial_analysis.early[0]`: utilize — "Creates and utilizes analytical financial models, including financial projections, discounted cash flow analysis, leveraged buyout analysis…"
 - `financial_analysis.early[0]`: leverage — "Creates and utilizes analytical financial models, including financial projections, discounted cash flow analysis, leveraged buyout analysis…"
-- `financial_analysis.early[1]`: leverage — "Experience building and analyzing financial models, such as Discounted Cash Flows (DCF), Leveraged Buyout (LBO) models, 13-Week Cash Flow f…"
 
 ### web/data/subskills_mba.json
 

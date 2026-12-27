@@ -334,6 +334,9 @@ jobs:
           python -m pipeline.experiments.role_coverage --roles tech
       - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
+      - name: The employers we cannot read now, for Find jobs (web/data/unread_employers_tech.json; no network, no secret; a failure keeps the old file and never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.unread_employers --roles tech
       - name: The company boxes' postings flags (web/data/companies.json; no network, no secret; a failure keeps the old file and never stops the refresh)
         continue-on-error: true
         run: bash pipeline/directory_publish_safe.sh
@@ -386,7 +389,7 @@ jobs:
         run: |
           git config user.name "refresh-tech (GitHub Actions)"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json web/data/companies.json evals/extraction_baseline_tech.md data/processed/board_proposals_tech.json"
+          paths="data/processed/jobs_tech.json data/processed/jobs_tech.json.gz data/processed/company_stage_tech.json data/processed/evidence_tech.json web/data/graph_tech.json web/data/graph_tech web/data/taxonomy_tech.json web/data/subskills_tech.json web/data/roles_tech.json web/data/jobs_open.json web/data/jobs_meta.json web/data/unread_employers_tech.json web/data/companies.json evals/extraction_baseline_tech.md data/processed/board_proposals_tech.json"
           existing=""
           for p in $paths; do [ -e "$p" ] && existing="$existing $p"; done
           if [ -z "$(git status --porcelain -- $existing)" ]; then echo "nothing changed; no pull request"; exit 0; fi

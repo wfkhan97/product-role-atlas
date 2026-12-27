@@ -1921,6 +1921,11 @@
     index: () => dirOn() ? dirIx : null,
     load: () => dirOn() ? Companies.load(u => Atlas.fetchJson(u)).then(ix => (dirIx = ix)) : Promise.resolve(null),
   };
+  // The employers we cannot read now (CONFIG.UNREAD_EMPLOYERS_ENABLED, web/unread.js): their files, asked once when Find
+  // jobs opens, never with the flag off. A failed load is forgotten and gives an empty list: the screen is as before.
+  const unreadOn = () => cfgOn("UNREAD_EMPLOYERS_ENABLED") && !!window.Unread && !!window.Companies;
+  let unreadP = null;
+  const unreadList = () => !unreadOn() ? Promise.resolve([]) : unreadP ||= Unread.load({ config: window.CONFIG, tech: techShown(), getJson: u => Atlas.fetchJson(u) }).catch(e => { console.error(e); unreadP = null; return []; });
   // A same-named directory company with no postings is kept everywhere as "Name (hint)" (CoBox.keepOf): the thread,
   // the tree (held.company, held.companies, held.target), the addresses; every lookup of postings uses that string, so
   // the namesake's postings are never read for it. The kept strings that carry a hint: picked in this page, the chat's
@@ -6548,9 +6553,12 @@
     let J;
     // the person's marks and last visit, read while the file loads (trackOpen; nothing with the flag off)
     const tracking = trackOn(), tP = tracking ? trackOpen().catch(e => { console.error(e); return null; }) : null;
+    // the employers we cannot read now (web/unread.js), asked while the file loads; [] with the flag off
+    const uP = unreadList();
     try { J = await jobsData(); } catch (e) { console.error(e); page(`<h1>${esc(JB.heading)}</h1><p class="lead">${esc(JB.loadFailed)}</p>`); return; }
     const rg = state.resume ? await rough().catch(e => { console.error(e); return null; }) : null;
     const T = tP ? await tP : null, TR = JB.track;
+    const UL = await uP;
     if (Routes.parseRoute(location.hash).name !== "jobs") return;   // the person moved on while the file loaded
     const { D, ix, ctx, roleLabel, fieldOf, skillName, fields, nRows, nCompanies, search } = J;
     // the store's marks are this person's, or none (a sign-out, a read that failed), before the first question
@@ -6598,7 +6606,7 @@
       <form class="jsearch" id="jsearch" role="search"><input type="search" name="q" value="${esc(s.q)}" placeholder="${esc(JB.searchPlaceholder)}" aria-label="${esc(JB.searchAria)}"><input type="search" name="loc" value="${esc(s.loc)}" placeholder="${esc(JB.locPlaceholder)}" aria-label="${esc(JB.locAria)}"><button type="submit" class="btn primary">${esc(JB.search)}</button></form>
       <div class="chips jquick" id="jquick" role="group" aria-label="${esc(JB.quickAria)}"></div>
       <div class="jobs-grid">
-        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p>${front ? `<label class="jskills"><input type="checkbox" id="jskills"${skillsOn ? " checked" : ""}> ${esc(FJ.showSkills)}</label>` : ""}<label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div></section>
+        <section class="jmain" aria-label="${esc(JB.postingsAria)}"><button type="button" class="linkish link jfilters-link" data-to-filters="1">${esc(JB.filtersLink)}</button><div class="jhead"><p class="jcount" id="jcount"></p>${front ? `<label class="jskills"><input type="checkbox" id="jskills"${skillsOn ? " checked" : ""}> ${esc(FJ.showSkills)}</label>` : ""}<label class="jsort">${esc(JB.sort)} <select id="jsort" aria-label="${esc(JB.sort)}">${sortOptions()}</select></label></div>${T ? `<div class="seg jview" id="jview" role="group" aria-label="${esc(TR.viewAria)}">${Jobs.VIEWS.map(v => `<button type="button" data-view="${v}" aria-pressed="${(s.view || "all") === v}">${esc(TR.views[v])}</button>`).join("")}</div>` : ""}<div class="jnotes" id="jnotes"></div><div class="chips jactive" id="jactive"></div><div class="jlist" id="jlist"></div><div class="pager" id="jpager"></div>${UL.length ? `<div class="junread-box"><div id="junread-notes"></div>${Unread.listHtml(UL, { day: d => Jobs.dayLabel(d) })}</div>` : ""}</section>
         <div class="jrail" id="jfilters" role="region" aria-label="${esc(JB.filtersAria)}" tabindex="-1">${dirOn() ? `<div class="jco cobox" id="jco"><label class="jco-lab" for="jco-q">${esc(JB.coBox.label)}</label><input type="text" id="jco-q" maxlength="80" autocomplete="off" spellcheck="false" placeholder="${esc(JB.coBox.placeholder)}"></div>` : ""}<div class="facets" id="jrail"></div><p class="small muted jnote">${note}</p></div>
       </div>`);
     const pageEl = main.querySelector(".page"); pageEl.classList.add("jobs-page");
@@ -6821,7 +6829,11 @@
       const marks = T && a.nApplied != null ? [T.since ? fill(TR.newCount, { n: fmt(a.nNew) }) : null, fill(TR.appliedCount, { n: fmt(a.nApplied) })].filter(Boolean).map(x => " · " + esc(x)).join("") : "";
       $("#jcount").innerHTML = esc(a.total > Jobs.PAGE ? fill(JB.showing, { from: fmt(a.from), to: fmt(a.to), total: fmt(a.total) }) : a.total === 1 ? JB.posting : fill(JB.postings, { n: fmt(a.total) })) + marks + (active ? ` · <button type="button" class="linkish link" data-clear="1">${esc(JB.clearFilters)}</button>` : "");
     };
-    const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p><p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${chipsShown().map(chipHtml).join("")}</div></div>`;
+    // the employers we cannot read now that the search or the Company filter names (Unread.matches): in the empty state
+    // when no posting shows, else under the results, so they never push a posting down
+    const unreadFor = () => UL.length ? Unread.matches(UL, s) : [];
+    let unreadHere = [];
+    const emptyState = () => `<div class="jempty"><p><b>${esc(JB.empty)}</b></p>${unreadHere.map(Unread.noteHtml).join("")}<p class="small muted">${esc(JB.removeOne)}</p><div class="chips">${chipsShown().map(chipHtml).join("")}</div></div>`;
     // ---- the draw: ask (search, filter, dedupe, sort, page: Jobs.answer, off this thread), then show the answer ----
     // Focus after a draw (B-12): the rail, the chips and the pager are drawn anew, so the control the person used is
     // found again by its key; one that is gone hands focus to its facet's heading, the first chip or the search box
@@ -6887,7 +6899,9 @@
       $("#jactive").innerHTML = on.map(chipHtml).join(""); $("#jactive").hidden = !on.length;
       hints = Jobs.queryHints(s.q, ctx.year).filter(h => !hintOn(h));
       const nt = $("#jnotes"); nt.innerHTML = notes(ans.relaxed && pg.rows.length > 0); nt.hidden = !nt.innerHTML;
+      unreadHere = unreadFor();
       listEl.innerHTML = pg.rows.length ? pg.rows.map(card).join("") : emptyState();
+      const un = $("#junread-notes"); if (un) { un.innerHTML = pg.rows.length ? unreadHere.map(Unread.noteHtml).join("") : ""; un.hidden = !un.innerHTML; }
       $("#jpager").innerHTML = pg.pages > 1 ? `<button type="button" class="btn" data-page="-1"${pg.page === 1 ? " disabled" : ""}>${esc(fill(JB.previous, { n: Jobs.PAGE }))}</button><span>${esc(fill(JB.pageOf, { p: fmt(pg.page), n: fmt(pg.pages) }))}</span><button type="button" class="btn" data-page="1"${pg.page === pg.pages ? " disabled" : ""}>${esc(fill(JB.next, { n: Jobs.PAGE }))}</button>` : "";
       railEl.innerHTML = rail(ans); $("#jquick").innerHTML = quick(ans);
       drawPanel(); writeHash(); refocus(want);

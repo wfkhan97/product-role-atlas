@@ -1,0 +1,183 @@
+{
+ "_note": "The employers of this role set whose job board we did not read in the last `days` days before `reference` (the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the employer's own careers board, a page a person opens; last_read is the day we last read it (null: never). Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.",
+ "roles": "product",
+ "reference": "2026-12-21",
+ "days": 14,
+ "employers": [
+  {
+   "company": "Advance Auto Parts",
+   "url": "https://advanceauto.wd5.myworkdayjobs.com/AdvanceExternalCareers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "AIG",
+   "url": "https://aig.wd1.myworkdayjobs.com/aig",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Air Products & Chemicals",
+   "url": "https://airproducts.wd5.myworkdayjobs.com/AP0001",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Ameren",
+   "url": "https://ameren.wd1.myworkdayjobs.com/External",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "American Electric Power",
+   "url": "https://aep.wd1.myworkdayjobs.com/AEPCareerSite",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Avnet",
+   "url": "https://avnet.wd1.myworkdayjobs.com/External",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "BorgWarner",
+   "url": "https://borgwarner.wd5.myworkdayjobs.com/BorgWarner_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "CarMax",
+   "url": "https://carmax.wd1.myworkdayjobs.com/External",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Continental Resources",
+   "url": "https://clr.wd5.myworkdayjobs.com/CLR_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Crossing Minds",
+   "url": "https://jobs.lever.co/crossing-minds",
+   "last_read": "2026-11-28"
+  },
+  {
+   "company": "Crown Holdings",
+   "url": "https://crownholdings.wd501.myworkdayjobs.com/CrownHoldings",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Dow",
+   "url": "https://dow.wd1.myworkdayjobs.com/ExternalCareers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Duke Energy",
+   "url": "https://dukeenergy.wd1.myworkdayjobs.com/search",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Ferguson Enterprises",
+   "url": "https://ferguson.wd1.myworkdayjobs.com/Ferguson_Experienced",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "General Mills",
+   "url": "https://genmills.wd1.myworkdayjobs.com/GMI_External_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Goodyear Tire & Rubber",
+   "url": "https://goodyear.wd1.myworkdayjobs.com/GoodyearCareers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Henry Schein",
+   "url": "https://henryschein.wd1.myworkdayjobs.com/External_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Hilbert",
+   "url": "https://jobs.ashbyhq.com/hilberts",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "International Flavors & Fragrances",
+   "url": "https://iff.wd5.myworkdayjobs.com/IFF_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "J.B. Hunt Transport Services",
+   "url": "https://jbhunt.wd501.myworkdayjobs.com/Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "J.M. Smucker",
+   "url": "https://smucker.wd5.myworkdayjobs.com/US_External_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Kenvue",
+   "url": "https://kenvue.wd5.myworkdayjobs.com/kenvue",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Kyndryl Holdings",
+   "url": "https://kyndryl.wd5.myworkdayjobs.com/KyndrylEarlyCareers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Las Vegas Sands",
+   "url": "https://sands.wd1.myworkdayjobs.com/sands_careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Loews",
+   "url": "https://loewscorp.wd1.myworkdayjobs.com/LoewsCorp",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "MarqVision",
+   "url": "https://job-boards.greenhouse.io/marqvision",
+   "last_read": "2026-11-30"
+  },
+  {
+   "company": "News Corp.",
+   "url": "https://dowjones.wd1.myworkdayjobs.com/News_Corp_Australia_Careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Northwestern Mutual",
+   "url": "https://northwesternmutual.wd5.myworkdayjobs.com/CORPORATE-CAREERS",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Occidental Petroleum",
+   "url": "https://oxy.wd5.myworkdayjobs.com/Corporate",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Ovintiv",
+   "url": "https://ovintiv.wd3.myworkdayjobs.com/ovintivcareers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "PBF Energy",
+   "url": "https://pbfenergy.wd1.myworkdayjobs.com/PBF",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Riot",
+   "url": "https://jobs.lever.co/tryriot",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Sonoco Products",
+   "url": "https://sonoco.wd1.myworkdayjobs.com/CorporateCareers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "Vistra",
+   "url": "https://vst.wd5.myworkdayjobs.com/vistra_careers",
+   "last_read": "2026-11-06"
+  },
+  {
+   "company": "World Kinect",
+   "url": "https://wfscorp.wd5.myworkdayjobs.com/wfscareers",
+   "last_read": "2026-11-06"
+  }
+ ]
+}

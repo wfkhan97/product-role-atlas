@@ -7731,6 +7731,46 @@ seconds apart. Six rows were added to `data/raw/workday_fronts.json` (58 to 64);
   fellowship) and job detail, with a Danaher Moka job and a `jobId` that does not end its path added: a `board_only`
   front keeps the two, reads no detail for the others, and a front without it is read as before.
 
+## The employers we cannot read now: a link to their own boards (`feat/unread-employers-link`, 2026-12-27)
+
+**Why.** Since 2026-12-21 an open posting not seen for 14 days leaves the open lists of the MBA and tech sets. An
+employer whose board we cannot read (most often a Workday board whose front answers our client with a challenge, which
+we never work around) then shows no job at all. To a student it looks like an employer with no jobs, which is false.
+The owner's decision: keep such an employer visible on Find jobs with a link to its own careers board. No stale
+posting is shown as open, and expiry does not change.
+
+**What.**
+- `pipeline/unread_employers.py --roles <set>` writes `web/data/unread_employers{,_mba,_tech}.json`: `reference` (the
+  folder's reference day), `days` (14, `EXPIRE_DAYS`) and `employers: [{company, url, last_read}]`, sorted, UTC days,
+  no clock read. Each refresh runs it after `pipeline.jobs_open` (a failure keeps the old file); `run_all.sh` runs the
+  product set's.
+- **How an employer enters.** (a) Not read: the set's own scrape last wrote its raw file (`scraped_at`) more than 14
+  days before the folder's reference day (the newest `scraped_at`, the clock expiry uses), or it has no file (never
+  read; only registry rows with an adapter count). (b) No row of the set in `jobs_open.json`. **How it leaves:** a read
+  (full or partial: a front end or a sitemap counts) rewrites the file, or a posting of the set is open; the next build
+  drops it.
+- **Why the raw files, not `employer_health`.** The build job holds the files (it pulls the backlog before extract) and
+  reads them for the postings; they are expiry's own inputs, so the two cannot disagree; the table changes with every
+  scrape, also runs whose files the build does not hold, so the same files could give different bytes. Checked against
+  the table on 2026-12-27 (read only): every employer in the MBA and tech files was `not_read` at its set's last run
+  (MBA 112 refused, 9 moved; tech 47 refused, 9 moved), and no row's `last_read` is later than the file's day.
+- **(b) is per set.** GE Vernova, Carrier and Leidos have product or tech postings and no MBA posting: they are in the
+  MBA file, because the set's own jobs are the ones missing. The screen shows the note beside such postings.
+- **The board address** (`board_url`): Workday `https://{host}/{site}`, Greenhouse, Lever, Ashby, SmartRecruiters and
+  Oracle by their public pages, a host-based page for the others, a `careers_url` when the row has one; an API host
+  (m-cloud, the Goldman Sachs API) gives none and the employer is left out and named in the run line.
+- **The screen** (`web/unread.js`, `app.js` jobsScreen, strings in `Copy.jobs.unread`): when the search words or the
+  Company filter name such an employer (three at most), "We cannot read the {employer} job board now." and "Open the
+  {employer} job board ↗" (a new tab, `rel="noopener"`): in the empty state when no posting shows, else under the
+  results, so no posting moves down. Under the pager, one closed line (`details.disc`), "N employers we cannot read
+  now", opens the whole list with the day each was last read. No privacy line.
+- **The flag.** `UNREAD_EMPLOYERS_ENABLED: false`: off, the screen is as before and no file is fetched
+  (`capture.test.mjs` holds both). The flip is a one-line PR once the three files are on `main`; this branch commits
+  them, built locally from a `pipeline.backlog pull` of 2026-12-27 and the committed `jobs_open.json`: product 35
+  (reference 2026-12-21), MBA 121 (2026-12-26), tech 56 (2026-12-24, one never read); 152 names after the merge.
+- **Not done.** A board that "moved" (a 404) is still linked by its registry address until `pipeline.resolve`'s
+  proposal is taken; 9 MBA and 9 tech employers were in that state on 2026-12-27.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses

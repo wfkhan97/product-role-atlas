@@ -280,6 +280,25 @@ test("COMPANY_DIRECTORY_ENABLED is on: the company boxes suggest from the direct
   assert.doesNotMatch(html, /companies\.json/, "the page never asks for the directory at load");
 });
 
+// ---------- the employers we cannot read now (2026-12-27): wired (web/unread.js), behind UNREAD_EMPLOYERS_ENABLED until its one-line flip ----------
+test("UNREAD_EMPLOYERS_ENABLED is off, and off asks for no file: Find jobs is as before", async () => {
+  const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
+  assert.match(cfg, /^\s*UNREAD_EMPLOYERS_ENABLED: false,/m, "off until its one-line flip");
+  assert.match(cfg, /The employers we cannot read now \(2026-12-27; web\/unread\.js, pipeline\.unread_employers\)[^]*?Off: the screen is as before and no such file is fetched\.[^]*?the flip is its own one-line PR\.\n\s*UNREAD_EMPLOYERS_ENABLED: false,/, "the comment over the flag says what it turns on, what off means and that the flip is its own PR");
+  const html = fs.readFileSync(path.join(web, "index.html"), "utf8"), at = f => html.indexOf(`<script src="${f}"></script>`);
+  assert.ok(at("companies.js") > 0 && at("companies.js") < at("unread.js") && at("unread.js") < at("app.js"), "the module loads after the names it compares and before the screens");
+  assert.doesNotMatch(html, /unread_employers/, "the page never asks for the files at load");
+  // off = no request: the module's load asks nothing, and the screen reaches it only through the flag
+  const U = require(path.join(web, "unread.js")), asked = [];
+  assert.deepEqual(await U.load({ config: { UNREAD_EMPLOYERS_ENABLED: false }, tech: true, getJson: u => { asked.push(u); return {}; } }), []);
+  assert.deepEqual(asked, []);
+  const app = fs.readFileSync(path.join(web, "app.js"), "utf8");
+  assert.equal((app.match(/Unread\.load\(/g) || []).length, 1, "one way to the files");
+  assert.match(app, /const unreadList = \(\) => !unreadOn\(\) \? Promise\.resolve\(\[\]\) : unreadP \|\|= Unread\.load\(/, "and it is behind the flag");
+  assert.match(app, /const unreadOn = \(\) => cfgOn\("UNREAD_EMPLOYERS_ENABLED"\)/);
+  assert.match(app, /\$\{UL\.length \? `<div class="junread-box">/, "an empty list draws nothing");
+});
+
 // ---------- the focus's parts (2026-12-08): OPEN_FOCUS_PARTS_ENABLED is on (the owner's flip, from the eval) ----------
 test("OPEN_FOCUS_PARTS_ENABLED is on: with a focus, the writer's <focus> block carries the parts line", () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
