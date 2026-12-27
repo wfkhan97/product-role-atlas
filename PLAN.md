@@ -7704,7 +7704,11 @@ the wrong board off Formation and keep its postings in the database and the inde
 
 **The adapters.**
 - `workable.py`: `apply.workable.com/api/v1/widget/accounts/<account>?details=true`, the whole board with its texts in
-  one request. A posting open in several cities comes once per city; it is one posting here.
+  one request. A posting open in several cities comes once per city; it is one posting here. Workable
+  blocks an address that has asked for many pages that do not exist, for hours: the shared cloud address of the session
+  that built this got 429 on some of its requests ("Too many requests for resources that do not exist"; Retry-After up
+  to 16 hours). A GitHub runner may meet the same. The scrape then writes nothing for the employer; if it happens
+  each week, add `workable` to `REFRESH_SELF_HOSTED` (docs/SELF_HOSTED_RUNNER.md).
 - `kula.py`: the careers page `careers.kula.ai/<account>` holds every posting and its text in the page's own data, so
   one request reads the board. Kula's `robots.txt` allows the pages and disallows `/api/`. When the page links a
   posting its data does not name, the fetch fails and closes nothing.
