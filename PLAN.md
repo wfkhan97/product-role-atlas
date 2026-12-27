@@ -7922,6 +7922,11 @@ seconds apart. Six rows were added to `data/raw/workday_fronts.json` (58 to 64);
     `guide.spec` :189 (2026-12-07, load 18).
   - Failed in a whole-suite run with the load between 17 and 62 and not rerun alone: `classes.spec` :89,
     `network.spec` :36.
+  - A Mac with its lid closed sleeps through a run, and a low load average does not show it: on 2026-12-23 (on battery,
+    lid closed, load up to 46) 195 tests failed in the whole suite, and 14 still failed alone at load 2. Awake, on
+    2026-12-26, those passed three times alone: `directory_wiring.spec` :247, `guide.spec` :322, `jobs_track.spec`
+    :164, :209 and :334, `jobs_worker.spec` :73, :107, :142, :170 and :185, `room_findings.spec` :398. Before reading a
+    failure, look for "Entering Sleep" during the run in `pmset -g log`.
 - **Who to meet's questions with a goal held (seen 2026-12-05, not fixed)**: an address with no role, in a browser
   that holds the goal but no resume and no About you answer, draws About you's questions before any role: the gate
   reads `chosenRole()`, not the goal's roles that `defaultRole` reads next. Let the gate pass when `defaultRole`
