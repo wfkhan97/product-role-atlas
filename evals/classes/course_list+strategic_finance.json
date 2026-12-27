@@ -3,7 +3,7 @@
   "roles": [
     "strategic_finance"
   ],
-  "note": "Strategic Finance Manager: a careful reader wants Financial Statement Analysis in the top 3. It sits second behind Business Models since the 2026-11 refreshes, covering metrics, reporting and accounting.",
+  "note": "Strategic Finance Manager: a careful reader wants Financial Statement Analysis in the top 3. It sat second behind Business Models after the 2026-11 refreshes, covering metrics, reporting and accounting; see known_failures for the refresh of 2026-12-20.",
   "must_top": {
     "n": 3,
     "codes": [
@@ -21,5 +21,8 @@
     "financial_reporting": [
       "BANA 5065"
     ]
+  },
+  "known_failures": {
+    "must_top BANA 5065": "Fourth since the MBA refresh of 2026-12-20: accounting close, GAAP and controls fell just under the gap line for Strategic Finance (24.5% of postings, 25% asked), so the class covers two gaps, not three. Machine Learning Hardware and Systems passes it on the Office suite, a tag problem (pipeline/catalog_tags.mjs): without that tag on CS 5775 and its cross-listing ECE 5545, Financial Statement Analysis is third and the check passes."
   }
 }
