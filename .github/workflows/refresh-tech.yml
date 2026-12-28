@@ -1,4 +1,4 @@
-# The weekly refresh of the tech role set (engineering, design, legal; PLAN.md "A third role set"). The same shape as
+# The refresh of the tech role set, three times a week (engineering, design, legal; PLAN.md "A third role set"). The same shape as
 # refresh-product.yml for the scrape: one job per ATS family of the product registry, each pulling its part of the
 # tech backlog, scraping with the set's sampling rules (US only, at most 30 open postings per employer and role, three
 # pages a query on search boards; pipeline/scrape.py) and pushing to the Supabase backlog as it goes.
@@ -14,7 +14,8 @@
 # artifact, with no detail fetches and nothing written to the backlog (Greenhouse, Lever, Ashby and Workday). A
 # dispatch defaults to it: a real refresh by hand needs `-f count_only=false`; the schedule always runs the real one.
 #
-# Every Wednesday, 17:00 New York in winter (22:00 UTC; 18:00 in summer), two days after refresh-product (one role set a day: see its header), with
+# Monday and Wednesday 17:30 and Saturday 12:30 New York in winter (22:30 and 17:30 UTC; an hour later in summer; owner, 2026-12-27), 30 minutes
+# after refresh-product, in the queue the three refreshes share (concurrency, below), with
 # the repository variable REFRESH_TECH_SCHEDULE set to "on".
 # Dispatch inputs `only` and `failing` (pipeline.scrape --failing), the selective runs, the guard on a run from another
 # branch than main and the resolver step (pipeline.resolve -> data/processed/board_proposals_tech.json) are those of
@@ -23,7 +24,8 @@ name: refresh-tech
 
 on:
   schedule:
-    - cron: "0 22 * * 3"
+    - cron: "30 22 * * 1,3"
+    - cron: "30 17 * * 6"
   workflow_dispatch:
     inputs:
       ats:
@@ -45,7 +47,9 @@ on:
         default: true
 
 concurrency:
-  group: refresh-tech
+  # the queue the three refreshes share (see refresh-mba.yml)
+  group: refresh-data
+  queue: max
   cancel-in-progress: false
 
 permissions:
@@ -314,7 +318,8 @@ jobs:
       - name: Dated snapshot of the backlog (once per run; a failure is reported and never stops the refresh)
         # in this job, after the pull: a snapshot reads data/raw/jobs_tech/, which a job of its own does not have
         id: snapshot
-        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '' && inputs.failing != true)
+        # of the scheduled runs only Saturday's: the bucket keeps four, so four weeks of history
+        if: github.event.schedule == '30 17 * * 6' || (github.event_name == 'workflow_dispatch' && inputs.ats == 'all' && inputs.only == '' && inputs.failing != true)
         continue-on-error: true
         run: python -m pipeline.backlog snapshot --roles tech
       - name: The text cache of the last extract

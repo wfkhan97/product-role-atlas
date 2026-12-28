@@ -225,13 +225,13 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   to the registry's entries and adds the new companies with `ats: "unsupported"`, so no scraper reads them; names
   join by key, website, a former or inverted SEC name or a hand line, never across two websites or two CIKs.
   `publish` writes `web/data/companies.json` from the registry, the MBA employers and the open jobs file (unchanged
-  when only the date would change); the three weekly refreshes rerun it for the postings flags. Hand files:
+  when only the date would change); the three refreshes rerun it for the postings flags. Hand files:
   `company_aliases.json` (names people type), `company_merges.json` (one company or two), `company_websites.json` (the website of a fund record whose
   source gives none, so it joins the right company of that name), `company_names.json`
   (display names), `sic_sectors.json` (SIC code to sector), `fx_approx.json` (rough rates, for ranking foreign filers
   only), `sec_set_aside.json` (filers whose size figure is a filing error). `.github/workflows/refresh-directory.yml`
   runs it monthly.
-  `pipeline/directory_publish_safe.sh` is the weekly refreshes' publish: a failure puts the committed
+  `pipeline/directory_publish_safe.sh` is the three refreshes' publish: a failure puts the committed
   `web/data/companies.json` back, exits 0 and leaves `summary/directory.txt` for the pull request's summary.
 - `pipeline/backlog_owners.json` — a backlog file whose postings were read from another employer's board, and the
   employer they belong to. `pipeline.extract` reads the file under that employer once the named one has no board; the
