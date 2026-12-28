@@ -54,7 +54,8 @@ def fetch(company, cfg, title_ok, max_pages=15):
     per_role (at most that many listing hits kept per value of title_ok, which then returns the role), keep_location
     (a test on the listing's location: a posting outside the set's country is never fetched) and count_only (return
     the listing hits without fetching a detail page). A listed posting the backlog holds under the same job path and
-    title, with a text read recently (cfg["held"], common.Held), is returned as stored: no detail request.
+    title, with a text read recently (cfg["held"], common.Held), is returned as stored: no detail request. max_pages is a limit for a
+    sampling set only; for the others a search past it stops once its pages give nothing new (DRY).
     A board under WALK_UNDER postings is walked whole instead of searched (above), unless the set samples (max_pages,
     per_role: which postings a budget takes depends on the searches' order) or the board is narrowed by its own
     search text (keep_queries: a board shared with a parent company)."""

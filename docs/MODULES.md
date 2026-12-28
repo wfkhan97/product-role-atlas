@@ -259,7 +259,7 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   without its page (Radancy finds it by the front end's own job URL, kept in `extra["front_url"]`). A Phenom front end
   whose row says `board_only` (Danaher, Merck, TJX) keeps only the jobs whose apply link is a job of the board ending in
   their `jobId`. `workday.py` walks a board that lists under 2,000 postings whole, with no search text
-  (`WALK_UNDER`), and searches only the larger boards, the sampling set and a board narrowed by its own search text. `talnet.py` reads tal.net (Oleeo) boards from
+  (`WALK_UNDER`), and searches only the larger boards, the sampling set and a board narrowed by its own search text; past 15 pages a search goes on until three pages in a row give nothing new (`DRY`), but the sampling set stops at its page limit. `talnet.py` reads tal.net (Oleeo) boards from
   the public Atom feed (`…/candidate/jobboard/vacancy/<n>/feed/structured`); a firm names its boards in the config
   (`{"host": "lek.tal.net", "boards": [{"name", "path", "vacancy"}]}`); a board behind a captcha returns nothing and
   says so. `yello.py` reads Yello (recsolu.com) boards: the search URL from the board page, 25 cards a page, then each
