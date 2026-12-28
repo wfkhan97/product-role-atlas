@@ -11,24 +11,30 @@ HDR = {"Accept": "application/json", "Content-Type": "application/json"}
 # searches kept and 21 they missed, and no search cut at the page cap. Of the registry's 218 boards 195 list under
 # 2,000 (median 405). 2,000 is also where the API stops counting: eleven boards answer exactly that.
 WALK_UNDER = 2000
+# A search of a larger board has no fixed page limit: past max_pages it goes on while its pages still give postings the
+# fetch did not have, and stops after DRY pages in a row that give none, or at the last page the API serves (LAST_PAGE).
+DRY = 3
+LAST_PAGE = WALK_UNDER // 20
 
 
-def _pages(base, cfg, q, max_pages, take, start=0):
-    """Read the listing for search text q from page `start`, 20 a page, calling take(posting) for each. Returns
-    (how, total): how is "done" (every result read), "capped" (max_pages reached and more remain) or "failed" (a page
+def _pages(base, cfg, q, max_pages, take, start=0, last=None):
+    """Read the listing for search text q from page `start`, 20 a page, calling take(posting) for each; take answers
+    True for a posting it kept. `last`: read on past max_pages, to page `last` at most, until DRY pages in a row kept
+    nothing. Returns (how, total): how is "done" (every result read), "capped" (stopped and more remain) or "failed" (a page
     was not answered, which post() has recorded as a failed listing page; or a walk, q == "", ran dry before the
     board's total, recorded here). Past the first page the API gives no total: a caller that starts at a later page
     (start > 0) took the total from page 0 and sets max_pages to the board's last page."""
-    total = 0
-    for page in range(start, max_pages):
+    total = dry = 0
+    for page in range(start, last or max_pages):
+        if page >= max_pages and dry >= DRY:
+            break
         body = {"appliedFacets": cfg.get("facets", {}), "limit": 20, "offset": page * 20, "searchText": q}
         r = post(f"{base}/jobs", listing=True, json=body, headers=HDR)
         if r.status_code != 200:
             return "failed", total
         data = r.json()
         posts = data.get("jobPostings", [])
-        for p in posts:
-            take(p)
+        dry = 0 if sum(bool(take(p)) for p in posts) else dry + 1
         # the API gives the total on the first page only (0 on later pages); reading it per page stopped every
         # search after 40 postings
         total = data.get("total") or total
@@ -70,25 +76,27 @@ def fetch(company, cfg, title_ok, max_pages=15):
                 return
             taken[role] = taken.get(role, 0) + 1
         seen[path] = p
+        return True
 
     queries = cfg.get("queries", SEARCH_QUERIES)
     if walk:
-        # the first page says how many the board lists: a board under WALK_UNDER whose pages are no more than twice
-        # the searches (the searches cost about five requests each) is walked from there, the others are searched
+        # the first page says how many the board lists: a board under WALK_UNDER is walked from there, whatever the
+        # number of searches (at most 100 pages, every posting once), the others are searched
         first = []
         how, total = _pages(base, cfg, "", 1, first.append)
         pages = -(-total // 20)
         if how == "failed":
             queries = []   # the board did not answer: recorded by post(), the fetch is incomplete
-        elif total < WALK_UNDER and pages <= max(2 * len(queries), 25):
+        elif total < WALK_UNDER:
             for p in first:
                 take(p)
             if pages > 1:
                 _pages(base, cfg, "", pages, take, start=1)
             queries = []
+    last = None if "max_pages" in cfg else LAST_PAGE   # a sampling set keeps its page limit
     for q in queries:
-        how, _ = _pages(base, cfg, q, max_pages, take)
-        if how == "capped":  # the page cap ended the search, not the results: what lies past it may be open
+        how, _ = _pages(base, cfg, q, max_pages, take, last=last)
+        if how == "capped":  # the search was left, not finished: what lies past it may be open
             listing_failed(f"workday: stopped at the page cap for {q!r}", sampled="max_pages" in cfg)
     if cfg.get("count_only"):
         return [job(company, p.get("title", ""), f"https://{host}/{site}{path}", "", location=p.get("locationsText", ""),
