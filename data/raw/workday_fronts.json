@@ -48,12 +48,12 @@
    "tenant": "amgen",
    "site": "Careers"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "careers.amgen.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R-257398)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 1340 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Arrow Electronics",
@@ -76,12 +76,12 @@
    "tenant": "att",
    "site": "ATTGeneral"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "www.att.jobs"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R-130075)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 2002 job pages, 5 read; the identifier can carry a -1 the job path does not"
  },
  {
   "company": "AutoNation",
@@ -118,12 +118,12 @@
    "tenant": "barclays",
    "site": "External_Career_Site_Barclays"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "search.jobs.barclays"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR-0000141547)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 383 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Baxter International",
@@ -146,12 +146,12 @@
    "tenant": "bdx",
    "site": "EXTERNAL_CAREER_SITE_USA"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "jobs.bd.com"
   },
-  "verified": "2026-12-17",
-  "notes": "two searches and seven job pages: the US jobs link this board with the identifier ending the path (R-560730, R-554434); jobs of other countries link the tenant's other sites and are left out"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 983 job pages, 5 read; 2 of 5 on this board, the others on the tenant's French and Turkish sites are left out"
  },
  {
   "company": "BMO",
@@ -174,12 +174,12 @@
    "tenant": "boeing",
    "site": "EXTERNAL_CAREERS"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "jobs.boeing.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR2026522716)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 930 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Bristol-Myers Squibb",
@@ -204,12 +204,12 @@
    "tenant": "capitalone",
    "site": "Capital_One"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "www.capitalonecareers.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R1006788)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 1832 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Carrier Global",
@@ -288,12 +288,12 @@
    "tenant": "comcast",
    "site": "Comcast_Careers"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "jobs.comcast.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R447203)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 576 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Conagra Brands",
@@ -499,12 +499,12 @@
    "tenant": "genpt",
    "site": "Careers"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "jobs.genpt.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R26_0000041085)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 2190 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Greystar",
@@ -513,12 +513,12 @@
    "tenant": "greystar",
    "site": "External"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "jobs.greystar.com"
   },
-  "verified": "2026-12-17",
-  "notes": "two searches and seven job pages: the US jobs link this board with the identifier ending the path (R1226_0208905); jobs abroad link International_Career_Site and are left out"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 500 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "Hewlett Packard Enterprise",
@@ -712,12 +712,12 @@
    "tenant": "paloaltonetworks",
    "site": "panwexternalcareers"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "jobs.paloaltonetworks.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board whose path ends in the page's JobPosting identifier (JR-022914)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 1175 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "PNC Financial Services Group",
@@ -880,12 +880,12 @@
    "tenant": "sysco",
    "site": "syscocareers"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "careers.sysco.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 4 of 4 link a job of this board, as wd5.myworkdaysite.com/recruiting/sysco/syscocareers, whose path ends in the page's JobPosting identifier (R279380)"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 1508 job pages, 5 read, all on this board and ending in their identifier"
  },
  {
   "company": "TD Synnex",
@@ -951,12 +951,12 @@
    "tenant": "unilever",
    "site": "Unilever_Experienced_Professionals"
   },
-  "ats": "radancy",
+  "ats": "careers_sitemap",
   "config": {
    "host": "careers.unilever.com"
   },
-  "verified": "2026-12-17",
-  "notes": "one search page and 4 job pages: 3 of 4 link a job of this board whose path ends in the page's JobPosting identifier (R-1191450); a page without an identifier is matched by its job path"
+  "verified": "2026-12-27",
+  "notes": "Radancy; sitemap of 285 job pages, 5 read; 1 of 5 pages had no JobPosting block"
  },
  {
   "company": "UPS",

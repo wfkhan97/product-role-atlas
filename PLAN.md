@@ -7719,6 +7719,24 @@ The owner (2026-12-26): the scraper keeps the Chrome User-Agent it sends (`UA` i
 rule "no browser imitation" of 2026-11-28 and 2026-12-17 is withdrawn; its words are taken out of those two sections.
 No code changed: a board that answers with a challenge is still left alone for the run (`common.is_challenge`).
 
+## Workday's challenged boards: the 12 Radancy careers sites move to the sitemap reader (`claude/project-thread-d7rrnt`, 2026-12-27)
+
+The owner approved the move. The 12 `radancy` rows of `data/raw/workday_fronts.json` (Amgen, AT&T, Barclays, Becton
+Dickinson, Boeing, Capital One, Comcast, Genuine Parts, Greystar, Palo Alto Networks, Sysco, Unilever) are now
+`careers_sitemap` rows. The robots.txt of 11 of them disallows `/search-jobs/`, the path of the search we used
+(Barclays allows it); none disallows the sitemap or the job pages read.
+
+- **Checked on 2026-12-27.** Every sitemap lists its jobs (285 at Unilever to 2,190 at Genuine Parts). Of 60 job pages, 59
+  had a JobPosting block and 57 linked to the board; the other 3 are Becton Dickinson jobs of the
+  tenant's other sites (France, Turkey), left out as before. A read with part of the title rules gave 163 postings, all with a requisition id.
+- **AT&T's id.** A page can name R-132274-1 for a job path ending in `_R-132274`: the reader takes `R-132274`, the form
+  592 of 593 stored AT&T rows have.
+- **Cost.** A search read the pages its queries found; a sitemap gives every title the rule takes (AT&T: 1,040 pages for the
+  MBA set on the first read). Later refreshes reuse the held texts. AT&T lists one requisition under several cities,
+  and those extra pages are read each time.
+- **Kept.** `radancy.py` still reads the Radancy employers that have no Workday board; no front end uses its
+  `cfg["board"]` path now.
+
 ## Workday's challenged boards: careers sites read from their sitemap (`claude/project-thread-d7rrnt`, 2026-12-27)
 
 The owner chose employers' own careers sites as the way to read refused boards (a dry run of 2026-12-27 read 0 of 20
@@ -8106,9 +8124,7 @@ One line per item; the section that explains it is named where it helps.
 - Workday's challenged boards ("Workday answers a challenge board by board"): about three in four per run from a
   home address, more from a hosted runner. 71 have a front end (`data/raw/workday_fronts.json`) and the others are
   read from the board's sitemap, at most 100 pages ("Workday's challenged boards: more front ends and the sitemap",
-  2026-12-17; "the front ends left to try", 2026-12-26; "careers sites read from their sitemap", 2026-12-27). Left to try: the
-  12 Radancy rows moved to the sitemap reader (their search path is disallowed by robots.txt on all four Radancy sites read);
-  Disney's careers site (jobs in its sitemap, no JobPosting block); more refused employers' sitemaps; KBR's jobs.kbr.com (it answered the search
+  2026-12-17; "the front ends left to try", 2026-12-26; "careers sites read from their sitemap", 2026-12-27). Left to try: Disney's careers site (jobs in its sitemap, no JobPosting block); more refused employers' sitemaps; KBR's jobs.kbr.com (it answered the search
   with a 403); a licensed feed whose terms allow display (TheirStack:
   section 4.3, about $69 to $155 a month by an unverified estimate). The self-hosted Mac runners
   (`docs/SELF_HOSTED_RUNNER.md`; `REFRESH_SELF_HOSTED` names every family but iCIMS) raise the share that answers, no
