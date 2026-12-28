@@ -294,12 +294,16 @@ that moved, and the checks. It is cut to GitHub's 65,536 characters, the longest
 
 | Workflow | When | Variable |
 |---|---|---|
-| `refresh-mba.yml` | Saturday 12:00 New York (17:00 UTC; 13:00 New York in summer) | `REFRESH_MBA_SCHEDULE=on` |
-| `refresh-product.yml` | Monday 17:00 New York (22:00 UTC; 18:00 in summer) | `REFRESH_PRODUCT_SCHEDULE=on` |
-| `refresh-tech.yml` | Wednesday 17:00 New York (22:00 UTC; 18:00 in summer) | `REFRESH_TECH_SCHEDULE=on` |
+| `refresh-mba.yml` | Saturday 13:30 New York (18:30 UTC; 14:30 New York in summer) | `REFRESH_MBA_SCHEDULE=on` |
+| `refresh-product.yml` | Monday and Wednesday 17:00 (22:00 UTC), Saturday 12:00 New York (17:00 UTC); an hour later in summer | `REFRESH_PRODUCT_SCHEDULE=on` |
+| `refresh-tech.yml` | Monday and Wednesday 17:30 (22:30 UTC), Saturday 12:30 New York (17:30 UTC); an hour later in summer | `REFRESH_TECH_SCHEDULE=on` |
 | `verify-standards.yml` | the 3rd of the month, 09:23 UTC | |
 | `refresh-directory.yml` | the first Thursday of the month, 11:41 UTC: the SEC, a16z, Index and Khosla read, merged and published; merges its own pull request when its checks pass and `REFRESH_DIRECTORY_AUTO_MERGE=on` (it is; owner, 2026-12-08), else a draft; needs the secret `SEC_USER_AGENT` | `REFRESH_DIRECTORY_SCHEDULE=on` |
 | `ci.yml` | every pull request and push to `main`; started on `main` by a refresh after its merge | |
+
+The three refreshes share one queue (the concurrency group `refresh-data`, `queue: max`): one runs at a time, and a run
+started by hand waits for its turn. GitHub starts scheduled runs hours late, so the times do not fix the order. Of the
+scheduled product and tech runs only Saturday's writes the dated snapshot.
 
 By hand: `gh workflow run refresh-mba.yml [-f ats=workday] [-f only="Accenture"] [-f failing=true] [-f dry_run=true]`. A dispatch of
 `refresh-tech.yml` is a count by default (`count_only` defaults to true: no detail fetch, nothing written, no pull
@@ -319,7 +323,7 @@ family above the table: "ran out of time after N min: X of Y employers not read"
 job", or the job failed or stopped. An employer not read keeps its file as it was; nothing of it is closed. The build
 checks out the branch's head, not the commit the run started on. A dated snapshot that fails is a line in the pull
 request, never a stop. A last `close` job cancels the run when a job is still queued, so the run does not hold the
-workflow's concurrency group for a day. `pipeline/refresh_report.py` writes the summaries and the pull request's body and title.
+refreshes' shared queue for a day. `pipeline/refresh_report.py` writes the summaries and the pull request's body and title.
 
 Every employer a scrape tries gets one outcome: `full`, `partial` or `not_read`, with a kind (`ok`, `page_cap`,
 `front_end`, `few_came_back`, `listing_error`, `moved`, `dns`, `timeout`, `server_error`, `refused`, `out_of_time`,

@@ -1,4 +1,4 @@
-# The weekly product refresh, the same shape as refresh-mba.yml: one scrape job per ATS family of the product
+# The product refresh, three times a week, the same shape as refresh-mba.yml: one scrape job per ATS family of the product
 # registry, then one job that merges the registry, pulls the backlog back, re-extracts, rebuilds the graph, runs the
 # checks, opens a pull request from data/product-<date> and merges it when the pipeline evals and the blocking checks pass; the editorial checks are reported, never blocking (as refresh-mba does). This is ./run_all.sh --refresh split into its stages
 # (merge_registry, scrape, extract, build_graph; build_artifact writes the gitignored web/artifact.html and is left
@@ -7,9 +7,9 @@
 # family (`minutes`; dispatch input `budget_minutes`), settle (the build goes ahead without a family that did not
 # finish, and the pull request names it) and close.
 #
-# Every Monday, 17:00 New York in winter (22:00 UTC; 18:00 in summer), after Saturday's refresh-mba and before Wednesday's refresh-tech (owner, 2026-12-18): one role set a
-# day, so each run starts from a main that holds the last one's data and no two data pull requests race for the
-# shared files (web/data/jobs_open.json). The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
+# Monday and Wednesday 17:00 and Saturday 12:00 New York in winter (22:00 and 17:00 UTC; an hour later in summer; owner, 2026-12-27).
+# refresh-tech follows at each slot and refresh-mba on Saturday. The three share one queue (concurrency, below), so each run starts from a
+# main that holds the last one's data and no two data pull requests race for the shared files (web/data/jobs_open.json). The repository variable REFRESH_PRODUCT_SCHEDULE must be "on". Secrets and the optional ACTIONS_PAT as in
 # refresh-mba.yml.
 # Dispatch inputs `only` and `failing` (pipeline.scrape --failing), the selective runs, the guard on a run from another
 # branch than main and the resolver step (pipeline.resolve -> data/processed/board_proposals_product.json) are those of
@@ -18,7 +18,8 @@ name: refresh-product
 
 on:
   schedule:
-    - cron: "0 22 * * 1"
+    - cron: "0 22 * * 1,3"
+    - cron: "0 17 * * 6"
   workflow_dispatch:
     inputs:
       ats:
@@ -40,7 +41,9 @@ on:
         default: false
 
 concurrency:
-  group: refresh-product
+  # the queue the three refreshes share (see refresh-mba.yml)
+  group: refresh-data
+  queue: max
   cancel-in-progress: false
 
 permissions:
@@ -308,7 +311,8 @@ jobs:
         run: python -m pipeline.resolve --roles product --from-health --budget-minutes 10
       - name: Dated snapshot of the backlog (once per run; a failure is reported and never stops the refresh)
         id: snapshot
-        if: github.event_name == 'schedule' || (inputs.ats == 'all' && inputs.only == '' && inputs.failing != true)
+        # of the scheduled runs only Saturday's: the bucket keeps four, so four weeks of history
+        if: github.event.schedule == '0 17 * * 6' || (github.event_name == 'workflow_dispatch' && inputs.ats == 'all' && inputs.only == '' && inputs.failing != true)
         continue-on-error: true
         run: python -m pipeline.backlog snapshot --roles product
       - name: The text cache of the last extract

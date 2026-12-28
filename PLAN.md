@@ -7823,6 +7823,28 @@ The processed files change with each set's next refresh: a build here has no bac
 **Not built.** Gem (MarqVision): the documented `api.gem.com/job_board/v0/marqvision/job_posts/` answered 503 on three
 tries. Rippling (Hilbert) and Gusto (Formation) refused a plain GET on 2026-12-21 and were not asked again.
 
+## Product and tech refresh three times a week, MBA weekly, in one queue (`claude/project-thread-eu0jgg`, 2026-12-27)
+
+The owner, 2026-12-27: product and tech at the three slots (Monday and Wednesday 17:00, Saturday 12:00 New York), MBA on
+Saturday only. It replaces the decision of 2026-12-18 (every set at every slot).
+
+**Why not MBA too.** Measured on the runs of 2026-12-22 (product), 12-24 (tech) and 12-26 (MBA):
+- An MBA refresh adds about 52 MB to git (47 MB is `data/processed/jobs_mba.json.gz`), product and tech about 4 MB
+  together. The repository was 1.03 GB. MBA sends 121,220 requests, product 18,859, tech 24,650.
+- Of the 180 employers that refused the MBA run of 12-26, 140 had also refused on 12-18 and 12-19. Product and tech
+  shared 39 of 90 and 66, so another run reaches more of theirs.
+
+**What was decided.**
+- One concurrency group for the three workflows, `queue: max`. A shared build was not taken: one set's failed check would
+  hold all three. Start times alone do not work: the last three scheduled runs started 3.7 to 5.1 hours late.
+- Tech is scheduled 30 minutes after product, and MBA 90 minutes after product on Saturday. On 2026-12-18 the sets ran one after
+  another, MBA first, and product and tech were refused by 149 and 117 employers (90 and 66 alone, days later). One
+  day of evidence: an inference.
+- The scheduled product and tech runs write the dated snapshot on Saturday only: the bucket keeps four.
+
+**Not changed.** The monthly directory refresh and runs outside these workflows do not use the queue. Back to weekly for a
+set whose refusals stay above the limits of the test (the pull request) for two runs in a row; review after four weeks.
+
 ## Later
 
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
@@ -8131,10 +8153,6 @@ One line per item; the section that explains it is named where it helps.
   more: on 2026-12-18 the Mac left 149 product and 117 tech Workday employers unread.
 - Read how much the sitemap adds after a refresh or two (`partial` notes with "sitemap", the `sitemapped` log line):
   a capped sitemap of 100 pages held no product title at Boeing or Baxter on 2026-12-17, eight MBA titles at Boeing.
-- **From January 2027, every role set at every slot** (owner, 2026-12-18): MBA, product and tech each refreshed on
-  Saturday 12:00, Monday 17:00 and Wednesday 17:00 New York. Before building: the three sets' build jobs all rewrite
-  `web/data/jobs_open.json` (one set a day was chosen so no two data pull requests race for it), so the three runs of
-  a slot must run one after another or share one build; and three times the scraping from one home address.
 - The Mac runners' reboot: automatic login for `agents` is set and FileVault is off, but no reboot has shown the four
   LaunchAgents come back on their own. Until one does, after any restart log in as `agents` and check Settings >
   Actions > Runners.
