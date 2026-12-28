@@ -1,5 +1,5 @@
 // The employers we cannot read now on Find jobs (2026-12-27; web/unread.js, pipeline.unread_employers), with
-// CONFIG.UNREAD_EMPLOYERS_ENABLED set in the page (setFlags; it ships off until its one-line flip). The three files are
+// CONFIG.UNREAD_EMPLOYERS_ENABLED set in the page (setFlags; on since 2026-12-28). The three files are
 // served from fixtures here, so no refresh moves a case: Quillmere Advisory (a made-up name, so no posting holds it) in
 // the MBA file, and the employer of the file's first posting in the product file (an employer with postings shown).
 //   on, a search names an employer with no posting   the note in the empty state, its link to the board in a new tab

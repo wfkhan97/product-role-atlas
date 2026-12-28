@@ -280,11 +280,11 @@ test("COMPANY_DIRECTORY_ENABLED is on: the company boxes suggest from the direct
   assert.doesNotMatch(html, /companies\.json/, "the page never asks for the directory at load");
 });
 
-// ---------- the employers we cannot read now (2026-12-27): wired (web/unread.js), behind UNREAD_EMPLOYERS_ENABLED until its one-line flip ----------
-test("UNREAD_EMPLOYERS_ENABLED is off, and off asks for no file: Find jobs is as before", async () => {
+// ---------- the employers we cannot read now (2026-12-27): wired (web/unread.js); UNREAD_EMPLOYERS_ENABLED is on (the owner's flip, 2026-12-28) ----------
+test("UNREAD_EMPLOYERS_ENABLED is on, and off still asks for no file", async () => {
   const cfg = fs.readFileSync(path.join(web, "config.js"), "utf8");
-  assert.match(cfg, /^\s*UNREAD_EMPLOYERS_ENABLED: false,/m, "off until its one-line flip");
-  assert.match(cfg, /The employers we cannot read now \(2026-12-27; web\/unread\.js, pipeline\.unread_employers\)[^]*?Off: the screen is as before and no such file is fetched\.[^]*?the flip is its own one-line PR\.\n\s*UNREAD_EMPLOYERS_ENABLED: false,/, "the comment over the flag says what it turns on, what off means and that the flip is its own PR");
+  assert.match(cfg, /^\s*UNREAD_EMPLOYERS_ENABLED: true,/m, "on since the owner's flip");
+  assert.match(cfg, /The employers we cannot read now \(2026-12-27; web\/unread\.js, pipeline\.unread_employers\)[^]*?Off: the screen is as before and no such file is fetched\.[^]*?On since 2026-12-28 \(the owner's flip\)\.\n\s*UNREAD_EMPLOYERS_ENABLED: true,/, "the comment over the flag says what it turns on, what off means and since when it is on");
   const html = fs.readFileSync(path.join(web, "index.html"), "utf8"), at = f => html.indexOf(`<script src="${f}"></script>`);
   assert.ok(at("companies.js") > 0 && at("companies.js") < at("unread.js") && at("unread.js") < at("app.js"), "the module loads after the names it compares and before the screens");
   assert.doesNotMatch(html, /unread_employers/, "the page never asks for the files at load");
