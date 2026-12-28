@@ -7733,7 +7733,9 @@ refresh cut 149 searches that way (2026-12-22) and the last MBA refresh 17 (2026
   not have (`DRY`), or to page 100, the last the API serves. A search with nothing new past page 12 costs what it did.
 
 - **Cost, not measured.** At most 85 more requests for each search that was cut: 1,445 for the MBA set (its last Workday
-  jobs made 13,993), 12,665 for the product set (8,179). The real number is expected to be far lower. More requests may
+  jobs made 13,993), 12,665 for the product set (8,179). A
+  walk replaces a board's searches and can cost more than they did where none was cut (at most 100 requests a board; all 195
+  boards under 2,000 were 5,890 pages on 2026-11-27). The real number is expected to be far lower. More requests may
   bring more refusals (an inference of 2026-12-18), so the first refresh after the merge is compared on both.
 - **Left as they are.** The tech set reads three pages a search on purpose: it samples 30 postings per employer and role.
   The other families keep their limits (SuccessFactors, Oracle and Eightfold have the most employers cut).
