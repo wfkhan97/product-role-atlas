@@ -178,6 +178,14 @@ Three sets share one pipeline (`--roles product|mba|tech`) and one taxonomy.
   `start` the year 2026 to 2029 a graduate title names) and `jobs_meta.json` (the counts, per set and without the tech set). A row's skills leave out credentials and
   the industries that do not define its MBA or tech role. No snippet, no sub-skills. Runs after `build_graph` of any
   set, no network; refresh-product, refresh-mba and refresh-tech all run it.
+- `pipeline/unread_employers.py` — the employers we cannot read now, per role set → `web/data/unread_employers{,_mba,_tech}.json`
+  (`{reference, days, employers: [{company, url, last_read}]}`). An employer of the set's registry with an adapter is
+  in when its raw file in the set's own scrape folder was last written (`scraped_at`) more than `EXPIRE_DAYS` before
+  the folder's reference day and it has no row of the set in `jobs_open.json`. Left out: a board that
+  `data/processed/board_proposals_<roles>.json` (pipeline.resolve) names `moved` or `dns` while the registry still holds
+  it (`gone_of`), and an employer with no raw file (never read). `board_url` names
+  each kind of board's public careers page (Workday `https://{host}/{site}`; an API host gives none). Sorted, UTC days,
+  no clock: the same inputs give the same bytes. Runs after `jobs_open` in each refresh; no network, no secret.
 - `pipeline/catalog_export.py`, `catalog_tags.mjs` — the Spring 2027 catalog as public files, one pair per campus.
   `catalog_export` runs the course catalog's loader dry and writes `web/data/catalog/cornell_tech.json` (committed) and
   `web/data/local/catalog_full.json` (this machine; the only copy with the syllabus digest); `--campus ithaca` reads the
@@ -598,6 +606,11 @@ and evals run the code the site runs.
   each show, build shows first, cut at a comma), for the open flow's tech and share steps in a field whose work is
   files. No
   model, no network.
+- `unread.js` — `Unread`, the employers we cannot read now on Find jobs (`UNREAD_EMPLOYERS_ENABLED`). `load({config,
+  tech, getJson})` fetches the product and MBA files (and the tech file with the tech set shown) only with the flag on and
+  merges them (one row per name by `Companies.norm`/`bare`, the newest `last_read`); `matches(list, {q, company})` gives
+  the three at most that the Company filter or the search words name; `noteHtml` and `listHtml` draw the note and the
+  closed list (`details.disc`), each link in a new tab with `rel="noopener"`. Pure, loads in node.
 - `companies.js` — `Companies`, the company directory for the company boxes (`COMPANY_DIRECTORY_ENABLED`; read
   through `cobox.js` and `ask.js`). `load(getJson)` fetches `data/companies.json` once, on first use; `search(index, text, opts)`
   gives at most eight companies whose name or other name matches the text from the start of a word, a ticker only as

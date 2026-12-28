@@ -331,6 +331,9 @@ jobs:
         run: python -m pipeline.build_graph
       - name: The open postings of every role set, for Find jobs (web/data/jobs_open.json and jobs_meta.json)
         run: python -m pipeline.jobs_open
+      - name: The employers we cannot read now, for Find jobs (web/data/unread_employers.json; no network, no secret; a failure keeps the old file and never stops the refresh)
+        continue-on-error: true
+        run: python -m pipeline.unread_employers --roles product
       - name: The company boxes' postings flags (web/data/companies.json; no network, no secret; a failure keeps the old file and never stops the refresh)
         continue-on-error: true
         run: bash pipeline/directory_publish_safe.sh
