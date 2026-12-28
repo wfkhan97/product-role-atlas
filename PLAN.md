@@ -7873,8 +7873,18 @@ The processed files change with each set's next refresh: a build here has no bac
 **Not built.** Gem (MarqVision): the documented `api.gem.com/job_board/v0/marqvision/job_posts/` answered 503 on three
 tries. Rippling (Hilbert) and Gusto (Formation) refused a plain GET on 2026-12-21 and were not asked again.
 
+## The employers we cannot read now: on (`chore/unread-employers-on`, 2026-12-28)
+
+The owner's flip, the day after #374 merged with its three data files: `UNREAD_EMPLOYERS_ENABLED: true`. Find jobs now
+links to the boards of the 145 employers we cannot read (114 MBA, 48 tech, 32 product). `capture.test.mjs` holds the
+flag on, and still holds that off asks for no file.
+
 ## Later
 
+- UI specs that fail on `main` at eb91c725 with the flag off (found 2026-12-28, running the suite for the
+  `UNREAD_EMPLOYERS_ENABLED` flip; desktop project, each run alone): `classes.spec.mjs:153` (the days chip is hidden
+  after its click) and `jobs.spec.mjs:248` (a null match reading the count line) fail every time;
+  `front_ask.spec.mjs:85` fails about two runs in five (`#fd-door-h` not found).
 - From `fix/deterministic-build` (2026-12-21), left by decision: the project `.venv` is Python 3.9 while Actions uses
   3.12, and 3.9's float `sum` drops `vc_associate`'s three asks at exactly 10% (rebuild with 3.12 to match Actions);
   the 10% cut compares an unrounded float.

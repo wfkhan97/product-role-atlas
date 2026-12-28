@@ -154,8 +154,8 @@ window.CONFIG = {
   // data/unread_employers{,_mba,_tech}.json (the employers whose board we did not read for 14 days and that have no open
   // posting here) and links to each one's own board: a note when a search or the Company filter names one, and one
   // closed line under the results that lists them all. Off: the screen is as before and no such file is fetched.
-  // Needs no migration and no key, only the files a refresh writes; the flip is its own one-line PR.
-  UNREAD_EMPLOYERS_ENABLED: false,
+  // Needs no migration and no key, only the files a refresh writes. On since 2026-12-28 (the owner's flip).
+  UNREAD_EMPLOYERS_ENABLED: true,
   // Who to meet, redesigned (2026-12-08, the owner's Part 2B; web/meet.js): on, #/network starts from the goal ("You are
   // aiming for <role>. Who do you want to reach?", the goal's companies and a box for another), three cards (a hiring
   // manager, someone in the role now, a recruiter) each with "Find them on LinkedIn" and "What to say" in the right
