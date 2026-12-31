@@ -2,13 +2,13 @@
  "roles": "mba",
  "reference": {
   "jobs": "2026-12-21",
-  "jobs_mba": "2026-12-26"
+  "jobs_mba": "2026-12-27"
  },
  "expiry_on": true,
  "expire_days": 14,
- "open": 80150,
- "seen_7d": 53218,
- "seen_8_14d": 4674,
- "older": 22258,
- "would_expire": 22258
+ "open": 77215,
+ "seen_7d": 65045,
+ "seen_8_14d": 4319,
+ "older": 7851,
+ "would_expire": 7851
 }
