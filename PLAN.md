@@ -7719,6 +7719,28 @@ The owner (2026-12-26): the scraper keeps the Chrome User-Agent it sends (`UA` i
 rule "no browser imitation" of 2026-11-28 and 2026-12-17 is withdrawn; its words are taken out of those two sections.
 No code changed: a board that answers with a challenge is still left alone for the run (`common.is_challenge`).
 
+## Workday: no fixed page limit (`claude/project-thread-d7rrnt`, 2026-12-27)
+
+The owner asked for our own limits on scraping to go. Workday searches stopped at 15 pages (300 results); the last product
+refresh cut 149 searches that way (2026-12-22) and the last MBA refresh 17 (2026-12-26). Two changes, in
+`pipeline/adapters/workday.py`:
+
+- **Every board under 2,000 postings is walked.** Before, a board with more than 25 pages, or than twice the searches, was
+  searched, so the product set (11 searches) searched every board over 500 postings. A walk is at most 100 pages, gives
+  every posting once, and is a complete fetch, so the merge can close what is gone. The MBA set (117 searches) walked
+  these boards already.
+- **A search of a larger board goes on past 15 pages** until three pages in a row give no posting the fetch keeps and did
+  not have (`DRY`), or to page 100, the last the API serves. A search with nothing new past page 12 costs what it did.
+
+- **Cost, not measured.** At most 85 more requests for each search that was cut: 1,445 for the MBA set (its last Workday
+  jobs made 13,993), 12,665 for the product set (8,179). A
+  walk replaces a board's searches and can cost more than they did where none was cut (at most 100 requests a board; all 195
+  boards under 2,000 were 5,890 pages on 2026-11-27). The real number is expected to be far lower. More requests may
+  bring more refusals (an inference of 2026-12-18), so the first refresh after the merge is compared on both.
+- **Left as they are.** The tech set reads three pages a search on purpose: it samples 30 postings per employer and role.
+  The other families keep their limits (SuccessFactors, Oracle and Eightfold have the most employers cut).
+- **Merge** only after the full-slot refresh test of 2027-01-04 to 01-06 is read.
+
 ## Workday's challenged boards: the 12 Radancy careers sites move to the sitemap reader (`claude/project-thread-d7rrnt`, 2026-12-27)
 
 The owner approved the move. The 12 `radancy` rows of `data/raw/workday_fronts.json` (Amgen, AT&T, Barclays, Becton
@@ -8159,8 +8181,9 @@ One line per item; the section that explains it is named where it helps.
   class (move one to `UI.btn` when its screen is next touched); raw pixel spacing in the older blocks.
 - **Flip `JOBS_WORKER_ENABLED`** (a one-line PR) once the owner has tried Find jobs with the worker on a phone, in
   Safari and in Firefox: the UI suite runs Chromium only. Section "Find jobs off the main thread".
-- **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches, and their
-  searches still stop at the page cap (Abbott: 1,078 requests, 22 minutes, 45 searches capped). To try: a walk per
+- **The Workday boards of 2,000 postings or more** (21 of 218, 2026-11-27) still take the 117 searches (Abbott:
+  1,078 requests, 22 minutes, 45 searches capped). A search now goes on while it finds new postings, to page 100 at most
+  ("Workday: no fixed page limit", 2026-12-27), and can still end before the results do. To try: a walk per
   facet value (job family or country), each under 2,000.
 - **Eightfold, Avature and Google** had 1,641, 434 and 711 open postings not seen in the 2026-11-23 refresh though
   their jobs succeeded: find out whether those are partial fetches or postings no fetch can close.

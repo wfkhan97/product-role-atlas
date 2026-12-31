@@ -60,10 +60,63 @@ def test_a_board_at_the_counting_limit_or_over_is_searched(monkeypatch):
     assert board.asked[0] == ("", 0) and {q for q, _ in board.asked[1:]} == set(CFG["queries"]), "one question, then the searches"
 
 
-def test_a_board_with_more_pages_than_twice_its_searches_is_searched(monkeypatch):
-    board = Board(40, total=900)   # 45 pages against 20 searches: under the 2x rule
-    fetch(monkeypatch, board, {"queries": ["a", "b"]})   # 45 pages against 2 searches (floor 25): searched
-    assert {q for q, _ in board.asked[1:]} == {"a", "b"}
+def test_a_board_under_the_limit_is_walked_however_few_its_searches(monkeypatch):
+    board = Board(900)
+    out, failed = fetch(monkeypatch, board, {"queries": ["a", "b"]})
+    assert board.asked == [("", p) for p in range(45)] and len(out) == 900 and not failed
+
+
+def big(n):
+    """A board of 2,000 or more: its one question with no text says so, and each search gives n results."""
+    board = Board(n)
+    post = board.post
+
+    def answer(url, listing=False, json=None, headers=None):
+        r = post(url, listing, json, headers)
+        if json["searchText"] == "":
+            r.body["total"] = workday.WALK_UNDER
+        return r
+    board.post = answer
+    return board
+
+
+def pages(board, q):
+    return [p for asked, p in board.asked if asked == q]
+
+
+def under(n):
+    return lambda t: int(t.split()[1]) < n
+
+
+def test_a_search_goes_on_past_fifteen_pages_while_it_finds_new_postings(monkeypatch):
+    board = big(600)
+    out, failed = fetch(monkeypatch, board, {"queries": ["a"]})
+    assert pages(board, "a") == list(range(30)) and len(out) == 600 and not failed, "every result read: a complete fetch"
+
+
+def test_a_search_stops_after_three_pages_that_give_nothing_new(monkeypatch):
+    board = big(1600)
+    out, failed = fetch(monkeypatch, board, {"queries": ["a"]}, title_ok=under(400))
+    assert pages(board, "a") == list(range(23)) and len(out) == 400, "20 pages with postings to keep, then three without"
+    assert failed == ["workday: stopped at the page cap for 'a'"], "results remain: the fetch is incomplete"
+
+
+def test_a_search_with_nothing_new_reads_fifteen_pages_as_before(monkeypatch):
+    board = big(1600)
+    fetch(monkeypatch, board, {"queries": ["a", "b"]}, title_ok=under(100))
+    assert pages(board, "a") == pages(board, "b") == list(range(15))
+
+
+def test_a_search_ends_at_the_last_page_the_api_serves(monkeypatch):
+    board = big(5000)
+    _, failed = fetch(monkeypatch, board, {"queries": ["a"]})
+    assert pages(board, "a") == list(range(workday.LAST_PAGE)) and len(failed) == 1
+
+
+def test_the_sampling_set_keeps_its_page_limit(monkeypatch):
+    board = big(600)
+    _, failed = fetch(monkeypatch, board, {"queries": ["a"], "max_pages": 3, "per_role": 40})
+    assert pages(board, "a") == [0, 1, 2] and len(failed) == 1
 
 
 def test_a_walk_that_runs_dry_before_the_total_is_an_incomplete_fetch(monkeypatch):
