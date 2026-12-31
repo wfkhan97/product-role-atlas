@@ -62,7 +62,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 1656
+   "n": 1689
   },
   {
    "id": "ux_researcher",
@@ -78,7 +78,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 99
+   "n": 100
   },
   {
    "id": "product_designer",
@@ -96,7 +96,7 @@
    "engineering": false,
    "covers": [],
    "covered_by": [],
-   "n": 1250
+   "n": 1267
   },
   {
    "id": "security_engineer",
@@ -112,7 +112,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 2921
+   "n": 2994
   },
   {
    "id": "ml_engineer",
@@ -128,7 +128,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 3374
+   "n": 3457
   },
   {
    "id": "data_engineer",
@@ -144,7 +144,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 1432
+   "n": 1455
   },
   {
    "id": "software_engineer",
@@ -162,7 +162,7 @@
    "engineering": true,
    "covers": [],
    "covered_by": [],
-   "n": 10148
+   "n": 10407
   }
  ],
  "bare_titles": {
@@ -484,7 +484,7 @@
   "UX researcher",
   "counsel"
  ],
- "generated": "2026-12-24",
+ "generated": "2026-12-31",
  "employers": {
   "Bank of America": {
    "industry": "Commercial Banks"

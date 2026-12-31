@@ -1,39 +1,44 @@
 {
- "date": "2026-12-24",
+ "date": "2026-12-31",
  "roles": "tech",
  "employers": {
   "source": "employer_health",
-  "total": 1509,
-  "full_7d": 1207,
-  "cap_7d": 142,
-  "part_7d": 56,
-  "not_read_7d": 104,
+  "total": 1508,
+  "full_7d": 1218,
+  "cap_7d": 74,
+  "part_7d": 129,
+  "not_read_7d": 87,
   "no_record": 0,
-  "verified_share": 0.894,
+  "verified_share": 0.8568,
   "partial_kinds": {
-   "few_came_back": 8,
-   "front_end": 29,
-   "listing_error": 19
+   "few_came_back": 7,
+   "front_end": 59,
+   "listing_error": 18,
+   "partial_earlier": 45
   },
   "not_read_kinds": {
    "dns": 15,
-   "moved": 11,
+   "moved": 6,
    "other": 1,
-   "refused": 66,
+   "refused": 54,
    "server_error": 1,
    "timeout": 10
   }
  },
  "postings": {
-  "open": 13493,
-  "seen_7d": 12983,
-  "seen_8_14d": 510,
-  "older": 1712,
-  "verified_share": 0.9622,
+  "open": 13176,
+  "seen_7d": 12612,
+  "seen_8_14d": 564,
+  "older": 2187,
+  "verified_share": 0.9572,
   "expiry_on": true,
   "reference": {
-   "jobs_tech": "2026-12-24"
+   "jobs_tech": "2026-12-31"
   }
  },
- "previous": null
+ "previous": {
+  "date": "2026-12-24",
+  "employers_verified_share": 0.894,
+  "postings_seen_7d_share": 0.9622
+ }
 }
