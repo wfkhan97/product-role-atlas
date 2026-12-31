@@ -1,13 +1,13 @@
 {
  "roles": "tech",
  "reference": {
-  "jobs_tech": "2026-12-24"
+  "jobs_tech": "2026-12-31"
  },
  "expiry_on": true,
  "expire_days": 14,
- "open": 15205,
- "seen_7d": 12983,
- "seen_8_14d": 510,
- "older": 1712,
- "would_expire": 1712
+ "open": 15363,
+ "seen_7d": 12612,
+ "seen_8_14d": 564,
+ "older": 2187,
+ "would_expire": 2187
 }

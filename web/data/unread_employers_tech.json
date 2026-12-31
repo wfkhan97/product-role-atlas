@@ -1,9 +1,14 @@
 {
  "_note": "The employers of this role set whose job board we did not read in the last `days` days before `reference` (the newest day the set's scrape read any board) and that have no open posting of this set on the site. url is the employer's own careers board, a page a person opens; last_read is the day we last read it Written by pipeline.unread_employers; web/unread.js reads it while CONFIG.UNREAD_EMPLOYERS_ENABLED is on.",
  "roles": "tech",
- "reference": "2026-12-24",
+ "reference": "2026-12-31",
  "days": 14,
  "employers": [
+  {
+   "company": "Advanced Micro Devices",
+   "url": "https://careers.amd.com/jobs",
+   "last_read": "2026-12-16"
+  },
   {
    "company": "AIG",
    "url": "https://aig.wd1.myworkdayjobs.com/aig",
@@ -35,14 +40,14 @@
    "last_read": "2026-12-02"
   },
   {
+   "company": "Builders FirstSource",
+   "url": "https://careers.bldr.com/jobs",
+   "last_read": "2026-12-16"
+  },
+  {
    "company": "Campbell’s",
    "url": "https://campbellsville.wd1.myworkdayjobs.com/CU",
    "last_read": "2026-12-02"
-  },
-  {
-   "company": "Carrier Global",
-   "url": "https://carrier.wd5.myworkdayjobs.com/jobs",
-   "last_read": "2026-11-06"
   },
   {
    "company": "Concentrix",
@@ -68,6 +73,11 @@
    "company": "Dover",
    "url": "https://dover.wd103.myworkdayjobs.com/Dover",
    "last_read": "2026-11-06"
+  },
+  {
+   "company": "Exelon",
+   "url": "https://jobs.exeloncorp.com/jobs",
+   "last_read": "2026-12-16"
   },
   {
    "company": "Fidelity National Financial",
@@ -100,6 +110,11 @@
    "last_read": "2026-11-06"
   },
   {
+   "company": "Intercontinental Exchange",
+   "url": "https://careers.ice.com/jobs",
+   "last_read": "2026-12-16"
+  },
+  {
    "company": "Jabil",
    "url": "https://jabil.wd5.myworkdayjobs.com/Jabil_Careers",
    "last_read": "2026-12-02"
@@ -110,24 +125,19 @@
    "last_read": "2026-11-06"
   },
   {
+   "company": "Kinder Morgan",
+   "url": "https://careers.kindermorgan.com/jobs",
+   "last_read": "2026-12-16"
+  },
+  {
    "company": "Kyndryl Holdings",
    "url": "https://kyndryl.wd5.myworkdayjobs.com/KyndrylEarlyCareers",
    "last_read": "2026-11-06"
   },
   {
-   "company": "Live Nation Entertainment",
-   "url": "https://livenation.wd503.myworkdayjobs.com/LNExternalSite",
-   "last_read": "2026-12-02"
-  },
-  {
-   "company": "McKesson",
-   "url": "https://mckesson.wd3.myworkdayjobs.com/External_Careers",
-   "last_read": "2026-11-06"
-  },
-  {
-   "company": "Micron Technology",
-   "url": "https://micron.wd1.myworkdayjobs.com/External",
-   "last_read": "2026-11-06"
+   "company": "MasTec",
+   "url": "https://careers.mastec.com/jobs",
+   "last_read": "2026-12-16"
   },
   {
    "company": "Mondelez International",
@@ -170,6 +180,11 @@
    "last_read": "2026-12-02"
   },
   {
+   "company": "PepsiCo",
+   "url": "https://www.pepsicojobs.com/main/",
+   "last_read": "2026-12-16"
+  },
+  {
    "company": "Pfizer",
    "url": "https://pfizer.wd1.myworkdayjobs.com/PfizerCareers",
    "last_read": "2026-12-02"
@@ -178,6 +193,11 @@
    "company": "Plains GP Holdings",
    "url": "https://plains.wd1.myworkdayjobs.com/plains",
    "last_read": "2026-11-06"
+  },
+  {
+   "company": "Principal Financial",
+   "url": "https://careers.principal.com/jobs",
+   "last_read": "2026-12-16"
   },
   {
    "company": "Prologis",
@@ -195,14 +215,14 @@
    "last_read": "2026-11-06"
   },
   {
-   "company": "Riot",
-   "url": "https://apply.workable.com/riot/",
-   "last_read": "2026-11-06"
+   "company": "Reliance",
+   "url": "https://careers.reliance.com/jobs",
+   "last_read": "2026-12-16"
   },
   {
-   "company": "Rockwell Automation",
-   "url": "https://rockwellautomation.wd1.myworkdayjobs.com/External_Rockwell_Automation",
-   "last_read": "2026-11-06"
+   "company": "State Farm Insurance",
+   "url": "https://jobs.statefarm.com/jobs",
+   "last_read": "2026-12-16"
   },
   {
    "company": "TIAA",
@@ -220,9 +240,9 @@
    "last_read": "2026-12-02"
   },
   {
-   "company": "Unum Group",
-   "url": "https://unum.wd1.myworkdayjobs.com/External",
-   "last_read": "2026-11-06"
+   "company": "Universal Health Services",
+   "url": "https://jobs.uhsinc.com/jobs",
+   "last_read": "2026-12-16"
   },
   {
    "company": "Vertex Pharmaceuticals",
